@@ -7,9 +7,9 @@ import { viewRects } from './viewsProbe.ts';
 /** The HUD as the page ships it, before any match wrote into it: each further seat's HUD starts as a copy. */
 const pristine: HTMLElement | null = typeof document === 'undefined' ? null : ((document.getElementById('hud')?.cloneNode(true) as HTMLElement | undefined) ?? null);
 
-/** A view's box on the page in CSS `inset` terms (top right bottom left, percent), from its viewport. */
-export function boxInset(n: number, i: number): string {
-  const r = viewRects(n)[i]!;
+/** A view's box on the page in CSS `inset` terms (top right bottom left, percent), from its viewport (`side`: two side by side). */
+export function boxInset(n: number, i: number, side = false): string {
+  const r = viewRects(n, side)[i]!;
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   return `${pct(1 - r.y - r.height)} ${pct(1 - r.x - r.width)} ${pct(r.y)} ${pct(r.x)}`;
 }
@@ -31,6 +31,7 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
   const compact = n === 2 || n === 4;
   hud.classList.toggle('hud-compact', compact);
   hud.classList.toggle('hud-two', n === 2);
+  hud.classList.toggle('hud-stacked', n === 2);
   hud.classList.toggle('hud-four', n === 4);
   if (compact) {
     for (const id of ['four-strip', 'four-alert']) {
@@ -46,7 +47,7 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
     const box = pristine.cloneNode(true) as HTMLElement;
     box.classList.add('hud-seat', 'hud-split');
     if (n >= 3) box.classList.add('hud-quads');
-    if (compact) box.classList.add('hud-compact', n === 2 ? 'hud-two' : 'hud-four');
+    if (compact) box.classList.add('hud-compact', ...(n === 2 ? ['hud-two', 'hud-stacked'] : ['hud-four']));
     // (The page's HUD may have been copied with the loading screen already up: it is the first view's to show.)
     const loading = box.querySelector<HTMLElement>('#loading-screen');
     if (loading) loading.hidden = true;
@@ -89,12 +90,21 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
       for (const b of boxes) b.remove();
       panelBox?.remove();
       hud.style.inset = was;
-      hud.classList.remove('hud-split', 'hud-quads', 'hud-three', 'hud-compact', 'hud-two', 'hud-four');
+      hud.classList.remove('hud-split', 'hud-quads', 'hud-three', 'hud-compact', 'hud-two', 'hud-stacked', 'hud-side', 'hud-four');
       for (const el of hud.querySelectorAll(':scope > :is(.seat-tag, .seat-role, #four-strip, #four-alert)')) el.remove();
       hud.style.removeProperty('--seat-color');
       delete hud.dataset.side;
     },
   };
+}
+
+/** Two players' HUD boxes laid out again: side by side, or one above the other (as splitHud leaves them). */
+export function layTwoHuds(side: boolean): void {
+  document.querySelectorAll<HTMLElement>('#hud.hud-two').forEach((box, i) => {
+    box.style.inset = boxInset(2, i, side);
+    box.classList.toggle('hud-side', side);
+    box.classList.toggle('hud-stacked', !side);
+  });
 }
 
 /** Each seat's colour (docs/SPLIT_SCREEN.md, "Seams"): cyan, orange, pink, green. */

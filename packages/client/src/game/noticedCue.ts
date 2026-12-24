@@ -68,11 +68,9 @@ export class NoticedCue {
     parent.appendChild(this.root);
   }
 
-  /** Each frame: the bots filling their meter on you now (fullest first; [] hides the cue), and the frame's time step (s). */
-  update(entries: readonly NoticedEntry[], dt: number): void {
+  /** Each frame: the bots filling their meter on you now (fullest first; [] hides the cue), the frame's time step (s), and the size of your view (the first player's: it starts at the window's top left). */
+  update(entries: readonly NoticedEntry[], dt: number, { w, h } = { w: window.innerWidth, h: window.innerHeight }): void {
     const calm = reduceFlashing();
-    const w = window.innerWidth;
-    const h = window.innerHeight;
     for (let i = 0; i < MAX; i++) {
       const eye = this.eyes[i]!;
       const e = entries[i];
@@ -84,7 +82,7 @@ export class NoticedCue {
       }
       // Eased toward the meter: the eye opens smoothly, never jumps.
       eye.shown = easeShown(eye.shown, e.level, dt);
-      const { x, y } = this.clear(cueSpot(e.dir, w, h));
+      const { x, y } = this.clear(cueSpot(e.dir, w, h), w);
       eye.el.style.left = `${x.toFixed(1)}px`;
       eye.el.style.top = `${y.toFixed(1)}px`;
       eye.alpha = easeShown(eye.alpha, cueAlpha(eye.shown, calm), dt * FADE);
@@ -100,7 +98,7 @@ export class NoticedCue {
   private mapBoxAge = Infinity;
 
   /** An eye's place moved out from behind the minimap (to its side nearer the middle), if it would fall there. */
-  private clear(p: { x: number; y: number }): { x: number; y: number } {
+  private clear(p: { x: number; y: number }, w: number): { x: number; y: number } {
     if (++this.mapBoxAge > 60) {
       this.mapBoxAge = 0;
       const r = document.getElementById('minimap')?.getBoundingClientRect();
@@ -108,7 +106,7 @@ export class NoticedCue {
     }
     const b = this.mapBox;
     if (!b || p.x < b.left || p.x > b.right || p.y < b.top || p.y > b.bottom) return p;
-    return { x: b.left > window.innerWidth / 2 ? b.left : b.right, y: p.y };
+    return { x: b.left > w / 2 ? b.left : b.right, y: p.y };
   }
 
   private overlayCanvas: HTMLCanvasElement | null = null;

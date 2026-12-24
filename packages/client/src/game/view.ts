@@ -1880,10 +1880,18 @@ export class GameView {
     return this.seats.map((seat) => seat.camera);
   }
 
+  private sideBySide = false;
+  /** Two views side by side, or one above the other (twoLayout.ts): from the next frame. Other counts have one layout. */
+  setSideBySide(on: boolean): void {
+    this.sideBySide = on;
+    const rects = viewRects(this.seats.length, on);
+    this.seats.forEach((seat, i) => (seat.camera.viewport = rects[i]!));
+  }
+
   /** Lay the seats' views out on the canvas and tell everything made for one camera about the others. */
   private laySeats(): void {
     const n = this.seats.length;
-    const rects = viewRects(n);
+    const rects = viewRects(n, this.sideBySide);
     const cameras = this.seats.map((seat) => seat.camera);
     this.seats.forEach((seat, i) => {
       seat.camera.viewport = rects[i]!;
@@ -3782,7 +3790,11 @@ export class GameView {
   /** Place the view. `roll` is only ever set riding a vehicle (its gentle lean); on foot the view is always level. */
   /** How much nearer the seat in use draws things than its player's own field of view would (split screen's wide views: viewsProbe.ts viewZoom). */
   get viewZoom(): number {
-    return this.seats.length > 1 ? viewZoom(this.scene.getEngine().getAspectRatio(this.camera)) : 1;
+    return this.seats.length > 1 ? viewZoom(this.viewAspect) : 1;
+  }
+  /** The shape (width over height) of the view of the seat in use. */
+  get viewAspect(): number {
+    return this.scene.getEngine().getAspectRatio(this.camera);
   }
 
   setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0): void {

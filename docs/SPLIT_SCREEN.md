@@ -43,11 +43,13 @@ A couch group plays a local match with bots, hosts an online match, or joins som
 | Seats | Layout | Each view's shape on a 16:9 screen |
 |---|---|---|
 | 1 | Full screen | 16:9 |
-| 2 | **Top and bottom** (built); side by side as an option (**not built yet**) | 32:9, or 8:9 |
+| 2 | **Top and bottom** (built); side by side as an option, automatic past 2:1 (built) | 32:9, or 8:9 |
 | 3 | Quarters; the fourth quarter is the **shared panel** | 16:9 |
 | 4 | Quarters | 16:9 |
 
-- **Two seats.** Top and bottom keeps the wide view a shooter needs: threats come from the sides. Side by side is to be an option in Options → Display for people who prefer it, picked automatically on screens wider than 2:1, where each half is still wide. **It is not built:** `viewRects(2)` (`game/viewsProbe.ts`) knows only top and bottom and there is no such option; it comes as a step of its own after the two-player HUD (owner, 2026-12-23: "stacked (default) and side by side both stay"; docs/design/2026-12-23-hud-two.md).
+- **Two seats.** Top and bottom keeps the wide view a shooter needs: threats come from the sides. Side by side is Options → Display, "Two players": Automatic (top and bottom, or side by side in a window more than twice as wide as it is high), Top and bottom, Side by side. `game/twoLayout.ts` holds the choice; a change of it, or of the window's shape, lays out a match under way at once (`viewRects(2, side)`, `GameView.setSideBySide`, `couch.ts` `layTwoHuds`: `hud-stacked` or `hud-side`). The strip stands at the top end of the divider, each feed under it on its own side, and Player 2's badge and minimap at the top right, mirrored.
+  - **Its field of view:** the vertical angle is the player's own, as on a whole screen, so targets are as large as with one player; on a 16:9 screen a half shows 71° from side to side (top and bottom: 124°, a whole screen: 110°).
+  - **Its cost** (two players, no bots, eight directions, 640 x 360, software renderer): less than top and bottom, as each view sees less to the sides. Draw calls a frame at Medium: Crossroads 520 → 430, Iron Compound 421 → 350, St. Jasper's 522 → 390; at High Crossroads 791 → 705. No frame rate was measured on a graphics card.
 - **Three seats.** All three views are the same size, so no one has an advantage. The fourth quarter is the shared panel: the map with every local player on it, the scores, the kill feed and the join code. On a broadcast-capable machine it can show the director camera instead (section 6).
 - **Field of view.** The camera's field of view is vertical and fixed (`DEFAULT_FOV`), so a wide view sees more to the sides and a narrow view sees less. Top and bottom views are held to the horizontal field of view of a 21:9 screen, by narrowing the vertical angle, so a 32:9 strip does not turn into a fisheye.
 - **Seams.** A 2 px line between views. Each view has a thin frame in its seat's colour and its seat number in a corner, so players find their own view at a glance. Seat colours are the game's cyan, orange, pink and green; the number and corner position carry the same information for players who can't tell the colours apart.

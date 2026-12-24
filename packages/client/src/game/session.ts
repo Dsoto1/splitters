@@ -214,7 +214,9 @@ import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
 import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
-import { SEAT_COLORS, splitHud } from './couch.ts';
+import { SEAT_COLORS, layTwoHuds, splitHud } from './couch.ts';
+import { TWO_LAYOUT_EVENT, loadTwoLayout, sideBySide } from './twoLayout.ts';
+import { shorterHalfTan } from './viewsProbe.ts';
 import { fourStrip } from './fourStrip.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
@@ -4506,6 +4508,17 @@ export class GameSession {
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
+    if (n === 2) {
+      // One above the other or side by side: the choice in Options → Display, or by the window's shape.
+      const lay = () => {
+        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight);
+        layTwoHuds(side);
+        this.view.setSideBySide(side);
+      };
+      lay();
+      window.addEventListener('resize', lay, { signal: this.padsAbort.signal });
+      window.addEventListener(TWO_LAYOUT_EVENT, lay, { signal: this.padsAbort.signal });
+    }
     this.floorWatch = n >= 3 && perfOn('splitscale') ? new FloorWatch(n) : null;
     this.quarter = quarterView(n);
     this.hud.minimap.show(mapsAtStart(this.quarter).mini);
@@ -4668,6 +4681,7 @@ export class GameSession {
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
+    this.view.setSideBySide(false);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }
 
@@ -4915,7 +4929,7 @@ export class GameSession {
         entries.push({ dir: Math.atan2(p.x - pos.x, p.z - pos.z) - this.input.yaw, level: tenths / 10 });
       }
     }
-    this.noticedCue.update(entries, dt);
+    this.noticedCue.update(entries, dt, this.hud.size());
   }
 
   private spectatorCamera(now: number, local: LocalPlayer, fov: number, picks: { step: number; toggle: boolean }): CameraPose | null {
@@ -5031,8 +5045,8 @@ export class GameSession {
       this.hud.setHintMarkers([]);
       return;
     }
-    const w = window.innerWidth;
-    const hgt = window.innerHeight;
+    // (This player's own view: with more players on the screen, a part of the window.)
+    const { w, h: hgt } = this.hud.size();
     const color = '#8fe3a6';
     const label = `Health ${Math.round(bestD)} m`;
     const screen = this.view.project(best);
@@ -5442,8 +5456,7 @@ export class GameSession {
         if (best) {
           const p = { x: best.x, y: best.y + 2.2, z: best.z };
           const eye = local.eye;
-          const w = innerWidth;
-          const h = innerHeight;
+          const { w, h } = this.hud.size();
           let screen = this.view.project(p);
           // Off screen (behind you, or to a side): held at the edge on its side, so it always shows the way.
           if (!screen || screen.x < 40 || screen.x > w - 40 || screen.y < 40 || screen.y > h - 40) {
@@ -5802,7 +5815,7 @@ export class GameSession {
       // Planting the shield in hand as cover (Reload; the match's plantShield needs another weapon to hold).
       this.hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.seat, carried: local.inventory.size }));
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
-      this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
+      this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
       this.hud.setAds(this.thirdPerson ? 0 : this.adsAmount * (1 - this.opticBlend), !!weapon && !opticFor(weapon));
       this.updateScopeSway(dt, this.scopedNow);

@@ -25575,7 +25575,7 @@ async function splitscreen4Flow(browser) {
       `the second player's order wheel (they lead their own fireteam): d-pad up held opens it inside their view, the first player's stays shut; the stick points at Hold here and letting go gives the order, their squad's only (${JSON.stringify({ before: { on: before.on, squads: before.squads }, opened, pointed: { picked: pointed.picked, centre: pointed.centre }, given: { shown: given.shown, squads: given.squads, orders: given.orders }, errs })})`,
     );
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ordered.png` });
-    await compactLook(page, 2, [[1600, 900], [1280, 720], [844, 390]]);
+    await compactLook(page, 2, [[1600, 900, 'stacked'], [1280, 720, 'stacked'], [844, 390, 'stacked'], [1600, 900, 'side'], [1280, 720, 'side'], [844, 390, 'auto'], [1280, 720, 'auto']]);
     await context.close();
   }
 }
@@ -27316,8 +27316,11 @@ async function compactLook(page, n, sizes, shots = []) {
   await page.waitForFunction((k) => { const s = window.__couch.seats[k].seat; const c = [...s.local.inventory.keys()].find((k) => k === 49); if (c && s.local.held !== c) s.ask(c); return s.local.held === 49 && !!s.local.fireMode() && !!s.hud.$('fire-mode').textContent; }, k, { timeout: T(20000), polling: 'raf' }).catch(() => {});
   // Everything at once, at both sizes: the feed, the match's news, a wheel, a minimap switched on, a message in each view.
   const size = page.viewportSize();
-  for (const [w, h] of sizes) {
+  for (const [w, h, layout] of sizes) {
     await Promise.all(shots);
+    // (Two: the choice in Options -> Display, changed in the match under way; automatic is side by side past 2:1.)
+    const side = layout === 'side' || (layout === 'auto' && w > h * 2);
+    if (layout) await page.evaluate((l) => { localStorage.setItem('tiletrigger.twoLayout', l); window.dispatchEvent(new Event('tiletrigger:two-layout')); }, layout);
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
     const r = await page.evaluate((k) => new Promise((done) => {
@@ -27355,12 +27358,21 @@ async function compactLook(page, n, sizes, shots = []) {
         }
         const inView = huds.every((h) => { const v = rect(h); return [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')].every((e) => { const b = rect(e); return !!b && b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]; }); });
         const there = { ring: !!ring, map: !!rect(huds.at(-1).querySelector('#minimap')), feed: !!all[2][1], strip: all[0][1], mode: rect(huds[k + 1].querySelector('#fire-mode')) && huds[k + 1].querySelector('#fire-mode').textContent };
+        // (Read in the same frame: under load the browser's window went back to its last size around the picture.)
+        const laid = {
+          huds: huds.map((e) => { const b = e.getBoundingClientRect(); return [b.left / innerWidth, b.top / innerHeight, b.width / innerWidth, b.height / innerHeight].map((x) => Math.round(x * 100) / 100); }),
+          drawn: window.__cs.view.scene.activeCameras.map((c) => [c.viewport.x, 1 - c.viewport.y - c.viewport.height, c.viewport.width, c.viewport.height]),
+        };
         window.__couch.seats[0].seat.input.closeWheel(false);
-        done({ over, small: [...new Set(small)], inView, there, vitals: huds.map((h) => rect(h.querySelector('#vitals'))).map((b) => b[2] - b[0]), rounds: huds.map((h) => rect(h.querySelector('#ammo'))).map((b) => b[2] - b[0]) });
+        done({ laid, over, small: [...new Set(small)], inView, there, vitals: huds.map((h) => rect(h.querySelector('#vitals'))).map((b) => b[2] - b[0]), rounds: huds.map((h) => rect(h.querySelector('#ammo'))).map((b) => b[2] - b[0]) });
       };
       requestAnimationFrame(look);
     }), k);
-    if (pics) await page.screenshot({ path: `${pics}/splitscreen-${n === 4 ? 'four' : 'two'}-hud-${w}.png` });
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-${n === 4 ? 'four' : 'two'}-hud-${w}${side ? '-side' : ''}.png` });
+    if (layout) {
+      const want = JSON.stringify(side ? [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] : [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]]);
+      check(JSON.stringify(r.laid.huds) === want && JSON.stringify(r.laid.drawn) === want, `two players at ${w} x ${h}, ${layout}: ${side ? 'side by side' : 'one above the other'}, each HUD on its own player's view (${JSON.stringify(r.laid)})`);
+    }
     check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < (n === 4 ? 170 : 230)) && r.rounds.every((x) => x < (n === 4 ? 200 : 220)), `${n === 4 ? 'four' : 'two'} players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
     await page.evaluate(() => { if (window.__couch.seats.length === 3) for (const s of window.__couch.seats.slice(1)) s.seat.hud.minimap.show(false); });
     // The class screen in every view (Classes; put up here as a match with classes puts it up, and read before the next

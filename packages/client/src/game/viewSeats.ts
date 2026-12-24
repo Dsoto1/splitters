@@ -45,10 +45,10 @@ export function drawnBy(mesh: number, camera: number): boolean {
   return (mesh & camera) !== 0;
 }
 
-/** Each seat's part of the screen with `n` seats, as fractions from the top left: two top and bottom, three and four quarters. */
-export function seatBoxes(n: number): { x: number; y: number; w: number; h: number }[] {
+/** Each seat's part of the screen with `n` seats, as fractions from the top left: two top and bottom, three and four quarters; `side`: two side by side. */
+export function seatBoxes(n: number, side = false): { x: number; y: number; w: number; h: number }[] {
   // (Babylon's viewports count from the bottom left.)
-  return viewRects(seatCountFor(n)).map((v) => ({ x: v.x, y: 1 - v.y - v.height, w: v.width, h: v.height }));
+  return viewRects(seatCountFor(n), side).map((v) => ({ x: v.x, y: 1 - v.y - v.height, w: v.width, h: v.height }));
 }
 
 interface Point {
