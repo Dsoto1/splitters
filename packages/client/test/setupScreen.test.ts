@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
+import { PAD } from '../src/inputMode.ts';
 import { body, El, made, media, page, pageDom, win } from './pageDom.ts';
 
 /** Match Setup's page beyond its looks: what it leaves behind as it goes, what it says while a map loads, how often it starts (design/matchSetup.ts, frontEnd.ts). */
@@ -329,10 +330,8 @@ it('a setup kept by name: the line for the name shuts and the button that asked 
   vi.restoreAllMocks();
 });
 
-it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
-  const defaults = { mode: 'core.tdm', scoreLimit: 90, minutes: 25 } as ArcadeMap['defaults'];
-  const maps = [map('sandgate'), { ...map('old_quarry'), modes: ['core.tdm', 'core.ctf'], bots: 11, defaults }] as ArcadeMap[];
-  const saved: string[] = [];
+/** The front end on Match Setup with these maps to pick from, for Change Mode; `saved`: the setups it keeps. */
+const menuWith = (maps: ArcadeMap[], saved: string[] = []) => {
   const menu = Object.assign(Object.create(screens), {
     root: { hidden: false },
     screen: 'play',
@@ -349,7 +348,14 @@ it('a mode the map picked can’t play takes the match to a map that can, in tha
     refreshSetup: vi.fn(),
   });
   front.go('play');
-  Object.assign(menu, { setupView: view });
+  return Object.assign(menu, { setupView: view });
+};
+
+it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
+  const defaults = { mode: 'core.tdm', scoreLimit: 90, minutes: 25 } as ArcadeMap['defaults'];
+  const maps = [map('sandgate'), { ...map('old_quarry'), modes: ['core.tdm', 'core.ctf'], bots: 11, defaults }] as ArcadeMap[];
+  const saved: string[] = [];
+  const menu = menuWith(maps, saved);
   menu.changeMode();
   const page = await vi.waitFor(() => (view.root as unknown as El).querySelector('#mode-browser') ?? Promise.reject(new Error('not open yet')));
   page.querySelector('#arcade-mode-ctf')!.click();
@@ -357,4 +363,20 @@ it('a mode the map picked can’t play takes the match to a map that can, in tha
   page.querySelector('#mode-take')!.click();
   expect(menu.setup).toMatchObject({ map: 'old_quarry', mode: 'core.ctf', bots: 11, minutes: 25, scoreAuto: true });
   expect([saved.at(-1), menu.refreshSetup.mock.calls.length, menu.modePage]).toEqual(['core.ctf on old_quarry', 1, null]);
+});
+
+it('Change Mode pressed again before the browser says that it is shut: one page, and a controller’s presses stay with it', async () => {
+  const menu = menuWith([map('sandgate')]);
+  const pages = () => (view.root as unknown as El).querySelectorAll('#mode-browser');
+  const shown = () => vi.waitFor(() => pages().find((p) => p.open) ?? Promise.reject(new Error('not open yet')));
+  menu.changeMode();
+  const old = await shown();
+  old.open = false;
+  menu.changeMode();
+  const now = await shown();
+  expect([now === old, pages().length]).toEqual([false, 1]);
+  old.dispatch('close');
+  expect(menu.modePage?.pad(PAD.right)).toBe(true);
+  now.close();
+  expect([pages().length, menu.modePage]).toEqual([0, null]);
 });
