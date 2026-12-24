@@ -35,8 +35,9 @@ The fourth (Canyon, z 60) is the same for 2,246 ticks and parts by 15 mm at a to
 buggy stood before, not the mend: main itself, with the buggy stood 9 mm aside beforehand, parts at the same tick.
 
 **Host and page:** the page predicts only the vehicle you drive, always as piloted, where nothing changed; an empty one is moved by the
-host alone. **A behaviour to know:** an empty one now also stands on slopes steeper than its idle brake held (17 degrees and up, to its
-grip), where it rolled off before; no parked one on our maps stands so steep but Verdant Ziggurat's.
+host alone. **A behaviour to know:** an empty one now
+also stands on a slope steeper than its idle brake held alone (12 against gravity's 20: about 37 degrees), as far as its tyres' grip goes.
+Read from the numbers, not driven; no parked one on our maps stands so steep.
 
 Tests: `packages/shared/test/parkedCreep.test.ts` (its four slope cases fail on main); 171 vehicle tests pass. No build, no check yet.
 `before-after.ts` makes the second table (`ROOT=` a checkout).
