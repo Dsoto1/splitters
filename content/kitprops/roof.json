@@ -611,6 +611,7 @@
       "id": "kit.roof.hip_round",
       "displayName": "Rounded Hip End",
       "category": "Gothic",
+      "pictured": "back",
       "assetVersion": 2,
       "notes": {
         "1": "First version (St. John's Memorial Hall pass, owner 2026-11-23: \"round all four corners of the hall, with the roof following\"): a hall's hipped end over rounded corners: the −z half of a shingle pyramid whose point is a Ridge Roof Bay's ridge end at the +z face (same span, rise 5.6 m and flared eave, so the two meet in one line), its corners cones of 4.7 m radius at the eave, its end slope as steep as the sides; panels and rafters inside. 17.4 m across, 5.6 m high, 8.7 m out from the ridge's end. Its foot goes on the walls' top (a Ridge Roof Bay's foot is 1.8 m lower). Collides as nothing.",

@@ -2060,6 +2060,10 @@ read by `tools/content/props-manifest.mjs` for every tool:
   next prop with one, those props sit there instead (how a pack's trees sit with the other packs'
   trees). Orders in a file only go up. A new pack takes a number above the highest in use; two
   branches picking the same number still give one order (by pack id) and no merge conflict.
+- **Its front.** A piece faces +z (`yaw` turns it there), and MapMaker's palette pictures it from there, a little from
+  the left and from above. A piece that stands on maps already isn't turned any more: where its front, or what it is
+  known by (a roof's boards, a stair's steps, a dish), stands at −z, `"pictured": "back"` has it pictured from that side.
+  A kit family takes the same word (`content/kitprops/<type>.json`). Look at the new pictures.
 - **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
   every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
   piece of our own.

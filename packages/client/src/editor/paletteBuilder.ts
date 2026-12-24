@@ -780,7 +780,7 @@ export class PaletteBuilder {
     if (kind === 'prop') {
       const def = getProp(id);
       // A part of a larger build (the dome kit's) is framed by its own outline, not the build's box.
-      return def ? this.app.thumbs.get(def.file, 'three-quarter', size, getKitFamily(id)?.within ? 'mesh' : 'box') : null;
+      return def ? this.app.thumbs.get(def.file, def.pictured === 'back' ? 'back' : 'three-quarter', size, getKitFamily(id)?.within ? 'mesh' : 'box') : null;
     }
     if (kind === 'mount') {
       const def = MOUNT_DEFS[id as MountModel];
