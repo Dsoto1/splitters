@@ -2929,7 +2929,7 @@ export class GameView {
     const moving = this.movingRagdolls();
     // Full physics for bodies near or big on screen (a scope makes far ones big), cheap for small ones in view.
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
-    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     this.ragdollTiers[fit.tier]++;
     this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
@@ -3016,7 +3016,7 @@ export class GameView {
     const cam = this.worldEye(p);
     const dist = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 0;
     const moving = this.movingRagdolls();
-    const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     if (fit.tier === 'posed') return false;
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     try {
@@ -3030,17 +3030,27 @@ export class GameView {
     }
   }
 
-  /** Past the budget: a full ragdoll carries on as a cheap one (same motion); a cheap one freezes where it is. */
+  /**
+   * Past the budget: one lying on the ground stops where it lies; a full ragdoll still falling carries on as a cheap one
+   * (same motion); a cheap one still falling is laid down on the ground under it (frozen as it was, it stood there dead).
+   */
   private dropTier(a: Avatar): void {
     const r = a.ragdoll;
     const root = a.anim?.skeletonRoot;
     if (!(r instanceof Ragdoll) || !(a.anim instanceof CharacterAnimator)) return;
-    if (r.tier === 'cheap' || !root || !this.physics) {
+    if (r.down || !root || !this.physics) {
       r.freeze();
       a.anim.freezePose();
       return;
     }
     const v = r.velocity;
+    if (r.tier === 'cheap') {
+      const at = r.letGo();
+      // (From just over its hips down to the first ground: layDown looks from a metre over the root.)
+      a.root.position.set(at.x, at.y - 0.9, at.z);
+      this.layDown(a, v);
+      return;
+    }
     r.dispose();
     a.anim.ragdoll('limp');
     a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, 'cheap', facingOf(a));

@@ -25,9 +25,10 @@ Every death is physical, cheaply. A body gets one of three tiers
 | Laid down | out of view | no simulation: the body lies on the ground under where it died, along the hit, in the death's final pose |
 
 - **Budget**: at most 300 ragdoll bodies awake at once (a full ragdoll is 10, a
-  cheap one 3). Past it, the farthest ragdoll still moving drops a tier (full
-  to cheap with the same motion, cheap to frozen) before a new death is
-  lowered; nothing falls back to the canned death animation.
+  cheap one 3). Past it, one already lying on the ground stops where it
+  lies; else the farthest ragdoll still moving drops a tier (full to cheap with
+  the same motion, cheap to laid down on the ground under it, never one that
+  has only just begun to fall) before a new death is lowered; nothing falls back to the canned death animation.
 - **Out of view in a crowd** a fighter is switched off and asleep; a death switches its body on again, so it lies there
   when you turn round.
 - **Pool**: ragdoll bodies are parked in the effects world and reused (a

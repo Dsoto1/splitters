@@ -2,7 +2,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { EffectShape, EffectsWorld, Vec3 } from '@tiletrigger/shared';
 import { SkeletonSpace } from './characterAnimator.ts';
-import { RAGDOLL_BUDGET, type RagdollTier } from './ragdollBudget.ts';
+import { FRESH_SECONDS, RAGDOLL_BUDGET, type RagdollTier } from './ragdollBudget.ts';
 import { planJoints, type PlanSegment } from './ragdollJoints.ts';
 
 type Body = ReturnType<EffectsWorld['addBody']>;
@@ -51,6 +51,9 @@ interface Part {
   body0Inv: Quaternion;
   bone0: Quaternion;
 }
+
+/** A torso is lying when its long axis points up no more than this (about 35° off level). */
+const LYING = 0.57;
 
 /** Scratch values for posing (one ragdoll is posed at a time). */
 const TMP = { now: new Quaternion(), delta: new Quaternion(), q: new Quaternion(), m: new Matrix(), m2: new Matrix() };
@@ -187,6 +190,34 @@ export class Ragdoll {
     return { x: v.x, y: v.y, z: v.z };
   }
 
+  /** The torso is on something: slow in the air (the top of a jump pad's arc) is not at rest. One short ray. */
+  private get grounded(): boolean {
+    const t = this.parts[0]?.body.translation();
+    return !t || !!this.world.raycast({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }, 0.75);
+  }
+
+  /** Lying on the ground, slowing: it can stop where it is (one leaning upright against something isn't lying). */
+  get down(): boolean {
+    if (this.frozen || !this.settled || !this.grounded) return false;
+    const r = this.parts[0]!.body.rotation();
+    // The torso's capsule runs along its own Y: how far that points up.
+    return Math.abs(1 - 2 * (r.x * r.x + r.z * r.z)) < LYING;
+  }
+
+  /** Only just begun to fall. */
+  get fresh(): boolean {
+    return (this.world.steps - this.born) / 60 < FRESH_SECONDS;
+  }
+
+  /** Given up for a body laid down (GameView.dropTier): the skeleton root back where it was at death. Returns where the hips are. */
+  letGo(): Vec3 {
+    const at = this.pelvis.getAbsolutePosition().clone();
+    this.dispose();
+    this.rootJoint.position.copyFrom(this.root0);
+    this.rootJoint.computeWorldMatrix(true);
+    return { x: at.x, y: at.y, z: at.z };
+  }
+
   /**
    * Pose the skeleton from the bodies (parents before children). Call every
    * frame after the physics step. Returns true when the ragdoll has just
@@ -222,12 +253,8 @@ export class Ragdoll {
     const torso = this.parts[0]?.body.linvel();
     const speed = torso ? Math.hypot(torso.x, torso.y, torso.z) : 0;
     // Slow is only "at rest" on something: at the top of a jump pad's arc a body barely moves for a moment, and it
-    // must fall on, not take the settle damping (a slow drift down) or freeze in mid-air. One short ray, only when slow.
-    const onGround = () => {
-      const t = this.parts[0]?.body.translation();
-      return !t || !!this.world.raycast({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }, 0.75);
-    };
-    if (!this.settled && age > 0.6 && speed < 0.8 && onGround()) {
+    // must fall on, not take the settle damping (a slow drift down) or freeze in mid-air. The ray only when slow.
+    if (!this.settled && age > FRESH_SECONDS && speed < 0.8 && this.grounded) {
       this.settled = true;
       for (const p of this.parts) {
         p.body.setLinearDamping(3);
@@ -243,7 +270,7 @@ export class Ragdoll {
       }
     }
     // Its time runs out only once it has slowed: a body still tumbling down a slope rolls on (to maxSeconds at most).
-    const still = speed < RAGDOLL_BUDGET.stillSpeed && onGround();
+    const still = speed < RAGDOLL_BUDGET.stillSpeed && this.grounded;
     // Landed and lying still a moment: it is down, frozen now (the limbs have stopped too: none faster than a crawl).
     const resting = this.settled && speed < RAGDOLL_BUDGET.restSpeed && this.parts.every((p) => {
       const v = p.body.linvel();

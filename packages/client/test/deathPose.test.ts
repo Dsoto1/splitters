@@ -98,6 +98,35 @@ describe('a fallen body lies on the ground', () => {
   const view = (): View => Object.assign(Object.create(GameView.prototype) as View, { physics: world });
   const call = (v: View, name: string, ...args: unknown[]): unknown => (v as unknown as Record<string, (...a: unknown[]) => unknown>)[name]!.apply(v, args);
 
+  it('giving up its room before it is down (a mass death): laid on the ground, not left standing', async () => {
+    for (const flying of [false, true]) {
+      const b = await stand('core.ember');
+      b.anim.ragdoll('limp');
+      b.ragdoll = new Ragdoll(world, b.anim.ch.joints, b.anim.skeletonRoot!, { x: 0, y: flying ? 8 : 0.5, z: -3 }, 'cheap', { x: 0, y: 0, z: 1 });
+      run(b, flying ? 0.3 : 0.02);
+      call(view(), 'dropTier', b);
+      run(b, 1);
+      expect(b.ragdoll!.frozen).toBe(true);
+      const h = heights(b);
+      expect(Math.max(...Object.values(h)), JSON.stringify(h)).toBeLessThan(0.36);
+      expect(Math.min(...Object.values(h)), JSON.stringify(h)).toBeGreaterThan(-0.1);
+      b.root.dispose();
+    }
+  }, 60000);
+
+  it('one lying on the ground gives up its room where it lies', async () => {
+    const b = await stand('core.ember');
+    b.anim.ragdoll('stop');
+    const r = (b.ragdoll = new Ragdoll(world, b.anim.ch.joints, b.anim.skeletonRoot!, { x: 0, y: 0.5, z: -3 }, 'full', { x: 0, y: 0, z: 1 }));
+    for (let i = 0; i < 600 && !r.down; i++) run(b, 1 / 60);
+    const before = b.anim.ch.joints.get('pelvis')!.getAbsolutePosition().clone();
+    call(view(), 'dropTier', b);
+    expect(b.ragdoll).toBe(r);
+    expect(r.frozen).toBe(true);
+    expect(Vector3.Distance(before, b.anim.ch.joints.get('pelvis')!.getAbsolutePosition())).toBeLessThan(0.02);
+    b.root.dispose();
+  }, 60000);
+
   it('a death out of view in a crowd: its body is there when you turn round', async () => {
     const b = await stand('core.ember');
     // As a crowd leaves it: switched off, asleep.
