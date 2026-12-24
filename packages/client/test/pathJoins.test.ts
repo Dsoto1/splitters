@@ -68,9 +68,9 @@ describe('paths that run into one another, on uneven ground', () => {
         under++;
         [least, most] = [Math.min(least, b - a), Math.max(most, b - a)];
       }
-    // Along its whole mouth, 20 cm wide: from a centimetre under it at the edge to three.
+    // Along its whole mouth, 20 cm wide: from a centimetre and a half under it at the edge to three (less where the ground is rough: each ribbon is up to one off it).
     expect(under).toBeGreaterThan(((d.paths!.find((p) => p.id === end)!.width * 0.2) / 0.07 ** 2) * 0.9);
-    expect(least).toBeGreaterThan(0.003);
+    expect(least).toBeGreaterThan(0.005);
     expect(most).toBeLessThan(0.04);
   });
 

@@ -25,8 +25,11 @@ export const JOIN_REACH = 1;
 export const JOIN_STEP = 2;
 /** Paths that meet at a finer angle than this run beside one another. */
 const BESIDE = Math.sin((12 * Math.PI) / 180);
-/** A joined ribbon goes down over its mouth to so much (m) under the other along that one's edge; it runs on so far under it, and is this far down there. */
-const EDGE_DIP = 0.01;
+/**
+ * A joined ribbon goes down over its mouth to so much (m) under the other along that one's edge, more than two ribbons on the
+ * same uneven ground may differ (ribbonTriangles.ts, FOLD_BEND); it runs on so far under it, and is this far down there.
+ */
+const EDGE_DIP = 0.015;
 const UNDER = 0.2;
 const UNDER_DIP = 0.03;
 /** A rounded corner's pieces. */

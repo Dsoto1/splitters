@@ -134,7 +134,7 @@ describe('a path that ends on the side of another', () => {
       expect(all.reduce((n, t) => n + t, 0), 'turned in all').toBeGreaterThan(Math.min(degrees, 180 - degrees) - 1);
       expect(Math.max(...all), 'at one point').toBeLessThan(45);
     }
-    expect(up!.at(-2)).toBeCloseTo(-0.01, 9);
+    expect(up!.at(-2)).toBeCloseTo(-0.015, 9);
     expect(up!.at(-1)).toBeCloseTo(-0.03, 9);
     expect(rows.at(-1)!.filter((_, i) => i % 2).every((z) => Math.abs(z - (wide / 2 - 0.2)) < 1e-6)).toBe(true);
   });
