@@ -1,16 +1,25 @@
-# St. Jasper's: where the flags stand (STJ-FLAGS, two trials)
+# St. Jasper's: where the flags stand (STJ-FLAGS, three trials)
 
-Lane B's core-feel session, 24 December 2026. **Matches on copies: no map in the repository is edited and nothing lands. The owner decides.**
+Lane B's core-feel session, 24 December 2026. **Matches on copies; this session edits no map.** What is decided, the campus session puts on the map.
 
-## Recommendation
+## Decided: Tide's flag goes into the gym
 
-**Keep today's flags and today's starts.**
+The owner, 24 December, 18:02 UTC: "if nothing changed, move it into the gym, it would make sense visibly and thematically, not just leaving it in a random spot. maybe also the other team could be on the ground floor instead of 3rd?" (This page had advised to keep today's places, since the gym plays as well as they do, not better. The look decides.)
 
-- **The gym's court can be made as even as today:** with Tide's flag on the court and six of Tide's starts moved to the gym's doors, 48 matches end 25 : 23 (today 23 : 25; with the starts left alone 19 : 5).
-- **But it gains nothing else:** as many captures as today, the same crowded gap by the tall flagpole, and nearly all of Embers' ways in and out go through one door.
-- **And it costs something:** starts belong to every mode. King of the Hill, which Tide wins three times in four already, ends 2 : 22.
-- **The way stays open.** The gym is being rebuilt with two more doorways and a street entrance, which is what this layout lacks most. If you still want the flag there, it is played once more on the finished gym, with the step list beside this page.
-- Harlan Pryce's third floor: not now. Nobody camps there and it has three stairs, but Tide wins 20 of 24.
+- **Tide's flag stands in the painted centre circle of the gym's court,** under the scoreboard, **and seven of Tide's twelve starts move to the gym with it.** The two belong together: with moved starts the matches are as even as today (25 : 23; today 23 : 25), with today's starts Embers win 19 of 24.
+- **`gym-starts.steps.json` is the step list for MapMaker** (eight moves). Run on main's map of 6a523e4c2 and on the finished campus, it moves the flag and the seven starts, and nothing else.
+- **Two things in it are newer than the 25 : 23.** The matches had the flag at (132, 16), 4 m beside the circle; it now stands in the circle's middle, (128, 16). And a seventh start moves, the one at (109.7, 52.5), where every fifth arrival was hit within 5 s; another stands 3 m aside, so that it no longer looks at a tree trunk.
+- **So it is played once more, on the finished gym, before it goes on the map.** The gym's rebuild (`wip/stj-athletics`) leaves the court as it is and opens a door from each locker room and one from the south lawn. That is what this layout lacked most: nearly all of Embers' ways led through one door.
+- **What it costs:** starts belong to every mode. King of the Hill, which Tide wins three times in four already, gets harder for Embers still: with these seven starts Tide won seven of eight matches, by 57 of 120 points on average (with today's starts, on the same eight seeds: six of eight, by 21).
+
+![Tide's flag in the court's centre circle](gym-flag.jpg)
+
+## Embers' flag: my advice is to leave it at the flagpole
+
+- **On Harlan Pryce's ground floor it looks right, but it plays badly:** Tide won all twelve matches there, with three different sets of starts (["Third trial"](#third-trial-embers-flag-on-harlan-pryces-ground-floor)).
+- **Today's place isn't a random one:** it is the foot of the parade flagpole, between the two cannons at the drill field.
+
+![Embers' flag at the parade flagpole today](flagpole.jpg)
 
 **Found on the way, and worth mending by itself: King of the Hill on St. Jasper's isn't even today (6 : 18).** The order of the hills decides it, not the starts (["King of the Hill: the hills' order decides"](#king-of-the-hill-the-hills-order-decides-a-finding-no-map-edit)).
 
@@ -180,10 +189,38 @@ Points a minute, Embers : Tide:
 - With the middle hill first the moved starts make no difference that can be told from chance (-6 ±21 points).
 - **What would mend it isn't played yet.** Two ways: hills that lie about as far from both sides, or an order that favours each side in turn (Tide's hill first in one match, Embers' in the next).
 
-### What comes next, and what this doesn't say
+### What this doesn't say
 
-- **The gym is being rebuilt.** The Athletics plan opens two more doorways from the court into the locker rooms and a street entrance to the pool. That is what this layout needs most, and it changes every way measured here: the winner has to be played once more on the gym as it ends up, before the owner decides.
-- In that round the start at (109.7, 52.5) should move too, and the one at (154, -2) to (157, -4.4).
+- The gym's doors: the rebuild opens three more ways to the court, so every way measured here changes. The decided layout is played once more there (top of the page).
 - These are bots. People will hold one door longer than bots do.
-- `gym-starts.steps.json` is the layout as a MapMaker step list (seven moves). It has been run on the copy and gives the places as played. It is a trial: it isn't on the map, and only the campus session puts it there, after the owner's word.
 - `play2.ts` and `modes2.ts` are the scripts as they ran, with this machine's paths; they are no tools of the game.
+
+# Third trial: Embers' flag on Harlan Pryce's ground floor
+
+The owner, 24 December: "maybe also the other team could be on the ground floor instead of 3rd?" Embers' flag stands in the middle of the ground-floor hallway (-108, -76), Tide's in the gym. The place stands whichever way the office upstairs is decided. From the front path one sees it through the arch. Three doors lead to it: the front one, straight ahead past the stair, and one at each end of the hallway.
+
+![Both flags, the moved starts and Harlan Pryce's ground floor](pryce-plan.jpg)
+
+![Harlan Pryce from the path, from the entrance and in the hallway](pryce-flag.jpg)
+
+A small trial, twelve matches of Capture the Flag: seeds 101 and 102, each also with sides swapped, same copy and rules as before. Embers' flag stood at Pryce in all of them; the starts differed.
+
+| | At the flagpole, gym starts (second trial) | Pryce, both sides' starts moved | Pryce, two more of Embers' moved | Pryce, only Embers' starts moved |
+|---|---|---|---|---|
+| Starts moved, Embers / Tide | none / 6 | 6 / 7 | 8 / 7 | 8 / none |
+| Matches | 48 | 4 | 4 | 4 |
+| Matches won, Embers : Tide | 25 : 23 | **0 : 4** | **0 : 4** | **0 : 4** |
+| Captures a match, Embers : Tide | 1.5 : 1.6 | 0.8 : 2.0 | 0.5 : 2.0 | 0.5 : 2.5 |
+| Embers take Tide's flag from its place, in 10 minutes; of these end in a capture | 4.4; 25 % | 3.8; 14 % | 2.9; 11 % | 2.7; 12 % |
+| Tide takes Embers' flag from its place; of these end in a capture | 3.5; 33 % | 4.5; 31 % | 4.4; 30 % | 6.0; 29 % |
+| Mean way from the starts to the own flag, Embers / Tide | 70 / 52 m | 63 / 51 m | 53 / 51 m | 53 / 82 m |
+
+- **Tide won every one, whichever starts moved.** Between equal sides twelve of twelve would come up once in two thousand times. Three of the twelve went into overtime, so the matches are not walkovers.
+- **The likely reason is the walls.** At the flagpole Tide's runners come across open ground; at Pryce they are hidden until they stand in the hallway. They get the flag from its place 4.9 times in ten minutes instead of 3.5, and bring it home about as often as before (30 % of the runs, 33 % at the flagpole).
+- **And Embers get less done at the other end:** they take Tide's flag 3.1 times in ten minutes instead of 4.4, and 12 % of these runs end in a capture instead of 25 %.
+- **It isn't the distance.** Embers' defenders had a shorter way back than they have today, and it made no difference.
+- **King of the Hill, a small sample (seeds 301 to 304, each also with sides swapped):** with both sides' starts moved, Embers' to Pryce and Tide's to the gym, Tide won seven of eight, by 42 of 120 points on average. With only Tide's moved it is seven of eight, by 57; with today's starts six of eight, by 21. Moving Embers' starts too doesn't make up for Tide's.
+
+**Recommendation: leave Embers' flag at the flagpole.** If you want it at Harlan Pryce for the look, it needs something that gives Embers a view of the ways in, and then a trial of its own. Twelve matches are few, and these are bots; but twelve of twelve is not chance.
+
+`play3.ts` and `modes3.ts` are this trial's scripts as they ran, with this machine's paths; they are no tools of the game.
