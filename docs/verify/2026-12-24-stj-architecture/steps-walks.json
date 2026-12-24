@@ -1,0 +1,24 @@
+{
+ "what": "St. Jasper's, the grounds: walks that stopped in the grass go on to a door, to paving or to another walk.",
+ "steps": [
+  {"op": "pathmove", "id": "path_8hbnsknb2v", "point": "first", "to": [27.8, -48.1], "what": "The brick walk from Lantern Hall's door stopped halfway across the green; it goes on to the terrace before DeVarne's gate tower"},
+  {"op": "pathmove", "id": "path_xisb44grw7", "point": "first", "to": [-125.2, -2.4], "what": "The walk to the drill field reaches the flagpole's plinth, it stopped 7 m short"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-130.5, -18], "what": "The walk from Harlan Pryce goes on to the flagpole"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-124.8, -9.5], "what": "past the cannon"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-122.4, -2.6], "what": "and ends in the walk before the flagpole"},
+  {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-130.5, 13], "what": "The walk from the north road goes on to the flagpole"},
+  {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-124.8, 4.7], "what": "past the empty plinth"},
+  {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-122.4, -2.2], "what": "and ends in the same walk"},
+  {"op": "move", "id": "pickup_2886", "to": [-125.1, -0.99, -2.4], "what": "The pickup by the flagpole stands on the walk, which lies 8 cm higher than the grass did"},
+  {"op": "pathmove", "id": "osm_992045163_16", "point": "last", "to": [-149.6, -71.9], "what": "The walk before Harlan Pryce went past the west porch into the grass; it turns to the porch's double door"},
+  {"op": "pathadd", "id": "osm_992045163_16", "at": [-149.0, -67.4], "what": "with a bend round the porch's corner"},
+  {"op": "place", "what": "A stone landing before that door, over the ditch at the porch's foot (37 cm deep), level with the walk", "pick": "scenario:block:solid", "x": -148.95, "z": -70.25, "pos": [-148.95, -0.47, -70.25], "fields": {"Width": 1.9, "Thickness": 0.45, "Depth": 3.4}, "rowSelects": {"Material": "core.stone_trim"}},
+  {"op": "paint", "find": {"kind": "block", "near": [-148.95, -70.25], "r": 0.3}, "surface": "solids", "material": "core.stone_trim", "tint": "#d8d3c6"},
+  {"op": "pathmove", "id": "path_c325imzuj4", "point": "first", "to": [65.4, -7.9], "what": "The cairn's drive runs into the road at its east end, it was cut off beside it"},
+  {"op": "pathmove", "id": "path_c325imzuj4", "point": "last", "to": [35.4, -5.2], "what": "and at its west end"},
+  {"op": "move", "find": {"model": "kit.lamp.post_banner", "near": [63.5, -12.5], "r": 2}, "to": [63.5, -0.1, -12.5], "what": "The lamp beside it stands on the ground again, which the drive takes down to the road's height"},
+  {"op": "pathmove", "id": "osm_992045151_14", "point": "last", "to": [148.4, 137.5], "what": "The drive from the north edge stopped in the grass before the green house"},
+  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [153.2, 134.4], "what": "it bends"},
+  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 129.3], "what": "and ends at the house's door"}
+ ]
+}

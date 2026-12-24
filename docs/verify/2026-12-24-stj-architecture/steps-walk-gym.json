@@ -1,0 +1,12 @@
+{
+ "what": "St. Jasper's, the grounds: a walk to the gym's front door, which opens on bare grass. The cobbled walk past Aldergrove goes on across the road.",
+ "steps": [
+  {"op": "plateau", "from": [102, 13.9], "to": [105.6, 18.1], "y": 0.05, "blend": 2.2, "snap": false, "what": "The lawn before the arch levelled to the gym's floor, so the walk meets the door without a hump. Not wider: its soft rim must not reach the rooms inside"},
+  {"op": "pathadd", "id": "osm_992045176_21", "end": "end", "at": [89.5, 46.6], "what": "Across the road, clear of the parked car"},
+  {"op": "pathadd", "id": "osm_992045176_21", "end": "end", "at": [97.5, 41.6], "what": "over the lawn"},
+  {"op": "pathadd", "id": "osm_992045176_21", "end": "end", "at": [101.6, 31.5], "what": "along the gym's front"},
+  {"op": "pathadd", "id": "osm_992045176_21", "end": "end", "at": [103, 21.5], "what": "and"},
+  {"op": "pathadd", "id": "osm_992045176_21", "end": "end", "at": [104.6, 17.2], "what": "round"},
+  {"op": "pathadd", "id": "osm_992045176_21", "end": "end", "at": [107.6, 16], "what": "to its arch"}
+ ]
+}
