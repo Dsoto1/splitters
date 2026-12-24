@@ -1,0 +1,19 @@
+// By hand, not for main: when the effects' way back through High's frame is fitted, and the first blast's frame with it and without.
+import { spawn } from 'node:child_process'; import { readFileSync, readdirSync } from 'node:fs'; import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const DIST = process.env.FX_DIST, PORT = '4896', C = `http://127.0.0.1:${PORT}`;
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} }); for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
+const file = readdirSync(`${DIST}/assets`).find((f) => f.endsWith('.js') && /this\.way=\w+\(\w+\),this\.version=/.test(readFileSync(`${DIST}/assets/${f}`, 'utf8'))); console.log('in', file);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+for (const mode of ['with', 'without', 'with', 'without']) {
+  const ctx = await b.newContext({ viewport: { width: 640, height: 360 } }); await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); window.__fits = []; });
+  await ctx.route(new RegExp(`/assets/${file}$`), (r) => { let s = readFileSync(`${DIST}/assets/${file}`, 'utf8'); s = s.replace(/this\.way=(\w+)\((\w+)\),/, 'this.way=((z)=>{const t=performance.now(),r=$1(z);window.__fits.push([t,performance.now()-t]);return r})($2),'); if (mode === 'without') s = s.replace(/follow\((\w+)\)\{/, 'follow($1){return this;'); return r.fulfill({ status: 200, contentType: 'text/javascript', body: s }); });
+  const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('page error', e.message)); await p.goto(`${C}/?offline=sandgate&gamemode=core.tdm&bots=0&test=1&sim=main&god=1`);
+  await p.waitForFunction(() => { const on = window.__cs?.local?.alive && window.__cs.phase() === 'playing'; if (on) window.__open ??= performance.now(); return on; }, null, { timeout: 600000, polling: 'raf' });
+  await sleep(12000);
+  console.log(mode, JSON.stringify(await p.evaluate(async () => { const v = window.__cs.view, sc = v.scene, f = v.vfx, me = window.__match.combatants().find((c) => c.kind === 'human').move.pos, dir = sc.activeCamera.getForwardRay(1).direction; const up = f.update.bind(f); let u = 0; f.update = (...a) => { const t = performance.now(); const r = up(...a); u += performance.now() - t; return r; };
+    const rows = [], n = window.__fits.length; let last = performance.now(), blast = 0; await new Promise((res) => { let k = 0; const o = sc.onAfterRenderObservable.add(() => { const t = performance.now(); rows.push([Math.round(t - last), +u.toFixed(1)]); last = t; u = 0; if (++k === 12) { const s = performance.now(); v.explosion({ x: me.x + dir.x * 6, y: me.y + 0.2, z: me.z + dir.z * 6 }, 4.5, 'core.launcher'); blast = performance.now() - s; } if (k === 24) { sc.onAfterRenderObservable.remove(o); res(); } }); });
+    const q = (l) => [...l].sort((a, b) => a - b)[l.length >> 1]; return { open: Math.round(window.__open), fits: window.__fits.map(([t, d]) => [Math.round(t), +d.toFixed(1)]), fitsBeforeBlast: n, startingTheBlast: +blast.toFixed(1), framesBefore: q(rows.slice(2, 12).map((r) => r[0])), firstFrames: rows.slice(12, 18) }; })));
+  await ctx.close();
+}
+await b.close(); process.exit(0);

@@ -1,0 +1,1134 @@
+{
+ "rows": [
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "swing",
+   "said": [
+    "melee"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "melee"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "punch",
+   "said": [
+    "melee"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "jab"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "jab"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife own"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "kick",
+   "said": [
+    "melee"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.3
+    },
+    "clips": [
+     "kick"
+    ],
+    "others": [
+     "melee",
+     "melee",
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "throw",
+   "said": [
+    "throw"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.3
+    },
+    "clips": [
+     "throw"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "plant",
+   "said": [],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.3
+    },
+    "clips": [],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "core.rifle",
+   "said": [
+    "shot",
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.3
+    },
+    "clips": [
+     "shoot",
+     "shoot"
+    ],
+    "others": [
+     "melee",
+     "melee"
+    ],
+    "flash": [
+     "p3",
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig",
+     "avatar_3_flashRig"
+    ],
+    "sound": [
+     "fire.rifle.ak74 from the shooter",
+     "fire.rifle.ak74 from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.rifle",
+      "inHand": "core.rifle",
+      "shown": true
+     },
+     {
+      "gun": "core.rifle",
+      "inHand": "core.rifle",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.rifle",
+     "core.rifle"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0.1
+    },
+    "clips": [],
+    "others": [
+     "melee",
+     "melee"
+    ],
+    "flash": [
+     "me",
+     "me",
+     "me",
+     "me",
+     "me"
+    ],
+    "picture": [
+     "muzzleFlashRig",
+     "muzzleFlashRig",
+     "muzzleFlashRig",
+     "muzzleFlashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "core.rockets",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.8
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig"
+    ],
+    "sound": [
+     "fire.launcher.c from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.rockets",
+      "inHand": "core.rockets",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.rockets"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0.1
+    },
+    "clips": [],
+    "others": [],
+    "flash": [
+     "me"
+    ],
+    "picture": [
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.launcher.c own"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "core.launcher",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.9
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig"
+    ],
+    "sound": [
+     "fire.launcher from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.launcher",
+      "inHand": "core.launcher",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.launcher"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0.1
+    },
+    "clips": [],
+    "others": [
+     "melee"
+    ],
+    "flash": [
+     "me"
+    ],
+    "picture": [
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.launcher own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, first person",
+   "act": "core.crossbow",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.9
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.disc from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.crossbow",
+      "inHand": "core.crossbow",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.crossbow"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": false,
+     "hidden": true,
+     "there": true,
+     "metres": 0.1
+    },
+    "clips": [],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.disc own"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "swing",
+   "said": [
+    "melee"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.9
+    },
+    "clips": [
+     "melee"
+    ],
+    "others": [
+     "melee",
+     "melee",
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 3.1
+    },
+    "clips": [
+     "melee",
+     "melee"
+    ],
+    "others": [
+     "melee",
+     "melee",
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "punch",
+   "said": [
+    "melee"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.9
+    },
+    "clips": [
+     "melee"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 3.1
+    },
+    "clips": [
+     "melee"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife own"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "kick",
+   "said": [
+    "melee"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.5
+    },
+    "clips": [
+     "kick"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 3.1
+    },
+    "clips": [
+     "kick"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "throw",
+   "said": [
+    "throw"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.5
+    },
+    "clips": [
+     "throw"
+    ],
+    "others": [
+     "melee",
+     "melee",
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 3.1
+    },
+    "clips": [
+     "throw"
+    ],
+    "others": [
+     "melee",
+     "melee",
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "plant",
+   "said": [],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.5
+    },
+    "clips": [],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 3.1
+    },
+    "clips": [],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "core.rifle",
+   "said": [
+    "shot",
+    "shot",
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.5
+    },
+    "clips": [
+     "shoot",
+     "shoot",
+     "shoot"
+    ],
+    "others": [
+     "melee",
+     "melee",
+     "melee"
+    ],
+    "flash": [
+     "p3",
+     "p3",
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig",
+     "avatar_3_flashRig",
+     "avatar_3_flashRig"
+    ],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.rifle.ak74 from the shooter",
+     "fire.rifle.ak74 from the shooter",
+     "fire.rifle.ak74 from the shooter",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.rifle",
+      "inHand": "core.rifle",
+      "shown": true
+     },
+     {
+      "gun": "core.rifle",
+      "inHand": "core.rifle",
+      "shown": true
+     },
+     {
+      "gun": "core.rifle",
+      "inHand": "core.rifle",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.rifle",
+     "core.rifle",
+     "core.rifle"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 1.8
+    },
+    "clips": [
+     "shoot",
+     "shoot",
+     "shoot",
+     "shoot",
+     "shoot"
+    ],
+    "others": [
+     "melee",
+     "melee"
+    ],
+    "flash": [
+     "p3",
+     "p3",
+     "p3",
+     "p3",
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig",
+     "muzzleFlashRig",
+     "avatar_3_flashRig",
+     "muzzleFlashRig",
+     "avatar_3_flashRig",
+     "muzzleFlashRig",
+     "avatar_3_flashRig",
+     "muzzleFlashRig",
+     "avatar_3_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.rifle.ak74 own",
+     "fire.knife from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": [
+     "core.rifle",
+     "core.rifle",
+     "core.rifle",
+     "core.rifle",
+     "core.rifle"
+    ]
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "core.rockets",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.8
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig"
+    ],
+    "sound": [
+     "fire.launcher.c from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.rockets",
+      "inHand": "core.rockets",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.rockets"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 1.8
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.launcher.c own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": [
+     "core.rockets"
+    ]
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "core.launcher",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.9
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee",
+     "melee"
+    ],
+    "flash": [
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig"
+    ],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.launcher from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.launcher",
+      "inHand": "core.launcher",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.launcher"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 1.8
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [
+     "p3"
+    ],
+    "picture": [
+     "avatar_3_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.launcher own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": [
+     "core.launcher"
+    ]
+   }
+  },
+  {
+   "mode": "online",
+   "calm": true,
+   "who": "the friend, third person",
+   "act": "core.crossbow",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the host's page": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 2.9
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee",
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.knife from the shooter",
+     "fire.disc from the shooter",
+     "fire.knife from the shooter"
+    ],
+    "word": [
+     {
+      "gun": "core.crossbow",
+      "inHand": "core.crossbow",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.crossbow"
+    ]
+   },
+   "the friend's page": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 1.8
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [
+     "melee"
+    ],
+    "flash": [],
+    "picture": [],
+    "sound": [
+     "fire.disc own",
+     "fire.knife from the shooter"
+    ],
+    "word": [],
+    "kicks": [
+     "core.crossbow"
+    ]
+   }
+  }
+ ],
+ "errors": []
+}

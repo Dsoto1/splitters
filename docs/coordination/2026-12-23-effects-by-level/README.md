@@ -1,5 +1,19 @@
 # BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
 
+## Fifth round (21:41 UTC): 4d36b0ab1, the lead's three points
+
+**1. When the fit runs.** While the map loads: once, 69 and 77 s before play opened on this machine, 12.5 and 16.9 ms in the page (the 40 ms were Node's first run). Nothing is fitted at the first blast. Starting the first blast took 52.5 and 62.1 ms with the fit and 60.3 ms without it; its first frames 545 and 576 ms against 597 (software drawing). No difference to see; two loads with, one without.
+
+**2. The streaks** (`streaks.jpg`). They are added light, not see-through layers, and the fit can't tell added light from a solid colour, so weighting it couldn't help. Added light now takes a quarter less of the correction. Mean strength of colour where it acts, Medium / High today / first sum / now: vehicle at night 0.38 / 0.18 / 0.46 / 0.39, a moment later 0.27 / 0.12 / 0.29 / 0.24, vehicle at noon 0.44 / 0.29 / 0.46 / 0.42, barrel at night 0.41 / 0.29 / 0.45 / 0.41.
+
+**Cost again** (60 pairs): nothing 2.0 %, grenade 1.7 %, worst moment **6.6 %** (middle half 49 to 278 ms of some 2,300). 4.6 % over the noise: inside the goal, only just. The round before read 5.3 %; the two aren't far enough apart to call one dearer.
+
+**3. Two players** (`two-players.jpg`): both views show the same fire. `flashingSplit` on High passes (blast and muzzle).
+
+**Flicker check once more on this version, High, thresholds untouched: all eight moments pass, and both in split screen** (flashing, 9, 10, 11, 12; flashingSplit). 0 flashes and 0 red flashes with Reduce flashing on. Saturated red, most of the screen at any moment: with it on 4.1 % (oil fire), all others 1.1 % or less; with it off the blast 14.1 % (4.6 % the round before, 9.3 % in split screen; today's look 0.0 %), oil fire 2.9 %. No red flash was counted in any run, on or off.
+
+**Who can be seen:** as the round before. 18 of 20 within 4 points of today; at night with the fighter before the blast 60 to 53 and 66 to 59 %.
+
 ## Fourth round (19:32 UTC): a short sum instead of the formula, f1398360c
 
 **A table was built first and dropped** (725fa9f96): a strip read twice a pixel cost 57.8 % in the worst moment (nothing 0.2, grenade 6.6). Of that worst moment one read was about 29 %, two 52 to 59 %; everything around it 2 %. On a machine without a graphics card a texture read is dear; a graphics card would weigh it differently, not measured.
