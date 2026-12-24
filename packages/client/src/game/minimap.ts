@@ -270,6 +270,7 @@ export class Minimap {
     g.font = `700 ${SHARED.text}px sans-serif`;
     g.textAlign = 'left';
     g.textBaseline = 'middle';
+    g.lineJoin = 'round';
     g.strokeText('N ↑', 9, 14);
     g.fillText('N ↑', 9, 14);
     g.restore();
