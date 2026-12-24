@@ -162,7 +162,7 @@
 
   function begin() {
     sheet.innerHTML = `<h1>Tile Trigger, the phone test</h1>
-      <p>The phone draws ${KIT.places} places of St. Jasper's in ${KIT.rows.length} versions of the map, each version in two rounds, and measures by itself. Reckon with about ${KIT.minutes} minutes.</p>
+      <p>The phone draws ${KIT.places} places of St. Jasper's in ${KIT.rows.length} versions of the map, each version in two rounds, and measures by itself. It takes about ${KIT.minutes} minutes; that is a guess.</p>
       <ul><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Low Power Mode off, other apps closed.</li><li>After Start, put it down and leave it alone.</li></ul>
       <p id="warn" class="warn" hidden></p><button id="start">Start</button>`;
     const warn = (s) => { const w = document.getElementById('warn'); if (w) { w.hidden = false; w.textContent = s; } };

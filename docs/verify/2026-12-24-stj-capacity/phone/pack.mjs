@@ -7,6 +7,7 @@
  *                                              start it with --game <build> --asked <asked.json>, and play it once (drive.mjs)
  *   node pack.mjs … --asked <asked.json>[,more.json] --zip <file>                                      with the files those runs asked for, zipped
  *
+ * --lists <sha> --repair <sha>: where the copies' step lists came from, if not from the build's own commit; it is only written down.
  * rows.json: [{ "id", "label", "map": <map.json>, "query"?: "perfoff=…" }], the first one is what the others are compared with.
  */
 import { execFileSync } from 'node:child_process';
@@ -36,7 +37,8 @@ for (const r of rows) {
   const keys = Object.keys(m).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k));
   fs.writeFileSync(path.join(OUT, `files/maps/${r.id}.js`), `globalThis.__phoneCopy=${JSON.stringify(r.id)};const m=JSON.parse(${JSON.stringify(JSON.stringify(m))});${keys.map((k) => `const _${k}=m.${k};`).join('')}export{m as default,${keys.map((k) => `_${k} as ${k}`).join(',')}};`);
 }
-const kit = { commit: args.commit, made: new Date().toISOString(), map: MAP, chunk: `assets/${chunks[0]}`, rows: rows.map(({ id, label, query }) => ({ id, label, file: `maps/${id}.js`, ...(query ? { query } : {}) })), places: JSON.parse(fs.readFileSync(path.join(HERE, 'places.json'), 'utf8')) };
+const from = { build: args.commit, ...(args.lists ? { lists: args.lists } : {}), ...(args.repair ? { repair: args.repair } : {}) };
+const kit = { commit: args.commit, from, made: new Date().toISOString(), map: MAP, chunk: `assets/${chunks[0]}`, rows: rows.map(({ id, label, query }) => ({ id, label, file: `maps/${id}.js`, ...(query ? { query } : {}) })), places: JSON.parse(fs.readFileSync(path.join(HERE, 'places.json'), 'utf8')) };
 
 const files = [];
 const walk = (rel) => { for (const e of fs.readdirSync(path.join(DIST, rel), { withFileTypes: true })) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(r); else files.push(r); } };
@@ -84,7 +86,8 @@ if (args.asked) {
   for (const [k, [n, b]] of [...sizes].sort((a, b) => b[1][1] - a[1][1])) console.log(`  ${k.padEnd(14)} ${String(n).padStart(5)} files ${(b / 1e6).toFixed(1).padStart(7)} MB`);
 }
 fs.writeFileSync(path.join(OUT, 'files/kit.json'), JSON.stringify(kit, null, 1));
-fs.writeFileSync(path.join(OUT, 'README.txt'), fs.readFileSync(path.join(OUT, 'README.txt'), 'utf8').replaceAll('{COMMIT}', args.commit).replace('{ROWS}', rows.map((r) => `  - ${r.label}`).join('\n')));
+const filled = { COMMIT: Object.entries(kit.from).map(([k, v]) => `${k.padEnd(7)} ${v}`).join('\n  '), ROWS: rows.map((r) => `  - ${r.label}`).join('\n'), N: rows.length };
+for (const f of ['README.txt', 'MORE.txt']) fs.writeFileSync(path.join(OUT, f), fs.readFileSync(path.join(OUT, f), 'utf8').replace(/\{([A-Z]+)\}/g, (all, k) => filled[k] ?? die(`${f}: ${all}?`)));
 if (args.zip) {
   const zip = path.resolve(args.zip);
   fs.rmSync(zip, { force: true });

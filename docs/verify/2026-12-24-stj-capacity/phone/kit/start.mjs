@@ -72,7 +72,7 @@ function save(now = true) {
   savedAt = Date.now();
   run.table = table(run);
   // Written whole beside it, then put in its place: a stop halfway never leaves half a file.
-  fs.writeFileSync(`${RESULTS}.new`, JSON.stringify({ kit: { commit: kit.commit, made: kit.made, places: kit.places, rows: kit.rows }, runs }, null, 1));
+  fs.writeFileSync(`${RESULTS}.new`, JSON.stringify({ kit: { commit: kit.commit, from: kit.from, made: kit.made, places: kit.places, rows: kit.rows }, runs }, null, 1));
   fs.renameSync(`${RESULTS}.new`, RESULTS);
 }
 

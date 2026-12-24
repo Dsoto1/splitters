@@ -102,7 +102,7 @@ break and so is never merged. That is what BREAK-MERGED is for.
 
 | | |
 |---|---|
-| `kit/` | what goes into the zip: `start.mjs`, `README.txt` for the owner, the page, the measuring part, the film |
+| `kit/` | what goes into the zip: `start.mjs`, `README.txt` for the owner (one screen), `MORE.txt` (if something is in the way, what is measured, which commits it was made from), the page, the measuring part, the film |
 | `make.sh`, `pack.mjs` | make it |
 | `drive.mjs` | plays the phone or the tablet |
 | `compare.py` | prints a `results.json` place by place; `--page <file.html>` shows what the phone drew |

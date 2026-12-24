@@ -20,6 +20,8 @@ for p in shared host client server; do
   for e in $(ls -A "$REPO/packages/$p/node_modules"); do [ "$e" = @tiletrigger ] || [ -e "$T/packages/$p/node_modules/$e" ] || ln -s "$REPO/packages/$p/node_modules/$e" "$T/packages/$p/node_modules/$e"; done
   for q in $(ls -A "$REPO/packages/$p/node_modules/@tiletrigger" 2>/dev/null); do [ -e "$T/packages/$p/node_modules/@tiletrigger/$q" ] || ln -s "$T/packages/$q" "$T/packages/$p/node_modules/@tiletrigger/$q"; done
 done
+FROM=""; [ -z "$LISTS" ] || FROM="$FROM --lists $(git -C "$REPO" rev-parse --verify "$LISTS^{commit}")"
+[ -z "$REPAIR" ] || FROM="$FROM --repair $(git -C "$REPO" rev-parse --verify "$REPAIR^{commit}")"
 STEPS=docs/verify/2026-12-24-stj-architecture/steps-front.json
 [ -z "$LISTS" ] || git -C "$REPO" archive "$LISTS" docs/coordination/2026-12-24-stj-team docs/map-briefs/st_johns | tar -x -C "$T"
 [ -z "$REPAIR" ] || git -C "$REPO" archive "$REPAIR" "$STEPS" | tar -x -C "$T"
@@ -51,12 +53,12 @@ play() {
 # Which files are asked for: a phone through every copy, a tablet (it starts on Medium) through the furnished one, from the whole build.
 for q in "phone rows.json iphone 5400 ${PLACES:-5}" "tablet rows-last.json tablet 5420 2"; do set -- $q
   echo "== $(date -u +%T) which files a $1 asks for"; rm -rf "$W/trace-$1"
-  node "$HERE/pack.mjs" --dist "$W/dist" --commit "$SHA" --rows "$W/$2" --out "$W/trace-$1" > /dev/null
+  node "$HERE/pack.mjs" --dist "$W/dist" --commit "$SHA" $FROM --rows "$W/$2" --out "$W/trace-$1" > /dev/null
   play "trace-$1" "$W/trace-$1/tile-trigger-phone" "$4" "$3" --places "$5" --game "$W/dist" --asked "$W/asked-$1.json"
 done
 
 echo "== $(date -u +%T) the zip"
-node "$HERE/pack.mjs" --dist "$W/dist" --commit "$SHA" --rows "$W/rows.json" --out "$W/kit" --asked "$W/asked-phone.json,$W/asked-tablet.json" --zip "$W/tile-trigger-phone.zip"
+node "$HERE/pack.mjs" --dist "$W/dist" --commit "$SHA" $FROM --rows "$W/rows.json" --out "$W/kit" --asked "$W/asked-phone.json,$W/asked-tablet.json" --zip "$W/tile-trigger-phone.zip"
 echo "== $(date -u +%T) unpacked and played"
 rm -rf "$W/unpacked"; mkdir "$W/unpacked"; unzip -q "$W/tile-trigger-phone.zip" -d "$W/unpacked"
 play unpacked "$W/unpacked/tile-trigger-phone" 5440 iphone --places 2
