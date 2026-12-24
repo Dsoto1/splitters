@@ -85,17 +85,24 @@ export class CatchFloor {
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const to = { x: at.x + dx * STEP, y, z: at.z + dz * STEP };
         if (!inside(to)) continue;
-        // (Up: only as high as the headroom here lets the body go.)
-        for (const up of roof === null ? [0, 1, climb] : roof > 1.7 ? [0, 1] : [0]) {
+        // What lies highest there within a climb of here; the same ground again: nothing to look at.
+        const reach = roof === null ? climb : Math.min(climb, roof - 0.65);
+        const over = physics.moveRay({ ...to, y: y + reach + 0.35 }, { x: 0, y: -1, z: 0 }, y + reach + 0.55 - top);
+        if (over === null || seen.has(this.key(x + dx, y + reach + 0.35 - over, z + dz))) continue;
+        const higher = y + reach + 0.35 - over > y + 0.35;
+        // On foot, over what a jump clears, or as high as the headroom here lets a climb go. (On foot under a ledge, and up onto it.)
+        for (const up of reach > 1 ? [0, 1, reach] : [0]) {
           if (!this.free(at, { x: dx, y: 0, z: dz }, STEP, up)) continue;
           const from = y + up + 0.35;
           const down = physics.moveRay({ ...to, y: from }, { x: 0, y: -1, z: 0 }, from - top + 0.2);
-          if (down === null) break;
-          const k = this.key(x + dx, from - down, z + dz);
-          if (this.known.get(k)) back = true;
-          if (!seen.has(k)) open.push([x + dx, from - down, z + dz]);
-          seen.add(k);
-          break;
+          // (Zero: inside a wall.)
+          if (down) {
+            const k = this.key(x + dx, from - down, z + dz);
+            if (this.known.get(k)) back = true;
+            if (!seen.has(k)) open.push([x + dx, from - down, z + dz]);
+            seen.add(k);
+          }
+          if (!higher) break;
         }
       }
       yield;

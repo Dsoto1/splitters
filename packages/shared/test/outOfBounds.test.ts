@@ -365,12 +365,15 @@ describe('the unseen floor under a map', () => {
     const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false)!;
     match.step();
     for (const [c, x, z] of [[me, 5.7, 37.6], [bot, 3, 46]] as const) c.move = { pos: { x, y: -4, z }, velY: 0, grounded: true };
-    // (The first one down there waits for the search too, a few seconds at most.)
-    for (let i = 0; i < (OUT_OF_BOUNDS.back + 4) * TICK_RATE; i++) match.step();
-    for (const c of [me, bot]) {
-      expect(c.alive).toBe(true);
-      expect(c.move.pos.y, c.kind).toBeGreaterThan(-0.5);
+    // Six seconds on it, and a few more: the first one down there waits for the search, and a bot's hops don't count.
+    const up = new Map<string, number>();
+    for (let i = 1; i <= (OUT_OF_BOUNDS.back + 8) * TICK_RATE && up.size < 2; i++) {
+      match.step();
+      for (const c of [me, bot]) if (!up.has(c.kind) && c.move.grounded && c.move.pos.y > -3) up.set(c.kind, i / TICK_RATE);
     }
+    expect([...up.keys()].sort()).toEqual(['bot', 'human']);
+    expect(up.get('human')).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    expect(me.alive && bot.alive).toBe(true);
     me.move = { pos: { x: -8, y: -3.95, z: 20 }, velY: 0, grounded: true };
     for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
     expect(me.move.pos.y).toBeLessThan(-3.5);

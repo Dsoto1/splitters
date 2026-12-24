@@ -10119,6 +10119,12 @@ export class Match {
   private homeGoal: Vec3 | null | undefined;
   private catchFloor: CatchFloor | null | undefined;
 
+  /** Whether the navmesh is right under `p`. (nearestPoly alone also names polygons whose box is near and whose ground isn't.) */
+  private onNavmesh(p: Vec3): boolean {
+    const q = this.nav.nearestPoly(p, { x: 0.3, y: 0.4, z: 0.3 })?.point;
+    return !!q && Math.hypot(q.x - p.x, q.z - p.z) < 0.45 && Math.abs(q.y - p.y) < 0.4;
+  }
+
   /** The unseen floor under the map, for the out-of-play watch; null: none (terrain, water, a map over the void), or no navmesh made. */
   private catchFloorNow(): CatchFloor | null {
     if (this.catchFloor !== undefined) return this.catchFloor;
@@ -10131,7 +10137,7 @@ export class Match {
           top: box.max[1],
           climb: JUMP_CLEARS + MANTLE.reachAir,
           inside: (p) => this.insideBounds(p),
-          main: (p) => !!this.nav.nearestPoly(p, { x: 0.3, y: 0.4, z: 0.3 }) && !this.nav.stranded(p),
+          main: (p) => this.onNavmesh(p) && !this.nav.stranded(p),
           mainBetween: (low, high) => this.nav.mainBetween(low, high),
           ladders: this.ladders,
           pads: this.pads,
@@ -10186,7 +10192,7 @@ export class Match {
     if (this.inPlay(p)) {
       // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
       const floor = this.catchFloorNow();
-      return !floor?.under(p) || this.nav.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 }) ? true : floor.leadsBack(p);
+      return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p);
     }
     if (!this.insideBounds(p)) return false;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
