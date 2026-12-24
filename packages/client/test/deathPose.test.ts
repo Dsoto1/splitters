@@ -47,6 +47,8 @@ describe('a fallen body lies on the ground', () => {
     ({ CharacterAnimator } = await import('../src/game/characterAnimator.ts'));
     const { CharacterLibrary } = await import('../src/content/characters.ts');
     scene = new Scene(new NullEngine());
+    // (Its clips move a 60th of a second a frame, as the world does, however fast the test runs.)
+    scene.useConstantAnimationDeltaTime = true;
     new FreeCamera('cam', new Vector3(0, 1.5, -40), scene).setTarget(new Vector3(0, 1, 0));
     lib = new CharacterLibrary(scene, { atlas: true });
     await initPhysics();
@@ -162,6 +164,54 @@ describe('a fallen body lies on the ground', () => {
     expect(r.down).toBe(false);
     b.root.dispose();
   }, 60000);
+
+  describe('laid down on a slope', () => {
+    /** A hillside rising `deg` towards `toward` (rad), through (0, 0, 0), from `back` (z) on. */
+    type Boxes = ConstructorParameters<typeof EffectsWorld>[0];
+    const hillside = (deg: number, toward: number, back = -20, boxes: { min: number[]; max: number[] }[] = []): EffectsWorld => {
+      const k = Math.tan((deg * Math.PI) / 180), h = (x: number, z: number) => k * (x * Math.sin(toward) + z * Math.cos(toward));
+      const R = 20;
+      return new EffectsWorld(boxes as unknown as Boxes, { positions: new Float32Array([[-R, back], [R, back], [R, R], [-R, R]].flatMap(([x, z]) => [x!, h(x!, z!), z!])), indices: new Uint32Array([0, 2, 1, 0, 3, 2]) });
+    };
+    /** How far each joint is over the hillside (straight down; under it below 0). */
+    const over = (b: Body, deg: number, toward: number): number[] => {
+      heights(b);
+      const k = Math.tan((deg * Math.PI) / 180);
+      return ['pelvis', 'Head', 'hand_l', 'hand_r', 'foot_l', 'foot_r'].map((n) => {
+        const p = b.anim.ch.joints.get(n)!.getAbsolutePosition();
+        return +(p.y - k * (p.x * Math.sin(toward) + p.z * Math.cos(toward))).toFixed(2);
+      });
+    };
+    for (const [deg, toward] of [[20, 0], [20, Math.PI], [25, Math.PI / 2], [25, -Math.PI / 2], [30, 0.8]] as const)
+      it(`${deg} degrees, uphill at ${toward.toFixed(1)}: along it, nothing in the hillside or over it; upright in its next life`, async () => {
+        const b = await stand('core.ember');
+        b.root.rotation.y = 0.3;
+        call(Object.assign(view(), { physics: hillside(deg, toward) }), 'layDown', b, { x: 0, y: 0, z: 0 });
+        run(b, 1);
+        const h = over(b, deg, toward);
+        expect(Math.min(...h), JSON.stringify(h)).toBeGreaterThan(-0.12);
+        expect(Math.max(...h), JSON.stringify(h)).toBeLessThan(0.3);
+        call(view(), 'standUp', b);
+        expect([b.root.rotation.x, b.root.rotation.z]).toEqual([0, 0]);
+        expect(b.ragdoll).toBeUndefined();
+        b.root.dispose();
+      }, 60000);
+    it('too steep, over a ledge or across a step: level, as before', async () => {
+      const worlds = [
+        hillside(45, 0),
+        // The hillside ends under its back: its head would lie over the edge.
+        hillside(20, 0, -0.6),
+        // A block stands on it where its head would lie.
+        hillside(20, 0, -20, [{ min: [-9, -9, -9], max: [9, 0.2, -0.8] }]),
+      ];
+      for (const physics of worlds) {
+        const b = await stand('core.ember');
+        call(Object.assign(view(), { physics }), 'layDown', b, { x: 0, y: 0, z: 0 });
+        for (const x of [b.root.rotation.x, b.root.rotation.z, b.root.position.y]) expect(x).toBeCloseTo(0, 3);
+        b.root.dispose();
+      }
+    }, 60000);
+  });
 
   it('a death out of view in a crowd: its body is there when you turn round', async () => {
     const b = await stand('core.ember');

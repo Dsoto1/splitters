@@ -22,7 +22,7 @@ Every death is physical, cheaply. A body gets one of three tiers
 |---|---|---|
 | Full | within 10 m, or in view within 35 m | ten capsules (torso, head, upper and lower arms, thighs, shins) joined at the neck, shoulders, elbows, hips and knees |
 | Cheap | in view, further away | three bodies (pelvis, chest, head); the arms and legs hang in the death's limp pose, and go down on the floor under them as the body settles (`Ragdoll.layLimbs`) |
-| Laid down | out of view | no simulation: the body lies on the ground under where it died, along the hit, in the death's final pose |
+| Laid down | out of view | no simulation: the body lies on the ground under where it died, along the hit, in the death's final pose; on a slope up to 40° it lies along it (`View.lieAlong`) |
 
 - **Budget**: at most 300 ragdoll bodies awake at once (a full ragdoll is 10, a
   cheap one 3). Past it, one already lying on the ground stops where it
