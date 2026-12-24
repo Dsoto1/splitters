@@ -1031,7 +1031,9 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
   how bots fare against it on every map, a balance change for its own item.
 - **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
-  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s.
+  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s,
+  whichever look stopped it: the one along its way or the one at the step it takes (`waitAtMine`). A mine stops a bot only
+  on a way toward it, never one walking off (docs/bots/2026-12-24-own-mine-wait.md).
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
   arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)
@@ -1876,6 +1878,15 @@ brief) plays by the default. King of the Hill
   straight: split over the ways, the hill was held 33 % of the time on the dev sample against 49 % going straight;
   gathering out of the hill's sight to retake it together, the side doing it held the hill 37 s to the other side's
   170 in the same matches.
+- **Bomb and Hostage guards** (`sim/modes/guardPosts.ts`): each guarding bot takes the site or hostage with the fewest
+  guards and keeps it for the round, whoever falls (by slot number, a whole side stood at one site). The bomb's carrier
+  at a site, and one defender at the planted bomb, stand still and crouch until it is done (`BombMode.botInput`); the
+  other defenders cover within 6 m of a defuse. Defenders don't run to the bomb: with that, attackers won 34 % of the
+  rounds, against 47 % (docs/bots/2026-12-24-bomb-guards.md).
+- **Elimination's hunt** (`ElimMode.botGoal`): from 30 s into a round each bot goes for the nearest enemy left, running and
+  keeping to it (`push`): rounds that end on the clock or in a draw 14 → 1 %, a round 81 → 54 s (docs/bots/2026-12-24-elim-hunt.md).
+- **A hill with something solid on its middle** (`BotBrain.watchSpot`, `KothMode.reachOf`): the floor nearest the middle stands
+  in for it, and places a short walk from there count as in its sight (docs/bots/2026-12-24-hill-solid-middle.md).
 - **Breakthrough's playbook** (the owner's brief for Iron Coast; the mode is `core.breakthrough`, its bot logic in
   `sim/modes/breakthrough.ts`): the attackers spread over the sector's ways on any length of trip (a main push,
   flankers and a recon pair), every style but Arena's bounds cover to cover up the beach from 12 m (`bound: 'all'`),
