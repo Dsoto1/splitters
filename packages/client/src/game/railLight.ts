@@ -96,6 +96,7 @@ type Table = { _lightDataBuffer: Float32Array; _lightDataTexture: RawTexture; _p
 
 /** The sheet brightens what is already drawn (this many times over, in one draw): a dark wall comes up in its own colours. */
 const SHEET_TIMES = 3;
+const UP: V3 = { x: 0, y: 1, z: 0 };
 const GL_ZERO = 0;
 const GL_ONE = 1;
 const GL_DST_COLOR = 0x0306;
@@ -142,6 +143,7 @@ interface Beam {
   ahead: number;
   /** The sheet: how many times brighter it makes its middle, eased; 0 at first. */
   lift: number;
+  roofed: boolean;
   light: SpotLight | null;
   sheet: Mesh | null;
   cone: Mesh | null;
@@ -158,8 +160,8 @@ export class RailLights {
   cast: RailCast | null = null;
   /** How thick the air is round a point (0 clear, 1 dense fog, dust or smoke). */
   haze: (at: V3) => number = () => 0;
-  /** How many times brighter the middle of the light makes what it falls on (the sheet; the lamps work it out themselves), by where that is. */
-  lift: (at: V3) => number = () => 6;
+  /** How much of a day it is outside: 0 at night, 1 in full sun. */
+  day: () => number = () => 0;
   readonly look = railLook();
   readonly stats = { asked: 0, lit: 0, rays: 0, castMs: 0, sheets: 0 };
   private readonly places = new RailPlaces();
@@ -190,6 +192,7 @@ export class RailLights {
     const quality = loadGraphicsQuality();
     const count = Math.min(RAIL_BEAMS, eyes.length > 1 ? Math.min(RAIL.shared, Math.max(eyes.length, RAIL.pool[quality])) : RAIL.pool[quality], this.hostUsed ? this.room() : RAIL_BEAMS);
     const calm = reduceFlashing();
+    const day = this.day();
     const at = new Map<RailSource, Vector3>();
     const asks: RailAsk[] = [];
     for (const s of railSources) {
@@ -227,9 +230,9 @@ export class RailLights {
       if (p) rays += this.aim(b, s, p, dt, calm, !b.frame || due.has(i));
       if (!b.frame) return this.dark(b);
       lit++;
-      const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1);
+      const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * (1 - RAIL.day * day);
       if (this.hostUsed) this.shine(b, i, level);
-      else this.lay(b, level);
+      else this.lay(b, level, day);
       this.air(b, level, eyes);
     });
     this.stats.castMs = performance.now() - t0;
@@ -265,6 +268,11 @@ export class RailLights {
     const mid = RAIL.grid / 2;
     const near = Math.max(b.grid[mid * RAIL.grid + mid]!, b.grid[(mid - 1) * RAIL.grid + mid]!, b.grid[mid * RAIL.grid + mid - 1]!, b.grid[(mid - 1) * RAIL.grid + mid - 1]!);
     const ahead = Math.min(RAIL.reach, 1 / near);
+    if (!this.hostUsed) {
+      // (The sheet: whether its middle falls under a roof.)
+      const mid = Math.max(0.2, ahead - 0.3);
+      b.roofed = this.cast!({ x: from.x + b.dir.x * mid, y: from.y + b.dir.y * mid, z: from.z + b.dir.z * mid }, UP, 30) !== null;
+    }
     b.ahead = b.ahead === 0 ? ahead : b.ahead + (ahead - b.ahead) * (1 - Math.exp(-dt / (calm ? 0.35 : 0.12)));
     return n;
   }
@@ -280,7 +288,7 @@ export class RailLights {
   }
 
   /** Low without lamps: what the rays met as flat pieces that lie on it, the same edges and all. */
-  private lay(b: Beam, level: number): void {
+  private lay(b: Beam, level: number, day: number): void {
     if (!b.sheet) {
       const m = new Mesh('rail_sheet', this.scene);
       const d = new VertexData();
@@ -308,10 +316,10 @@ export class RailLights {
     }
     const pos = b.sheet.getVerticesData(VertexBuffer.PositionKind)! as Float32Array;
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
-    // Where its middle falls, a hand's breadth this side of it: under a roof or out in the sun it is another matter.
     const f = b.frame!;
-    const mid = Math.max(0.2, b.ahead - 0.3);
-    const lift = this.lift({ x: f.o.x + f.d.x * mid, y: f.o.y + f.d.y * mid, z: f.o.z + f.d.z * mid });
+    // How much brighter the real light makes a spot (measured on High): under a roof or in the open, by night or by day.
+    const [night, noon] = b.roofed ? RAIL.lift.roof : RAIL.lift.open;
+    const lift = night + (noon - night) * day;
     b.lift = b.lift === 0 ? lift : b.lift + (lift - b.lift) * 0.12;
     const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, (b.lift ** (1 / SHEET_TIMES) - 1) * level, pos, col, this.sheetIndex);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
@@ -385,7 +393,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, lift: 0, light: null, sheet: null, cone: null, lens: null, cast: 0 };
+      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, lift: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0 };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

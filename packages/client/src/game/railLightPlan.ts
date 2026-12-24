@@ -35,6 +35,10 @@ const LOOK = {
   across: { core: 0.6, tight: 7, spill: 0.4, from: 0.4 },
   /** Along: at this many metres it is down to half. */
   fade: 12,
+  /** By day it is this much weaker: a lamp shows little in the sun. */
+  day: 0.5,
+  /** The phones' sheet: how many times brighter its middle makes what it falls on, by night and by day (before `day`). */
+  lift: { roof: [7.5, 5.5], open: [5.5, 2.2] } as { roof: [number, number]; open: [number, number] },
   /** Seconds for a beam to come up or go out when it gets or loses its place. */
   ease: 0.25,
   /** Reduce flashing: how bright, and how slowly it follows the gun and the wall it falls on. */

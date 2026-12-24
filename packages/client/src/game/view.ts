@@ -1574,11 +1574,7 @@ export class GameView {
     this.railLights.host = () => this.scenario.lightContainer;
     this.railLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
     // (The air a beam is seen in: the weather's fog banks, and smoke round it.)
-    // (Phones on Low: how much brighter the light makes a spot, as measured against High's real light: under a roof or in the open, by night or by day.)
-    this.railLights.lift = (at) => {
-      const day = Math.min(1, Math.max(0, ((this.sun?.intensity ?? 0) - 0.5) / 0.7));
-      return this.railLights.cast?.(at, { x: 0, y: 1, z: 0 }, 30) == null ? 5.5 - 3.5 * day : 7.5 - 2.5 * day;
-    };
+    this.railLights.day = () => Math.min(1, Math.max(0, ((this.sunLight?.intensity ?? 0) - 0.5) / 0.7));
     this.railLights.haze = (at) => this.smoke.reduce((d, c) => Math.max(d, 1.5 - Math.hypot(at.x - c.x, at.y - c.y, at.z - c.z) / c.radius), this.weather.current.fog);
     // Glowing surfaces' steady lamps (glowLights.ts): the mask's room beyond the fire's and the flash lamps' largest pool.
     this.glowLights = new GlowLights(this.scene);
