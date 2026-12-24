@@ -79,6 +79,15 @@ describe('palette organisation', () => {
     expect(manifest.items['tile:core.room']![0]).toBe('tiles-core');
     expect(index.atlases[manifest.items['prop:prop.barrel']![0]]!.pack).toBe('Survival Kit (Kenney)');
   });
+
+  it('has no picture of a tile the palette leaves out: one marked unlisted, or an option of another', () => {
+    const keys = new Set(pictureKeys().map((p) => p.key));
+    const unlisted = coreCatalog.all().filter((d) => d.unlisted).map((d) => d.id);
+    expect(unlisted).toContain('core.room_pair');
+    expect(unlisted.filter((id) => keys.has(`tile:${id}`))).toEqual([]);
+    expect(keys.has('tile:core.stairwell_open_under')).toBe(false);
+    expect(keys.has('tile:core.room')).toBe(true);
+  });
 });
 
 describe("the palette follows the map's themes (painting Phase 3)", () => {
