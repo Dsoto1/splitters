@@ -155,7 +155,7 @@ export class ClassPlay {
   choose(c: Combatant, id: ClassId): void {
     if (c.npc) return;
     if (!classOpen(id, this.taken(c), this.host.rules.classLimit)) {
-      if (c.kind === 'human') this.host.emit({ e: 'msg', text: `${CLASS_DEFS[id].name} is full on your team`, secs: 2 });
+      if (c.kind === 'human') this.host.emit({ e: 'msg', text: `${CLASS_DEFS[id].name} is full on your team`, secs: 2, s: c.slot });
       return;
     }
     if (!c.cls) c.cls = { id, charge: 0, activeUntil: 0, spawnTick: this.host.tick, readyAt: 0 };
@@ -248,7 +248,7 @@ export class ClassPlay {
       if (floor === null || Math.abs(floor - c.move.pos.y) > 1.2) return true;
       if (this.host.buildSentry(c, { x: at.x, y: floor, z: at.z }, c.yaw)) {
         st.charge = 0;
-        if (c.kind === 'human') this.host.emit({ e: 'msg', text: 'Sentry up', secs: 2 });
+        if (c.kind === 'human') this.host.emit({ e: 'msg', text: 'Sentry up', secs: 2, s: c.slot });
       }
       return true;
     }

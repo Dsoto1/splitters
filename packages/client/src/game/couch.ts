@@ -27,6 +27,15 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
   // Three and four (quarters): the scores where the views meet, one kill feed (style.css, .hud-quads).
   hud.classList.toggle('hud-quads', n >= 3);
   hud.classList.toggle('hud-three', n === 3);
+  // Exactly four: the compact HUD (style.css, .hud-four): the match's own numbers and news once, where the views meet.
+  hud.classList.toggle('hud-four', n === 4);
+  if (n === 4) {
+    for (const id of ['four-strip', 'four-alert']) {
+      const el = document.createElement('div');
+      el.id = id;
+      hud.append(el);
+    }
+  }
   frame(hud, 0, n);
   const boxes: HTMLElement[] = [];
   let after: Element = hud;
@@ -34,6 +43,7 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
     const box = pristine.cloneNode(true) as HTMLElement;
     box.classList.add('hud-seat', 'hud-split');
     if (n >= 3) box.classList.add('hud-quads');
+    if (n === 4) box.classList.add('hud-four');
     // (The page's HUD may have been copied with the loading screen already up: it is the first view's to show.)
     const loading = box.querySelector<HTMLElement>('#loading-screen');
     if (loading) loading.hidden = true;
@@ -76,8 +86,8 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
       for (const b of boxes) b.remove();
       panelBox?.remove();
       hud.style.inset = was;
-      hud.classList.remove('hud-split', 'hud-quads', 'hud-three');
-      hud.querySelector(':scope > .seat-tag')?.remove();
+      hud.classList.remove('hud-split', 'hud-quads', 'hud-three', 'hud-four');
+      for (const el of hud.querySelectorAll(':scope > :is(.seat-tag, .seat-role, #four-strip, #four-alert)')) el.remove();
       hud.style.removeProperty('--seat-color');
       delete hud.dataset.side;
     },
@@ -96,4 +106,9 @@ function frame(box: HTMLElement, i: number, n: number): void {
   tag.className = 'seat-tag';
   tag.textContent = String(i + 1);
   box.prepend(tag);
+  if (n !== 4) return;
+  // Four: what they are now stands beside the number (Hud.showRole).
+  const role = document.createElement('span');
+  role.className = 'seat-role';
+  tag.after(role);
 }
