@@ -10,3 +10,6 @@ Scorecard rows (`pnpm bot-report --suite=all --seeds=1,2 --seconds=180`), for co
   - Tick times in these rows are no use: other jobs ran beside them. Side by side, two runs of 60 s each, 2de376dc9 against dc19e0801: St. Jasper's 6.0/6.1
     to 6.4/6.3 ms, Sky Islands 1.8/1.8 to 1.7/1.9, Capitol Mall 5.3/5.1 to 5.4/5.3. No doubling; whether St. Jasper's is a little dearer: can't tell.
   - How vehicles are used was not compared by itself.
+  - Local tests of the first candidate 131a60bee (on main 2dc75a991): 10,151 passed, 1 failed, 12 skipped, 2 expected fails, in 901 files. The red one,
+    `menuDesign.test.ts` "brings three faces", looked for two font packages main had added and that checkout hadn't installed; after
+    `pnpm install --frozen-lockfile` that file passed, 7 of 7. The whole set was not run again on that commit.
