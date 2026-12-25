@@ -70,6 +70,11 @@ export const BUTTON_SHOULDER_CUT = 1048576;
  */
 export const BUTTON_CAMERA_ROOM = 2097152;
 /**
+ * The light on your guns is switched off (held as long as it is; client game/lightSwitch.ts). The host only passes it on
+ * (PlayerSnapshot `lo`): nothing in the match reads it, bots included. Without it, and on older hosts, the light is on.
+ */
+export const BUTTON_LIGHT_OFF = 4194304;
+/**
  * Every button is one of three kinds, and a new one has to say which (a host takes no other: ALL_BUTTONS): what it tells
  * of somebody being there (Match.noteActivity) hangs on it.
  * - PRESS_BUTTONS: a hand is on it for as long as it is sent.
@@ -78,7 +83,7 @@ export const BUTTON_CAMERA_ROOM = 2097152;
  */
 export const PRESS_BUTTONS = BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_RESPAWN | BUTTON_MELEE;
 export const STATE_BUTTONS = BUTTON_CROUCH | BUTTON_PRONE | BUTTON_ZOOM;
-export const OPTION_BUTTONS = BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_CAMERA_ROOM;
+export const OPTION_BUTTONS = BUTTON_LIGHT_OFF | BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_CAMERA_ROOM;
 /** Every button a host takes (sanitizeInput masks the rest off). */
 export const ALL_BUTTONS = PRESS_BUTTONS | STATE_BUTTONS | OPTION_BUTTONS;
 

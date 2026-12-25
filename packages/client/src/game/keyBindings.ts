@@ -74,6 +74,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   { id: 'reload', label: 'Reload · plant a shield as cover', group: 'combat', places: PLAY, keys: ['KeyR', ''], note: 'With the Riot Shield in hand: sets it down in front of you as cover (Use beside it takes it back).' },
   { id: 'throw', label: 'Throw grenade or mine (hold to aim)', group: 'combat', places: ['foot'], keys: ['KeyG', ''] },
   { id: 'fireMode', label: 'Fire mode', group: 'combat', places: ['foot'], keys: ['KeyU', ''] },
+  { id: 'light', label: 'Rail Light on or off', group: 'combat', places: ['foot'], keys: ['Digit9', ''], note: 'With a gun that carries one. Off is off for everybody who looks, on all your guns, until you switch it on again.' },
   { id: 'use', label: 'Use · doors · get in or out', group: 'combat', places: PLAY, keys: ['KeyF', ''], note: 'Hold it to resupply.' },
   { id: 'respawn', label: 'Respawn', group: 'combat', places: ['foot', 'spectate'], keys: ['KeyK', ''] },
   { id: 'classMenu', label: 'Class screen', group: 'combat', places: ['foot', 'spectate'], keys: ['KeyL', 'Comma'] },
@@ -369,7 +370,7 @@ export function keyFor(action: string, b: Bindings = bindings()): string {
 
 /** What a controller uses for an action (input.ts pollPad); an action not here has no button. */
 export const PAD_HINTS: Readonly<Record<string, string>> = {
-  use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', altFire: 'LT + D-pad down', fireMode: 'Hold R3', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
+  use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', altFire: 'LT + D-pad down', fireMode: 'Hold R3', light: 'Hold D-pad left', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
   nextWeapon: 'Y', thirdPerson: 'R3', shoulder: 'LT + L3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
 };
 

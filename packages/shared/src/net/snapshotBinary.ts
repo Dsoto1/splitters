@@ -17,7 +17,7 @@ export type SnapshotMessage = Extract<ServerMessage, { t: 'snapshot' }>;
 /** The first four bytes, "TTSN" (little-endian u32). */
 export const SNAPSHOT_BINARY_MAGIC = 0x4e535454;
 /** The layout's version: a reader takes only the versions it knows (today, this one). */
-export const SNAPSHOT_BINARY_VERSION = 10;
+export const SNAPSHOT_BINARY_VERSION = 11;
 /** The most one message may be: a reader refuses anything longer before reading it, a writer doesn't make one. */
 export const SNAPSHOT_BINARY_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -66,7 +66,7 @@ export const SNAPSHOT_JSON_KEYS = [
   ['tw', 'o', false],
 ] as const;
 /** A player's fields, all of them (the record's layout is in the protocol document). */
-export const SNAPSHOT_PLAYER_KEYS = ['s', 'p', 'vy', 'g', 'yaw', 'pitch', 'hp', 'ar', 'alive', 'w', 'pu', 'vx', 'vz', 'fx', 'st', 'sn', 'em', 'sr', 'cl', 'ch', 'dr', 'zl', 'zm', 'dw', 'sd', 'ln', 'dg', 'oh', 'sb', 'sw', 'wu'] as const;
+export const SNAPSHOT_PLAYER_KEYS = ['s', 'p', 'vy', 'g', 'yaw', 'pitch', 'hp', 'ar', 'alive', 'w', 'pu', 'vx', 'vz', 'fx', 'st', 'sn', 'em', 'sr', 'cl', 'ch', 'dr', 'zl', 'zm', 'dw', 'sd', 'ln', 'dg', 'oh', 'sb', 'sw', 'wu', 'lo'] as const;
 
 type RowKey = (typeof SNAPSHOT_ROW_KEYS)[number][0];
 type JsonKey = (typeof SNAPSHOT_JSON_KEYS)[number][0];
@@ -119,7 +119,9 @@ const HAS_SB = 2048;
 const HAS_SW = 4096;
 /** A gun winding up or charging, with a sound for it (`wu`: whole percent 1..100, a u8; version 10). */
 const HAS_WU = 8192;
-const MASK_KNOWN = 16383;
+/** The light on their guns switched off (`lo`: a flag, no bytes; version 11). */
+const HAS_LO = 16384;
+const MASK_KNOWN = 32767;
 
 const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 const isNum = (v: unknown): v is number => typeof v === 'number';
@@ -375,6 +377,10 @@ export class SnapshotBinaryEncoder {
         if (!isInt(p.wu, 1, 100)) throw new Unfit('wu out of range');
         mask |= HAS_WU;
         dv.setUint8(at++, p.wu);
+      }
+      if (p.lo !== undefined) {
+        if (p.lo !== 1) throw new Unfit('lo out of range');
+        mask |= HAS_LO;
       }
       dv.setUint16(maskAt, mask, true);
       for (let m = mask; m; m &= m - 1) fields++;
@@ -656,6 +662,7 @@ export class SnapshotBinaryDecoder {
       p.sb = mask & HAS_SB ? 1 : undefined;
       p.sw = mask & HAS_SW ? u8[this.take(1)]! : undefined;
       p.wu = mask & HAS_WU ? u8[this.take(1)]! : undefined;
+      p.lo = mask & HAS_LO ? 1 : undefined;
       out[i] = p;
     }
     return out;

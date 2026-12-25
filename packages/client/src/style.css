@@ -1665,11 +1665,11 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 #fire-mode .pips i { display: block; width: 3px; height: 9px; background: var(--orange); border-radius: 1px; }
 #fire-mode .pips i.auto { width: 14px; }
 #fire-mode kbd { font: 600 9px var(--font-display); min-width: 0; height: auto; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; background: rgba(255, 255, 255, 0.08); color: var(--text); white-space: nowrap; }
-#plant-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
-#plant-hint[hidden] { display: none; }
-#plant-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
-#plant-hint.off { color: var(--muted); }
-#plant-hint.off kbd { opacity: 0.6; }
+#plant-hint, #light-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+#plant-hint[hidden], #light-hint[hidden] { display: none; }
+#plant-hint kbd, #light-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
+#plant-hint.off, #light-hint.off { color: var(--muted); }
+#plant-hint.off kbd, #light-hint.off kbd { opacity: 0.6; }
 #fire-mode.switched { animation: fire-mode-switch 0.22s ease-out; }
 @keyframes fire-mode-switch { from { transform: scale(1.18); } to { transform: scale(1); } }
 img.wicon { height: 18px; width: auto; vertical-align: middle; margin: 0 4px; filter: drop-shadow(0 1px 1px #000); }
@@ -2545,6 +2545,8 @@ html.tc-small #touch-ui .tc-alt > span { letter-spacing: -0.065em; }
 #touch-ui .tc-mode { border: 0; border-radius: 6px; background: transparent; }
 #touch-ui .tc-mode[hidden] { display: none; }
 #touch-ui .tc-mode.on { background: rgba(0, 209, 255, 0.25); }
+/* (Touch has the Light button, lit while it is on.) */
+html.touch #light-hint { display: none; }
 html.touch #ammo.mode-button { outline: 1px solid rgba(230, 240, 255, 0.45); outline-offset: -1px; border-radius: 6px; }
 html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; }
 #touch-ui .tc-reload { --x: 84px; bottom: 148px; }
@@ -2561,6 +2563,11 @@ html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; 
 #touch-ui .tc-orders { --x: 228px; bottom: 185px; border-color: rgba(255, 179, 71, 0.7); }
 #touch-ui .tc-orders.on { background: rgba(255, 179, 71, 0.35); border-color: var(--orange); }
 #touch-ui .tc-orders[hidden] { display: none; }
+/* The gun's Rail Light, only while the one in hand carries it; lit while it is on. Under Dodge: above it, it stood on a small phone's crosshair. */
+#touch-ui .tc-light { --x: 268px; bottom: 9px; width: 48px; height: 48px; font-size: 12px; letter-spacing: -0.02em; }
+#touch-ui .tc-light[hidden] { display: none; }
+/* (Split side by side: nearer Aim, clear of the health in the corner of that half.) */
+html:has(#hud.hud-side) #touch-ui .tc-light { --x: 226px; }
 /* Chat, right of the minimap, before the score. */
 #touch-ui .tc-chat { left: calc(172px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
 #touch-ui .tc-chat[hidden] { display: none; }
@@ -3454,7 +3461,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
 #hud.hud-compact #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
-#hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+#hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #light-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
 /* (A controller's "LT + D-pad down" is long: in a small view the line breaks before it reaches the health box, 177 px wide.) */
 #hud.hud-compact #ammo.named { box-sizing: border-box; max-width: calc(100% - 195px); }
 #hud.hud-compact #ammo.named > #ammo-alt { white-space: normal; text-align: right; text-wrap: balance; }
@@ -3464,8 +3471,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #ammo-count.reloading { font-size: 17px; }
 #hud.hud-compact #ammo-reserve { font-size: 15px; }
 #hud.hud-compact #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
-#hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
-#hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
+#hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode, #light-hint) { display: none; }
+#hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #light-hint, #light-hint kbd, #shield-wear small) { font-size: 12px; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
 #hud.hud-compact #weapon-bar { display: none; }
@@ -3521,6 +3528,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   /* (A gun with fire modes has them on that row instead, no taller than it.) */
   #hud.hud-quads #fire-mode { margin-top: 0; line-height: 14px; }
   #hud.hud-quads #fire-mode kbd { box-sizing: border-box; height: 14px; padding: 0 4px; line-height: 12px; }
+  /* (No row for the light: the news line says it as it is switched, and the light shows it.) */
+  #hud.hud-quads #ammo > #light-hint { display: none; }
   #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
   #hud.hud-quads #vitals { padding-block: 2px; }
   /* (Armour under the health, and how you stand under either, in the height the health has alone: the prompt stands just
@@ -3623,6 +3632,16 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-stacked.hud-seat #message { top: calc(var(--half) + var(--fs) * 2); }
 }
 
+/* A short view: what you just picked up or switched is one row above the crosshair. Under it, it lay over health and rounds (on
+   a phone behind the buttons), its longest, a controller's "Light off (Hold D-pad left for on)", in three rows. */
+@media (max-height: 600px) {
+  #hud.hud-compact #pickup-msg { top: auto; bottom: calc(50% + 10px); width: max-content; max-width: calc(100% - 8px); padding: 2px 8px 2px 7px; font-size: 12px; line-height: 14px; letter-spacing: 0.02em; white-space: nowrap; }
+  /* (Idle, the line that says a bot plays for you stands there: it stays, the bot's news doesn't show.) */
+  #hud.hud-compact:has(> .away-line:not([hidden])) #pickup-msg { visibility: hidden; }
+  /* (The fourth view's badge stands lower, on that row: under its crosshair instead.) */
+  #hud.hud-quads[data-seat='3'] #pickup-msg { top: calc(50% + 10px); bottom: auto; padding-block: 1px; }
+}
+
 /* A touch player beside a controller (a phone or tablet with one controller): the phone's own places (top, left, right,
    smaller) stretched these panels over half the view. */
 html.touch #hud.hud-compact #vitals { top: auto; right: auto; transform: none; }
@@ -3634,6 +3653,20 @@ html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-se
 @media (max-width: 760px) {
   html.touch:not(.tc-left) #hud.hud-side.hud-seat #vitals { top: 112px; bottom: auto; }
 }
+/* (A phone: what stands under the minimaps ends above the crosshair, with a row between for the news. The half under the
+   buttons has none free there: its news takes the feed's place under the strip.) */
+@media (max-height: 699px) {
+  html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 110px; }
+  html.touch #hud.hud-side.hud-seat:has(#pickup-msg.on) #ammo.named > :is(#weapon-name, #fire-mode, #ammo-alt) { display: none; }
+  html.touch:not(.tc-left) #hud.hud-side.hud-seat #pickup-msg, html.touch.tc-left #hud.hud-side:not(.hud-seat) #pickup-msg { top: calc(var(--under-strip) + 4px); bottom: auto; left: 8px; max-width: calc(100% - 100px); transform: none; white-space: normal; }
+  html.touch.tc-left #hud.hud-side:not(.hud-seat) #pickup-msg { left: 136px; max-width: calc(100% - 144px); }
+  html.touch:not(.tc-left) #hud.hud-side.hud-seat:has(#pickup-msg.on) #feed, html.touch.tc-left #hud.hud-side:not(.hud-seat):has(#pickup-msg.on) #feed { visibility: hidden; }
+}
+@media (max-width: 760px) {
+  html.touch:not(.tc-left) #hud.hud-side.hud-seat #vitals { top: 110px; }
+  html.touch.tc-left #hud.hud-side:not(.hud-seat) #ammo { top: 110px; bottom: auto; }
+  html.touch #hud.hud-side #ammo.named > #ammo-alt { display: none; }
+}
 /* (A tablet: one above the other, or three and four. The stick and the buttons lie in the lower views' outer corners.) */
 @media (min-height: 700px) {
   html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 176px; }
@@ -3641,6 +3674,8 @@ html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-se
   html.touch #hud.hud-stacked.hud-seat #vitals { left: 132px; top: calc(var(--half) + 44px); bottom: auto; }
   html.touch #hud.hud-quads[data-seat='2'] #vitals, html.touch #hud.hud-quads[data-seat='3'] #ammo { top: calc(var(--half) + 44px); bottom: auto; }
 }
+/* (Three and four on a tablet: the buttons lie under the lower views' crosshairs, so the news stands over them.) */
+html.touch #hud.hud-quads #pickup-msg { top: auto; bottom: calc(50% + 14px); }
 /* (Pause and Ping stand in the first view's upper corner: its badge and minimap beside them.) */
 html.touch #hud.hud-compact:not(.hud-seat) #minimap { left: 56px; }
 html.touch #hud.hud-compact:not(.hud-seat) > .seat-tag { left: 56px !important; }

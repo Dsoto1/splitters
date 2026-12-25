@@ -315,6 +315,8 @@ export interface PlayerSnapshot {
    * (docs/MULTIPLAYER_PROTOCOL.md section 38).
    */
   wu?: number;
+  /** The light on their guns is switched off (BUTTON_LIGHT_OFF): off for everyone who looks. Absent while it is on, and from older hosts and pages. */
+  lo?: 1;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */

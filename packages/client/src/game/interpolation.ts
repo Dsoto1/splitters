@@ -118,6 +118,8 @@ export const waitsForBody = (p: Pick<RemotePose, 'alive' | 'hp'>): boolean => !p
 export class Interpolator {
   private frames: Frame[] = [];
   private latestTick = 0;
+  /** Players whose gun's light is switched off, by their last word (PlayerSnapshot `lo`; one left out of a snapshot keeps it). */
+  readonly lightsOff = new Set<number>();
   /** Smoothed server tick minus local time in ticks (null before the first snapshot). */
   private clockOffset: number | null = null;
   /** Snapshots in a row that came far later than the estimate. */
@@ -129,6 +131,10 @@ export class Interpolator {
    */
   push(tick: number, players: PlayerSnapshot[], projectiles: readonly (readonly number[])[] = [], hold?: readonly number[], now: number = performance.now(), spawned?: readonly number[]): void {
     if (tick <= this.latestTick && this.frames.length) return;
+    for (const p of players) {
+      if (p.lo) this.lightsOff.add(p.s);
+      else if (this.lightsOff.size) this.lightsOff.delete(p.s);
+    }
     if (perfOn('netgarbage')) {
       // Filled in place: the map-of-pairs form made a two-element array per player and per projectile, every snapshot
       // (Flavius Rule's allocation profile, docs/PERF_FLAVIUS_MEMORY_2026-11-16.md; `?perfoff=netgarbage`).

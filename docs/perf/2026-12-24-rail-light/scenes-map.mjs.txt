@@ -1,0 +1,18 @@
+// A shipped map dark by itself: places found by rays, the same for every look: indoors, away from its lamps, things in front, a wall at 4 to 9 m.
+export default async (shot, page, measure, film) => {
+  const spots = await page.evaluate(() => {
+    const v = window.__cs.view, m = window.__match, E = m.map.entities, lamps = E.filter((e) => e.kind === 'light').map((e) => e.position), things = E.filter((e) => e.kind === 'prop').map((e) => e.position);
+    const from = E.filter((e) => e.position && (e.kind === 'spawn' || e.kind === 'pickup' || e.kind === 'prop')).map((e) => e.position); const ray = (o, d, max) => { const h = v.raycastLevel(o, d, max); return h ? h.dist : max; };
+    const all = []; const seen = new Set();
+    for (const p of from) for (const [ox, oz] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) {
+      const x = p[0] + ox, z = p[2] + oz, key = `${Math.round(x)},${Math.round(z)},${Math.round(p[1])}`; if (seen.has(key)) continue; seen.add(key); if (seen.size > 5000) break;
+      const g = ray({ x, y: p[1] + 1.2, z }, { x: 0, y: -1, z: 0 }, 3); if (g >= 3) continue; const y = p[1] + 1.2 - g; const roof = ray({ x, y: y + 1.6, z }, { x: 0, y: 1, z: 0 }, 7); if (roof < 0.6) continue; const lamp = Math.min(99, ...lamps.map((l) => Math.hypot(l[0] - x, l[1] - y - 1.6, l[2] - z)));
+      const e = { x, y: y + 1.5, z }; let free = 9; for (let k = 0; k < 8; k++) free = Math.min(free, ray(e, { x: Math.sin(k * 0.785), y: 0, z: Math.cos(k * 0.785) }, 9)); if (free < 0.55) continue;
+      for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, ahead = ray(e, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 20); if (ahead < 4 || ahead > 9) continue; let n = 0; for (const q of things) { const dx = q[0] - x, dz = q[2] - z, l = Math.hypot(dx, dz); if (l < 1.5 || l > 9 || Math.abs(q[1] - y) > 2 || (dx * Math.sin(a) + dz * Math.cos(a)) / l < 0.88) continue; const h = ray(e, { x: dx / l, y: 0, z: dz / l }, l); if (h > l - 0.9) n++; } all.push({ x, y, z, a, n, ahead, roof, lamp, score: Math.min(n, 6) + (roof < 6.9 ? 3 : 0) + Math.min(3, lamp / 3) }); }
+    }
+    all.sort((p, q) => q.score - p.score || p.x - q.x || p.z - q.z); const pick = []; for (const s of all) { if (pick.every((p) => Math.hypot(p.x - s.x, p.z - s.z) > 9)) pick.push(s); if (pick.length === 5) break; } return pick;
+  });
+  console.log(JSON.stringify(spots.map((s) => ({ x: +s.x.toFixed(1), y: +s.y.toFixed(1), z: +s.z.toFixed(1), a: +s.a.toFixed(2), n: s.n, ahead: +s.ahead.toFixed(1), roof: +s.roof.toFixed(1), lamp: +s.lamp.toFixed(1) }))));
+  for (const [i, s] of spots.entries()) await shot(`place-${i}`, { me: { x: s.x, y: s.y + 0.02, z: s.z, yaw: s.a, pitch: -0.05 }, wait: 60 });
+  if (process.env.COST === '1' && spots[0]) await measure('place-0', { me: { x: spots[0].x, y: spots[0].y + 0.02, z: spots[0].z, yaw: spots[0].a, pitch: -0.05 } });
+};

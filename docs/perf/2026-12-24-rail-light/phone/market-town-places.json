@@ -1,0 +1,18 @@
+[
+{"name": "the north side, along the forest", "eye": [0, 1.6, 57], "target": [-9.76, -0.65, 54.81], "fov": 0.95},
+{"name": "the north side, into the town", "eye": [0, 1.6, 57], "target": [-4.11, -0.85, 45.73], "fov": 0.95},
+{"name": "the south side, along the forest", "eye": [0, 1.6, -73], "target": [9.76, -0.65, -70.81], "fov": 0.95},
+{"name": "the south side, into the town", "eye": [0, 1.6, -73], "target": [4.11, -0.85, -61.73], "fov": 0.95},
+{"name": "the east side, along the forest", "eye": [47, 1.6, -8], "target": [44.81, -0.65, 1.76], "fov": 0.95},
+{"name": "the east side, into the town", "eye": [47, 1.6, -8], "target": [35.73, -0.85, -3.89], "fov": 0.95},
+{"name": "the west side, along the forest", "eye": [-47, 1.6, -8], "target": [-44.81, -0.65, -17.76], "fov": 0.95},
+{"name": "the west side, into the town", "eye": [-47, 1.6, -8], "target": [-35.73, -0.85, -12.11], "fov": 0.95},
+{"name": "the north-east corner, along the forest", "eye": [45, 1.6, 55], "target": [35.79, -0.65, 58.89], "fov": 0.95},
+{"name": "the north-east corner, into the town", "eye": [45, 1.6, 55], "target": [35.1, -0.85, 48.22], "fov": 0.95},
+{"name": "the south-west corner, along the forest", "eye": [-45, 1.6, -71], "target": [-35.79, -0.65, -74.89], "fov": 0.95},
+{"name": "the south-west corner, into the town", "eye": [-45, 1.6, -71], "target": [-35.1, -0.85, -64.22], "fov": 0.95},
+{"name": "the north-west corner, along the forest", "eye": [-45, 1.6, 55], "target": [-51.67, -0.65, 47.55], "fov": 0.95},
+{"name": "the north-west corner, into the town", "eye": [-45, 1.6, 55], "target": [-41.8, -0.85, 43.44], "fov": 0.95},
+{"name": "the south-east corner, along the forest", "eye": [45, 1.6, -71], "target": [51.67, -0.65, -63.55], "fov": 0.95},
+{"name": "the south-east corner, into the town", "eye": [45, 1.6, -71], "target": [41.8, -0.85, -59.44], "fov": 0.95}
+]

@@ -141,6 +141,9 @@ export function picksFor(slot?: number): Readonly<Record<string, string>> {
   return rosterOptics.get(slot) ?? {};
 }
 
+/** Everybody's picks lists in the match: yours, and the roster's. */
+export const everyonesPicks = (): Readonly<Record<string, string>>[] => [myOpticsNow(), ...rosterOptics.values()];
+
 /** A housing built in code on the gun's top: the red dot's tube, the holographic frame or the 2x optic's tube. */
 export function builtHousing(o: CarriedOptic | null): o is CarriedOptic & { kind: OpticKind & { glass: NonNullable<OpticKind['glass']> } } {
   return !!o && (o.kind.housing === 'tube' || o.kind.housing === 'frame' || o.kind.housing === 'magtube') && (!!o.mount || !!o.window) && !!o.kind.glass;

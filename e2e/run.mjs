@@ -12200,6 +12200,8 @@ async function mobileSplitScreen(page) {
 async function mobileFlow(browser) {
   const phone = devices['Pixel 7'];
   const ctx = await browser.newContext({ ...phone, viewport: { width: phone.viewport.height, height: phone.viewport.width }, screen: { width: phone.screen.height, height: phone.screen.width } });
+  // (A Rail Light on the rifle: mobileAltPlay's last look but one.)
+  await ctx.addInitScript(() => localStorage.getItem('tiletrigger.optics') ?? localStorage.setItem('tiletrigger.optics', JSON.stringify({ 'core.rifle-sr': 'raillight' })));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -13201,12 +13203,14 @@ async function mobileAltChecks(page, label) {
         const alt = document.querySelector('#touch-ui .tc-alt');
         const mode = document.querySelector('#touch-ui .tc-mode');
         const orders = document.querySelector('#touch-ui .tc-orders');
+        const light = document.querySelector('#touch-ui .tc-light');
         const texts = ['weapon-name', 'fire-mode', 'ammo-count', 'ammo-reserve', 'ammo-alt'].map((id) => [el(id), el(id).innerHTML]);
-        const kept = { alt: alt.innerHTML, cls: alt.className, mode: mode.hidden, orders: orders.hidden, left: el('ammo-alt').dataset.left, panel: el('ammo').className };
+        const kept = { alt: alt.innerHTML, cls: alt.className, mode: mode.hidden, orders: orders.hidden, light: light.hidden, left: el('ammo-alt').dataset.left, panel: el('ammo').className };
         const moving = [...document.querySelectorAll('#touch-ui .tc-btn')];
         for (const e of moving) e.style.transition = 'none';
         // (Everything a match can have up at once: every button, a full feed.)
         orders.hidden = false;
+        light.hidden = false;
         mode.hidden = false;
         alt.classList.remove('tc-idle');
         el('ammo').classList.add('mode-button');
@@ -13235,12 +13239,18 @@ async function mobileAltChecks(page, label) {
             if (e !== alt && gap < 5) hits.push(`Alt / ${e.textContent}, ${gap.toFixed(1)} px`);
             const o = ring(orders);
             if (e !== orders && Math.hypot(o.x - b.x, o.y - b.y) < o.r + b.r) hits.push(`Orders / ${e.textContent}`);
+            const L = ring(light);
+            if (e !== light && Math.hypot(L.x - b.x, L.y - b.y) - L.r - b.r < 5) hits.push(`Light / ${e.textContent}`);
           }
           const A = { l: a.x - a.r, r: a.x + a.r, t: a.y - a.r, b: a.y + a.r };
           hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(A, box(e))).map((e) => `Alt / ${e.id || e.className}`));
           const o = ring(orders);
           const O = { l: o.x - o.r, r: o.x + o.r, t: o.y - o.r, b: o.y + o.r };
           hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(O, box(e))).map((e) => `Orders / ${e.id || e.className}`));
+          const g = ring(light);
+          const G = { l: g.x - g.r, r: g.x + g.r, t: g.y - g.r, b: g.y + g.r };
+          hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(G, box(e))).map((e) => `Light / ${e.id || e.className}`));
+          if (parseFloat(getComputedStyle(light).fontSize) * scale < 10) hits.push('Light too small');
           for (const [word, under] of [['Grenade', '2'], ['Igniter', ''], ['Volley', ''], ['Blast', '6 s']]) {
             alt.children[0].textContent = word;
             alt.children[1].textContent = under;
@@ -13271,6 +13281,7 @@ async function mobileAltChecks(page, label) {
         alt.className = kept.cls;
         mode.hidden = kept.mode;
         orders.hidden = kept.orders;
+        light.hidden = kept.light;
         el('ammo').className = kept.panel;
         for (const e of moving) e.style.transition = '';
         el('feed').replaceChildren();
@@ -13282,13 +13293,13 @@ async function mobileAltChecks(page, label) {
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${label}: Alt and the fire mode's button stand clear of everything, readable and a finger wide, at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+  check(bad.length === 0, `${label}: Alt, Light and the fire mode's button stand clear of everything, readable and a finger wide, at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
 }
 
 /** Alt and the fire mode by touch, with the guns that have them (PAD-ALT). */
 async function mobileAltPlay(page, touch, centre) {
   const give = (id) => page.evaluate((w) => window.__give(w), id).then(() => page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).then(() => true, () => false));
-  const buttons = () => page.evaluate(() => ({ alt: getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'visible' ? document.querySelector('#touch-ui .tc-alt').innerText.replace(/\s+/g, ' ').trim() : null, mode: !document.querySelector('#touch-ui .tc-mode').hidden }));
+  const buttons = () => page.evaluate(() => ({ alt: getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'visible' ? document.querySelector('#touch-ui .tc-alt').innerText.replace(/\s+/g, ' ').trim() : null, mode: !document.querySelector('#touch-ui .tc-mode').hidden, light: document.querySelector('#touch-ui .tc-light').hidden ? null : true }));
   await give('core.pistol');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'hidden', null, { timeout: T(10000) }).catch(() => {});
   const plain = await buttons();
@@ -13303,6 +13314,17 @@ async function mobileAltPlay(page, touch, centre) {
   const fired = await page.waitForFunction((b) => window.__cs.local.altState()?.left < b.left && Math.abs(window.__cs.input.yaw - b.yaw) > 0.05, before, { timeout: T(10000) }).then(() => true, () => false);
   await touch('touchEnd', []);
   check(plain.alt === null && !plain.mode && /^Grenade \d$/.test(rifle.alt ?? '') && !rifle.mode && fired, `Alt comes with a gun that has a second trigger, says what it does and its rounds, fires held and aims dragged (${JSON.stringify({ plain, rifle, before, fired })})`);
+  // Its Rail Light (the flow's own loadout has one on the rifle): a tap puts it out for the match, another lights it; the
+  // pistol had no button for it.
+  const lit = () => page.evaluate(() => { const b = document.querySelector('#touch-ui .tc-light'); return b.hidden ? null : b.classList.contains('on'); });
+  const tapLight = async (off) => {
+    const b = await centre('#touch-ui .tc-light');
+    await touch('touchStart', [{ x: b.x, y: b.y, id: 32 }]);
+    await touch('touchEnd', []);
+    return simWait(page, (m, me, off) => !!m.playerSnapshots().find((q) => q.s === me.slot).lo === off, off, T(10000));
+  };
+  const lights = [plain.light, await lit(), await tapLight(true), await lit(), await tapLight(false), await lit()];
+  check(JSON.stringify(lights) === JSON.stringify([null, true, true, false, true, true]), `Light comes with a gun that carries one, lit while it is on, and a tap switches it for everyone (${JSON.stringify(lights)})`);
   await give('core.battle_rifle');
   await page.waitForFunction(() => !document.querySelector('#touch-ui .tc-mode').hidden && document.getElementById('fire-mode').textContent === 'Single', null, { timeout: T(10000) }).catch(() => {});
   const m = await centre('#touch-ui .tc-mode');
@@ -21761,7 +21783,8 @@ const FLASHING_PARTS = {
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
   // on to flashing12 after the split's own check, run 50503464908: flashing was still 415 s there, arc to pairtp 336 s.)
-  flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire'] },
+  // (`raillight`, 2026-12-25: flashing10 was the shortest as measured, 201 s on run 50503464908.)
+  flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire', 'raillight'] },
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
@@ -21792,7 +21815,7 @@ const FLASHING_PARTS = {
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
-  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
+  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit', 'raillight'] },
 };
 
 /**
@@ -22704,6 +22727,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
   // (`quality`: the graphics setting the scene is played at. The flows' default is Low, where water is a plain surface:
   // the water moments are played on High, the water shader with its glint, its foam and a waterfall's white water.)
   if (quality) await ctx.addInitScript((q) => localStorage.setItem('tiletrigger.graphics', q), quality);
+  // (A Rail Light in your loadout from the start: a match somebody brings one to makes its lamps' shaders with it.)
+  if (names.includes('raillight')) await ctx.addInitScript(() => localStorage.setItem('tiletrigger.optics', JSON.stringify({ 'core.rifle-sr': 'raillight' })));
   // (E2E_FLASH_TWO=side: two players side by side, by hand; the flows' window stands them top and bottom.)
   if (process.env.E2E_FLASH_TWO) await ctx.addInitScript((l) => localStorage.setItem('tiletrigger.twoLayout', l), process.env.E2E_FLASH_TWO);
   const page = await ctx.newPage();
@@ -22732,6 +22757,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       ...room('alarm_room', 24, -24),
       // (A third, with a Heavy MG Turret in it: the `mountseen` and `mountsplit` moments.)
       ...room('gun_room', 0, 24),
+      // (A white wall out in the dark: the `raillight` moment, two flashlights shaken over it.)
+      { ...block('white_wall', [-12, 0, -38], [9, 4, 0.4]), tint: '#ffffff' },
       { id: 'gun_turret', kind: 'mount', model: 'turret_mg', position: [-0.6, 0, 23], yaw: 0.35, faction: null, respawnSeconds: null },
       { id: 'alarm_light', kind: 'light', position: [24, 3.1, -24], yaw: 0, color: '#ff3020', intensity: 1.6, range: 12, fixture: 'ceiling', blink: 4 },
       { id: 'arc_turret', kind: 'mount', model: 'sentry_arc', position: [-24, 0, 24], yaw: 0, faction: null, respawnSeconds: null },
@@ -22893,6 +22920,22 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     });
   const mountFlashes = () => page.evaluate(() => ({ shots: window.__mountShots, end: window.__mountEnd ? [window.__mountEnd.x, window.__mountEnd.y, window.__mountEnd.z].map((n) => +n.toFixed(2)) : null }));
   const uncountMountFlashes = () => page.evaluate(() => { delete window.__cs.view.remoteFlash; delete window.__remoteFlash; });
+  /** The first bot holds your rifle with a Rail Light on it (bots have no picks of their own: the roster is made to say so, and sent again), or is let go. */
+  const botLight = async (on) => {
+    await sim(page, (m, me, on) => {
+      const b = m.combatants().find((c) => c.bot);
+      if (!on) return void delete b.queue.yaw;
+      const [code, w] = [...me.weapons.entries()].find(([, w]) => w.def.id === 'core.rifle');
+      if (!b.weapons.has(code)) b.weapons.set(code, { def: w.def, mag: w.def.magazine, reserve: 0, alt: 0 });
+      b.current = code;
+      b.raiseTicks = 0;
+      if (Object.hasOwn(m, 'roster')) return;
+      m.roster = function () {
+        return Object.getPrototypeOf(m).roster.call(m).map((p) => ({ ...p, op: { ...p.op, 'core.rifle-sr': 'raillight' } }));
+      };
+    }, on);
+    if (on) await page.evaluate(() => window.__cs.transport.sendOptics({ 'core.rifle-sr': 'raillight', 'core.burst_rifle-sr': 'raillight' }));
+  };
   // (The turret's barrel ends 2.16 m ahead of its pintle and 1.14 m up.)
   const atBarrel = (s) => s.shots >= 20 && !!s.end && Math.hypot(s.end[0] - (-0.6 + 2.16 * Math.sin(0.35)), s.end[1] - 1.14, s.end[2] - (23 + 2.16 * Math.cos(0.35))) < 0.15;
   // The setting as the pause menu's Settings switch changes it (the menu itself stays shut).
@@ -23229,6 +23272,34 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: mountFlashes,
       sees: (_on, s) => atBarrel(s),
+    },
+    {
+      // The Rail Light (game/railLight.ts; docs/LOOK.md, "The Rail Light"): yours and that of somebody beside you, shaken
+      // about four times a second over a white wall in the dark that fills the view, the worst there is: without the brake
+      // on a shaken light (RailSway) theirs changed it 15 times a second with the setting off. Held by the stricter
+      // reading too (`field`), whatever the setting.
+      name: 'raillight',
+      label: 'two Rail Lights shaken four times a second over a white wall 2.6 m off in the dark, yours and that of somebody beside you',
+      weapon: 'core.rifle',
+      me: [-12.6, 0, -35.2],
+      look: { yaw: Math.PI, pitch: 0 },
+      bots: [[-11.1, 0, -35.7]],
+      field: 6,
+      before: () => botLight(true),
+      at: Object.fromEntries(
+        Array.from({ length: 60 }, (_, f) => [
+          f,
+          async () => {
+            const t = (f / 30) * 2 * Math.PI;
+            await sim(page, (m, me, yaw) => void (m.combatants().find((c) => c.bot).queue.yaw = yaw), Math.PI + 0.2 + 0.6 * Math.sin(t * 4));
+            await page.evaluate((yaw) => { window.__cs.input.yaw = yaw; for (const s of window.__couch?.seats ?? []) s.seat.input.yaw = 2 * Math.PI - yaw; }, Math.PI + 0.5 * Math.sin(t * 3.5));
+          },
+        ]),
+      ),
+      after: () => botLight(false),
+      // (Both lit, in the map's own lamps, and the brake on.)
+      seen: () => page.evaluate(() => { const r = window.__cs.view.railLights; return { lit: r.stats.lit, inLamps: r.reserved > 0, held: Math.min(...r.beams.map((b) => b.sway.gain)) }; }),
+      sees: (_on, s) => s.lit >= 2 && s.inLamps && s.held < 0.5,
     },
     {
       // Your own Stormvolt, burst after burst (STORMVOLT-BURST, 2026-12-23): all three bolts of a burst flash and light the
@@ -23890,6 +23961,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
+    // (`field`: a moment held by the guideline's stricter reading as well, a quarter of any ten degrees of the view, with the setting on and off.)
+    if (mo.field) for (const [k, r] of Object.entries(runs)) check(r.pass && r.fieldPerSecond <= mo.field, `${mo.label}, Reduce flashing ${k}: at most ${mo.field} changes a second within any ten degrees of the view (${r.fieldPerSecond})`);
     // Three and four views take the calm effects whatever the setting (reduceFlashing.ts setCalmViews).
     if (seats > 2) check(off.pass, `${mo.label}, ${seats} views with Reduce flashing off: calm all the same, ${flickerSummary(off)}${off.reasons.length ? ` (FAILS: ${off.reasons.join('; ')})` : ''}`);
   }
@@ -26462,17 +26535,29 @@ async function splitscreen4Flow(browser) {
       const off = await page.evaluate(([w, h, seats]) => new Promise((done) => {
         const seen = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
         const name = (e) => (e.id ? `#${e.id}` : `.${e.className}`);
+        // (With the button of a gun's light and without it; both players' longest news line, a switched light's.)
+        const light = document.querySelector('#touch-ui .tc-light');
+        const huds = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
         const look = () => {
           if (innerWidth !== w || innerHeight !== h) return requestAnimationFrame(look);
+          huds.forEach((hud) => hud.pickup('Light off (Hold D-pad left for on)'));
+          const kept = light.hidden;
+          const out = [true, false].flatMap((hidden) => ((light.hidden = hidden), read().map((x) => (hidden ? x : `${x}, with Light`))));
+          light.hidden = kept;
+          done(out);
+        };
+        const read = () => {
           const panels = seen('#vitals, #ammo');
           const buttons = seen('#touch-ui button, #touch-ui .tc-pad').filter(([b]) => b.textContent);
-          done([
+          return [
             ...(buttons.some(([b]) => b.matches('.tc-pad')) ? [] : ['no move pad']),
             ...(panels.length === seats * 2 ? [] : [`${panels.length} panels`]),
+            ...huds.flatMap((hud, i) => { const [n, ...rest] = ['#pickup-msg', '#crosshair', '#vitals', '#ammo', '#minimap'].map((q) => hud.root.querySelector(q)?.getBoundingClientRect()); return rest.filter((r) => r?.width && n.left < r.right - 1 && r.left < n.right - 1 && n.top < r.bottom - 1 && r.top < n.bottom - 1).map(() => `${i + 1}: the news over a panel or the crosshair`); }),
             ...panels.filter(([, r]) => r.width > (w < 1000 ? 180 : 230) || r.height > 60).map(([e, r]) => `${name(e)} ${Math.round(r.width)} x ${Math.round(r.height)}`),
-            ...seen('#vitals, #ammo, #minimap, #four-strip, #crosshair, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
-          ]);
+            ...seen('#vitals, #ammo, #minimap, #four-strip, #crosshair, .seat-tag, .seat-role, #pickup-msg').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
+          ];
         };
+        setTimeout(() => done([`no frame of that size: ${innerWidth} x ${innerHeight}, ${document.visibilityState}`]), 60000);
         requestAnimationFrame(() => requestAnimationFrame(look));
       }), [w, h, seats]);
       check(shown && off.length === 0 && errs.length === 0, `a touch player beside ${seats === 2 ? 'a controller' : `${seats - 1} controllers`}, ${leftHanded ? 'left' : 'right'}-handed at ${w} x ${h}: every player's panels keep their size, clear of the buttons (${shown}, ${JSON.stringify(off)}, ${errs.join('; ')})`);
@@ -28219,6 +28304,27 @@ async function splitscreen9Flow(browser) {
     swapped2 && near(rightAt, 0.6, 0.6) && near(oneAt, 0.6, -0.6) && near(bothAt, -0.6, -0.6) && near(backAt, -0.6, 0.6),
     `each player swaps their own camera's shoulder, the second with L3 while aiming, the first with J, 0.6 m to the other side, and the match aims from the same one (${JSON.stringify({ swapped2, rightAt, oneAt, bothAt, backAt })})`,
   );
+  // The Rail Light too: D-pad left held is the second player's, and the match hears it from them alone.
+  await sim(page, (m, me, who) => {
+    const op = { 'core.rifle-sr': 'raillight' };
+    m.roster = function () { return Object.getPrototypeOf(m).roster.call(m).map((q) => ({ ...q, op })); };
+    for (const s of [me.slot, who]) { const c = m.slots[s]; c.lightWas = c.current; m.give(c, 'core.rifle'); c.current = [...c.weapons].find(([, w]) => w.def.id === 'core.rifle')[0]; }
+  }, second);
+  await page.evaluate(() => { window.__cs.transport.sendOptics({ 'core.rifle-sr': 'raillight' }); });
+  const carried = await page.waitForFunction(() => window.__couch.seats[0].seat.input.hasLight, null, { timeout: T(20000) }).then(() => true, () => false);
+  /** Who has it off, by the match. */
+  const offIs = (list) => simWait(page, (m, me, list) => JSON.stringify(m.playerSnapshots().filter((q) => q.lo).map((q) => q.s)) === JSON.stringify(list), list, T(10000));
+  const holdLeft = async (list) => {
+    await page.evaluate(() => { const b = window.__pad.buttons[14]; b.pressed = true; b.value = 1; });
+    const heard = await offIs(list);
+    await page.evaluate(() => new Promise((r) => { const b = window.__pad.buttons[14]; b.pressed = false; b.value = 0; requestAnimationFrame(() => requestAnimationFrame(r)); }));
+    return heard;
+  };
+  const outAt = await holdLeft([second]);
+  const stillRifle = await page.evaluate(() => window.__couch.seats[0].seat.local.weapon?.id);
+  const litAt = await holdLeft([]);
+  check(carried && outAt && litAt && stillRifle === 'core.rifle', `the second player's D-pad left, held, switches the light on their own gun off and on for the match, and no weapon (${JSON.stringify({ carried, outAt, litAt, stillRifle })})`);
+  await sim(page, (m, me, who) => { delete m.roster; for (const s of [me.slot, who]) m.slots[s].current = m.slots[s].lightWas; }, second);
   await page.keyboard.press('KeyH');
   const first1 = await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(30000) }).then(() => true, () => false);
 
@@ -28675,10 +28781,12 @@ async function quarters(browser, n) {
     check(still.held && still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await hudInViews(page, 3);
+    await newsInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
     await hudInViews(page, 4);
+    await newsInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -30011,6 +30119,29 @@ async function cardAboveVote(page, w, h, who = '') {
   });
   check(names.n === 8 && names.out.length === 0, `${who}${w}×${h}: each of the card's numbers has its name inside its tile (${JSON.stringify(names)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
+}
+
+/** The longest line of news in each view of the smallest window, a controller's light switched off: one row, whole, clear of the crosshair, health, rounds, badge and strip. */
+async function newsInViews(page, n) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.waitForFunction(() => innerWidth === 640, null, { timeout: T(20000) }).catch(() => {});
+  const bad = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+    const over = (p, q) => Math.min(p[2], q[2]) > Math.max(p[0], q[0]) && Math.min(p[3], q[3]) > Math.max(p[1], q[1]);
+    const out = [];
+    for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+      hud.pickup('Light off (Hold D-pad left for on)');
+      const [line, view] = [box(hud.root.querySelector('#pickup-msg')), box(hud.root)];
+      const on = ['#crosshair', '#vitals', '#ammo', '.seat-tag', '.seat-role', '#four-strip'].filter((q) => { const e = hud.root.querySelector(q) ?? document.querySelector(q); return e && over(line, box(e)); });
+      if (on.length || line[2] <= line[0] || line[0] < view[0] || line[2] > view[2] || line[1] < view[1] || line[3] - line[1] > 30) out.push({ on, line, view });
+      hud.pickup('', 0);
+    }
+    done(out);
+  }))));
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players at 640 x 360: a switched light's news is one row in each view, clear of the crosshair, health, rounds, badge and strip (${JSON.stringify(bad)})`);
 }
 
 /**

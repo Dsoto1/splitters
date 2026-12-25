@@ -64,6 +64,8 @@ export interface GuestControls {
   rumble: boolean;
   /** Their third-person camera's shoulder (game/shoulder.ts); absent: the seat's. */
   shoulder?: ShoulderPrefs;
+  /** Their guns' Rail Light, on or off (game/lightSwitch.ts); absent: the seat's. */
+  light?: boolean;
 }
 
 export const ASSIST_CHOICES = ['auto', 'off', 'low', 'standard', 'high'] as const;
@@ -81,6 +83,7 @@ export function guestControls(raw: unknown, from: GuestControls): GuestControls 
     assist: typeof p.assist === 'string' && (ASSIST_CHOICES as readonly string[]).includes(p.assist) ? p.assist : from.assist,
     rumble: typeof p.rumble === 'boolean' ? p.rumble : from.rumble,
     ...(p.shoulder && typeof p.shoulder === 'object' ? { shoulder: shoulderPrefs(p.shoulder) } : from.shoulder ? { shoulder: from.shoulder } : {}),
+    ...(typeof p.light === 'boolean' ? { light: p.light } : from.light !== undefined ? { light: from.light } : {}),
   };
 }
 
