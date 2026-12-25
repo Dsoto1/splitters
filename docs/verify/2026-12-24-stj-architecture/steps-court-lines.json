@@ -1,0 +1,11 @@
+{
+ "$comment": "NOT APPLIED: the tennis court's white lines are 16 cm wide in place of 8, its white border 18 in place of 10, so that they hold from 35 m away on Low and on High (the campus session's walk, 25 December 2026, number 9). Six sizes, nothing new: no block, prop or light, no piece, and the court keeps its true outer size. On any map with the court (St. Jasper's step 24). It makes no ids, so any SEED will do.",
+ "steps": [
+  {"op": "set", "what": "the singles line, west", "id": "block_1drqzd53x5", "fields": {"Width": 0.16}},
+  {"op": "set", "what": "the singles line, east", "id": "block_fuk8ekn83w", "fields": {"Width": 0.16}},
+  {"op": "set", "what": "the service line, south", "id": "block_2sicyt76f3", "fields": {"Depth": 0.16}},
+  {"op": "set", "what": "the service line, north", "id": "block_b7vnu791vl", "fields": {"Depth": 0.16}},
+  {"op": "set", "what": "the centre line", "id": "block_o3p4p5w31y", "fields": {"Width": 0.16}},
+  {"op": "set", "what": "the green court inside the white border: 18 cm of the white plate under it show all round", "id": "block_e8hrnkrnjd", "fields": {"Width": 10.61, "Depth": 23.41}}
+ ]
+}

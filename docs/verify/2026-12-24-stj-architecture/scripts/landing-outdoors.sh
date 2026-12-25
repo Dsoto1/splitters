@@ -5,23 +5,23 @@
 # The manner is landing.sh's (the campus session's docs/map-briefs/st_johns/scripts): it runs the step lists of the folder above this
 # one with their seeds on the checkout's maps/st_johns.json, and writes the map, the two records every map step rewrites, the lists
 # under the next free step numbers and the changelog's lines. It commits nothing.
-# The owner may say yes to some of the seven and no to others: landing-outdoors.tsv holds the map's content number before and after each,
-# for every choice, on three grounds: the map Harlan Pryce's landing leaves (9b5f34d45962) and the one the gym's leaves, with its maples and
-# with or without its flag (109cb06a6b35, 71cccebc7599). A map with another number stops it before anything is written; ANYWAY=1 goes on and
-# says so. Only planting leans on another one: it needs walks (the long house's drive).
+# It goes on any map, whatever else has landed there. landing-outdoors.tsv holds one number for each list: what it changes, before and after
+# (landing-outdoors.mjs). A list that changes something else than it was checked to change stops it before anything is written, and so does a
+# count over the map's limits; ANYWAY=1 goes on and says so. The owner may say yes to some of the seven and no to others: the numbers are the
+# same in every choice. Only planting leans on another one: it needs walks (the long house's drive).
 # places brings along what goes with two of the others, if they are on the map: with planting the rough stone for its five low walls and a
 # buggy 1.5 m aside (steps-places-planting.json), with the assault course that stone for the drill field's four walls
 # (steps-places-field-walls.json); without the course the field stays as it is. Do planting or drill come after places instead, they bring
-# those files themselves (ANYWAY=1: no number was worked out for that order). Has the Athletics session made Lantern Hall's north door higher
-# before (its list 215), the new lintel gets the porch's stone (steps-places-lantern-door.json).
+# those files themselves. Has the Athletics session made Lantern Hall's north door higher before (its list 215), the new lintel gets the
+# porch's stone (steps-places-lantern-door.json).
 # Is the gym's new street door on the map, beds takes steps-gym-portal.json along, which clears the bed before that door. Does the gym come
-# after the beds instead, "gym-portal" is that list alone, right after the gym's landing (ANYWAY=1: no number was worked out for that order).
+# after the beds instead, "gym-portal" is that list alone, right after the gym's landing.
 # Without APPROVED it is a rehearsal, and the lists say so in their first line.
-#   landing-outdoors.sh <checkout> table : works the numbers out again from the checkout's map, after a change before them, and leaves the
-#   other grounds' lines alone (JOBS=3 at a time: four and a half minutes); KEEP=<folder> keeps the 95 maps, each under its content number.
+#   landing-outdoors.sh <checkout> own <map.json> <what…> : puts them on that map and notes each list's number in the table, with the map's own;
+#   the checkout stays as it is. For after a change to a list: take its lines out of the table first.
 set -eo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd); T=$(cd "${1:?a checkout}" && pwd); shift; [ $# -gt 0 ] || { echo "what: walks, beds, roads, post-office, planting, drill, places, grounds or all"; exit 1; }
-TABLE=$HERE/scripts/landing-outdoors.tsv; ORDER="walks beds roads post-office planting drill places"; D=$(mktemp -d); trap 'rm -rf "${D:?}"' EXIT; B=docs/map-briefs/st_johns; M=maps/st_johns.json
+TABLE=$HERE/scripts/landing-outdoors.tsv; TOOL=$HERE/scripts/landing-outdoors.mjs; ORDER="walks beds roads post-office planting drill places"; D=$(mktemp -d); trap 'rm -rf "${D:?}"' EXIT; B=docs/map-briefs/st_johns; M=maps/st_johns.json
 RUN="node --experimental-transform-types --no-warnings"
 # lists <what> <map> : its lists as seed:file. with <mark> <map> <list> : that list too, if the map holds the mark: the gym's new door, the
 # first low wall of planting, the first of the assault course's blocks, the first slab of places, the lintel of the Athletics session's 215.
@@ -46,34 +46,30 @@ line() { case $1 in # what a player notices
   gym-portal) echo "- St. Jasper's Military Academy: the bed along the gym's south wall makes room for the pool's street entrance.";; esac; }
 # What a map holds, without its version id and release time: the Capacity session's content number (weigh.ts).
 content() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const no=(k,v)=>k==="versionId"||k==="releasedAt"?undefined:v;console.log(require("crypto").createHash("sha256").update(JSON.stringify(d,no)).digest("hex").slice(0,12))' "$1"; }
-# apply <what> <in.json> <out.json> : all lists of one of the seven
-apply() { local x seed list a=$2 n=0; for x in $(lists "$1" "$2"); do IFS=: read -r seed list <<< "$x"; n=$((n+1))
-    SEED=$seed $RUN tools/maps/apply-steps.ts "$a" "$3.$n" "$HERE/steps-$list.json" > "$3.log" 2>&1 || { echo "STOPPED in steps-$list.json:"; grep -v '^ *at \|^$' "$3.log" | tail -3 | cut -c1-300; return 1; }; a=$3.$n; done; mv "$a" "$3"; rm -f "$3".[0-9]*; }
+# apply <what> <in.json> <out.json> : all lists of one of the seven, each with its number: noted (own), or held against the table
+apply() { local x seed list a=$2 n=0 num of; for x in $(lists "$1" "$2"); do IFS=: read -r seed list <<< "$x"; n=$((n+1))
+    SEED=$seed $RUN tools/maps/apply-steps.ts "$a" "$3.$n" "$HERE/steps-$list.json" > "$3.log" 2>&1 || { echo "STOPPED in steps-$list.json:"; grep -v '^ *at \|^$' "$3.log" | tail -3 | cut -c1-300; return 1; }
+    read -r num of <<< "$(node "$TOOL" own "$a" "$3.$n")"; a=$3.$n
+    if [ -n "$NOTE" ]; then note "$list" "$num" "$of"; elif grep -q "^$list	$num	" "$TABLE"; then echo "$list: changes what it was checked to change ($num)"
+    else echo "$list: changes something else than it was checked to change ($num, $of changes; checked: $(awk -F'\t' -v l="$list" '$1==l {print $2 ", " $3 " changes"}' "$TABLE" | paste -sd';'))"
+      [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on)"; return 1; }; fi
+  done; mv "$a" "$3"; rm -f "$3".[0-9]*; }
+# note <list> <number> <changes> : its line in the table, with the maps it was worked out on
+note() { [ -f "$TABLE" ] || : > "$TABLE"; awk -F'\t' -v OFS='\t' -v l="$1" -v n="$2" -v of="$3" -v g="$NOTE" '
+    /^#/ {next} $1==l && $2==n {had=1; if (index(" " $4 " ", " " g " ")==0) $4=$4 " " g} $1==l && $2!=n {other=1} {print}
+    END {if (!had) {print l, n, of, g; if (other) print l ": ANOTHER number than on the maps before, " n > "/dev/stderr"}}' "$TABLE" | sort > "$D/table"
+  { echo "# list	its number	changes	worked out on these maps"; cat "$D/table"; } > "$TABLE"; echo "$1: $2, $3 changes"; }
+IN="$D/0.json"; NOTE=; if [ "$1" = own ]; then cp "${2:?which map}" "$IN"; NOTE=$(content "$IN"); shift 2; else cp "$T/$M" "$IN"; fi
 cd "$T"
-
-if [ "$1" = table ]; then # every choice of the seven, from the checkout's map: first those with one landing, then with two, each on the one before it
-  cp $M "$D/0.json"; G=$(content $M); export HERE RUN D; export -f with lists apply content
-  all() { local had=$1 w; shift; while [ $# -gt 0 ]; do w=$1; shift; [ $w = planting ] && case " $had " in *" walks "*) ;; *) continue;; esac; echo "${had:+$had }$w"; all "${had:+$had }$w" "$@"; done; }
-  one() { local w=${1##* } in="$D/0.json"; [ "$w" = "$1" ] || in="$D/$(tr ' ' + <<< "${1% *}").json"; local out; out="$D/$(tr ' ' + <<< "$1").json"; apply "$w" "$in" "$out" && printf '%s\t%s\t%s\t%s\n' "$(content "$in")" "$w" "$(content "$out")" "$1" > "$out.row"; }
-  export -f one; all "" $ORDER > "$D/choices"
-  for n in 1 2 3 4 5 6 7; do awk -v n=$n 'NF==n' "$D/choices" | tr '\n' '\0' | xargs -0 -r -P "${JOBS:-3}" -I{} bash -c 'one "$1"' _ {} || exit 1; done
-  { echo "# ground	before	what	after	on the map then"; { [ ! -f "$TABLE" ] || grep -v "^#\|^$G	" "$TABLE" || true; }; while read -r c; do printf '%s\t' "$G"; cat "$D/$(tr ' ' + <<< "$c").json.row"; done < "$D/choices"; } > "$D/table"; cp "$D/table" "$TABLE"
-  [ -z "$KEEP" ] || { mkdir -p "$KEEP"; for f in "$D"/*.json.row; do cp "${f%.row}" "$KEEP/$(cut -f3 "$f").json"; done; }
-  echo "$(grep -c "^$G	" "$TABLE") lines for $G in $TABLE"; exit 0
-fi
-
 WHAT=" $* "; WHAT=${WHAT/ all / $ORDER }; WHAT=${WHAT/ grounds / walks beds }
 for w in $WHAT; do case " $ORDER gym-portal " in *" $w "*) ;; *) echo "no such list: $w"; exit 1;; esac; done
-grep -q '"setpiece.stone_portal"' $M || case "$WHAT" in *" gym-portal "*) echo "STOPPED: gym-portal goes on after the gym's landing, and its street door is not on this map"; exit 1;; esac
-[ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
-cp $M "$D/0.json"; now="$D/0.json"; DONE=""; declare -A TOOK
+grep -q '"setpiece.stone_portal"' "$IN" || case "$WHAT" in *" gym-portal "*) echo "STOPPED: gym-portal goes on after the gym's landing, and its street door is not on this map"; exit 1;; esac
+[ -n "$NOTE" ] || [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
+now=$IN; DONE=""; declare -A TOOK; echo "The map before: $(content "$now")"
 for w in $ORDER gym-portal; do case "$WHAT" in *" $w "*) ;; *) continue;; esac
-  c=$(content "$now"); want=$(awk -F'\t' -v c="$c" -v w="$w" '$2==c && $3==w {print $4}' "$TABLE")
-  [ -n "$want" ] || { echo "$w: the map before is $c, and no check was made on it"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on); nothing is written"; exit 1; }; }
-  TOOK[$w]=$(lists $w "$now"); apply $w "$now" "$D/$w.json" || { echo "nothing is written"; exit 1; }
-  now="$D/$w.json"; got=$(content "$now"); if [ "$got" = "$want" ]; then echo "$w: $c -> $got, as checked"; else echo "$w: $c -> $got${want:+, the checks were made on $want}"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on); nothing is written"; exit 1; }; fi
-  DONE="$DONE $w"
-done
+  TOOK[$w]=$(lists $w "$now"); apply $w "$now" "$D/$w.json" || { echo "nothing is written"; exit 1; }; now="$D/$w.json"; DONE="$DONE $w"; done
+[ -z "$NOTE" ] || exit 0
+echo "The map after: $(content "$now")"; $RUN "$TOOL" limits "$T" "$now" || { [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on); nothing is written"; exit 1; }; }
 cp "$now" $M; N=$(ls $B | sed -nE 's/^steps-([0-9]+)-.*/\1/p' | sort -n | tail -1)
 [ -n "$APPROVED" ] || echo "REHEARSAL: no APPROVED given, the lists say so"
 for w in $DONE; do k=0; n=$(wc -w <<< "${TOOK[$w]}"); for x in ${TOOK[$w]}; do IFS=: read -r seed list <<< "$x"; k=$((k+1)); N=$((N+1))
