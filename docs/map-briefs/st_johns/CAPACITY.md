@@ -239,6 +239,8 @@ Said plainly:
 
 ## 5. How much the next halls need
 
+**Newest counts, on main itself** (25 December, 10:02 UTC, with the churchyard, DeVarne's porch and the clock tower's door): `BUILDINGS.md`, "The other halls, each in one command". The table below is older; its differences from hall to hall still hold.
+
 222 blocks, 10 props, 3 kinds and 31 lights are free once the gym stands (landing 5 above). **The other halls fit,
 drafted and counted one after the other on one copy** (25 December, 00:32 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
 is one long hall that carries both names, Ravelstone and Harlan Pryce; `draft-pryce-hall.json` covers it whole, middle, west wing and both ends.)

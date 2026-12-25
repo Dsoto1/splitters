@@ -70,10 +70,46 @@ The first three are the owner's decision (25 December, 02:01 UTC, oversight list
 1. The chapel's new inside and outside, with the tennis court's fence.
 2. The map's first buildings, all nine together, with the lighter cadet rooms: the buildings need the room those bring.
 3. The long hall that carries both names, Harlan Pryce and Ravelstone, whole: its new middle, the west wing, windows on both ends.
-4. DeVarne: its floors furnished in one change (drafted); its court stays held.
+4. DeVarne: its floors furnished in one change, with its new porch (drafted); its court stays held.
 5. The gym, the locker rooms and the pool (Athletics session).
 6. Brennock's classrooms, which give back the props the next one needs; Aldergrove's long front; Wexcombe with the clock tower; Lantern Hall (all drafted). With them, if the owner likes it, a colour for each hall.
 7. The grounds.
+
+### The other halls, each in one command
+
+Ready since 25 December, 10:02 UTC; **none of it is on the map, and each waits for the owner's yes** (lane B's lead asks). From a checkout of this branch:
+
+```bash
+OWNER_YES="<where and when they said yes>" bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> devarne
+```
+
+and the same with `brennock`, `aldergrove`, `wexcombe` (the clock tower with it) or `lantern`. Each takes 30 to 50 seconds and commits nothing. **The order:** after
+Harlan Pryce; DeVarne before Brennock, Brennock before Aldergrove; Wexcombe and Lantern Hall when you like. The gym, the churchyard and the rest may come before, between or after.
+
+| Landing | What changes | Its lists (`SEED`) | Blocks | Props | Kinds | Lights | Draws |
+|---|---|---|---|---|---|---|---|
+| (before: Harlan Pryce, the gym, the churchyard and the gate) | | | 2,824 | 1,443 | 120 | 223 | 131 |
+| `devarne` | thirteen offices, each furnished for its own work; paintings in six halls; a broad stone porch with one double door in the north, slit windows up its two round turrets, a wide arched window over that door; the stair's head on the roof in stone; a low stone base over the strip of grass that came through the floor by the south stair | `draft-devarne-rooms` (71), `-porch` (72), `-stair-head` (73), `-after-patches` (74), `-lawn` (75) | 2,786 | 1,490 | 117 | 225 | 128 |
+| `brennock` | windows on both blank ends, 13 of 23 classrooms by purpose | `draft-brennock` (51) | 2,786 | 1,473 | 118 | 225 | 129 |
+| `aldergrove` | a study, a common room and the officers' room behind wide arched windows, the main door's leaves | `draft-aldergrove` (81) | 2,798 | 1,487 | 118 | 225 | 129 |
+| `wexcombe` | windows on the blank east end; the clock tower's stair and door frame in dressed stone, a duty desk, a bell | `draft-wexcombe` (41), `draft-clock-door` (43) | 2,804 | 1,492 | 118 | 225 | 129 |
+| `lantern` | a blind stone arch on the annex, dark red boards upstairs | `draft-lantern-hall` (42), `draft-lantern-timber` (44) | 2,806 | 1,492 | 118 | 225 | 129 |
+| Limit | | | 3,000 | 1,500 | 120 | 256 | 136 |
+
+**Why that order.** Brennock brings a kind of prop, and none is free before DeVarne gives three back (right after Harlan Pryce it would be 121 of 120). DeVarne brings 47 props, so once it stands, Brennock (17 fewer) has to come
+before Aldergrove (14 more). The script counts after every landing and stops over a limit before it writes anything.
+
+**How it knows that a hall lands as checked.** The first landings compare the whole map's number, for every order they may come in (`landing.tsv`). With five halls more that would be thousands of orders. So each hall has a number of its
+own instead, over the things its lists change, every one as it was and as it is then (`landing-own.tsv`; the Athletics session's idea). It came out the same on four maps: after Harlan Pryce, with the gym, with the gym and the churchyard,
+and with the lowered starts. If somebody has changed one of those things meanwhile, the number is another one and the script stops.
+
+**Tried on main itself** (`7d4212bc6`, 25 December, 09:55 to 10:02 UTC): the first buildings, Harlan Pryce, the gym with both choices, the churchyard with the gate, then these five, nine landings in a row; every one as checked, none refused.
+On that last map the map check names the same four small things as before, no trap for bots, none of 221,394 faces flickers, and all 1,888 bots' ways are there, in the mean 8 cm shorter than before the five halls (one is 6.1 m shorter, none more than
+2.4 m longer; flag to flag as before). Over DeVarne's stone base bodies of all three sizes walk and climb the stair (180 of 180 walks), and nothing holds the largest (60 bodies let loose).
+Five of these lists are the Architecture session's (DeVarne's porch, stair head and turrets, the clock tower's door, Lantern Hall's boards); their steps are copied here unchanged, so that the map keeps one writer and one place for what lands on it.
+
+**The strip of grass** (55 cm long, 10 cm wide, there today too): the lawn outside DeVarne's south hall lies higher than its floor, and the drawing let it through under the wall. Lowering the lawn isn't possible there: its points stand 2.5 m
+apart, and the nearest two carry the lawn in front of the wall. A stone base 8 cm high along that wall covers it ([before and after](../../verify/2026-12-24-devarne-rooms/7-south-stair.jpg)).
 
 ## Small things for a later map step
 

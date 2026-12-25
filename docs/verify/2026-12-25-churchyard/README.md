@@ -47,6 +47,7 @@ The first two sheets were taken before the obelisks: the angels still stand in t
 | The map's size | 605 KB | 802 KB | 804 KB | 802 KB |
 
 The table's last column is the stones and obelisks alone. **With the fence: 1,410 props. With the gate as well: 1,414 props and 2,769 solid blocks;** 120 kinds, 210 lights and 131 draws stay.
+With every list the four campus sessions had planned or proposed by 09:16 UTC on one copy: 2,914 solid blocks, 1,499 props, 116 kinds, 231 lights, 130 draws; nothing refused.
 
 Solid blocks (2,765) and lights (210) are the same in the last three columns. The row's three models are 305 KB together, 772 to 1,204 triangles close by and 108 to 148 far off; the obelisk's
 two are 126 KB, 494 triangles close by and 112 far off.
@@ -69,8 +70,9 @@ Cover lies within 9 m against every one of those directions in all four.
 | Bots' ways on the whole map (with the rows, before the obelisks) | 1,888 of 1,888, on average as long as before |
 | Places nobody can leave; the map check | none; OK, the same four old remarks |
 | Tests | eight for the two pieces (every body runs between the stones and past them, on the flat and sunk into a slope; nobody is caught; a stone hides who crouches behind it, an obelisk who stands behind it), two for their drawing |
-| Every test that reads the map, with the yard in its final form on top of Harlan Pryce and the gym, on main as of 08:11 UTC | 54 of 54 files |
-| All 28 steps taken by mouse and keyboard in MapMaker's own page (a script at the controls, 08:07 UTC) | none refused, the same map as the step tool's |
+| The four landings in a row on main as of 08:11 UTC: the first buildings, Harlan Pryce, the gym, the churchyard with its gate (09:25 UTC) | each map as checked before |
+| Every test that reads the map, on the last of them (09:33 UTC) | 54 of 54 files, 1,050 tests |
+| All 48 steps, and the gate's 18, taken by mouse and keyboard in MapMaker's own page (a script at the controls, 09:14 and 09:44 UTC) | none refused, the same map as the step tool's |
 
 None of them breaks, as most of today's stones don't.
 
@@ -85,8 +87,8 @@ is let into the lawn by its lower end, so the line comes down the hill in steps,
 - The church's own south side has no fence any more; today a row of thirteen panels begins in the lawn before it.
 - One sees and shoots through it, as today.
 
-**The gate** (14 steps, SEED=228, their draft as well): the two pillars in the halls' rough stone instead of plain blocks, two closed leaves of two panels each between them, their stone kerb let into the road, a wall of 9 m on
-either side with a coping. Behind it are five metres of grass and then the map's edge, as today, so the leaves don't open.
+**The gate** (18 steps, SEED=228, their draft as well): the two pillars in the halls' rough stone instead of plain blocks, two closed leaves of two panels each between them, their stone kerb let into the road, a wall of 9 m on
+either side with a coping, both in the pillars' two shades. Behind it are five metres of grass and then the map's edge, as today, so the leaves don't open.
 
 | | Result |
 |---|---|
@@ -116,12 +118,13 @@ drawn twice on the whole map.
 cross), the obelisk two looks. On a slope a row is let into the lawn by its lower end or turned along the hill. The same generator makes
 [single stones](../2026-12-25-single-headstones/README.md) too, in the exact places of the old gravestones on the other maps.
 
-**Files:** `draft-churchyard.json` (28 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces. After the first buildings' landing, before or after Harlan Pryce and the gym: the
-kinds stay at 120 in every order. `scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds and refuses without the owner's yes. The pieces need their pictures in MapMaker's
+**Files:** `draft-churchyard.json` (48 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces, then `draft-north-east-gate.json` (18 steps, SEED=228). After the first buildings' landing, before or after
+Harlan Pryce and the gym: the kinds stay at 120 in every order. `GATE=yes scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds (`GATE=no` leaves the gate as it is) and refuses without the owner's yes. The pieces need their pictures in MapMaker's
 palette (`pnpm content:rebuild`).
 
 ## What I don't like, and what isn't proven
 
 - There are only three looks of the row, so the same one comes back four or five times. From the start one sees all three; from above the repetition shows.
 - On the steepest part some bases sink into the lawn altogether. For old stones that looks right to me.
-- The pictures are software renders at 12:30. A real graphics card and a phone have not drawn it.
+- The leaves of the north-east gate don't open. The game's doors open for whoever comes near, and behind this one is only the map's edge.
+- The pictures are software renders, the stones' at 12:30, the fence's and the gate's at 15:00. A real graphics card and a phone have not drawn it.

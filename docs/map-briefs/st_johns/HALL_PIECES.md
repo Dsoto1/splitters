@@ -276,6 +276,9 @@ The result, with the tennis court's fence on the map since the chapel (25 Decemb
 is `9b5f34d45962` (`f8795200bcff` without the court: 2,780 blocks, 1,443 props, 119 kinds). 93 of the 96 double partitions stand, as the owner decided. MapMaker's audit finds no trap, and every start's way to every goal
 is there (1,888 of 1,888), in the mean as long as before this step: 17 more than 5 m longer, 21 more than 5 m shorter.
 
+**Afterwards, one step:** `draft-pryce-pier.json`. In the low west wing's back corner a strip of smooth cream stone shows over the red cap of the old hall's buttress (the Capacity session's find). It is the wing's own corner pier; the step gives it the walls'
+rough stone ([before and after](../../verify/2026-12-24-pryce-offices/5-wing-pier.jpg)). It isn't in this landing, whose maps are checked as they are (lane B's lead, 25 December, 08:42 UTC). The little red cap itself stays: it belongs to the old wall.
+
 **In the same commit:** the two records every map step rewrites (`paint-looks.ts --write`; `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`), the picture of `setpiece.barracks_centre` in MapMaker's palette (`pnpm content:rebuild`, because of the stalls' mend) and a line in `CHANGELOG.md`, for example: "St. Jasper's
 Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms." The stairs' test
 that walked the old middle is mended in the second set already (`patches/bot-stairs-test.patch`). The menu's picture doesn't show this hall. Browser flows that follow this map: `ipad`, `warmvariants2`.

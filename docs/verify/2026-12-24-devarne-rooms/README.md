@@ -12,8 +12,9 @@ and what changes in play: `docs/map-briefs/st_johns/CAPACITY.md`, section 2.
 | [4-mends-high.jpg](4-mends-high.jpg) | two small mends after a first look: no wood grain over the painted faces any more, and an honours board whose officer one can make out |
 | [5-outside-low.jpg](5-outside-low.jpg) | sheet 1's six places on Low, a phone's setting |
 | [6-offices-low.jpg](6-offices-low.jpg) | sheet 2's six rooms on Low |
+| [7-south-stair.jpg](7-south-stair.jpg) | the south entrance hall, 25 December: the strip of grass that comes through the floor at the stair's foot today, and the low stone base that covers it (`draft-devarne-lawn.json`, one block) |
 
-Sheets 1 to 4 on High (1 and 2 taken again with the two mends in), 5 and 6 on Low, all from the same places in the same light. What
+Sheet 7 shows the map with the first buildings, Harlan Pryce, the gym and the churchyard on it, at 12:30. Sheets 1 to 4 on High (1 and 2 taken again with the two mends in), 5 and 6 on Low, all from the same places in the same light. What
 it costs to draw is counted for the finished campus, DeVarne in it: 266 draws against today's 215 and 0.99 M triangles against 0.90 M, the mean of 34
 views on a phone's setting (`docs/map-briefs/st_johns/CAPACITY.md`, section 3).
 

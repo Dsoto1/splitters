@@ -1,5 +1,6 @@
 #!/bin/bash
-# landing.sh <checkout> <front|pryce|gym|yard|starts>: one approved landing of St. Jasper's, whole, in a checkout of main (1 to 1.5 minutes).
+# landing.sh <checkout> <front|pryce|gym|yard|starts|devarne|brennock|aldergrove|wexcombe|lantern>: one landing of St. Jasper's, whole, in a
+# checkout of main (1 to 1.5 minutes).
 # It runs the landing's step lists (MapMaker's own steps, from the folder above this one) with their seeds on that checkout's
 # maps/st_johns.json. landing.tsv holds what the map holds (a content number) before and after each landing, in every order they can come.
 # Is the map before or after not one the checks were made on, it stops and has written nothing; ANYWAY=1 goes on and says so.
@@ -15,21 +16,44 @@
 # (patches/headstones.patch and what the kit's generator makes of it), and goes any time after the first buildings. The starts: three starts and
 # a small health pickup that hang about a metre over the ground come down onto it, straight below where they are (the Athletics session's find;
 # nothing else moves), any time after the first buildings, by a landing of their own.
-# The chapel is on main since 25 December 2026, 06:44 UTC. The order from there is front, pryce, gym; what has to be on main first
-# stands in OLD_BUILDINGS.md and HALL_PIECES.md.
-#   landing.sh <checkout> table <map> [what went before]: works landing.tsv out again from that map, main's by default (about 7 minutes), after
-#   a change before the landings; the map with DeVarne's four lists on it, or any other step between, is added the same way.
+# The other halls (devarne, brennock, aldergrove, wexcombe, lantern) wait for the owner's yes too. They go after Harlan Pryce; devarne before
+# brennock (it gives back the kind of prop brennock needs), brennock before aldergrove (the props); wexcombe is the clock tower as well. They
+# bring no pieces along. landing-own.tsv holds one number for each: what its lists change, every thing as it was
+# and as it is then. That number is the same on every map they fit on, whatever else has landed; so a hall needs no line in landing.tsv. The way
+# is the Athletics session's (landing-indoors.sh).
+# Every landing ends with the counts against the map's limits, and stops over one.
+# The chapel is on main since 25 December 2026, 06:44 UTC. The order from there is front, pryce, gym, then the halls; what has to be on main
+# first stands in OLD_BUILDINGS.md and HALL_PIECES.md.
+#   landing.sh <checkout> table <map> [what went before]: works landing.tsv out again from that map, main's by default (about 15 minutes), after
+#   a change before the landings; the map with any other step between is added the same way.
+#   landing.sh <checkout> own <landing> <map>...: works the landing's own number out on each of those maps, and writes it when all agree
 set -eo pipefail
-T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, gym, yard or starts}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); TABLE=$HERE/scripts/landing.tsv
+T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, gym, yard, starts, devarne, brennock, aldergrove, wexcombe or lantern}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); TABLE=$HERE/scripts/landing.tsv; OWN=$HERE/scripts/landing-own.tsv
 RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_johns; M=maps/st_johns.json
 YES="the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC)"; LEFT="nothing is written"
 lists() { case $1 in # a landing with its choices: its lists as seed:file, in order
   front) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars";;
   pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
-  yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";; esac; }
+  yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";;
+  devarne) echo "71:devarne-rooms 72:devarne-porch 73:devarne-stair-head 74:devarne-after-patches 75:devarne-lawn";; brennock) echo "51:brennock";;
+  aldergrove) echo "81:aldergrove";; wexcombe) echo "41:wexcombe 43:clock-door";; lantern) echo "42:lantern-hall 44:lantern-timber";; esac; }
 # What a map holds, without its version id and release time: the Capacity session's content number (weigh.ts).
 content() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const no=(k,v)=>k==="versionId"||k==="releasedAt"?undefined:v;console.log(require("crypto").createHash("sha256").update(JSON.stringify(d,no)).digest("hex").slice(0,12))' "$1"; }
+# change <map before> <map after>: the lists' own number, over the things that differ, by their ids, and the ground's points, by their places
+change() { node - "$1" "$2" <<'JS'
+const [a, b] = process.argv.slice(2).map((f) => JSON.parse(require('fs').readFileSync(f, 'utf8')));
+const same = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
+const things = (map) => { const { metadata, terrain: { heights, materials, ...terrain }, ...rest } = map, o = { terrain };
+  for (const [k, v] of Object.entries({ ...rest, heights, materials })) if (Array.isArray(v)) v.forEach((e, i) => { o[`${k} ${e?.id ?? i}`] = e; }); else o[k] = v; return o; };
+const x = things(a), y = things(b), keys = [...new Set([...Object.keys(x), ...Object.keys(y)])].sort();
+console.log(require('crypto').createHash('sha256').update(keys.map((k) => [k, same(x[k]), same(y[k])]).filter(([, p, q]) => p !== q).join('\n')).digest('hex').slice(0, 12));
+JS
+}
+# limits <map>: its counts against the limits; fails over one
+limits() { { $RUN "$HERE/scripts/counts.mts" "$T" "$1"; $RUN "$HERE/scripts/bars.mts" "$T" "$1"; } 2>/dev/null | node -e '
+const t=require("fs").readFileSync(0,"utf8"),n=(m)=>Number(t.match(m)?.[1]),r=[["solid blocks",n(/"solid":(\d+)/),3000],["props",n(/"props":(\d+)/),1500],["kinds of prop",n(/"kinds":(\d+)/),120],["lights",n(/"lights":(\d+)/),256],["draws",n(/^Draws\s+(\d+)/m),136]];
+const bad=r.filter(([,v,m])=>!(v<=m));console.log("Against the limits: "+r.map(([w,v,m])=>`${v} of ${m} ${w}`).join(", ")+(bad.length?". OVER: "+bad.map(([w])=>w).join(", "):""));process.exit(bad.length?1:0)'; }
 # apply <a landing with its choices> <map in> <map out>
 apply() { local x seed list a=$2 n=0; for x in $(lists "$1"); do IFS=: read -r seed list <<< "$x"; n=$((n+1))
     SEED=$seed $RUN tools/maps/apply-steps.ts "$a" "$3.$n" "$HERE/draft-$list.json" > "$3.log" 2>&1 || { echo "STOPPED in draft-$list.json:"; grep -v '^ *at \|^$' "$3.log" | tail -3 | cut -c1-300; return 1; }
@@ -49,6 +73,13 @@ if [ "$WHAT" = table ]; then
       [ -z "$KEEP" ] || cp "$out" "$KEEP/$c.json"; rm -f "$out"; done; }
   : > "$D/table"; grow "$(realpath "${3:-$M}")" "$4"
   { echo "# before	landing	after	on the map then"; { [ ! -f "$TABLE" ] || grep -v '^#' "$TABLE" || true; cat "$D/table"; } | sort -u -t '	' -k1,3 | sort -t '	' -k4; } > "$D/new"; mv "$D/new" "$TABLE"; rm -r "$D"; echo "$(grep -vc '^#' "$TABLE") lines in $TABLE"; exit 0
+fi
+
+if [ "$WHAT" = own ]; then
+  W=${3:?which landing}; shift 3; [ $# -gt 0 ] || { echo "on which maps?"; exit 1; }; : > "$D/own"
+  for m in "$@"; do apply "$W" "$(realpath "$m")" "$D/o.json" || exit 1; printf '%s\t%s\t%s\n' "$W" "$(change "$m" "$D/o.json")" "$(basename "$m")" | tee -a "$D/own"; done
+  [ "$(cut -f2 "$D/own" | sort -u | wc -l)" = 1 ] || { echo "they don't agree; nothing is written"; exit 1; }
+  { echo "# landing	its lists' own number	how many maps it was worked out on"; { [ ! -f "$OWN" ] || grep -v "^#\|^$W	" "$OWN" || true; printf '%s\t%s\t%s\n' "$W" "$(head -1 "$D/own" | cut -f2)" "$(cut -f3 "$D/own" | sort -u | wc -l)"; } | sort; } > "$D/new"; mv "$D/new" "$OWN"; rm -r "$D"; exit 0
 fi
 
 asked() { [ -n "$OWNER_YES" ] || { echo "STOPPED: the owner has not said yes to $1. Once they have: OWNER_YES=\"where and when\"; to try it: OWNER_YES=rehearsal"; exit 1; }
@@ -72,18 +103,33 @@ case $WHAT in
 - St. Jasper's Military Academy: the north-east gate has iron leaves, a wall on either side and pillars in the campus's rough stone.";;
   starts) TITLE="a small landing of its own"; asked "the three starts and the health pickup"
     LOG="- St. Jasper's Military Academy: three starts and a small health pickup stand on the ground now; they hung about a metre over it.";;
-  *) echo "front, pryce, gym, yard or starts"; exit 1;;
+  devarne) TITLE="DeVarne's landing"; asked "DeVarne's rooms and entrance"
+    LOG="- St. Jasper's Military Academy: DeVarne's offices are furnished, each for its own work (records, duty, registrar, meetings, the commandant), and its north door is a broad stone porch with one double door.";;
+  brennock) TITLE="Brennock's landing"; asked "Brennock's classrooms and windows"
+    LOG="- St. Jasper's Military Academy: Brennock has classrooms for science, history and maps, field lessons, study and music, and windows on both ends.";;
+  aldergrove) TITLE="Aldergrove's landing"; asked "Aldergrove's three large rooms"
+    LOG="- St. Jasper's Military Academy: Aldergrove has a study, a common room and the cadet officers' room upstairs, each behind a wide arched window, and its main door has arched leaves.";;
+  wexcombe) TITLE="the landing of Wexcombe and the clock tower"; asked "Wexcombe and the clock tower"
+    LOG="- St. Jasper's Military Academy: Wexcombe has windows on its east end; the clock tower has a stair and a door frame in dressed stone, a duty desk at the stair's head and a bell in its belfry.";;
+  lantern) TITLE="Lantern Hall's landing"; asked "Lantern Hall's arch and boards"
+    LOG="- St. Jasper's Military Academy: Lantern Hall has a round stone arch on its annex's west wall and dark red boards on its upper floor.";;
+  *) echo "front, pryce, gym, yard, starts, devarne, brennock, aldergrove, wexcombe or lantern"; exit 1;;
 esac
+case $WHAT in devarne|brennock|aldergrove|wexcombe|lantern) HALL=1;; *) HALL=;; esac
 [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
 WAS=$(content $M); WANT=$(awk -F'\t' -v c="$WAS" -v w="$WITH" '$1==c && $2==w {print $3; exit}' "$TABLE")
-if [ -n "$WANT" ]; then echo "The map before: $WAS, as checked"; else echo "The map before is $WAS: no check was made of $WITH on it"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on)"; exit 1; }; fi
+if [ -n "$HALL" ]; then echo "The map before: $WAS"; elif [ -n "$WANT" ]; then echo "The map before: $WAS, as checked"; else echo "The map before is $WAS: no check was made of $WITH on it"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on)"; exit 1; }; fi
 if [ $WHAT = yard ] && [ ! -f tools/content/kit/graves.mjs ]; then
   git apply "$HERE/patches/headstones.patch" && node tools/content/kitprops.mjs > "$D/kit.log" 2>&1 || { echo "STOPPED at patches/headstones.patch"; tail -4 "$D/kit.log"; exit 1; }
   LEFT="of the map nothing is written, but its pieces are in this checkout"
   echo "With it: patches/headstones.patch, the pieces themselves and their files. By hand: pnpm content:rebuild, for their pictures in MapMaker's palette."
 fi
 apply "$WITH" $M "$D/map.json" || exit 1; IS=$(content "$D/map.json")
-if [ "$IS" = "$WANT" ]; then echo "The map after: $IS, as checked"; else echo "The map after is $IS${WANT:+, the checks were made on $WANT}"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on); $LEFT, the map is $D/map.json"; exit 1; }; fi
+if [ -n "$HALL" ]; then NUM=$(change $M "$D/map.json"); WANT=$(awk -F'\t' -v w="$WITH" '$1==w {print $2; exit}' "$OWN")
+  if [ "$NUM" = "$WANT" ]; then echo "The map after: $IS. The lists change exactly what they were checked to change ($NUM)"
+  else echo "The map after is $IS. The lists change something else than they were checked to change ($NUM, not $WANT)"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on); $LEFT, the map is $D/map.json"; exit 1; }; fi
+elif [ "$IS" = "$WANT" ]; then echo "The map after: $IS, as checked"; else echo "The map after is $IS${WANT:+, the checks were made on $WANT}"; [ -n "$ANYWAY" ] || { echo "STOPPED (ANYWAY=1 goes on); $LEFT, the map is $D/map.json"; exit 1; }; fi
+limits "$D/map.json" || { echo "STOPPED; $LEFT, the map is $D/map.json"; exit 1; }
 if [ $WHAT = pryce ] && ! grep -q '"position":\[7.795,0.12,-2.96\]' content/setpieces/campus.json; then
   git apply --include=content/setpieces/campus.json --include=packages/shared/test/setPiecesCampus.test.ts "$HERE/patches/stall-gaps.patch" && node tools/content/setpieces.mjs > "$D/pieces.log" 2>&1 || { echo "STOPPED at patches/stall-gaps.patch"; exit 1; }
   echo "With it: patches/stall-gaps.patch (campus.json, setPieces.generated.ts, setPiecesCampus.test.ts). By hand: pnpm content:rebuild, for the piece's picture in MapMaker's palette."

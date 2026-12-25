@@ -54,6 +54,12 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 
 (Counted on 24 December, 23:55 UTC, on the copy with the chapel's new inside and outside and the first buildings, with the second set of campus pieces.)
 
+## For later: the west wing's corner pier
+
+One step after the landing (`draft-pryce-pier.json`, 25 December): the cream strip in the low wing's back corner takes the walls' stone.
+
+![The corner before and after, on Low](5-wing-pier.jpg)
+
 ## What the pictures don't show
 
 - They are software pictures: colours and shapes are the game's, the speed is not a phone's.
