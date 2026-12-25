@@ -1,8 +1,9 @@
 // Do the bots play a changed copy as they played the one before? One match at a time; run both copies on the same modes and seeds.
 //   node --experimental-transform-types --no-warnings matches.ts <map.json> <mode, as core.tdm> <seed> <out.json> [bots, 24] [minutes, 3] [areas.json]
 //   node --experimental-transform-types --no-warnings matches.ts table <out.json …>
-// Kept for every match: kills and deaths, how often a bot got stuck (its own check: pushing and moving under 0.6 m) and where, how often the
-// game had to put somebody back into the play area, seconds in each named area (areas.json: name → box), and the score.
+// Kept for every match: kills and deaths, how often a bot got stuck (its own check: pushing and moving under 0.6 m) and where, how many of those
+// stood at an ammo crate refilling (that takes 1.5 s of standing still, which the bot's check takes for being stuck: no fault of the map), how often
+// the game had to put somebody back into the play area, seconds in each named area (areas.json: name → box), and the score.
 // The same seed doesn't give the same match on two copies: other ways, other fights. So compare sums over seeds, and look at the spread.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -27,6 +28,7 @@ if (args[0] === 'table') {
   row('kills a minute', (r) => r.kills, minutes);
   row('deaths without a killer', (r) => r.alone);
   row('stuck, a bot an hour', (r) => r.stuck, body);
+  if (runs.every((r) => r.refills !== undefined)) row('of them refilling at an ammo crate', (r) => r.refills, body);
   row('of them for good ("loops")', (r) => r.loops, body, 2);
   row('put back into the play area, a match', (r) => r.back);
   row('metres walked, a bot a minute', (r) => r.metres, (r) => r.bots * r.minutes, 0);
@@ -55,7 +57,7 @@ const match = new M.Match(map, rules, Number(seed), { propMeshes: readPropMesh }
 const dealer = new s.ProfileDealer();
 for (let i = 0; i < Number(bots); i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), s.BOT_DIFFICULTIES.normal, true);
 
-const res = { map: basename(file!), mode, seed: Number(seed), bots: 0, minutes: Number(minutes), kills: 0, alone: 0, stuck: 0, loops: 0, back: 0, metres: 0, alive: 0, areas: {} as Record<string, number>, fell: {} as Record<string, number>, cells: {} as Record<string, number>, scores: [] as number[] };
+const res = { map: basename(file!), mode, seed: Number(seed), bots: 0, minutes: Number(minutes), kills: 0, alone: 0, stuck: 0, refills: 0, loops: 0, back: 0, metres: 0, alive: 0, areas: {} as Record<string, number>, fell: {} as Record<string, number>, cells: {} as Record<string, number>, scores: [] as number[] };
 for (const a of Object.keys(areas)) res.areas[a] = res.fell[a] = 0;
 const within = (p: any, b: Box) => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > (b.y0 ?? -99) && p.y < (b.y1 ?? 99);
 const back = match.returnSpot.bind(match);
@@ -69,6 +71,7 @@ for (const c of crew) {
     if (b.stuckCount > n) {
       const p = view.self.pos, k = `${Math.floor(p.x / 4) * 4 + 2}, ${Math.floor(p.z / 4) * 4 + 2} at ${Math.round(p.y)}`;
       res.stuck++; res.cells[k] = (res.cells[k] ?? 0) + 1;
+      if (c.hold?.kind === 'resupply') res.refills++;
     }
     if (b.stuckLoops > l) res.loops++;
     return r;
@@ -97,5 +100,5 @@ for (let t = 0; t < Number(minutes) * 60 * HZ; t++) {
 }
 res.scores = [...match.teamScores().values()];
 writeFileSync(out!, JSON.stringify(res));
-console.log(`${res.map}, ${mode}, seed ${seed}: ${res.kills} kills in ${minutes} min by ${res.bots} bots, stuck ${res.stuck} (${res.loops} loops), put back ${res.back}, ${res.alone} deaths without a killer`);
+console.log(`${res.map}, ${mode}, seed ${seed}: ${res.kills} kills in ${minutes} min by ${res.bots} bots, stuck ${res.stuck} (${res.refills} refilling, ${res.loops} loops), put back ${res.back}, ${res.alone} deaths without a killer`);
 process.exit(res.bots && res.metres ? 0 : 1);
