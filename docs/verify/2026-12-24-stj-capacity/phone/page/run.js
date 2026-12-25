@@ -236,7 +236,9 @@ function others() {
 function results() {
   const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
   sheet.style.background = '#0b0f1a';
-  sheet.innerHTML = `<h1>Done</h1><p id="saved">Saving the numbers.</p>${(run.table ?? []).map((t) => t.places ? `
+  const some = run.steps.some((s) => s.places.length);
+  const why = run.steps.flatMap((s) => s.notes).findLast((n) => / start lost: /.test(n))?.replace(/^.*? start lost: /, '');
+  sheet.innerHTML = `<h1>${some ? 'Done' : 'Nothing could be measured'}</h1>${some ? '' : `<p class="warn">The game didn't start on this phone${why ? ` (${esc(why)})` : ''}. Please tell us; there is nothing more to do here.</p>`}<p id="saved">Saving the numbers.</p>${(some ? run.table ?? [] : []).map((t) => t.places ? `
     <p class="dim">${esc(t.level)}, ${t.places} places. How long the phone needs for one finished picture. 60 a second need 16.7 ms or less.</p>
     <div class="wide"><table><tr><th></th><th>ms</th><th>slowest place</th><th>below 60 a second</th></tr>${t.rows.map((q, i) => !q.ms ? `<tr><td>${esc(q.label)}</td><td colspan="3">couldn't be measured</td></tr>` : `<tr><td>${esc(q.label)}</td><td>${q.ms.toFixed(1)}${i ? `<br>${pc(q.more)}` : ''}</td><td>${q.worst.ms.toFixed(1)}</td><td>${q.over60} of ${t.places}</td></tr>`).join('')}</table></div>` : `<p>${esc(t.level)}: not every copy could be measured.</p>`).join('')}
     <button id="again" class="quiet">Measure once more</button>`;
@@ -246,9 +248,8 @@ function results() {
     const p = document.getElementById('saved');
     if (!p) return;
     if (!unsent.size) return void (p.textContent = 'The numbers are saved. You can close this page and put the phone away.');
-    p.className = 'warn';
-    p.innerHTML = `The numbers could not be saved (${esc(trouble)}). Please take a picture of this table, or <button id="save" class="quiet">try to save again</button>`;
-    document.getElementById('save').addEventListener('click', () => { p.className = ''; p.textContent = 'Saving the numbers.'; (sending ??= send().finally(() => (sending = null))).then(said); });
+    p.innerHTML = `<span class="warn">The numbers could not be saved (${esc(trouble)}). Please try again, or take a picture of this table.</span><br><button id="save" class="quiet">Save again</button>`;
+    document.getElementById('save').addEventListener('click', () => { p.textContent = 'Saving the numbers.'; (sending ??= send().finally(() => (sending = null))).then(said); });
   };
   (sending ?? Promise.resolve()).then(said);
 }
@@ -262,7 +263,9 @@ async function play(i) {
   show(i, s.places.length, 'Loading the map');
   const map = await get(AT + row.file);
   const asks = { count: 0, missing: new Set() };
-  async function take(what, m) {
+  async function take(what, said) {
+    // (A copy of this page's own: one object kept from the game's page would keep all of that game in memory.)
+    const m = JSON.parse(JSON.stringify(said));
     if (what === 'loaded') {
       s.load = { ...m.load, ...s.load, files: asks.count };
       run.game ??= m.game;
@@ -306,7 +309,15 @@ async function play(i) {
   return how;
 }
 
+/** Whether this phone gives a page 3D graphics at all just now. */
+function draws() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return !!gl;
+}
+
 async function go(again) {
+  if (!draws()) return begin('This phone gives the page no 3D graphics just now. Close the other apps and tabs, open this page again, then tap Start.');
   awake();
   const hz = again ? null : await pace();
   if (!again && finger && hz < 45 && !go.slow) {
@@ -354,7 +365,7 @@ const start = (again) => go(again).catch((e) => begin(`It stopped: ${e?.message 
 function begin(warning) {
   sheet.style.background = '#0b0f1a';
   sheet.innerHTML = `<h1>${esc(PART.title)}</h1>
-    <p>This phone draws ${PLACES.length} places of St. Jasper's in ${ROWS.length} versions of the map${KIT.rounds > 1 ? ', each version twice,' : ''} and measures by itself. It takes about ${KIT.minutes} minutes; that is a guess.</p>
+    <p>This phone draws ${PLACES.length} places of St. Jasper's in ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][ROWS.length] ?? ROWS.length} versions of the map${KIT.rounds > 1 ? ', each version twice,' : ''} and measures by itself. It takes about ${KIT.minutes} minutes; that is a guess.</p>
     <ul><li>Use Wi-Fi: it first loads ${KIT.megabytes} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Low Power Mode off, other apps closed.</li><li>After Start, put it down and leave it alone.</li></ul>
     <p id="warn" class="warn" ${warning ? '' : 'hidden'}>${esc(warning ?? '')}</p><button id="start">Start</button>`;
   if (!finger && !warning) {

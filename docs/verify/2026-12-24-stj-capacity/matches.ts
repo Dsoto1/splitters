@@ -31,6 +31,7 @@ if (args[0] === 'table') {
   row('put back into the play area, a match', (r) => r.back);
   row('metres walked, a bot a minute', (r) => r.metres, (r) => r.bots * r.minutes, 0);
   for (const a of Object.keys(runs[0].areas)) row(`share of the time: ${a}, %`, (r) => 100 * r.areas[a], (r) => r.alive);
+  if (runs.every((r) => r.fell)) for (const a of Object.keys(runs[0].fell)) row(`deaths there, a match: ${a}`, (r) => r.fell[a]);
   for (const m of maps) {
     const cells = new Map<string, number>();
     for (const r of of(m)) for (const [k, n] of Object.entries(r.cells) as [string, number][]) cells.set(k, (cells.get(k) ?? 0) + n);
@@ -53,8 +54,9 @@ const match = new M.Match(map, rules, Number(seed), { propMeshes: readPropMesh }
 const dealer = new s.ProfileDealer();
 for (let i = 0; i < Number(bots); i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), s.BOT_DIFFICULTIES.normal, true);
 
-const res = { map: basename(file!), mode, seed: Number(seed), bots: 0, minutes: Number(minutes), kills: 0, alone: 0, stuck: 0, loops: 0, back: 0, metres: 0, alive: 0, areas: {} as Record<string, number>, cells: {} as Record<string, number>, scores: [] as number[] };
-for (const a of Object.keys(areas)) res.areas[a] = 0;
+const res = { map: basename(file!), mode, seed: Number(seed), bots: 0, minutes: Number(minutes), kills: 0, alone: 0, stuck: 0, loops: 0, back: 0, metres: 0, alive: 0, areas: {} as Record<string, number>, fell: {} as Record<string, number>, cells: {} as Record<string, number>, scores: [] as number[] };
+for (const a of Object.keys(areas)) res.areas[a] = res.fell[a] = 0;
+const within = (p: any, b: Box) => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > (b.y0 ?? -99) && p.y < (b.y1 ?? 99);
 const back = match.returnSpot.bind(match);
 match.returnSpot = (c: any) => { res.back++; return back(c); };
 const crew: any[] = match.combatants().filter((c: any) => c.bot);
@@ -78,7 +80,7 @@ for (let t = 0; t < Number(minutes) * 60 * HZ; t++) {
   match.step();
   const now = killsBefore();
   let deaths = 0;
-  crew.forEach((c, i) => { if (was[i] && !c.alive) deaths++; was[i] = c.alive; });
+  crew.forEach((c, i) => { if (was[i] && !c.alive) { deaths++; for (const [a, b] of Object.entries(areas)) if (within(c.move.pos, b)) res.fell[a]!++; } was[i] = c.alive; });
   res.kills += Math.max(0, now - kills);
   res.alone += Math.max(0, deaths - Math.max(0, now - kills));
   kills = now;
@@ -89,7 +91,7 @@ for (let t = 0; t < Number(minutes) * 60 * HZ; t++) {
     if (last[i]) { const d = Math.hypot(p.x - last[i].x, p.z - last[i].z); if (d < 6) res.metres += d; }
     last[i] = { ...p };
     res.alive++;
-    for (const [a, b] of Object.entries(areas)) if (p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && p.y > (b.y0 ?? -99) && p.y < (b.y1 ?? 99)) res.areas[a]!++;
+    for (const [a, b] of Object.entries(areas)) if (within(p, b)) res.areas[a]!++;
   });
 }
 res.scores = [...match.teamScores().values()];

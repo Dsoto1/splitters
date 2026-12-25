@@ -45,6 +45,8 @@ const assets = fs.readdirSync(path.join(DIST, 'assets'));
 const maps = new Set(fs.readdirSync(path.join(REPO, 'maps'), { recursive: true }).filter((f) => f.endsWith('.json')).map((f) => path.basename(f, '.json')));
 const chunk = assets.filter((f) => stem(f) === MAP && f.endsWith('.js'));
 if (chunk.length !== 1) die(`${chunk.length} chunks of ${MAP} in ${DIST}`);
+// (The menu's backdrop is made from this one, also when a match is all that is wanted.)
+maps.delete('sandgate');
 /** Parts of the game no match asks for: they stay out, and an ask for one would fail and be noted. */
 const OUTSIDE = new Set(['editorApp', 'mapTestWorker', 'mapTestWorkerCore', 'assetViewer', 'characterManager', 'weaponManager', 'webgpuEngine']);
 const parts = {
@@ -131,5 +133,5 @@ const list = path.join(SITE, 'parts.json');
 const parted = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : [];
 fs.writeFileSync(list, JSON.stringify([...parted, { id: PART, title: args.title ?? 'Phone test', made: kit.made }], null, 1));
 const all = sizes(SITE);
-for (const f of all) console.log(`${f.name.padEnd(40)} ${(f.size / 1e6).toFixed(2).padStart(7)} MB`);
+for (const f of all.length > 512 ? [] : all) console.log(`${f.name.padEnd(40)} ${(f.size / 1e6).toFixed(2).padStart(7)} MB`);
 console.log(`${all.length} files (at most 512), ${(sum(all) / 1e6).toFixed(1)} MB; the largest ${(Math.max(...all.map((f) => f.size)) / 2 ** 20).toFixed(1)} MiB (at most 32), all ${(sum(all) / 2 ** 20).toFixed(0)} MiB (at most 256)`);

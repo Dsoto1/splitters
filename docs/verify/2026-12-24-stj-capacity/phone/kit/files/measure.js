@@ -36,6 +36,11 @@
   addEventListener('error', (e) => note(`error: ${e.message ?? 'a file did not load'} ${e.filename ?? ''}:${e.lineno ?? ''}`));
   addEventListener('unhandledrejection', (e) => note(`rejected: ${e.reason?.message ?? e.reason}`));
   addEventListener('securitypolicyviolation', (e) => note(`kept from asking ${e.blockedURI}`));
+  // The game's own words when a screen of its doesn't start (routeGuard.ts); its page then offers Retry and Back, and nobody is there to tap.
+  let trouble = '';
+  const complain = console.error.bind(console);
+  console.error = (...a) => { if (/failed to load/.test(String(a[0]))) trouble = String(a[1]?.message ?? a[1] ?? a[0]).slice(0, 200); complain(...a); };
+  const broken = () => { const e = document.getElementById('route-fail'); return e && !e.hidden && e.dataset.kind === 'failed'; };
   // The game asks before a match is left; nobody is there to answer.
   addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true);
 
@@ -54,7 +59,9 @@
 
   async function load() {
     const gone = (id) => { const e = document.getElementById(id); return !e || e.hidden || getComputedStyle(e).display === 'none'; };
-    if (!(await until(() => window.__cs?.view && window.__cs.local?.inventory?.size > 0 && gone('loading-screen') && gone('boot'), 420))) throw new Error('the match did not load');
+    const came = await until(() => (broken() ? 'broken' : window.__cs?.view && window.__cs.local?.inventory?.size > 0 && gone('loading-screen') && gone('boot')), 420);
+    if (came === 'broken') throw new Error(`the game did not start: ${trouble || 'it gave no reason'}`);
+    if (!came) throw new Error('the match did not load');
     const shown = now() / 1000;
     if (!(await until(() => window.__cs.phase() === 'playing', 120))) throw new Error('the match did not start');
     const playing = now() / 1000;

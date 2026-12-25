@@ -25,6 +25,20 @@ It is private to the owner's account. Its address isn't written down here, becau
 - **Loading seconds mean nothing here** (everything comes from memory), so the table doesn't show them.
 - The viewer round the page needs memory of its own, so a phone has less left for the game than at the game's own address.
 
+## Tried, 25 December 2026
+
+- **In a plain browser here at an iPhone's size** (Chromium, drawing in software; `../drive.mjs`): both rounds with four copies from start to end; the page loaded again
+  in the middle, as a phone does that runs out of memory: it went on by itself after five seconds and fetched nothing twice; the game failing to start: said at
+  once, with the game's own reason.
+- **In a stand-in for the real viewer:** the start page looks right. Its browser has hardly any 3D graphics: once the game got as far as loading and crawled, twice there
+  was no WebGL at all. A first small page had shown there that WebGL 2, WebAssembly, workers and the store are allowed.
+- **Every file the service holds** equals the one made here (checksums). No game file is missing: whatever the game asks for and doesn't get is noted in the results.
+- **Between two copies the page gives the old one's memory back:** about 600 MB stay in this browser. A first version kept 1,270 MB, because it held on to
+  one object of the old game.
+- **Not tried: a real phone,** and the page behind the owner's sign-in.
+
+Before it goes up: hint texts and names in the scripts are checked against `NAMES.md`, and every picture in the packs is looked at.
+
 ## Another part later
 
 Each part of the test is a folder with its own build, copies and places; `parts.json` lists them. `make.mjs --part <name> --title <text> --out <the same

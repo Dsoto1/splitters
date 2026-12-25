@@ -6,6 +6,9 @@ Start, put the phone down. It runs by itself, says when it is done, and leaves o
 
 It is tried from end to end here, in a browser that plays the phone. No real phone has seen it.
 
+**Easier still, since 25 December: [the same test as one private page](page/README.md)** that the owner only opens on the phone, with the copies of 25 December
+and drawing round 3. The zip stays as the second way.
+
 **The zip for the owner is made** (24 December, 19:54 UTC): 142.0 MB, SHA-256
 `cedfbdbbadc2932244cd416bce10f3d53cb22e9e43f26794bef3c02e270c1fff`. It is neither in the repository nor on GitHub.
 
