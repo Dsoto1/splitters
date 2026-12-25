@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FX_PROTECTED, POWERUP_OVERDRIVE_BIT, POWERUP_SPEED_BIT } from '@tiletrigger/shared';
+import { FX_CLOAK, FX_PHANTOM, FX_PROTECTED, POWERUP_OVERDRIVE_BIT, POWERUP_SPEED_BIT } from '@tiletrigger/shared';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CharacterAnimator } from '../src/game/characterAnimator.ts';
 import { FrameSpread } from '../src/game/frameSpread.ts';
@@ -20,11 +21,6 @@ vi.mock('../src/game/reduceFlashing.ts', async (orig) => ({ ...(await orig<objec
  * away (retireAvatar) of a bare GameView, on a stand-in with a figure of two materials.
  */
 describe("a fallen or leaving fighter's glow", () => {
-  const engines: NullEngine[] = [];
-  afterEach(() => {
-    for (const e of engines.splice(0)) e.dispose();
-  });
-
   const GOLD = Color3.FromHexString('#ffc040').scale(0.5);
 
   function fighter(glow: Color3 | null) {
@@ -86,77 +82,108 @@ describe("a fallen or leaving fighter's glow", () => {
   });
 });
 
+/** One clock for everything a case plays: a frame moves it on by a sixtieth of a second. */
+let at = 1000;
+const engines: NullEngine[] = [];
+beforeEach(() => void vi.spyOn(performance, 'now').mockImplementation(() => at));
+afterEach(() => {
+  vi.restoreAllMocks();
+  set.calm = false;
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+/**
+ * A fighter other players see, a figure of two opaque materials, in the real updateAvatars, toCorpse, retireAvatar and
+ * disposeAvatar of a bare view. Stood in for: the fall itself (startRagdoll gives them one) and what isn't about how the
+ * figure is drawn (the gun, the tag, the clips).
+ */
+function inPlay(loaded = true) {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const scene = new Scene(engine);
+  const root = new TransformNode('avatar', scene);
+  const figure = new TransformNode('figure', scene);
+  figure.parent = root;
+  const meshes = ['skin', 'clothes'].map((name) => {
+    const m = CreateBox(name, { size: 1 }, scene);
+    m.parent = figure;
+    const mat = new PBRMaterial(name, scene);
+    mat.transparencyMode = PBRMaterial.PBRMATERIAL_OPAQUE;
+    mat.albedoTexture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, scene);
+    m.material = mat;
+    return m;
+  });
+  const own = meshes.map((m) => m.material as PBRMaterial);
+  const anim = Object.create(CharacterAnimator.prototype) as CharacterAnimator;
+  const stands: Record<string, unknown> = {
+    ch: { root: figure, meshes }, posed: true, stepAt: () => true, update: () => undefined, setDormant: () => undefined, dispose: () => undefined,
+    // (As the real one leaves them, characterAnimator.ts.)
+    standBy: () => meshes.forEach((m) => (m.visibility = 1)),
+  };
+  for (const [k, value] of Object.entries(stands)) Object.defineProperty(anim, k, { value });
+  const avatar = (look: string): Record<string, unknown> => ({ slot: 3, root: new TransformNode('avatar', scene), mat: new PBRMaterial('capsule', scene), placeholder: { setEnabled: () => undefined }, specKey: look, weaponSlot: 0, vel: { x: 0, z: 0 }, wasAlive: true });
+  const a: Record<string, unknown> = { ...avatar('{}'), root, ...(loaded ? { anim } : {}) };
+  const seat = { index: 0 };
+  const view = Object.create(GameView.prototype) as GameView;
+  const bodyPool = new Map<string, CharacterAnimator[]>();
+  const corpses: { a: object }[] = [];
+  Object.assign(view, {
+    scene, seat, seats: [seat], seatSlots: [-1], avatars: new Map([[3, a]]), lyingDead: new Set(), corpses, bodyPool, pooled: new Map(), nearInView: [], avatarFrame: 0, mostPoses: 0, remoteRigs: 0, fpMode: 'arms',
+    atmosphere: { castsShadows: false, shadowless: new Set() }, retiring: new FrameSpread(1000, 20), lasting: { want: () => undefined }, statusFx: { worn: () => false, ask: () => undefined, flush: () => undefined },
+    physics: {}, deathsToStart: () => new Set([3]), startRagdoll: (_: number, body: { ragdoll?: object }) => void (body.ragdoll = { dispose: () => undefined }),
+    ziplines: [], smoke: [], leaderSlots: new Set(), rankUps: new Map(), poseCheckAt: Infinity, createAvatar: (_slot: number, _spec: object, look: string) => avatar(look),
+    ...Object.fromEntries(['setAvatarWeapon', 'setAvatarPair', 'setAvatarShield', 'setTag', 'drawTags', 'sharpenNear', 'buildFpArms', 'bodyArrived'].map((k) => [k, () => undefined])),
+  });
+  const v = view as unknown as { retireAvatar(a: object): void };
+  const frame = (poses: object[], localSlot = -1, look: object = {}) => {
+    at += 1000 / 60;
+    view.updateAvatars(poses as never, localSlot, () => look as never, false, () => '#3b82f6');
+  };
+  const pose = (powerups = 0, status = 0, alive = true) => ({ slot: 3, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive, grounded: true, weapon: 0, powerups, status });
+  return {
+    scene, meshes, own,
+    /** The model has loaded. */
+    arrive: () => void (a.anim = anim),
+    /** `seconds` at 60 frames a second with these power-ups and signs on it; each frame's glow on the body, as drawn. */
+    play(seconds: number, powerups = 0, status = 0): Color3[] {
+      const out: Color3[] = [];
+      for (let i = 0; i < Math.round(seconds * 60); i++) {
+        frame([pose(powerups, status)]);
+        const [skin, clothes] = meshes.map((m) => (m.material as PBRMaterial).emissiveColor.clone());
+        expect(skin!.equals(clothes!)).toBe(true);
+        out.push(skin!);
+      }
+      return out;
+    },
+    /** Killed: the frame the body is handed to its fall. */
+    kill: () => frame([pose(0, 0, false)]),
+    /** The body has sunk away, or they left: put away over the next frames. */
+    putAway: () => {
+      if (corpses.length) v.retireAvatar(corpses.shift()!.a);
+      for (let i = 0; i < 6; i++) frame([]);
+    },
+    /** You, in first person now, with another look. */
+    changeOwnLook: () => frame([pose()], 3, { look: 'another' }),
+    /** How the figure is drawn: how much of it, and whether in its own materials. */
+    drawn: () => meshes.map((m, i) => [m.visibility, m.material === own[i] ? 'its own' : m.material!.name]),
+    /** Which of its materials glow, the see-through copies too. */
+    lit: () => scene.materials.filter((m): m is PBRMaterial => m instanceof PBRMaterial && /^(skin|clothes)/.test(m.name) && !m.emissiveColor.equals(Color3.Black())).map((m) => m.name),
+    pooled: () => [...bodyPool.values()].flat().length,
+  };
+}
+
 /**
  * OWN-GLOW: the live update wrote a fighter's glow twice in a frame, and the second write won: Overdrive's gold stood
  * still at a strength of its own instead of swelling (docs/LOOK.md, "Power-ups on a body"), and the spawn shield's blue
- * went out as a power-up was picked up under it, or as the model came in. The real updateAvatars, frame by frame, on a
- * bare view with one fighter other players see, a figure of two opaque materials.
+ * went out as a power-up was picked up under it, or as the model came in. The real updateAvatars, frame by frame.
  */
 describe("a living fighter's glow", () => {
-  const DONE = new Error("the fighter is drawn: the rest of updateAvatars is not this test's");
-  const engines: NullEngine[] = [];
-  let at = 1000;
-  beforeEach(() => void vi.spyOn(performance, 'now').mockImplementation(() => at));
-  afterEach(() => {
-    vi.restoreAllMocks();
-    set.calm = false;
-    for (const e of engines.splice(0)) e.dispose();
-  });
-
-  function fighter(loaded = true) {
-    const engine = new NullEngine();
-    engines.push(engine);
-    const scene = new Scene(engine);
-    const root = new TransformNode('avatar', scene);
-    const figure = new TransformNode('figure', scene);
-    figure.parent = root;
-    const meshes = ['skin', 'clothes'].map((name) => {
-      const m = CreateBox(name, { size: 1 }, scene);
-      m.parent = figure;
-      const mat = new PBRMaterial(name, scene);
-      mat.transparencyMode = PBRMaterial.PBRMATERIAL_OPAQUE;
-      m.material = mat;
-      return m;
-    });
-    const anim = Object.create(CharacterAnimator.prototype) as CharacterAnimator;
-    const stands: Record<string, unknown> = { ch: { root: figure, meshes }, posed: true, stepAt: () => true, update: () => undefined, setDormant: () => undefined };
-    for (const [k, value] of Object.entries(stands)) Object.defineProperty(anim, k, { value });
-    const a: Record<string, unknown> = { slot: 3, root, mat: new PBRMaterial('capsule', scene), placeholder: { setEnabled: () => undefined }, specKey: '{}', weaponSlot: 0, vel: { x: 0, z: 0 }, wasAlive: true, ...(loaded ? { anim } : {}) };
-    const seat = { index: 0 };
-    const view = Object.create(GameView.prototype) as GameView;
-    Object.assign(view, {
-      scene, seat, seats: [seat], seatSlots: [-1], avatars: new Map([[3, a]]), lyingDead: new Set(), nearInView: [], avatarFrame: 0, mostPoses: 0,
-      atmosphere: { castsShadows: false, shadowless: new Set() }, retiring: { run: () => undefined }, deathsToStart: () => new Set(), lasting: { want: () => undefined },
-      statusFx: { worn: () => false, ask: () => undefined, flush: () => { throw DONE; } }, ziplines: [], smoke: [], leaderSlots: new Set(), rankUps: new Map(),
-      setAvatarWeapon: () => undefined, setAvatarPair: () => undefined, setAvatarShield: () => undefined, setTag: () => undefined,
-    });
-    return {
-      /** The model has loaded. */
-      arrive: () => void (a.anim = anim),
-      /** `seconds` at 60 frames a second with these power-ups and signs on it; each frame's glow on the body, as drawn. */
-      play(seconds: number, powerups = 0, status = 0): Color3[] {
-        const out: Color3[] = [];
-        for (let i = 0; i < Math.round(seconds * 60); i++) {
-          at += 1000 / 60;
-          try {
-            view.updateAvatars([{ slot: 3, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: true, grounded: true, weapon: 0, powerups, status } as never], -1, () => ({}) as never, false, () => '#3b82f6');
-          } catch (e) {
-            if (e !== DONE) throw e;
-          }
-          const [skin, clothes] = meshes.map((m) => (m.material as PBRMaterial).emissiveColor.clone());
-          expect(skin!.equals(clothes!)).toBe(true);
-          out.push(skin!);
-        }
-        return out;
-      },
-    };
-  }
   const gold = Color3.FromHexString('#ffc83a');
   const last = (l: Color3[]) => l[l.length - 1]!.asArray();
   const near = (got: number[], want: number[]) => got.forEach((x, i) => expect(x).toBeCloseTo(want[i]!, 6));
 
   it("swells and settles in Overdrive's gold, slower than once a second, never a jump", () => {
-    const shares = fighter().play(5, POWERUP_OVERDRIVE_BIT).map((c) => c.r / gold.r);
+    const shares = inPlay().play(5, POWERUP_OVERDRIVE_BIT).map((c) => c.r / gold.r);
     expect(Math.min(...shares)).toBeCloseTo(0.32, 3);
     expect(Math.max(...shares)).toBeCloseTo(0.512, 3);
     expect(Math.max(...shares.slice(1).map((s, i) => Math.abs(s - shares[i]!)))).toBeLessThan(0.04);
@@ -166,24 +193,81 @@ describe("a living fighter's glow", () => {
 
   it('is held still in the middle with Reduce flashing', () => {
     set.calm = true;
-    for (const c of fighter().play(2, POWERUP_OVERDRIVE_BIT)) expect(c.r / gold.r).toBeCloseTo(0.416, 3);
+    for (const c of inPlay().play(2, POWERUP_OVERDRIVE_BIT)) expect(c.r / gold.r).toBeCloseTo(0.416, 3);
   });
 
   it("keeps the spawn shield's blue as a power-up is picked up under it", () => {
-    const f = fighter();
+    const f = inPlay();
     const blue = last(f.play(1, 0, FX_PROTECTED));
     expect(blue[2]).toBeGreaterThan(0.05);
-    const speed = last(fighter().play(1, POWERUP_SPEED_BIT));
+    const speed = last(inPlay().play(1, POWERUP_SPEED_BIT));
     near(last(f.play(1, POWERUP_SPEED_BIT, FX_PROTECTED)), blue.map((x, i) => x + speed[i]!));
     near(last(f.play(1, POWERUP_SPEED_BIT)), speed);
     expect(last(f.play(1))).toEqual([0, 0, 0]);
   });
 
   it("has the spawn shield's blue from the frame its model comes in", () => {
-    const f = fighter(false);
+    const f = inPlay(false);
     f.play(1, 0, FX_PROTECTED);
     f.arrive();
     const [first] = f.play(1 / 60, 0, FX_PROTECTED);
-    near(first!.asArray(), last(fighter().play(1, 0, FX_PROTECTED)));
+    near(first!.asArray(), last(inPlay().play(1, 0, FX_PROTECTED)));
+  });
+});
+
+/**
+ * SEE-THROUGH-STAYS: a cloaked Shade or a fighter in Phantom wears blended copies of its materials. Killed like that it
+ * lay there see-through (6 or 12 % drawn for an enemy: nobody was seen to fall), and the pool handed the copies to the
+ * next fighter of its look, drawn without depth. And a glow that ended or began while they were see-through was on, or
+ * missing from, the materials they turned solid in.
+ */
+describe('a see-through fighter', () => {
+  const SOLID = [[1, 'its own'], [1, 'its own']];
+  const last = (l: Color3[]) => l[l.length - 1]!.asArray();
+
+  for (const [name, sign, seen] of [['cloaked', FX_CLOAK, 0.35], ['in Phantom', FX_PHANTOM, 0.4]] as const) for (const [worn, power] of [['', 0], [' with Speed on', POWERUP_SPEED_BIT]] as const) {
+    it(`${name}${worn}, killed: the body falls solid, in its own materials and unlit, and the pool hands on such a one`, () => {
+      const f = inPlay();
+      f.play(1, power, sign);
+      expect(f.drawn()).toEqual([[seen, 'skin_ghost'], [seen, 'clothes_ghost']]);
+      f.kill();
+      expect(f.drawn()).toEqual(SOLID);
+      expect(f.lit()).toEqual([]);
+      f.putAway();
+      expect(f.pooled()).toBe(1);
+      expect(f.drawn()).toEqual(SOLID);
+      expect(f.lit()).toEqual([]);
+    });
+
+    it(`${name}${worn}, gone from the match: the pool hands on a solid body in its own materials, unlit`, () => {
+      const f = inPlay();
+      f.play(1, power, sign);
+      f.putAway();
+      expect(f.pooled()).toBe(1);
+      expect(f.drawn()).toEqual(SOLID);
+      expect(f.lit()).toEqual([]);
+    });
+  }
+
+  it('that is your own, with another look in first person: the pool hands on a solid one too', () => {
+    const f = inPlay();
+    f.play(1, POWERUP_SPEED_BIT, FX_CLOAK);
+    f.changeOwnLook();
+    expect(f.pooled()).toBe(1);
+    expect(f.drawn()).toEqual(SOLID);
+    expect(f.lit()).toEqual([]);
+  });
+
+  it('glows as it should once it is solid again', () => {
+    const f = inPlay();
+    f.play(1, 0, FX_PROTECTED);
+    f.play(0.5, 0, FX_PROTECTED | FX_CLOAK);
+    f.play(1, 0, FX_CLOAK);
+    expect(last(f.play(0.5)), 'the shield ended under the cloak').toEqual([0, 0, 0]);
+    f.play(0.5, 0, FX_CLOAK);
+    f.play(0.5, POWERUP_SPEED_BIT, FX_CLOAK);
+    expect(last(f.play(0.5, POWERUP_SPEED_BIT)), 'Speed was picked up under the cloak').toEqual(last(inPlay().play(1, POWERUP_SPEED_BIT)));
+    expect(last(f.play(0.5))).toEqual([0, 0, 0]);
+    expect(last(f.play(0.5, 0, FX_CLOAK)), 'cloaked again, nothing on them').toEqual([0, 0, 0]);
   });
 });

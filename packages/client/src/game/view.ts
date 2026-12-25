@@ -3100,7 +3100,7 @@ export class GameView {
     a.tag?.node.dispose(false, a.tag.node instanceof MeshClass);
     a.tag = undefined;
     a.aura?.setEnabled(false);
-    this.unlight(a);
+    this.asMade(a);
     a.jet?.setEnabled(false);
     a.trolley?.setEnabled(false);
     // The team leader's gold marker goes with the tag (it stayed up over the body: the avatar's own update, which hides
@@ -3118,13 +3118,39 @@ export class GameView {
   }
 
   /**
-   * A power-up's colour and the spawn shield's blue off its figure: only the avatar's own update takes them off, and that
-   * has ended for one that is handed over as a body or put away, whose figure the pool gives to the next of its look.
+   * Its figure as it was made: solid, in its own materials, without a power-up's colour or the spawn shield's blue. Only
+   * the avatar's own update puts these on and takes them off, and that has ended for one that is handed over as a body
+   * or put away, whose figure the pool gives to the next of its look.
    */
-  private unlight(a: Avatar): void {
-    if (!a.charGlow) return;
+  private asMade(a: Avatar): void {
+    if ((a.shown ?? 1) !== 1) this.showBody(a, 1);
+    if (a.charGlow) this.glowBody(a, Color3.Black());
     a.charGlow = false;
-    if (a.anim instanceof CharacterAnimator) for (const m of a.anim.ch.meshes) if (m.material && 'emissiveColor' in m.material) setGlow(m.material as unknown as { emissiveColor: Color3 }, Color3.Black());
+  }
+
+  /** A glow on its figure, and on the blended copies its materials have (seeThrough): right whichever it wears next. */
+  private glowBody(a: Avatar, glow: Color3): void {
+    if (!(a.anim instanceof CharacterAnimator)) return;
+    for (const { material } of a.anim.ch.meshes) {
+      if (!material || !('emissiveColor' in material)) continue;
+      const own = ghostOf.get(material) ?? material;
+      for (const m of [own, ghostMaterials.get(own)]) if (m) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
+    }
+  }
+
+  /** How much of it is drawn, with all it holds and wears (1: solid). */
+  private showBody(a: Avatar, shown: number): void {
+    a.shown = shown;
+    // A crowd's held guns are GPU instances, which can't fade on their own: hidden while see-through.
+    for (const m of a.root.getChildMeshes()) {
+      if (m.isAnInstance) m.isVisible = shown === 1;
+      else {
+        m.visibility = shown;
+        // An opaque material (the characters' PBR: transparencyMode OPAQUE) ignores `visibility`: while see-through
+        // the mesh wears a blended copy of it (one per material, kept), its own again once solid.
+        seeThrough(m, shown < 1);
+      }
+    }
   }
 
   /** Ray test against the level's static shapes (null before the map is built). */
@@ -5141,7 +5167,7 @@ export class GameView {
         const lit = !!glowColor || step > 0;
         const touch = lit || !!a.charGlow;
         a.charGlow = lit;
-        if (touch && a.anim instanceof CharacterAnimator) for (const m of a.anim.ch.meshes) if (m.material && 'emissiveColor' in m.material) setGlow(m.material as unknown as { emissiveColor: Color3 }, (glowColor ? Color3.FromHexString(glowColor).scale(glowScale * 0.64) : Color3.Black()).add(SHIELD_GLOW.scale(k)));
+        if (touch) this.glowBody(a, (glowColor ? Color3.FromHexString(glowColor).scale(glowScale * 0.64) : Color3.Black()).add(SHIELD_GLOW.scale(k)));
       }
       if (a.anim) {
         // Riders stand (or sit) still in their seats, however fast the vehicle goes.
@@ -5300,19 +5326,7 @@ export class GameView {
         a.crown.setEnabled(leads);
       }
       // Applied every frame while see-through: the model may finish loading under it.
-      if (shown !== 1 || (a.shown ?? 1) !== 1) {
-        a.shown = shown;
-        // A crowd's held guns are GPU instances, which can't fade on their own: hidden while see-through.
-        for (const m of a.root.getChildMeshes()) {
-          if (m.isAnInstance) m.isVisible = shown === 1;
-          else {
-            m.visibility = shown;
-            // An opaque material (the characters' PBR: transparencyMode OPAQUE) ignores `visibility`: while see-through
-            // the mesh wears a blended copy of it (one per material, kept), its own again once solid.
-            seeThrough(m, shown < 1);
-          }
-        }
-      }
+      if (shown !== 1 || (a.shown ?? 1) !== 1) this.showBody(a, shown);
     }
     this.statusFx.flush(now, reduceFlashing());
     for (const [slot, a] of this.avatars) {
@@ -6219,7 +6233,7 @@ export class GameView {
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
-    this.unlight(a);
+    this.asMade(a);
     if (!perfOn('bodyspread') || this.scene.isDisposed) return this.disposeAvatar(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     this.atmosphere.shadowless.delete(a.root);
@@ -6257,6 +6271,7 @@ export class GameView {
   private disposeAvatar(a: Avatar): void {
     a.retired = true;
     this.endShadowSelf(a);
+    this.asMade(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
     this.atmosphere.shadowless.delete(a.root);
