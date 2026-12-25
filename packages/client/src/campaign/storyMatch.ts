@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, isGameMode, isTeamMode, type GameMode, type MapDocument, type MatchSetup, type StageMatch } from '@tiletrigger/shared';
+import { DEFAULT_RULES, isGameMode, isTeamMode, stageSides, type GameMode, type MapDocument, type MatchSetup, type StageMatch } from '@tiletrigger/shared';
 import { quickSetup } from '../frontend/quickPlay.ts';
 
 /**
@@ -10,16 +10,15 @@ import { quickSetup } from '../frontend/quickPlay.ts';
 export function storyStageSetup(stage: StageMatch, crew: number, map: MapDocument, key: string, modes: readonly GameMode[], deviceMax: number): MatchSetup {
   const asked = stage.mode && isGameMode(stage.mode) && modes.includes(stage.mode) ? stage.mode : null;
   const mode: GameMode = asked ?? (modes.includes('core.tdm') ? 'core.tdm' : 'core.deathmatch');
-  const sized = stage.picked !== undefined || stage.allies !== undefined || stage.enemies !== undefined;
+  const sides = stageSides(stage, crew);
   const base = quickSetup(mode === 'core.deathmatch' ? 'core.deathmatch' : 'core.tdm', map, key, deviceMax);
   const own = { ...base, mode, scoreLimit: DEFAULT_RULES[mode].scoreLimit };
   if (!isTeamMode(mode)) {
     if (stage.enemies === undefined) return own;
     return { ...own, bots: Math.max(1, Math.min(deviceMax - 1, stage.enemies)), teams: undefined };
   }
-  if (!sized) return own;
-  let friends = Math.max(1, (stage.picked ?? crew) + (stage.allies ?? 0));
-  let enemies = Math.max(1, stage.enemies ?? friends);
+  if (!sides) return own;
+  let [friends, enemies] = sides;
   // Too many for this device: both sides shrink by the same share (a 14 v 50 stays lopsided on a phone).
   const total = friends + enemies;
   if (total > deviceMax) {
