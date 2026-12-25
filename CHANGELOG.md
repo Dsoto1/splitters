@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the steps of the halls' stairs can be told apart on Low.
 - MapMaker: the Stair End Bay has a sash window over its door, in line with the one above, instead of one wide bare pane; St. Jasper's halls show it.
 - St. Jasper's Military Academy: the rows in the classrooms stand far enough apart for every body size.
 - St. Jasper's Military Academy: the teacher's desks stand across the corner, with room behind them and to the board.
