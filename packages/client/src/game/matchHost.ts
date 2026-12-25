@@ -393,7 +393,7 @@ export class MatchHost {
     this.onMatch?.(match, me, mod);
 
     this.sink.stage?.('made');
-    this.sink.local({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: me.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1 });
+    this.sink.local({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: me.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1, sh: 1 });
     this.sink.local({ t: 'roster', players: match.roster() });
     this.sink.local({ t: 'host', state: control.state() });
     // A vote carried over from the old host: on screen here at once (closed: the page travels to its winner).
@@ -1012,7 +1012,7 @@ export class MatchHost {
       match.setOptics(player.slot, msg.op);
       player.account = !!r.account?.name;
       this.sink.guest(id, player.slot);
-      this.sink.send(id, JSON.stringify({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: player.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules: match.rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1 } satisfies ServerMessage));
+      this.sink.send(id, JSON.stringify({ t: 'welcome', protocol: PROTOCOL_VERSION, slot: player.slot, maxSlots: MAX_PLAYER_SLOTS, tickRate: TICK_RATE, snapshotInterval: SNAPSHOT_INTERVAL_TICKS, map: this.map, rules: match.rules, sc: match.scenario.fullState(), spectate: 1, ts: 1, ch: 1, sh: 1 } satisfies ServerMessage));
       if (back) this.announce({ t: 'notice', text: `${name} is back` });
       this.rosterToAll();
       // Between matches: the vote as it stands.

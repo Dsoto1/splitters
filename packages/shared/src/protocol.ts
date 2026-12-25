@@ -869,6 +869,8 @@ export type ServerMessage =
       ts?: 1;
       /** The host relays text chat (ClientMessage chat → ServerMessage chat); absent from older hosts: no chat box. */
       ch?: 1;
+      /** The host knows the third-person camera's left shoulder (BUTTON_SHOULDER_LEFT); absent from older hosts: the page stays on the right. */
+      sh?: 1;
     }
   | { t: 'reject'; reason: string }
   /**

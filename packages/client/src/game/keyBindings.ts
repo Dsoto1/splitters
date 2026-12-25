@@ -61,6 +61,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   { id: 'leanRight', label: 'Lean right (peek; hold)', group: 'move', places: ['foot'], keys: ['KeyE', ''] },
   { id: 'dodge', label: 'Dodge · crouched or sprinting: combat roll', group: 'move', places: ['foot'], keys: ['KeyV', ''], note: 'Uses stamina. A quick step the way you move (back, with no direction).' },
   { id: 'thirdPerson', label: 'Third person', group: 'move', places: ['foot'], keys: ['KeyH', ''] },
+  { id: 'shoulder', label: 'Swap shoulder (third person)', group: 'move', places: ['foot'], keys: ['KeyJ', ''], note: 'The camera goes over your other shoulder. The gun stays in the same hand.' },
   { id: 'lookLeft', label: 'Look left (touchpad, keyboard)', group: 'move', places: PLAY, keys: ['ArrowLeft', ''] },
   { id: 'lookRight', label: 'Look right', group: 'move', places: PLAY, keys: ['ArrowRight', ''] },
   { id: 'lookUp', label: 'Look up', group: 'move', places: PLAY, keys: ['ArrowUp', ''] },
@@ -369,7 +370,7 @@ export function keyFor(action: string, b: Bindings = bindings()): string {
 /** What a controller uses for an action (input.ts pollPad); an action not here has no button. */
 export const PAD_HINTS: Readonly<Record<string, string>> = {
   use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', altFire: 'LT + D-pad down', fireMode: 'Hold R3', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
-  nextWeapon: 'Y', thirdPerson: 'R3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
+  nextWeapon: 'Y', thirdPerson: 'R3', shoulder: 'LT + L3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
 };
 
 /**

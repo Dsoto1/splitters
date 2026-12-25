@@ -8,15 +8,25 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker's Publish, for the game's owner: a map can go out in the place of an official one. That map's favourites, Story wins and unlocks stay, and before it goes a list says what would break or change.
+- Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
+- Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
+- Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
+- Fixed: in third person a Disc Arena disc strikes whoever your crosshair is on. It flew about half a metre beside them. The guided rocket follows the crosshair there too.
+- Fixed: in third person you could see through a wall you walked beside; the camera now comes in until its whole picture is on your side.
+- Third person: turning past the end of a wall, the camera glides back out behind you instead of jumping there in one frame.
+- Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.
 - You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
+- Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
+- Fixed: with three or four players in a low window, armour or crouching made the health panel grow onto the line that says what Use does.
 - The grain on furniture, crates and other props (wood, stone, metal, fabric) has its right size on every piece. Before, whichever kind of prop loaded first set the size for all, and on the others it came out ten times too small or too large.
 - Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
 - Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
+- Fixed: now and then a fighter killed far off stayed half sitting up; it lies down before it goes still.
 - Fixed: fighters killed far off lay stiff, an arm in the air or through the floor; their arms and legs now lie on the ground.
 - Fixed: when many die at once, one of them no longer stays standing, dead.
 - Fixed: in matches of more than 24, a fighter killed behind you left no body; it lies there when you turn round.
@@ -30,6 +40,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
 - Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
+- Crossbow bolts, harpoons, flechettes, nails, flak and thrown spears now damage what they hit, as bullets do: sandbags, foam walls, crates, barrels, vehicles, turrets and Fort Wars pieces.
+- Fixed: a bolt or thrown spear no longer hangs in the air when somebody breaks the crate, wall or block it is stuck in, or opens that door: it falls, and the spear can be picked up.
+- Weapon pickups that change are more varied: a match opens with as many different guns as its map allows, and a new gun is rarely one that lies or is carried close by.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.

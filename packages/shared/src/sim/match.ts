@@ -85,7 +85,7 @@ import {
   MOON_GRAVITY, MOON_JUMP, OVERDRIVE_SPEED, OVERDRIVE_DAMAGE, OVERDRIVE_KNOCK_EVERY_TICKS, OVERDRIVE_LIFT, OVERDRIVE_PUSH, OVERDRIVE_WEAPON, PHANTOM_REVEAL_TICKS, RAPID_RELOAD, REGEN_PER_TICK, VAMPIRE_SHARE,
   fillMagazine, noPowers, powersWire, rapidFireRate, rapidSteps, tickPowers, type PowerTicks,
 } from './powerups.ts';
-import { dealPickup, rollPickup } from './pickupRoll.ts';
+import { dealOpening, dealPickup, pickupsNear, rollPickup, rollVaried } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
 import { SHIELD_BLAST_WEAR, SHIELD_CRACKED, SHIELD_FALLBACK, SHIELD_RAISE_MOVE, SHIELD_SPLINTERED, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
@@ -95,13 +95,13 @@ import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH,
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { MANTLE, eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
-import { thirdPersonAim, type RayQuery } from './thirdPerson.ts';
+import { stepReach, stepShoulder, thirdPersonAim, thirdPersonCamera, type RayQuery, type RoomQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -588,6 +588,14 @@ export interface Combatant {
   windup: number;
   /** A person on foot in the third-person view (their input's BUTTON_THIRD_PERSON): rounds go toward the crosshair. */
   thirdPerson?: boolean;
+  /** The shoulder their third-person camera is over (sim/thirdPerson.ts stepShoulder: 1 right, -1 left, between them on the way). */
+  shoulder?: number;
+  /** Their page keeps that camera's near edge clear of walls (BUTTON_CAMERA_ROOM), so their rounds are aimed from there. */
+  cameraRoom?: boolean;
+  /** How far out that camera is by now, 0 to 1 (sim/thirdPerson.ts stepReach); undefined in first person, seated or down. */
+  cameraReach?: number;
+  /** The life (PlayerInput `lf`) that way out belongs to: a new one starts as far out as there is room. */
+  cameraLife?: number;
   semiLatch: boolean;
   /** A person's press of a semi or burst trigger made while the gun cycled, kept this many inputs more (gunplay.ts triggerBuffer). */
   fireBuffer: number;
@@ -689,6 +697,8 @@ interface Projectile {
   /** Mines: stuck in place, and the tick they arm. */
   stuck?: boolean;
   armAt?: number;
+  /** A bolt, dart or spear stuck in a thing: which (its collider), and the way into it (Match.loosened). */
+  in?: { handle: number; dir: Vec3 };
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
   bounces?: number;
@@ -1241,8 +1251,8 @@ export class Match {
       const p: PickupState = { id: e.id, item, placed: item, pool: null, rolls: 0, entity: { item: e.item, random: e.random, keepFixed: e.keepFixed }, pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, respawnTicks: Math.round((e.respawnSeconds ?? item.respawnSeconds) * TICK_RATE), availableAt: 0, enabled: true };
       if (item.effect.kind === 'powerup' && powerupOff(rules, item.effect.powerup)) p.ruledOut = true;
       this.pickups.push(p);
-      this.repool(p);
     }
+    this.repool();
     for (const e of map.entities) {
       if (e.kind !== 'prop') continue;
       // Environment species carry their own concealment cylinder (content/environment.ts); props read their size.
@@ -1996,6 +2006,10 @@ export class Match {
       bot: undefined,
       moveOwed: undefined,
       thirdPerson: undefined,
+      shoulder: undefined,
+      cameraRoom: undefined,
+      cameraReach: undefined,
+      cameraLife: undefined,
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
@@ -2366,7 +2380,7 @@ export class Match {
     (this as { rules: MatchRules }).rules = { ...this.rules, ...patch };
     // "Mix up weapon pickups" turned on or off, or another weapon set: every pickup it touches rolls (or goes back to
     // what was placed) now; everyone's next life spawns with the set's loadout.
-    if ('mixPickups' in patch || 'weaponSet' in patch) for (const p of this.pickups) this.repool(p);
+    if ('mixPickups' in patch || 'weaponSet' in patch) this.repool();
     // Weapon drops turned off: the ones lying about go too.
     if (!dropsInPlay(this.rules)) this.drops.length = 0;
   }
@@ -4400,6 +4414,8 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
+      // The third-person camera's side, from every input there is (down or seated too): the page steps it from the same ones.
+      c.shoulder = stepShoulder(c.shoulder, input.buttons);
       // Frozen solid (by chill, sim/frost.ts, or held in a freeze blast's ice; not in a seat): the look holds, no
       // walking, jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
       if (c.frozenTicks > 0 && !c.mount && c.alive) {
@@ -4422,6 +4438,7 @@ export class Match {
       // Roulette's death screen: a streak pick's card, or a reroll token spent (checked by the director).
       if (this.roulette?.input(c, input.say)) input.say = undefined;
       if (!c.alive) {
+        c.cameraReach = undefined;
         // Down (waiting to respawn): a quick message still goes out, as a line of text chat does (the menu and the
         // quick-chat wheel are offered while you watch); no order to the bots, no dance, no ping.
         if (input.say && input.say <= QUICK_MESSAGES.length) this.quickMessage(c, input.say, false);
@@ -4646,6 +4663,9 @@ export class Match {
       if (!gun && input.fireMode !== undefined && def.fireModes) held.mode = clampFireMode(def, input.fireMode);
       const firing = firingOf(def, gun ? 0 : held.mode);
       c.thirdPerson = c.kind === 'human' && !c.mount && (input.buttons & BUTTON_THIRD_PERSON) !== 0;
+      c.cameraRoom = c.thirdPerson && (input.buttons & BUTTON_CAMERA_ROOM) !== 0;
+      c.cameraReach = c.cameraRoom ? stepReach(input.lf === c.cameraLife ? c.cameraReach : undefined, thirdPersonCamera(this.worldRay, this.eyeOf(c), c.yaw, c.pitch, c.shoulder, this.worldRoom).share) : undefined;
+      c.cameraLife = input.lf;
       const fireDown = (input.buttons & BUTTON_FIRE) !== 0;
       const pressed = input.buttons & ~c.prevButtons;
       c.prevButtons = input.buttons;
@@ -4984,13 +5004,20 @@ export class Match {
             return best;
           }
         : undefined;
-      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies));
+      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder, c.cameraRoom ? this.worldRoom : undefined, c.cameraReach));
     }
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
   }
 
+  /** Where the line through `c`'s crosshair starts: the eye, or on foot in third person the camera over their shoulder. */
+  private sightOf(c: Combatant): Vec3 {
+    const eye = this.eyeOf(c);
+    return c.thirdPerson && !c.mount ? thirdPersonCamera(this.worldRay, eye, c.yaw, c.pitch, c.shoulder, c.cameraRoom ? this.worldRoom : undefined, c.cameraReach).pos : eye;
+  }
+
   /** Level geometry along a ray (third-person aim). */
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
+  private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
 
   /** Launch a projectile from the eye along the aim (lifted a little for throws, so they arc). */
   private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, lift = 0, spread = 0): void {
@@ -5140,7 +5167,7 @@ export class Match {
     else if (!def.alt && def.kind !== 'melee') recoilShot(shooter.gun, def.modeKick !== undefined ? def.modeKick : gp.kick);
     else if (def.alt && def.kick) recoilShot(shooter.gun, def.kick);
     if (def.kind === 'projectile' && def.projectile?.disc && !def.alt) {
-      this.throwDisc(shooter, def.projectile, def.id);
+      this.throwDisc(shooter, def.projectile, def.id, aim);
       this.launchedShot(shooter, def, eye);
       return;
     }
@@ -5258,12 +5285,16 @@ export class Match {
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
 
-  /** Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). */
-  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string): void {
+  /**
+   * Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). In third person along
+   * `toward`, the way a round goes (aimOf): from the eye to what the crosshair is on; a triple throw fans out about it.
+   */
+  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string, toward: Vec3): void {
     const power = shooter.discPower ?? null;
     const eye = this.eyeOf(shooter);
+    const { yaw, pitch } = shooter.thirdPerson ? lookAngles(eye, add(eye, toward)) : shooter;
     discThrows(spec, power?.kind ?? null).forEach((t, i) => {
-      const aim = viewDirection(shooter.yaw + t.yaw, shooter.pitch);
+      const aim = viewDirection(yaw + t.yaw, pitch);
       this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, by: shooter, side: shooter.faction, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
     });
     if (power && --power.shots <= 0) shooter.discPower = undefined;
@@ -5796,11 +5827,39 @@ export class Match {
     }
   }
 
+  /** The level's shape the last time stuck things were looked at (PhysicsWorld.structureVersion). */
+  private stuckVersion = -1;
+
+  /** What a bolt, dart or spear was stuck in is gone: broken, blown up, taken down, a door that opened. Asked only when something went. */
+  private loosened(p: Projectile): boolean {
+    if (!p.in || this.physics.stands(p.in.handle)) return false;
+    // (The same surface under another collider: it still holds.)
+    const on = this.physics.raycastHit(p.pos, p.in.dir, 0.2);
+    if (on) p.in.handle = on.handle;
+    return !on;
+  }
+
+  /** A stuck thing onto the ground beneath it, held by what it lies on. (With none there it stays.) */
+  private dropStuck(p: Projectile): void {
+    p.in = undefined;
+    const dir = { x: 0, y: -1, z: 0 };
+    const down = this.physics.raycastHit(p.pos, dir, 60);
+    if (!down) return;
+    p.pos = { x: p.pos.x, y: p.pos.y - down.dist + 0.1, z: p.pos.z };
+    p.in = { handle: down.handle, dir };
+  }
+
   private stepProjectiles(): void {
     const keep: Projectile[] = [];
+    const went = this.physics.structureVersion !== this.stuckVersion;
+    if (went) {
+      this.stuckVersion = this.physics.structureVersion;
+      if (this.projectiles.some((p) => p.in)) this.physics.commit();
+    }
     for (const p of this.projectiles) {
       const spec = p.spec;
       p.age++;
+      if (went && this.loosened(p)) this.dropStuck(p);
       // Whose rules it goes by (`by`: who it strikes, trips on, hurts and how), and its shooter while still here
       // (`owner`: credit, ammo back, steering). Not whoever has their slot now (audit A3 / BT04-P).
       const by = this.firedBy(p);
@@ -5936,9 +5995,25 @@ export class Match {
           keep.push(p);
           continue;
         }
+        let broke = false;
+        // What sticks or bounces and has no blast of its own (bolts, nails, flak, a thrown spear) hurts what it strikes as a
+        // bullet does (fireBullets): armour, materials and all. Once, at its first strike.
+        if (!victim && wall && spec.impactDamage && !spec.splashRadius && (spec.sticky || spec.bounce !== undefined) && !p.bounces) {
+          const on = add(p.pos, scale(dir, wall.dist));
+          const raw = this.boosted(by, spec.impactDamage);
+          const share = MATERIAL_BALLISTICS[this.materialAt(wall.handle, on)].destruction;
+          if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', p.weapon) && share > 0) this.scenario.damageBody(wall.handle, raw * share, owner ? p.owner : null, { at: on, dir });
+          if (spec.sticky) {
+            this.physics.commit();
+            broke = !this.physics.raycastHit(p.pos, dir, wall.dist + 0.1);
+          }
+        }
         if (!victim && wall && spec.sticky) {
           this.landEvent(p, at, null);
           p.pos = add(at, scale(wall.normal, 0.06));
+          // (Its own strike broke the thing it would stick in: onto the ground beneath.)
+          if (broke) this.dropStuck(p);
+          else if (!spec.splashRadius && !spec.mine) p.in = { handle: wall.handle, dir: scale(wall.normal, -1) };
           p.stuck = true;
           keep.push(p);
           continue;
@@ -6819,12 +6894,25 @@ export class Match {
     this.projectiles.push({ id: this.nextProjectileId++, owner: src.owner, by: src.by, side: src.side, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
   }
 
-  /** Laser-guided rockets turn toward whatever their shooter is aiming at. */
+  /**
+   * Laser-guided rockets turn toward whatever their shooter's crosshair is on. From the eye, where they left it, the world
+   * behind an enemy is enough: the way there goes through them. From a third-person camera it would pass beside them, so
+   * there the enemy counts too.
+   */
   private guide(p: Projectile, owner: Combatant, turnRate: number): void {
     const eye = this.eyeOf(owner);
     const look = viewDirection(owner.yaw, owner.pitch);
-    const hit = this.physics.raycastWorld(eye, look, 300);
-    const target = add(eye, scale(look, hit ?? 300));
+    let from = this.sightOf(owner);
+    let far = this.physics.raycastWorld(from, look, 300) ?? 300;
+    if (owner.thirdPerson && !owner.mount) {
+      for (const t of this.targetsFor(owner, 0, true)) far = Math.min(far, rayTarget(from, look, t, far) ?? far);
+      // Beside or behind you, where only the camera sees it (a post you pass): along your own view, as a round goes (thirdPersonAim).
+      if (dot(sub(from, eye), look) + far < 0.5) {
+        from = eye;
+        far = this.physics.raycastWorld(eye, look, 300) ?? 300;
+      }
+    }
+    const target = add(from, scale(look, far));
     const to = sub(target, p.pos);
     const d = hypot(to.x, to.y, to.z);
     if (d < 0.5) return;
@@ -8924,23 +9012,50 @@ export class Match {
     return this.drops.map((d) => (d.fromY !== undefined && d.fellAt !== undefined && this.tick - d.fellAt < DROP_FALL_TICKS ? [d.id, d.item.id, r3(d.pos.x), r3(d.pos.y), r3(d.pos.z), r3(d.yaw), r3(d.fromY)] : [d.id, d.item.id, r3(d.pos.x), r3(d.pos.y), r3(d.pos.z), r3(d.yaw)]));
   }
 
-  /** Work out what a pickup rolls from (the weapon set, its own category, or the host's mix-up), and roll it afresh when that changed. */
-  private repool(p: PickupState): void {
-    const pool = setPickupPool(this.weaponSet, p.entity, !!this.rules.mixPickups);
-    // Pools are shared per category (categoryItems), so the same pool is the same array.
-    if (pool === p.pool) return;
-    p.pool = pool;
-    if (pool) this.reroll(p);
-    else p.item = p.placed;
+  /**
+   * Work out what each pickup rolls from (the weapon set, its own category, or the host's mix-up), and roll those afresh
+   * whose pool changed: guns together, spread out (dealOpening).
+   */
+  private repool(): void {
+    const guns: PickupState[] = [];
+    for (const p of this.pickups) {
+      const pool = setPickupPool(this.weaponSet, p.entity, !!this.rules.mixPickups);
+      // Pools are shared per category (categoryItems), so the same pool is the same array.
+      if (pool === p.pool) continue;
+      p.pool = pool;
+      if (!pool) p.item = p.placed;
+      else if (this.varied(p)) guns.push(p);
+      else this.reroll(p);
+    }
+    if (!guns.length) return;
+    const lying = this.pickups.filter((p) => p.item.effect.kind === 'weapon' && !guns.includes(p));
+    const items = dealOpening(this.seed, guns.map((p) => ({ id: p.id, pos: p.pos, pool: p.pool!, placed: p.placed })), lying);
+    guns.forEach((p, i) => {
+      p.item = items[i]!;
+      p.rolls++;
+    });
+  }
+
+  /** Whether a pickup's guns are spread out: rolled by the weapon set or the host's mix-up. (Standard without it stays as it was.) */
+  private varied(p: PickupState): boolean {
+    return p.pool?.[0]?.effect.kind === 'weapon' && (!!this.rules.mixPickups || this.weaponSet?.weapons !== undefined);
   }
 
   /**
-   * The next roll of a random pickup (deterministic: the match seed, its ID and its roll count). A grenade pickup in a
-   * set with grenades of its own is dealt from a deck of them (every kind before a repeat), and never the one that lay there.
+   * The next roll of a random pickup (deterministic: the match seed, its ID and its roll count; for guns also who holds
+   * and what lies near: rollVaried). A grenade pickup in a set with grenades of its own is dealt from a deck of them
+   * (every kind before a repeat), and never the one that lay there.
    */
   private reroll(p: PickupState): void {
     const pool = p.pool;
     if (!pool) return;
+    if (this.varied(p)) {
+      const by = this.combatants().filter((c) => c.alive && pickupsNear(c.move.pos, p.pos));
+      const beside = this.pickups.filter((q) => q !== p && q.enabled && pickupsNear(q.pos, p.pos));
+      const holds = (c: Combatant, i: ItemDefinition) => i.effect.kind === 'weapon' && c.weapons.has(weaponCode(getWeapon(i.effect.weapon)));
+      p.item = rollVaried(this.seed, p.id, p.rolls++, pool, p.item, (i) => by.reduce((n, c) => n + (holds(c, i) ? 1 : 0), 0), (i) => beside.some((q) => q.item === i));
+      return;
+    }
     if (pool[0]?.effect.kind !== 'throwable') {
       p.item = rollPickup(this.seed, p.id, p.rolls++, pool, p.item);
       return;
@@ -10027,9 +10142,12 @@ export class Match {
     this.pendingEvents.push({ e: 'recap', s: victim.slot, k: k?.slot ?? -1, w: weapon, ...(k?.alive ? { hp: Math.max(1, Math.round(k.health)) } : {}), d });
   }
 
-  /** What `c` aims at: an enemy in their sights (its middle), else the world along their view within 150 m; null: nothing. */
+  /**
+   * What `c` aims at (a ping, a squad's order): an enemy in their sights (its middle), else the world along their view
+   * within 150 m; null: nothing. In third person what the crosshair is on, along its own line from the camera.
+   */
   private aimAt(c: Combatant): { at: Vec3; target: Combatant | null } | null {
-    const eye = this.eyeOf(c);
+    const eye = this.sightOf(c);
     const dir = viewDirection(c.yaw, c.pitch);
     const wall = this.physics.raycastWorld(eye, dir, 150) ?? 150;
     let target: Combatant | null = null;

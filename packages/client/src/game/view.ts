@@ -136,6 +136,7 @@ import {
   materialSurface,
   propSurface,
   dodgeTicks,
+  thirdPersonNear,
 } from '@tiletrigger/shared';
 // The props' contact faces (docs/LOOK.md, "No flicker: props"): with the match code, never in the menu's bundle.
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
@@ -373,6 +374,8 @@ const OPTIC_MASK = 'opticMask';
 
 /** Default vertical FOV (~77°); an options screen will expose it. */
 export const DEFAULT_FOV = 1.35;
+/** Where a player's picture starts (m ahead of the camera). */
+const NEAR = 0.1;
 
 /** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
 type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
@@ -1720,7 +1723,7 @@ export class GameView {
     const tag = i ? String(i + 1) : '';
     const camera = createViewCamera(`camera${tag}`, this.scene);
     // Not too near: the depth buffer has to stretch to the distant scenery (4 km).
-    camera.minZ = 0.1;
+    camera.minZ = NEAR;
     // Far enough for the backdrop's distant scenery.
     camera.maxZ = 4000;
     camera.fov = DEFAULT_FOV;
@@ -2219,7 +2222,7 @@ export class GameView {
   /** A free camera made the active one, for map screenshots (tools/content/capture-map-shots.mjs). */
   photoCamera(): FreeCamera {
     const cam = new FreeCamera('photo', this.camera.globalPosition.clone(), this.scene);
-    cam.minZ = 0.1;
+    cam.minZ = NEAR;
     cam.maxZ = 2000;
     // The view model's overlay camera (and any pipeline) render through activeCameras when set.
     this.scene.activeCameras = [cam];
@@ -3936,7 +3939,8 @@ export class GameView {
     return this.scene.getEngine().getAspectRatio(this.camera);
   }
 
-  setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0): void {
+  /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
+  setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
     this.steadyEye.yaw = yaw;
@@ -3959,6 +3963,7 @@ export class GameView {
     const split = this.seats.length > 1;
     // (Split screen: a view wider than 21:9 keeps that shape's side-to-side field of view; viewsProbe.ts viewFov.)
     this.camera.fov = split ? viewFov(fov, this.scene.getEngine().getAspectRatio(this.camera)) : fov;
+    this.camera.minZ = behind ? thirdPersonNear(this.camera.fov, this.scene.getEngine().getAspectRatio(this.camera), behind === 'open') : NEAR;
     // Through a scope characters keep their full detail as far as they look as big as at the switch distance unzoomed.
     this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
     // (Split screen: as the seat that magnifies most sees them.)

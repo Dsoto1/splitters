@@ -70,6 +70,9 @@ const SLOWED = 0.8;
 /** A torso is lying when its long axis points up no more than this (about 35° off level). */
 const LYING = 0.57;
 
+/** A body that isn't lying and whose trunk turns faster than this (rad/s) is still tipping over. */
+const TIPPING = 0.3;
+
 /** Scratch values for posing (one ragdoll is posed at a time). */
 const TMP = { now: new Quaternion(), delta: new Quaternion(), q: new Quaternion(), m: new Matrix(), m2: new Matrix(), arc: new Quaternion() };
 
@@ -277,9 +280,13 @@ export class Ragdoll {
       const v = p.body.linvel();
       if (Math.hypot(v.x, v.y, v.z) >= SLOWED) return false;
     }
-    const r = this.parts[0]!.body.rotation();
-    // The torso's capsule runs along its own Y: how far that points up.
-    return Math.abs(1 - 2 * (r.x * r.x + r.z * r.z)) < LYING;
+    return this.lying;
+  }
+
+  /** The torso lies: its capsule runs along its own Y, and that points up no more than LYING. */
+  private get lying(): boolean {
+    const r = this.parts[0]?.body.rotation();
+    return !r || Math.abs(1 - 2 * (r.x * r.x + r.z * r.z)) < LYING;
   }
 
   /** Only just begun to fall. */
@@ -342,10 +349,18 @@ export class Ragdoll {
         p.body.setAngularDamping(1.6);
       }
     }
+    // One that came down sitting tips over, its hips hardly moving: that isn't lying still. (Its trunk, not its limbs: an
+    // arm may swing on.)
+    const tipping =
+      !this.lying &&
+      this.parts.some((p) => {
+        const w = p.body.angvel();
+        return !p.seg.side && Math.hypot(w.x, w.y, w.z) > TIPPING;
+      });
     // Its time runs out only once it has slowed: a body still tumbling down a slope rolls on (to maxSeconds at most).
-    const still = speed < RAGDOLL_BUDGET.stillSpeed && this.grounded;
+    const still = speed < RAGDOLL_BUDGET.stillSpeed && this.grounded && !tipping;
     // Landed and lying still a moment: it is down, frozen now (the limbs have stopped too: none faster than a crawl).
-    const resting = this.settled && speed < RAGDOLL_BUDGET.restSpeed && this.parts.every((p) => {
+    const resting = this.settled && !tipping && speed < RAGDOLL_BUDGET.restSpeed && this.parts.every((p) => {
       const v = p.body.linvel();
       return Math.hypot(v.x, v.y, v.z) < RAGDOLL_BUDGET.restSpeed * 2;
     });

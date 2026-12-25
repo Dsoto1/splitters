@@ -18023,6 +18023,7 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   const stand = (dist) => sim(page, (m, me, a) => {
     const bot = m.actor(a.slot);
     bot.move = { ...bot.move, pos: { x: me.move.pos.x + Math.sin(me.yaw) * a.dist, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * a.dist }, velY: 0, grounded: true };
+    bot.shieldUntil = 0;
     bot.health = 100;
     bot.armor = 0;
     bot.speedMul = 0;
@@ -18278,10 +18279,11 @@ async function arsenalFlow(browser) {
   });
   await face(1.3);
   const target = await sim(page, (m, me) => {
-    // An enemy (no friendly fire).
+    // An enemy (no friendly fire). (One that has just come back is protected for 3 s, and no punch gets through.)
     const bot = m.combatants().find((c) => c !== me && c.alive && !c.mount && !c.npc && (!me.faction || c.faction !== me.faction));
     if (!bot) return null;
     bot.move = { ...bot.move, pos: { x: me.move.pos.x + Math.sin(me.yaw) * 1.3, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * 1.3 }, velY: 0, grounded: true };
+    bot.shieldUntil = 0;
     bot.health = 100;
     bot.armor = 0;
     bot.speedMul = 0;
@@ -18306,7 +18308,8 @@ async function arsenalFlow(browser) {
       const b = t && this.actor(t.slot);
       const before = b?.health;
       strike.call(this, c, kind, viewTick);
-      if (c === me) self.__strikes.push({ kind, tick: this.tick, viewTick, hp: [before, b?.health], at: b && [b.move.pos.x, b.move.pos.y, b.move.pos.z].map((v) => +v.toFixed(2)), alive: b?.alive, yaw: +me.yaw.toFixed(3), pitch: +me.pitch.toFixed(3) });
+      const struck = this.pendingEvents.findLast((e) => e.e === 'melee' && e.s === c.slot)?.hit;
+      if (c === me) self.__strikes.push({ kind, tick: this.tick, viewTick, struck, protected: !!b && this.shielded(b), hp: [before, b?.health], at: b && [b.move.pos.x, b.move.pos.y, b.move.pos.z].map((v) => +v.toFixed(2)), alive: b?.alive, yaw: +me.yaw.toFixed(3), pitch: +me.pitch.toFixed(3) });
     };
   }, target);
   await page.evaluate(() => (window.__autoInput = { buttons: 0, once: 2048 }));
@@ -18336,6 +18339,7 @@ async function arsenalFlow(browser) {
     const stand = (dist) => sim(page, (m, me, a) => {
       const bot = m.actor(a.slot);
       bot.move = { ...bot.move, pos: { x: me.move.pos.x + Math.sin(me.yaw) * a.dist, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * a.dist }, velY: 0, grounded: true };
+      bot.shieldUntil = 0;
       bot.health = 100;
       bot.armor = 0;
       bot.speedMul = 0;
@@ -28155,6 +28159,42 @@ async function splitscreen9Flow(browser) {
     `with both in third person each sees their own character from behind, both at their prediction as they run (${JSON.stringify({ third1, bothAimed, behind: bothRun, first: { body: v.first.body, arms: v.first.arms, cam: cam1 }, second: { body: v.second.body, arms: v.second.arms } })})`,
   );
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-both.png` });
+
+  // The shoulder is each player's own: L3 while the second player aims (LT) puts their camera over the left one, with the
+  // first player's still over the right; J is the first player's. The match has each one's side.
+  await lineUp();
+  const sides = async () => {
+    const at = await views();
+    return { first: behind(at.first, lane1.yaw).side, second: behind(at.second, lane2.yaw).side };
+  };
+  /** Until the match and both pages have the sides wanted (1 right, -1 left), the slide over. */
+  const across = async (first, second2) => {
+    const there = await page.waitForFunction(([a, b]) => Math.abs(window.__cs.local.shoulder - a) < 1e-6 && Math.abs(window.__couch.seats[0].seat.local.shoulder - b) < 1e-6, [first, second2], { timeout: T(10000) }).then(() => true, () => false);
+    return there && simWait(page, (m, me, [who, a, b]) => Math.abs(me.shoulder - a) < 1e-6 && Math.abs(m.slots[who].shoulder - b) < 1e-6, [second, first, second2], T(10000));
+  };
+  const l3 = () => page.evaluate(() => new Promise((r) => {
+    const [lt, stick] = [window.__pad.buttons[6], window.__pad.buttons[10]];
+    const set = (b, down) => { b.pressed = down; b.value = down ? 1 : 0; };
+    const steps = [() => set(lt, true), () => {}, () => set(stick, true), () => set(stick, false), () => {}, () => set(lt, false), () => {}];
+    const next = () => { const f = steps.shift(); if (!f) return r(); f(); requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }));
+  const rightAt = (await across(1, 1)) && (await sides());
+  await l3();
+  const swapped2 = await noted(1, 'Camera over the left shoulder (LT + L3 to go back)');
+  const oneAt = (await across(1, -1)) && (await sides());
+  await page.keyboard.press('KeyJ');
+  const bothAt = (await across(-1, -1)) && (await sides());
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-shoulder.png` });
+  await l3();
+  const backAt = (await across(-1, 1)) && (await sides());
+  await page.keyboard.press('KeyJ');
+  await across(1, 1);
+  const near = (got, first, second2) => !!got && Math.abs(got.first - first) < 0.1 && Math.abs(got.second - second2) < 0.1;
+  check(
+    swapped2 && near(rightAt, 0.6, 0.6) && near(oneAt, 0.6, -0.6) && near(bothAt, -0.6, -0.6) && near(backAt, -0.6, 0.6),
+    `each player swaps their own camera's shoulder, the second with L3 while aiming, the first with J, 0.6 m to the other side, and the match aims from the same one (${JSON.stringify({ swapped2, rightAt, oneAt, bothAt, backAt })})`,
+  );
   await page.keyboard.press('KeyH');
   const first1 = await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(30000) }).then(() => true, () => false);
 
@@ -28597,11 +28637,13 @@ async function quarters(browser, n) {
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
+    await shieldInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
     await killCamInViews(page, 4);
     await altLineInViews(page, 4);
+    await shieldInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -28756,6 +28798,8 @@ async function splitscreen10Flow(browser) {
   // person and in third, a swing (the katana's: a held knife swings again), a punch, a kick, a throw and a shield plant play once each, a grapple none.
   // Before, player 1 stood still through all but the knife in third person.
   // (Each let go once the match has it; their words come in order, so a doubled one would show in the list.)
+  // (On a slow machine their character can still be loading here: a stand-in has no animator.)
+  await page.waitForFunction(() => window.__cs.view.avatars.get(window.__cs.slot)?.anim, null, { timeout: T(30000) });
   await page.evaluate(() => {
     const v = window.__cs.view;
     const slot = window.__cs.slot;
@@ -29956,7 +30000,8 @@ async function altLineInViews(page, n) {
     bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
       const out = [];
-      for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
+      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+        const root = hud.root;
         const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
         const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML, mode.className];
         const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
@@ -29966,7 +30011,10 @@ async function altLineInViews(page, n) {
         prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
         // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
         // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
-        for (const gun of ['second trigger', 'fire mode']) {
+        // (Health alone, crouched, and with armour too: the panel's rows.)
+        for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const gun of ['second trigger', 'fire mode']) {
+          hud.setHealth(100, armor, true);
+          hud.setStamina(0.5, false, true, stance);
           const alt = gun === 'second trigger';
           panel.classList.add('named');
           name.textContent = alt ? 'Assault Rifle' : 'Compact Carbine';
@@ -29976,14 +30024,14 @@ async function altLineInViews(page, n) {
           const [said, words] = alt ? [line, box(line)] : [mode, box(mode)];
           const [a, v, r] = [panel, root.querySelector('#vitals'), root].map(box);
           const cut = words[0] < a[0] || words[2] > a[2] || words[3] > a[3] || said.scrollWidth > said.clientWidth + 1;
-          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, panel: a, line: words, health: v, view: r });
+          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, panel: a, line: words, health: v, view: r });
           // (The crosshair's own 20 px in the middle of the view.)
           const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
           const middle = [x - 10, y - 10, x + 10, y + 10];
           for (const open of [true, false]) {
             panel.classList.toggle('named', open);
             const [rounds, health, use] = [panel, root.querySelector('#vitals'), prompt].map(box);
-            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, open, prompt: use, rounds, health, view: r });
+            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, open, prompt: use, rounds, health, view: r });
           }
         }
         [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML, mode.className] = kept;
@@ -29994,6 +30042,116 @@ async function altLineInViews(page, n) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
+}
+
+/** A shield in hand (what plants it, its count, its wear) or on the arm beside another gun: the panel whole in each view, clear of health and the crosshair, and the use prompt clear of all three. */
+async function shieldInViews(page, n) {
+  const before = await sim(page, (m) => m.slots.map((c) => c?.current ?? null));
+  const seats = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
+  // Everyone takes `ids` with the last in hand and puts `gone` down, until `ok` of what `read` says. (Given again while
+  // waiting: a new round gives everyone their first gun.)
+  const taken = async (ids, read, ok, gone = []) => {
+    let got = null;
+    for (const until = Date.now() + T(20000); Date.now() < until; await sleep(100)) {
+      await sim(page, (m, me, { seats, ids, gone }) => {
+        for (const c of seats.map((s) => m.slots[s])) {
+          const slotOf = (id) => [...c.weapons.entries()].find(([, w]) => w.def.id === id)?.[0];
+          for (const id of ids) if (slotOf(id) === undefined) m.give(c, id);
+          c.current = slotOf(ids.at(-1)) ?? c.current;
+          for (const id of gone) if (slotOf(id) !== undefined && slotOf(id) !== c.current) c.weapons.delete(slotOf(id));
+        }
+      }, { seats, ids, gone });
+      if (ok((got = await read()))) break;
+    }
+    return got;
+  };
+  // A Riot Shield in hand: each player's own view names its wear and the key that plants it.
+  const told = (said) => said.length === n && said.every(([wear, plant]) => wear === 'Riot Shield' && plant.startsWith('Plant'));
+  const said = await taken(['core.riot_shield'], () => page.evaluate(() => [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud) => ['#shield-wear', '#plant-hint'].map((q) => { const e = hud.root.querySelector(q); return e.hidden ? '' : e.textContent; }))), told);
+  check(told(said), `${n} players: with a shield in hand each view names its wear and the key that plants it (${JSON.stringify(said)})`);
+  // A blade beside a shield: the shield is on the left arm in each player's own view.
+  const blade = ['core.gladiator_shield', 'core.gladius'];
+  const worn = (arms) => arms.length === n && arms.every((id) => id === 'core.gladiator_shield');
+  const arms = await taken(blade, () => page.evaluate(() => window.__cs.view.seats.map((s) => (s.shieldView?.isEnabled(false) && s.shieldUp > 0 && s.shieldModel?.node ? s.shieldModel.id : null))), worn, ['core.riot_shield']);
+  check(worn(arms), `${n} players: a shield carried beside a blade is on the left arm in each view (${JSON.stringify(arms)})`);
+  // Its second trigger: each player's LT raises their own shield, for as long as it is held, and nobody else's; with no
+  // shield it aims, as it did.
+  const guests = await page.evaluate(() => window.__couch.seats.map((o) => o.seat.input.padChoice));
+  const pads = [[0, 1, 2, 3].find((p) => !guests.includes(p)), ...guests];
+  const trigger = (who, on) => page.evaluate(([pads, on]) => { for (const p of pads) window.__pads[p].buttons[6] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [who.map((i) => pads[i]), on]);
+  // (8: the host's aim button, BUTTON_ZOOM.)
+  const host = () => sim(page, (m, me, seats) => seats.map((s) => (m.slots[s].shieldUp ? 'up' : m.slots[s].prevButtons & 8 ? 'aims' : '')), seats);
+  const lt = [];
+  for (let i = 0; i < n; i++) {
+    const seen = new Set();
+    const look = async () => { const h = await host(); h.forEach((v, k) => v === 'up' && seen.add(k)); return h; };
+    await trigger([i], true);
+    const held = await taken(blade, look, (h) => h[i] === 'up');
+    await trigger([i], false);
+    const after = await taken(blade, look, (h) => h.every((v) => !v));
+    lt.push({ held, after, raised: [...seen] });
+  }
+  check(lt.every(({ held, after, raised }, i) => held[i] === 'up' && after.every((v) => !v) && raised.join() === `${i}`), `${n} players: LT held raises that player's own shield and nobody else's, and letting go lowers it (${JSON.stringify({ pads, lt })})`);
+  const all = Array.from({ length: n }, (_, i) => i);
+  await trigger(all, true);
+  const aims = await taken(['core.gladius'], host, (h) => h.every((v) => v === 'aims'), blade.slice(0, 1));
+  await trigger(all, false);
+  check(aims.every((v) => v === 'aims'), `${n} players: with no shield on the arm LT still aims (${JSON.stringify(aims)})`);
+  await sim(page, (m, me, was) => {
+    m.slots.forEach((c, i) => {
+      for (const [slot, w] of c ? [...c.weapons.entries()] : []) {
+        if (!['core.riot_shield', 'core.gladiator_shield', 'core.gladius'].includes(w.def.id) || slot === was[i] || !c.weapons.has(was[i])) continue;
+        c.current = was[i];
+        c.weapons.delete(slot);
+      }
+    });
+  }, before);
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written by the HUD itself, read and taken back in one step: the game writes both every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
+      const out = [];
+      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+        const root = hud.root;
+        const [panel, prompt, wear, plant, name, line, fire] = ['#ammo', '#prompt', '#shield-wear', '#plant-hint', '#weapon-name', '#ammo-alt', '#fire-mode'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short ?? '', line.dataset.left ?? '', fire.style.display];
+        panel.style.display = 'grid';
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        hud.setShield('Gladiator Shield', 40);
+        for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const hold of [{ ready: true }, { ready: false }, null]) {
+          hud.setHealth(100, armor, true);
+          hud.setStamina(0.5, false, true, stance);
+          hud.setPlantHint(hold);
+          // The rows that stand with a shield: no fire mode, and a second trigger only on the spear beside one.
+          name.textContent = hold ? 'Riot Shield' : 'Spear';
+          line.textContent = line.dataset.short = hold ? '' : 'LT Throw';
+          line.dataset.left = '';
+          fire.style.display = 'none';
+          for (const open of [true, false]) {
+            panel.classList.toggle('named', open);
+            const [rounds, bar, health, said, view] = [panel, wear.querySelector('.bar'), root.querySelector('#vitals'), prompt, root].map(box);
+            const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+            const middle = [x - 10, y - 10, x + 10, y + 10];
+            const inside = (e) => e[2] > e[0] && e[3] > e[1] && e[0] >= rounds[0] && e[2] <= rounds[2] && e[1] >= rounds[1] && e[3] <= rounds[3];
+            const whole = inside(bar) && rounds[0] >= view[0] && rounds[1] >= view[1] && rounds[3] <= view[3] && (!hold || (inside(box(plant)) && plant.scrollWidth <= plant.clientWidth + 1));
+            if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, armor, stance, open, whole, prompt: said, rounds, health, view });
+          }
+        }
+        [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short, line.dataset.left, fire.style.display] = kept;
+        hud.setShield(null, 100);
+        hud.setPlantHint(null);
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad)})`);
 }
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
@@ -34460,6 +34618,14 @@ async function handoffPages(separate) {
   }, T(30000));
   check(carried, "the successor's checkpoint carries the other friend's score");
   if (!carried) return void dump();
+  // Both look over their left shoulder in third person, a side they don't keep for later: the change of host must keep it.
+  for (const p of [ann, bo])
+    await p.evaluate(() => {
+      for (const a of ['thirdPerson', 'shoulder']) window.__cs.input.onAction.get(a)();
+      localStorage.setItem('tiletrigger.shoulder', JSON.stringify({ left: false, keep: false, slide: true }));
+    });
+  const overLeft = (p) => p.waitForFunction(() => window.__cs?.local?.shoulder === -1, null, { timeout: T(30000) }).then(() => true, () => false);
+  const leftBefore = [await overLeft(ann), await overLeft(bo)];
   // The host leaves; whichever friend was named last carries the match on.
   await host.evaluate(() => document.getElementById('exitmatch').click());
   await host.evaluate(() => document.getElementById('leave-yes')?.click());
@@ -34479,6 +34645,8 @@ async function handoffPages(separate) {
   const seen = await sim(heir.page, (m) => m.combatants().map((c) => `${c.name}:${c.kind}:${c.kills}`));
   check(back, `${other.name} has their place back, with their score (${seen.join(', ')})`);
   if (!followed || !back) dump();
+  const leftAfter = [await overLeft(heir.page), await overLeft(other.page)];
+  check([...leftBefore, ...leftAfter].every(Boolean), `both still look over their left shoulder in third person, the new host and the friend (${JSON.stringify({ leftBefore, leftAfter })})`);
   const moved = await heir.page
     .waitForFunction((c) => fetch(`http://${new URLSearchParams(location.search).get('hub')}/lobby/games`).then((r) => r.json()).then((d) => { const g = (d.games ?? []).filter((x) => x.name === 'E2E Handoff'); return g.length === 1 && g[0].code === c; }), heirCode, { timeout: T(40000), polling: 1000 })
     .then(() => true, () => false);

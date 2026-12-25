@@ -12,6 +12,7 @@ import { PAD } from './inputMode.ts';
 import { currentAccount } from './account.ts';
 import { cachedProfile, saveProfile } from './profile.ts';
 import { updateLineupSeat } from './couchSeats.ts';
+import { shoulderPrefs, type ShoulderPrefs } from './game/shoulder.ts';
 
 /** A guest's sight choices (Loadout on their card; shared net/profile.ts GUEST_SIGHTS), in the card's order: none first, each gun's own. */
 export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] = [
@@ -61,6 +62,8 @@ export interface GuestControls {
   assist: string;
   /** Their controller vibrates. */
   rumble: boolean;
+  /** Their third-person camera's shoulder (game/shoulder.ts); absent: the seat's. */
+  shoulder?: ShoulderPrefs;
 }
 
 export const ASSIST_CHOICES = ['auto', 'off', 'low', 'standard', 'high'] as const;
@@ -77,6 +80,7 @@ export function guestControls(raw: unknown, from: GuestControls): GuestControls 
     invert: typeof p.invert === 'boolean' ? p.invert : from.invert,
     assist: typeof p.assist === 'string' && (ASSIST_CHOICES as readonly string[]).includes(p.assist) ? p.assist : from.assist,
     rumble: typeof p.rumble === 'boolean' ? p.rumble : from.rumble,
+    ...(p.shoulder && typeof p.shoulder === 'object' ? { shoulder: shoulderPrefs(p.shoulder) } : from.shoulder ? { shoulder: from.shoulder } : {}),
   };
 }
 

@@ -143,6 +143,7 @@ import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
@@ -4728,6 +4729,13 @@ export class FrontEnd {
     zoomSens.addEventListener('input', mouseChanged);
     invert.addEventListener('change', mouseChanged);
     assist.addEventListener('change', mouseChanged);
+    // The third-person camera's shoulder (game/shoulder.ts): the first player's; the pause menu has each player's own.
+    const shoulder = loadShoulderPrefs();
+    const tpSide = el('select', { id: 'opt-tp-shoulder' }, ...([['right', 'Right shoulder'], ['left', 'Left shoulder']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: (v === 'left') === shoulder.left })));
+    const tpSwap = el('select', { id: 'opt-tp-swap' }, ...([['slide', 'Slide'], ['cut', 'At once']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: (v === 'slide') === shoulder.slide })));
+    const tpKeep = el('input', { type: 'checkbox', checked: shoulder.keep });
+    tpKeep.id = 'opt-tp-keep';
+    for (const c of [tpSide, tpSwap, tpKeep]) c.addEventListener('change', () => saveShoulderPrefs({ left: tpSide.value === 'left', slide: tpSwap.value === 'slide', keep: tpKeep.checked }));
     // A TURN relay for Host game / Join by code when networks block direct connections.
     const relay = loadRelay();
     const relayUrl = el('input', { value: relay?.url ?? '', placeholder: 'turn:relay.example.com:3478', autocomplete: 'off' });
@@ -4754,6 +4762,7 @@ export class FrontEnd {
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
       ['Third person / vehicle camera', 'Tap R3'],
+      ['Swap shoulder (third person, while aiming)', 'LT + L3'],
       ['Respawn / class screen (not while aiming)', 'D-pad down'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));
@@ -4851,6 +4860,9 @@ export class FrontEnd {
         row('Zoom sensitivity', el('span', { class: 'opt-range' }, zoomSens, zoomSensVal), 'Look speed when aiming down the sights or through a scope. At 1.00× the view moves on screen just as it does in hip fire; lower is steadier, higher is quicker.'),
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
         row('Vehicle steering', steer, 'Look to steer: cars, buggies and hovercraft turn toward where you look (A / D still steer too), and the view stays where you point it. Classic: A and D steer and the view turns with the vehicle. Applies from your next match.'),
+        row('Third-person camera', tpSide, 'The shoulder it looks over. The gun stays in the same hand.'),
+        row('Shoulder swap', tpSwap, 'How the camera changes sides when you swap in a match (J, or L3 while aiming): across in a sixth of a second, or at once.'),
+        row('Remember a swap', toggle(tpKeep), 'On: your next match starts on the side you swapped to. Off: every match starts on the side chosen above.'),
         row('Auto-reload', toggle(autoReload), 'On by default: an empty magazine reloads by itself once the gun is ready, without a trigger pull. Sprinting or a quick melee still break a reload.'),
         row('Aim assist', assist, isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls. Auto is Off on a touch screen; Low is gentler, High stronger. A host may allow it on controllers only, or not at all.' : `How strongly your sights are pulled onto enemies near the crosshair, and, on a controller, how much the stick slows while you are on one. Auto: Standard while you play with a controller, Off with a mouse. Low is gentler, High stronger. A host may allow it on controllers only, or not at all. Helps on a touchpad too: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
         ...(isTouchDevice()
