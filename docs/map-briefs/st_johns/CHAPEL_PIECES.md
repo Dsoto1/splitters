@@ -86,7 +86,11 @@ asked for this landing's map too.
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.
 
-**In MapMaker's own page** (a phone or a person would take the same steps there): running since 00:28 UTC on 25 December, on today's map; the result comes here.
+**In MapMaker's own page** (a phone or a person would take the same steps there): done on 25 December, 01:28 UTC, on today's map with the second set of pieces: all three lists, 255 steps, none refused.
+The map is the same as the step tool's, thing by thing; only 43 of the names MapMaker makes up differ.
+
+**A test that may fail by chance:** `zfight.test.ts` takes random points on this map. With this landing it passes at its own start; at others it fails once in twelve, on strips inside the round towers'
+stones that nobody sees. `patches/face-frames.patch` (request 39 in `MAPMAKER_REQUESTS.md`) ends that. The first buildings' landing needs it; it is better in before this one too.
 
 ## The files the patch touches
 
