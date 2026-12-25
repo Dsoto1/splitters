@@ -1,0 +1,141 @@
+From e86d95c51e6ecbda71b1eb3fbfcba002f65a43d1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 23:54:14 +0000
+Subject: [PATCH 1/2] Content check: a building's side with an anchor is not an
+ unknown edge style
+
+MapMaker writes a side of a building as a style, or as { style, anchor, door }. The check read the maps with a pattern that took every
+word in "edges" for a style: it called the anchor "corner" an unknown one, and read nothing after the first such side. No map on main has
+one yet; the finished front of St. Jasper's has, and `pnpm content:check` refused it. Now the check reads the map's JSON. On the 90 maps of
+main it finds the same tiles and styles as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
+---
+ tools/content/test/tiles.test.mjs | 10 ++++++++++
+ tools/content/tiles.mjs           | 21 ++++++++++++++++++---
+ 2 files changed, 28 insertions(+), 3 deletions(-)
+
+diff --git a/tools/content/test/tiles.test.mjs b/tools/content/test/tiles.test.mjs
+index 960d68d7a..53c3e239e 100644
+--- a/tools/content/test/tiles.test.mjs
++++ b/tools/content/test/tiles.test.mjs
+@@ -113,6 +113,16 @@ describe('tiles generator (tools/content/tiles.mjs)', () => {
+     expect(p).toMatch(/\(core\.dead_end\): solids\[5\]: yaw, pitch and roll go on a box/);
+   });
+ 
++  it("reads a map's sides: a style, or a style with its anchor and door", () => {
++    const storey = { bays: ['0,0'], edges: { '0,0:S': { style: 'window_arched', anchor: 'corner' }, '0,0:W': 'nowhere', '0,1:W': { style: 'door_arched', door: { swing: 'out' } } } };
++    expect(tiles.namedInMap({ tiles: [{ tile: 'core.floor' }], buildings: [{ storeys: [storey] }] })).toEqual([
++      ['tile', 'core.floor'],
++      ['edge', 'window_arched'],
++      ['edge', 'nowhere'],
++      ['edge', 'door_arched'],
++    ]);
++  });
++
+   it('keeps every tile and edge style the maps and Style Packs name', () => {
+     const c = clone(content);
+     c.core.tiles = c.core.tiles.filter((t) => !['core.room', 'core.catwalk'].includes(t.id));
+diff --git a/tools/content/tiles.mjs b/tools/content/tiles.mjs
+index 99c222a44..3b3f6281d 100644
+--- a/tools/content/tiles.mjs
++++ b/tools/content/tiles.mjs
+@@ -177,15 +177,30 @@ function checkValue(v, s, path, out = []) {
+ 
+ // ---------------------------------------------------------------- references
+ 
++/** Every tile and edge style a map's JSON names: [kind, id]. A side is a style, or { style, anchor, door } (map/schema.ts, BuildingEdge). */
++export function namedInMap(value, out = []) {
++  if (Array.isArray(value)) for (const v of value) namedInMap(v, out);
++  else if (value && typeof value === 'object') {
++    for (const [k, v] of Object.entries(value)) {
++      if (k === 'tile' && typeof v === 'string') out.push(['tile', v]);
++      else if (k === 'edges' && v && typeof v === 'object' && !Array.isArray(v)) {
++        for (const side of Object.values(v)) {
++          const style = typeof side === 'string' ? side : side?.style;
++          if (typeof style === 'string') out.push(['edge', style]);
++        }
++      } else namedInMap(v, out);
++    }
++  }
++  return out;
++}
++
+ /** Tile ids and edge styles the maps and the Style Packs name: [kind, id, where]. */
+ function namedElsewhere(root) {
+   const named = [];
+   const maps = join(root, 'maps');
+   if (existsSync(maps)) {
+     for (const f of readdirSync(maps).filter((x) => x.endsWith('.json')).sort()) {
+-      const text = readFileSync(join(maps, f), 'utf8');
+-      for (const m of text.matchAll(/"tile":\s*"([^"]+)"/g)) named.push(['tile', m[1], `maps/${f}`]);
+-      for (const m of text.matchAll(/"edges":\s*\{([^}]*)\}/g)) for (const e of m[1].matchAll(/:\s*"([^"]+)"/g)) named.push(['edge', e[1], `maps/${f}`]);
++      for (const [kind, id] of namedInMap(JSON.parse(readFileSync(join(maps, f), 'utf8')))) named.push([kind, id, `maps/${f}`]);
+     }
+   }
+   const packs = 'packages/shared/src/editor/stylePacks.ts';
+-- 
+2.43.0
+
+
+From 6fff88727c17c2318a2df7ade41949a6cf11e179 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 23:56:31 +0000
+Subject: [PATCH 2/2] Two tests that read St. Jasper's hold on the finished
+ campus too
+
+Both pass on today's map and on the finished copy (4-base), so they can land before the map or with it.
+
+- Bots face the way they walk down a switchback stair: the test walked Harlan Pryce's middle stair, which is a straight one in the new
+  middle. It walks the switchback at the hall's west end now, which stays. It still fails with the rule it guards switched off.
+- Furniture indoors: Smythe Hall holds 114 props instead of 176, since a cadets' room is one prop. The test asks for more than 80, not 150.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
+---
+ packages/shared/test/botStairsFacing.test.ts | 6 +++---
+ packages/shared/test/indoors.test.ts         | 2 +-
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/packages/shared/test/botStairsFacing.test.ts b/packages/shared/test/botStairsFacing.test.ts
+index 0cb33a021..5c757f04a 100644
+--- a/packages/shared/test/botStairsFacing.test.ts
++++ b/packages/shared/test/botStairsFacing.test.ts
+@@ -10,7 +10,7 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+ // Owner, 2026-11-29: "some bots navigate stairs by walking backwards on the 2nd half going down". A glance (the more
+ // open side: a switchback's well, the flight above) turned the look, and the body with it, back up the stairs while the
+ // bot walked down. On stairs the look now keeps within STAIR_LOOK_RAD of the way it goes (BotBrain.lookAlongPath).
+-// Every core personality (careful ones check corners, and glance more). St. Jasper's west stairwell: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
++// Every core personality (careful ones check corners, and glance more). The stairwell at Harlan Pryce's west end, St. Jasper's: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
+ it('a bot going down a switchback stair faces the way it walks, both flights', () => {
+   const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
+   if (!r.ok) throw new Error('St. Jasper\'s does not load');
+@@ -21,9 +21,9 @@ it('a bot going down a switchback stair faces the way it walks, both flights', (
+     const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+     const c = match.addBot('b', CORE_BOT_PROFILES[seed % CORE_BOT_PROFILES.length]!)!;
+     for (let i = 0; i < 30; i++) match.step();
+-    c.move.pos = { x: -112.7, y: 8.05, z: -67 };
++    c.move.pos = { x: -136, y: 8.05, z: -76 };
+     c.move.velY = 0;
+-    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -110.5, y: 4.05, z: -67 }, radius: 0.8 });
++    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -135, y: 4.05, z: -75 }, radius: 0.8 });
+     let p = { ...c.move.pos };
+     let low = Infinity;
+     for (let t = 1; t <= 600 && low > 4.3; t++) {
+diff --git a/packages/shared/test/indoors.test.ts b/packages/shared/test/indoors.test.ts
+index 602b1ff5c..d47e2633f 100644
+--- a/packages/shared/test/indoors.test.ts
++++ b/packages/shared/test/indoors.test.ts
+@@ -40,7 +40,7 @@ describe('props indoors', () => {
+     const indoor = indoorProps(r.map, buildMapGeometry(r.map));
+     const props = r.map.entities.filter((e): e is PropEntity => e.kind === 'prop');
+     const smythe = props.filter((e) => e.id.startsWith('sp_') && e.position[0] > 36 && e.position[0] < 60 && e.position[2] > -4 && e.position[2] < 44);
+-    expect(smythe.length).toBeGreaterThan(150);
++    expect(smythe.length).toBeGreaterThan(80); // (a cadets' room is one prop)
+     expect(smythe.filter(indoor).length / smythe.length).toBeGreaterThan(0.95);
+     const trees = props.filter((e) => e.model.startsWith('env.') || e.model.includes('tree'));
+     expect(trees.length).toBeGreaterThan(50);
+-- 
+2.43.0
+

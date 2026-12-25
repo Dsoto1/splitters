@@ -4,11 +4,12 @@
 //   node --experimental-transform-types --no-warnings kinds.ts <map.json> [<other map.json>]     with two: what changed between them
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
+import { gzipSync } from 'node:zlib';
 const s: any = await import('../../../packages/shared/src/index.ts');
 const root = new URL('../../../', import.meta.url);
 const src = readFileSync(new URL('packages/client/src/game/propBatches.ts', root), 'utf8');
 const LIMIT = Number(src.match(/MERGE_MODEL_VERTICES = ([\d_]+)/)![1]!.replaceAll('_', ''));
-const files = new Map<string, { vertices: number; triangles: number[]; materials: number; opaque: boolean }>();
+const files = new Map<string, { bytes: number; zipped: number; vertices: number; triangles: number[]; materials: number; opaque: boolean }>();
 function read(file: string) {
   let f = files.get(file);
   if (f) return f;
@@ -19,6 +20,8 @@ function read(file: string) {
   const full = levels.get(0) ?? [];
   const mats = [...new Set(full.map((p) => p.material))].map((m) => j.materials?.[m]);
   f = {
+    bytes: b.length,
+    zipped: gzipSync(b).length,
     vertices: full.reduce((n, p) => n + j.accessors[p.attributes.POSITION].count, 0),
     triangles: [...levels].sort((a, b) => a[0] - b[0]).map(([, ps]) => ps.reduce((n, p) => n + (p.indices === undefined ? j.accessors[p.attributes.POSITION].count : j.accessors[p.indices].count) / 3, 0)),
     materials: mats.length,
@@ -50,7 +53,7 @@ const maps = process.argv.slice(2).map((p) => [basename(p, '.json'), look(p)] as
 for (const [name, by] of maps) {
   const all = [...by.values()], n = (how: string) => all.filter((k) => k.how.startsWith(how));
   const sum = (ks: any[], f: (k: any) => number) => ks.reduce((t, k) => t + f(k), 0);
-  console.log(`${name}: ${sum(all, (k) => k.copies)} props of ${all.length} model files; merged ${n('merged').length} files (${sum(n('merged'), (k) => k.copies)} props), batches ${n('batches').length} (${sum(n('batches'), (k) => k.copies)}), one by one ${n('one by one').length} (${sum(n('one by one'), (k) => k.copies)}); the merge's limit is ${LIMIT} vertices x copies`);
+  console.log(`${name}: ${sum(all, (k) => k.copies)} props of ${all.length} model files; merged ${n('merged').length} files (${sum(n('merged'), (k) => k.copies)} props), batches ${n('batches').length} (${sum(n('batches'), (k) => k.copies)}), one by one ${n('one by one').length} (${sum(n('one by one'), (k) => k.copies)}); the merge's limit is ${LIMIT} vertices x copies; the files hold ${(sum(all, (k) => k.bytes) / 1e6).toFixed(1)} MB, ${(sum(all, (k) => k.zipped) / 1e6).toFixed(1)} MB zipped`);
 }
 const line = (k: any) => `${k.copies} x ${k.vertices} = ${Math.round(k.product / 1000)}k, ${k.how}`;
 if (maps.length === 1) for (const k of [...maps[0]![1].values()].filter((k) => k.how !== 'merged').sort((a, b) => b.product - a.product)) console.log(`  ${k.file}: ${line(k)}; triangles ${k.triangles.join('/')}${k.materials > 1 ? `; ${k.materials} materials` : ''}`);

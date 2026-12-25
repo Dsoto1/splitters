@@ -1,0 +1,68 @@
+# Would the finished campus pass the game's own tests?
+
+Capacity and validation, 25 December 2026. Each copy of `wip/stj-baseline` 4281fda61 stood in the place of `maps/st_johns.json` in a scratch
+checkout, and everything ran that CI runs when this map changes, plus what it holds the map to at night. Nothing of that is committed, the
+map itself was not touched.
+
+## In short
+
+- **No unit test found a fault in the map.** 2,873 tests in 212 files can read it. Seven of them, in six files, refuse the finished copy: three
+  hold a number or a place that has moved on purpose, two are records that are rewritten when the map lands, two are the content check's.
+- **The content check refuses it too, by a fault of its own.** Mended, it passes.
+- **The gate at night may refuse it:** at most 650 draws with 64 players on High. One run each: today's map 528 with the players spread out, the
+  finished copy **669**. That is one start each, drawn by lot; the same 18 starts on both maps are being measured now.
+
+## What refuses it, and what to do
+
+| Refuses | From which copy on | Why | What to do |
+|---|---|---|---|
+| `pnpm content:check`, and `tiles.test.mjs` with it | `1-front` | The check's own fault: a side of a building may be written with an anchor, and it took the anchor "corner" for an unknown style | First commit of [before-the-map.patch](before-the-map.patch) |
+| `indoors.test.ts` | `1-front` | It wants more than 150 props in Smythe Hall; there are 105 to 114, since a cadets' room is one prop | Second commit of the same patch |
+| `botStairsFacing.test.ts` | `3-pryce` | It walks Harlan Pryce's middle stair as a switchback; the new middle has a straight one. From the hall's middle a floor down is 19 m now, not 30 | Second commit of the same patch: the switchback at the hall's west end |
+| `botPoolLadder.test.ts` | `3-gym` | The ladder stands elsewhere | The campus session's `patches/pool-ladder-test.patch`. It fits the new gym only, so it goes with the map |
+| `paintLooks.test.ts` | `1-front` | The record of how each map looks | With the map: `node --experimental-transform-types tools/maps/paint-looks.ts --write` |
+| `setPiecePartIndex.test.ts` | `1-front` | The record of the parts a map hides: 22 entries, then 38 (`1-front`) and 76 (finished). **All of the old ones are the same, none is missing** | With the map: `UPDATE_PART_INDEX=1 node node_modules/vitest/vitest.mjs run packages/shared/test/setPiecePartIndex.test.ts` |
+
+**Tried together:** with the patch, the ladder's patch and both records rewritten, all seven files pass with the finished copy in place (111 tests), and
+so does the whole content check. `rebed.test.ts`, which had refused the front before, passes on both copies.
+
+**The patch can land before the map.** It is two finished commits on main 5b25bd824b (`git am`; it applies on the common copy as well).
+On the 90 maps of main the mended check finds the same tiles and styles as before. The two tests pass on today's map and on the finished one, and the
+stairs' test still fails with the rule it guards switched off (0.86 rad where 0.79 is allowed).
+
+## The gate at night: draws with 64 players
+
+CI holds St. Jasper's to 650 draws a picture at night and in every full run (`pnpm perf:stjaspers`: High, 64 players, once spread over the map and
+once bunched up). A map change doesn't start it, so a landing would be green and the night after it red.
+
+| One run each, the gate as CI runs it | Players spread out | Bunched up | |
+|---|---|---|---|
+| Today's map | 528 | 397 | passes |
+| Finished copy | **669** | 543 | **over 650** |
+
+Four pictures each, at one start the match draws by lot, so this is a warning and not yet a measurement. [gate-starts.mjs](gate-starts.mjs) runs the same gate at
+the same 18 starts on both maps; its numbers follow here, without and with BREAK-MERGED.
+
+## The browser flows
+
+CI picks `ipad`, `warmvariants2` and the map's own tour for a change of this map. **Two more play it that CI doesn't pick**, `splitbeds` and
+`splitbedsapart`: they stand at fixed places in a hall and on the campus, so a fault there would show at night only. All five are running with the
+finished copy; so far `ipad` passes.
+
+## Not proven
+
+- The bots' scorecard and MapMaker's times, which CI also holds this map to at night: not run here yet.
+- Two tests ran out of time while others ran beside them, and pass alone: `kitprops.test.mjs` with the finished copy, `mapCategories.test.ts` with today's map.
+
+## How to repeat it
+
+The unit tests: every file that names the maps folder or imports a module that reads it (`tools/ci/testChanged.mjs`, and the files under
+`tools/content/test`, `tools/ci/test`, `packages/server/test`, `packages/host/test` that no list there names), with `ALL_MAPS=st_johns`:
+
+```
+cp <copies>/4-base.json maps/st_johns.json        # in a scratch checkout, never in a branch
+ALL_MAPS=st_johns node node_modules/vitest/vitest.mjs run <files> --maxWorkers=2
+node tools/content/build.mjs --check
+PERF_DIST=<build with the copy> pnpm perf:stjaspers
+CI=1 E2E_ONLY=ipad,warmvariants2,maps,splitbeds,splitbedsapart E2E_MAPS=st_johns node e2e/run.mjs
+```

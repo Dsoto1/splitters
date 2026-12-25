@@ -17,6 +17,8 @@ how fast a phone is.
   at 8 places are theirs.** They are to join the merged meshes (BREAK-MERGED, the performance session): "Getting draws back" below.
 - **The wash basin inside the room set: 108 props fewer on the counter, nothing cheaper.** It counts as no saving. Built, played and
   drawn on Low and High: one draw more, the same triangles, the same picture, 2 MB of 266 less on the graphics card.
+- **Would it pass the game's own tests?** Not as things stand, and not for a fault in the map: [own-tests.md](own-tests.md) says what refuses it
+  and what to do, on the common copy of 4281fda61.
 - **The content number now confirms a copy.** Export stamps a new version id and date on every run, so it never came out the same.
   `counts.ts` leaves those two out (ecd57694, for the lead to take over): the common copy is 9f7b0a5cbda7.
 
@@ -306,6 +308,8 @@ fails for the large body.
 | `plant-draws.py` | what hand-set plants cost in draws on Low, worked out without a browser |
 | `wide-squares.patch` | a finished commit for the client, not on any branch yet: flowers and tufts batched by squares of 256 m ([page](wide-squares.md)) |
 | `old-packs.mts` | pieces of the two old asset packs on a copy: none may be new |
+| `before-the-map.patch` | two finished commits, not on any branch yet: the content check reads a building's sides right, and two tests hold on both maps ([page](own-tests.md)) |
+| `gate-starts.mjs` | the night gate on this map's draws (`pnpm perf:stjaspers`) at the same starts on two maps |
 | `check.sh`, `stages.ts` | a handover checked in one go |
 | `plants-by-map.py` | how many hand-set flowers, tufts, ferns and pebbles each map holds |
 | `squares.mjs` | draws and triangles with narrow and wide squares, in one page, any map, Low or High |
