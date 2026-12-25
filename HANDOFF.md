@@ -51,6 +51,9 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Claim (2026-12-25 09:42 UTC, lane B's lead): ONLINE-EARLY, a browser test that starts before its server (tests only; QUEUE, Bugs)
 - One line in `e2e/run.mjs`, where the runner starts its two servers; no flow and no limit changes.
 
+## Claim (2026-12-25 09:54 UTC, lane B's lead for the St. Jasper's Capacity session): KIT-ONE-MATERIAL, our own furniture drawn as one material on Low (QUEUE, Bugs)
+- Branch `wip/kit-one-material` from main 7d4212bc6. `packages/client/src/content/models.ts` (`atlasKind`, `atlasMaterial`), `packages/client/src/game/{propBatches,propMerge}.ts`, one switch in `game/perfSwitches.ts`, their tests, docs/PERF_PROPS_2026-11-23.md, CHANGELOG. The perf session, whose files the two are, stays out of them meanwhile and reads the result. `content/propSurfaces.ts` is lane A's and stays as it is; Medium and High don't change.
+
 ## Claim (2026-12-25 07:43 UTC, lane B's lead): DEATH-SITS, a slow body freezes while it still sits up (QUEUE, Bugs)
 
 - **08:27 UTC 12-25: only the near bodies' half is left in this claim.** The far ones' is lane A's `wip/fix-tipping-bodies` 847892f79 and rides lane B's check; `wip/fix-death-sit` stands on top of it. Files besides the two below: the settling numbers in docs/PHYSICS_FX.md. **09:42 UTC 12-25: built, 04056aa3e; rides the next gameplay batch.**
