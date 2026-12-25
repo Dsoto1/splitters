@@ -104,6 +104,7 @@ describe('draw merges', () => {
 
   it('batches far environment copies by wider squares', () => {
     expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l))).toEqual([64, 128, 256, 512, 512]);
+    expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l, true))).toEqual([64, 128, 512, 512, 512]);
   });
   it('lets only what reaches the cone toward the sun hide its disc', () => {
     const s = scene();

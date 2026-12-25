@@ -17,6 +17,7 @@
  *   SMALL_REACH_IN of the camera and stop past SMALL_REACH_OUT (hysteresis: no shadow blinking on and off at the line),
  *   so nothing within 20 m pops.
  */
+import { squareIn, type Span } from '../squares.ts';
 
 /** Small clutter starts casting within this many metres of the camera (its shadow is a speck further off). */
 export const SMALL_REACH_IN = 20;
@@ -106,19 +107,14 @@ export function envShadowSector(mask: number): number {
   return mask === FAR_CASCADES ? 256 : 64;
 }
 
-/** A copy's square of side `size` as a key. */
-export function squareKey(x: number, z: number, size: number): string {
-  return `${Math.floor(x / size)}:${Math.floor(z / size)}`;
-}
-
 /**
  * Sort copies (world positions) into squares of side `size`: one static shadow batch per square. Every copy is in
  * exactly one square, so no copy casts twice and none is left out.
  */
-export function bySquare<T extends { x: number; z: number }>(copies: readonly T[], size: number): Map<string, T[]> {
+export function bySquare<T extends { x: number; z: number }>(copies: readonly T[], size: number, span: Span | null = null): Map<string, T[]> {
   const out = new Map<string, T[]>();
   for (const c of copies) {
-    const k = squareKey(c.x, c.z, size);
+    const k = squareIn(c.x, c.z, size, span);
     let list = out.get(k);
     if (!list) out.set(k, (list = []));
     list.push(c);
