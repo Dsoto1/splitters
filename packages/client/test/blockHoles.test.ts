@@ -101,7 +101,10 @@ describe('holes on breakable and moving blocks (owner: the Training Range boards
     expect(fx.holesOn(strike!.body)).toBe(2);
     sv.apply(new Map([[i, [100, 0] as const]]));
     expect(fx.holesOn(strike!.body)).toBe(0);
-    expect(holes.thinInstanceCount).toBe(0);
+    // (And off: at a count of 0 Babylon draws the disc itself, a hole in the block's middle.)
+    expect([holes.thinInstanceCount, holes.isVisible]).toEqual([0, false]);
+    fx.holeOn(strike!.body, strike!.local.point, strike!.local.normal, 1);
+    expect([holes.thinInstanceCount, holes.isVisible]).toEqual([1, true]);
     fx.dispose();
     sv.dispose();
   });

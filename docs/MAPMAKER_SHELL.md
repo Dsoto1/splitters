@@ -75,6 +75,12 @@ frames it, as the list's row does (`problemPins.ts`). Map-wide problems have a n
 and below, not in Plan view or the Structure Designer, at most 40. They are steady badges (Reduce flashing: nothing
 blinks or pulses), editor-only, never in play. View → Problems as pins turns them off (remembered in this browser).
 
+**What an error holds back.** Test, a bot test run, the spawn check and Play with friends are refused while the map has
+an error, in the first one's words. The map's own errors are worked out on the spot. Navigation's come from its check,
+about a second after the last edit: if only they stand in the way, and that check looked at the map before the last edit,
+the map is checked again at once, and what was asked for starts by itself once the answer is clean ("Checking your last
+edit first…"; the next edit drops it: `EditorApp.errorsFor`, `MapChecks.askAgain`).
+
 **In the ground.** A pickup or a player start more than 5 cm under the ground is a problem of its own, with how deep it
 lies ("Pickup 26 lies 38 cm under the ground"; `pickup.buried`, `spawn.buried`, shared `editor/buried.ts`). The check goes
 by the ground as MapMaker shows it, so it also names what the ground was raised over later. What stands in a tunnel or a

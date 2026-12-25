@@ -90,34 +90,39 @@ describe('a body pushed into a tight place', () => {
     expect(slipped).toEqual([]);
   });
 
-  it('nor into a block of any size, turned any way, anywhere on a map', () => {
+  // (540 tries, a third of them for each size of body. Every case draws them all and plays its own.)
+  it.each(Object.keys(BODY_SIZES))('nor into a block of any size, turned any way, anywhere on a map: a %s body', (size) => {
     let seed = 7;
     const between = (a: number, b: number) => a + (b - a) * ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
     const into: string[] = [];
     let tries = 0;
+    let played = 0;
     for (let n = 0; n < 60; n++) {
       const [x, z, yaw, wide] = [between(-200, 200), between(-200, 200), between(-Math.PI, Math.PI), between(2, 40)];
       const wall = n % 2 === 1;
       const long = wall ? between(0.3, 3) : between(2, 40);
       const thick = between(0.15, 1.2);
       const pitch = wall ? 0 : between(0.2, Math.PI / 4);
-      for (const { scale } of Object.values(BODY_SIZES)) for (const st of STANCE) {
+      for (const [name, { scale }] of Object.entries(BODY_SIZES)) for (const st of STANCE) {
         const h = STANCES[st[1]].height * scale;
         // A slope starts on the floor; a wall hangs up to 25 cm lower than the body is tall.
         const foot = wall ? h - between(0, 0.25) : Math.sin(pitch) * (long / 2) - thick / 2;
         const b = box([x - wide / 2, foot, z - long / 2], [x + wide / 2, foot + (wall ? 4 : thick), z + long / 2], { pitch, yaw });
         const aside = between(-0.4, 0.4) * wide;
+        const way = yaw + Math.PI + between(-1.4, 1.4);
+        tries++;
+        if (name !== size) continue;
+        played++;
         const at = (d: number): Vec3 => ({ x: x + Math.sin(yaw) * d + Math.cos(yaw) * aside, y: 0.02, z: z + Math.cos(yaw) * d - Math.sin(yaw) * aside });
         let d = long / 2 + 2;
         while (depth(b, at(d), h, PLAYER.radius * scale) < -0.002) d -= 0.05;
         const from = at(d + 0.3);
         const physics = new PhysicsWorld([box([x - 40, -0.5, z - 40], [x + 40, 0, z + 40]), b]);
-        tries++;
-        if (push(physics, from.x, from.z, yaw + Math.PI + between(-1.4, 1.4), st, scale, (p) => depth(b, p, h, PLAYER.radius * scale) > 0.001)) into.push(`${tries}: ${wall ? 'wall' : 'slope'} ${long.toFixed(1)} x ${wide.toFixed(1)} m at ${x.toFixed(0)}, ${z.toFixed(0)}: ${st[0]}, ${scale}`);
+        if (push(physics, from.x, from.z, way, st, scale, (p) => depth(b, p, h, PLAYER.radius * scale) > 0.001)) into.push(`${tries}: ${wall ? 'wall' : 'slope'} ${long.toFixed(1)} x ${wide.toFixed(1)} m at ${x.toFixed(0)}, ${z.toFixed(0)}: ${st[0]}, ${scale}`);
         physics.free();
       }
     }
-    expect(tries).toBe(540);
+    expect([played, tries]).toEqual([180, 540]);
     expect(into).toEqual([]);
   });
 });

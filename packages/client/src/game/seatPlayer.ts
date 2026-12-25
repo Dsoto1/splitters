@@ -19,6 +19,8 @@ import { SquadHud, type SquadMate } from './squadHud.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { EndReason } from './careerTally.ts';
+import { HandSigns } from './handSign.ts';
+import { awayLine } from './person.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
@@ -144,6 +146,7 @@ export class SeatPlayer {
   private readonly categoryPicks = new CategoryPicks();
   private notedHeld = 0;
   private readonly outbox: PlayerInput[] = [];
+  private readonly handSigns = new HandSigns();
   private acc = 0;
   private fov = DEFAULT_FOV;
   private adsAmount = 0;
@@ -397,6 +400,7 @@ export class SeatPlayer {
     this.seat.hud.setRoster(players);
     // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
+    this.seat.hud.setAwayLine(mine?.bot ? awayLine('pad') : null);
     if (mine?.look) this.showLook(mine.look);
     const watching = mine?.sp === 1;
     if (watching !== this.spectator) {
@@ -884,6 +888,8 @@ export class SeatPlayer {
         input.pitch += absorbed[0];
         input.yaw += absorbed[1];
       }
+      const hand = this.handSigns.next(input.takeHandLook());
+      if (!out && hand !== undefined) cmd.sp = hand;
       this.outbox.push(cmd);
       // Their own sounds, from their prediction as the first player's are (session.ts): steps and landings, the click
       // of an empty gun, and each shot's report, in the middle (a pair's a little to the hand that fired).

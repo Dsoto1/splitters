@@ -863,8 +863,18 @@ hosting friends), in `BotFiller` (`shared/src/sim/match.ts`, `AWAY`):
 - **Idle** (no moving, turning or pressing anything for `AFK_SECONDS`, 90 by
   default; only while the match is being played): a warning 15 s before, then
   a bot plays their place, shown as "Name (away)": same body, team, score and
-  loadout. Their next real input takes it back. A browser host never does
-  this to its own player.
+  loadout. The page itself says when a hand turned the view (`PlayerInput.sp`:
+  mouse, finger, look keys, right stick) or wrote in the chat, so aim assist, or a car that turns with
+  somebody asleep in it, doesn't count; an older page is gone by its view. Nor does
+  what a page sends by itself: an option that is on (auto-reload, third person,
+  look-to-steer), staying crouched, lying or aiming
+  (the change does), and the turn to a new life's facing. A new button says which
+  kind it is in `sim/inputs.ts` (`PRESS_BUTTONS`, `STATE_BUTTONS`, `OPTION_BUTTONS`).
+  Their next real input takes it back: any key, button or touch in play, or asking for play
+  (Resume). Their own page says so on one line for as long as the bot plays. To
+  everybody else they stay a person (`RosterEntry.aw`, their own name): Mute
+  chat and Kick on their card, and a restart asks first. A browser host never does
+  this to its own player, nor to the others at its screen.
 - **Dropped** (the connection closed, or sent nothing for 20 s: a phone that
   went to sleep, a dead network): a bot plays their place, kept 60 s for them.
   Their next connection from the same account (or, for a guest, the same

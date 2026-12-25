@@ -44,6 +44,14 @@ concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'push' }}
   cancel-in-progress: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/check/') }}
 
+# GitHub's download of the code stalls now and then (in a week 8 of 9,460 checkouts, for 5 to 22 minutes; two of them until
+# the job's own time limit, which cost a landing a re-run each). git gives up on a transfer that stays under 1,000 bytes a
+# second for two minutes, and the checkout step then tries again by itself, up to three times (docs/PROCESS.md, "A stalled
+# download"; tools/ci/test/stalledDownload.test.mjs holds every workflow to it).
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 120
+
 jobs:
   plan:
     runs-on: ubuntu-24.04

@@ -101,7 +101,7 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { PRESS_BUTTONS, STATE_BUTTONS, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -973,6 +973,9 @@ const pairOf = (w: WeaponState): AkimboSpec | null => (w.off && !w.off.away ? ak
 function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): Iterable<WeaponDefinition> {
   for (const w of c.weapons.values()) yield w.def;
 }
+
+/** How long a page's word on its hands holds (it says one every second: sim/inputs.ts `sp`); after that the view counts. */
+const HAND_SAID_TICKS = 5 * TICK_RATE;
 
 export class Match {
   readonly geometry: WorldBox[];
@@ -2990,7 +2993,7 @@ export class Match {
   }
 
   /** When each player last really played (moved, turned or pressed something), and where they last looked. */
-  private activity = new Map<number, { tick: number; yaw: number; pitch: number }>();
+  private activity = new Map<number, { tick: number; yaw: number; pitch: number; held?: number; life?: number; saidAt?: number }>();
 
   /**
    * Note what a player's inputs say about them being there: moving, a button, a
@@ -3003,16 +3006,23 @@ export class Match {
     if (c ? c.kind !== 'human' && !c.away : !this.spectators.has(slot)) return false;
     const was = this.activity.get(slot);
     let active = false;
-    let yaw = was?.yaw ?? NaN;
-    let pitch = was?.pitch ?? NaN;
+    let { yaw = NaN, pitch = NaN, held = 0, life, saidAt = -Infinity } = was ?? {};
     for (const i of inputs) {
-      const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
-      // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
-      if (i.forward || i.right || i.buttons || i.sp || i.say || turned) active = true;
+      // Only what a hand does (sim/inputs.ts, the three kinds of button): an option's bit is sent all the while it is on,
+      // and of crouched, lying and aiming only the change counts. (`say` is a key pressed too: from an idle player
+      // standing still it brought nobody back, and the message was lost.)
+      const state = i.buttons & STATE_BUTTONS;
+      // The page says when a hand turned the view (`sp`). Only an older page, which says nothing, is gone by its view: input
+      // by input, and not by the turn to a new life's facing (`lf`), which the match made.
+      if (i.sp !== undefined) saidAt = this.tick;
+      const turned = this.tick - saidAt > HAND_SAID_TICKS && i.lf === life && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+      if (i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned) active = true;
       yaw = i.yaw;
       pitch = i.pitch;
+      held = state;
+      life = i.lf;
     }
-    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch });
+    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life, saidAt });
     return active;
   }
 
@@ -4838,7 +4848,7 @@ export class Match {
         const def = THROWABLE_DEFS[c.throwable.kind];
         c.throwCooldown = def.throwIntervalTicks;
         if (--c.throwable.count === 0) c.throwable = null;
-        this.launch(c, def.projectile, throwableWeaponId(def.kind), 0.12);
+        this.toss(c, def.projectile, throwableWeaponId(def.kind));
         this.pendingEvents.push({ e: 'throw', s: c.slot });
       }
 
@@ -5019,10 +5029,13 @@ export class Match {
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
   private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
 
-  /** Launch a projectile from the eye along the aim (lifted a little for throws, so they arc). */
-  private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, lift = 0, spread = 0): void {
+  /**
+   * Launch a projectile from the eye: a gun's (`o.muzzle`) along `along`, the aim its trigger was pulled with (fireNow;
+   * asked for again here, it already had this round's own kick, and enemies where they are now), with its spread.
+   */
+  private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, along: Vec3, o: { muzzle?: boolean; spread?: number } = {}): void {
     const eye = this.eyeOf(shooter);
-    const aim = this.spreadDir(lift ? normalize(add(viewDirection(shooter.yaw, shooter.pitch), { x: 0, y: lift, z: 0 })) : this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, 0, true) : undefined), spread);
+    const aim = this.spreadDir(along, o.spread ?? 0);
     this.projectiles.push({
       id: this.nextProjectileId++,
       owner: shooter.slot,
@@ -5035,8 +5048,13 @@ export class Match {
       ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE),
       age: 0,
       ...(shooter.mount ? { fromMount: shooter.mount.index } : {}),
-      ...(lift === 0 && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
+      ...(o.muzzle && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
     });
+  }
+
+  /** Throw what is held in the off hand, from the eye along the view, lifted a little so it arcs. */
+  private toss(c: Combatant, spec: ProjectileSpec, weapon: string): void {
+    this.launch(c, spec, weapon, normalize(add(viewDirection(c.yaw, c.pitch), { x: 0, y: 0.12, z: 0 })));
   }
 
   private fire(shooter: Combatant, def: Trigger, viewTick: number): void {
@@ -5172,7 +5190,7 @@ export class Match {
       return;
     }
     if (def.kind === 'projectile' && def.projectile) {
-      for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, 0, spread);
+      for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, aim, { muzzle: true, spread });
       if (def.alt) this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], alt: 1 });
       else this.launchedShot(shooter, def, eye);
       return;
@@ -10626,7 +10644,12 @@ export class Match {
   }
 
   roster(): RosterEntry[] {
-    const players = this.combatants().map((c): RosterEntry => ({ slot: c.slot, name: c.name, bot: c.kind === 'bot', look: c.look, team: this.teams ? c.faction : null, ...(c.account && c.kind === 'human' ? { acct: 1 as const } : {}), ...(c.party && c.kind === 'human' ? { py: c.party } : {}), ...(c.rankPoints !== undefined && c.kind === 'human' ? { rx: c.rankPoints } : {}), ...(c.optics && c.kind === 'human' ? { op: { ...c.optics } } : {}), ...(c.emblem && c.kind === 'human' ? { em: c.emblem } : {}), ...(c.title && c.kind === 'human' ? { tt: c.title } : {}) }));
+    const players = this.combatants().map((c): RosterEntry => {
+      // (Idle and still here: a person whose place a bot keeps, so their card and the host's questions know them.)
+      const idle = c.away?.why === 'afk' ? c.away : null;
+      const person = c.kind === 'human' || !!idle;
+      return { slot: c.slot, name: c.name, bot: c.kind === 'bot', look: c.look, team: this.teams ? c.faction : null, ...(idle ? { aw: idle.name } : {}), ...(c.account && person ? { acct: 1 as const } : {}), ...(c.party && c.kind === 'human' ? { py: c.party } : {}), ...(c.rankPoints !== undefined && c.kind === 'human' ? { rx: c.rankPoints } : {}), ...(c.optics && c.kind === 'human' ? { op: { ...c.optics } } : {}), ...(c.emblem && person ? { em: c.emblem } : {}), ...(c.title && person ? { tt: c.title } : {}) };
+    });
     // Spectators by choice, last: on no team, marked `sp`.
     if (!this.spectators.size) return players;
     return [...players, ...[...this.spectators].map(([slot, s]): RosterEntry => ({ slot, name: s.name, bot: false, look: s.look, team: null, sp: 1, ...(s.account ? { acct: 1 as const } : {}), ...(s.party ? { py: s.party } : {}), ...(s.rankPoints !== undefined ? { rx: s.rankPoints } : {}), ...(s.optics ? { op: { ...s.optics } } : {}), ...(s.emblem ? { em: s.emblem } : {}), ...(s.title ? { tt: s.title } : {}) }))];
