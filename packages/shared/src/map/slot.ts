@@ -73,7 +73,7 @@ export function slotAsks(map: MapDocument, from: { campaign?: CampaignData; rota
   const modes = playableModes(map);
   const out: SlotAsk[] = [];
   // Story plays a map in the mode its data names, else Team Deathmatch, else Deathmatch (client campaign/storyMatch.ts).
-  const story = (mode: string | undefined): GameMode => (isGameMode(mode) && modes.includes(mode) ? mode : modes.includes('core.tdm') ? 'core.tdm' : 'core.deathmatch');
+  const story = (mode = ''): GameMode => (isGameMode(mode) && modes.includes(mode) ? mode : modes.includes('core.tdm') ? 'core.tdm' : 'core.deathmatch');
   for (const s of from.campaign?.sectors ?? []) {
     for (const m of s.maps) {
       if (m.map !== id) continue;
@@ -111,7 +111,7 @@ export function slotCheck(official: MapDocument, map: MapDocument, opts: SlotChe
   const say = (severity: IssueSeverity, code: string, message: string): void => void out.push({ severity, code, message });
   // Under the slot's ID, which a few rules go by (HORDE_MAPS), and with set pieces laid out: what is played.
   const next = asSlot(map, official.metadata.id);
-  const [a, b] = [official, next].map((doc) => ({ doc, m: doc.metadata, ...expandSetPieces(withTileAliases(doc), builtInSetPieces()) })) as [Side, Side];
+  const [a, b] = [side(official), side(next)];
   const asks = opts.asks ?? [];
 
   // ---- the file
@@ -199,6 +199,7 @@ interface Side {
   map: MapDocument;
   partOf: ReadonlyMap<string, string>;
 }
+const side = (doc: MapDocument): Side => ({ doc, m: doc.metadata, ...expandSetPieces(withTileAliases(doc), builtInSetPieces()) });
 
 /** What MapMaker only warns about and the tests over every map of ours refuse (test/headroom, pads, allMapsCheck): errors here. */
 const REFUSED = new Set(['stairs.headroom', 'pad.flight', 'nav.spawn_off_mesh']);
