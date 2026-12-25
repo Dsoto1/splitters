@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error (the browser flows' own measure, plain JavaScript)
 import { fieldPerSecond } from '../../../e2e/flicker.mjs';
-import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -315,6 +315,38 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     let most = 0;
     for (let i = 0; i < used; i++) most = Math.max(most, col[index[i]! * 4]!);
     expect(most).toBeGreaterThan(0.5);
+  });
+
+  it('for phones: as much brighter as a wall in the real light; furniture, which the sky lights more and a lamp less, only a little', () => {
+    // A wall 4 m off, a cupboard before its right half.
+    const cast = rays([GROUND, box(-20, 0, 4, 20, 4, 4.2), box(0, 0, 3.4, 3, 4, 3.9)]);
+    const f = beamFrame({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 });
+    const brighter = (strong: number, linear: boolean, cupboard: boolean) => {
+      const [pos, col] = [new Float32Array(SHEET_POINTS * 3), new Float32Array(SHEET_POINTS * 4)];
+      const [index, met, cells] = [new Uint16Array(SHEET_POINTS * 3), new Float32Array(RAIL_CELLS * 2), new Float32Array(RAIL_NUMBERS)];
+      castGrid(f, (o, d, max, n) => {
+        const t = cast(o, d, max, n);
+        if (n) n.prop = cupboard && t !== null && n.z < 0 && t * d.z < 3.5;
+        return t;
+      }, met, cells, 0, true);
+      const used = sheetOf(f, cells, 0, 1, strong, pos, col, index, met, linear);
+      const most = { wall: 0, cupboard: 0 };
+      for (let i = 0; i < used; i++) {
+        const k = index[i]!;
+        const on = pos[k * 3 + 2]! > 3.7 ? 'wall' : 'cupboard';
+        if (pos[k * 3 + 1]! > 0.2) most[on] = Math.max(most[on], (1 + col[k * 4]!) ** SHEET_TIMES);
+      }
+      return most;
+    };
+    // (Screen colours added up and made light of at the end, as the wall's own shader does it.)
+    const lit = beamAcross(0.15) * beamAlong(4);
+    expect(brighter(5, true, true).wall / (1 + 5 * lit) ** 2.2).toBeCloseTo(1, 0);
+    expect(brighter(5, true, false).cupboard).toBeGreaterThan(brighter(5, true, false).wall * 0.9);
+    expect(brighter(5, true, true).cupboard).toBeLessThan(brighter(5, true, true).wall * 0.4);
+    // Drawn on the finished picture: at most eight times what is there.
+    expect(brighter(50, false, false).wall).toBeCloseTo(8, 5);
+    // A little light is seen by day too.
+    expect(brighter(1, false, false).wall).toBeGreaterThan(1.5);
   });
 
   it('for phones: neighbouring pieces meet on a wall at a slant (an overlap would be a bright line)', () => {

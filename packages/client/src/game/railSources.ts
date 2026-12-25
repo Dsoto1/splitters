@@ -17,7 +17,9 @@ export interface RailSource {
   /** On a first-person gun. */
   own: boolean;
   owner: RailOwner;
-  /** How far its lens has come up (0 to 1). */
+  /** Its lens: whether it is lit, when it last came on (s), how far it has come up (0 to 1). */
+  on: boolean;
+  came: number;
   glow: number;
 }
 export const railSources = new Set<RailSource>();
@@ -27,7 +29,7 @@ export function railLightAt(holder: TransformNode, z: number, own: boolean, owne
   const node = new TransformNode('rail_light', holder.getScene());
   node.parent = holder;
   node.position.z = z;
-  const source: RailSource = { node, own, owner, glow: 0 };
+  const source: RailSource = { node, own, owner, on: false, came: -Infinity, glow: 0 };
   railSources.add(source);
   node.onDisposeObservable.add(() => railSources.delete(source));
 }

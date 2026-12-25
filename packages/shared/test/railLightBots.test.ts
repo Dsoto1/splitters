@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, DEFAULT_DEATHMATCH_RULES, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
+import { BOT_DIFFICULTIES, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, buildMapGeometry, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
 import { BotFiller, Match, initNavigation } from '../src/match.ts';
 import { attachmentMods } from '../src/sim/attachments.ts';
 import { makeMap } from './helpers.ts';
@@ -33,6 +33,29 @@ function played(picks: Record<string, string>, seconds = 20): string[] {
   match.destroy();
   return out;
 }
+
+describe('RAIL-LIGHT: what its rays meet', () => {
+  it('how far it is, which way it faces, and whether it is furniture; nothing within reach is nothing', () => {
+    const map = makeMap([]);
+    map.entities.push(
+      { id: 'bench', kind: 'prop', model: 'prop.stall_bench', position: [0, 0, 6], yaw: 0, scale: 1, solid: true, tint: null },
+      { id: 'wall', kind: 'block', position: [3, 0, 8], size: [2, 3, 1], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 },
+    );
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const at = (x: number, max = 20) => {
+      const on = { x: 0, y: 0, z: 0, prop: undefined as boolean | undefined };
+      const dist = physics.sightDistance({ x, y: 0.4, z: 0 }, { x: 0, y: 0, z: 1 }, max, on);
+      expect(physics.sightDistance({ x, y: 0.4, z: 0 }, { x: 0, y: 0, z: 1 }, max)).toBe(dist);
+      return { dist, ...on };
+    };
+    expect(at(0)).toMatchObject({ prop: true, z: -1 });
+    expect(at(0).dist).toBeCloseTo(6 - 3.335 / 2, 2);
+    expect(at(3)).toMatchObject({ prop: false, z: -1 });
+    expect(at(3).dist).toBeCloseTo(7.5, 3);
+    expect(at(3, 5).dist).toBeNull();
+    physics.free();
+  });
+});
 
 describe('RAIL-LIGHT: bots do not notice it', () => {
   it('the same match with and without one on the player\'s rifle: everyone does the same in every tick', () => {

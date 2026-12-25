@@ -6,6 +6,7 @@ import '@babylonjs/core/Shaders/ShadersInclude/clusteredLightingFunctions';
 import { SpotLight } from '@babylonjs/core/Lights/spotLight';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -23,12 +24,12 @@ import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_
  * RAIL-LIGHT (owner, 2026-12-25; docs/LOOK.md, "The Rail Light"; railLightPlan.ts has the reasoning): a weapon's Rail
  * Light lights what it points at. Two ways:
  *
- * - **In the map's lamps** (Medium and High on a map with lamps of its own): a spotlight in its clustered light
- *   container, as the shots' lamps are, so nothing is drawn more; what stops it is the plan's grid of rays, kept in the
- *   last rows of the lamps' own table. Only where somebody in the match carries one as it loads (`join`): the lamps'
- *   shaders are made with the beams' half then, and without it for every other match, which pays nothing.
- * - **As a sheet** (phones on Low, whose lamps are off; a map without lamps; one that turns up in the middle of a match;
- *   WebGPU): the same rays' ends joined into flat pieces that lie on what they met and brighten it, a draw a beam.
+ * - **In the map's lamps:** a spotlight in the map's clustered light container, as the shots' lamps are, so nothing is
+ *   drawn more; what stops it is the plan's grid of rays, kept in the last rows of the lamps' own table. Only where
+ *   somebody in the match carries one as it loads (`join`): the lamps' shaders are made with the beams' half then (a map
+ *   without lamps gets a container for them), and without it for every other match, which pays nothing.
+ * - **As a sheet** (phones on Low, whose lamps are off; one that turns up in the middle of a match; WebGPU): the same rays'
+ *   ends joined into flat pieces that lie on what they met and brighten it, a draw a beam.
  *
  * In clear air no beam is seen, only the lens and what it lights; in fog, dust or smoke a pale cone.
  * `?rail=sheet` draws the sheet everywhere, `?rail=off` nothing (tests, pictures).
@@ -129,7 +130,12 @@ export function patchLamps(store: Record<string, string> = ShaderStore.IncludesS
   const defines = proto.prepareLightSpecificDefines;
   proto.prepareLightSpecificDefines = function (this: Table, d: Record<string, unknown>, index: number) {
     defines.call(this, d, index);
+    // (Where nobody brought one not even the name is on a material's list. A name that is new to it goes on it here: Babylon
+    // looks for new ones only with a light it hasn't seen.)
+    const known = RAIL_DEFINE in d;
+    if (!known && !this.rail) return;
     d[RAIL_DEFINE] = !!this.rail;
+    if (!known) (d as { rebuild?: () => void }).rebuild?.();
   };
   const made = proto._updateBatches;
   proto._updateBatches = function (this: Table, camera?: unknown) {
@@ -193,6 +199,10 @@ const moved = (b: Beam, now: Vector3): boolean => Vector3.DistanceSquared(b.cast
 export class RailLights {
   /** The map's clustered light container (scenarioVisuals.ts), or null: then the sheet. */
   host: (() => ClusteredLightContainer | null) | null = null;
+  /** Makes one for a map without lamps, or null where there can be none (a phone on Low). */
+  make: (() => ClusteredLightContainer | null) | null = null;
+  /** The map has no lamps, the container is there for these lights alone: for everything else it is as if there were none. */
+  alone = false;
   /** Lamps the container's mask has room for. */
   room: () => number = () => 0;
   /** What stops light: the page's own copy of the match's walls, doors and furniture. */
@@ -231,7 +241,7 @@ export class RailLights {
   /** A new map: nobody is known to carry one yet. */
   leave(): void {
     const table = this.hostUsed as unknown as Table | null;
-    this.expected = this.inLamps = false;
+    this.expected = this.inLamps = this.alone = false;
     this.reserved = 0;
     this.rehost(null);
     if (!table) return;
@@ -246,6 +256,7 @@ export class RailLights {
   join(): void {
     this.expected = this.look !== 'off';
     this.inLamps = this.look === 'light' && !(this.scene.getEngine() as unknown as { isWebGPU?: boolean }).isWebGPU;
+    if (this.inLamps && !this.host?.()) this.alone = !!this.make?.();
     this.carry(this.host?.() ?? null);
   }
 
@@ -253,6 +264,8 @@ export class RailLights {
   private carry(host: ClusteredLightContainer | null): void {
     const table = host as unknown as Table | null;
     if (!this.inLamps || !host || host.isDisposed() || table!.rail) return;
+    // (More lamps than the map's mask can hold, and every one goes out: as a sheet then.)
+    if (this.room() < 1) return void (this.inLamps = false);
     table!.rail = true;
     table!._updateBatches();
     this.rehost(host);
@@ -350,7 +363,7 @@ export class RailLights {
     this.stats.castMs = performance.now() - t0;
     this.stats.rays = rays;
     this.stats.lit = lit;
-    this.shineLenses(eyes, dt, calm);
+    this.shineLenses(eyes, now, dt, calm);
     // The grids into the lamps' table: Babylon uploads it whole for every camera's lamp mask.
     const table = this.hostUsed as unknown as Table | null;
     if (table?.railBuffer) table.railBuffer.set(this.cells, table.railBase!);
@@ -462,8 +475,7 @@ export class RailLights {
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
     const f = b.frame!;
     const linear = this.scene.imageProcessingConfiguration.applyByPostProcess;
-    const by = linear ? RAIL.strongLinear : RAIL.strong;
-    const [night, noon] = b.roofed ? by.roof : by.open;
+    const [night, noon] = b.roofed ? RAIL.strong.roof : RAIL.strong.open;
     // (It can only multiply what it finds: where the map's lamps shine it adds as much less.)
     const strong = 1 / (1 / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
@@ -497,13 +509,18 @@ export class RailLights {
    * The lenses of other people's lights, brighter the straighter they look at you, with or without a place among the beams:
    * a steady point, a little larger far off so that it can be made out. (Your own is behind your gun.)
    */
-  private shineLenses(eyes: readonly V3[], dt: number, calm: boolean): void {
+  private shineLenses(eyes: readonly V3[], now: number, dt: number, calm: boolean): void {
     const shown: { source: RailSource; at: Vector3; way: Vector3; to: V3; far: number }[] = [];
     for (const source of railSources) {
       if (source.own || source.node.isDisposed() || source.node.getScene() !== this.scene) continue;
       const slot = source.owner.slot();
       const on = (slot < 0 || this.on(slot)) && source.owner.lit?.() !== false;
-      source.glow = Math.min(1, Math.max(0, source.glow + (on ? dt : -dt) / RAIL.ease));
+      // (As a light: off at once, on again only so often.)
+      if (on !== source.on && (!on || now - source.came >= (calm ? RAIL.calm.hold : RAIL.hold))) {
+        source.on = on;
+        if (on) source.came = now;
+      }
+      source.glow = Math.min(1, Math.max(0, source.glow + (source.on ? dt : -dt) / (calm ? RAIL.calm.ease : RAIL.ease)));
       if (source.glow <= 0 || !source.node.isEnabled(true)) continue;
       const at = source.node.computeWorldMatrix(true).getTranslation();
       const way = source.node.getDirection(Vector3.Forward()).normalize();
@@ -558,6 +575,10 @@ export class RailLights {
     };
     const sheet = plain('rail_sheet');
     sheet.zOffset = -2;
+    // (What it brightens by is a number, not a colour: as it is, not made for the screen.)
+    const raw = new ImageProcessingConfiguration();
+    raw.isEnabled = false;
+    sheet.imageProcessingConfiguration = raw;
     sheet.onBindObservable.add(() => brighten(this.scene.getEngine() as unknown as BlendState));
     return (this.mats = { sheet, lens: plain('rail_lens'), cone: plain('rail_cone') });
   }
@@ -585,7 +606,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS * 2), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

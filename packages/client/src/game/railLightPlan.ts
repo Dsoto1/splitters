@@ -41,12 +41,12 @@ export const RAIL = {
   /** By day it is this much weaker: a lamp shows little in the sun. */
   day: 0.5,
   /**
-   * The phones' sheet: how strong the light is beside what is there already, at night and in full sun, under a roof and in
-   * the open (fitted so that the same walls come up as bright on the screen as in High's real light).
+   * The sheet: how many times over the beam at its brightest outshines what is there already on a wall, at night and in
+   * full sun, under a roof and in the open (so that it comes up as bright as in High's real light); and what part of that on
+   * furniture, whose shader takes more of the sky's light and less of a lamp's.
    */
-  strong: { roof: [47, 3.5], open: [22, 1.5] } as RailStrong,
-  /** The same where the picture is made for the screen after it is drawn (Medium and High). */
-  strongLinear: { roof: [47, 3.5], open: [22, 1.5] } as RailStrong,
+  strong: { roof: [6.5, 4], open: [3.9, 1.8] } as { roof: [night: number, noon: number]; open: [night: number, noon: number] },
+  prop: 0.15,
   /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one coming on to the next. */
   ease: 0.25,
   hold: 0.68,
@@ -65,7 +65,6 @@ export const RAIL = {
   /** Facing a wall this near it turns itself down to `dim`; from `far` on it is at full strength (m). */
   near: { from: 1, to: 8, dim: 0.4 },
 };
-type RailStrong = { roof: [night: number, noon: number]; open: [night: number, noon: number] };
 
 export const RAIL_TAN = Math.tan(RAIL.half);
 const N = RAIL.grid;
@@ -105,8 +104,8 @@ export function beamFrame(o: V3, d: V3): BeamFrame {
   return { o: { x: o.x, y: o.y, z: o.z }, d: f, r, u: { x: f.y * r.z - f.z * r.y, y: f.z * r.x - f.x * r.z, z: f.x * r.y - f.y * r.x } };
 }
 
-/** How far a ray from `o` along `d` (unit) gets, or null within `max`; `normal` takes the direction the surface it meets faces. */
-export type RailCast = (o: V3, d: V3, max: number, normal?: V3) => number | null;
+/** How far a ray from `o` along `d` (unit) gets, or null within `max`; `normal` takes the direction the surface it meets faces, and whether it is furniture's. */
+export type RailCast = (o: V3, d: V3, max: number, normal?: V3 & { prop?: boolean }) => number | null;
 
 const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -155,7 +154,7 @@ const steps = pair();
 const before = pair();
 const after = pair();
 const way: V3 = { x: 0, y: 0, z: 0 };
-const normal: V3 = { x: 0, y: 0, z: 0 };
+const normal: V3 & { prop?: boolean } = { x: 0, y: 0, z: 0 };
 
 /**
  * Which ways a beam's rays go. The net: headings round the world's up axis `turn` apart, and rises (metres up for each
@@ -217,8 +216,8 @@ function shoot(f: BeamFrame, net: RailNet, cast: RailCast, x: number, y: number,
 
 /**
  * A beam's rays, and the grid as the shader reads it from `cells` on: three texels a square between four rays, then its net.
- * Returns the rays cast. `grid`: what the rays met (1 / how far out), a number each. `exact`: the surfaces as they are
- * (the sheet), a small step not smoothed over (the shader's).
+ * Returns the rays cast. `grid`: what the rays met (1 / how far out), a number each, then (if there is room) whether it was
+ * furniture. `exact`: the surfaces as they are (the sheet), a small step not smoothed over (the shader's).
  */
 export function castGrid(f: BeamFrame, cast: RailCast, grid: Float32Array, cells: Float32Array, at = 0, exact = false): number {
   const net = netFor(f);
@@ -226,8 +225,10 @@ export function castGrid(f: BeamFrame, cast: RailCast, grid: Float32Array, cells
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const k = y * N + x;
+      normal.prop = false;
       const w = shoot(f, net, cast, x, y, k);
       grid[k] = w ?? -1;
+      grid[RAIL_CELLS + k] = normal.prop ? 1 : 0;
       if (w !== null) rays++;
     }
   // Outside the round beam no ray goes out: as if what is beside it ran on there.
@@ -239,6 +240,7 @@ export function castGrid(f: BeamFrame, cast: RailCast, grid: Float32Array, cells
       if (grid[k]! >= 0) continue;
       const j = k - by;
       grid[k] = Math.max(1e-4, grid[j]! + by * runs[0][j]!);
+      grid[RAIL_CELLS + k] = grid[RAIL_CELLS + j]!;
       runs[0][k] = runs[0][j]!;
       runs[1][k] = runs[1][j]!;
     }
@@ -681,19 +683,23 @@ function rect(x0: number, y0: number, x1: number, y1: number, to: Outline): Outl
 
 /** Times the sheet brightens the picture in its one draw. */
 export const SHEET_TIMES = 3;
+/** A wall's shader adds its lights up as screen colours and makes light of the sum at the end: to this power. */
+const WALL = 2.2;
+/** Light twice as strong comes out on the screen this many times twice as bright, in the dark parts of the picture. */
+const SCREEN = 0.77;
 /**
- * What the sheet adds each time (of what is there) where `lit` of the light falls: the picture is brighter by (1 + strong x
- * lit), as a screen shows it. `linear`: drawn before the picture is made for the screen (Medium and High), else after (Low;
- * no more than the same again can be added at a time there).
+ * What the sheet adds each time (of what is there) where `lit` of the light falls and at its full strength outshines what is
+ * there `strong` times. `linear`: drawn before the picture is made for the screen (High), else after (Low and Medium; no more
+ * than the same again can be added at a time there).
  */
-export const sheetShade = (lit: number, strong: number, linear = false): number => (linear ? (1 + strong * lit) ** (1 / SHEET_TIMES) - 1 : Math.min(1, (1 + strong * lit) ** (0.6 / SHEET_TIMES) - 1));
+export const sheetShade = (lit: number, strong: number, linear = false): number => (linear ? (1 + strong * lit) ** (WALL / SHEET_TIMES) - 1 : Math.min(1, (1 + strong * lit) ** ((WALL * SCREEN) / SHEET_TIMES) - 1));
 
 /**
  * What a beam falls on as flat pieces, for the sheet (Low without lamps): each square's surface or, at an edge, the two on
  * either side of it up to the line between them. Writes points, their colour (how bright: across, along and by the
  * surface's own angle, times `level`, `strong` times what is there: sheetShade) and triangles. Returns the indices used; those after them are left as they were.
  * `grid`: what the rays met (castGrid's), so that pieces that share a ray share that corner to the hair: a gap or an overlap
- * is a line of dots.
+ * is a line of dots. By the same rays a piece is known to lie on furniture (RAIL.prop).
  */
 export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array, grid: Float32Array, linear = false): number {
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
@@ -704,13 +710,17 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
     const count = o.count;
     if (count < 3 || p + count > SHEET_POINTS) return;
     let any = false;
+    let props = 0;
     for (let i = 0; i < count; i++) {
       const fx = o.at[i * 2]!;
       const fy = o.at[i * 2 + 1]!;
       let w = Math.max(1e-4, w0 + wx * fx + wy * fy + wxy * fx * fy);
       if ((fx === 0 || fx === 1) && (fy === 0 || fy === 1)) {
         const ray = grid[(y + fy) * N + x + fx]!;
-        if (Math.abs(ray - w) < 0.01 * w) w = ray;
+        if (Math.abs(ray - w) < 0.01 * w) {
+          w = ray;
+          props += grid[RAIL_CELLS + (y + fy) * N + x + fx] ? 1 : -1;
+        }
       }
       // (A little this side of the surface: a piece behind it by a hand's breadth would be a hole in the light.)
       const away = 0.99 / w;
@@ -732,13 +742,14 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
     }
     const nl = Math.hypot(n.x, n.y, n.z);
     if (nl < 1e-9) return;
+    const by = props > 0 ? strong * RAIL.prop : strong;
     for (let i = 0; i < count; i++) {
       const q = pts[i]!;
       const z = q.x * f.d.x + q.y * f.d.y + q.z * f.d.z;
       const l = Math.hypot(q.x, q.y, q.z);
       const facing = Math.abs(n.x * q.x + n.y * q.y + n.z * q.z) / (nl * l);
       const r = z > 0.05 ? Math.sqrt(Math.max(0, l * l - z * z)) / (z * RAIL_TAN) : 1;
-      const lit = z >= RAIL.reach ? 0 : sheetShade(level * facing * beamAcross(r) * beamAlong(z), strong, linear);
+      const lit = z >= RAIL.reach ? 0 : sheetShade(level * facing * beamAcross(r) * beamAlong(z), by, linear);
       if (lit > 0) any = true;
       pos[(p + i) * 3] = f.o.x + q.x;
       pos[(p + i) * 3 + 1] = f.o.y + q.y;

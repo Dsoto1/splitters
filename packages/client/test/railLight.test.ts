@@ -6,6 +6,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
 import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import { RAIL_DEFINE, RailLights, patchLamps, railFunctions, railLamps } from '../src/game/railLight.ts';
@@ -81,7 +82,7 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     lights.host = () => lamps;
     lights.room = () => 4;
     // Nobody in the match carries one: the table and the shaders are as ever, no lamp more.
-    expect([table._lightDataBuffer.length, table.railBuffer, defined(), lamps.lights.length, lights.reserved]).toEqual([20 * 8, undefined, false, 0, 0]);
+    expect([table._lightDataBuffer.length, table.railBuffer, defined(), lamps.lights.length, lights.reserved]).toEqual([20 * 8, undefined, undefined, 0, 0]);
     lights.join();
     expect(table._lightDataBuffer).toBe(table.railBuffer);
     expect(table._lightDataBuffer.length).toBe(20 * (8 + RAIL_ROWS));
@@ -114,8 +115,65 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     expect(lamps.lights.every((l) => l.intensity === 0 && l.radius === 0)).toBe(true);
     // The next map, which nobody brings one to: as if none had been.
     lights.leave();
-    expect([defined(), lamps.lights.length, lights.reserved]).toEqual([false, 0, 0]);
+    expect([defined(), lamps.lights.length, lights.reserved]).toEqual([undefined, 0, 0]);
     lights.dispose();
+    engine.dispose();
+  });
+
+  it('a material that knew the lamps before somebody brought one is told, and told again when they are gone', () => {
+    const engine = new NullEngine();
+    (ClusteredLightContainer as unknown as { _GetEngineBatchSize: () => number })._GetEngineBatchSize = () => 8;
+    const scene = new Scene(engine);
+    const lights = new RailLights(scene);
+    const lamps = new ClusteredLightContainer('lamps', [], scene);
+    lights.host = () => lamps;
+    lights.room = () => 4;
+    const d = new MaterialDefines() as MaterialDefines & Record<string, unknown>;
+    const says = () => {
+      lamps.prepareLightSpecificDefines(d, 0);
+      return d.toString().includes(`#define ${RAIL_DEFINE}\n`);
+    };
+    says();
+    d.rebuild();
+    expect([says(), RAIL_DEFINE in d]).toEqual([false, false]);
+    lights.join();
+    expect(says()).toBe(true);
+    lights.leave();
+    expect(says()).toBe(false);
+    lights.dispose();
+    engine.dispose();
+  });
+
+  it('a map without lamps gets a container for it, for it alone; without room for a lamp more, or where none can be made, it is drawn as a sheet', () => {
+    const engine = new NullEngine();
+    (ClusteredLightContainer as unknown as { _GetEngineBatchSize: () => number })._GetEngineBatchSize = () => 8;
+    const scene = new Scene(engine);
+    new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
+    const gun = new TransformNode('gun', scene);
+    gun.position.set(0, 1.4, 0);
+    railLightAt(gun, 0.05, true, of(0));
+    const seen = (o: { lamps?: boolean; room?: number; can?: boolean }) => {
+      const lights = new RailLights(scene);
+      let made = o.lamps ? new ClusteredLightContainer('lamps', [], scene) : null;
+      let asked = 0;
+      lights.host = () => made;
+      lights.make = () => (asked++, o.can === false ? null : (made = new ClusteredLightContainer('lamps', [], scene)));
+      lights.room = () => o.room ?? 4;
+      lights.cast = (at, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (5 - at.z) / d.z <= max ? (5 - at.z) / d.z : null);
+      lights.join();
+      for (let k = 0; k < 40; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+      const out = { asked, alone: lights.alone, lamp: made?.lights.some((l) => l.intensity > 0) ?? false, sheet: scene.meshes.some((m) => m.name === 'rail_sheet' && m.isEnabled()) };
+      lights.leave();
+      expect(lights.alone).toBe(false);
+      lights.dispose();
+      made?.dispose();
+      return out;
+    };
+    expect(seen({ lamps: true })).toEqual({ asked: 0, alone: false, lamp: true, sheet: false });
+    expect(seen({})).toEqual({ asked: 1, alone: true, lamp: true, sheet: false });
+    expect(seen({ can: false })).toEqual({ asked: 1, alone: false, lamp: false, sheet: true });
+    expect(seen({ lamps: true, room: 0 })).toEqual({ asked: 0, alone: false, lamp: false, sheet: true });
+    gun.dispose();
     engine.dispose();
   });
 });
@@ -249,7 +307,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
       return most;
     };
     const dark = brightest(null);
-    expect(brightest({ x: 1, z: 3 })).toBeLessThan(dark * 0.5);
+    expect(brightest({ x: 1, z: 3 })).toBeLessThan(dark * 0.6);
     expect(brightest({ x: 1, z: 7 })).toBeCloseTo(dark, 5);
   });
 
@@ -270,6 +328,31 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     on = true;
     expect(run(1)).toEqual([true, true]);
     expect(new Set(asked)).toEqual(new Set([7]));
+    lights.dispose();
+    gun.dispose();
+    engine.dispose();
+  });
+
+  it('a switch pressed as fast as one can: neither the light nor the lens comes on more than twice in a second and a half', () => {
+    const { engine, scene, gun, lights } = setUp(of(7));
+    let on = true;
+    lights.on = () => on;
+    const last = { lens: 0, light: 0 };
+    const up = { lens: false, light: false };
+    const came = { lens: 0, light: 0 };
+    for (let k = 0; k < 90; k++) {
+      if (k % 5 === 0) on = !on;
+      lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);
+      const now = { lens: railSources.values().next().value!.glow, light: (lights as unknown as { places: { places: { level: number }[] } }).places.places[0]?.level ?? 0 };
+      for (const w of ['lens', 'light'] as const) {
+        if (now[w] > last[w] && !up[w]) came[w]++;
+        if (now[w] !== last[w]) up[w] = now[w] > last[w];
+        last[w] = now[w];
+      }
+    }
+    expect(came.lens).toBeLessThanOrEqual(2);
+    expect(came.light).toBeLessThanOrEqual(2);
+    expect(scene.meshes.some((m) => m.name === 'rail_lens')).toBe(true);
     lights.dispose();
     gun.dispose();
     engine.dispose();

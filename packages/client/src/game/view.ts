@@ -1600,13 +1600,16 @@ export class GameView {
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
     this.fires = new PatchFires(this.scene, this.splats);
-    this.fires.lightHost = () => this.scenario.lightContainer;
+    // (Not one made for the Rail Lights alone, on a map without lamps: fires and shots light nothing there either way.)
+    const lamps = () => (this.railLights.alone ? null : this.scenario.lightContainer);
+    this.fires.lightHost = lamps;
     this.flashLights = new FlashLights(this.scene);
-    this.flashLights.host = () => this.scenario.lightContainer;
+    this.flashLights.host = lamps;
     this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + this.railLights.reserved);
     // The weapons' Rail Lights (railLight.ts; docs/LOOK.md, "The Rail Light").
     this.railLights = new RailLights(this.scene);
     this.railLights.host = () => this.scenario.lightContainer;
+    this.railLights.make = () => this.scenario.lightContainerForGlow();
     this.railLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
     this.railLights.on = (slot) => this.railLightOn(slot);
     this.railLights.layers = (slot) => {
@@ -2416,8 +2419,6 @@ export class GameView {
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.railLights.leave();
     this.scenario.build(doc.entities, doc);
-    // (Your own light is known as the map is built, before its materials; somebody else's comes with the roster: session.prepareMatch.)
-    if (pickedRailLight()) this.railLights.join();
     // Glowing surfaces light what's round them (glowLights.ts): the map's glowing pieces, read from its data once.
     {
       const moving = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? e.blocks : [])));
@@ -2428,6 +2429,8 @@ export class GameView {
       // A map with glowing pieces and no lamps gets the lamps' container too, or its glow lights nothing.
       if (pieces.length) this.scenario.lightContainerForGlow();
     }
+    // (Your own Rail Light is known as the map is built, before anything is drawn; somebody else's comes with the roster: session.prepareMatch.)
+    if (pickedRailLight()) this.railLights.join();
     // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
     // this same map (changeDayCycle), with no new build.
     const border = this.border;
