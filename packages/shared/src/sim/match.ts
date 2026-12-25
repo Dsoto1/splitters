@@ -16,7 +16,7 @@ import { VantageBoard, vantageFor } from '../bots/vantage.ts';
 import { hintSpots, withHintSpots } from '../bots/hints.ts';
 import { BotDebugCollector, type BotDebugFrame } from '../bots/debugView.ts';
 import { mapBotHints } from '../map/botHints.ts';
-import { CatchFloor } from './catchFloor.ts';
+import { CatchFloor, GAP_ON_FEET, GAP_OVER_LYING } from './catchFloor.ts';
 import { buildMapGeometry, mapKillY, mapTerrainMesh, type WorldBox } from '../map/geometry.ts';
 import { EncounterEntity as EncounterSchema, NPC_ROLES, PLAYERS_FACTION, type EncounterEntity, type Faction, type MapDocument, type NpcRole, type PickupEntity } from '../map/schema.ts';
 import { add, clamp, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
@@ -66,7 +66,7 @@ import {
   RECAP_SECONDS,
   RESPAWN_KEY_CALM_SECONDS,
 } from '../protocol.ts';
-import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
+import { MAX_PLAYER_SLOTS, PLAYER, STANCES, TICK_DT, TICK_RATE, stanceFor, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
 import { chosenOptic, cleanOpticChoices, magnifiedOptic, sameOpticChoices, type OpticChoices } from './opticChoice.ts';
 import { attachmentMods, bracedMods, fittedWeapon } from './attachments.ts';
@@ -10223,13 +10223,13 @@ export class Match {
    * from it and back, over whatever is no higher than a standing jump clears (Express Lobby's walkways, behind the
    * hallways' 1 m glass rail). Not the ground outside a low fence at the map's edge, nor a roof (NavWorld.hopsBack).
    * Null while it is still being worked out, the first time somebody stands on that ground: a few ticks.
-   * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
+   * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay. `gap`: leastGap's.
    */
-  private standsInPlay(p: Vec3): boolean | null {
+  private standsInPlay(p: Vec3, gap: number): boolean | null {
     if (this.inPlay(p)) {
       // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
       const floor = this.catchFloorNow();
-      return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p);
+      return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p, gap);
     }
     if (!this.insideBounds(p)) return false;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
@@ -10276,7 +10276,7 @@ export class Match {
       }
       // In the air: neither in nor out (a jump, a fall); the count waits for the ground.
       if (!c.move.grounded) continue;
-      const stands = this.standsInPlay(c.move.pos);
+      const stands = this.standsInPlay(c.move.pos, leastGap(c));
       if (stands || this.inOpenWater(c.move.pos)) {
         c.outsideTicks = 0;
         continue;
@@ -11191,6 +11191,8 @@ const NO_BORES: readonly GroundCut[] = [];
  * `warn` seconds and put back inside after `back` seconds.
  */
 export const OUT_OF_BOUNDS = { every: 30, warn: 1, back: 6 } as const;
+/** The least gap (m) `c` gets out through by itself: lying down, by its size (a small one under a truck). Bots stay on their feet, and floaters can't lie down. */
+const leastGap = (c: Combatant): number => (c.kind === 'human' && stanceFor(locomotionOf(c.look), 2) === 2 ? STANCES[2].height * c.size + GAP_OVER_LYING : GAP_ON_FEET);
 /** The highest thing a standing jump takes a body over (m): the jump's top, less a little to clear it. */
 const JUMP_CLEARS = (PLAYER.jumpSpeed * PLAYER.jumpSpeed) / (2 * PLAYER.gravity) - 0.1;
 /** Getting out of a vehicle going faster than this (m/s), you're put out behind it (Match.leaveMount). */
