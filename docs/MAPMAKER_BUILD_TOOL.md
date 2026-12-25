@@ -500,7 +500,9 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
   `near`; the path goes with its last two) and `pathlength` (`length` in metres): the Paths tool's drag, Shift-click,
-  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too).
+  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too). A point goes
+  exactly where it is told, as with Alt held: an end by another path isn't put on that one's edge, but is drawn joined to
+  it all the same within its reach (docs/MAPMAKER_TERRAIN.md, "Roads and paths that meet are joined").
 - `time`: `hour` (0 to 24, kept to quarter hours; null: the sky's own) and `cycle` (minutes a day, `"off"`, null).
 
 These share the editor's code (the paint, path and row functions moved out of the client's tools), and both ways were
