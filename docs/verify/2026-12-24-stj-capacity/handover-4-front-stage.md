@@ -101,3 +101,15 @@ the same. Nothing to do now; if lane A ever touches it, the bots' stopping dista
 
 - **What a real phone needs for it.** The counts are exact, the times from this container are software. The phone page measures today, the chapel, the front and the finished copy.
 - Pictures: looked at by the campus session and the lead, not by me. Early hits after arriving: the campus session's.
+
+## How to repeat it
+
+`M` is a map made with `landing.sh`, `B` a checkout of `wip/chapel-map-4`, `C` a client built from it (`VITE_TEST_HOOKS=1`) with the map in it.
+
+```
+node … buildings.mts M <folder>;  node … rooms.mts M <folder> <places.json> 5 church hollow-east health hall farmhouse brick-house cottage gable-house long-house
+FINISHED="<the map before> M" BUILDINGS=touched ./check.sh 179e2e0c9 <folder> --places <places.json>
+node squares.mjs C low <out.json> st_johns@views-47.json          (and high)
+START=spawn_2895,…,spawn_2909,spawn_2913,spawn_2914,spawn_2917 node gate-starts.mjs B M M <out.json> C          (all 18 by name)
+node … matches.ts M core.tdm 1 <out.json> 24 3 <areas.json>;  node … matches.ts table <before …> <after …>
+```

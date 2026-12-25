@@ -1,0 +1,15 @@
+[
+{"name": "hall front, from the lawn", "eye": [-108, 1.7, -44], "target": [-108, 5.5, -60], "fov": 1.1},
+{"name": "hall entrance, through the arch", "eye": [-108, 1.65, -62.5], "target": [-106.5, 1.7, -78], "fov": 1.2},
+{"name": "hall, foot of the stair", "eye": [-113.5, 1.65, -73.5], "target": [-102, 2.2, -67], "fov": 1.2},
+{"name": "office, ground floor", "eye": [-110.8, 1.65, -78.7], "target": [-104.5, 1.0, -82], "fov": 1.2},
+{"name": "landing, second floor", "eye": [-109.5, 5.65, -73.8], "target": [-103.5, 4.9, -67], "fov": 1.2},
+{"name": "office, second floor", "eye": [-111.3, 5.65, -78.7], "target": [-104.6, 5.0, -82], "fov": 1.2},
+{"name": "washroom, second floor", "eye": [-111.6, 5.65, -73.8], "target": [-114.5, 4.8, -68.5], "fov": 1.2},
+{"name": "officer's home, second floor", "eye": [-110, 5.65, -67], "target": [-104, 4.9, -61], "fov": 1.2},
+{"name": "landing, top floor", "eye": [-109.5, 9.65, -73.8], "target": [-103.5, 8.9, -67], "fov": 1.2},
+{"name": "office, top floor", "eye": [-111.3, 9.65, -78.7], "target": [-104.6, 9.0, -82], "fov": 1.2},
+{"name": "bay window, top floor", "eye": [-108, 9.65, -66.5], "target": [-108, 9.2, -58], "fov": 1.2},
+{"name": "west wing, arches", "eye": [-137, 1.7, -52], "target": [-144.5, 2.2, -68], "fov": 1.1},
+{"name": "west wing, inside", "eye": [-141.2, 1.65, -66], "target": [-146.5, 1.4, -72.5], "fov": 1.2}
+]
