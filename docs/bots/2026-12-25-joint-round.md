@@ -37,7 +37,7 @@ now names (83); Primeval Park (12, 4, -84), a flag carrier (60; 21 in both rows 
 
 ## Serpent Gorge and Fort Wars, beside main's own code of the same day (7d4212bc6)
 
-Serpent Gorge, eight seeds in each mode, and nine rebuilt fort maps, two seeds each:
+Serpent Gorge, eight seeds in each mode, and the ten rebuilt fort maps, two seeds each:
 
 | | | Stuck a bot-minute | Worst bot of a match | Bots stuck 20 times or more | Kills | Failed searches a match |
 |---|---|---:|---:|---:|---:|---:|
@@ -45,13 +45,13 @@ Serpent Gorge, eight seeds in each mode, and nine rebuilt fort maps, two seeds e
 | | joined | **2.21** | **15.0** | **2** | 815 | 96 |
 | Serpent Gorge, King of the Hill | main | 3.38 | 36.4 | 11 | 1,163 | 10 |
 | | joined | **2.51** | **20.5** | **5** | 1,163 | 20 |
-| Fort Wars, nine maps | main | 3.89 | 41.1 | 36 | 198 | 9 |
-| | joined | **3.12** | **27.4** | **30** | 195 | 10 |
+| Fort Wars, ten maps | main | 3.78 | 44.4 | 41 | 217 | 8 |
+| | joined | **2.97** | **26.5** | **31** | 220 | 10 |
 
 **One number is worse:** failed searches on Serpent Gorge, 23 a match before in the mean of both modes, 58 now. A bot that was hopping on
 the spot didn't ask; one that gets out asks for ways its goal hasn't got. Over the whole row they fall to a third. Kept as a note for that
 map. Of the fort maps Maple Court (1.17 to 1.70 a bot-minute) and Underdrain (5.43 to 5.69) are a little worse on two seeds, Grand
-Marquee, Serene City and Pharaoh's Reach clearly better.
+Marquee, Saltmarsh Harbor, Serene City and Pharaoh's Reach clearly better.
 
 ## The nook's rule by itself
 
