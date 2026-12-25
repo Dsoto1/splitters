@@ -8,6 +8,7 @@
 //          has to walk to `home`. One that doesn't arrive is tried in 16 directions, on foot and jumping: if none takes it 1.5 m away it is
 //          caught; if it gets that far but there is no way home from any place it reaches, it is shut in. They start only where a way home
 //          begins, so where one is caught it got by itself. Floors without a way home (a room whose door is shut) are named, and are no fault.
+// Where a body is caught spot.mts looks closer: this test only walks and jumps straight ahead, a player also crouches and squeezes.
 // controls.ts makes a map on which each of these must fail.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -29,6 +30,7 @@ const [JUMP, SPRINT, CROUCH] = [1, 128, 256];
 const v = (p: number[]) => ({ x: p[0]!, y: p[1]!, z: p[2]! });
 const flat = (a: any, b: any) => Math.hypot(a.x - b.x, a.z - b.z);
 const say = (p: any) => `(${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`;
+const exact = (p: any) => `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})`; // (for spot.mts: a wedge is smaller than 10 cm)
 const crew: any[] = [];
 for (let c; crew.length < 48 && (c = match.addHuman(`w${crew.length}`)); ) crew.push(c);
 for (let i = 0; i < HZ && match.phase !== 'playing'; i++) match.step();
@@ -159,7 +161,7 @@ for (let round = 0; round < 3; round++) {
       crew.slice(0, 32).forEach((c, i) => (far[i] = Math.max(far[i]!, flat(c.move.pos, p))));
     }
     const out = crew.slice(0, 32).some((c) => { const way = route(c.move.pos, home); return !!way && flat(way.at(-1), home) < 1; });
-    (Math.max(...far) < 1.5 ? caught : out ? slow : shut).push(...[p, ...others].map(say));
+    (Math.max(...far) < 1.5 ? caught : out ? slow : shut).push(...[p, ...others].map(Math.max(...far) < 1.5 ? exact : say));
   }
 }
 console.log(`${basename(file!)}, ${size}, loose: ${asked} bodies after 20 s at random: ${home1} walked home, ${away} had left the box, ${slow.length} didn't find home but can get out, ${shut.length} shut in, ${caught.length} caught; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
