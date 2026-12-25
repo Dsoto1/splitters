@@ -710,6 +710,9 @@ float envRough = vReflectivityColor.y;
  */
 export const LAND_HAZE = { full: 0.022, none: 0.06 } as const;
 
+/** Put in the place of the engine's power of the haze's share: a comment, as the engine leaves a line alone that is replaced by nothing. */
+const SHARE_KEPT = '// (the share of the haze as it is)';
+
 /**
  * Far trees in their hill's haze (docs/LOOK.md). Babylon mixes the haze into land and walls (its plain material) as
  * display values, and into every model (its physical material) in linear light with the share put to the power 2.2
@@ -743,7 +746,7 @@ class EnvLandHazePlugin extends MaterialPluginBase {
     const [full, none] = [LAND_HAZE.full.toFixed(3), LAND_HAZE.none.toFixed(3)];
     if (shaderLanguage === ShaderLanguage.WGSL) {
       return {
-        '!fog=toLinearSpace\\(fog\\);': '',
+        '!fog=toLinearSpace\\(fog\\);': SHARE_KEPT,
         '!finalColor= *vec4f\\(mix\\(uniforms\\.vFogColor,finalColor\\.rgb,fog\\),finalColor\\.a\\);': `
 var envHaze: vec3f = mix(sqrt(uniforms.vFogColor), sqrt(max(finalColor.rgb, vec3f(0.0))), fog);
 envHaze *= envHaze;
@@ -753,7 +756,7 @@ finalColor = vec4f(envHaze,finalColor.a);
       };
     }
     return {
-      '!fog=toLinearSpace\\(fog\\);': '',
+      '!fog=toLinearSpace\\(fog\\);': SHARE_KEPT,
       '!finalColor\\.rgb=mix\\(vFogColor,finalColor\\.rgb,fog\\);': `
 vec3 envHaze = mix(sqrt(vFogColor), sqrt(max(finalColor.rgb, vec3(0.0))), fog);
 envHaze *= envHaze;

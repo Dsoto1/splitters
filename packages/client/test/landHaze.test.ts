@@ -30,13 +30,14 @@ const LANGS = [
   ['WGSL', 1, fogFragmentWGSL.shader],
 ] as const;
 
-/** The engine's haze lines in a model's shader, after the material's plugins have replaced what they replace. */
+/** The engine's haze lines in a model's shader, with the material's plugins' text put in by the engine itself (it skips an empty one). */
 function hazeLines(mat: PBRMaterial | null, language: number, engineText: string): string {
-  let code = engineText.replaceAll('color', 'finalColor');
-  for (const p of mat ? ((mat.pluginManager as unknown as { _plugins: { name: string; getCustomCode(t: string, l: number): Record<string, string> | null }[] } | undefined)?._plugins ?? []) : []) {
-    for (const [at, text] of Object.entries(p.getCustomCode('fragment', language) ?? {})) if (at.startsWith('!')) code = code.replace(new RegExp(at.slice(1), 'g'), () => text);
-  }
-  return code;
+  const code = engineText.replaceAll('color', 'finalColor');
+  const manager = mat?.pluginManager as unknown as { _material: object; _plugins: { getCustomCode(type: string, language: number): object | null }[]; _collectPointNames(type: string, code: object | null): void; _injectCustomCode(event: object): (type: string, code: string) => string } | undefined;
+  if (!manager) return code;
+  Object.defineProperty(manager._material, 'shaderLanguage', { value: language, configurable: true });
+  for (const p of manager._plugins) manager._collectPointNames('fragment', p.getCustomCode('fragment', language));
+  return manager._injectCustomCode({})('fragment', code);
 }
 
 const toLinear = (v: number) => v ** 2.2;
