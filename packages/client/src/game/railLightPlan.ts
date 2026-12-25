@@ -49,6 +49,8 @@ export const RAIL = {
    */
   strong: { roof: [6.5, 4.6], open: [3.9, 1.9] } as { roof: [night: number, noon: number]; open: [night: number, noon: number] },
   prop: 0.15,
+  /** On a phone at Low rooms get more of the sky's light for their lamps' (indoorFill.ts): the sheet outshines it to this power less, at night and at noon, so that a wall comes out as bright as on High, not brighter by as much again. */
+  sky: [2.2, 1] as [night: number, noon: number],
   /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one coming on to the next. */
   ease: 0.25,
   hold: 0.68,

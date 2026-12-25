@@ -17,7 +17,7 @@ import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/cluste
 import { LAMP_INCLUDES, lampsPerView } from '../src/game/clusteredLights.ts';
 import { loadGraphicsQuality, saveGraphicsQuality } from '../src/game/graphicsSettings.ts';
 import { reduceFlashing, saveReduceFlashing } from '../src/game/reduceFlashing.ts';
-import { RAIL, RAIL_CELLS, RAIL_ROWS, RAIL_TEXELS, beamAcross, beamAlong, beamFrame } from '../src/game/railLightPlan.ts';
+import { RAIL, RAIL_CELLS, RAIL_ROWS, RAIL_TEXELS, SHEET_TIMES, beamAcross, beamAlong, beamFrame } from '../src/game/railLightPlan.ts';
 
 /** Fighter `slot`'s. */
 const of = (slot: number, more: Partial<RailOwner> = {}): RailOwner => ({ slot: () => slot, ...more });
@@ -312,6 +312,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
       const cast = lights.cast!;
       lights.cast = (o, d, max, n) => (rays++, cast(o, d, max, n));
       let worst = 0;
+      let late = 0;
       // A phone at 30 frames a second, yours and somebody else's light, both swung to and fro four times a second.
       for (let k = 0; k < 100; k++) {
         const now = (k / 30) * 4 * 2 * Math.PI;
@@ -322,16 +323,19 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
         if (k < 50) continue;
         // (One light's rays a frame, in turns: never none while they swing.)
         if (Math.abs(Math.cos(now)) > 0.5) expect(rays).toBeGreaterThan(RAIL_CELLS * 0.8);
-        // Your own is the brighter one: how bright its outermost pieces are beside its brightest.
+        // Your own is the brighter one: how bright its outermost pieces are beside its brightest, and whether its middle is where you look.
         const [bright] = scene.meshes.filter((m) => m.name === 'rail_sheet' && m.isEnabled()).map((m) => {
           const [pos, col] = [m.getVerticesData('position')!, m.getVerticesData('color')!];
           const seen = [...new Set(Array.from(m.getIndices()!))].filter((i) => col[i * 4]! > 0).map((i) => [Math.atan2(pos[i * 3]!, pos[i * 3 + 2]!), col[i * 4]!] as const);
           const [left, right] = [Math.min(...seen.map((p) => p[0])), Math.max(...seen.map((p) => p[0]))];
-          return { most: Math.max(...seen.map((p) => p[1])), edge: Math.max(...seen.filter((p) => p[0] < left + 0.01 || p[0] > right - 0.01).map((p) => p[1])) };
+          return { most: Math.max(...seen.map((p) => p[1])), at: seen.reduce((s, p) => s + p[0] * p[1], 0) / seen.reduce((s, p) => s + p[1], 0), edge: Math.max(...seen.filter((p) => p[0] < left + 0.01 || p[0] > right - 0.01).map((p) => p[1])) };
         }).sort((a, b) => b.most - a.most);
         worst = Math.max(worst, bright!.edge / bright!.most);
+        if (Math.abs(bright!.at - yaw) > 0.17) late++;
       }
       expect(worst).toBeLessThan(0.35);
+      // (Yours goes first: it is on the whole of your screen. The other one's rays go out now and then all the same.)
+      expect(late).toBeLessThan(10);
       lights.dispose();
       gun.dispose();
       mine.dispose();
@@ -386,7 +390,10 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     const dark = brightest(null);
     expect(brightest({ x: 1, z: 3 })).toBeLessThan(dark * 0.6);
     expect(brightest({ x: 1, z: 7 })).toBeCloseTo(dark, 5);
-    expect(brightest(null, 1)).toBeLessThan(dark * 0.6);
+    // A phone's room with twice the sky's light is 3.2 times as bright on the screen; the lit wall in it is no brighter than elsewhere.
+    const lit = (3.2 * (1 + brightest(null, 1)) ** SHEET_TIMES) / (1 + dark) ** SHEET_TIMES;
+    expect(lit).toBeGreaterThan(0.7);
+    expect(lit).toBeLessThan(1.2);
     // In full sun it shows less, least of all in the open; and on Low, which has no shadows, no more in a room than there.
     const quality = loadGraphicsQuality();
     for (const [q, room] of [['medium', 1.5], ['low', 1]] as const) {

@@ -348,14 +348,19 @@ export class RailLights {
     let due = 0;
     for (let n = 0; n < RAIL.casts[quality]; n++) {
       let next = -1;
+      let most = 0;
       for (let i = 0; i < this.places.places.length; i++) {
         const p = this.places.places[i]!;
-        if (p.key === null || p.level <= 0 || (due >> i) & 1) continue;
+        const s = p.key === null || p.level <= 0 || (due >> i) & 1 ? undefined : stands.get(p.key);
+        if (!s) continue;
         const b = this.beam(i);
-        const s = stands.get(p.key);
-        // (The flat pieces end where the rays did: turned on from there by much, new ones go out at once.)
-        const far = !this.hostUsed && Vector3.Dot(b.castDir, s?.way ?? b.castDir) < Math.cos(RAIL.lead);
-        if (s && this.frameNo - b.cast >= (far ? 1 : moved(b, s.at) ? RAIL.waits.moving : RAIL.waits.still) && (next < 0 || b.cast < this.beams[next]!.cast)) next = i;
+        // (The flat pieces end where the rays did: turned on from there by much, new ones go out at once, and yours, which is
+        // on the whole of your screen, before those of others that haven't waited three frames longer.)
+        const far = !this.hostUsed && Vector3.Dot(b.castDir, s.way) < Math.cos(RAIL.lead);
+        const waited = this.frameNo - b.cast;
+        if (waited < (far ? 1 : moved(b, s.at) ? RAIL.waits.moving : RAIL.waits.still)) continue;
+        const turn = waited + (far && s.source.own ? 3 : 0);
+        if (turn > most) [next, most] = [i, turn];
       }
       if (next < 0) break;
       due |= 1 << next;
@@ -508,7 +513,8 @@ export class RailLights {
     // (By day a room is dark for its shade: Low has no shadows, and the sun in every room.)
     const [night, noon] = [RAIL.strong[b.roofed ? 'roof' : 'open'][0], RAIL.strong[b.roofed && loadGraphicsQuality() !== 'low' ? 'roof' : 'open'][1]];
     // (It can only multiply what it finds: where the map's lamps shine, or the sky more than it should, it adds as much less.)
-    const strong = 1 / ((1 + this.fill()) / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
+    const sky = (1 + this.fill()) ** (RAIL.sky[0] + (RAIL.sky[1] - RAIL.sky[0]) * day);
+    const strong = 1 / (sky / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
     const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid, linear);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
