@@ -89,21 +89,63 @@ busy with other work, and the 192 unchanged matches rose as much (3.36 to 4.61 m
 prepush.
 
 ## Which guns each side can reach first (25 December, on the joined code)
-Before: the gameplay round 1cb2bcc8d. Now: with DARTS-STRIKE and this branch on it (a local join). 34 maps, their own sets, 10 seeds, the opening
-only. Route length from each side's own starts to every weapon spot; a gun belongs to the side with the shorter way to its nearest copy, and to
+Before: the gameplay round 1cb2bcc8d. Now: with DARTS-STRIKE and this branch on it (a local join). 34 maps, their own sets, **200 deals** of the
+opening. Route length from each side's own starts to every weapon spot; a gun belongs to the side with the shorter way to its nearest copy, and to
 neither within 5 m (`2026-12-24-pickup-variety-3.mts`). No spot has moved, so every way is as long as before; only what lies at its end changes.
+
+**On no map does either side reach fewer different guns first than before.** (This page said otherwise of Serene City for an hour. That came from
+10 deals and was chance; the lead found it with 200.)
 
 | Different guns at the start, average of 34 maps | before | now |
 |---|---|---|
-| First reached by the side with fewer | 2.98 | 3.74 |
-| First reached by the side with more | 4.63 | 5.56 |
-| About as near for both | 1.04 | 1.05 |
-| **Gap between the sides** | **1.65** | **1.83** |
-| Within 40 m of the starts, the side with fewer | 2.88 | 3.13 |
-| Within 40 m, the side with more | 4.06 | 4.46 |
+| First reached by the side with fewer | 2.94 | 3.77 |
+| First reached by the side with more | 4.54 | 5.56 |
+| About as near for both | 1.11 | 1.03 |
+| **Gap between the sides** | **1.60** | **1.79** |
+| Within 40 m of the starts, the side with fewer | 2.90 | 3.14 |
+| Within 40 m, the side with more | 4.04 | 4.46 |
 
-- Both sides gain. The gap grows on 12 maps, stays on 7 and shrinks on 15.
-- It grows most on Serene City (1.8 to 3.7 guns), Capitol Mall (7.4 to 9.4), Riot Junction (1.6 to 3.0) and Runway Nine (0.6 to 2.0).
-- **One side gets fewer than before on one map only:** Serene City, 3.3 to 2.9 guns it reaches first, while the other side goes from 5.1 to 6.6.
-  Within 40 m of its starts that side finds more than before (6.2 to 6.7).
-- Route length only: no jump pads' flight times, no shut doors, no vehicles, and nobody in the way.
+The gap grows on 13 maps, stays on 12 (within 0.05 guns) and shrinks on 9. Every map, the largest growth first (side with fewer / side with more):
+
+| Map | Before | Now | Gap |
+|---|---|---|---|
+| Capitol Mall | 2.9 / 9.9 | 3.5 / 12.5 | 7.0 to 8.9 |
+| Flatpack Depot | 2.8 / 4.1 | 3.0 / 6.0 | 1.4 to 3.0 |
+| Riot Junction | 4.9 / 6.8 | 6.0 / 9.0 | 1.9 to 3.0 |
+| Runway Nine | 5.6 / 6.7 | 6.0 / 8.0 | 1.1 to 2.0 |
+| Dockside Depot | 2.8 / 7.0 | 3.0 / 8.0 | 4.2 to 5.0 |
+| Serene City | 3.1 / 5.4 | 3.4 / 6.5 | 2.3 to 3.1 |
+| Fernwood Moon | 2.8 / 4.1 | 4.0 / 6.0 | 1.4 to 2.0 |
+| Glasswork Office | 2.8 / 5.2 | 3.0 / 6.0 | 2.4 to 3.0 |
+| Pantry Raid | 2.7 / 3.1 | 3.0 / 4.0 | 0.4 to 1.0 |
+| Undergate Transit | 1.3 / 5.8 | 2.5 / 7.6 | 4.5 to 5.0 |
+| St. Jasper's | 4.6 / 5.1 | 5.0 / 6.0 | 0.5 to 1.0 |
+| Whiteout Station | 3.0 / 3.6 | 3.0 / 4.0 | 0.6 to 1.0 |
+| Sandfall Colosseum | 2.0 / 2.2 | 2.7 / 2.9 | 0.2 to 0.3 |
+| Primeval Park | 2.8 / 5.8 | 3.0 / 6.0 | 3.0 to 3.0 |
+| Atomic Court | 2.3 / 3.3 | 3.0 / 4.0 | 1.0 to 1.0 |
+| Sandgate | 2.0 / 2.0 | 2.0 / 2.0 | 0.0 to 0.0 |
+| The Spillway | 0.0 / 4.0 | 0.0 / 4.0 | 4.0 to 4.0 |
+| Twin Spires | 1.8 / 1.8 | 3.0 / 3.0 | 0.0 to 0.0 |
+| Void Yard | 0.8 / 0.8 | 1.0 / 1.0 | 0.0 to 0.0 |
+| Bunker Cross | 4.9 / 4.9 | 7.1 / 7.1 | 0.0 to 0.0 |
+| Frost Basin | 2.4 / 2.5 | 4.0 / 4.1 | 0.1 to 0.1 |
+| Grand Marquee | 4.4 / 6.4 | 5.0 / 7.0 | 2.0 to 2.0 |
+| Cinder Foundry | 3.6 / 4.4 | 5.3 / 6.1 | 0.8 to 0.8 |
+| Express Lobby | 2.8 / 2.8 | 4.0 / 4.0 | 0.0 to 0.0 |
+| Coldwater Gulch | 2.7 / 3.0 | 3.9 / 4.2 | 0.3 to 0.3 |
+| Market Town | 1.5 / 1.6 | 2.0 / 2.0 | 0.1 to 0.0 |
+| Neon Galleria | 5.5 / 5.6 | 6.0 / 6.0 | 0.1 to 0.0 |
+| Crossroads | 1.9 / 4.0 | 2.0 / 4.0 | 2.1 to 2.0 |
+| Iron Coast | 4.2 / 4.4 | 5.0 / 5.0 | 0.2 to 0.0 |
+| Canyon | 3.0 / 4.5 | 3.7 / 5.0 | 1.5 to 1.3 |
+| Iron Tide | 4.2 / 8.5 | 6.0 / 10.0 | 4.3 to 4.0 |
+| Halcyon Station | 2.8 / 3.5 | 5.0 / 5.0 | 0.7 to 0.0 |
+| Shingle Point | 2.6 / 7.3 | 4.0 / 8.0 | 4.8 to 4.0 |
+| Neon Spire | 2.6 / 4.1 | 5.0 / 5.0 | 1.5 to 0.0 |
+
+Route length only: no jump pads' flight times, no shut doors, no vehicles, and nobody in the way.
+
+## 368 matches and the tick on the joined code (25 December)
+Against the gameplay round with DARTS-STRIKE alone, same maps and seeds: **all 20 limits hold.** Kills a minute 30.39 to 30.54 (+0.15 ± 0.29), idle
+6.68 to 6.55 % (−0.14 ± 0.15), stuck 1.24 to 1.23; 192 of 368 matches the same. **Tick: +0.00 ± 0.06 ms,** both side by side, eight matches, three times each.
