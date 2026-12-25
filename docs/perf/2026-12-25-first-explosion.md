@@ -1,0 +1,37 @@
+# A match's first explosion (perf session, 25 Dec 2026; the lead's word of 17:43 UTC 24 Dec, point 4)
+
+Asked: why did Frost Basin's first explosion on Medium take 42.4 ms against the gate's 40 on 20 Dec? The limit stays.
+
+All times are the page's script in software drawing. The gate starts three explosions and keeps the middle one.
+
+## Frost Basin: a very slow machine, not the explosion
+
+- The explosion itself takes 4 ms there (the first; the next ones about 1): it goes off in the air, so it leaves no mark.
+- **The run of 20 Dec drew one frame in two seconds** (0.2 frames a second), and its warm-up had run out of time: **11 effect
+  shaders were built after the loading gate, inside the timed explosions** (69.7 ms the first, 42.4 the middle one). Its
+  second try passed. The warm-up waits at most three frames or two seconds for what it draws; at that speed that is one frame.
+- Since then, 80 starts on GitHub (22 to 24 Dec, Medium and Low): the first 4.2 and 3.5 ms at the median; the middle one never
+  over 30.4. The four slowest middle ones (26 to 30) came with shaders built late or a garbage collection beside them.
+- So: nothing to mend in the game for this one, and no reason to touch the limit. A machine that slow can fail the gate again;
+  its second try is for that.
+
+## Pantry Raid: a real cost, every time: the scorch mark
+
+First blast 28 ms at the median over 78 starts on GitHub, 12 kept. In a probe 18 of 26 ms went into laying the scorch: it
+searched every copy in the merged batches near it, and the first one of a match ran all of that code cold and built the big
+meshes' triangle grids.
+
+**`wip/fix-splat-search` 801cd722f** (from main 2f6940158): copies that aren't under the mark cost a few sums instead of five new
+objects each; a triangle that lies across the mark is passed over before it is placed; one scorch is laid on the ground under
+you and taken away while the match loads. Medium, the middle of three loads each, before and after in turns:
+
+| ms | Market Town before | after | Pantry Raid before | after |
+|---|---|---|---|---|
+| **the first blast of a match** | 33.0 | **23.3** | 19.7 | **14.8** |
+| ... its mark alone | 25.3 | 13.2 | 10.4 | 5.4 |
+| a blast after a pause | 16.5 | 16.0 | 9.4 | 9.9 |
+| a blast right after another | 13.8 | 12.6 | 8.7 | 8.8 |
+
+The later ones barely change: their time is spread over many small things. Marks look the same (a test lays one on 1,600 slabs
+and on the few under it alone: the same triangles). 75 client tests that name what it touches; types clean. No browser flow, no
+prepush, no check.
