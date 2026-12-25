@@ -79,7 +79,7 @@ One way leads to another level while a match runs: a big match's setup saves it 
 
 - **The game's own tests** that this change touches, chosen by the repo's own tool (`tools/ci/testChanged.mjs`): 241 files, 2,254 passed, one skipped. Nine of them are new (`packages/client/test/kitOne.test.ts`); the first, nine surfaces in one square are one mesh on Low and nine on Medium, was red on the code before.
 - The client's type check is clean, and so are the tests of the list that says which browser flows a file needs (133); the new file is on that list.
-- The game's own browser flows on the build with the change, which play on Low: `scenery` and `setpieces` pass; `coverage`, `arsenal`, `visual` and `flashing5` are still running as this is written.
+- **Six of the game's own browser flows on the build with the change,** which play on Low: `scenery`, `setpieces`, `arsenal`, `coverage`, `visual` (the pictures against their baselines) and `flashing5`, all green, 99 checks. The full suite, which CI would run for this branch, hasn't run.
 
 ## What is not proven
 
