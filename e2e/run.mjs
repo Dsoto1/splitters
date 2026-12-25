@@ -7857,7 +7857,12 @@ async function editorfightsFlow(browser) {
   livePages.add(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  const settle = () => frames(page, 3);
+  // One frame more once no picture is owed: the labels are placed at the start of a frame, by the picture before it. On a slow
+  // card the last of the three was the one that drew the moved view, and the labels read were still the old view's.
+  const settle = async () => {
+    await frames(page, 3);
+    await frames(page, 1);
+  };
   const look = async (from, to) => {
     await page.evaluate(
       ([f, t]) => {
