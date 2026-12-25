@@ -106,22 +106,21 @@ describe('a gun that launches what it fires', () => {
   for (const id of ['core.launcher', 'core.crossbow'])
     for (const [name, bits, side] of VIEWS.slice(1))
       it(`${id}: aimed at an enemy as you saw them, not as they are by the time it reaches the host (${name})`, () => {
-        const g = yard(id);
         const there = { x: 10, y: 0, z: 8 };
-        const mark = { x: 10, y: 1.1, z: 8 };
-        let view = { yaw: Math.PI / 2, pitch: 0 };
-        for (let i = 0; i < 40; i++) {
-          g.tick(bits, view, { foe: there });
-          view = g.onto(mark, bits, side);
-        }
-        const saw = g.m.tick;
-        for (let i = 0; i < 6; i++) g.tick(bits, view, { foe: AWAY });
-        const [round] = g.tick(bits | BUTTON_FIRE, view, { foe: AWAY, viewTick: saw });
-        const kick = gunplayOf(g.def).kick;
-        const k = kick ? kickOf(kick, 0) : { pitch: 0, yaw: 0 };
-        // (Their kick told apart: what the first test asks.) From the eye, through the front of them the crosshair is on.
-        const want = lookAngles(g.eye(), mark);
-        const [up, aside] = off({ pitch: round!.pitch, yaw: round!.yaw }, want);
-        expect([Math.abs(up!) < 1000 * k.pitch + 5, Math.abs(aside!) < 1000 * Math.abs(k.yaw) + 5], `${up} mrad up, ${aside} aside`).toEqual([true, true]);
+        /** The round's way: fired six ticks after they were seen there, with them gone to `now` since. */
+        const shot = (now: Vec3) => {
+          const g = yard(id);
+          let view = { yaw: Math.PI / 2, pitch: 0 };
+          for (let i = 0; i < 40; i++) {
+            g.tick(bits, view, { foe: there });
+            view = g.onto({ x: 10, y: 1.1, z: 8 }, bits, side);
+          }
+          const saw = g.m.tick;
+          for (let i = 0; i < 6; i++) g.tick(bits, view, { foe: now });
+          const [round] = g.tick(bits | BUTTON_FIRE, view, { foe: now, viewTick: saw });
+          return round!;
+        };
+        // As if they had stayed.
+        expect(off(shot(AWAY), shot(there))).toEqual([0, 0]);
       });
 });
