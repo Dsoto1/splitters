@@ -144,7 +144,8 @@ interface Beam {
   gun: Vector3;
   spin: number;
   grid: Float32Array;
-  /** The middle ray's reach (m), eased: how far the beam goes before it meets something. */
+  /** The middle ray's reach (m): how far the beam goes before it meets something, by its last rays, and eased (0 at first). */
+  wall: number;
   ahead: number;
   /** The sheet: how strong it is beside what is there (eased; 0 at first), and whether its middle falls under a roof. */
   strong: number;
@@ -272,7 +273,10 @@ export class RailLights {
     else Vector3.LerpToRef(b.dir, way, 1 - Math.exp(-dt / lag), b.dir);
     b.dir.normalize();
     const at = this.beams.indexOf(b) * RAIL_NUMBERS;
+    // (In every frame, not only when rays go out: a wall close by turns it down within a tenth of a second.)
+    const ease = 1 - Math.exp(-dt / (calm ? 0.35 : 0.12));
     if (!rays && b.frame) {
+      b.ahead += (b.wall - b.ahead) * ease;
       // (Looking steeply up or down the rays go with the gun: then the light keeps last time's way too.)
       if (this.cells[at + RAIL_NUMBERS - 4] !== GUN) b.frame = beamFrame(b.frame.o, b.dir);
       return 0;
@@ -294,7 +298,8 @@ export class RailLights {
       const mid = Math.max(0.2, ahead - 0.3);
       b.roofed = this.cast!({ x: from.x + b.dir.x * mid, y: from.y + b.dir.y * mid, z: from.z + b.dir.z * mid }, UP, 30) !== null;
     }
-    b.ahead = b.ahead === 0 ? ahead : b.ahead + (ahead - b.ahead) * (1 - Math.exp(-dt / (calm ? 0.35 : 0.12)));
+    b.wall = ahead;
+    b.ahead = b.ahead === 0 ? ahead : b.ahead + (ahead - b.ahead) * ease;
     return n;
   }
 
@@ -413,7 +418,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), gun: new Vector3(0, 0, 1), spin: 0, grid: new Float32Array(RAIL_CELLS), ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), gun: new Vector3(0, 0, 1), spin: 0, grid: new Float32Array(RAIL_CELLS), wall: 0, ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

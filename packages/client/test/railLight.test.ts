@@ -62,8 +62,21 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     expect(table.railBase).toBe(160);
     expect(table._lightDataBuffer[160 + (5 * RAIL.grid + 5) * RAIL_TEXELS * 4]).toBeCloseTo(1 / 4.95, 2);
     expect(scene.meshes.some((m) => m.name === 'rail_sheet')).toBe(false);
+    // A door shuts a metre ahead of a gun held still: a second later the light has turned itself down (Reduce flashing is on
+    // here: it takes its time), though its rays go out only every sixth frame.
+    let k = 40;
+    const run = (frames: number) => {
+      for (const end = k + frames; k < end; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+      return mine[0]!.intensity;
+    };
+    const open = run(1);
+    lights.cast = (o, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (1 - o.z) / d.z <= max ? (1 - o.z) / d.z : null);
+    const soon = run(75);
+    const last = run(200);
+    expect(last).toBeLessThan(open * 0.8);
+    expect(soon - last).toBeLessThan(0.1 * (open - last));
     gun.dispose();
-    for (let k = 40; k < 80; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+    for (const end = k + 40; k < end; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
     expect(lamps.lights.every((l) => l.intensity === 0 && l.radius === 0)).toBe(true);
     lights.dispose();
     engine.dispose();
