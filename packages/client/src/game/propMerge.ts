@@ -12,6 +12,8 @@ export interface MergeItem {
   tangents?: ArrayLike<number> | null;
   uvs?: ArrayLike<number> | null;
   uvs2?: ArrayLike<number> | null;
+  /** One second texture coordinate for all its vertices, instead of `uvs2` (kitOne.ts: its surface's place in the table). */
+  uv2?: readonly [number, number] | null;
   /** RGBA per vertex (Babylon's VertexData colours). */
   colors?: ArrayLike<number> | null;
   indices: ArrayLike<number>;
@@ -49,7 +51,7 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
     if (it.normals) has.normals = true;
     if (it.tangents) has.tangents = true;
     if (it.uvs) has.uvs = true;
-    if (it.uvs2) has.uvs2 = true;
+    if (it.uvs2 || it.uv2) has.uvs2 = true;
     if (it.colors || (it.tint && it.tint.some((v) => v !== 1))) has.colors = true;
   }
   const positions = new Float32Array(vertices * 3);
@@ -111,7 +113,10 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
         uvs[(v0 + v) * 2] = it.uvs[v * 2]!;
         uvs[(v0 + v) * 2 + 1] = it.uvs[v * 2 + 1]!;
       }
-      if (uvs2 && it.uvs2) {
+      if (uvs2 && it.uv2) {
+        uvs2[(v0 + v) * 2] = it.uv2[0];
+        uvs2[(v0 + v) * 2 + 1] = it.uv2[1];
+      } else if (uvs2 && it.uvs2) {
         uvs2[(v0 + v) * 2] = it.uvs2[v * 2]!;
         uvs2[(v0 + v) * 2 + 1] = it.uvs2[v * 2 + 1]!;
       }

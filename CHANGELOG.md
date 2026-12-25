@@ -34,6 +34,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
+- On Low graphics (every phone) furnished places take less work to draw: our own furniture that stands near each other is drawn in one go, whatever it is made of. It looks the same.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - The first explosion of a match makes the picture catch less, most of all on maps with many props: part of its work is done while the match loads.
 - Bots at a look-out placed in MapMaker crouch or stand where a window sill or a parapet would block their view lying down.
