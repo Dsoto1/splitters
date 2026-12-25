@@ -217,6 +217,8 @@ export class RailLights {
   cast: RailCast | null = null;
   /** Whether a fighter's light is switched on (their slot in the match). */
   on: (slot: number) => boolean = () => true;
+  /** Whether a fighter is a player on this page, whichever camera they play with (an eye's `slot` is none in third person: their body is drawn for everybody then). */
+  mine: (slot: number) => boolean = () => false;
   /** The layers a fighter's lens is drawn on: not in their own view on a shared screen (viewSeats.ts). */
   layers: (slot: number) => number = () => 0x0fffffff;
   /** How thick the air is round a point (0 clear, 1 dense fog, dust or smoke). */
@@ -385,7 +387,7 @@ export class RailLights {
       }
       if (place.key === null || place.level <= 0) return this.dark(b);
       const s = stands.get(place.key);
-      if (s) b.own = s.source.own || (typeof b.key === 'number' && eyes.some((e) => e.slot === b.key));
+      if (s) b.own = s.source.own || (typeof b.key === 'number' && this.mine(b.key));
       if (s) rays += this.aim(b, s, now, dt, calm, !b.frame || ((due >> i) & 1) === 1);
       if (!b.frame) return this.dark(b);
       lit++;

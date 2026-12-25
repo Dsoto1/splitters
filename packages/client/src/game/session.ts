@@ -1173,6 +1173,7 @@ export class GameSession {
     this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
     // The light on a weapon's rail burns while its carrier's own switch says so (lightSwitch.ts).
     this.view.railLightOn = (slot) => this.lightOn(slot);
+    this.view.railLights.mine = (slot) => slot === this.slot || this.others.some((o) => o.slot === slot);
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).
