@@ -321,7 +321,12 @@ Every job waits for the plan job, and its checkout took about 50 s of its 65: th
 
 ## A stalled download (CHECKOUT-HANGS, 2026-12-25)
 
-GitHub's download of the code stalls now and then. In the week to 25 December 8 of 9,460 checkouts took 5 to 22 minutes (the middle one takes 15 s, 99 of 100 less than 77 s); two of those hung until their job's own time limit and cost a landing a re-run each. So every workflow that checks the code out sets git's own `GIT_HTTP_LOW_SPEED_LIMIT` (1,000 bytes a second) and `GIT_HTTP_LOW_SPEED_TIME` (120 s): a transfer slower than that for that long ends, and the checkout step tries again by itself, three times in all, 10 to 20 s apart. `tools/ci/test/stalledDownload.test.mjs` holds every workflow to it, a new one too. (Found and proposed by lane B's lead.)
+GitHub's download of the code stalls now and then. In the week to 25 December 8 of 9,460 checkouts took 5 to 22 minutes (the middle one takes 15 s, 99 of 100 less than 77 s, the slowest healthy one 164 s), and a ninth 26 minutes that evening; two hung until their job's own time limit and cost a landing a re-run each. (Found and proposed by lane B's lead.) So every workflow that checks the code out has two safeguards, and `tools/ci/test/stalledDownload.test.mjs` holds every workflow to both, a new one too:
+
+1. **git gives up on a transfer where nothing comes**: `GIT_HTTP_LOW_SPEED_LIMIT` (1,000 bytes a second) and `GIT_HTTP_LOW_SPEED_TIME` (120 s). The checkout step then fetches again by itself, three times in all, 10 to 20 s apart.
+2. **The code in two steps.** The first has a time limit of 4 minutes (2 where a few files are enough) and may fail; the second runs only if it did, with the same settings, and begins anew in an emptied folder. This is for what the first safeguard doesn't end: files that trickle in, connections that take 5 minutes to fail (four of the nine), and the light checkouts (`filter: blob:none`), whose files git fetches while it writes them out, which the checkout step tries only once (two of the nine, 22 and 26 minutes). A first try given up on stands as an error note on the run, and the job goes on.
+
+In ci.yml the pair is written down once for the whole tree (`&code`, `&code-again`) and once for the light one (`&light`, `&light-again`); a job repeats it as `- *code` and `- *code-again`. The light one, for the jobs that build nothing (plan, bots, e2e, perf), leaves out the client's models, the raw assets and, since 25 December, the docs' pictures: 133 MB of files where it was 527.
 
 ## The built site on every CI machine (CI-DOWNLOAD, owner, 2026-12-22)
 

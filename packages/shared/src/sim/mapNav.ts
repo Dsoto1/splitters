@@ -16,7 +16,7 @@ import { windowPanes } from './glass.ts';
 import { matchPhysics, type MatchRules } from './rules.ts';
 import { botHintNavIssues } from '../map/botHints.ts';
 import { vantageFor, type VantageSpot } from '../bots/vantage.ts';
-import type { ParkourKind } from '../nav/parkour.ts';
+import { roofWall, type ParkourKind } from '../nav/parkour.ts';
 
 /**
  * The highest drop a ledge-drop link takes (m, at normal gravity) with fall damage on: one that costs at most about
@@ -91,7 +91,7 @@ export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: r
     solids: [...propBoxes(map, true), ...blockBoxes(map, true)],
     // The map's jump links (bot hints): parkour candidates first, played through like the rest.
     jumps: hintJumps(map),
-    parapets: geometry.some((b) => b.thick !== undefined),
+    parapets: geometry.some(roofWall),
     goes: floorsThatGo(map),
   };
 }
