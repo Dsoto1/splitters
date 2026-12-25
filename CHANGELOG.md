@@ -22,6 +22,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.
 - Fixed: lying under a parked truck or behind a market stall you are no longer told that you left the play area, and moved away after six seconds. Whoever can crawl out is left alone.
 - Fixed: a player pressed into a very tight spot, under a sloped block or a wall hanging too low, could creep into it and come out on the other side. Solid blocks hold now, at any size and in every stance.
+- Fixed: pressed at a slant under a sloped ceiling (a flight of stairs, a fallen slab, an eave) you slide on along it. You used to stick there until you backed out.
 - Fixed: running, crawling or sprinting exactly from corner to corner of a very large floor could still stand still for up to a second.
 - You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
 - Fixed: a large character could hang at the top of a ladder under a low roof (on Maple Court and Ironhold Prison's towers) and never get onto the floor.
