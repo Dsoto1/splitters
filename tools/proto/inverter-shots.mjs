@@ -1,5 +1,5 @@
 // PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on the pale and the dark floor of one map.
-// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what,…" what: looks | triggers | glowtriggers | lifts
+// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | glowtriggers | lifts
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -13,7 +13,7 @@ const FLOORS = { dark: [6, -80], pale: [36, -28], grass: [-96, 40] };
 const frames = (page, n) => page.evaluate((n) => new Promise((res) => { const sc = window.__cs.view.scene; let k = 0; const o = sc.onAfterRenderObservable.add(() => { if (++k >= n) { sc.onAfterRenderObservable.remove(o); res(); } }); }), n);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 for (const job of E.IV_JOBS.split(',')) {
-  const [quality, seats, calm, what] = job.split(':'), t0 = Date.now(), n = +seats;
+  const [quality, seats, calm, what, only] = job.split(':'), floors = (all) => (only ? only.split('+') : all), t0 = Date.now(), n = +seats;
   const ctx = await browser.newContext({ viewport: { width: 960, height: n === 1 ? 540 : 1080 } });
   try {
     await ctx.addInitScript(([g, c]) => { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.reduceFlashing', c); }, [quality, calm]);
@@ -35,7 +35,7 @@ for (const job of E.IV_JOBS.split(',')) {
     const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'glowtriggers' ? ['cueglow,today', 'cueglow,circle', 'cueglow,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
     const shot = async (name) => { await frames(page, 3); await sleep(700); await frames(page, 2); await page.screenshot({ path: `${OUT}/${quality}-${n}-${calm}-${name}.png`, timeout: 300000 }); };
     // lifts: three enemies in the air at once, each on an Inverter of its own (its middle, its edge), the match held still 0.35 s and 1.2 s into it.
-    for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of ['dark', 'pale']) {
+    for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of floors(['dark', 'pale'])) {
       const [x, z] = FLOORS[floor], tag = `${floor}-${spec.replace(',', '-')}-lifts`;
       await page.evaluate(([x, z, spec]) => { const m = window.__match, me = m.combatants().find((c) => c.kind === 'human'), at = [[x, z], [x - 4.6, z + 2.2], [x + 4.6, z + 3]];
         if (!window.__halt) { const go = m.step.bind(m); window.__halt = { at: Infinity }; m.step = (...a) => (m.tick >= window.__halt.at ? [] : go(...a)); }
@@ -54,7 +54,7 @@ for (const job of E.IV_JOBS.split(',')) {
       }
     }
     if (what === 'lifts') { await ctx.close(); console.log(`${job} ${Math.round((Date.now() - t0) / 1000)} s`); continue; }
-    for (const floor of n === 1 ? ['dark', 'pale', 'grass'] : ['dark', 'pale']) for (const spec of LOOKS) {
+    for (const floor of floors(n === 1 ? ['dark', 'pale', 'grass'] : ['dark', 'pale'])) for (const spec of LOOKS) {
       const [x, z] = FLOORS[floor];
       await page.evaluate(([x, z, spec]) => { const y = window.__floor(x, z); window.__plant([[x, z]], spec); window.__inv.trial.still = 4000; window.__hold.clear(); const b = window.__bots[0], r = window.__inv.trial.trigger === 'today' ? 1.4 : 2; window.__hold.set(b.slot, { x: x + r + 0.45, y: y + 0.02, z: z + 0.5, yaw: -Math.PI / 2 }); window.__at = { x, y, z }; }, [x, z, spec]);
       const views = { near: [0.6, -5], far: [2, -12] }, eye = ([a, b]) => ({ x: x + a, z: z + b, tx: x, tz: z });
