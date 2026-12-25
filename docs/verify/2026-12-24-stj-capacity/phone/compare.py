@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A results.json of the phone kit, place by place and copy beside copy.
-  python3 compare.py <results.json> [--run <n>|all] [--level own|low|high] [--page <file.html>]
+  python3 compare.py <results.json> [--run <n>|all] [--on phone|computer] [--level own|low|high] [--page <file.html>]
 Without --run the last run. --run all: every run together, without the moments when the phone itself ran faster (below, `together`). --page writes a page with the pictures the phone drew, each copy beside the others. A row that names another one
 ("against") is compared with that, not with the first; rows drawn by the players' own cameras ("own") have a table to themselves."""
 import html, json, random, statistics, sys, time
@@ -8,6 +8,15 @@ import html, json, random, statistics, sys, time
 args = dict(zip(sys.argv[2::2], sys.argv[3::2]))
 d = json.load(open(sys.argv[1]))
 ALL = args.get('--run') == 'all'
+# (A phone's and a computer's runs never stand in one table: --on takes one of the two, and several runs together are those of the last one's machine.)
+if '--on' in args:
+    d['runs'] = [x for x in d['runs'] if x['phone'].get('finger', True) == (args['--on'] == 'phone')]
+machine = lambda x: ((x.get('game') or {}).get('chip'), tuple(x['phone'].get('screen') or []))
+if ALL and any(machine(x) != machine(d['runs'][-1]) for x in d['runs']):
+    print(f"{sum(machine(x) != machine(d['runs'][-1]) for x in d['runs'])} runs on another machine or screen left out")
+    d['runs'] = [x for x in d['runs'] if machine(x) == machine(d['runs'][-1])]
+if not d['runs']:
+    sys.exit('no such run')
 r = d['runs'][-1 if ALL else int(args.get('--run', -1))]
 played = [q for q in d['kit']['rows'] if any(s['row'] == q['id'] for s in r['steps'])]
 at = {(s['row'], s['round'], s['level'], p['k']): p for s in r['steps'] for p in s['places']}
@@ -65,19 +74,29 @@ FAST = 0.8
 def together(rows, places, level):
     """Every run and round of every copy. A phone changes its own clock: for seconds, or for a minute and a half, every picture takes 0.4 to 0.75 of its
     usual time, whatever is drawn. Such moments say nothing about the map, and they fall on some copy by chance. What a place usually takes is the middle one of all its
-    values, over all copies and rounds; a value under FAST of that is left out."""
+    values, over all copies it is compared with and all rounds; a value under FAST of that is left out, where the copies are almost alike. A newer kit also times a fixed piece of arithmetic
+    beside each place (`pace`, measure.js): under 0.85 of its middle value the phone was in such a moment."""
     ids = [q['id'] for q in rows]
     values = [(n + 1, s, p) for n, run in enumerate(d['runs']) for s in run['steps'] if s['level'] == level and s['row'] in ids for p in s['places']]
-    usual = {k: statistics.median(p['ms'] for _, _, p in values if p['k'] == k) for k in {p['k'] for _, _, p in values}}
-    calm = lambda p: p['ms'] >= FAST * usual[p['k']]
-    ratios = sorted(p['ms'] / usual[p['k']] for _, _, p in values)
-    print(f"\n{len(d['runs'])} runs together, {len(values)} values; {sum(x < FAST for x in ratios)} of them in fast moments (under {FAST} of what the place usually takes), {sum(FAST <= x < FAST + 0.05 for x in ratios)} between {FAST} and {FAST + 0.05:.2f}")
+    # (Alike are those that are compared with each other: one player's view and two on one screen never are.)
+    named = {q['against'] for q in rows if q.get('against')}
+    up = {q['id']: q.get('against') for q in rows}
+    kin = lambda i: kin(up[i]) if up[i] else i if i in named else ids[0]
+    each = {}
+    for _, s, p in values: each.setdefault((kin(s['row']), p['k']), []).append(p['ms'])
+    of = {id(p): statistics.median(each[kin(s['row']), p['k']]) for _, s, p in values}
+    paces = [min(p['pace']) for run in d['runs'] for s in run['steps'] for p in s['places'] if p.get('pace')]
+    alike = d['kit'].get('alike', not paces)
+    calm = lambda p: (not p.get('pace') or min(p['pace']) >= 0.85 * statistics.median(paces)) and (not alike or p['ms'] >= FAST * of[id(p)])
+    ratios = sorted(p['ms'] / of[id(p)] for _, _, p in values)
+    if any('saving' in x['phone'] for x in d['runs']): print('\nPower saving, as the owner said at the start:', ', '.join(f"run {n} {x['phone'].get('saving') or 'not asked'}" for n, x in enumerate(d['runs'], 1)))
+    print(f"\n{len(d['runs'])} runs together, {len(values)} values; {sum(not calm(p) for _, _, p in values)} of them in fast moments; {sum(x < FAST for x in ratios)} under {FAST} of what the place usually takes, {sum(FAST <= x < FAST + 0.05 for x in ratios)} from there to {FAST + 0.05:.2f}")
     clock = lambda p: time.strftime('%H:%M:%S', time.gmtime(p['at'] / 1000))
     for n in range(1, len(d['runs']) + 1):
         for s in d['runs'][n - 1]['steps']:
             fast = [p for m, t, p in values if t is s and not calm(p)]
             if fast:
-                print(f"  run {n}, {s['row']}, round {s['round']}: {len(fast)} of {len(s['places'])}, {clock(fast[0])} to {clock(fast[-1])}, {min(p['ms'] / usual[p['k']] for p in fast):.2f} to {max(p['ms'] / usual[p['k']] for p in fast):.2f} of the usual time")
+                print(f"  run {n}, {s['row']}, round {s['round']}: {len(fast)} of {len(s['places'])}, {clock(fast[0])} to {clock(fast[-1])}, {min(p['ms'] / of[id(p)] for p in fast):.2f} to {max(p['ms'] / of[id(p)] for p in fast):.2f} of the usual time")
 
     def means(keep, runs, f=lambda p: p['ms']):
         got = {i: {} for i in ids}

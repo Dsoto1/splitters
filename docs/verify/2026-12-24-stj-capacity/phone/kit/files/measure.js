@@ -1,7 +1,7 @@
 // Runs in the game's own page, before the game: waits until the match has loaded, puts the camera at one place after the other and
 // measures how long a picture takes until it is really finished. What it finds goes to start.mjs; the page around it is page.html.
 (() => {
-  const C = window.PHONE; // { step, copy, level ('own' or 'low'), places, from, pictures, send? }
+  const C = window.PHONE; // { step, copy, level ('own', 'low', 'high'), places, from, pictures, send?, stage?, others? }
   const now = () => performance.now();
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const tell = (m) => parent.postMessage({ phone: true, step: C.step, ...m }, location.origin);
@@ -46,9 +46,11 @@
 
   // As on a first visit: the game picks the level and the scale for this phone (or Low, when this step asks for it).
   try {
-    for (const k of ['setup', 'graphics', 'renderScale', 'frameCap', 'sim']) localStorage.removeItem(`tiletrigger.${k}`);
+    for (const k of ['setup', 'graphics', 'renderScale', 'frameCap', 'sim', 'optics']) localStorage.removeItem(`tiletrigger.${k}`);
     if (C.level !== 'own') localStorage.setItem('tiletrigger.graphics', C.level);
   } catch { note('no storage'); }
+  // A scene of its own (`stage`: phone/page, make.mjs --scene): what it wants before the game starts.
+  if (C.stage) window.SCENE.before();
 
   let view, scene, engine, gl, canvas;
   let draws = 0;
@@ -80,15 +82,21 @@
       chip: gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER), webgl: gl.getParameter(gl.VERSION), samples: gl.getParameter(gl.SAMPLES), touch: document.documentElement.classList.contains('touch'), match: window.__sim?.mode ?? null, secure: isSecureContext,
       entities: await window.__sim.eval('(m) => m.map.entities.length'),
     };
+    if (C.stage) {
+      const how = await Promise.race([window.SCENE.stage(C.stage).then(() => 'set'), sleep(90_000).then(() => 'late')]);
+      if (how !== 'set') throw new Error(`the scene "${C.stage}" did not come together`);
+    }
     await send('loaded', { load: { shown, playing }, game });
   }
 
-  /** Nobody else in the match, nothing that moves by itself, and the game's own camera held where a place wants it (as tools/perf/client-perf.mjs does). */
+  /** Nobody else in the match (unless the scene has others in it), nothing that moves by itself, and the game's own camera held where a place wants it (as tools/perf/client-perf.mjs does). */
   function hold() {
     const me = window.__cs.slot;
     const alone = () => window.__sim.eval('(m, me) => { for (const c of m.slots) if (c && c !== me && c.alive) Object.assign(c, { alive: false, respawnTick: 1e12 }); if (me) me.health = 100; return true; }').catch(() => {});
-    alone();
-    setInterval(alone, 1000);
+    if (!C.others) {
+      alone();
+      setInterval(alone, 1000);
+    }
     const style = document.createElement('style');
     style.textContent = '#hud, #pause, #crosshair, #countdown, #toast, .toast { display: none !important; }';
     document.head.append(style);
@@ -101,7 +109,7 @@
     /** Other players, and flames and smoke, out of the picture: how many it had to take out. */
     quiet = () => {
       let n = 0;
-      for (const [slot, a] of view.avatars ?? []) if (slot !== me) { if (a.root?.isEnabled()) n++; a.root?.setEnabled(false); a.placeholder?.setEnabled(false); a.ragdoll?.root?.setEnabled?.(false); }
+      if (!C.others) for (const [slot, a] of view.avatars ?? []) if (slot !== me) { if (a.root?.isEnabled()) n++; a.root?.setEnabled(false); a.placeholder?.setEnabled(false); a.ragdoll?.root?.setEnabled?.(false); }
       view.clearCorpses?.();
       for (const mesh of scene.meshes) if (mesh.isEnabled(false) && /^(gv_|sc_flame)/.test(mesh.name)) { mesh.setEnabled(false); n++; }
       return n;
@@ -128,6 +136,18 @@
   const picture = () => { engine.beginFrame(); view.render(); engine.endFrame(); };
   /** One pixel of the picture asked back: the answer can't come before the graphics chip has finished it. */
   const finished = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  /** How fast the phone itself runs just now: a fixed piece of arithmetic, in ms, the quicker of two goes. A phone changes its pace for seconds or a minute and
+   *  a half, whatever is drawn (results-2026-12-25.md); a place measured in such a moment says nothing about the map. */
+  function pace() {
+    let best = Infinity;
+    for (let n = 0; n < 2; n++) {
+      const t = now();
+      let x = 1;
+      for (let i = 0; i < 5e6; i++) x = (Math.imul(x ^ (x >>> 13), 1597334677) + i) | 0;
+      best = Math.min(best, now() - t + (x === 1 ? 1e-9 : 0)); // (Its result is used, or the browser would leave the work out.)
+    }
+    return Math.round(best * 10) / 10;
+  }
   /** The place drawn again and again for half a second or more, each picture finished before the next begins. */
   function draw() {
     quiet();
@@ -176,14 +196,15 @@
 
   async function place(k) {
     const p = C.places[k];
-    const [dx, dy, dz] = p.target.map((x, i) => x - p.eye[i]);
+    // (`own`: the players' own cameras, four views on one screen.)
+    const [dx, dy, dz] = p.own ? [0, 0, 1] : p.target.map((x, i) => x - p.eye[i]);
     const flat = Math.hypot(dx, dz);
     for (;;) {
       if (document.hidden) await until(() => !document.hidden, 36000, 500);
       let left = false;
       const leave = () => (left = true);
       document.addEventListener('visibilitychange', leave);
-      pose = { eye: { x: p.eye[0], y: p.eye[1], z: p.eye[2] }, yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, flat), fov: p.fov ?? 1.35 };
+      pose = p.own ? null : { eye: { x: p.eye[0], y: p.eye[1], z: p.eye[2] }, yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, flat), fov: p.fov ?? 1.35 };
       const t0 = now();
       frames.length = 0;
       // Whatever this place asks for first (a file, a shader), then until the picture holds still.
@@ -191,7 +212,9 @@
       frames.length = 0;
       const settled = !!(await until(steady, 20, 30));
       const waited = Math.round(now() - t0);
-      const r = { k, ...draw(), ...look(), settled, waited, at: Date.now(), fault: gl.getError() };
+      const before = pace();
+      const took = draw();
+      const r = { k, ...took, pace: [before, pace()], ...look(), ...(C.stage && window.SCENE.tell ? window.SCENE.tell() : {}), settled, waited, at: Date.now(), fault: gl.getError() };
       await sleep(0); // (A screen that went dark meanwhile is only heard of now.)
       document.removeEventListener('visibilitychange', leave);
       if (!left && !document.hidden) return r;

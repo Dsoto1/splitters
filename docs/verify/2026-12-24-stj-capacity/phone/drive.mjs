@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Plays the phone: opens the address start.mjs printed in a browser of a phone's size with a finger, taps Start, waits for Done.
- *   node drive.mjs <address> [--device iphone|pixel|tablet|desk] [--shots <folder>] [--reload <seconds>] [--dark <seconds>] [--minutes 90] [--init <script>]
+ *   node drive.mjs <address> [--device iphone|pixel|tablet|desk|pc] [--shots <folder>] [--reload <seconds>] [--dark <seconds>] [--minutes 90] [--init <script>] [--size 640x360]
  * --reload loads the page again that long after Start, as a phone does that ran out of memory; --dark lets the screen go dark for 20 s.
+ * --size: another window for that device (software needs long for a computer's High).
  * --init runs a script first in every page and frame, to break something on purpose.
  * Prints what the page said, what it complained of, and every address outside the kit it asked for. Drawing is software here.
  */
@@ -17,9 +18,12 @@ const DEVICES = {
   iphone: { viewport: { width: 393, height: 659 }, screen: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' },
   // (No finger and one pixel a point, as in the viewer's stand-in; FLAGS adds that browser's switches.)
   desk: { viewport: { width: 390, height: 796 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 1 },
+  // (A computer's window, for the parts that a computer measures at High.)
+  pc: { viewport: { width: 960, height: 540 }, screen: { width: 960, height: 540 }, deviceScaleFactor: 1 },
   pixel: { viewport: { width: 863, height: 360 }, screen: { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true },
   tablet: { viewport: { width: 810, height: 1010 }, screen: { width: 810, height: 1080 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' },
 };
+if (args.size) { const [width, height] = args.size.split('x').map(Number); Object.assign(DEVICES[args.device], { viewport: { width, height }, screen: { width, height } }); }
 const t0 = Date.now();
 /** Memory of the browser's largest page process, in MB (the page with the game in it), found among this script's own children. */
 function memory() {
@@ -78,7 +82,7 @@ for (const [s, n] of said) console.log(`  the page said ${n} x: ${s}`);
 const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('kept/')).map((k) => JSON.stringify({ id: k.split('/').pop(), data: JSON.parse(localStorage[k]) }))).catch(() => []);
 if (kept.length && args.shots) { fs.writeFileSync(`${args.shots}/kept.txt`, kept.join('\n')); console.log(`  ${kept.length} documents kept, the largest ${Math.max(...kept.map((k) => k.length))} characters`); }
 // (The private page keeps its run in the phone's own store: which game it was, and what was noted on the way.)
-for (const r of await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('phone-test.')).map((k) => JSON.parse(localStorage[k]))).catch(() => [])) {
+for (const r of await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('phone-test.')).map((k) => JSON.parse(localStorage[k])).filter((r) => r.steps?.length)).catch(() => [])) {
   console.log(`  the game: ${JSON.stringify(r.game)}`);
   for (const [i, s] of r.steps.entries()) console.log(`  step ${i} ${s.row}: ${s.state}, ${s.places.length} places, ${s.load?.files ?? 0} files asked for${s.notes.length ? `; ${s.notes.join(' | ')}` : ''}`);
 }

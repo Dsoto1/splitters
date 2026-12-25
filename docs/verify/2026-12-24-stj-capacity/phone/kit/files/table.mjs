@@ -10,7 +10,19 @@ export function table(kit, r) {
   return [...new Set(r.steps.map((s) => s.level))].map((level) => {
     const steps = (id, round) => r.steps.find((s) => s.row === id && s.level === level && s.round === round);
     const at = (id, round, k) => steps(id, round)?.places.find((p) => p.k === k);
-    const both = (id, k) => [at(id, 1, k), at(id, 2, k)].filter(Boolean);
+    // A phone changes its own pace: for seconds, once for a minute and a half, every picture took 0.4 to 0.75 of its usual time, whatever was drawn
+    // (results-2026-12-25.md). Such a value says nothing about a copy. measure.js times a fixed piece of arithmetic beside each place (`pace`). And where the
+    // copies are almost alike (`kit.alike`), what a place usually takes is the middle one of all its values here: one under 0.8 of that is such a moment too.
+    // (Alike are those that are compared with each other: one player's view and two on one screen never are.)
+    const named = new Set(kit.rows.map((q) => q.against).filter(Boolean));
+    const kin = (id) => { const up = kit.rows.find((q) => q.id === id)?.against; return up ? kin(up) : named.has(id) ? id : kit.rows[0].id; };
+    const mine = r.steps.filter((s) => s.level === level && kit.rows.some((q) => q.id === s.row));
+    const usual = Object.fromEntries([...new Set(kit.rows.map((q) => kin(q.id)))].map((of) => [of, PLACES.map((_, k) => { const all = mine.filter((s) => kin(s.row) === of).flatMap((s) => s.places.filter((p) => p.k === k).map((p) => p.ms)); return all.length ? middle(all) : 0; })]));
+    const paces = r.steps.flatMap((s) => s.places).filter((p) => p.pace).map((p) => Math.min(...p.pace));
+    const calm = (p, k, id) => (!p.pace || Math.min(...p.pace) >= 0.85 * middle(paces)) && (!kit.alike || p.ms >= 0.8 * usual[kin(id)][k]);
+    let fast = 0;
+    for (const s of mine) for (const p of s.places) if (!calm(p, p.k, s.row)) fast++;
+    const both = (id, k) => [at(id, 1, k), at(id, 2, k)].filter((p) => p && calm(p, k, id));
     // Only places every copy was measured at: one that was left out halfway would be compared on other pictures. (A copy that never
     // came to a place at all doesn't hold up the others.)
     const live = kit.rows.filter((q) => PLACES.some((_, k) => both(q.id, k).length));
@@ -28,10 +40,15 @@ export function table(kit, r) {
         rounds: twice.length ? [1, 2].map((n) => mean(twice.map((k) => at(q.id, n, k).ms))) : null,
       };
     });
-    for (const q of rows) if (q.ms && rows[0].ms) q.more = q.ms / rows[0].ms - 1;
+    // (Beside the first copy, or beside the one a row names itself: `against`.)
+    for (const [i, q] of rows.entries()) {
+      const b = rows.find((x) => x.id === kit.rows[i].against) ?? rows[0];
+      if (kit.rows[i].against) q.against = b.label;
+      if (q.ms && b.ms) q.more = q.ms / b.ms - 1;
+    }
     const pairs = twice.flatMap((k) => live.map((q) => [at(q.id, 1, k).ms, at(q.id, 2, k).ms]));
     return {
-      level: levelName(r, level), size: r.game?.drawn ?? null, places: ks.length, of: PLACES.length, rows,
+      level: levelName(r, level), size: r.game?.drawn ?? null, places: ks.length, of: PLACES.length, rows, fast,
       // How far the same place of the same copy lies apart between its two rounds, and how much slower the second round was.
       apart: pairs.length ? middle(pairs.map(([a, b]) => Math.abs(a - b) / ((a + b) / 2))) : null,
       later: pairs.length ? mean(pairs.map((p) => p[1])) / mean(pairs.map((p) => p[0])) - 1 : null,

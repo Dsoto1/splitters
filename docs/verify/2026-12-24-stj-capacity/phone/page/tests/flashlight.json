@@ -1,0 +1,10 @@
+[
+  {"id": "none", "label": "Nobody has a light", "stage": "dark", "query": "gamemode=core.deathmatch&bots=4&rail=off"},
+  {"id": "dark", "label": "Your light, switched off", "stage": "dark", "query": "gamemode=core.deathmatch&bots=4", "against": "none"},
+  {"id": "own", "label": "Your light, on", "stage": "own", "query": "gamemode=core.deathmatch&bots=4", "against": "none"},
+  {"id": "people", "label": "Three others beside you, no light on", "stage": "people", "query": "gamemode=core.deathmatch&bots=4", "others": true, "against": "none"},
+  {"id": "four", "label": "The same, all lights on", "stage": "four", "query": "gamemode=core.deathmatch&bots=4", "others": true, "against": "people"},
+  {"id": "cone", "label": "The same with the pale cone the game has today", "stage": "four", "query": "gamemode=core.deathmatch&bots=4&rail=cone", "others": true, "against": "people", "on": ["desk"]},
+  {"id": "views", "label": "Four players on one screen, lights off", "stage": "views", "query": "gamemode=core.deathmatch&bots=4&seats=4", "on": ["desk"], "others": true, "own": true},
+  {"id": "views-lit", "label": "Four players on one screen, all lights on", "stage": "views-lit", "query": "gamemode=core.deathmatch&bots=4&seats=4", "on": ["desk"], "others": true, "own": true, "against": "views"}
+]

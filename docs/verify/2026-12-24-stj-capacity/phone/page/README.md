@@ -1,13 +1,10 @@
 # The phone test as one private page
 
 The same test as the zip beside it, without a computer: the owner opens a private page on the phone, taps Start and puts the phone down. The page
-draws the kit's 34 places in each copy of the map, each copy twice in turns, measures how long one finished picture takes, and keeps the numbers
-in its own store, where this session reads them. Nothing has to be sent back.
+draws the same places in each version of a map, each version twice in turns, measures how long one finished picture takes, and keeps the numbers
+in its own store, where this session reads them. Nothing has to be sent back. **What it found so far: [the front on the owner's phone](../results-2026-12-25.md).**
 
-![Start, measuring, end](pages.jpg)
-
-The four versions of the map are without the tennis court's new fence; the start page says so. The court would need a new build and with it a new upload, and it adds one
-draw at most to each version alike.
+![The first test: start, measuring, end](pages.jpg)
 
 It is private to the owner's account. Its address isn't written down here, because this repository is public.
 
@@ -19,6 +16,7 @@ It is private to the owner's account. Its address isn't written down here, becau
 | `vite.phone.ts` | The game's build with addresses that work in a folder |
 | `make.mjs` | Puts the page together |
 | `results.mjs` | Turns what the store holds into a `results.json` for `../compare.py` |
+| `tests/` | What each test plays, row by row (`--rows`) |
 | `stand-in-store.js` | A store like the page's own, for trying the page here (`../drive.mjs --init`) |
 
 ## What such a page may hold, and what that means here
@@ -47,18 +45,49 @@ It is private to the owner's account. Its address isn't written down here, becau
   one object of the old game.
 - **On the owner's phone, 25 December, 11:59 to 12:15 UTC:** two whole runs behind their sign-in, nothing lost, once going on by itself after the page was loaded again. [What it found](../results-2026-12-25.md).
 
+- **The next version, 25 December, 12:49 to 13:17 UTC.** First with a stand-in for the game that answers at once with made-up times, to see the way through in a minute: one tap plays both tests, the page
+  loaded again in the middle goes on, both tables stand at the end, a made-up 5 % is found as 5 % and three made-up fast moments are left out. That found two faults: the computer's test threw out good values,
+  and the table was too wide for a phone. The same in the stand-in for the real viewer: the second test starts by itself there too.
+- **Then with the real game at a phone's size** (fewer places, one round, 9 minutes): flashlight and furniture one after the other, 8 of 8 steps at the first try, no file missing. The record says 0, 0, 1, 0 and
+  2 lights lit for the five versions, and the pictures show it. The furniture's new way draws 271 and 207 instead of 309 and 238. Drawing in software takes so long for a picture (140 to 390 ms) that
+  the light doesn't show in the time at all: what it costs, only a phone can say.
+
 Before it goes up: hint texts and names in the scripts are checked against `NAMES.md`, and every picture in the packs is looked at.
 
-## Another part later
+## What it holds now
 
-Each part of the test is a folder with its own build, copies and places. `parts.json` lists them, and the page offers each with a button, under the same address.
+**One tap plays every test that isn't done yet on that machine, one after the other.** On a phone that is the flashlight, then the furniture: about ten minutes. On a computer it is the flashlight, then the forest.
+
+| Test | On | What it draws | What it answers |
+|---|---|---|---|
+| St. Jasper's, first test | a phone | done: [results](../results-2026-12-25.md). Its table stays on the phone that made it, its game made room | what the chapel, the front and the finished campus cost |
+| **The flashlight** | a phone as the game sets it; a computer at High | a small dark house, 4 places, each twice a round: nobody has a light; yours off; yours on; three others beside you without and with light (a phone draws two lights at once, a computer four; how many were lit is kept with each place). On a computer today's pale cone and four players on one screen as well | what the light on the rifle costs, before it goes out |
+| **St. Jasper's furniture** | a phone | the first test's 34 places: with the front as it lands, with Harlan Pryce Hall as well, and that with the furniture [in one material](../../one-kit-material.md) | whether counted draws are milliseconds on a phone; what Harlan Pryce costs by itself |
+| **Market Town's forest** | a computer at High | 16 places, the forest's shadows as they are and the new way (the performance session's mixed forest), for one player and for two on one screen | whether that saves time, and with two players too |
+
+The flashlight and the forest are the performance session's: its scenes, places and rows (`docs/perf/2026-12-24-rail-light/phone/` on `wip/rail-light`), played as its README there asks. The
+light is `wip/rail-light-round` 7f7a0e9b1, with each player's own switch. The forest: a704714fa and 6e1a79ca0 (`wip/fix-forest-mixed`). The furniture: main 7d4212bc6 with
+[the patch](../../kit-one/kit-one-material.patch). What each test plays, row by row, is in `tests/`.
+
+- **Power saving.** The start page asks for it to be off, and starting is the answer: "Yes, it is off", "No, it is on" or "I don't know". The answer is kept with the run.
+- **The phone's own pace.** In the first test every picture suddenly took half to three quarters of its usual time, once for a minute and a half. So the measuring part now times a fixed piece of
+  arithmetic before and after each place. Where that runs fast, the place is left out of the table, on the page and in `compare.py`. So is a picture that took under 0.8 of what the place usually takes, in a
+  test whose versions are almost alike (`--alike 1`): only versions that are compared with each other count for "usually".
+
+## Another test later
+
+Each one is a folder with its own build, versions and places. `parts.json` lists them.
 
     node make.mjs … --part <name> --title <text> --out <the folder that holds the page>
-      --intro <first sentence>  --note <a line under the list>  --places-file <json>  --map <id>  --desk 1 (for a computer, not a phone)
+      --about <a few words for the list>  --intro <a sentence>  --note <a line under the list>  --places-file <json>  --map <id>  --map-file <json>
+      --on phone (or desk: the other never sees it)  --level high (a computer's)  --load <seconds>  --alike 1 (versions of one map, almost alike)
+      --scene <script> (sets a scene of its own)  --also <name>=<build> (a second build in the same test)  --share map
 
-- **The page may hold 256 MiB in all, and the map's part takes 145.** A part that plays St. Jasper's too takes `--share map`: what is the same it reads from the first
-  part's packs. Tried here with a small second part: 29 MiB more, the start page and the way through.
-- **What differs between two rows goes into the row's `query`.** The game reads it like its own address: a light that is on or off, four views on one screen.
-- **The page's folder lies with the capacity session.** The easiest way: send it the build's commit, the rows and the places; it puts the part together, looks at the pictures and
-  puts it up. Whoever does it alone sends only the new folder and `parts.json`, **with the first part's line before their own,** or the first part is gone from the page.
-- **Never while the owner may be measuring.** A page that is open moves to the new version by itself and begins the copy it was at once more.
+- **The page may hold 256 MiB in all.** A test that plays St. Jasper's too takes `--share map`: what is the same it reads from the first test's packs, and a phone
+  that ran the first test has those already.
+- **What differs between two rows goes into the row's `query`.** The game reads it like its own address: a light that is on or off, four views on one screen. What a
+  row may say besides (`stage`, `others`, `own`, `on`, `against`, `game`) stands at the top of `make.mjs`.
+- **A test that is done** gets `"over": true` in `parts.json` when its room is needed: its game and maps go, its `kit.json` and packs stay.
+- **The page's folder lies with the capacity session.** The easiest way: send it the build's commit, the rows and the places; it puts the test together, looks at the pictures and
+  puts it up. Whoever does it alone sends only the new folder and `parts.json`, **with the other tests' lines before their own,** or those are gone from the page.
+- **Never while the owner may be measuring.** A page that is open moves to the new version by itself and begins the version it was at once more.

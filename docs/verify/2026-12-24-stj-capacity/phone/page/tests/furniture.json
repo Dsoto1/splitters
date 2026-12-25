@@ -1,0 +1,5 @@
+[
+  {"id": "front", "label": "With the nine front buildings", "map": "the front as it lands, 962feb370edd", "query": "perfoff=kitone"},
+  {"id": "pryce", "label": "With Harlan Pryce Hall as well", "map": "Harlan Pryce as it lands, 9b5f34d45962", "query": "perfoff=kitone", "against": "front"},
+  {"id": "pryceone", "label": "The same, furniture drawn the new way", "map": "Harlan Pryce as it lands, 9b5f34d45962", "against": "pryce"}
+]

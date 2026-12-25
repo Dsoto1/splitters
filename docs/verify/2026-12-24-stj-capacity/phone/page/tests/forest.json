@@ -1,0 +1,6 @@
+[
+  {"id": "before", "label": "Market Town as it is", "query": "gamemode=core.deathmatch", "on": ["desk"]},
+  {"id": "after", "label": "The forest's shadows drawn the new way", "query": "gamemode=core.deathmatch", "game": "game2", "against": "before", "on": ["desk"]},
+  {"id": "before2", "label": "As it is, two players on one screen", "query": "gamemode=core.deathmatch&seats=2", "on": ["desk"]},
+  {"id": "after2", "label": "The new way, two players on one screen", "query": "gamemode=core.deathmatch&seats=2", "game": "game2", "against": "before2", "on": ["desk"]}
+]

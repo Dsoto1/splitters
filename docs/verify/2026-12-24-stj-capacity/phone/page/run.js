@@ -10,6 +10,9 @@ const film = document.getElementById('awake');
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const finger = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+/** What the page is open on. Some parts, and some rows of a part, are for one of the two only (`on`). */
+const ME = finger ? 'phone' : 'computer';
+const HERE = finger ? 'phone' : 'desk';
 /** A file of this page, asked for up to four times. */
 async function get(file) {
   for (let i = 0; ; i++) {
@@ -20,35 +23,53 @@ async function get(file) {
     } catch (e) {
       if (i >= 3) {
         const why = `${file} did not load (${e?.message ?? e})`;
-        if (/One moment/.test(sheet.textContent)) sheet.innerHTML = `<h1>Phone test</h1><p class="warn">${esc(why)}. Look whether the phone is in the Wi-Fi, then open this page again.</p>`;
+        if (/One moment/.test(sheet.textContent)) sheet.innerHTML = `<h1>Phone test</h1><p class="warn">${esc(why)}. Look whether the ${ME} is online, then open this page again.</p>`;
         throw new Error(why);
       }
       await sleep(1000 * 2 ** i);
     }
   }
 }
-const PARTS = JSON.parse(await get('parts.json'));
 const kept = (p) => { try { const r = JSON.parse(localStorage.getItem(`phone-test.${p.id}`)); return r?.kit === p.made ? r : null; } catch { return null; /* nothing kept, or not allowed to look */ } };
-/** The part that was chosen, else one that stopped halfway, else the first one not yet done. */
-const PART = PARTS.find((p) => p.id === new URL(import.meta.url).searchParams.get('part')) ?? PARTS.find((p) => kept(p) && !kept(p).ended) ?? PARTS.find((p) => !kept(p)) ?? PARTS[0];
+// (`over`: measured, its game has made room for the next parts. Its table is still shown where it was made.)
+const ALL = JSON.parse(await get('parts.json')).filter((p) => !p.over || kept(p)?.ended);
+const PARTS = ALL.filter((p) => !p.on || p.on === HERE);
+if (!PARTS.length) PARTS.push(...ALL);
+/** The part that was chosen, else one that stopped halfway, else the first one not yet done, else (all done) the newest ones' tables. */
+const asked = new URL(import.meta.url).searchParams;
+/** This part begins by itself: the one before it has just ended, after the same tap. */
+const GOES_ON = asked.has('on');
+const PART = PARTS.find((p) => p.id === asked.get('part')) ?? PARTS.find((p) => kept(p) && !kept(p).ended) ?? PARTS.find((p) => !kept(p)) ?? PARTS.find((p) => !p.over) ?? PARTS[0];
 const AT = `${PART.id}/`;
 const KIT = JSON.parse(await get(`${AT}kit.json`));
-const { places: PLACES, rows: ROWS } = KIT;
+const ROWS = KIT.rows.filter((r) => !r.on || r.on.includes(HERE));
+/** What a row is measured at: the part's places, or (`own`) whatever the players' own cameras see, several views on one screen. */
+const OWN = [{ name: 'the players\' own views', own: true }];
+const placesOf = (row) => (row.own ? OWN : KIT.places);
+/** One table for each kind of place: only what was measured at the same places stands side by side. */
+const tables = () => [[KIT.places, ROWS.filter((r) => !r.own)], [OWN, ROWS.filter((r) => r.own)]].flatMap(([places, rows]) => (rows.length ? table({ ...KIT, places, rows }, run) : []));
 const rowOf = (id) => ROWS.find((r) => r.id === id);
+const due = (p) => !p.over && !kept(p)?.ended;
+/** What one tap on Start plays, one part after the other: this one, then every other that isn't done yet. */
+const KITS = [KIT, ...await Promise.all(PARTS.filter((p) => p !== PART && due(p)).map(async (p) => JSON.parse(await get(`${p.id}/kit.json`))))];
+/** About how long a part takes: what a phone needed for a load and for a place (results-2026-12-25.md). */
+const seconds = (kit) => (kit.rounds ?? 2) * kit.rows.filter((r) => !r.on || r.on.includes(HERE)).reduce((n, r) => n + (kit.load ?? 21) + (r.own ? 1 : kit.places.length), 0);
 
 // ---------------------------------------------------------------- the run
 
 /** A step is left out after this many starts that came to nothing (a phone that runs out of memory loads the page again by itself). */
 const TRIES = 3;
 let run = kept(PART);
+/** Only this part: it was asked for once more. */
+let alone = false;
 const save = () => {
   run.heard = Date.now();
   try { localStorage.setItem(`phone-test.${PART.id}`, JSON.stringify(run)); } catch { /* the store has every finished step */ }
 };
 /** Every copy once, then every copy again in the opposite order: a phone that warms up slows them all alike. */
 const fresh = (phone) => ({
-  id: new Date().toISOString().slice(0, 19).replace(/\D/g, ''), part: PART.id, kit: KIT.made, commit: KIT.commit, of: PLACES.length, started: new Date().toISOString(), ended: null, phone, game: null, table: null,
-  steps: [...ROWS, ...(KIT.rounds > 1 ? [...ROWS].reverse() : [])].map((r, i) => ({ row: r.id, level: 'own', round: i < ROWS.length ? 1 : 2, state: 'waiting', tries: 0, load: null, places: [], notes: [] })),
+  id: new Date().toISOString().slice(0, 19).replace(/\D/g, ''), part: PART.id, kit: KIT.made, commit: KIT.commit, of: KIT.places.length, started: new Date().toISOString(), ended: null, phone, game: null, table: null,
+  steps: [...ROWS, ...(KIT.rounds > 1 ? [...ROWS].reverse() : [])].map((r, i) => ({ row: r.id, level: (HERE === 'desk' && KIT.level) || 'own', round: i < ROWS.length ? 1 : 2, state: 'waiting', tries: 0, load: null, places: [], notes: [] })),
 });
 const next = () => run.steps.findIndex((s) => s.state === 'waiting' || s.state === 'running');
 function stumble(s, why) {
@@ -63,43 +84,43 @@ function stumble(s, why) {
 // ---------------------------------------------------------------- the page's own store
 
 const store = Promise.resolve(globalThis.claude?.use('db')).catch(() => null);
-const unsent = new Map();
-let sending = null;
-let trouble = '';
+/** What still has to go there, from every part played in this page. */
+const post = (globalThis.phonePost ??= { unsent: new Map(), sending: null, trouble: '' });
+const deliver = () => (post.sending ??= send().finally(() => (post.sending = null)));
 function keep(name, body) {
-  unsent.set(name, JSON.parse(JSON.stringify(body)));
-  return (sending ??= send().finally(() => (sending = null)));
+  post.unsent.set(name, JSON.parse(JSON.stringify(body)));
+  return deliver();
 }
 async function send() {
   const db = await store;
-  if (!db) return void (trouble = 'this view has no store');
-  for (let tries = 0; unsent.size && tries < 6; ) {
-    const [name, body] = unsent.entries().next().value;
+  if (!db) return void (post.trouble = 'this view has no store');
+  for (let tries = 0; post.unsent.size && tries < 6; ) {
+    const [name, body] = post.unsent.entries().next().value;
     try {
       await db.doc(name).set(body);
-      if (unsent.get(name) === body) unsent.delete(name);
+      if (post.unsent.get(name) === body) post.unsent.delete(name);
       tries = 0;
     } catch (e) {
-      trouble = String(e?.code ?? e?.message ?? e);
+      post.trouble = String(e?.code ?? e?.message ?? e);
       await sleep(400 * 2 ** ++tries);
     }
   }
 }
-function keepRun() {
-  const { steps, ...rest } = run;
-  return keep(`runs/${run.id}`, { ...rest, steps: steps.map(({ places, ...s }) => ({ ...s, places: places.length })) });
+function keepRun(r = run) {
+  const { steps, ...rest } = r;
+  return keep(`runs/${r.id}`, { ...rest, steps: steps.map(({ places, ...s }) => ({ ...s, places: places.length })) });
 }
-const keepStep = (i) => keep(`steps/${run.id}-${i}`, { run: run.id, step: i, ...run.steps[i] });
+const keepStep = (i, r = run) => keep(`steps/${r.id}-${i}`, { run: r.id, step: i, ...r.steps[i] });
 
 /** What the phone really drew, small, all places of a copy on one picture. */
-const TILE = [200, 92];
+const TILE = [200, Math.round((200 * Math.min(screen.width, screen.height)) / Math.max(screen.width, screen.height))];
 const ACROSS = 6;
 let small = null;
 async function paste(copy, k, picture) {
   if (small?.copy !== copy) {
     const canvas = document.createElement('canvas');
     canvas.width = TILE[0] * ACROSS;
-    canvas.height = TILE[1] * Math.ceil(PLACES.length / ACROSS);
+    canvas.height = TILE[1] * Math.ceil(placesOf(rowOf(copy)).length / ACROSS);
     small = { copy, canvas, pen: canvas.getContext('2d') };
   }
   const im = new Image();
@@ -208,51 +229,66 @@ const pace = () => new Promise((ok) => {
 });
 
 const t0 = { at: 0, places: 0 };
+/** Which of the page's parts this is, when there are more. */
+const LIST = PARTS.filter((p) => !p.over);
+const WHICH = LIST.length > 1 && LIST.includes(PART) ? `test ${LIST.indexOf(PART) + 1} of ${LIST.length}` : '';
+/** Places measured before step `i`, or in all steps. */
+const placesUpTo = (i = run.steps.length) => run.steps.slice(0, i).reduce((n, s) => n + placesOf(rowOf(s.row)).length, 0);
 function show(i, at, state) {
   const s = run.steps[i];
-  const before = i * PLACES.length + at;
-  const all = run.steps.length * PLACES.length;
+  const of = placesOf(rowOf(s.row)).length;
+  const before = placesUpTo(i) + at;
+  const all = placesUpTo();
   // (How long it still takes, from what it took so far; the first load alone says too little.)
   const got = before - t0.places;
-  const left = got >= 5 ? Math.max(1, Math.round((((performance.now() - t0.at) / 1000 / got) * (all - before)) / 60)) : null;
-  sheet.innerHTML = `<h1>Measuring</h1><p>You can put the phone down now. It says when it is done.</p>
+  const left = got >= 5 ? Math.max(1, Math.round((((performance.now() - t0.at) / 1000 / got) * (all - before) + (alone ? [] : KITS.slice(1)).reduce((n, k) => n + seconds(k), 0)) / 60)) : null;
+  sheet.innerHTML = `<h1>Measuring</h1><p>${finger ? 'You can put the phone down now.' : 'Leave this window in front, as large as it is.'} It says when it is done.</p>
     <div class="bar"><i style="width:${((100 * before) / all).toFixed(1)}%"></i></div>
-    <p>${esc(rowOf(s.row).label)}, round ${s.round} of ${KIT.rounds}<br>${state ?? `Place ${Math.min(at + 1, PLACES.length)} of ${PLACES.length}`}</p>
+    <p>${WHICH ? `${esc(PART.title)}, ${WHICH}<br>` : ''}${esc(rowOf(s.row).label)}, round ${s.round} of ${KIT.rounds}<br>${state ?? `Place ${Math.min(at + 1, of)} of ${of}`}</p>
     <p class="dim">${left ? `About ${left} ${left === 1 ? 'minute' : 'minutes'} left. ` : ''}If the screen goes dark, wake it: it goes on where it was.</p>`;
 }
 function fetching(part) {
-  sheet.innerHTML = `<h1>Loading the game</h1><p>Only once, ${KIT.megabytes} MB. After that the phone works alone.</p><div class="bar"><i style="width:${(100 * part).toFixed(0)}%"></i></div>`;
+  sheet.innerHTML = `<h1>Loading the game</h1><p>${WHICH ? `${esc(PART.title)}, ${WHICH}. ` : ''}Only once. After that the ${ME} works alone.</p><div class="bar"><i style="width:${(100 * part).toFixed(0)}%"></i></div>`;
 }
-/** The test's other parts, a button each. (The same script under another address: it starts afresh.) */
-function others() {
+/** The page's other parts, a button each. (The same script under another address: it starts afresh.) At the start only those that are done: the tap plays the rest. */
+function others(starting) {
   for (const p of PARTS) {
-    if (p === PART) continue;
+    if (p === PART || (starting && !kept(p)?.ended)) continue;
     const b = document.createElement('button');
     b.className = 'quiet';
     b.textContent = `${p.title}${kept(p)?.ended ? ' (done)' : ''}`;
-    b.addEventListener('click', () => import(`./run.js?part=${p.id}`));
+    b.addEventListener('click', () => import(`./run.js?part=${p.id}&n=${Date.now()}`));
     sheet.append(document.createElement('p'), b);
   }
 }
+const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
+/** A finished run's tables, or that nothing came of it and why. */
+function report(r) {
+  if (!r.steps.some((s) => s.places.length)) {
+    const why = r.steps.flatMap((s) => s.notes).findLast((n) => / start lost: /.test(n))?.replace(/^.*? start lost: /, '');
+    return `<p class="warn">The game didn't start on this ${ME}${why ? ` (${esc(why)})` : ''}. Please tell us; there is nothing more to do here.</p>`;
+  }
+  return (r.table ?? []).map((t) => t.places ? `
+    <p class="dim">${esc(t.level)}, ${t.places} ${t.places === 1 ? 'place' : 'places'}. How long the ${ME} needs for one finished picture. 60 a second need 16.7 ms or less.${t.fast ? ` ${t.fast} of the measurements are left out: the ${ME} itself ran faster for a moment.` : ''}</p>
+    <div class="wide"><table><tr><th></th><th>ms</th><th>change</th><th>slowest place</th><th>below 60 a second</th></tr>${t.rows.map((q, i) => !q.ms ? `<tr><td>${esc(q.label)}</td><td colspan="4">couldn't be measured</td></tr>` : `<tr><td>${esc(q.label)}${q.against ? `<br><span class="dim">beside "${esc(q.against)}"</span>` : ''}</td><td>${q.ms.toFixed(1)}</td><td>${q.against || i ? pc(q.more) : ''}</td><td>${q.worst.ms.toFixed(1)}</td><td>${q.over60} of ${t.places}</td></tr>`).join('')}</table></div>` : `<p>${esc(t.level)}: not every version could be measured.</p>`).join('');
+}
 function results() {
-  const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
   sheet.style.background = '#0b0f1a';
-  const some = run.steps.some((s) => s.places.length);
-  const why = run.steps.flatMap((s) => s.notes).findLast((n) => / start lost: /.test(n))?.replace(/^.*? start lost: /, '');
-  sheet.innerHTML = `<h1>${some ? 'Done' : 'Nothing could be measured'}</h1>${some ? '' : `<p class="warn">The game didn't start on this phone${why ? ` (${esc(why)})` : ''}. Please tell us; there is nothing more to do here.</p>`}<p id="saved">Saving the numbers.</p>${(some ? run.table ?? [] : []).map((t) => t.places ? `
-    <p class="dim">${esc(t.level)}, ${t.places} places. How long the phone needs for one finished picture. 60 a second need 16.7 ms or less.</p>
-    <div class="wide"><table><tr><th></th><th>ms</th><th>slowest place</th><th>below 60 a second</th></tr>${t.rows.map((q, i) => !q.ms ? `<tr><td>${esc(q.label)}</td><td colspan="3">couldn't be measured</td></tr>` : `<tr><td>${esc(q.label)}</td><td>${q.ms.toFixed(1)}${i ? `<br>${pc(q.more)}` : ''}</td><td>${q.worst.ms.toFixed(1)}</td><td>${q.over60} of ${t.places}</td></tr>`).join('')}</table></div>` : `<p>${esc(t.level)}: not every copy could be measured.</p>`).join('')}
-    <button id="again" class="quiet">Measure once more</button>`;
-  document.getElementById('again').addEventListener('click', () => start(false));
+  const done = PART.over ? [[PART, run]] : LIST.map((p) => [p, p === PART ? run : kept(p)]).filter(([, r]) => r?.ended);
+  const some = done.some(([, r]) => r.steps.some((s) => s.places.length));
+  sheet.innerHTML = `<h1>${some ? 'Done' : 'Nothing could be measured'}</h1><p id="saved">Saving the numbers.</p>${done.map(([p, r]) => `${done.length > 1 ? `<h2>${esc(p.title)}</h2>` : ''}${report(r)}`).join('')}
+    <button id="again" class="quiet">${LIST.length > 1 ? `Measure "${esc(PART.title)}" once more` : 'Measure once more'}</button>`;
+  if (PART.over) document.getElementById('again').remove();
+  else document.getElementById('again').addEventListener('click', () => { alone = true; start(false); });
   others();
   const said = () => {
     const p = document.getElementById('saved');
     if (!p) return;
-    if (!unsent.size) return void (p.textContent = 'The numbers are saved, there is nothing to send. You can close this page and put the phone away.');
-    p.innerHTML = `<span class="warn">The numbers could not be saved (${esc(trouble)}). Please try again, or take a picture of this table.</span><br><button id="save" class="quiet">Save again</button>`;
-    document.getElementById('save').addEventListener('click', () => { p.textContent = 'Saving the numbers.'; (sending ??= send().finally(() => (sending = null))).then(said); });
+    if (!post.unsent.size) return void (p.textContent = `The numbers are saved, there is nothing to send. You can close this page${finger ? ' and put the phone away' : ''}.`);
+    p.innerHTML = `<span class="warn">The numbers could not be saved (${esc(post.trouble)}). Please try again, or take a picture of this table.</span><br><button id="save" class="quiet">Save again</button>`;
+    document.getElementById('save').addEventListener('click', () => { p.textContent = 'Saving the numbers.'; deliver().then(said); });
   };
-  (sending ?? Promise.resolve()).then(said);
+  (post.sending ?? Promise.resolve()).then(said);
 }
 
 // ---------------------------------------------------------------- one copy after the other
@@ -280,7 +316,7 @@ async function play(i) {
     save();
     return {};
   }
-  window.phone = { files, asks, step: { step: i, copy: s.row, level: s.level, places: PLACES, from: s.places.length, pictures: s.round === 1, map, send: take } };
+  window.phone = { files, asks, step: { step: i, copy: s.row, level: s.level, places: placesOf(row), from: s.places.length, pictures: s.round === 1, map, send: take, ...(row.stage ? { stage: row.stage, others: !!row.others } : {}) } };
   const how = await new Promise((ok) => {
     let quiet = 0;
     const end = (it) => { clearInterval(watch); removeEventListener('message', hear); ok(it); };
@@ -298,7 +334,7 @@ async function play(i) {
     frame = document.createElement('iframe');
     frame.allow = 'autoplay';
     frame.title = 'The game';
-    frame.src = `${AT}game/play.html?offline=${KIT.map}&test=1&god=1&firstlaunch=1&music=0${row.query ? `&${row.query}` : ''}`;
+    frame.src = `${AT}${row.game ?? 'game'}/play.html?offline=${KIT.map}&test=1&god=1&firstlaunch=1&music=0${row.query ? `&${row.query}` : ''}`;
     lay();
     stage.append(frame);
   });
@@ -317,20 +353,24 @@ function draws() {
   return !!gl;
 }
 
+/** What the owner said of the phone's power saving when they started: 'off', 'on' or 'unknown'. (A page that loads itself again has it still.) */
+const SAID = 'phone-test.saving';
+const saving = () => { try { const s = JSON.parse(localStorage.getItem(SAID)); return Date.now() - s.at < 3 * 3600e3 ? s.said : null; } catch { return null; } };
+
 async function go(again) {
-  if (!draws()) return begin('This phone gives the page no 3D graphics just now. Close the other apps and tabs, open this page again, then tap Start.');
+  if (!draws()) return begin(`This ${ME} gives the page no 3D graphics just now. Close the other apps and tabs, open this page again, then tap Start.`);
   awake();
   const hz = again ? null : await pace();
-  if (!again && finger && hz < 45 && !go.slow) {
+  if (!again && !GOES_ON && finger && hz < 45 && !go.slow) {
     go.slow = true;
-    return begin(`This phone draws only ${hz} pictures a second just now, so it is probably saving power. Switch Low Power Mode off (Settings, Battery), then tap Start again.`);
+    return begin(`This phone draws only ${hz} pictures a second just now, so it is probably saving power. Switch power saving off (Settings, Battery), then start again.`);
   }
   if (again) {
     const s = run.steps[next()];
-    if (s?.state === 'running') stumble(s, `the page was opened again, ${s.places.length} of ${PLACES.length} places were measured`);
+    if (s?.state === 'running') stumble(s, `the page was opened again, ${s.places.length} of ${placesOf(rowOf(s.row)).length} places were measured`);
     // (What was saved before may not have reached the store.)
     run.steps.forEach((s, i) => s.places.length && keepStep(i));
-  } else run = fresh({ agent: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, page: [innerWidth, innerHeight], pace: hz, finger, cores: navigator.hardwareConcurrency ?? null, secure: isSecureContext });
+  } else run = fresh({ agent: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, page: [innerWidth, innerHeight], pace: hz, finger, ...(finger ? { saving: saving() } : {}), cores: navigator.hardwareConcurrency ?? null, secure: isSecureContext });
   save();
   sheet.style.background = '';
   fetching(0);
@@ -339,15 +379,15 @@ async function go(again) {
   keepRun();
   let i = next();
   t0.at = performance.now();
-  t0.places = Math.max(0, i) * PLACES.length + (run.steps[i]?.places.length ?? 0);
+  t0.places = placesUpTo(Math.max(0, i)) + (run.steps[i]?.places.length ?? 0);
   for (; i >= 0; i = next()) {
     const s = run.steps[i];
     s.state = 'running';
     save();
     const how = await play(i);
-    if (how.ended === 'done' && s.places.length === PLACES.length) s.state = 'done';
+    if (how.ended === 'done' && s.places.length === placesOf(rowOf(s.row)).length) s.state = 'done';
     else stumble(s, String(how.why ?? how.ended).slice(0, 300));
-    run.table = table(KIT, run);
+    run.table = tables();
     save();
     keepStep(i);
     if (s.round === 1) keepPictures(s.row);
@@ -358,30 +398,53 @@ async function go(again) {
   run.ended = new Date().toISOString();
   save();
   keepRun();
+  for (const f of files.values()) URL.revokeObjectURL(f.url);
+  files.clear();
+  const more = alone ? null : PARTS.find((p) => p !== PART && due(p));
+  if (more) return void import(`./run.js?part=${more.id}&on=1&n=${Date.now()}`);
   film.pause();
   results();
 }
-const start = (again) => go(again).catch((e) => begin(`It stopped: ${e?.message ?? e}. Look whether the phone is in the Wi-Fi, then tap Start again.`));
+const start = (again) => go(again).catch((e) => begin(`It stopped: ${e?.message ?? e}. Look whether the ${ME} is online, then start again.`));
 
+/** Packs this phone has on its shelf already, from an earlier test. */
+const shelved = new Set((await onShelf('readonly', (s) => s.getAllKeys())) ?? []);
+/** How much the parts still have to load, in MB. */
+const megabytes = () => {
+  const packs = new Map(KITS.flatMap((k, i) => k.packs.map((p) => [p.shelf ?? `${[PART, ...PARTS.filter((q) => q !== PART && due(q))][i].id}/${p.id}`, p.bytes])));
+  let n = KITS.reduce((m, k) => m + (k.scripts ?? 0), 0);
+  for (const [key, bytes] of packs) if (!shelved.has(key)) n += (bytes * 4) / 3;
+  return Math.max(5, Math.round(n / 1e6 / 5) * 5);
+};
+const begun = () => run && !run.ended && Date.now() - run.heard < 3600e3;
 function begin(warning) {
   sheet.style.background = '#0b0f1a';
-  sheet.innerHTML = `<h1>${esc(PART.title)}</h1>
-    <p>${KIT.intro ? esc(KIT.intro) : `This phone draws ${PLACES.length} places of St. Jasper's in ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][ROWS.length] ?? ROWS.length} versions of the map${KIT.rounds > 1 ? ', each version twice,' : ''} and measures by itself.`} It takes about ${KIT.minutes} minutes; that is a guess.</p>
-    <ul><li>Use Wi-Fi: it first loads ${KIT.megabytes} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Low Power Mode off, other apps closed.</li><li>After Start, put it down and leave it alone.</li></ul>${KIT.note ? `<p class="dim">${esc(KIT.note)}</p>` : ''}
-    <p id="warn" class="warn" ${warning ? '' : 'hidden'}>${esc(warning ?? '')}</p><button id="start">Start</button>`;
-  if (!finger && !warning && !KIT.desk) {
+  const minutes = Math.max(2, Math.ceil(KITS.reduce((n, k) => n + seconds(k), 0) / 60) + 1);
+  const count = ['', 'one', 'two', 'three', 'four', 'five'][KITS.length] ?? KITS.length;
+  const mb = megabytes();
+  // (Asked once, at the start: a run that goes on after a break has its answer.)
+  const asks = finger && !begun();
+  sheet.innerHTML = `<h1>${KITS.length > 1 ? 'Phone test' : esc(PART.title)}</h1>
+    ${KITS.length > 1 ? `<p>The ${ME} draws and measures ${count} things by itself, one after the other:</p><ol>${KITS.map((k) => `<li>${esc(k.about ?? k.intro)}</li>`).join('')}</ol><p>` : `<p>${esc(KIT.intro)} `}It takes about ${minutes} minutes in all; that is a guess.</p>
+    <ul>${finger ? `<li>Use Wi-Fi: it first loads ${mb} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Switch power saving off (Settings, Battery) and close the other apps.</li><li>Then start, put it down and leave it alone.</li>` : `<li>It first loads ${mb} MB.</li><li>Make this window as large as the screen, close other programs, plug a laptop in.</li><li>After Start, leave the window in front and the mouse alone.</li>`}</ul>${KIT.note ? `<p class="dim">${esc(KIT.note)}</p>` : ''}
+    <p id="warn" class="warn" ${warning ? '' : 'hidden'}>${esc(warning ?? '')}</p>${asks ? `<p><b>Is power saving off now?</b></p>
+    <p><button id="start" data-saving="off">Yes, it is off: start</button></p><p><button class="quiet" data-saving="on">No, it is on: start anyway</button></p><p><button class="quiet" data-saving="unknown">I don't know: start</button></p>` : `<button id="start">${begun() ? 'Go on' : 'Start'}</button>`}`;
+  if (!finger && !warning && !KIT.level) {
     const w = document.getElementById('warn');
     w.hidden = false;
     w.textContent = 'This is not a phone. Open this page on the phone: its numbers are the ones we need.';
   }
-  others();
-  document.getElementById('start').addEventListener('click', () => start(!!(run && !run.ended && Date.now() - run.heard < 3600e3)));
+  others(true);
+  for (const b of asks ? sheet.querySelectorAll('[data-saving]') : [document.getElementById('start')]) b.addEventListener('click', () => {
+    if (b.dataset.saving) try { localStorage.setItem(SAID, JSON.stringify({ said: b.dataset.saving, at: Date.now() })); } catch { /* it stays unknown */ }
+    start(!!begun());
+  });
 }
-if (run?.ended) {
+if (GOES_ON) start(!!begun());
+else if (run?.ended) {
   // (What was saved before may not have reached the store.)
-  run.steps.forEach((_, i) => keepStep(i));
-  keepRun();
+  for (const r of PART.over ? [] : LIST.map(kept)) if (r?.ended) { r.steps.forEach((_, i) => keepStep(i, r)); keepRun(r); }
   results();
 } else begin();
 // Opened again in the middle of a run (a phone that runs out of memory loads its page again by itself): on, without a finger.
-if (run && !run.ended && Date.now() - run.heard < 600e3) setTimeout(() => document.getElementById('start') && start(true), 4000);
+if (!GOES_ON && run && !run.ended && Date.now() - run.heard < 600e3) setTimeout(() => document.getElementById('start') && start(true), 4000);

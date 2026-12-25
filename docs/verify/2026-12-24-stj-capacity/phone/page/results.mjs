@@ -24,8 +24,8 @@ const runs = [...docs].filter(([, d]) => Array.isArray(d.steps) && (d.part ?? 'm
   // (A step whose own document never came: its numbers are lost, its state is known.)
   ...r, steps: r.steps.map((s, i) => { const own = docs.get(`${id}-${i}`); return { ...s, ...own, places: own?.places ?? [] }; }),
 }));
-fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ kit: { commit: kit.commit, from: { build: kit.commit }, made: kit.made, places: kit.places, rows: kit.rows }, runs }, null, 1));
+fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ kit: { commit: kit.commit, from: { build: kit.commit }, made: kit.made, places: kit.places, rows: kit.rows, ...(kit.alike ? { alike: true } : {}) }, runs }, null, 1));
 let pictures = 0;
 for (const [id, d] of docs) if (typeof d.jpeg === 'string' && runs.some((r) => r.id === d.run)) { fs.writeFileSync(path.join(out, `${id}.jpg`), Buffer.from(d.jpeg.split(',')[1], 'base64')); pictures++; }
-for (const r of runs) console.log(`${r.id}: ${r.ended ? 'ended' : 'not ended'}, ${r.steps.map((s) => `${s.row} ${s.places.length}/${r.of}`).join(', ')}${r.kit === kit.made ? '' : ' (another version of the page)'}`);
+for (const r of runs) console.log(`${r.id}: ${r.ended ? 'ended' : 'not ended'}, ${r.steps.map((s) => `${s.row} ${s.places.length}/${r.of}`).join(', ')}${r.phone?.saving ? `, power saving ${r.phone.saving}` : ''}${r.kit === kit.made ? '' : ' (another version of the page)'}`);
 console.log(`${runs.length} runs, ${pictures} pictures in ${out}`);
