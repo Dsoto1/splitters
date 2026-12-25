@@ -70,10 +70,40 @@ export const BLADE_GUARD_3P: MeleeGuard = { ahead: 0.46, down: 0.58, out: 0.16, 
 export const BLADE_READY_3P: MeleeGuard = { ahead: 0.4, down: 0.62, out: 0.12, tip: 1.0, inward: 0.35 };
 /**
  * A spear held two-handed and low (owner, 2026-11-30: a spear guard, not shouldered like a rifle): the rear (right) hand
- * by the hip, the shaft forward across the body and a little up, the front (left) hand forward on it (the hold's
- * `support`), the point ahead.
+ * by the hip, the shaft forward across the body and up, the point ahead. The front (left) hand takes the shaft as it
+ * takes a long gun's handguard: from the hold's `support`, its shoulder brought forward, then slid back as far as the arm
+ * needs (slideBack). Hold D (owner, 2026-12-24; docs/design/characters/cq01-spear-hold/): before it that hand reached for
+ * one fixed point with a straight arm and stood 11 cm off the shaft on the usual body, 29 at worst.
  */
-export const SPEAR_GUARD_3P: MeleeGuard = { ahead: 0.3, down: 0.72, out: 0.05, tip: 0.2, inward: 0.32 };
+export const SPEAR_GUARD_3P: MeleeGuard = { ahead: 0.28, down: 0.68, out: 0.05, tip: 0.35, inward: 0.45 };
+/** The spear's guard before hold D, its front hand reaching for the hold's `support` and staying there (SPEAR_KEPT). */
+export const SPEAR_GUARD_KEPT_3P: MeleeGuard = { ahead: 0.3, down: 0.72, out: 0.05, tip: 0.2, inward: 0.32 };
+/**
+ * The looks that keep it (owner, 2026-12-24): with hold D the gap between their front hand and the shaft is wider by
+ * half a centimetre or more at rest, walking, running or crouched. Measured on all 231, an outfit by itself (T-350's
+ * five are nearer with D, he is not): test/spearHold.test.ts with SPEAR_HOLD=all; run it for a new body or a change to
+ * the hold. A body without a look (an NPC's mannequin) keeps it too: crouched, D sets its hand a centimetre further off.
+ * (A creature has a hold of its own: creatureAnimator.ts.)
+ */
+export const SPEAR_KEPT: ReadonlySet<string> = new Set([
+  'core.snowman', // Chilly Flakes
+  'core.abyssalhunter', // Dredge Marrow
+  'core.crewquartermaster', // Mags Petrov
+  'core.turkeypilgrim', // Gobbles Plymouth
+  'core.t350',
+  'core.frida',
+  'core.radishman', // Rad Rootley
+  'core.crewphase', // Flicker
+  'core.crewchronomage', // Lyra Vantis
+  'core.witch', // Hazel Hexley
+  'core.shiba',
+  'core.larry',
+  'core.crewcyborg', // Nova Kade
+  'core.khan',
+  'core.bonejack', // two of Dog Tag Doyle's outfits: Matey Doyle
+  'core.zombiesoldier1', // and Vietnam Doyle
+  'core.galloway', // (MapMaker's own)
+]);
 /**
  * A spear beside a shield: in the right hand alone at the side, the shaft standing nearly upright and a little forward,
  * the point above the head and the butt by the shin (owner, 2026-12-04: held level at the hip it read as a huge spear
@@ -108,6 +138,25 @@ export function guardPlace(g: MeleeGuard, shoulder: Vector3, facing: Quaternion,
   if (g.roll) rot = rot.multiply(Quaternion.RotationAxis(Vector3.Forward(), g.roll));
   if (edge) rot = edgeForward(rot, ahead, right, edge.y);
   return { hand, rot };
+}
+
+/** How far (model m) before the shaft's nearest point the front hand's slide comes to rest (slideBack). */
+const SLIDE_SOFT = 0.05;
+
+/**
+ * How far (model m) a hand that would hold a shaft at `at` slides back along it (`along`, unit, toward the point) for an
+ * arm held at `reach` from `shoulder` (world m; `scale`: the body's): as far as the arm needs, never past the shaft's
+ * nearest point to the shoulder (behind it the hand only gets further off), and no more than `most`.
+ * Close to that point centimetres of shaft bring the hand a millimetre nearer, so solved to the letter a breath of sway
+ * threw it 3 cm along the shaft at a step and 8 cm on crouching: the slide ends softly, SLIDE_SOFT before the point,
+ * and the arm gives the 2 mm it is then short from the bend it keeps.
+ */
+export function slideBack(shoulder: Vector3, at: Vector3, along: Vector3, reach: number, most: number, scale: number): number {
+  const to = at.subtract(shoulder);
+  const nearest = Vector3.Dot(to, along);
+  // (Half the length of shaft inside the arm's reach, squared; none for an arm too short for the shaft.)
+  const within = Math.max(0, reach * reach - (to.lengthSquared() - nearest * nearest));
+  return Math.max(0, Math.min(most, (nearest - Math.sqrt(within + (SLIDE_SOFT * scale) ** 2)) / scale));
 }
 
 /** `rot` turned about the weapon's length by a quarter turn or more, so its edge faces `ahead` and the hand's side `right`. */
@@ -147,12 +196,12 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     const hi = SHIELD_RAISED_3P;
     return { ahead: lo.ahead + (hi.ahead - lo.ahead) * r, down: lo.down + (hi.down - lo.down) * r, out: lo.out + (hi.out - lo.out) * r, turn: lo.turn + (hi.turn - lo.turn) * r };
   },
-  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, weapon) {
+  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, weapon, look) {
     // A one-handed blade or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed
     // and low, the left hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the
     // spear one-handed.
     const spear = !!grip.support;
-    const kind = spear ? (shield ? 'spearShield' : 'spear') : shield ? 'bladeShield' : 'blade';
+    const kind = spear ? (shield ? 'spearShield' : !look || SPEAR_KEPT.has(look) ? 'spearKept' : 'spear') : shield ? 'bladeShield' : 'blade';
     let edgeY = false;
     if (weapon) {
       edgeY = edgeYOf.get(weapon) ?? this.edgeY(weapon);
@@ -179,8 +228,9 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
     if (ik > 0) gripped.pos = palmWorld(r).add(knuckleLine(r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
     if (!spear && !shield) this.rest(space, l, lAt, facing, scale, ik);
-    return { gripped, support: spear && !shield, ...(spear && (!shield || !wristOn) ? {} : { thumb: fistOn(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())).thumb }) };
+    return { gripped, support: spear && !shield, slides: kind === 'spear', ...(spear && (!shield || !wristOn) ? {} : { thumb: fistOn(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())).thumb }) };
   },
+  slideBack,
   edgeY(weapon) {
     // Its meshes' corners in the weapon's own frame (at its own scale), however the hand has turned it: third person
     // turns a blade's edge to the front (guardPlace), and an edge along y (an axe's head, the Scimitar) keeps its turn.
@@ -208,7 +258,7 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // or a blade stood on its edge (the Scimitar): turned edge-forward, an axe's head stood in front of the face, so
     // those keep their turn.)
     const blade = (kind === 'blade' || kind === 'bladeShield') && !edgeY;
-    const g = kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearShield' ? (wristOn ? SPEAR_SHIELD_FIST_3P : SPEAR_SHIELD_3P) : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
+    const g = kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearKept' ? SPEAR_GUARD_KEPT_3P : kind === 'spearShield' ? (wristOn ? SPEAR_SHIELD_FIST_3P : SPEAR_SHIELD_3P) : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
     const { hand, rot } = guardPlace(g, shoulder, facing, reach, blade ? { y: edgeY } : undefined);
     if (ik > 0) {
       const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(facing);
