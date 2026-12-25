@@ -24,6 +24,56 @@ know: the gym's two props are the two the first list gives back. If the gym goes
 
 ![High, before and after: Brennock, Wexcombe, the arch](pictures/24-indoors-high-2.jpg)
 
+## On the chain that lands
+
+You asked for the lists' numbers on the map as it will be: the first buildings, Harlan Pryce, then the gym and the pool with the flag and the two trees.
+**My twelve lists, the five for the washrooms and then these seven, go on there without a refusal,** and each of their steps names the same part of the same piece as on the
+common copy. That was worth a look: Brennock's classrooms have none of their new purposes there yet.
+
+| List, seed | Blocks | Props | Kinds | Lights | Estimate | Map after it | After DeVarne's rooms, blocks, props, kinds | Map after it |
+|---|---|---|---|---|---|---|---|---|
+| *the gym's landing* | 2,820 | 1,444 | 120 | 223 | 131 | `3aab51cd60b2` | 2,781, 1,491, 117 | `927d6c9bc191` |
+| `steps-washroom-wexcombe`, 221 | 2,824 | 1,442 | 119 | 223 | 130 | `a25a901106b2` | 2,785, 1,489, 116 | `54ecf0b85b3f` |
+| `steps-washroom-aldergrove`, 222 | 2,834 | 1,444 | 118 | 225 | 129 | `0bf3aa181619` | 2,795, 1,491, 115 | `608d1db711da` |
+| `steps-washroom-pryce`, 223 | 2,849 | 1,444 | 118 | 225 | 129 | `23b811d1e230` | 2,810, 1,491, 115 | `f00b993dc4c7` |
+| `steps-washroom-brennock`, 224 | 2,862 | 1,448 | 118 | 226 | 129 | `6ad81df84621` | 2,823, 1,495, 115 | `91fba45441a4` |
+| `steps-washroom-wexcombe-lamps`, 225 | 2,862 | 1,448 | 118 | 228 | 129 | `5c6e7297c9e3` | 2,823, 1,495, 115 | `e18bc047a5a0` |
+| `steps-inside-pryce-ravelstone`, 211 | 2,862 | 1,446 | 118 | 228 | 129 | `86c5781a26fa` | 2,823, 1,493, 115 | `eed8a31bc0a6` |
+| `steps-inside-gym`, 212 | 2,862 | 1,448 | 118 | 228 | 129 | `5c15f285bac3` | 2,823, 1,495, 115 | `c12f7a1b12dd` |
+| `steps-inside-brennock`, 213 | 2,862 | 1,448 | 118 | 228 | 129 | `baa25215fb93` | 2,823, 1,495, 115 | `7c318435c961` |
+| `steps-inside-wexcombe`, 214 | 2,864 | 1,448 | 118 | 229 | 129 | `8649f325f0c4` | 2,825, 1,495, 115 | `0821b360167c` |
+| `steps-inside-lantern-hall`, 215 | 2,866 | 1,448 | 118 | 229 | 129 | `3352471459f8` | 2,827, 1,495, 115 | `43938120f01b` |
+| `steps-inside-wexcombe-arch`, 216 | 2,866 | 1,448 | 118 | 229 | 129 | `19bd20aa9b2f` | 2,827, 1,495, 115 | `b2ae1d6bacc1` |
+| `steps-inside-gym-office`, 217 | 2,866 | 1,448 | 118 | 229 | 129 | `048fdbeee89b` | 2,827, 1,495, 115 | `b31e916aef9e` |
+
+"The gym's landing" is the map with the starts and the pack let down and the gym's paint in ([the gym's page](GYM-LANDING.md)). On the map without those two
+small lists, `109cb06a6b35`, the rows end at `2ef7f663878c`, and at `d92253d0b91a` without the washrooms.
+
+- **The limit on kinds is no trouble.** The gym's landing leaves 120 of 120. Mine need none; the washrooms give two back.
+- **Any order.** I put my twelve before and after the other halls' six lists (Brennock, Aldergrove, Wexcombe, Lantern Hall, the clock tower's door, the timber) and before and
+  after Architecture's thirteen outdoor lists: each time the same things on the map, only listed in another order, so the number is another one.
+- Has something before them changed, `scripts/indoor-table.sh <checkout> <folder>` prints this table for the map in that checkout, in a minute.
+
+**Checked there the same way** (the capacity session's `check.sh`, 901f4b5b), all twelve lists together against the map without them: **nothing failed.**
+
+| | Before | After |
+|---|---|---|
+| Three bodies, both ways, walking and running, between the 78 places of the washrooms and these lists | | all 476 arrive, for each body |
+| Room overhead on those ways | | 2.15 m at the least, at Lantern Hall's north door |
+| Bodies let loose for 20 s, 144 of each size, 41 runs in all the halls these lists touch and the gym | | none caught, none shut in |
+| Gaps in Harlan Pryce that could hold a body fast, with the shower mend that lands along with it | | none these lists make |
+| Bots | 1,888 ways, 342.8 km | the same ways, 342.7 km; none more than 3.3 m longer; no trap, no floor newly out of reach |
+| Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
+| Flicker audit for this map | | passes |
+
+**It looks the same there.** I took the washrooms' and these lists' places again on that map, 51 on High, and looked at every one beside its picture from the common copy. What
+differs comes from other lists:
+
+- Above Lantern Hall's north door a strip of roof shows its tiles from below, as today. The hall's own list boards it up.
+- The clock tower's foot has no door frame yet, and Brennock's classrooms are still the old ones; the sage corridor looks right beside them.
+- The walk to the gym's front door is Architecture's and comes with its lists.
+- Better than on the copy: the wood has its fine grain, which is on main since.
+
 ## What came out differently from the plan
 
 - **The arcade's door had a drop of 41 cm before it.** The open oak pair hid it. The ground under that floor lay 3 cm below it, and the game presses
