@@ -9,8 +9,8 @@ import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { initPhysics, PhysicsWorld, type MapEntity, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
-import { HIDDEN_AFTER, viewSpan, WaterSight, type SightWorld, type WaterSheet } from '../src/game/waterSight.ts';
+import { initPhysics, PhysicsWorld, type EnvWorldShape, type MapEntity, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { drawnWorld, HIDDEN_AFTER, viewSpan, WaterSight, type SightWorld, type WaterSheet } from '../src/game/waterSight.ts';
 import { MIRROR_EASE, WaterVisuals } from '../src/game/waterVisuals.ts';
 
 await initPhysics();
@@ -37,6 +37,20 @@ function hall(o: { doorway?: boolean; skylight?: boolean } = {}): PhysicsWorld {
   return w;
 }
 
+/** That world as the page asks it for the mirror. */
+const asked = new WeakMap<PhysicsWorld, SightWorld>();
+function drawn(w: PhysicsWorld): SightWorld {
+  let d = asked.get(w);
+  if (!d) asked.set(w, (d = drawnWorld(w)));
+  return d;
+}
+
+/** A level box's collider: switched off, the wall is gone at once (a gap nobody had seen coming). */
+function wallAt(w: PhysicsWorld, x: number, y: number, z: number) {
+  const hit = w.raycastBoxes({ x, y, z: z - 1 }, { x: 0, y: 0, z: 1 }, 2)!;
+  return w.world.getCollider(hit.handle);
+}
+
 /** What somebody looking along (x, y, z) takes in: 55° high, 16 to 9. */
 const V = Math.tan((55 * Math.PI) / 360);
 const along = (x: number, y: number, z: number) => {
@@ -54,9 +68,9 @@ function plain(world: PhysicsWorld, eye: Vec3, s: WaterSheet = POOL): boolean {
 }
 
 /** `frames` looks from one place; what the last one said. */
-function stand(sight: WaterSight, world: SightWorld, eye: Vec3, frames: number, view = NORTH, s: WaterSheet = POOL): boolean {
+function stand(sight: WaterSight, world: PhysicsWorld, eye: Vec3, frames: number, view = NORTH, s: WaterSheet = POOL): boolean {
   let seen = false;
-  for (let k = 0; k < frames; k++) seen = sight.look(world, eye, s, view);
+  for (let k = 0; k < frames; k++) seen = sight.look(drawn(world), eye, s, view);
   return seen;
 }
 
@@ -85,7 +99,7 @@ describe('whether any of a water can be seen (WaterSight)', () => {
     ] as const) {
       expect(plain(world, eye)).toBe(true);
       const sight = new WaterSight();
-      for (let k = 0; k < 900; k++) expect(sight.look(world, eye, POOL, view), `frame ${k} from ${eye.x}, ${eye.y}, ${eye.z}`).toBe(true);
+      for (let k = 0; k < 900; k++) expect(sight.look(drawn(world), eye, POOL, view), `frame ${k} from ${eye.x}, ${eye.y}, ${eye.z}`).toBe(true);
     }
   });
 
@@ -99,7 +113,7 @@ describe('whether any of a water can be seen (WaterSight)', () => {
       let shows = 0;
       for (let x = from; Math.abs(x) <= 24; x += (way * speed) / 60) {
         const eye = { x, y: 1.7, z };
-        const seen = sight.look(world, eye, POOL, along(way, 0, 0));
+        const seen = sight.look(drawn(world), eye, POOL, along(way, 0, 0));
         if (!seen) hidden++;
         if (!plain(world, eye)) continue;
         shows++;
@@ -116,52 +130,72 @@ describe('whether any of a water can be seen (WaterSight)', () => {
     const sight = new WaterSight();
     // Out of sight for a while, then into the doorway backwards.
     expect(stand(sight, world, { x: -20, y: 1.7, z: 8 }, 60, SOUTH)).toBe(false);
-    for (let x = -20; x < 0; x += 0.09) sight.look(world, { x, y: 1.7, z: 8 }, POOL, SOUTH);
+    for (let x = -20; x < 0; x += 0.09) sight.look(drawn(world), { x, y: 1.7, z: 8 }, POOL, SOUTH);
     expect(stand(sight, world, { x: 0, y: 1.7, z: 8 }, 1, SOUTH)).toBe(true);
-    for (let k = 0; k < 900; k++) expect(sight.look(world, { x: 0, y: 1.7, z: 8 }, POOL, SOUTH), `frame ${k}`).toBe(true);
+    for (let k = 0; k < 900; k++) expect(sight.look(drawn(world), { x: 0, y: 1.7, z: 8 }, POOL, SOUTH), `frame ${k}`).toBe(true);
   });
 
-  it('glass in the doorway lets it be seen, plain or bulletproof, and a wall there does not', () => {
+  it('only what is drawn whole hides it: the walls, floors and blocks of the level, and the ground', () => {
+    const eye = { x: 0, y: 1.7, z: 0 };
+    const floor = box([-60, -1, -60], [60, 0, 60]);
+    const across = (kind: WorldBox['kind'], more: Partial<WorldBox> = {}): WorldBox => ({ ...box([-60, 0, 9.8], [60, 40, 10.2]), kind, ...more });
+    const seen = (w: PhysicsWorld): boolean => {
+      worlds.push(w);
+      return stand(new WaterSight(), w, eye, 300);
+    };
+    for (const kind of ['wall', 'floor', 'solid'] as const) expect(seen(new PhysicsWorld([floor, across(kind)])), kind).toBe(false);
+    // The map's unseen edge and an electric fence (barriers), a railing's or a prop's box, bars, a force field: solid to a body, not to the eye.
+    expect(seen(new PhysicsWorld([floor, across('barrier')])), 'an unseen edge').toBe(true);
+    expect(seen(new PhysicsWorld([floor, across('prop')])), "a prop's box").toBe(true);
+    expect(seen(new PhysicsWorld([floor, across('wall', { lattice: true })])), 'bars').toBe(true);
+    expect(seen(new PhysicsWorld([floor, across('wall', { bodyOnly: true })])), 'a force field').toBe(true);
+    // A tree's or a rock's shape is only like what is drawn.
+    const points = [-60, 60].flatMap((x) => [0, 40].flatMap((y) => [9.8, 10.2].flatMap((z) => [x, y, z])));
+    const rock = { kind: 'hull', points, blocks: 'all', sourceId: 'rock', surface: 'stone' } as unknown as EnvWorldShape;
+    expect(seen(new PhysicsWorld([floor], null, [rock])), 'a rock').toBe(true);
+    // A bank of ground 6 m high across the way.
+    const ridge = { positions: new Float32Array([-60, 0, 8, 60, 0, 8, -60, 6, 10, 60, 6, 10, -60, 0, 12, 60, 0, 12]), indices: new Uint32Array([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]) };
+    expect(seen(new PhysicsWorld([floor], ridge)), 'a bank').toBe(false);
+    const nearer = (b: WorldBox): WorldBox => ({ ...b, min: [b.min[0], b.min[1], 7.9], max: [b.max[0], b.max[1], 8] });
+    expect(seen(new PhysicsWorld([floor, nearer(across('barrier')), across('wall')])), 'a wall behind an unseen edge').toBe(false);
+  });
+
+  it('what can open, break or be put down hides nothing: a shut door, a pane, a crate, a cover', () => {
+    const eye = { x: 0, y: 1.7, z: 0 };
+    const door = hall({ doorway: true });
+    door.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
+    door.commit();
+    expect(door.lineOfSight(eye, { x: 0, y: 0.14, z: 20 })).toBe(false);
+    expect(stand(new WaterSight(), door, eye, 300)).toBe(true);
     for (const reinforced of [false, true]) {
-      const world = hall({ doorway: true });
-      world.createGlassBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 }, 0, reinforced);
-      world.commit();
-      expect(stand(new WaterSight(), world, { x: 0, y: 1.7, z: 0 }, 300)).toBe(true);
+      const pane = hall({ doorway: true });
+      pane.createGlassBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 }, 0, reinforced);
+      pane.commit();
+      expect(stand(new WaterSight(), pane, eye, 300)).toBe(true);
     }
-    const shut = hall({ doorway: true });
-    shut.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
-    shut.commit();
-    expect(stand(new WaterSight(), shut, { x: 0, y: 1.7, z: 0 }, 300)).toBe(false);
+    // And the walls beside it hide it all the same.
+    expect(stand(new WaterSight(), door, { x: -9, y: 1.7, z: 8 }, 300)).toBe(false);
   });
 
-  it('a door that opens before you: seen within a few frames of its first slit, and it says the water may have been showing', () => {
+  it('a gap no ray had met: found by the eye itself within a few frames, and it says the water may have been showing', () => {
     const world = hall({ doorway: true });
-    const leaf = world.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
-    world.commit();
-    const eye = { x: 0, y: 1.7, z: 4 };
+    const eye = { x: 9, y: 1.7, z: 8 };
+    const wall = wallAt(world, 8, 1.7, 10);
     const sight = new WaterSight();
     expect(stand(sight, world, eye, 60)).toBe(false);
-    // The leaf slides 2 m aside in 24 frames.
-    let first = 0;
-    let found = 0;
-    for (let k = 1; k <= 60 && !found; k++) {
-      world.moveBox(leaf, { x: Math.min(2, k / 12), y: 1.2, z: 10 });
+    for (let round = 0; round < 3; round++) {
+      world.setBoxEnabled(wall, false);
       world.commit();
-      if (!first && plain(world, eye)) first = k;
-      if (sight.look(world, eye, POOL, NORTH)) found = k;
+      let frames = 0;
+      while (!sight.look(drawn(world), eye, POOL, NORTH)) frames++;
+      expect(frames).toBeLessThanOrEqual(3);
+      expect(sight.sudden).toBe(true);
+      // There again: hidden half a second later.
+      world.setBoxEnabled(wall, true);
+      world.commit();
+      expect(stand(sight, world, eye, HIDDEN_AFTER - 1)).toBe(true);
+      expect(stand(sight, world, eye, 1)).toBe(false);
     }
-    expect(first).toBeGreaterThan(0);
-    expect(found - first).toBeLessThanOrEqual(3);
-    // Shut again: gone half a second later.
-    world.moveBox(leaf, { x: 0, y: 1.2, z: 10 });
-    world.commit();
-    expect(stand(sight, world, eye, HIDDEN_AFTER + 1)).toBe(false);
-    // Gone at once (blown away): the eye's own ray finds it, or one beside it, in the next frames.
-    world.setBoxEnabled(leaf, false);
-    world.commit();
-    let frames = 0;
-    while (!sight.look(world, eye, POOL, NORTH)) frames++;
-    expect(frames).toBeLessThanOrEqual(3);
   });
 
   it("from below its level its top can't be seen; with the head under its water, or in a wall, it counts as seen", () => {
@@ -185,7 +219,7 @@ describe('whether any of a water can be seen (WaterSight)', () => {
 
   it('asks a few rays a frame: two once it is seen, never more than 32, fewest where the water would stand small', () => {
     let rays = 0;
-    const count = (w: PhysicsWorld): SightWorld => ({ lineOfSight: (a, b) => (rays++, w.lineOfSight(a, b)), raycastWorld: (a, b, c) => w.raycastWorld(a, b, c) });
+    const count = (w: PhysicsWorld): SightWorld => ({ lineOfSight: (a, b) => (rays++, drawn(w).lineOfSight(a, b)), raycastWorld: (a, b, c) => w.raycastWorld(a, b, c) });
     const most = (w: PhysicsWorld, eye: Vec3, skip: number) => {
       const sight = new WaterSight();
       stand(sight, w, eye, skip);
@@ -222,7 +256,10 @@ function pool(physics: PhysicsWorld | null) {
   scene.activeCamera = cam;
   const water = new WaterVisuals(scene, 'high');
   let rays = 0;
-  if (physics) water.world = { lineOfSight: (a, b) => (rays++, physics.lineOfSight(a, b)), raycastWorld: (a, b, c) => physics.raycastWorld(a, b, c) };
+  water.world = physics;
+  const own = water as unknown as { walls: SightWorld | null };
+  const { walls } = own;
+  if (walls) own.walls = { ...walls, lineOfSight: (a, b) => (rays++, walls.lineOfSight(a, b)) };
   const entity = { id: 'pool', kind: 'water', position: [0, -1.4, 20], size: [10, 1.53, 12], liquid: 'water' } as unknown as MapEntity;
   // (Its surface hangs from the entity's node, as ScenarioVisuals has it.)
   water.surface('pool', entity as WaterEntity, '#2e5a66').mesh.position.fromArray(entity.position);
@@ -262,13 +299,12 @@ describe("the mirror of High's water behind walls (WaterVisuals)", () => {
     expect([look(0, 1.7, 4, 0, 20), shown()]).toEqual([1, 1]);
   });
 
-  it('comes in over a few frames where a door opens before you, and goes the same way when it shuts', () => {
-    const world = hall({ doorway: true });
-    const leaf = world.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
-    world.commit();
+  it('comes in over a few frames where a gap shows all at once, and goes the same way', () => {
+    const world = hall();
+    const wall = wallAt(world, 0, 1.7, 10);
     const { look, shown } = pool(world);
     expect(look(0, 1.7, 4, 0, 20, HIDDEN_AFTER + MIRROR_EASE + 1)).toBe(0);
-    world.setBoxEnabled(leaf, false);
+    world.setBoxEnabled(wall, false);
     world.commit();
     const came: number[] = [];
     for (let k = 0; k < MIRROR_EASE + 4; k++) {
@@ -279,7 +315,7 @@ describe("the mirror of High's water behind walls (WaterVisuals)", () => {
     }
     expect(came.at(-1)).toBe(1);
     for (let k = 1; k < came.length; k++) expect(came[k]! - came[k - 1]!).toBeGreaterThanOrEqual(0);
-    world.setBoxEnabled(leaf, true);
+    world.setBoxEnabled(wall, true);
     world.commit();
     const went: number[] = [];
     for (let k = 0; k < HIDDEN_AFTER + MIRROR_EASE + 1; k++) {

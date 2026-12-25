@@ -24,11 +24,11 @@ import { StandardMaterial as StdMat } from '@babylonjs/core/Materials/standardMa
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { reduceFlashing } from './reduceFlashing.ts';
-import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type PhysicsWorld, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
 import { shoreDistances } from './shoreDistance.ts';
-import { viewSpan, WaterSight, type SightWorld, type WaterSheet } from './waterSight.ts';
+import { drawnWorld, viewSpan, WaterSight, type SightWorld, type WaterSheet } from './waterSight.ts';
 
 /**
  * Better liquids. Water (and swamp, and tinted water) is one small shader:
@@ -305,8 +305,8 @@ export class WaterVisuals {
   levelBoxes: readonly WorldBox[] | null = null;
   /** The map (its terrain), for baking depth. */
   map: MapDocument | null = null;
-  /** The page's collision world (GameSession): walls that hide all of the water keep its mirror from being drawn. Null: nothing is asked. */
-  world: SightWorld | null = null;
+  /** The walls that may hide water (waterSight.ts), or null: nothing is asked. */
+  private walls: SightWorld | null = null;
   /** How much of its mirror the water shows: 1, and 0 while walls hide all of it (the sky's picture, should a slit show some after all). */
   private mirrorShown = 1;
 
@@ -316,6 +316,11 @@ export class WaterVisuals {
     private readonly editor = false,
   ) {
     this.fx = new WaterFx(scene);
+  }
+
+  /** The page's collision world (GameSession): walls that hide all of the water keep its mirror from being drawn. */
+  set world(physics: PhysicsWorld | null) {
+    this.walls = physics && drawnWorld(physics);
   }
 
   /** Whether this liquid gets the shader (low quality keeps the old material). */
@@ -726,7 +731,7 @@ export class WaterVisuals {
       s.z0 = lo.z;
       s.z1 = hi.z;
       s.y = hi.y;
-      if (this.world && !b.sight.look(this.world, eye, s, view)) continue;
+      if (this.walls && !b.sight.look(this.walls, eye, s, view)) continue;
       seen.push(b.mesh);
       if (!b.sight.sudden) ahead = true;
     }

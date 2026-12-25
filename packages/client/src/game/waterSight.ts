@@ -1,7 +1,41 @@
-import type { PhysicsWorld, Vec3 } from '@tiletrigger/shared';
+import { isDrawnBox, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 
-/** The page's collision world: its sight lines (glass, bars, force fields and an open door let them through) and what stands in a way. */
-export type SightWorld = Pick<PhysicsWorld, 'lineOfSight' | 'raycastWorld'>;
+/** What is asked of a world: whether nothing between two points hides one from the other, and how far a way is open (PhysicsWorld.raycastWorld). */
+export interface SightWorld {
+  lineOfSight(a: Vec3, b: Vec3): boolean;
+  raycastWorld(origin: Vec3, dir: Vec3, maxDist: number): number | null;
+}
+
+/**
+ * The page's collision world as a look at water takes it: only what is drawn whole and stays hides anything, the level's
+ * walls, floors and blocks, and its ground. The rest lets the look through, however solid it is to a body or to a bot's
+ * eyes: what isn't drawn (the map's edge), what has gaps or only a rough shape here (fences, railings, props, trees,
+ * rocks), what can open, break or be carried off (doors, panes, breakable walls, crates, covers).
+ */
+export function drawnWorld(physics: PhysicsWorld): SightWorld {
+  const ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 1 } } as Parameters<PhysicsWorld['world']['castRay']>[0];
+  const hides = ({ handle }: { handle: number }): boolean => {
+    const b = physics.boxAt(handle);
+    return b ? isDrawnBox(b) && !b.lattice && !b.bodyOnly : physics.isTerrain(handle);
+  };
+  return {
+    lineOfSight(a, b) {
+      const { origin, dir } = ray;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dz = b.z - a.z;
+      const len = Math.hypot(dx, dy, dz) || 1e-6;
+      origin.x = a.x;
+      origin.y = a.y;
+      origin.z = a.z;
+      dir.x = dx / len;
+      dir.y = dy / len;
+      dir.z = dz / len;
+      return !physics.world.castRay(ray, len, true, undefined, undefined, undefined, undefined, hides);
+    },
+    raycastWorld: (origin, dir, maxDist) => physics.raycastWorld(origin, dir, maxDist),
+  };
+}
 
 /** A body of water's surface: its bounds, its height, and which of it is water (a lake doesn't fill its bounds). */
 export interface WaterSheet {
