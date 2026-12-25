@@ -1,4 +1,4 @@
-map,kind,x,z,path,its end,paving,width m,tier,ends on,paving,width m,tier,angle,end to the other middle m,to its edge m,heights apart cm,laid,bend radius m
+map,kind,x,z,path,its end,paving,width m,tier,ends on,other's paving,other's width m,other's tier,angle,end to the other middle m,to its edge m,heights apart cm,laid,bend radius m
 apex_ring,bend,41,-19,1 race_track,,asphalt,14,2,,,,,66,,,,no,8.97
 apex_ring,bend,-152,-92,1 race_track,,asphalt,14,2,,,,,51,,,,no,20.57
 backwoods,end by an end,48,-63,4 path_xf15nfvnca,first,gravel,5,1,6 path_vpgkgd7sg4 (last),dirt,3,0,97,2.24,0.74,0,yes/yes,

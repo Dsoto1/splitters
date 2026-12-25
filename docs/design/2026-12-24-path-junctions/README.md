@@ -12,15 +12,15 @@ All 90 maps were read as the game reads them. Nine have paths: 55 drawn paths wi
 | … of them 0.3 to 2 m short of it | 3 | 0 | 0 | 0 | 3 |
 | two paths that cross | 5 | 0 | 0 | 0 | **5** |
 | two ends by one another | 7 | 1 | 1 | 0 | **9** |
-| an end that only comes within 4 m of a third path | 4 | 3 | 0 | 0 | 7 |
+| an end that only comes within 4 m of a third path, edge to edge | 4 | 3 | 0 | 0 | 7 |
 | two that run side by side | 0 | 0 | 0 | 0 | 0 |
 | a bend of 45° or more at one point | 8 | 5 | 1 | 18 | **32** |
 | a bend tighter than the path is wide: its paving folds over itself (all but one are among the 32) | 1 | 6 | 0 | 0 | 7 |
 
-- An end that lies on two paths counts twice; there are 46 such ends (38 on St. Jasper's, 8 on Iron Maw).
+- An end that lies on two paths counts twice: the 47 are 45 separate ends (37 on St. Jasper's, 8 on Iron Maw). A 46th, the drive at (82, −8), lies on a street's side just where two streets' ends meet; the table has it among the 9, and the rule joins it too.
 - 26 of the 47 come in nearly square (75° or more), 12 between 45° and 75°, 9 flatter. The flattest is 22°.
 - 30 times the narrower path ends on the wider, 16 times both are as wide, once the wider ends on the narrower. 21 have the same paving on both.
-- 35 of the ends lie right on the other's middle line (St. Jasper's came from a street map, whose ways share their points).
+- 36 of the 47 stop right on the other's middle line, within 10 cm (St. Jasper's came from a street map, whose ways share their points).
 - All are laid into the ground on St. Jasper's and Backwoods, none on Iron Maw. 9 of the 47 are laid more than 10 cm apart in height, at most 36 cm.
 - The two commonest cases, and so the trial: **an end on another path's side** (crossings came with it) and **a sharp bend**.
 
@@ -49,7 +49,7 @@ Each path is a ribbon of its own over the ground. Where two overlap, the greater
 
 ![The rule in six drawings](rule.jpg)
 
-**What counts as joined.** An open end whose line, run straight on or cut back by at most 1 m (or half its own width, if that is more), lies on another drawn path, at 12° or more. Two lines that cross are joined too. Where one of the two is in a tunnel, or their lines are 2 m or more apart in height, they have nothing to do with one another. (Less than 2 m says nothing: a path lies on the ground wherever its line was drawn, and St. Jasper's lines are up to 1.15 m off it.) This finds all 46 ends and all 5 crossings, and nothing else.
+**What counts as joined.** An open end whose line, run straight on or cut back by at most 1 m (or half its own width, if that is more), lies on another drawn path, at 12° or more. Two lines that cross are joined too. Where one of the two is in a tunnel, or their lines are 2 m or more apart in height, they have nothing to do with one another. (Less than 2 m says nothing: a path lies on the ground wherever its line was drawn, and St. Jasper's lines are up to 1.15 m off it.) On our maps this finds those 46 ends and all 5 crossings, and nothing else.
 
 **What is drawn.**
 - The one that goes on keeps its ribbon to the last vertex. The greater road goes on (street, then road, then walk), and of a kind the later one in the list, as today.
@@ -71,7 +71,7 @@ Each path is a ribbon of its own over the ground. Where two overlap, the greater
 
 ## The trial
 
-The two commonest cases, drawn on the branch: an end on another path's side (with crossings), and a bend tighter than the path is wide. Today on the left, the trial on the right, same camera, on High unless it says otherwise. The game's own pictures from a software renderer. (The last picture of today in 2, 6 and 9 is the campus session's own; the sun stands differently there.)
+The two commonest cases, drawn on the branch: an end on another path's side (with crossings), and a bend tighter than the path is wide. Today on the left, the trial on the right, same camera, on High unless it says otherwise. The game's own pictures from a software renderer. (The last picture of today in 2, 6 and 9 is the campus session's own; the sun stands differently there. Trees missing in a picture had not loaded yet.)
 
 **Two streets that meet** (−61, −98). The through street's edge line opens and goes round both corners, its dashes go on, no square end.
 ![Two streets that meet](1-streets-that-meet.jpg)
@@ -100,7 +100,7 @@ The two commonest cases, drawn on the branch: an end on another path's side (wit
 **Low, and MapMaker.** The same joins. MapMaker draws them by itself, and a map that is saved and opened again has the very same ones, point by point (St. Jasper's, Iron Maw and Backwoods compared).
 ![Low and MapMaker](10-low-and-mapmaker.jpg)
 
-**The rule for the ground** (not on the branch; places 1 to 3 of the campus session). On the left the trial on today's ground, on the right on a copy of the map with the new one: the road keeps its height, the drive and the walks come to it. (On the right of place 1 the trees had not loaded yet.)
+**The rule for the ground** (not on the branch; places 1 to 3 of the campus session). On the left the trial on today's ground, on the right on a copy of the map with the new one: the road keeps its height, the drive and the walks come to it. (Two on the left, place 1 from the road and place 3, are from the trial one commit earlier; what changed since are corners, not the road.)
 ![The ground](11-the-ground.jpg)
 
 ## What it costs
@@ -178,7 +178,7 @@ Their steps 10 to 12 of `steps-walks.json` (which run the cairn's drive into the
 
 ## Checked, and not checked
 
-Checked: the types of shared and client; 111 tests in the 12 files that deal with paths; the counts and distances above on all maps by script; 55 pictures of the trial by eye, High from above and at eye height, Low at three places; MapMaker by timing and pictures. The branch still merges with main as of 24 December, 23:58 UTC.
+Checked: the types of shared and client; 111 tests in the 12 files that deal with paths; the counts and distances above on all maps by script; 55 pictures of the trial's last version by eye, four of them on the new ground, High from above and at eye height, Low at three places; MapMaker by timing and pictures. The branch still merges with main as of 24 December, 23:58 UTC.
 
 Not checked: the full test suite and the browser flows (no screenshot of theirs shows a join); flicker by moving the camera (the distances say no, and the campus session saw none on today's map at places 4, 6 and 8); frame time in a match; the ground's rule in a match or with bots playing (only their navigation audit); two ends drawn as one, and snapping in MapMaker, which don't exist yet.
 
