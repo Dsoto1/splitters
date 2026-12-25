@@ -7,7 +7,16 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.
+- MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.
+- St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.
+- St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.
+- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.
+- St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in.
 - MapMaker's Publish, for the game's owner: a map can go out in the place of an official one. That map's favourites, Story wins and unlocks stay, and before it goes a list says what would break or change.
+- The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.
+- Fixed: a player who walks away from a match is set away after 90 seconds again, with a bot in their place until they are back; with auto-reload on (the default) it never happened.
+- When a bot plays for you because you were idle, your screen says so and how to take over: any key, button or touch does. Others can still mute you or, if they host, remove you, and a host's restart asks first.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
@@ -16,13 +25,16 @@ made only on a commit that passed CI on a check branch.
 - Third person: turning past the end of a wall, the camera glides back out behind you instead of jumping there in one frame.
 - Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.
 - Fixed: lying under a parked truck or behind a market stall you are no longer told that you left the play area, and moved away after six seconds. Whoever can crawl out is left alone.
+- Fixed: on Skyward Yard's towers and high perches you are no longer told that you left the play area, and put back down after six seconds.
 - Fixed: a player pressed into a very tight spot, under a sloped block or a wall hanging too low, could creep into it and come out on the other side. Solid blocks hold now, at any size and in every stance.
+- Fixed: pressed at a slant under a sloped ceiling (a flight of stairs, a fallen slab, an eave) you slide on along it. You used to stick there until you backed out.
 - Fixed: running, crawling or sprinting exactly from corner to corner of a very large floor could still stand still for up to a second.
 - You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
 - Fixed: a large character could hang at the top of a ladder under a low roof (on Maple Court and Ironhold Prison's towers) and never get onto the floor.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
+- On Low graphics (every phone) furnished places take less work to draw: our own furniture that stands near each other is drawn in one go, whatever it is made of. It looks the same.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - The first explosion of a match makes the picture catch less, most of all on maps with many props: part of its work is done while the match loads.
 - Bots at a look-out placed in MapMaker crouch or stand where a window sill or a parapet would block their view lying down.
@@ -48,6 +60,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
 - Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
+- On High graphics, a pool's or a lake's reflection is no longer drawn while walls hide the water: less work on maps such as St. Jasper's. What you see is the same.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
 - Crossbow bolts, harpoons, flechettes, nails, flak and thrown spears now damage what they hit, as bullets do: sandbags, foam walls, crates, barrels, vehicles, turrets and Fort Wars pieces.
 - Fixed: a bolt or thrown spear no longer hangs in the air when somebody breaks the crate, wall or block it is stuck in, or opens that door: it falls, and the spear can be picked up.
@@ -351,6 +364,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a fighter killed with a power-up on, or just after coming into the match, no longer lies there glowing.
 - Fixed: Overdrive's gold on a fighter swells slowly, as it was meant to (it stood still), and the blue of the spawn shield no longer goes out on a fighter who picks up a power-up under it.
 - Fixed: a fighter killed while cloaked or in Phantom is seen to fall and lies there solid, instead of nearly invisible, and the next one with the same look is drawn properly.
+- Fixed: a crack like a shot window's stood in the air at the middle of every map with glass, and half a bullet hole at the middle of every map, from the first second of a match.
+- After an update of the game only what changed is loaded again. Until now it was every model, picture and sound, about 80 MB for a match on St. Jasper's.
+- Thirteen maps with a weapon set of their own (Market Town, Pantry Raid, Frost Basin …) have 4 to 10 MB less to load: the guns the map was built with, which nobody in the match can get, are no longer fetched.
 - A match has a fifth to a quarter fewer shaders to build while it loads, and its first shot, grenade, parachute, burning fighter, burnt-out oil patch or dropped molotov can no longer make the picture catch.
 - Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
 - Fixed: in a creature's skin the gun floated in front of you without hands in first person.

@@ -101,15 +101,16 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { PRESS_BUTTONS, STATE_BUTTONS, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
+import { Past, settle, type PastPlace } from './rewind.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
-import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
+import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
@@ -636,6 +637,8 @@ export interface Combatant {
   ice?: number;
   /** Lifted by a Gravity Inverter (MoveEnv `float`): no jump or sprint until it ends (Match.lift). */
   float?: { t: number; total: number; height: number } | undefined;
+  /** Their last 3 s, for a Rewind Mine (sim/rewind.ts): only where the match holds one (Match.rewinds). */
+  past?: Past;
   /**
    * Who started the burn, poison or ice on them and the side they did it for (a Zone's or a round's `by` and `side`,
    * BT04-P): it goes on by their rules (Match.firedBy) and is credited only while they are still in their place.
@@ -974,6 +977,9 @@ function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): I
   for (const w of c.weapons.values()) yield w.def;
 }
 
+/** How long a page's word on its hands holds (it says one every second: sim/inputs.ts `sp`); after that the view counts. */
+const HAND_SAID_TICKS = 5 * TICK_RATE;
+
 export class Match {
   readonly geometry: WorldBox[];
   /** The map's environment colliders (map/environment.ts): physics and navigation. */
@@ -1056,6 +1062,8 @@ export class Match {
   /** A harpoon's reel is under way on someone (Combatant.reel): stepReels has work. */
   private reeling = false;
   private nextIceId = 1;
+  /** The match holds a Rewind Mine: everybody's last 3 s are remembered (recordPast). Without one, nothing is. */
+  rewinds = false;
   /** Ammo boxes: placed crates and deployed ones (sim/resupply.ts). */
   private boxes: AmmoBox[] = [];
   private nextBoxId = 1;
@@ -1994,6 +2002,7 @@ export class Match {
       order: undefined,
       ice: undefined,
       float: undefined,
+      past: undefined,
       glider: undefined,
       fallPeak: undefined,
       padFlight: undefined,
@@ -2990,7 +2999,7 @@ export class Match {
   }
 
   /** When each player last really played (moved, turned or pressed something), and where they last looked. */
-  private activity = new Map<number, { tick: number; yaw: number; pitch: number }>();
+  private activity = new Map<number, { tick: number; yaw: number; pitch: number; held?: number; life?: number; saidAt?: number }>();
 
   /**
    * Note what a player's inputs say about them being there: moving, a button, a
@@ -3003,16 +3012,23 @@ export class Match {
     if (c ? c.kind !== 'human' && !c.away : !this.spectators.has(slot)) return false;
     const was = this.activity.get(slot);
     let active = false;
-    let yaw = was?.yaw ?? NaN;
-    let pitch = was?.pitch ?? NaN;
+    let { yaw = NaN, pitch = NaN, held = 0, life, saidAt = -Infinity } = was ?? {};
     for (const i of inputs) {
-      const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
-      // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
-      if (i.forward || i.right || i.buttons || i.sp || i.say || turned) active = true;
+      // Only what a hand does (sim/inputs.ts, the three kinds of button): an option's bit is sent all the while it is on,
+      // and of crouched, lying and aiming only the change counts. (`say` is a key pressed too: from an idle player
+      // standing still it brought nobody back, and the message was lost.)
+      const state = i.buttons & STATE_BUTTONS;
+      // The page says when a hand turned the view (`sp`). Only an older page, which says nothing, is gone by its view: input
+      // by input, and not by the turn to a new life's facing (`lf`), which the match made.
+      if (i.sp !== undefined) saidAt = this.tick;
+      const turned = this.tick - saidAt > HAND_SAID_TICKS && i.lf === life && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+      if (i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned) active = true;
       yaw = i.yaw;
       pitch = i.pitch;
+      held = state;
+      life = i.lf;
     }
-    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch });
+    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life, saidAt });
     return active;
   }
 
@@ -3192,6 +3208,7 @@ export class Match {
       if (prof) lap('scenario');
     }
     this.recordHistory();
+    if (this.rewinds) this.recordPast();
     const events = this.pendingEvents;
     this.pendingEvents = [];
     this.noteCombat(events);
@@ -4838,7 +4855,7 @@ export class Match {
         const def = THROWABLE_DEFS[c.throwable.kind];
         c.throwCooldown = def.throwIntervalTicks;
         if (--c.throwable.count === 0) c.throwable = null;
-        this.launch(c, def.projectile, throwableWeaponId(def.kind), 0.12);
+        this.toss(c, def.projectile, throwableWeaponId(def.kind));
         this.pendingEvents.push({ e: 'throw', s: c.slot });
       }
 
@@ -5019,10 +5036,13 @@ export class Match {
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
   private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
 
-  /** Launch a projectile from the eye along the aim (lifted a little for throws, so they arc). */
-  private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, lift = 0, spread = 0): void {
+  /**
+   * Launch a projectile from the eye: a gun's (`o.muzzle`) along `along`, the aim its trigger was pulled with (fireNow;
+   * asked for again here, it already had this round's own kick, and enemies where they are now), with its spread.
+   */
+  private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, along: Vec3, o: { muzzle?: boolean; spread?: number } = {}): void {
     const eye = this.eyeOf(shooter);
-    const aim = this.spreadDir(lift ? normalize(add(viewDirection(shooter.yaw, shooter.pitch), { x: 0, y: lift, z: 0 })) : this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, 0, true) : undefined), spread);
+    const aim = this.spreadDir(along, o.spread ?? 0);
     this.projectiles.push({
       id: this.nextProjectileId++,
       owner: shooter.slot,
@@ -5035,8 +5055,13 @@ export class Match {
       ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE),
       age: 0,
       ...(shooter.mount ? { fromMount: shooter.mount.index } : {}),
-      ...(lift === 0 && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
+      ...(o.muzzle && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
     });
+  }
+
+  /** Throw what is held in the off hand, from the eye along the view, lifted a little so it arcs. */
+  private toss(c: Combatant, spec: ProjectileSpec, weapon: string): void {
+    this.launch(c, spec, weapon, normalize(add(viewDirection(c.yaw, c.pitch), { x: 0, y: 0.12, z: 0 })));
   }
 
   private fire(shooter: Combatant, def: Trigger, viewTick: number): void {
@@ -5172,7 +5197,7 @@ export class Match {
       return;
     }
     if (def.kind === 'projectile' && def.projectile) {
-      for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, 0, spread);
+      for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, aim, { muzzle: true, spread });
       if (def.alt) this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], alt: 1 });
       else this.launchedShot(shooter, def, eye);
       return;
@@ -5800,6 +5825,72 @@ export class Match {
   /** A combatant's eye: where rounds, throws and sight lines start (a lean moves it out to the side). */
   private eyeOf(c: Combatant): Vec3 {
     return eyePoint(c.move.pos, c.yaw, stanceOf(c.move), this.leanOf(c), eyeScaleOf(c.size, !!c.mount));
+  }
+
+  /** Everybody alive: this tick's end into their last 3 s (sim/rewind.ts). */
+  private recordPast(): void {
+    for (const c of this.actors()) if (c.alive) (c.past ??= new Past()).write(c.move, c.health, !!c.mount);
+  }
+
+  /**
+   * Whether `c` can go back to `p`, a place in their last 3 s: nobody else's body there (`staying`: of the others who go
+   * back in this tick, those who can't; `given`: where the rest go), room for theirs in the pose they had, ground still
+   * under it (or water still deep enough to swim in), and in play as the out-of-play watch sees it. Not asked: a way out
+   * on foot (foam all round can be shot away) and what burns there.
+   */
+  private freeAt(c: Combatant, p: PastPlace, leaving: ReadonlySet<Combatant>, staying: ReadonlySet<Combatant>, given: ReadonlyMap<Combatant, PastPlace>): boolean {
+    const height = STANCES[p.stance].height * c.size;
+    const radius = PLAYER.radius * c.size;
+    const meets = (q: Vec3, h: number, r: number) => horizontalDistance(p, q) < radius + r && p.y < q.y + h && q.y < p.y + height;
+    for (const o of this.actors()) {
+      if (o === c || !o.alive || (leaving.has(o) && !staying.has(o))) continue;
+      if (meets(o.move.pos, bodyHeightOf(o.move, o.size), PLAYER.radius * o.size)) return false;
+    }
+    for (const [o, q] of given) if (o !== c && meets(q, STANCES[q.stance].height * o.size, PLAYER.radius * o.size)) return false;
+    if (!this.physics.headroom(p, height, radius)) return false;
+    // (The ground: the same body a little lower meets something. A ray under its middle finds none for one on a ledge's rim.)
+    if (p.swim ? !liquidAt(this.liquids, { x: p.x, y: p.y + SWIM_DEPTH, z: p.z }) : this.physics.headroom({ x: p.x, y: p.y - REWIND_GROUND, z: p.z }, height, radius)) return false;
+    // (Not worked out yet, null, counts as in play, as it does there. The watch leaves NPCs alone.)
+    return c.kind === 'npc' || this.standsInPlay(p, leastGap(c), c.kind === 'human') !== false || this.inOpenWater(p);
+  }
+
+  /**
+   * Send people back to where they were 3 s ago, with the health of then (the Rewind Mine; owner, 2026-12-22 and
+   * 2026-12-25): that place if it is free, else the oldest free one since. All of a tick's people at once, so slot order
+   * decides nothing. Whole or not at all: `to` null, and nothing of theirs has changed. Ammunition, armour, burning, what
+   * they hold and what sticks to them stay as they are. `on`: each with the mine they stepped on.
+   */
+  rewind(on: ReadonlyMap<Combatant, Vec3>): { c: Combatant; from: Vec3; to: Vec3 | null }[] {
+    const leaving = new Set<Combatant>();
+    for (const c of on.keys()) if (c.alive && !c.mount) leaving.add(c);
+    const places = settle([...leaving], (c, p, staying, given) => this.freeAt(c, p, leaving, staying, given));
+    const out: { c: Combatant; from: Vec3; to: Vec3 | null }[] = [];
+    for (const [c, p] of places) {
+      const from = { ...c.move.pos };
+      out.push({ c, from, to: p && { x: p.x, y: p.y, z: p.z } });
+      if (!p) continue;
+      // (The mode first, while they still stand on the mine: a short-carried flag stays there.)
+      if (this.phase === 'playing') this.mode?.rewound?.(c, on.get(c)!);
+      const was = c.move;
+      // Back in the pose of then (low places: down until there is room to rise, stepMovement), still, as tired as now.
+      // On the ground it is set as grounded: getting up in the air lowers the feet.
+      c.move = { pos: { x: p.x, y: p.y, z: p.z }, velY: 0, grounded: !p.swim };
+      if (p.swim) c.move.swim = true;
+      if (p.stance) c.move.stance = p.stance;
+      for (const k of REWIND_KEEPS) if (was[k] !== undefined) (c.move as unknown as Record<string, unknown>)[k] = was[k];
+      c.health = Math.max(1, Math.min(c.maxHealth, c.past!.oldestHealth()));
+      // What belonged to the place left behind: its fall, its lift, its line, its warning. (The glider is a thing carried.)
+      c.moveOwed = false;
+      c.fallPeak = undefined;
+      c.padFlight = false;
+      c.float = undefined;
+      c.outsideTicks = 0;
+      if (c.reel) {
+        this.pendingEvents.push({ e: 'reel', s: c.reel.by, t: c.slot, on: 0, x: 1 });
+        c.reel = undefined;
+      }
+    }
+    return out;
   }
 
   private recordHistory(): void {
@@ -9253,6 +9344,7 @@ export class Match {
     c.burnTicks = c.poisonTicks = c.slowTicks = c.frozenTicks = 0;
     c.ice = undefined;
     c.float = undefined;
+    c.past?.clear();
     c.frost = c.reel = undefined;
     c.freezeImmuneUntil = 0;
     c.impact = newImpact();
@@ -10342,14 +10434,16 @@ export class Match {
    * hallways' 1 m glass rail). Not the ground outside a low fence at the map's edge, nor a roof (NavWorld.hopsBack).
    * Null while it is still being worked out, the first time somebody stands on that ground: a few ticks.
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay. `gap`: leastGap's.
+   * `perches`: onPerch counts too (bots are still fetched down: they'd find no way off by themselves).
    */
-  private standsInPlay(p: Vec3, gap: number): boolean | null {
+  private standsInPlay(p: Vec3, gap: number, perches = true): boolean | null {
     if (this.inPlay(p)) {
       // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
       const floor = this.catchFloorNow();
       return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p, gap);
     }
     if (!this.insideBounds(p)) return false;
+    if (perches && this.onPerch(p)) return true;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
     const free = (a: Vec3, b: Vec3, up: number): boolean => {
       const len = Math.hypot(b.x - a.x, b.z - a.z);
@@ -10358,6 +10452,21 @@ export class Match {
       return [0, PLAYER.height / 2, PLAYER.height].every((h) => this.physics.moveRay({ x: a.x, y: a.y + up + h, z: a.z }, dir, len) === null);
     };
     return this.nav.hopsBack(p, (a, b) => b.y - a.y < JUMP_CLEARS && free(a, b, JUMP_CLEARS));
+  }
+
+  /** Where the map's jump pads throw you up onto ground with no route back, found once. */
+  private perches: Vec3[] | null = null;
+
+  /**
+   * On ground one of the map's own jump pads throws you up onto, though nothing leads back down but a jump off it
+   * (Skyward's towers and high perches, over the void): the map means you to be there. Down a pad's flight (a pit)
+   * doesn't count.
+   */
+  private onPerch(p: Vec3): boolean {
+    this.perches ??= padLandings(this.pads, this.physics, this.phys.gravity, this.gravityZones)
+      .filter((l) => l.end.y > l.start.y + 1 && this.nav.stranded(l.end))
+      .map((l) => l.end);
+    return this.perches.some((e) => this.nav.reachable(e, p) && this.nav.reachable(p, e));
   }
 
   /**
@@ -10394,7 +10503,7 @@ export class Match {
       }
       // In the air: neither in nor out (a jump, a fall); the count waits for the ground.
       if (!c.move.grounded) continue;
-      const stands = this.standsInPlay(c.move.pos, leastGap(c));
+      const stands = this.standsInPlay(c.move.pos, leastGap(c), c.kind === 'human');
       if (stands || this.inOpenWater(c.move.pos)) {
         c.outsideTicks = 0;
         continue;
@@ -10626,7 +10735,12 @@ export class Match {
   }
 
   roster(): RosterEntry[] {
-    const players = this.combatants().map((c): RosterEntry => ({ slot: c.slot, name: c.name, bot: c.kind === 'bot', look: c.look, team: this.teams ? c.faction : null, ...(c.account && c.kind === 'human' ? { acct: 1 as const } : {}), ...(c.party && c.kind === 'human' ? { py: c.party } : {}), ...(c.rankPoints !== undefined && c.kind === 'human' ? { rx: c.rankPoints } : {}), ...(c.optics && c.kind === 'human' ? { op: { ...c.optics } } : {}), ...(c.emblem && c.kind === 'human' ? { em: c.emblem } : {}), ...(c.title && c.kind === 'human' ? { tt: c.title } : {}) }));
+    const players = this.combatants().map((c): RosterEntry => {
+      // (Idle and still here: a person whose place a bot keeps, so their card and the host's questions know them.)
+      const idle = c.away?.why === 'afk' ? c.away : null;
+      const person = c.kind === 'human' || !!idle;
+      return { slot: c.slot, name: c.name, bot: c.kind === 'bot', look: c.look, team: this.teams ? c.faction : null, ...(idle ? { aw: idle.name } : {}), ...(c.account && person ? { acct: 1 as const } : {}), ...(c.party && c.kind === 'human' ? { py: c.party } : {}), ...(c.rankPoints !== undefined && c.kind === 'human' ? { rx: c.rankPoints } : {}), ...(c.optics && c.kind === 'human' ? { op: { ...c.optics } } : {}), ...(c.emblem && person ? { em: c.emblem } : {}), ...(c.title && person ? { tt: c.title } : {}) };
+    });
     // Spectators by choice, last: on no team, marked `sp`.
     if (!this.spectators.size) return players;
     return [...players, ...[...this.spectators].map(([slot, s]): RosterEntry => ({ slot, name: s.name, bot: false, look: s.look, team: null, sp: 1, ...(s.account ? { acct: 1 as const } : {}), ...(s.party ? { py: s.party } : {}), ...(s.rankPoints !== undefined ? { rx: s.rankPoints } : {}), ...(s.optics ? { op: { ...s.optics } } : {}), ...(s.emblem ? { em: s.emblem } : {}), ...(s.title ? { tt: s.title } : {}) }))];
@@ -11297,6 +11411,10 @@ export const LEADER_BOUNTY = 3;
 export const BOT_FULL_RATE = 40;
 /** Big matches: a full think every this many ticks (20 Hz); steering or coasting in between. */
 export const BOT_THINK_EVERY = 3;
+/** Match.rewind: ground counts within this far (m) under a remembered place (a lift a hand lower still does). */
+const REWIND_GROUND = 0.3;
+/** ...and what of the way they moved is still theirs there: stamina and its timers, and the jump key as it was held. */
+const REWIND_KEEPS = ['stamina', 'rest', 'winded', 'moveCd', 'jd', 'mh'] as const;
 /** Think budget: full thinks a tick past an even share (thinking bots / BOT_THINK_EVERY) before the rest wait a tick. */
 const BOT_THINK_SLACK = 6;
 /** In those matches, bots this far (m) from every player move at half rate (Match.relaxedMove). */

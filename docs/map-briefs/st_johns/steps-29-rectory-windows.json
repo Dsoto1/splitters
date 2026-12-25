@@ -1,0 +1,8 @@
+{
+  "$comment": "St. Jasper's step 29 (SEED=32), list 5 of 6 of the landing of the map's first buildings. As drafted and checked; the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC).",
+  "steps": [
+    {"op": "opening", "what": "Rectory, street front: the pair of windows that straddles the cross wall inside, taken out (the house stands on level -2 since it was seated)", "edge": [46, -20, "S"], "level": -2, "style": "wall"},
+    {"op": "opening", "what": "the left one of the pair, now a window of its own", "edge": [46, -20, "S"], "level": -2, "style": "window_sash"},
+    {"op": "opening", "what": "the right one of the pair, now a window of its own", "edge": [47, -20, "S"], "level": -2, "style": "window_sash"}
+  ]
+}

@@ -162,6 +162,7 @@ import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } fro
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { VeilDraws } from './veilDraws.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
+import { kitOneOn } from './kitOne.ts';
 import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { askAsDrawn } from './askedAsDrawn.ts';
@@ -1419,6 +1420,8 @@ export class GameView {
   /** What each view draws with this many views (viewBudget.ts; docs/SPLIT_SCREEN.md section 8); set by laySeats. */
   budget: ViewBudget = viewBudget(1);
   private readonly pickups = new Map<string, PickupVisual>();
+  /** The pickups whose thing the match deals (matchPreload.ts dealtPickups; set before buildMap): drawn once the host has said what they hold. */
+  pickupsDealt: ReadonlySet<string> = new Set();
   /** The pickups' shapes and models as thin instances (pickupBatch.ts; `?perfoff=pickupbatch`: GPU instances, as before). */
   private pickupBatch: PickupBatch | null = null;
   /** When pickups were last updated (ms; their glows ease by the time since). */
@@ -2333,7 +2336,7 @@ export class GameView {
       const solid = pickups.length ? [...boxes, ...blockBoxes(doc), ...propBoxes(doc)] : [];
       this.pickupBatch?.dispose();
       this.pickupBatch = pickups.length && perfOn('pickupbatch') ? new PickupBatch(this.scene) : null;
-      for (const e of pickups) this.addPickup(e, e.item, pickupRoom(e.position, solid));
+      for (const e of pickups) this.addPickup(e, pickupRoom(e.position, solid));
     }
     // Props riding movers (a locomotive, a mine cart) move, so their matrices stay live.
     const carried = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? (e.props ?? []) : [])));
@@ -2353,11 +2356,12 @@ export class GameView {
     // A batch reads a prop's matrix once its model is in (never in this loop), so the hung and flush lifts below are in it.
     this.propBatches?.dispose();
     // With `propmerge` (docs/PERF_PROPS_2026-11-23.md) still props are merged per square and material, those that can break
-    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before).
+    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before). On Low our own furniture's surfaces
+    // share a material there (kitOne.ts; `?perfoff=kitone`: a mesh a surface, as Medium and High have it for their grain).
     const merge = perfOn('propmerge');
     const breakMerged = perfOn('breakmerge');
     // With `propfade` a copy changing its level of detail dithers from one look to the other (game/propFade.ts).
-    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged }) : null;
+    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged, kitOne: kitOneOn(loadGraphicsQuality()) }) : null;
     const batches = this.propBatches;
     // Only models with enough copies on the map (PROP_BATCH_MIN) are batched.
     const copies = new Map<string, number>();
@@ -6538,8 +6542,13 @@ export class GameView {
 
   // ---------------------------------------------------------------- pickups
 
-  private addPickup(e: PickupEntity, item = e.item, room = Infinity): void {
-    const root = createPickupVisual(this.scene, this.models, item, `pickup_${e.id}`, true, false, this.setLook, room, this.pickupBatch ?? undefined);
+  /**
+   * A pickup as a match begins. One whose thing the match deals is nothing yet (no item): what the map placed there isn't
+   * in the match, and drawn until the host's first word it had guns fetched that nobody could get.
+   */
+  private addPickup(e: PickupEntity, room = Infinity): void {
+    const item = this.pickupsDealt.has(e.id) ? '' : e.item;
+    const root = item ? createPickupVisual(this.scene, this.models, item, `pickup_${e.id}`, true, false, this.setLook, room, this.pickupBatch ?? undefined) : new TransformNode(`pickup_${e.id}`, this.scene);
     const baseY = e.position[1] + PICKUP_HOVER;
     root.position.set(e.position[0], baseY, e.position[2]);
     this.pickups.set(e.id, { root, baseY, phase: (e.position[0] * 7 + e.position[2] * 3) % (Math.PI * 2), item, placed: e.item, glowKey: lootGlowKey(item), glow: 0, room });
@@ -6585,15 +6594,16 @@ export class GameView {
 
   /**
    * Spin and bob pickups; hide the ones currently taken. `items`: random pickups holding something other than
-   * what was placed (the snapshot's `pw`); a pickup whose item changed is drawn again as the new one.
+   * what was placed (the snapshot's `pw`; null before the host's first word); a pickup whose item changed is drawn again
+   * as the new one.
    */
-  updatePickups(taken: ReadonlySet<string>, now: number, items?: ReadonlyMap<string, string>): void {
+  updatePickups(taken: ReadonlySet<string>, now: number, items: ReadonlyMap<string, string> | null): void {
     const dt = Math.min(0.1, Math.max(0, (now - this.pickupsAt) / 1000));
     this.pickupsAt = now;
     const cam = this.camera.globalPosition;
     const calm = reduceFlashing();
     for (const [id, p] of this.pickups) {
-      const want = items?.get(id) ?? p.placed;
+      const want = items ? (items.get(id) ?? p.placed) : p.item;
       if (want !== p.item) {
         const at = p.root.position.clone();
         // Not its materials: they are shared (the model library's, the ring colours' cache), and disposing them

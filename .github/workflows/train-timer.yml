@@ -42,6 +42,11 @@ concurrency:
   group: train-timer
   cancel-in-progress: false
 
+# A stalled download of the code is given up on and tried again (ci.yml says why).
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 120
+
 jobs:
   look:
     # An Autoland run that was skipped or cancelled said nothing.

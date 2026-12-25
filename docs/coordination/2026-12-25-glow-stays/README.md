@@ -1,6 +1,6 @@
 # The glow on a fighter's body: four small faults put right (GLOW-STAYS, OWN-GLOW, SEE-THROUGH-STAYS)
 
-Core-feel session, 25 Dec 2026. `wip/fix-glow-stays` 11d2c2f2d, four commits; joined in drawing round 4 (`wip/draw-round-4` 5bcc5b037), not on main yet. **Before** is main c986655dc, **now** is the joined round, two pages built from the same files.
+Core-feel session, 25 Dec 2026. `wip/fix-glow-stays` 11d2c2f2d, four commits; joined in drawing round 4 (`wip/draw-round-4` 5bcc5b037), on main since 13:06 UTC 12-25 (692049b8a). **Before** is main c986655dc, **now** is the joined round, two pages built from the same files.
 
 | | before | now |
 |---|---|---|

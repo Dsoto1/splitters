@@ -1579,6 +1579,18 @@ img:not([src]) { visibility: hidden; }
    Steady (no blinking or pulse: Reduce flashing), low contrast, clicks go through to the view. */
 .fight-hint { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: rgba(8, 12, 18, 0.55); color: rgba(255, 255, 255, 0.86); font: 600 15px var(--font-body); letter-spacing: 0.03em; pointer-events: none; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .fight-hint[hidden] { display: none; }
+/* Idle, a bot playing for you (hud.ts setAwayLine): it stands still above the crosshair, free in every view (the use prompt
+   and a phone's buttons are below); under the middle while you wait for your next life, whose line stands above. */
+.away-line { position: absolute; left: 50%; bottom: calc(50% + 22px); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); padding: 5px 14px; border-radius: 12px; background: rgba(8, 12, 18, 0.72); color: #fff; font: 600 15px/1.3 var(--font-body); text-align: center; text-wrap: balance; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.away-line[hidden] { display: none; }
+#hud:has(> #banner.own:not(:empty)) > .away-line { bottom: auto; top: calc(50% + 10px); }
+/* (Two short rows between a phone's health and its rounds.) */
+html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8px; font-size: 13px; }
+@media (max-height: 600px) {
+  #hud.hud-quads .away-line { bottom: calc(50% + 12px); padding: 0 8px; font-size: 12px; line-height: 16px; }
+  #hud.hud-quads:has(> #banner.own:not(:empty)) > .away-line { bottom: calc(58% + 2px); top: auto; }
+}
+#hud:has(> .away-line:not([hidden])) .fight-hint { visibility: hidden; }
 #countdown-info b { font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: #fff; }
 #countdown-info span { font: 500 15px var(--font-display); color: #d6deea; }
 #countdown-info.go { animation: countdown-info-out 0.9s ease-out forwards; }
