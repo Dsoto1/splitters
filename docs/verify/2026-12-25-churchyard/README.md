@@ -58,7 +58,8 @@ Cover lies within 9 m against every one of those directions in all four.
 | Bots' ways on the whole map (with the rows, before the obelisks) | 1,888 of 1,888, on average as long as before |
 | Places nobody can leave; the map check | none; OK, the same four old remarks |
 | Tests | eight for the two pieces (every body runs between the stones and past them, on the flat and sunk into a slope; nobody is caught; a stone hides who crouches behind it, an obelisk who stands behind it), two for their drawing |
-| Every test that reads the map, with the rows, on top of Harlan Pryce and the gym | 55 of 55 files |
+| Every test that reads the map, with the yard in its final form on top of Harlan Pryce and the gym, on main as of 08:11 UTC | 54 of 54 files |
+| All 28 steps taken by mouse and keyboard in MapMaker's own page (a script at the controls, 08:07 UTC) | none refused, the same map as the step tool's |
 
 None of them breaks, as most of today's stones don't.
 

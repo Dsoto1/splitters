@@ -232,8 +232,11 @@ before Harlan Pryce becomes the kind with a lamp); it frees a second kind should
 
 **In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `STARTS=no bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
 before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line, the number in `indoors.test.ts` and the menu's picture with its card. If another small
-step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing. `STARTS=yes` takes one more list along, `draft-starts-down.json` (4 steps, `SEED=155`, the Athletics session's find): three starts and an
-ammunition box that hang about a metre over the lawn come straight down onto it. Nothing else moves, and no later list changes by it; it is a choice to be said because the oversight list asks for the starts to stay where they are (25 December).
+step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing. `STARTS=yes` takes one more list along, `draft-starts-down.json` (4 steps, `SEED=155`, the Athletics session's find): three starts and the
+small health pack east of the pool, which hang about a metre over the ground, come straight down onto it. Nothing else moves, and no later list changes by it; it is a choice to be said because the oversight list asks for the starts to stay where they are (25 December).
+With `STARTS=no` they can come down later by a landing of their own (`landing.sh <a checkout of main> starts`, whenever it suits): the same things stand on the map then, only
+listed in another order, so its number is another one; the table knows both. One more start beside that health pack hangs by 79 cm; the gym's flag
+list moves it to the west door anyway, so it is left out here.
 
 Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
 

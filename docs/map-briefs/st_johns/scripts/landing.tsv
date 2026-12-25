@@ -2,55 +2,121 @@
 fd3b1b76d7c4	front	962feb370edd	front
 962feb370edd	pryce	9b5f34d45962	front pryce
 d935fa27592e	gym	a1a9d6b10ac2	front pryce devarne gym
+a1a9d6b10ac2	starts	cddafc614bc8	front pryce devarne gym starts
 a1a9d6b10ac2	yard	712e94cc8354	front pryce devarne gym yard
+712e94cc8354	starts	2134de1e4a0e	front pryce devarne gym yard starts
 d935fa27592e	gym+flag	07a259bf44a5	front pryce devarne gym+flag
+07a259bf44a5	starts	6ea0782c2a5b	front pryce devarne gym+flag starts
 07a259bf44a5	yard	0e1bc1e29ff1	front pryce devarne gym+flag yard
+0e1bc1e29ff1	starts	945191a95651	front pryce devarne gym+flag yard starts
 d935fa27592e	gym+flag+maples	8aa41c6e9f1e	front pryce devarne gym+flag+maples
+8aa41c6e9f1e	starts	bf1bb3bc243e	front pryce devarne gym+flag+maples starts
 8aa41c6e9f1e	yard	a917c57a66e8	front pryce devarne gym+flag+maples yard
+a917c57a66e8	starts	3acccdfb6438	front pryce devarne gym+flag+maples yard starts
 d935fa27592e	gym+maples	ce3f6134d4d8	front pryce devarne gym+maples
+ce3f6134d4d8	starts	e70e83d5d10a	front pryce devarne gym+maples starts
 ce3f6134d4d8	yard	afc0a8a56a55	front pryce devarne gym+maples yard
+afc0a8a56a55	starts	2da7ebfdc21e	front pryce devarne gym+maples yard starts
+d935fa27592e	starts	6d0771890462	front pryce devarne starts
+6d0771890462	gym	cddafc614bc8	front pryce devarne starts gym
+cddafc614bc8	yard	e48cb02b390f	front pryce devarne starts gym yard
+6d0771890462	gym+flag	6ea0782c2a5b	front pryce devarne starts gym+flag
+6ea0782c2a5b	yard	c00b969e61a0	front pryce devarne starts gym+flag yard
+6d0771890462	gym+flag+maples	bf1bb3bc243e	front pryce devarne starts gym+flag+maples
+bf1bb3bc243e	yard	4a5869c8402d	front pryce devarne starts gym+flag+maples yard
+6d0771890462	gym+maples	e70e83d5d10a	front pryce devarne starts gym+maples
+e70e83d5d10a	yard	2949377c20a0	front pryce devarne starts gym+maples yard
+6d0771890462	yard	2a916b4bc04e	front pryce devarne starts yard
+2a916b4bc04e	gym	2134de1e4a0e	front pryce devarne starts yard gym
+2a916b4bc04e	gym+flag	945191a95651	front pryce devarne starts yard gym+flag
+2a916b4bc04e	gym+flag+maples	3acccdfb6438	front pryce devarne starts yard gym+flag+maples
+2a916b4bc04e	gym+maples	2da7ebfdc21e	front pryce devarne starts yard gym+maples
 d935fa27592e	yard	5c5079b98b2c	front pryce devarne yard
 5c5079b98b2c	gym	c1ca0fc92182	front pryce devarne yard gym
+c1ca0fc92182	starts	2134de1e4a0e	front pryce devarne yard gym starts
 5c5079b98b2c	gym+flag	a1f43c19287b	front pryce devarne yard gym+flag
+a1f43c19287b	starts	945191a95651	front pryce devarne yard gym+flag starts
 5c5079b98b2c	gym+flag+maples	59fbc6906bba	front pryce devarne yard gym+flag+maples
+59fbc6906bba	starts	3acccdfb6438	front pryce devarne yard gym+flag+maples starts
 5c5079b98b2c	gym+maples	2c27be238cf7	front pryce devarne yard gym+maples
+2c27be238cf7	starts	2da7ebfdc21e	front pryce devarne yard gym+maples starts
+5c5079b98b2c	starts	1be163f7bd09	front pryce devarne yard starts
+1be163f7bd09	gym	2134de1e4a0e	front pryce devarne yard starts gym
+1be163f7bd09	gym+flag	945191a95651	front pryce devarne yard starts gym+flag
+1be163f7bd09	gym+flag+maples	3acccdfb6438	front pryce devarne yard starts gym+flag+maples
+1be163f7bd09	gym+maples	2da7ebfdc21e	front pryce devarne yard starts gym+maples
 9b5f34d45962	gym	6d63e22c0823	front pryce gym
+6d63e22c0823	starts	fb111d03acc2	front pryce gym starts
 6d63e22c0823	yard	c609b5fd51d9	front pryce gym yard
+c609b5fd51d9	starts	e60a57b98ebc	front pryce gym yard starts
 9b5f34d45962	gym+flag	fbbab1829dcd	front pryce gym+flag
+fbbab1829dcd	starts	1fd62f88f23b	front pryce gym+flag starts
 fbbab1829dcd	yard	cdf61a4326cb	front pryce gym+flag yard
+cdf61a4326cb	starts	8f94514ab7e7	front pryce gym+flag yard starts
 9b5f34d45962	gym+flag+maples	109cb06a6b35	front pryce gym+flag+maples
+109cb06a6b35	starts	09db3b8c9980	front pryce gym+flag+maples starts
 109cb06a6b35	yard	0557e7e716ba	front pryce gym+flag+maples yard
+0557e7e716ba	starts	fd114ba250cc	front pryce gym+flag+maples yard starts
 9b5f34d45962	gym+maples	71cccebc7599	front pryce gym+maples
+71cccebc7599	starts	44ae7e4c04bb	front pryce gym+maples starts
 71cccebc7599	yard	3d26ff3b3fed	front pryce gym+maples yard
+3d26ff3b3fed	starts	a72b4dfa37e1	front pryce gym+maples yard starts
+9b5f34d45962	starts	57025e4a4946	front pryce starts
+57025e4a4946	gym	fb111d03acc2	front pryce starts gym
+57025e4a4946	gym+flag	1fd62f88f23b	front pryce starts gym+flag
+57025e4a4946	gym+flag+maples	09db3b8c9980	front pryce starts gym+flag+maples
+57025e4a4946	gym+maples	44ae7e4c04bb	front pryce starts gym+maples
+57025e4a4946	yard	cb25c2d5a3eb	front pryce starts yard
 9b5f34d45962	yard	508785a4f56b	front pryce yard
 508785a4f56b	gym	820b2118230d	front pryce yard gym
+820b2118230d	starts	e60a57b98ebc	front pryce yard gym starts
 508785a4f56b	gym+flag	6e3bd8948fd7	front pryce yard gym+flag
+6e3bd8948fd7	starts	8f94514ab7e7	front pryce yard gym+flag starts
 508785a4f56b	gym+flag+maples	95a8f8c34ea9	front pryce yard gym+flag+maples
+95a8f8c34ea9	starts	fd114ba250cc	front pryce yard gym+flag+maples starts
 508785a4f56b	gym+maples	059c46b17362	front pryce yard gym+maples
+059c46b17362	starts	a72b4dfa37e1	front pryce yard gym+maples starts
+508785a4f56b	starts	7192fd7d7ec9	front pryce yard starts
+7192fd7d7ec9	gym	e60a57b98ebc	front pryce yard starts gym
+7192fd7d7ec9	gym+flag	8f94514ab7e7	front pryce yard starts gym+flag
+7192fd7d7ec9	gym+flag+maples	fd114ba250cc	front pryce yard starts gym+flag+maples
+7192fd7d7ec9	gym+maples	a72b4dfa37e1	front pryce yard starts gym+maples
+962feb370edd	starts	f3b47ce990f6	front starts
+f3b47ce990f6	pryce	232cd508ec2e	front starts pryce
+232cd508ec2e	gym	fb111d03acc2	front starts pryce gym
+fb111d03acc2	yard	1f49351e5bed	front starts pryce gym yard
+232cd508ec2e	gym+flag	1fd62f88f23b	front starts pryce gym+flag
+1fd62f88f23b	yard	69f05d1dc4d5	front starts pryce gym+flag yard
+232cd508ec2e	gym+flag+maples	09db3b8c9980	front starts pryce gym+flag+maples
+09db3b8c9980	yard	36f8997e7bcf	front starts pryce gym+flag+maples yard
+232cd508ec2e	gym+maples	44ae7e4c04bb	front starts pryce gym+maples
+44ae7e4c04bb	yard	c25da39e7841	front starts pryce gym+maples yard
+232cd508ec2e	yard	cb25c2d5a3eb	front starts pryce yard
+cb25c2d5a3eb	gym	e60a57b98ebc	front starts pryce yard gym
+cb25c2d5a3eb	gym+flag	8f94514ab7e7	front starts pryce yard gym+flag
+cb25c2d5a3eb	gym+flag+maples	fd114ba250cc	front starts pryce yard gym+flag+maples
+cb25c2d5a3eb	gym+maples	a72b4dfa37e1	front starts pryce yard gym+maples
+f3b47ce990f6	yard	67485e967785	front starts yard
+67485e967785	pryce	707861871266	front starts yard pryce
+707861871266	gym	083e62621fdc	front starts yard pryce gym
+707861871266	gym+flag	ed702e4a81b2	front starts yard pryce gym+flag
+707861871266	gym+flag+maples	df7c7038a7ee	front starts yard pryce gym+flag+maples
+707861871266	gym+maples	3329741056f3	front starts yard pryce gym+maples
 962feb370edd	yard	6f45abbed772	front yard
 6f45abbed772	pryce	66d8f04c9fb3	front yard pryce
 66d8f04c9fb3	gym	11f020b5824c	front yard pryce gym
+11f020b5824c	starts	083e62621fdc	front yard pryce gym starts
 66d8f04c9fb3	gym+flag	ce8a466c88f1	front yard pryce gym+flag
+ce8a466c88f1	starts	ed702e4a81b2	front yard pryce gym+flag starts
 66d8f04c9fb3	gym+flag+maples	3310a19f1d29	front yard pryce gym+flag+maples
+3310a19f1d29	starts	df7c7038a7ee	front yard pryce gym+flag+maples starts
 66d8f04c9fb3	gym+maples	46174869ceb3	front yard pryce gym+maples
+46174869ceb3	starts	3329741056f3	front yard pryce gym+maples starts
+66d8f04c9fb3	starts	39f1a214e122	front yard pryce starts
+39f1a214e122	gym	083e62621fdc	front yard pryce starts gym
+39f1a214e122	gym+flag	ed702e4a81b2	front yard pryce starts gym+flag
+39f1a214e122	gym+flag+maples	df7c7038a7ee	front yard pryce starts gym+flag+maples
+39f1a214e122	gym+maples	3329741056f3	front yard pryce starts gym+maples
+6f45abbed772	starts	6e28883638c8	front yard starts
+6e28883638c8	pryce	707861871266	front yard starts pryce
 fd3b1b76d7c4	front+starts	f3b47ce990f6	front+starts
-f3b47ce990f6	pryce	232cd508ec2e	front+starts pryce
-232cd508ec2e	gym	fb111d03acc2	front+starts pryce gym
-fb111d03acc2	yard	1f49351e5bed	front+starts pryce gym yard
-232cd508ec2e	gym+flag	1fd62f88f23b	front+starts pryce gym+flag
-1fd62f88f23b	yard	69f05d1dc4d5	front+starts pryce gym+flag yard
-232cd508ec2e	gym+flag+maples	09db3b8c9980	front+starts pryce gym+flag+maples
-09db3b8c9980	yard	36f8997e7bcf	front+starts pryce gym+flag+maples yard
-232cd508ec2e	gym+maples	44ae7e4c04bb	front+starts pryce gym+maples
-44ae7e4c04bb	yard	c25da39e7841	front+starts pryce gym+maples yard
-232cd508ec2e	yard	cb25c2d5a3eb	front+starts pryce yard
-cb25c2d5a3eb	gym	e60a57b98ebc	front+starts pryce yard gym
-cb25c2d5a3eb	gym+flag	8f94514ab7e7	front+starts pryce yard gym+flag
-cb25c2d5a3eb	gym+flag+maples	fd114ba250cc	front+starts pryce yard gym+flag+maples
-cb25c2d5a3eb	gym+maples	a72b4dfa37e1	front+starts pryce yard gym+maples
-f3b47ce990f6	yard	67485e967785	front+starts yard
-67485e967785	pryce	707861871266	front+starts yard pryce
-707861871266	gym	083e62621fdc	front+starts yard pryce gym
-707861871266	gym+flag	ed702e4a81b2	front+starts yard pryce gym+flag
-707861871266	gym+flag+maples	df7c7038a7ee	front+starts yard pryce gym+flag+maples
-707861871266	gym+maples	3329741056f3	front+starts yard pryce gym+maples

@@ -43,8 +43,8 @@ stage drill 205:arch/drill
 stage colours 135:own/hall-colours
 stage corridors 136:own/corridor-colours
 stage roof-stair 151:own/wexcombe-roof-stair
-stage indoors 211:ath/inside-pryce-ravelstone 212:ath/inside-gym 213:ath/inside-brennock 214:ath/inside-wexcombe 215:ath/inside-lantern-hall 216:ath/inside-wexcombe-arch 217:ath/inside-gym-office
-stage washrooms 221:ath/washroom-pryce 222:ath/washroom-brennock 223:ath/washroom-aldergrove 224:ath/washroom-wexcombe 225:ath/washroom-wexcombe-lamps
-stage starts 155:ath/down-to-the-ground
+stage indoors 137:ath/gym-lines 211:ath/inside-pryce-ravelstone 212:ath/inside-gym 213:ath/inside-brennock 214:ath/inside-wexcombe 215:ath/inside-lantern-hall 216:ath/inside-wexcombe-arch 217:ath/inside-gym-office
+stage washrooms 221:ath/washroom-wexcombe 222:ath/washroom-aldergrove 223:ath/washroom-pryce 224:ath/washroom-brennock 225:ath/washroom-wexcombe-lamps
+stage starts 155:own/starts-down
 stage look-outs 154:own/lookouts
 rm -f "$O/list.json" "$O/next.json" "$O/last.log"

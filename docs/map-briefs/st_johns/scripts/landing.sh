@@ -1,13 +1,14 @@
 #!/bin/bash
-# landing.sh <checkout> <front|pryce|gym|yard>: one approved landing of St. Jasper's, whole, in a checkout of main (1 to 1.5 minutes).
+# landing.sh <checkout> <front|pryce|gym|yard|starts>: one approved landing of St. Jasper's, whole, in a checkout of main (1 to 1.5 minutes).
 # It runs the landing's step lists (MapMaker's own steps, from the folder above this one) with their seeds on that checkout's
 # maps/st_johns.json. landing.tsv holds what the map holds (a content number) before and after each landing, in every order they can come.
 # Is the map before or after not one the checks were made on, it stops and has written nothing; ANYWAY=1 goes on and says so.
 # It writes the map, the two records every map step rewrites, the lists under the next free step numbers, the changelog's lines;
 # for the first buildings also the number in indoors.test.ts and the menu's picture (pictures/menu-chapel-rear.jpg, and its card);
 # for Harlan Pryce it takes the piece's own mends along (patches/stall-gaps.patch, with their test). It commits nothing.
-# Choices have to be said, yes or no. For the front, STARTS: three starts and an ammunition box that hang about a metre over the lawn come
-# down onto it, straight below where they are (the Athletics session's find; nothing else moves). For the gym, FLAG (Tide's flag on the court,
+# Choices have to be said, yes or no. For the front, STARTS: three starts and a small health pack that hang about a metre over the ground come
+# down onto it, straight below where they are (the Athletics session's find; nothing else moves). With STARTS=no they can come down later, by a
+# landing of their own, starts, whenever it suits. For the gym, FLAG (Tide's flag on the court,
 # with six of its starts) and MAPLES (two steps of the grounds brought forward: the trees that hide the new street door stand aside).
 # The gym with the pool, and the churchyard (yard): the owner hasn't said yes to placing them yet. Both ask for OWNER_YES, where and when
 # they did (the words go into the steps' comments); OWNER_YES=rehearsal tries it and writes "a rehearsal" there.
@@ -18,14 +19,14 @@
 #   landing.sh <checkout> table <map> [what went before]: works landing.tsv out again from that map, main's by default (about 7 minutes), after
 #   a change before the landings; the map with DeVarne's four lists on it, or any other step between, is added the same way.
 set -eo pipefail
-T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, gym or yard}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); TABLE=$HERE/scripts/landing.tsv
+T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, gym, yard or starts}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); TABLE=$HERE/scripts/landing.tsv
 RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_johns; M=maps/st_johns.json
 YES="the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC)"; LEFT="nothing is written"
 lists() { case $1 in # a landing with its choices: its lists as seed:file, in order
   front*) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars"; [ "$1" = front ] || echo "155:starts-down";;
   pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
-  yard) echo "34:churchyard";; esac; }
+  yard) echo "34:churchyard";; starts) echo "155:starts-down";; esac; }
 # What a map holds, without its version id and release time: the Capacity session's content number (weigh.ts).
 content() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const no=(k,v)=>k==="versionId"||k==="releasedAt"?undefined:v;console.log(require("crypto").createHash("sha256").update(JSON.stringify(d,no)).digest("hex").slice(0,12))' "$1"; }
 # apply <a landing with its choices> <map in> <map out>
@@ -35,27 +36,30 @@ apply() { local x seed list a=$2 n=0; for x in $(lists "$1"); do IFS=: read -r s
 cd "$T"
 
 if [ "$WHAT" = table ]; then
-  # Every order: the front first, Harlan Pryce after it, the gym after Harlan Pryce, the churchyard anywhere after the front.
+  # Every order: the front first, Harlan Pryce after it, the gym after Harlan Pryce, the churchyard and the starts anywhere after the front.
   grow() { # <map> <what is on it>
-    local w out c; for w in front front+starts pryce gym gym+flag gym+maples gym+flag+maples yard; do
+    local w out c; for w in front front+starts starts pryce gym gym+flag gym+maples gym+flag+maples yard; do
       case "$w" in front*) case " $2 " in *" front"*) continue;; esac;; *) case " $2 " in *" front"*) ;; *) continue;; esac;; esac
       case "$w" in gym*) case " $2 " in *" pryce "*) ;; *) continue;; esac; case " $2 " in *" gym"*) continue;; esac;; esac
+      if [ "$w" = starts ]; then case " $2 " in *starts*) continue;; esac; fi
       case " $2 " in *" $w "*) continue;; esac
       out="$D/$(echo "$2 $w" | tr -d ' ').json"; apply "$w" "$1" "$out" || exit 1; c=$(content "$out"); printf '%s\t%s\t%s\t%s\n' "$(content "$1")" "$w" "$c" "$(echo $2 $w)" | tee -a "$D/table"
-      grow "$out" "$2 $w"; [ -z "$KEEP" ] || cp "$out" "$KEEP/$c.json"; rm -f "$out"; done; }
+      grep -q "^$c	" "$D/table" || grow "$out" "$2 $w" # the same map by another order: its branch is done
+      [ -z "$KEEP" ] || cp "$out" "$KEEP/$c.json"; rm -f "$out"; done; }
   : > "$D/table"; grow "$(realpath "${3:-$M}")" "$4"
-  { echo "# before	landing	after	on the map then"; { [ ! -f "$TABLE" ] || grep -v '^#' "$TABLE"; cat "$D/table"; } | sort -u -t '	' -k1,3 | sort -t '	' -k4; } > "$D/new"; mv "$D/new" "$TABLE"; echo "$(grep -vc '^#' "$TABLE") lines in $TABLE"; exit 0
+  { echo "# before	landing	after	on the map then"; { [ ! -f "$TABLE" ] || grep -v '^#' "$TABLE" || true; cat "$D/table"; } | sort -u -t '	' -k1,3 | sort -t '	' -k4; } > "$D/new"; mv "$D/new" "$TABLE"; rm -r "$D"; echo "$(grep -vc '^#' "$TABLE") lines in $TABLE"; exit 0
 fi
 
 asked() { [ -n "$OWNER_YES" ] || { echo "STOPPED: the owner has not said yes to $1. Once they have: OWNER_YES=\"where and when\"; to try it: OWNER_YES=rehearsal"; exit 1; }
   if [ "$OWNER_YES" = rehearsal ]; then YES="a rehearsal, the owner has not said yes to placing it"; else YES="the owner approved placing it ($OWNER_YES)"; fi; }
 choice() { case "${!1}" in yes) WITH="$WITH+$2"; LOG="$LOG$3";; no) ;; *) echo "STOPPED. Say $1=yes or $1=no (what it is: the head of this script)"; exit 1;; esac; }
 WITH=$WHAT
+GROUND="- St. Jasper's Military Academy: three starts and a small health pack stand on the ground now; they hung about a metre over it."
 case $WHAT in
   front) TITLE="the landing of the map's first buildings"
     LOG="- St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in."
     choice STARTS starts "
-- St. Jasper's Military Academy: three starts and an ammunition box no longer hang about a metre over the lawn.";;
+$GROUND";;
   pryce) TITLE="Harlan Pryce's landing"
     LOG="- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.";;
   gym) TITLE="the landing of the gym and the pool"; asked "the gym and the pool"
@@ -66,7 +70,9 @@ case $WHAT in
   yard) TITLE="the churchyard's landing"; asked "the churchyard"
     LOG="- St. Jasper's Military Academy: the churchyard by the old parish church is full again, with weathered headstones and obelisks of our own.
 - MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).";;
-  *) echo "front, pryce, gym or yard"; exit 1;;
+  starts) TITLE="a small landing of its own"; YES="lane B's lead takes it along (25 December 2026, 06:55 UTC)"
+    LOG="$GROUND";;
+  *) echo "front, pryce, gym, yard or starts"; exit 1;;
 esac
 [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
 WAS=$(content $M); WANT=$(awk -F'\t' -v c="$WAS" -v w="$WITH" '$1==c && $2==w {print $3; exit}' "$TABLE")
@@ -87,7 +93,8 @@ if [ $WHAT = gym ] && ! grep -q '{ x: 169, y: 0.05, z: 29.5 }' packages/shared/t
   echo "With it: patches/pool-ladder-test.patch (botPoolLadder.test.ts: the pool's ladder hangs on the west side now)."
 fi
 cp "$D/map.json" $M; k=0; i=$(lists "$WITH" | wc -w); N=$(ls $B | sed -nE 's/^steps-([0-9]+)-.*/\1/p' | sort -n | tail -1)
-for x in $(lists "$WITH"); do IFS=: read -r seed list <<< "$x"; k=$((k+1)); python3 - "$HERE/draft-$list.json" "$B/steps-$((N+k))-$list.json" $((N+k)) "$k" $i "$seed" "$TITLE" "$YES" <<'PY'
+for x in $(lists "$WITH"); do IFS=: read -r seed list <<< "$x"; k=$((k+1)); SAID=$YES; [ $list != starts-down ] || SAID="lane B's lead takes it along (25 December 2026, 06:55 UTC)"
+python3 - "$HERE/draft-$list.json" "$B/steps-$((N+k))-$list.json" $((N+k)) "$k" $i "$seed" "$TITLE" "$SAID" <<'PY'
 import json,re,sys
 a,b,N,k,n,seed,title,yes=sys.argv[1:]; s=open(a).read(); d=json.loads(s)
 c=f"St. Jasper's step {N} (SEED={seed}), list {k} of {n} of {title}. As drafted and checked; {yes}."
@@ -106,4 +113,4 @@ if [ $WHAT = front ]; then python3 - <<'PY'
 p='packages/shared/test/indoors.test.ts'; s=open(p).read(); a='expect(aldergrove.length).toBeGreaterThan(150);'; assert s.count(a)==1; open(p,'w').write(s.replace(a,a.replace('150','80')))
 PY
 P=packages/client/public/maps; cp "$HERE/pictures/menu-chapel-rear.jpg" $P/shots/st_johns.jpg; node tools/content/map-cards.mjs | tail -1; fi
-echo "In this checkout, not committed:"; git status --short -- $M CHANGELOG.md packages/shared packages/client/public content tools/content docs/CONTENT_PIPELINE.md $B
+rm -r "$D"; echo "In this checkout, not committed:"; git status --short -- $M CHANGELOG.md packages/shared packages/client/public content tools/content docs/CONTENT_PIPELINE.md $B
