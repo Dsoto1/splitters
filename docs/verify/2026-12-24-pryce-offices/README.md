@@ -7,7 +7,8 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 
 | Picture | What it shows |
 |---|---|
-| [1-changed-places.jpg](1-changed-places.jpg) | the places that changed, as approved and now, the same camera and the same afternoon light (15:00), High; the last two rows on Low |
+| [1-changed-places.jpg](1-changed-places.jpg) | the rooms that changed, as approved and now, the same camera and the same afternoon light (15:00), High; the last two rows on Low |
+| [4-stair-arches-home.jpg](4-stair-arches-home.jpg) | the hall, the stair, both landings, the arches and the officers' home, as approved and now; the last row on Low |
 | [2-plan.jpg](2-plan.jpg) | the second floor of the middle, as approved and now, with the way in at one door and out at the other |
 | [3-washrooms.jpg](3-washrooms.jpg) | three washrooms elsewhere on the campus: the old showers of another pack and our own stalls |
 
@@ -39,19 +40,23 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 | Double partitions | 93 of the campus's 96, as the owner decided; no half left over |
 | The washrooms with our own stalls | all walks of small and standard bodies arrive, and they step into every stall and out; the largest body is wider than a stall, as it was wider than the old ones |
 | Map check, traps for bots, dashed edges | 4 notes known from before, 0, 0 |
+| Headroom on every way between the 55 places | 2.57 m at the least; the largest body is 2.12 m tall |
+| Tests of the pieces and tiles, with the later details in | all pass (24 December, 23:54 UTC) |
 
 ## What it costs
 
 | | Before this change | With it | Limit |
 |---|---|---|---|
-| Solid blocks | 2,762 | **2,778** (the stalls' thin partitions) | 3,000 |
+| Solid blocks | 2,763 | **2,779** (the stalls' thin partitions) | 3,000 |
 | Props | 1,444 | **1,443** | 1,500 |
 | Kinds of prop | 120 | **120** (one new, one old one gone) | 120 |
 | Lights | 216 | **221** | 256 |
 
-(Counted on 24 December, 21:50 UTC, on the copy with the first buildings and the chapel's new inside and outside, with the second set of campus pieces.)
+(Counted on 24 December, 23:55 UTC, on the copy with the chapel's new inside and outside and the first buildings, with the second set of campus pieces.)
 
 ## What the pictures don't show
 
 - They are software pictures: colours and shapes are the game's, the speed is not a phone's.
 - The wide office keeps three partitions out that stood twice in the old hall. That is the owner's decision for this hall alone.
+- Under the arches a pale patch shows at the keystone, and thin white lines between the stones. That is so under every stone arch of the game, not only here: the wall behind comes
+  through. A cure is ready for lane A, which owns that file (`patches/arch-underside.patch`, request 38 in `MAPMAKER_REQUESTS.md`).

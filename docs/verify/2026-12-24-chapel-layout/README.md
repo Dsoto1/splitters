@@ -133,12 +133,13 @@ holds anyone.
 | | Solid blocks | Props | Kinds of prop | Lights | Tiles |
 |---|---|---|---|---|---|
 | Limit | 3,000 | 1,500 | 120 | 256 | 1,500 |
-| Today | 2,995 | 1,494 | 120 | 191 | 255 |
-| The new layout alone | 2,971 | 1,493 | 120 | 191 | 255 |
-| After the first buildings' landing | 2,838 | 1,415 | 120 | 210 | 255 |
-| **After it, with the new layout** | **2,814** | **1,414** | **119** | **210** | **255** |
+| Today | 2,939 | 1,494 | 120 | 191 | 255 |
+| The last old furniture out of five halls, which lands with it | 2,939 | 1,494 | 118 | 191 | 255 |
+| **The new layout** | **2,915** | **1,493** | **118** | **191** | **255** |
+| With the [new outside](../2026-12-24-chapel-outside/README.md) | 2,919 | 1,493 | 119 | 191 | 263 |
 
-It gives back 24 blocks, a prop and a kind of prop. What it draws on a phone is not measured yet; that is done on the joined copy.
+(Counted on 25 December, 00:05 UTC, with lane B's second set of campus pieces, whose turrets are lighter; main's own map holds 2,997 blocks until that set lands. The chapel goes on the map
+before the first buildings: `CHAPEL_PIECES.md`, "How the new layout and outside land".) It gives back 24 blocks and a prop. What it draws on a phone is not measured yet; that is done on the joined copy.
 
 ## 7. Checks on the finished copy
 

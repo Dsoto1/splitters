@@ -228,7 +228,7 @@ and then Athletics' three lists run on the finished copy without a refusal.
 | Bots | a way between all 55 places (2,970); all 1,888 ways on the map found, 1 cm longer in the mean, 8 more than 5 m longer (none to a flag; at most 10.2 m on 277), 2 shorter; flag to flag 257.73 m both ways |
 | Double partitions | 93 of 96, no half left over, as decided |
 | Map check, traps for bots, hairlines | 4 known notes, 0 traps, 0 hairlines |
-| Tests of the pieces | campus 61, rooms 39, expanding 23, kit 104, generator 17, play 13, check 7, part index 1, coverage map 11 with its step (`steps-pryce-offices-coverage.json`, SEED 26): all green; both type checks clean |
+| Tests of the pieces | campus 61, rooms 39, expanding 23, kit 104, generator 17, play 13, check 7, part index 1, coverage map 11 with its step (`steps-pryce-offices-coverage.json`, SEED 26): all green; both type checks clean. Once more with the five details in (24 December, 23:54 UTC): campus 71, treads 5, play 13, tiles 14, coplanar faces and headroom 214, expanding and part index 25, pieces 63, paint 75, rooms 83, kit 104: all green |
 
 ## What the map's list does, in its order
 

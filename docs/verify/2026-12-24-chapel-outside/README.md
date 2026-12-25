@@ -119,12 +119,14 @@ The scripts are in [scripts/](../../map-briefs/st_johns/scripts/README.md).
 | Limit | 3,000 | 1,500 | 120 | 256 | 1,500 |
 | The outside's share | 70 | 0 | 1 | 0 | |
 | **The outside takes** | **4** | **0** | **1** | **0** | **8** |
-| The map with it, after the first buildings and the new layout | 2,821 | 1,414 | **120** | 210 | 263 |
-| The same after Harlan Pryce | 2,822 | 1,444 | 120 | 216 | 258 |
-| The same after DeVarne | 2,764 | 1,491 | 117 | 216 | 258 |
+| **The map with it and the new layout,** as they land, before everything else | 2,919 | 1,493 | 119 | 191 | 263 |
+| The same after the first buildings | 2,762 | 1,414 | **120** | 210 | 263 |
+| The same after Harlan Pryce | 2,779 | 1,443 | 120 | 221 | 258 |
+| The same after DeVarne | 2,721 | 1,490 | 117 | 221 | 258 |
 
-A tile's own boxes don't show in the block counter: counted as physics joins them, the outside adds 189 solid boxes to 14,427. The
-kinds of prop stand exactly at the limit until DeVarne's rooms land.
+A tile's own boxes don't show in the block counter: counted as physics joins them, the outside adds 189 solid boxes to 13,547. One
+kind of prop stays free after it; from the first buildings on the map stands exactly at the limit, until DeVarne's rooms land.
+(Counted on 25 December, 00:05 UTC, with lane B's second set of campus pieces.)
 
 ## Not proven yet
 

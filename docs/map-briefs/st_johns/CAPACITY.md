@@ -220,16 +220,16 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-280 blocks, 10 props, 3 kinds and 35 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's furnished offices among them. **The other halls fit,
-drafted and counted one after the other on one copy** (24 December, 21:48 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
+279 blocks, 10 props, 3 kinds and 35 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's furnished offices among them. **The other halls fit,
+drafted and counted one after the other on one copy** (24 December, 23:57 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
 is one long hall that carries both names, Ravelstone and Harlan Pryce; `draft-pryce-hall.json` covers it whole, middle, west wing and both ends.)
 
 | Hall | Blocks | Props | Kinds | Left over after it: blocks, props, kinds |
 |---|---|---|---|---|
-| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 280, 27, 2 |
-| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (`draft-aldergrove.json`, 4 steps; its lounges' old sofas and armchairs go with the first landing) | +12 | +14 | 0 | 268, 13, 2 |
-| Wexcombe and the clock tower: windows in the blank end, the tower's stair and landings in terrazzo, its post in plaster, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 13 steps) | +5 | +5 | 0 | 263, 8, 2 |
-| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 261, 8, 2 |
+| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 279, 27, 2 |
+| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (`draft-aldergrove.json`, 4 steps; its lounges' old sofas and armchairs go with the first landing) | +12 | +14 | 0 | 267, 13, 2 |
+| Wexcombe and the clock tower: windows in pairs in the blank end, the tower's stair in dressed stone, its landings in the hall's floor, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 9 steps) | +1 | +5 | 0 | 266, 8, 2 |
+| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 264, 8, 2 |
 
 ### Everything together, tried once
 
@@ -244,9 +244,9 @@ and it fits:**
 | with Architecture's thirteen | **2,822** | **1,494** | **118** | **225** | **131** | 780 | 974 KB |
 | Limit | 3,000 | 1,500 | 120 | 256 | 136 | 4,000 | 3 MB |
 
-(Every number of blocks is one higher there than in the tables above: a stone under the gym's corner tower, on the map as it is today, came with the newest state.) No trap for bots, all 1,888 ways found, and no room is
+(The clock tower's list has become simpler since: four blocks fewer in each row.) No trap for bots, all 1,888 ways found, and no room is
 shut to bots that isn't shut on main. Order and seeds: 123 the pool's stand-in stalls off, 200 to 202 Athletics, 301 to 313 Architecture. Two lists paint the clock tower's stair, `draft-wexcombe.json` and `steps-clock-door.json`:
-the later one wins, so they must say the same. **Every unit test that reads this map was run on this copy as well** (23:22 UTC): all green with two small changes to tests, `patches/pool-ladder-test.patch`
+both say the same since 23:57 UTC (dressed stone, `core.stone_trim` `#b9b4a6`; lane B's lead chose it), so their order doesn't matter. **Every unit test that reads this map was run on this copy as well** (23:22 UTC): all green with two small changes to tests, `patches/pool-ladder-test.patch`
 (the Athletics session's, with the pool's rebuild) and `patches/bot-stairs-test.patch` (any time before Harlan Pryce lands). This is a rehearsal; what lands, and when, are decisions of their own.
 
 **Props are the tight one now.** The four kinds of the Kenney and Quaternius packs still on the finished copy (26 things: 20 lamps, four of the
