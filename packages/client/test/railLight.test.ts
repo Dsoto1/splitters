@@ -8,7 +8,10 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
 import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import { RAIL_DEFINE, RailLights, patchLamps, railFunctions, railLamps } from '../src/game/railLight.ts';
@@ -325,6 +328,28 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     lights.dispose();
     gun.dispose();
     expect(railSources.size).toBe(0);
+    engine.dispose();
+  });
+
+  it('its three draws, and another light\'s, each have a mark of their own, so pieces that lie over each other brighten a spot once a draw; none shows from behind', () => {
+    const { engine, scene, gun, lights } = setUp();
+    const mine = new TransformNode('mine', scene);
+    mine.position.set(0, 1.4, 0);
+    railLightAt(mine, 0.05, true, of(0));
+    for (let k = 0; k < 6; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 30);
+    const sheets = scene.meshes.filter((m) => m.name.startsWith('rail_sheet') && m.isEnabled());
+    expect(sheets.length).toBe(2 * SHEET_TIMES);
+    const marks = sheets.map((m) => (m.metadata as { mark: number }).mark);
+    expect(new Set(marks).size).toBe(marks.length);
+    // (Nor the bit Babylon draws outlines with, nor nought, which is what a cleared picture has.)
+    for (const m of marks) expect([m & 4, m > 0]).toEqual([0, true]);
+    const { stencil, backFaceCulling } = sheets[0]!.material as StandardMaterial;
+    expect([stencil.func, stencil.backFunc, stencil.opStencilDepthPass, stencil.mask & 4, stencil.funcMask & 4, backFaceCulling]).toEqual([Constants.NOTEQUAL, Constants.NOTEQUAL, Constants.REPLACE, 0, 0, true]);
+    // The same pieces each time.
+    expect(new Set(sheets.map((m) => (m as Mesh).geometry)).size).toBe(2);
+    lights.dispose();
+    gun.dispose();
+    mine.dispose();
     engine.dispose();
   });
 

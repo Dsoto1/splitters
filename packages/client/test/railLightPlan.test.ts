@@ -406,6 +406,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     const index = new Uint16Array(SHEET_POINTS * 3);
     const met = new Float32Array(RAIL_MET);
     const lit = { wall: 0, open: 0, wrong: 0, missing: 0 };
+    let turned = 0;
     let most = 0;
     const cast = rays(house);
     for (let x = -7.4; x <= -1.8; x += 0.1) {
@@ -415,6 +416,10 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
       const on: [number, number][][] = [];
       for (let i = 0; i < used; i += 3) {
         const p = [index[i]!, index[i + 1]!, index[i + 2]!];
+        const [a, c, d] = p.map((k) => ({ x: pos[k * 3]! - f.o.x, y: pos[k * 3 + 1]! - f.o.y, z: pos[k * 3 + 2]! - f.o.z })) as [V3, V3, V3];
+        const front = a.x * (c.y * d.z - c.z * d.y) + a.y * (c.z * d.x - c.x * d.z) + a.z * (c.x * d.y - c.y * d.x);
+        // (But for hairs a few millimetres thin at a wall's foot.)
+        if (front < -0.01 * Math.hypot(a.x, a.y, a.z) * Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z)) turned++;
         if (p.every((k) => Math.abs(pos[k * 3]! + t) < 0.1)) on.push(p.map((k) => [pos[k * 3 + 2]!, pos[k * 3 + 1]!]));
       }
       let open = 0;
@@ -446,6 +451,8 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     // (Without looking for doorways a tenth of it lies in the doorway, from some places in the whole of it, 1.9 m².)
     expect(lit.open / lit.wall).toBeLessThan(0.01);
     expect(most).toBeLessThan(0.7);
+    // Every piece shows its front to the gun: seen from behind, at the window's edge, none is drawn.
+    expect(turned).toBe(0);
   });
 
   it('for phones: a doorway far off that falls between two rays holds no pane of light', () => {

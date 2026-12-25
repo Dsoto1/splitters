@@ -7,6 +7,7 @@ import { SpotLight } from '@babylonjs/core/Lights/spotLight';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -29,7 +30,7 @@ import { type Laid, CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, 
  *   somebody in the match carries one as it loads (`join`): the lamps' shaders are made with the beams' half then (a map
  *   without lamps gets a container for them), and without it for every other match, which pays nothing.
  * - **As a sheet** (phones on Low, whose lamps are off; one that turns up in the middle of a match; WebGPU): the same rays'
- *   ends joined into flat pieces that lie on what they met and brighten it, a draw a beam.
+ *   ends joined into flat pieces that lie on what they met and brighten it, three draws a beam.
  *
  * In clear air no beam is seen, only the lens and what it lights; in fog, dust or smoke a pale cone.
  * `?rail=sheet` draws the sheet everywhere, `?rail=off` nothing (railSources.ts `railLook`).
@@ -241,7 +242,7 @@ export class RailLights {
   private frameNo = 0;
   private readonly cells = new Float32Array(RAIL_NUMBERS * RAIL_BEAMS);
   private readonly color = Color3.FromHexString(RAIL.color);
-  private readonly sheetIndex = new Uint16Array(SHEET_POINTS * 3 * SHEET_TIMES);
+  private readonly sheetIndex = new Uint16Array(SHEET_POINTS * 3);
   private mats: { sheet: StandardMaterial; lens: StandardMaterial; cone: StandardMaterial } | null = null;
 
   constructor(private readonly scene: Scene) {
@@ -502,7 +503,7 @@ export class RailLights {
 
   /** Low without lamps: what the rays met as flat pieces that lie on it, the same edges and all. */
   private lay(b: Beam, level: number, day: number): void {
-    b.sheet ??= this.flat('rail_sheet', this.materials().sheet);
+    b.sheet ??= this.flat('rail_sheet', this.materials().sheet, this.beams.indexOf(b));
     const pos = b.sheet.getVerticesData(VertexBuffer.PositionKind)! as Float32Array;
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
     const f = b.frame!;
@@ -516,8 +517,7 @@ export class RailLights {
     const at = this.beams.indexOf(b) * RAIL_NUMBERS;
     const used = sheetOf(f, this.cells, at, level, b.strong, pos, col, this.sheetIndex, b.grid, linear, this.laid);
     this.laid.push({ f, at, strong: b.strong * level });
-    for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
-    this.sheetIndex.fill(0, used * SHEET_TIMES);
+    this.sheetIndex.fill(0, used);
     b.sheet.setEnabled(used > 0);
     if (!used) return;
     b.sheet.updateVerticesData(VertexBuffer.PositionKind, pos);
@@ -614,23 +614,42 @@ export class RailLights {
     const sheet = plain('rail_sheet');
     sheet.zOffset = -2;
     sheet.zOffsetUnits = -16;
+    sheet.backFaceCulling = true;
+    // Each of its draws brightens a spot once, however the pieces lie over each other there: it leaves its mark in the
+    // stencil and passes over what has it. (Not in the bit Babylon keeps for the outline of see-through things.)
+    const { stencil } = sheet;
+    stencil.enabled = this.scene.getEngine().isStencilEnable;
+    stencil.func = stencil.backFunc = Constants.NOTEQUAL;
+    stencil.mask = stencil.funcMask = 0xfb;
     // (What it brightens by is a number, not a colour: as it is, not made for the screen.)
     const raw = new ImageProcessingConfiguration();
     raw.isEnabled = false;
     sheet.imageProcessingConfiguration = raw;
-    sheet.onBindObservable.add(() => brighten(this.scene.getEngine() as unknown as BlendState));
+    sheet.onBindObservable.add((m) => {
+      brighten(this.scene.getEngine() as unknown as BlendState);
+      stencil.funcRef = (m.metadata as { mark: number }).mark;
+    });
     return (this.mats = { sheet, lens: plain('rail_lens'), cone: plain('rail_cone') });
   }
 
-  /** A sheet's mesh, nothing in it yet. */
-  private flat(name: string, material: StandardMaterial): Mesh {
-    const m = new Mesh(name, this.scene);
+  /** The sheet of the beam at `place`, nothing in it yet: a mesh for each time it is drawn, all of the same pieces, each with its own mark. */
+  private flat(name: string, material: StandardMaterial, place = 0): Mesh {
     const d = new VertexData();
     d.positions = new Float32Array(SHEET_POINTS * 3);
     d.colors = new Float32Array(SHEET_POINTS * 4).fill(1);
-    d.indices = new Uint16Array(SHEET_POINTS * 3 * SHEET_TIMES);
+    d.indices = new Uint16Array(SHEET_POINTS * 3);
+    const [m, ...again] = Array.from({ length: SHEET_TIMES }, (_, k) => {
+      const one = effect(new Mesh(k ? `${name}_again` : name, this.scene), material);
+      const n = 1 + place * SHEET_TIMES + k;
+      one.metadata.mark = (n & 3) | ((n & ~3) << 1);
+      return one;
+    }) as [Mesh, ...Mesh[]];
     d.applyToMesh(m, true);
-    return effect(m, material);
+    for (const a of again) {
+      m.geometry!.applyToMesh(a);
+      a.parent = m;
+    }
+    return m;
   }
 
   private dark(b: Beam): void {

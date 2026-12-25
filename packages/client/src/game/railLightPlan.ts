@@ -857,7 +857,7 @@ function rect(x0: number, y0: number, x1: number, y1: number, to: Outline): Outl
 
 /** How far (m) its pieces lie before what they lie on. */
 const LIFT = 0.015;
-/** Times the sheet brightens the picture in its one draw. */
+/** Times a beam's sheet is drawn: one draw can at most double what is there. */
 export const SHEET_TIMES = 3;
 /** A wall's shader adds its lights up as screen colours and makes light of the sum at the end: to this power. */
 const WALL = 2.2;
@@ -943,10 +943,12 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
       col[(p + i) * 4] = col[(p + i) * 4 + 1] = col[(p + i) * 4 + 2] = lit;
     }
     if (!any) return;
+    // (Turned to the gun: from behind it isn't drawn, or it would show at the edge of an opening as a line of light.)
+    const turned = n.x * a0.x + n.y * a0.y + n.z * a0.z < 0 ? 1 : 0;
     for (let i = 2; i < count; i++) {
       index[c++] = p;
-      index[c++] = p + i - 1;
-      index[c++] = p + i;
+      index[c++] = p + i - 1 + turned;
+      index[c++] = p + i - turned;
     }
     p += count;
   };

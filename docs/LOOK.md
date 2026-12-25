@@ -1031,7 +1031,7 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   before in every other match, which pays nothing. The 21 maps without a lamp get the container then, for these lights alone
   (`alone`: shots and fires light nothing there, as ever).
 - **As flat pieces** (phones at Low, whose lamps are off; a light that turns up in the middle of a match, until the next
-  map; WebGPU): what the rays met, as pieces that lie on it and brighten it in its own colours, one draw a light. No shader
+  map; WebGPU): what the rays met, as pieces that lie on it and brighten it in its own colours, three draws a light. No shader
   is made anew in the middle of a fight. People in the beam aren't lit then. How much brighter (`RAIL.strong`,
   `sheetShade`) is a wall's own sum: its shader adds lights up as screen colours and makes light of the total at the end.
   Furniture takes more of the sky's light and less of a lamp's: 0.15 of that (`RAIL.prop`; the rays know a prop from a
