@@ -2,6 +2,8 @@
 
 Core-feel session, 25 Dec 2026. `wip/belt-all-round` 11bb40aca, two commits; joined in drawing round 4 (`wip/draw-round-4` 5bcc5b037), not on main yet. **Before** is main c986655dc, **after** is the joined round, for the woods with the two commits on it that take the dark band out (`wip/belt-band` ceb769dc7, [a page of its own](../2026-12-25-forest-band/README.md)); the pages are built from the same files. (The round's other change to these woods is the mixed forest: how the border's trees cast their shadows on High. On Low the two pages differ by these two commits alone.)
 
+> **12:52 UTC: these pictures and the table of draws are being taken again.** My script moved the camera, not the player, and the border's trees choose their model by the player's own place (props too). So all views show the forest with its far stand-ins, also those marked "near". Before and after are still taken the same way, but a player standing there sees nearer models. Apex Ring on Low and St. Jasper's on High are done with the player at the camera, and right; the others follow. The two market stalls on Apex Ring are the same on both pages (stripes and legs, from three places of the player).
+
 **In two sentences:** on large maps one side of the border stayed bare, because the houses, rocks, trees and props past it were handed out going round from one corner until the number ran out; now the same number goes all the way round. And a forest border now stands on the hills outside instead of at the height of the map's edge, where some of its trees hung in the air and many more were buried.
 
 ![St. Jasper's west side from the campus, High, before and after](pair.jpg)
