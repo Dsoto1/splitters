@@ -36,7 +36,7 @@ data (Phase 4a read-only set-piece insides, 4b overrides optional).
    definition (`content/setpieces/*.json`) moves the indices. 4b needs a stable `key` per part, a migration from
    index to key, and a format number after the tunnel kit's planned v39.
 5. **Tile Detail would miss many maps if it only works on tiles.** 14 of the 89 maps in `maps/` have no tiles at all.
-   St. John's has 3,395 entities and 0 tiles, Apex Ring 2,275 and 0, Env Showcase 2,537 and 0. Across all maps there
+   St. Jasper's has 3,395 entities and 0 tiles, Apex Ring 2,275 and 0, Env Showcase 2,537 and 0. Across all maps there
    are 14,781 blocks and 21,291 props, against 6,683 tile edges. A "room" in those maps is blocks. Phase 4a should
    pick its focus from a tile, a set piece **or** a group (`MapGroup`, v31), with a box region as the fallback.
 
@@ -285,7 +285,7 @@ duplicate and paste (`selectionEdits.ts`), set-piece tools, the budget pill (sel
 **Risks.**
 - **Feedback loops**: `outliner.draw(true)` and `inspector.renderInspector()` are called from inside the setter.
   Views must read state, never call `setSelection` while drawing.
-- **`renderInspector` is costly on big maps.** Selection changes on St. John's were part of the 50 ms layout the
+- **`renderInspector` is costly on big maps.** Selection changes on St. Jasper's were part of the 50 ms layout the
   MapMaker lane is chasing (QUEUE, `wip/mapmaker-editor-speed-2`). Phase 2 must not add a layout read to the
   selection path. Wait for that branch.
 - **Group widening** means the stored selection is wider than what was clicked. Breadcrumbs (`Map > Group > Door 2`)
@@ -399,12 +399,12 @@ duplicate and paste (`selectionEdits.ts`), set-piece tools, the budget pill (sel
 **Cost on dense maps.**
 - `buildMapGeometry` of a whole map is the expensive part, and the editor already has it cached once per document
   version (`EditorApp.mapBoxes()`, `boxesFor`). The minimap must take the boxes from there, not build its own.
-- One bake per document revision and level, at about 2–3 px/m, is fine for canvas size: St. John's terrain is 161 ×
+- One bake per document revision and level, at about 2–3 px/m, is fine for canvas size: St. Jasper's terrain is 161 ×
   121 vertices, about 320 × 240 m, so at 3 px/m that is 960 × 720 px. Rebaking on every edit is not fine: 3,395
   entities, plus whatever it costs to filter the boxes by level.
 - Bake after a short idle (as `Inspector.catchUp` does, `CATCH_UP_MS`), and draw the camera, the selection and the
   hover each frame over the cached bitmap. Never rebake during a drag (`app.input.drag`).
-- **Measure first**: the bake time on St. John's, The Spillway (2,369 entities) and Sandfall Colosseum (436 tiles,
+- **Measure first**: the bake time on St. Jasper's, The Spillway (2,369 entities) and Sandfall Colosseum (436 tiles,
   181 set pieces), with `PERF_STILL=1` (QUEUE, Tileset 11's repeatable measurement).
 
 ## 8. Preferences (browser storage today)
@@ -510,7 +510,7 @@ interface checks):
    (b) Clear it on a level change. (c) Keep it silently, as today.
 7. **Small windows.** (a) Under 900 px the dock starts compact (minimap only), not gone. (b) Keep today's rule: the
    side panel disappears under 900 px. (c) Hidden under 900 px.
-8. **Tile View's focus on maps with no tiles** (St. John's, Apex Ring and 12 others). (a) A tile, a set piece or a
+8. **Tile View's focus on maps with no tiles** (St. Jasper's, Apex Ring and 12 others). (a) A tile, a set piece or a
    group can be focused, with a box region as the fallback. (b) Tiles and set pieces only. (c) Tiles only, as the
    spec's wording.
 9. **Phase 4b (set-piece overrides).** (a) Leave it parked until Phase 4a is used. Then a stable `key` per part, a

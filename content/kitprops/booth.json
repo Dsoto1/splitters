@@ -1,5 +1,5 @@
 {
-  "$comment": "Booths and guard posts (tools/content/kit/grounds.mjs; St. John's step 4b: docs/map-briefs/st_johns, the Cadet Post by the main gate). Our own shapes and colours; no school mark.",
+  "$comment": "Booths and guard posts (tools/content/kit/grounds.mjs; St. Jasper's step 4b: docs/map-briefs/st_johns, the Cadet Post by the main gate). Our own shapes and colours; no school mark.",
   "type": "booth",
   "props": [
     {
@@ -8,7 +8,7 @@
       "category": "Military",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4b, the Cadet Post): a stone guard post 3.4 × 3.0 m and 3.45 m tall for a gate: a dressed base course, walls of thin layered stone, a wide window to the front (+z), a window on the −x side, a door on the +x side, dark glass in white frames (paint: nothing glows), a dressed lintel band, a white fascia and a low hipped slate roof overhanging the walls. Collides as its box (cover, not a room)."
+        "1": "First version (St. Jasper's step 4b, the Cadet Post): a stone guard post 3.4 × 3.0 m and 3.45 m tall for a gate: a dressed base course, walls of thin layered stone, a wide window to the front (+z), a window on the −x side, a door on the +x side, dark glass in white frames (paint: nothing glows), a dressed lintel band, a white fascia and a low hipped slate roof overhanging the walls. Collides as its box (cover, not a room)."
       },
       "size": [3.4, 3.45, 3.0],
       "surface": "stone",

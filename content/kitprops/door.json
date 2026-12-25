@@ -565,7 +565,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: a double door's right leaf: the Slim Oak Door (open) with no post on its latch side (the generator's `pair`), to stand beside kit.door.oak_slim_open_pair_left (St. John's skyway, step 7c). Collides as its open leaf and is a passage."
+        "1": "First version: a double door's right leaf: the Slim Oak Door (open) with no post on its latch side (the generator's `pair`), to stand beside kit.door.oak_slim_open_pair_left (St. Jasper's skyway, step 7c). Collides as its open leaf and is a passage."
       },
       "size": [
         1.5,
@@ -661,7 +661,7 @@
       "pictured": "back",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: a double door's left leaf (owner, 2026-11-21: the stair lobbies' double door; St. John's skyway, step 7c): the Slim Oak Door (open) mirrored (the generator's `hinge: \"left\"`), its leaf on the −x jamb, and no post on its latch side (`pair`): it meets the right leaf (kit.door.oak_slim_open_pair) with nothing between them. Collides as its open leaf and is a passage, as the Slim Oak Door (open)."
+        "1": "First version: a double door's left leaf (owner, 2026-11-21: the stair lobbies' double door; St. Jasper's skyway, step 7c): the Slim Oak Door (open) mirrored (the generator's `hinge: \"left\"`), its leaf on the −x jamb, and no post on its latch side (`pair`): it meets the right leaf (kit.door.oak_slim_open_pair) with nothing between them. Collides as its open leaf and is a passage, as the Slim Oak Door (open)."
       },
       "size": [
         1.5,
@@ -961,7 +961,7 @@
       "category": "Shop",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): the door of a walk-in cooler for a kitchen wall: a steel frame, an insulated leaf with a kick plate, three strap hinges, a lever latch, a small dial over it. A still prop: it does not open. Collides as nothing (the wall behind it does)."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): the door of a walk-in cooler for a kitchen wall: a steel frame, an insulated leaf with a kick plate, three strap hinges, a lever latch, a small dial over it. A still prop: it does not open. Collides as nothing (the wall behind it does)."
       },
       "size": [
         1.5,

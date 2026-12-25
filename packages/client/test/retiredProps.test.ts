@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CORE_PROPS,
   ENV_PRESETS,
+  ENV_SPECIES,
   KIT_ALIASES,
   LEGACY_PACK_PROPS,
   MAP_TEMPLATES,
@@ -65,6 +66,18 @@ describe('retired props', () => {
     }
     // Every prop or kit family named exists (the plants of the belt are species, `env.…`).
     for (const m of new Set(all)) if (!m.startsWith('env.')) expect(getProp(m), m).toBeTruthy();
+  });
+
+  it('the scenery belt: every species and look it names exists, and its rocks and logs are our own', () => {
+    const models = beltModels();
+    const missing = models.filter((m) => {
+      if (!m.startsWith('env.')) return false;
+      const [id, look] = m.split('#');
+      return !ENV_SPECIES.find((s) => s.id === id)?.variants.some((v) => v.index === Number(look ?? 0));
+    });
+    expect(missing).toEqual([]);
+    expect(models.filter((m) => /^prop\.(rock|cliff|debris|log)/.test(m))).toEqual([]);
+    expect(models.filter((m) => /^env\.(rock|deadwood)\./.test(m)).length).toBeGreaterThan(8);
   });
 
   // Everything the palette no longer offers (the plants our species replaced as well as the kit aliases): a pack that

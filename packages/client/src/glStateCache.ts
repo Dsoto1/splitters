@@ -1,7 +1,7 @@
 /**
  * Redundant WebGL calls dropped before they reach the browser (docs/PERF_STJOHNS_2026-11-14.md, "Main scene drawing").
  *
- * Babylon re-sends state that has not changed on almost every draw. On St. John's main pass (High, an eye-level view,
+ * Babylon re-sends state that has not changed on almost every draw. On St. Jasper's main pass (High, an eye-level view,
  * about 370 draws) that was some 4,000 GL calls a frame, a third of them redundant:
  * - every draw that receives the sun's shadow sets the cascades' `lightMatrix` (3 matrices), `viewFrustumZ` and
  *   `frustumLengths` again (Babylon caches single values, never arrays or matrix lists), and thin-instanced batches

@@ -1,6 +1,6 @@
 /**
  * Your own full-auto in a big match (owner, 2026-11-18: "gunshots are lagging now… chugging, not natural like
- * before", the Assault Rifle in a 64-player Deathmatch on St. John's). Two things cut and clumped your reports:
+ * before", the Assault Rifle in a 64-player Deathmatch on St. Jasper's). Two things cut and clumped your reports:
  * - the voice limit cut the oldest voice of a sound for each new one, and in that match about 110 bot rifle shots a
  *   second are heard (all inside the far range's 250 m; measured with the match at 63 bots), so your own 0.4 s
  *   report was cut within about 50 ms, every shot (audio.ts voiceToSteal);
@@ -124,7 +124,7 @@ describe('long gun reports in a crowd', () => {
   });
 
   it('averaged over where the shooters stand, a 1.5 s report holds a world voice no longer than the old 0.9 s cuts', () => {
-    // Shooters spread evenly from 10 m to the far range's 250 m (a 64-bot match on St. John's).
+    // Shooters spread evenly from 10 m to the far range's 250 m (a 64-bot match on St. Jasper's).
     const n = 1000;
     let sum = 0;
     for (let i = 0; i < n; i++) sum += worldTail(1.5, 10 + (240 * (i + 0.5)) / n, 250);

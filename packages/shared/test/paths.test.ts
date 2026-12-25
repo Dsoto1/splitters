@@ -209,7 +209,7 @@ describe('pathDrawRanks', () => {
     expect(pathDrawRanks([walk, walk2]).get('walk2')).toBe(1);
     // A gravel track 5 m wide is a road; a 3 m dirt trail onto it goes under (Backwoods).
     expect(pathIsRoad(road('track', [[0, 0, 0], [1, 0, 0]], { width: 5, style: 'gravel' }))).toBe(true);
-    // A concrete way 5 m wide that crosses the street, placed after it, goes under the street too (St. John's).
+    // A concrete way 5 m wide that crosses the street, placed after it, goes under the street too (St. Jasper's).
     const way = road('way', [[10, 0, 20], [10, 0, -20]], { width: 5, style: 'concrete' });
     expect(pathRoadTier(way)).toBeLessThan(pathRoadTier(street));
     const lv = pathDrawLevels([street, way, walk]);
@@ -217,9 +217,9 @@ describe('pathDrawRanks', () => {
     expect(lv.get('way')!.rank).toBeLessThan(lv.get('street')!.rank);
   });
 
-  it('puts St. John\'s cobbled paths and concrete ways under the streets they join', () => {
+  it('puts St. Jasper\'s cobbled paths and concrete ways under the streets they join', () => {
     const loaded = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
-    if (!loaded.ok) throw new Error("St. John's does not load");
+    if (!loaded.ok) throw new Error("St. Jasper's does not load");
     const paths = loaded.map.paths ?? [];
     const lv = pathDrawLevels(paths);
     // Footpaths under the concrete ways and streets, the concrete ways under the streets.

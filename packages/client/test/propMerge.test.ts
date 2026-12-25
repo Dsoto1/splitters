@@ -177,20 +177,13 @@ describe('merged prop batches (PropBatches with `merge`)', () => {
     expect(Math.max(...Array.from(mesh.getIndices()!))).toBeGreaterThanOrEqual(24);
   });
 
-  it('breakable copies stay in batches; a model too heavy to merge is batched as before', async () => {
+  it('a model too heavy to merge is batched as before (breakable copies that merge: breakMerged.test.ts)', async () => {
     const s = scene();
     const shared = new StandardMaterial('atlas', s);
-    const batches = new PropBatches(s, async () => source(s, 'crate', shared), 15, true, true);
-    const breakable = placed(s, 'b', 4, 4);
-    expect(await batches.add('crate', breakable, false, null, false, true, PROP_BATCH_MIN)).toBe(true);
-    batches.update(new Vector3(0, 2, 0));
-    expect(merged(s).length).toBe(0);
-    expect(batches.copyState(breakable)).toMatchObject({ breakable: true, drawnHere: true });
-    // A breakable copy of a model with fewer copies than a batch takes: GPU instances, as before.
-    expect(await batches.add('crate', placed(s, 'b2', 4, 8), false, null, false, true, PROP_BATCH_MIN - 1)).toBe(false);
-    // So is a model too heavy to merge (its vertices times its copies past the cap) with few copies.
+    // Too heavy (its vertices times its copies past the cap): with few copies too.
     const heavy = new PropBatches(s, async () => source(s, 'big', shared), 15, true, true);
     expect(await heavy.add('big', placed(s, 'h', 4, 8), false, null, false, false, Math.ceil(MERGE_MODEL_VERTICES / 24) + 1)).toBe(true);
+    heavy.update(new Vector3(0, 2, 0));
     expect(merged(s).length).toBe(0);
   });
 });

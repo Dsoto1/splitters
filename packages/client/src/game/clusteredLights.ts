@@ -123,7 +123,7 @@ export function makeLightContainer(scene: Scene, lamps: number): { container: Cl
 /**
  * Babylon asks every lit material, for every mesh it draws, whether the container is ready, and the container answers by
  * checking its light proxy mesh in full (its material, every shadow generator of every light) each time: about 3 % of a
- * 63-player St. John's frame on the owner's M1 (docs/PERF_DRAWS_2026-11-23.md). Once it has said yes, the answer holds
+ * 63-player St. Jasper's frame on the owner's M1 (docs/PERF_DRAWS_2026-11-23.md). Once it has said yes, the answer holds
  * for the rest of that render (Babylon's render id: each frame and each render target pass has its own); the first ask
  * of every render still does the full check, so nothing it would catch (a light added, the batches grown) is missed.
  */

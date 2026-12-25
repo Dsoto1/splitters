@@ -178,7 +178,7 @@ describe('terrain under floors', () => {
     const turned = field(-30);
     const askew = { ...turned, entities: turned.entities.map((e) => (e.id === 'slab' && e.kind === 'block' ? { ...e, yaw: 0.04 } : e)) };
     expect(played(askew).terrain).toBe(askew.terrain);
-    // Squared up (the St. John's slab), then moved 40 m: the ground under where it was squared up comes back.
+    // Squared up (the St. Jasper's slab), then moved 40 m: the ground under where it was squared up comes back.
     const square = run(askew, { kind: 'updateEntities', before: [askew.entities.find((e) => e.id === 'slab')!], after: [turned.entities.find((e) => e.id === 'slab')!] });
     expect(ground(square)).toEqual(ground(field(-30)));
     const moved = run(square, moveEntitiesCommand(square, ['slab'], 40, 0, 0));

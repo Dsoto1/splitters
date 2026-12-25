@@ -42,6 +42,11 @@
        -1.5
       ],
       "weapon": "core.mount_mg",
+      "muzzle": [
+       0,
+       1.14,
+       2.16
+      ],
       "arc": 1.4
      }
     ],
@@ -988,7 +993,12 @@
        1.05,
        -0.45
       ],
-      "weapon": "core.mount_mg"
+      "weapon": "core.mount_mg",
+      "muzzle": [
+       0,
+       2.33,
+       0.83
+      ]
      },
      {
       "role": "passenger",

@@ -1933,14 +1933,14 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
   adobe: { skin: 'core.pbr_adobe', tint: null, depth: 0.16 },
   // 05 Gothic Estate, 06 Jungle Ruins, 08 Suburban Chaos.
   gothic_stone: { skin: 'core.pbr_castle_stone', tint: '#9a9aa4', depth: 0.14 },
-  // Collegiate Gothic (the set pieces' look for St. John's): grey lannonstone laid as rubble, dressed limestone trim.
+  // Collegiate Gothic (the set pieces' look for St. Jasper's): grey lannonstone laid as rubble, dressed limestone trim.
   // Roman Rubblework's photo laid round corners, its ochre stones toned to a grey buff (the tint is a multiply), a
   // shade darker than the trim.
   collegiate_stone: { skin: 'core.pbr_collegiate_rubble', tint: '#c8cad2', depth: 0.14 },
-  // The same rubble with its dressing (plinth, string course, hood moulds, pinnacle caps) in red sandstone (St. John's
-  // Scott Johnston / Hazelwood: PLAN_2026-11-12.md, "red trim").
+  // The same rubble with its dressing (plinth, string course, hood moulds, pinnacle caps) in red sandstone (St. Jasper's
+  // Harlan Pryce / Ravelstone: PLAN_2026-11-12.md, "red trim").
   collegiate_red: { skin: 'core.pbr_collegiate_rubble', tint: '#c8cad2', depth: 0.14 },
-  // The same rubble left warm, brown and buff field stones (St. John's Stangeland / Cord: the 1902 fieldstone hall,
+  // The same rubble left warm, brown and buff field stones (St. Jasper's Brennock: the 1902 fieldstone hall,
   // PLAN_2026-11-12.md Q13), with dressed limestone trim.
   collegiate_fieldstone: { skin: 'core.pbr_collegiate_rubble', tint: '#e8dcc6', depth: 0.14 },
   manor_brick: { skin: 'core.pbr_brick_red', tint: '#a07c70', depth: 0.1 },

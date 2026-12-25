@@ -292,6 +292,176 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.school.desk_group",
+      "displayName": "Officer's Desk with Chairs",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12; owner: \"make it look good and work\"): a pedestal desk 1.7 m long with a leather inlay, a swivel armchair behind it and two side chairs before it, as one prop. Three variants with the same pieces in the same places: 'orders' (walnut and green: a lamp, a telephone, trays, a cap), 'charts' (oak and blue: rolled charts, an ink stand, a cap) and 'books' (dark wood and red). Its sitter faces +z. Solid as the desk and each chair's seat and back."
+      },
+      "size": [
+        1.7,
+        1.2,
+        2.12
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "orders",
+          "seed": 44041,
+          "look": {
+            "wood": "#6b4a30",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#4f6b4a",
+            "inlay": "#2f4a36",
+            "leather": "#4a2f22",
+            "shade": "#2f5a3c",
+            "metal": "#b59a55",
+            "cap": "#2f3a2c"
+          },
+          "set": {
+            "item": "desk_group",
+            "things": "orders"
+          }
+        },
+        {
+          "index": 1,
+          "name": "charts",
+          "seed": 44042,
+          "look": {
+            "wood": "#a67c4e",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#46607c",
+            "inlay": "#2c3a5a",
+            "leather": "#5a3a28",
+            "shade": "#23262b",
+            "metal": "#b08d4a",
+            "cap": "#2c3350"
+          },
+          "set": {
+            "item": "desk_group",
+            "things": "charts"
+          }
+        },
+        {
+          "index": 2,
+          "name": "books",
+          "seed": 44043,
+          "look": {
+            "wood": "#4e382a",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#7c2f2b",
+            "inlay": "#5a2420",
+            "leather": "#6e4a34",
+            "shade": "#d8cfae",
+            "metal": "#b59a55"
+          },
+          "set": {
+            "item": "desk_group",
+            "things": "books"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.school.table_group",
+      "displayName": "Long Table with Six Chairs",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12; owner: \"make it look good and work\"): a table 2.1 m long with three chairs pushed in on either long side, as one prop. Three variants with the same pieces in the same places: 'papers' (walnut and green: a sheet at every place, a jug and glasses), 'chart' (oak and blue: a chart of islands nobody will find, with markers of two sides, a rule and dividers) and 'books' (dark wood and red: stacks and open books). Solid as the table and what stands of each chair outside it."
+      },
+      "size": [
+        2.1,
+        1.05,
+        1.66
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "papers",
+          "seed": 44051,
+          "look": {
+            "wood": "#6b4a30",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#4f6b4a"
+          },
+          "set": {
+            "item": "table_group",
+            "things": "papers"
+          }
+        },
+        {
+          "index": 1,
+          "name": "chart",
+          "seed": 44052,
+          "look": {
+            "wood": "#a67c4e",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#46607c"
+          },
+          "set": {
+            "item": "table_group",
+            "things": "chart"
+          }
+        },
+        {
+          "index": 2,
+          "name": "books",
+          "seed": 44053,
+          "look": {
+            "wood": "#4e382a",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#7c2f2b"
+          },
+          "set": {
+            "item": "table_group",
+            "things": "books"
+          }
+        }
+      ]
     }
   ]
 }

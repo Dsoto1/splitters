@@ -1,4 +1,4 @@
-// Building trim you can stand against (owner, 2026-11-19, St. John's: "same with some of the building trim"). A Style
+// Building trim you can stand against (owner, 2026-11-19, St. Jasper's: "same with some of the building trim"). A Style
 // Pack facade's pieces were all drawn-only trim, so players walked through the Collegiate buttresses and plinths; the
 // ones that stand at least FACADE_COVER_PROUD out past the cladding and FACADE_COVER_HEIGHT tall now collide (map/
 // geometry.ts packFacadeBoxes), as collision only (never drawn twice). Thin dressing and the cladding stay walk-through,

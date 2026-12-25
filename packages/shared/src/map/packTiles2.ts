@@ -441,7 +441,7 @@ export const CLOCK_TOWER_FLOORS_PERCH = 17.75;
 export const CLOCK_TOWER_FLOORS_FLIGHTS = [4, 4, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5] as const;
 
 /**
- * The Clock Tower with floors' stair (St. John's step 10: the tower stands in a hall's end and its stair is the
+ * The Clock Tower with floors' stair (St. Jasper's step 10: the tower stands in a hall's end and its stair is the
  * hall's own, owner 2026-11-22). In at the door in the south wall's west end (2.8 m: a narrower one leaves the
  * navmesh no way past the first step); the stair winds the other way from the plain tower's: east along the south
  * wall, north up the east, west along the north to the north-west corner's landing at 4 m, level with a building's
@@ -482,7 +482,7 @@ function clockTowerFloorsStair(): Box[] {
 }
 
 /**
- * The back hall of the Clock Tower, forward (St. John's step 14, owner 2026-11-27): the half cell behind the tower moved
+ * The back hall of the Clock Tower, forward (St. Jasper's step 14, owner 2026-11-27): the half cell behind the tower moved
  * half a cell out, z 7.9 (the tower's back wall) to 12 (the back cell's north edge), the tile's width. Closed at the
  * ground (solid masonry to the 4 m floor, as a hall's closed ground floor), a floor at 8 m, a roof at 12 m; the west side
  * walled 4 to 12 m but for its last 1.2 m north (a Dorm Bay's hall, which straddles its cells' line, comes in there), the east walled 8 to 12 m (over a Carriageway's roof; its first
@@ -502,7 +502,7 @@ function backHall(): Box[] {
 }
 
 /**
- * Clock Tower (St. John's step 6, docs/map-briefs/st_johns/PLAN_2026-11-12.md: "a climbable square tower with a belfry,
+ * Clock Tower (St. Jasper's step 6, docs/map-briefs/st_johns/PLAN_2026-11-12.md: "a climbable square tower with a belfry,
  * four clock faces, crenellated top"): 1 cell, 6 levels. A door 2.4 m wide in the south wall; a stair winding round a solid
  * stone core (clockTowerStair: a flight along each wall, a landing in each corner, 4 m or more over every step) up to
  * the belfry's floor 17.5 m up, the stair's last landing along the south wall (a perch behind the belfry's paired openings, its
@@ -571,7 +571,7 @@ function clockTower(floors = false, forward = false): TileDefinition {
     out.push(trim(-out0, y0, -3.9, -3.9, y1, 3.9), trim(3.9, y0, -3.9, out0, y1, 3.9));
   };
   // The plinth, left open at the door.
-  const [d0, d1] = floors ? [-3.4, -1.2] : [-1.2, 1.2];
+  const [d0, d1] = floors ? [-3.4, -0.6] : [-1.2, 1.2];
   out.push(trim(-4.0, 0, -4.0, d0, 0.6, -3.9), trim(d1, 0, -4.0, 4.0, 0.6, -3.9), trim(-4.0, 0, 3.9, 4.0, 0.6, 4.0));
   out.push(trim(-4.0, 0, -3.9, -3.9, 0.6, 3.9), trim(3.9, 0, -3.9, 4.0, 0.6, 3.9));
   band(13.6, 13.8, 4.0);
