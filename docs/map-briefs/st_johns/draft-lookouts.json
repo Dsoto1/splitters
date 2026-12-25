@@ -1,0 +1,18 @@
+{
+ "$comment": "DRAFT, NOT APPLIED, a proposal: thirteen look-outs for bots on the upper floors and the roofs, as MapMaker's Bot hints tool (Y) places them. No block, no prop, nothing a player sees. They need two patches first (patches/step-hint.patch for this list, patches/placed-posts.patch so that a bot there crouches or stands instead of lying down behind the wall) and the finished campus: number 3 watches Tide's flag on the gym's court. The one on Wexcombe's roof is reached by DeVarne's stair too, by a longer way. Runs with SEED=154, last. Page: docs/verify/2026-12-25-upper-floors/README.md.",
+ "steps": [
+  {"op": "hint", "what": "Harlan Pryce, second floor: over Embers' flag, 67 m", "kind": "sniper", "at": [-130.4, 4, -69.4], "facing": 6, "team": "embers"},
+  {"op": "hint", "what": "Harlan Pryce, third floor: over Embers' flag, 67 m", "kind": "sniper", "at": [-122.4, 8, -69.4], "facing": -1, "team": "embers"},
+  {"op": "hint", "what": "the gym's gallery: over Tide's flag, 27 m", "kind": "sniper", "at": [153.6, 4, 6.75], "facing": -70, "team": "tide"},
+  {"op": "hint", "what": "Ravelstone, third floor: 9.1 % of the ground where the fighting is in view", "kind": "sniper", "at": [-80.5, 8, -69.4], "facing": 5},
+  {"op": "hint", "what": "Lantern Hall, third floor: 11.7 % of the ground where the fighting is in view", "kind": "sniper", "at": [-35, 8, -69.4], "facing": 30},
+  {"op": "hint", "what": "Brennock, third floor: 11.6 % of the ground where the fighting is in view", "kind": "sniper", "at": [-0.5, 8, -69.4], "facing": 5},
+  {"op": "hint", "what": "clock tower, the roof: 12.7 % of the ground where the fighting is in view", "kind": "sniper", "at": [25.25, 12, -77], "facing": -20},
+  {"op": "hint", "what": "Wexcombe, the roof: 9.8 % of the ground where the fighting is in view; Tide's own, because one of their starts is in sight", "kind": "sniper", "at": [66, 12, -77], "facing": 10, "team": "tide"},
+  {"op": "hint", "what": "Wexcombe, third floor: 6.3 % of the ground where the fighting is in view", "kind": "sniper", "at": [53.6, 8, -77.4], "facing": 5},
+  {"op": "hint", "what": "DeVarne, the roof: 9.6 % of the ground where the fighting is in view; Tide's own, because one of their starts is in sight", "kind": "sniper", "at": [44.5, 12, -29.25], "facing": 40, "team": "tide"},
+  {"op": "hint", "what": "DeVarne, the roof: 7.9 % of the ground where the fighting is in view; Tide's own, because one of their starts is in sight", "kind": "sniper", "at": [50.5, 12, -48.75], "facing": 60, "team": "tide"},
+  {"op": "hint", "what": "Aldergrove, second floor: 11.2 % of the ground where the fighting is in view", "kind": "sniper", "at": [46, 4, 9.2], "facing": -130},
+  {"op": "hint", "what": "Aldergrove, second floor: 3.2 % of the ground where the fighting is in view; Tide's own, because one of their starts is in sight", "kind": "sniper", "at": [58, 4, 30.4], "facing": 85, "team": "tide"}
+ ]
+}

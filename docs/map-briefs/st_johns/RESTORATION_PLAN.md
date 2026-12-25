@@ -240,7 +240,9 @@ entities. Roof with a way up goes from 1,635 to 3,177 of about 6,600 m². No new
 | The loft over the chapel's gallery | 69 m² | | the spirals carried up one floor, in the chapel's landing |
 | The chapel and the pool | 1,414 m² | | **stay closed:** they overlook the lawn, the road and the drive |
 
-Not tried yet: how bots use the opened roofs, and what a full match does with them. That is part of the landing's checks.
+**Tried on 25 December,** on copies of the finished campus, twelve matches a form ([page](../../verify/2026-12-25-upper-floors/README.md)): an opened roof alone draws no bot. Thirteen look-outs do (`draft-lookouts.json`), once a bot on a placed
+spot may crouch or stand (`patches/placed-posts.patch`), and they need no new stair. The second stair at Wexcombe (`draft-wexcombe-roof-stair.json`) is worth its 4 blocks and 1 prop to people: the roof no longer hangs on one stair.
+Brennock and Harlan Pryce stay as the table says.
 
 **Spawns come first ◆.** The west team starts on open lawn. From 60 to 100 m away a new player's body is in view from
 53 % of the ground, against 29 % for the east team, and the game's spawn choice looks for enemies within 50 m only.

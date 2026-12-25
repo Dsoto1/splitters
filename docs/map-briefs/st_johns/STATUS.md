@@ -1,6 +1,6 @@
 # St. Jasper's: the live checklist
 
-Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-25, 05:36 UTC. Priority first in each list.
+Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-25, 06:20 UTC. Priority first in each list.
 Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order and dependencies),
 `MAPMAKER_REQUESTS.md` (lane A), `RECHECK_2026-12-21_POOL_AND_CHAPEL.md` (the two shared fixes),
 `EVIDENCE_2026-12-22.md` (the measurements behind C2, C3 and the held lists), `BUILDINGS.md` (what each building can take now,
@@ -28,8 +28,13 @@ buildings), `CAPACITY.md` (room under the limits, fully furnished, and DeVarne's
 Athletics (gym and pool), Architecture (the front buildings' outsides, DeVarne's entrance) and Capacity (counts everything anew) hand their step
 lists over through lane B's lead (`docs/coordination/2026-12-24-stj-team/` on `wip/stj-baseline`).
 
-**What has no draft yet,** so that nothing gets lost behind the seven landings: **ways up to the roofs** (the owner, 11 December: bots rarely reach the third floors and the roofs; RESTORATION_PLAN, section 5): tried on a copy with a
-stair MapMaker has, Brennock's roof first, held until the halls stand and the west team's starts have cover (A5, C3). Small and optional: ceiling fans in the sunk mess hall (no piece of our own yet, and it would take one of the last two kinds of
+**More life on the third floors and roofs** (the owner, 11 December; RESTORATION_PLAN, section 5): **tried on copies, a proposal** (25 December, 06:20 UTC, [its page](../../verify/2026-12-25-upper-floors/README.md)). Thirteen look-outs for bots, placed
+with MapMaker's own Bot hints tool, bring them up: 7.5 % of their time on third floors and roofs in Team Deathmatch instead of 2.5 %, with the pace, the first five seconds and the balance of the sides as before. They cost no block and no prop
+(`draft-lookouts.json`, 13 steps, last of all lists) and need two small patches first: a sniper on a placed spot lay down behind the window sill and saw nothing (`patches/placed-posts.patch`, for the bots' session), and step lists couldn't place
+a look-out (`patches/step-hint.patch`, for lane A). For people, not for bots: a second stair up to Wexcombe's and DeVarne's roof (`draft-wexcombe-roof-stair.json`, 4 blocks, 1 prop). Brennock's roof stays closed until the west team's starts have
+cover (A5, C3). **Next:** lane B's lead reads it.
+
+**What has no draft yet,** so that nothing gets lost behind the seven landings: small and optional, ceiling fans in the sunk mess hall (no piece of our own yet, and it would take one of the last two kinds of
 prop), its raised landing towards DeVarne.
 
 ## Landed

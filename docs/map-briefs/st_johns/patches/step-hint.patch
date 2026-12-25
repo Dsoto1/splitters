@@ -1,0 +1,212 @@
+diff --git a/docs/MAPMAKER_BUILD_TOOL.md b/docs/MAPMAKER_BUILD_TOOL.md
+index 9f33828a5a..fdaf17eb81 100644
+--- a/docs/MAPMAKER_BUILD_TOOL.md
++++ b/docs/MAPMAKER_BUILD_TOOL.md
+@@ -530,6 +530,12 @@ They run what the card runs. Both ways were compared on 24 December: seventeen c
+ MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
+ and a map with painted and left-out parts written headless came back the same from Save and Open.
+ 
++Bot hints (the St. Jasper's session, 2026-12-25): `hint` is the Bot hints tool (Y). `kind` (`choke`, `sniper`, `camp`,
++`staging`, `jump`), `at` ([x, height, z]: a floor, a thing's top or the ground within 30 cm of that height), and as its
++inspector takes them `facing` (degrees, 0 is +z), `radius` (left out: the kind's own) and `team` (a side's id; left out:
++every side's); a jump link's landing in `to`. With `"gone": true` the hint of that kind within a metre of `at` goes.
++Advice for bots only (docs/BOTS.md, "Bot hints (map data)"): nothing solid, nothing drawn, no prop.
++
+ **Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. Jasper's and coverage-map lists,
+ each on the map as it was before the commit that applied it through the browser, and compares what changed with what
+ that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without
+diff --git a/packages/shared/src/editor/mapActions.ts b/packages/shared/src/editor/mapActions.ts
+index cb68f739ff..0f9d757e39 100644
+--- a/packages/shared/src/editor/mapActions.ts
++++ b/packages/shared/src/editor/mapActions.ts
+@@ -20,7 +20,8 @@ import { mapGroundBores } from '../map/groundBore.ts';
+ import { stampMapRelease } from '../map/identity.ts';
+ import { withPathsLaid } from '../map/paths.ts';
+ import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
+-import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
++import { BOT_HINT_SPECS, mapBotHints } from '../map/botHints.ts';
++import { BOT_HINT_KINDS, LIGHT_AREAS, LIGHT_FIXTURES, type BotHintKind, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
+ import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
+ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+ import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
+@@ -38,6 +39,8 @@ import { getEnvSpecies } from '../content/environment.ts';
+ import { getKitFamily } from '../content/kitProps.ts';
+ import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
+ import { getProp } from '../content/props.ts';
++import { mapTeams } from '../sim/npc.ts';
++import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
+ import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+ import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+ import { deriveBuilding, derivationOf } from './building.ts';
+@@ -97,6 +100,8 @@ export interface BrushHold {
+ 
+ const QUARTER = Math.PI / 2;
+ const r2 = (v: number) => Math.round(v * 100) / 100 + 0;
++/** How far off a bot hint's typed height may be from the floor, thing or ground it means (m; `hint`). */
++const HINT_CLICK_M = 0.3;
+ const snapTo = (v: number, step: number) => Math.round(v / step) * step;
+ 
+ /**
+@@ -290,6 +295,56 @@ export class MapActions {
+     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
+   }
+ 
++  // ---------------------------------------------------------------- Bot hints (Y)
++
++  /** The Bot hints tool's click at a point: the floor, the thing or the ground it means (within HINT_CLICK_M of the height given). */
++  private hintPoint(p: unknown, what: string): [number, number, number] {
++    if (!Array.isArray(p) || p.length !== 3 || !p.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error(`\`${what}\` takes three numbers: x, height, z`);
++    const [x, y, z] = p as [number, number, number];
++    const view = this.viewDoc();
++    const hit = surfaceHit({ x, y: y + HINT_CLICK_M, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view, true), this.shownGround(view));
++    if (!hit || hit.distance > 2 * HINT_CLICK_M) throw new Error(`nothing to stand on at ${r2(x)}, ${r2(y)}, ${r2(z)}`);
++    return [r2(x), r2(hit.point.y), r2(z)];
++  }
++
++  /**
++   * A bot hint placed as the Bot hints tool does (`at` [x, y, z], on a floor or the ground), with the facing (degrees),
++   * the radius and the team its inspector takes; a jump link's landing in `to`. Returns its id. The map holds advice for
++   * bots here and nothing else: no block, no prop.
++   */
++  placeHint(kind: BotHintKind, at: unknown, opts: { to?: unknown; facing?: number; radius?: number; team?: string | null } = {}): string {
++    if (!BOT_HINT_KINDS.includes(kind)) throw new Error(`no bot hint "${String(kind)}" (${BOT_HINT_KINDS.join(', ')})`);
++    const spec = BOT_HINT_SPECS[kind];
++    if (kind !== 'jump' && opts.to !== undefined) throw new Error('`to` is a jump link\'s landing');
++    if (opts.facing !== undefined && (!spec.facing || !Number.isFinite(opts.facing))) throw new Error(spec.facing ? '`facing` takes degrees' : `a ${spec.label.toLowerCase()} has no facing`);
++    const teams = mapTeams(this.doc).map((t) => t.id);
++    if (opts.team != null && !teams.includes(opts.team)) throw new Error(`no team "${String(opts.team)}" on this map (${teams.join(', ')})`);
++    const point = this.hintPoint(at, 'at');
++    const r = addBotHintCommand(this.doc, kind, point, {
++      ...(kind === 'jump' ? { to: this.hintPoint(need(opts.to, 'to'), 'to') } : {}),
++      ...(opts.facing !== undefined ? { yaw: (opts.facing * Math.PI) / 180 } : {}),
++      ...(opts.radius !== undefined ? { radius: opts.radius } : {}),
++      ...(opts.team ? { team: opts.team } : {}),
++    });
++    if ('error' in r) throw new Error(`Can't place a ${spec.label.toLowerCase()}: ${r.error}`);
++    this.run(`Place ${spec.label.toLowerCase()}`, r.command);
++    return r.hint.id;
++  }
++
++  /** The bot hint of a kind nearest a point, within a metre of it, deleted. */
++  deleteHint(kind: BotHintKind, at: unknown): string {
++    const p = this.hintPoint(at, 'at');
++    let best: string | null = null;
++    let near = 1;
++    for (const h of mapBotHints(this.doc, kind)) {
++      const d = Math.hypot(h.position[0] - p[0], h.position[1] - p[1], h.position[2] - p[2]);
++      if (d < near) [best, near] = [h.id, d];
++    }
++    if (!best) throw new Error(`no bot hint "${String(kind)}" within 1 m of ${r2(p[0])}, ${r2(p[1])}, ${r2(p[2])}`);
++    this.run('Delete bot hint', deleteBotHintsCommand(this.doc, [best]));
++    return best;
++  }
++
+   // ---------------------------------------------------------------- Structure paint (B)
+ 
+   /**
+@@ -1000,6 +1055,22 @@ export class MapActions {
+         } else throw new Error(`select: no headless field ${String(s.id)}`);
+         return `${String(s.id)} = ${String(s.value)}`;
+       }
++      case 'hint': {
++        // MapMaker's Bot hints tool: a spot for bots, or (`gone`) the one there taken away.
++        const kind = need(s.kind, 'kind') as BotHintKind;
++        const at = need(s.at, 'at');
++        if (s.gone !== undefined) {
++          if (s.gone !== true) throw new Error('`gone` is true or left out');
++          return `deleted ${this.deleteHint(kind, at)} (${kind})`;
++        }
++        const id = this.placeHint(kind, at, {
++          to: s.to,
++          ...(s.facing !== undefined ? { facing: Number(s.facing) } : {}),
++          ...(s.radius !== undefined ? { radius: Number(s.radius) } : {}),
++          ...(s.team !== undefined ? { team: s.team as string | null } : {}),
++        });
++        return `placed ${id} (${kind})${s.team ? ` for ${String(s.team)}` : ''}`;
++      }
+       case 'theme':
+         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
+         return `theme ${String(s.value)}`;
+diff --git a/packages/shared/test/mapActions.test.ts b/packages/shared/test/mapActions.test.ts
+index 36c85cc144..0ea3a10bf0 100644
+--- a/packages/shared/test/mapActions.test.ts
++++ b/packages/shared/test/mapActions.test.ts
+@@ -593,3 +593,78 @@ describe('tile presets', () => {
+     expect(isCoveredTile(coreCatalog.get('core.yard'))).toBe(false);
+   });
+ });
++
++describe('MapActions: bot hints (the Bot hints tool, Y)', () => {
++  /** Flat ground with a room of two storeys on it: a floor at 0 m, another at 4 m over it. */
++  const m0 = (): MapActions => {
++    const m = new MapActions({ ...newMapDocument('Steps', new Date(0)), terrain: newTerrain(64, 2) });
++    m.step({ op: 'room', rect: [2, 2, 3, 3] });
++    m.step({ op: 'room', rect: [2, 2, 3, 3], level: 1 });
++    return m;
++  };
++  const hints = (m: MapActions) => (m.doc.botHints ?? []).map(({ id: _id, ...h }) => h);
++
++  it('a hint lands on the floor clicked, with the facing, radius and side its inspector takes; saved and opened it is the same', () => {
++    const m = m0();
++    const before = structuredClone(m.doc);
++    m.runSteps([
++      { op: 'hint', kind: 'sniper', at: [10, 4.05, 10], facing: 30, team: 'tide', what: 'over the yard' },
++      { op: 'hint', kind: 'camp', at: [10, 0.2, 10], facing: 180, radius: 2.5 },
++      { op: 'hint', kind: 'staging', at: [-20, 0, -20] },
++    ]);
++    expect(hints(m)).toEqual([
++      { kind: 'sniper', position: [10, 4, 10], yaw: 0.524, radius: 1.5, team: 'tide' },
++      { kind: 'camp', position: [10, 0, 10], yaw: 3.142, radius: 2.5 },
++      { kind: 'staging', position: [-20, 0, -20], yaw: 0, radius: 6 },
++    ]);
++    // (Nothing else in the map changes: advice for bots, no thing, no tile, no block.)
++    const { botHints: _gone, ...rest } = m.doc;
++    expect(rest).toEqual(before);
++    const saved = m.exportJson(new Date(1));
++    expect(open(saved).botHints).toEqual(m.doc.botHints);
++  });
++
++  it('a jump link has its landing in `to`; `gone` takes away the hint of that kind nearest the point', () => {
++    const m = m0();
++    const before = structuredClone(m.doc);
++    m.runSteps([
++      { op: 'hint', kind: 'jump', at: [-20, 0, 0], to: [-17, 0, 0] },
++      { op: 'hint', kind: 'sniper', at: [10, 4, 10] },
++      { op: 'hint', kind: 'sniper', at: [10, 0, 10] },
++      { op: 'hint', kind: 'sniper', at: [10.5, 4, 10], gone: true },
++    ]);
++    expect(hints(m)).toEqual([
++      { kind: 'jump', position: [-20, 0, 0], radius: 1, to: [-17, 0, 0] },
++      { kind: 'sniper', position: [10, 0, 10], yaw: 0, radius: 1.5 },
++    ]);
++    m.step({ op: 'hint', kind: 'sniper', at: [10, 0, 10], gone: true });
++    m.step({ op: 'hint', kind: 'jump', at: [-20, 0, 0], gone: true });
++    // (The last one gone, the map holds no list at all: the same file as before.)
++    expect(m.doc).toEqual(before);
++  });
++
++  const refused: [string, MapStep, string][] = [
++    ['no kind', { op: 'hint', at: [0, 0, 0] }, '`kind`'],
++    ['a kind there isn\'t', { op: 'hint', kind: 'nest', at: [0, 0, 0] }, 'no bot hint "nest" (choke, sniper, camp, staging, jump)'],
++    ['no place', { op: 'hint', kind: 'sniper' }, '`at`'],
++    ['a place without its height', { op: 'hint', kind: 'sniper', at: [10, 10] }, 'three numbers'],
++    ['a place that is no number', { op: 'hint', kind: 'sniper', at: [10, '4', 10] }, 'three numbers'],
++    ['in the air between two floors', { op: 'hint', kind: 'sniper', at: [10, 2, 10] }, 'nothing to stand on at 10, 2, 10'],
++    ['a side the map hasn\'t got', { op: 'hint', kind: 'sniper', at: [10, 4, 10], team: 'red' }, 'no team "red" on this map (embers, tide)'],
++    ['a facing in words', { op: 'hint', kind: 'sniper', at: [10, 4, 10], facing: 'north' }, '`facing` takes degrees'],
++    ['a jump link with a facing', { op: 'hint', kind: 'jump', at: [0, 0, 0], to: [3, 0, 0], facing: 90 }, 'has no facing'],
++    ['a jump link without its landing', { op: 'hint', kind: 'jump', at: [0, 0, 0] }, '`to`'],
++    ['a landing for a sniper spot', { op: 'hint', kind: 'sniper', at: [10, 4, 10], to: [0, 0, 0] }, 'jump link\'s landing'],
++    ['a radius out of bounds', { op: 'hint', kind: 'sniper', at: [10, 4, 10], radius: 0 }, 'Can\'t place a sniper spot'],
++    ['taking away one that isn\'t there', { op: 'hint', kind: 'sniper', at: [10, 4, 10], gone: true }, 'no bot hint "sniper" within 1 m of 10, 4, 10'],
++    ['`gone` with another word', { op: 'hint', kind: 'sniper', at: [10, 4, 10], gone: 'yes' }, '`gone` is true or left out'],
++  ];
++  for (const [name, step, refusal] of refused) {
++    it(`refused, the map untouched: ${name}`, () => {
++      const m = m0();
++      const before = JSON.stringify(m.doc);
++      expect(() => m.step(step)).toThrow(refusal);
++      expect(JSON.stringify(m.doc)).toBe(before);
++    });
++  }
++});

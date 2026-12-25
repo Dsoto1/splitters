@@ -1,0 +1,9 @@
+{
+ "$comment": "DRAFT, NOT APPLIED, a proposal: Wexcombe's east stair goes on up to the roof, the second way onto the roof over DeVarne and Wexcombe. MapMaker's own stair piece in the place of today's, the same windows and rails; 4 blocks and 1 prop more. Runs with SEED=151 after Wexcombe (draft-wexcombe.json, SEED=41). Page: docs/verify/2026-12-25-upper-floors/README.md.",
+ "steps": [
+  {"op": "delpiece", "what": "Wexcombe's east end: today's stair hall", "id": "setpiece_6yo07jalgv"},
+  {"op": "piece", "what": "and the same stair hall with a flight more, up to the roof", "piece": "setpiece.stair_end_bay_roof", "x": 9, "y": -10, "z": 0, "rot": 2},
+  {"op": "option", "what": "its sash windows in pairs, as before", "find": {"piece": "setpiece.stair_end_bay_roof", "at": [9, -10]}, "name": "front", "value": "paired"},
+  {"op": "option", "what": "its black rails, as before", "find": {"piece": "setpiece.stair_end_bay_roof", "at": [9, -10]}, "name": "rails", "value": "metal"}
+ ]
+}
