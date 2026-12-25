@@ -58,3 +58,6 @@ Bodies of three sizes walk and run between them, both ways, in a real match (Cap
 
 **The few that don't arrive are not the paths' doing,** it is the same on today's ground: a ladder in Aldergrove's corner tower that the walker climbs instead of passing, a corner beside the pool half a metre too tight for the large body, and the lorry parked before the gym, which stands in the straight line.
 One place has no way at all, the top of the gate 3.6 m up. The least room over any way is 2.25 m.
+
+**Bots on the same ground** (14:42 to 14:44 UTC): no trap on either map, and all 1,888 ways from every start to every flag, hill, pickup and vehicle are there. On the next train's map each is as long as on today's ground (one 2.8 m shorter, none more than 1.7 m longer) and flag to flag stays 257.7 m; with every list on the
+copy the ways are 7 m shorter in the mean, flag to flag 258.4 and 263.3 m.
