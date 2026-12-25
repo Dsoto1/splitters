@@ -1,0 +1,8 @@
+{
+  "$comment": "DRAFT, NOT APPLIED: the rectory, one of the six houses: the pair of windows in its street front that straddled the wall between two rooms becomes a window for each room. Made by the Architecture session (steps-front.json on its branch); runs last of the first buildings' lists, SEED=32.",
+  "steps": [
+    {"op": "opening", "what": "Rectory, street front: the pair of windows that straddles the cross wall inside, taken out (the house stands on level -2 since it was seated)", "edge": [46, -20, "S"], "level": -2, "style": "wall"},
+    {"op": "opening", "what": "the left one of the pair, now a window of its own", "edge": [46, -20, "S"], "level": -2, "style": "window_sash"},
+    {"op": "opening", "what": "the right one of the pair, now a window of its own", "edge": [47, -20, "S"], "level": -2, "style": "window_sash"}
+  ]
+}

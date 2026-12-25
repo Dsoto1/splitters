@@ -28,7 +28,10 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 | **7.** the grounds | **2,824** | **1,492** | **118** | 225 | 93 | 258 | 14,772 | 131 | 976 KB |
 | Limit | 3,000 | 1,500 | 120 | 256 | 96, 93 from Harlan Pryce on | 1,500 | | 136 | 3 MB |
 
-Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit, and MapMaker's audit finds no trap after any of the seven (00:34 UTC). Built once more at 02:01 UTC with the one block that closes the slot behind the cottage's front door (`OLD_BUILDINGS.md`): these are the counts with it.
+Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit, and MapMaker's audit finds no trap after any of the seven (00:34 UTC). Built once more at 02:01 UTC with the one block that closes the slot behind the cottage's front door (`OLD_BUILDINGS.md`): these are the counts with it. And at 02:41 UTC with two partitions in Wexcombe's showers 3 cm thicker (`HALL_PIECES.md`): the counts are the same.
+
+**Gaps that could hold a player fast** (the Capacity session's search over every floor indoors, 25 December, 02:28 and 02:37 UTC): against today's map the third landing has nine new narrow places, the finished copy none more. Bodies were let loose at each of the nine,
+144 at a time, three to four rounds: in two pairs of shower stalls a large one got stuck, and both are mended; at the other places (the chapel's room below, two spots in the rectory, beside a sofa in Harlan Pryce) nobody did.
 All 1,888 ways are there after each. **The way between the two flags,** 257.7 m today, stays as long until the gym's landing. There Tide's flag goes into the court (the owner's word), and it is 265.3 m from Embers' flag
 to Tide's and 258.4 m back; the grounds' walks make it 263.3. The restoration plan asks for 258 m give or take 5, so that landing says it openly; how the two sides fare is in the Athletics session's matches.
 
@@ -45,7 +48,7 @@ new locker wing brings its own.
 | | `draft-capacity.json` (32, `SEED=61`) | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
 | | `draft-room-pair.json` (30, `SEED=101`) | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself:** this landing then stands at 3,047 blocks, so it is wanted here (section 3) |
 | | `draft-front-rooms.json` (178, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture. Its last eight steps: old trees, lamps and a fence beside the new buildings on their ground again (2 to 4 cm), and a landscape over the hearths of Aldergrove's two lounges in place of a nearly black portrait; then the corner behind the cottage's front door |
-| | `steps-front.json` (3, `SEED=32`; the Architecture session's, on `wip/stj-architecture`) | the rectory: a window on either side of the wall that divides the house, instead of a pair the wall cut in two |
+| | `draft-rectory-windows.json` (3, `SEED=32`; made by the Architecture session) | the rectory: a window on either side of the wall that divides the house, instead of a pair the wall cut in two |
 | **3** | `draft-pryce-hall.json` (32, `SEED=11`) | Harlan Pryce's new middle with furnished offices of two doors each, its low wing, its windows (`HALL_PIECES.md`) |
 | | `draft-old-showers.json` (19, `SEED=121`) and `draft-old-showers-pool.json` (10, `SEED=122`; left out if the pool's rebuild lands first) | the campus's last twelve old showers make room for six pairs of our own stalls; the kind that goes pays for the kind the offices bring, and six props come free, which the landings and the entrance use |
 | **4** | `draft-devarne-rooms.json` (18, `SEED=71`) | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |

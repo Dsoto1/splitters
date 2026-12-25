@@ -54,7 +54,10 @@ What the owner sees and why: [inside](../../verify/2026-12-24-chapel-layout/READ
 Capacity session's mend of the content check, without which `pnpm content:check` refuses this map ("names edge style corner, which isn't in content/tiles/edges.json"): one arched door of the new
 layout stands at the corner of its bay, MapMaker writes that as an anchor, and the check took the anchor for a style. Tried here: with the mend this map passes, and a style that doesn't exist is still refused, beside an anchor too.
 
-Then three lists, each run on the result of the one before, with the seeds of the team's common copy:
+**The commit is made already,** by lane B's lead (25 December, 02:28 UTC): from the three lists below with their seeds, the same map as the trial copy's, both records, two changelog lines, the lists as steps 21 to 23. It goes on main in
+their next turn, with drawing round 3 and the second set of pieces. **The three lists don't change any more.** `scripts/landing.sh <checkout> chapel` does the same for rehearsals.
+
+Step by step it is three lists, each run on the result of the one before, with the seeds of the team's common copy:
 
 | | List | Steps | `SEED` |
 |---|---|---|---|

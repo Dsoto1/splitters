@@ -191,7 +191,10 @@ start should be as quiet as before, it would want something to stand behind; tha
 **Done.** The look of all nine is approved (23 December, 23:49 UTC). The chapel's own map step is on main, and so are the step kinds these lists use, the
 closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UTC). The matches at the brick house's start are played (above).
 
-**Left.** Night views beside today's, the early hits before the brick house once more on the final map, the landing by lane B's lead, and the same views on a real phone.
+**By night** (23:00, today and after, High and Low, looked at 25 December, 02:41 UTC): the white trim and the round window show the church's shape, the cottage has light in its windows and at its open door, the health
+center's sign and gables can be made out; indoors every room is lit. Out of doors it is as dark as today; nothing is too dark to see where one is going.
+
+**Left.** The early hits before the brick house once more on the final map, the landing's commit (this session prepares it on the lead's word), and the same views on a real phone.
 
 **The chapel lands before them** (lane B's lead, 24 December, 23:45 UTC, as the owner wants it) and takes `draft-old-pieces-out.json` with it. Then this landing is five lists, each run on
 the result of the one before (why these five together: `CAPACITY.md`, "In which order they land"), with the seeds of the team's common copy
@@ -204,7 +207,10 @@ the result of the one before (why these five together: `CAPACITY.md`, "In which 
 | 2 | `draft-capacity.json` | 32 | 61 |
 | 3 | `draft-room-pair.json` | 30 | 101 |
 | 4 | `draft-front-rooms.json` | 178 | 91 |
-| 5 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 32 |
+| 5 | `draft-rectory-windows.json`, the rectory (made by the Architecture session, there `steps-front.json`) | 3 | 32 |
+
+**In one command** (a minute and a half; tried on top of the chapel's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
+before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line and the number in `indoors.test.ts`. If another small step has gone on the map in between (the tennis court's fence may), `ANYWAY=1` goes on and names the difference. The menu's picture stays to do by hand. It commits nothing.
 
 Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
 

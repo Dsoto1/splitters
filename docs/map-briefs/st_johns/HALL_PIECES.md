@@ -213,6 +213,13 @@ drawn one that stands free: a body and a shot are stopped where the old showers 
 `SEED=11`), `draft-old-showers.json` (19, 121) and `draft-old-showers-pool.json` (10, 122). Without the last one the map stands at 121 kinds of prop, one over the limit; with it at 120 (2,780 blocks, 1,443 props). The gym's
 landing begins with `draft-old-showers-pool-off.json` (one step, 123), which takes the pool's stalls out again. Tried in that order on 25 December, 00:32 UTC: nothing is refused, no landing goes over a limit (`CAPACITY.md`).
 
+**Two pairs of stalls could hold a large player fast; mended on 25 December.** The game keeps 2 cm between a body and everything it walks beside, so the largest one, 94 cm wide, sticks between two walls 94 to 98 cm apart.
+Bodies let loose for twenty seconds found two such places: one of 144 beside the partition in Wexcombe's stall, one to two of 144 in the mouth of the wider stall in each of Harlan Pryce's washrooms. There a player
+gets away only crouched and jumping (18 of 48 tries, in Wexcombe 2 of 48), by no other way of moving.
+In Wexcombe the partition is 3 cm thicker toward the wall (`draft-old-showers.json`, two steps changed); nobody of that size gets into 92 cm. In Harlan Pryce the pair of stalls stands 2.5 cm further along in the piece itself
+(`patches/stall-gaps.patch`, after lane B's second set, six numbers, no part more): one stall is 1.00 m wide now, which the largest body walks into and out of, the other 0.92. The search for narrow gaps finds none in these
+washrooms any more, and with the seeds that had caught somebody nobody is caught. The usual body and the small one had room before and have it now.
+
 **Found on the way, mended in the same patch:**
 
 - **Furniture stood in, or hidden behind, a closed end wall.** Where an Admin Bay ends a hall (DeVarne's basement today, `setpiece_p14lhym3jh`), its end wall is 44 cm thick, and bookcases, benches and pictures of six
@@ -243,7 +250,7 @@ Then `draft-old-showers.json` and `draft-old-showers-pool.json`: the old showers
 
 ### How it lands: the third landing, after the chapel and the first buildings
 
-The owner has approved placing it as the third step, once its checks pass (25 December, 02:01 UTC, oversight list); it isn't on the map yet. On main before it: the second set of pieces with the three patches named at the top.
+The owner has approved placing it as the third step, once its checks pass (25 December, 02:01 UTC, oversight list); it isn't on the map yet. On main before it: the second set of pieces with the three patches named at the top; the small `patches/stall-gaps.patch` comes with it (the script below takes it along).
 
 | | List | Steps | `SEED` |
 |---|---|---|---|
@@ -251,8 +258,11 @@ The owner has approved placing it as the third step, once its checks pass (25 De
 | 2 | `draft-old-showers.json` | 19 | 121 |
 | 3 | `draft-old-showers-pool.json`; out again with the gym (`draft-old-showers-pool-off.json`, one step, 123) | 10 | 122 |
 
-The result holds 2,780 solid blocks, 1,443 props, 120 kinds of prop, 221 lights, 258 tiles, 131 draws of 136; the content number the Capacity session's counter gives it is `ab243ac8e899`. 93 of the 96
-double partitions stand, as the owner decided. MapMaker's audit finds no trap (25 December, 00:33 UTC).
+**In one command** (a minute; tried on top of the two others, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> pryce`, from a checkout of this branch. It stops if the map before
+or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers and the changelog's line. It commits nothing.
+
+The result holds 2,780 solid blocks, 1,443 props, 120 kinds of prop, 221 lights, 258 tiles, 131 draws of 136; the content number the Capacity session's counter gives it is `928224a210eb`. 93 of the 96
+double partitions stand, as the owner decided. MapMaker's audit finds no trap (25 December, 00:33 UTC; since then only the two partitions in Wexcombe have changed, by 3 cm).
 
 **In the same commit:** the two records every map step rewrites (`paint-looks.ts --write`; `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`) and a line in `CHANGELOG.md`, for example: "St. Jasper's
 Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms." The stairs' test

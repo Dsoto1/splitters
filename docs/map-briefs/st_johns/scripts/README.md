@@ -25,6 +25,12 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 `link-modules.sh <tree> [repository]` shares the installed packages: never run `pnpm install` or `rm -r` through those links, and
 `git clean -fd` removes them. The two generators take 30 and 10 s, a list 5 to 15 s.
 
+## 0. The approved landings
+
+| Script | What it does | How | Time |
+|---|---|---|---|
+| `landing.sh` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog. Stops if the map before or after isn't the one that was checked (`ANYWAY=1` goes on and says so); commits nothing | `landing.sh <checkout> chapel\|front\|pryce` | 1 to 1½ min |
+
 ## 1. Pictures
 
 | Script | What it answers | How | Time |

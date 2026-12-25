@@ -1,0 +1,38 @@
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index 57a86835e6..1dfd6d7fdb 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -2152,8 +2152,8 @@
+         {"kind":"prop","model":"kit.school.wall","position":[9.6,1.25,-4.305],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true},
+-        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,0,-2.84],"yaw":0,"scale":1,"variant":12},
+-        {"kind":"block","name":"Shower partition","position":[7.82,0.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
+-        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,4,-2.84],"yaw":0,"scale":1,"variant":12},
+-        {"kind":"block","name":"Shower partition","position":[7.82,4.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
+-        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,8,-2.84],"yaw":0,"scale":1,"variant":12},
+-        {"kind":"block","name":"Shower partition","position":[7.82,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
++        {"kind":"prop","model":"kit.sport.fittings","position":[7.795,0,-2.84],"yaw":0,"scale":1,"variant":12},
++        {"kind":"block","name":"Shower partition","position":[7.795,0.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
++        {"kind":"prop","model":"kit.sport.fittings","position":[7.795,4,-2.84],"yaw":0,"scale":1,"variant":12},
++        {"kind":"block","name":"Shower partition","position":[7.795,4.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
++        {"kind":"prop","model":"kit.sport.fittings","position":[7.795,8,-2.84],"yaw":0,"scale":1,"variant":12},
++        {"kind":"block","name":"Shower partition","position":[7.795,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
+         {"kind":"block","name":"End partition","position":[-3.97,0.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+diff --git a/packages/shared/src/content/setPieces.generated.ts b/packages/shared/src/content/setPieces.generated.ts
+index cc3098d04e..9088d16e04 100644
+--- a/packages/shared/src/content/setPieces.generated.ts
++++ b/packages/shared/src/content/setPieces.generated.ts
+@@ -4996,8 +4996,8 @@
+       { kind: 'prop', model: 'kit.school.wall', position: [9.6, 1.25, -4.305], yaw: 3.141593, scale: 1, variant: 0, unbreakable: true },
+-      { kind: 'prop', model: 'kit.sport.fittings', position: [7.82, 0, -2.84], yaw: 0, scale: 1, variant: 12 },
+-      { kind: 'block', name: 'Shower partition', position: [7.82, 0.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
+-      { kind: 'prop', model: 'kit.sport.fittings', position: [7.82, 4, -2.84], yaw: 0, scale: 1, variant: 12 },
+-      { kind: 'block', name: 'Shower partition', position: [7.82, 4.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
+-      { kind: 'prop', model: 'kit.sport.fittings', position: [7.82, 8, -2.84], yaw: 0, scale: 1, variant: 12 },
+-      { kind: 'block', name: 'Shower partition', position: [7.82, 8.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
++      { kind: 'prop', model: 'kit.sport.fittings', position: [7.795, 0, -2.84], yaw: 0, scale: 1, variant: 12 },
++      { kind: 'block', name: 'Shower partition', position: [7.795, 0.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
++      { kind: 'prop', model: 'kit.sport.fittings', position: [7.795, 4, -2.84], yaw: 0, scale: 1, variant: 12 },
++      { kind: 'block', name: 'Shower partition', position: [7.795, 4.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
++      { kind: 'prop', model: 'kit.sport.fittings', position: [7.795, 8, -2.84], yaw: 0, scale: 1, variant: 12 },
++      { kind: 'block', name: 'Shower partition', position: [7.795, 8.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
+       { kind: 'block', name: 'End partition', position: [-3.97, 0, 8.71], size: [0.06, 3.5, 5.58], material: 'core.pbr_plaster_white' },
