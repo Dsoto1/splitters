@@ -1,0 +1,24 @@
+// The device test's scenes tried here: each row of rows.json loaded as the private page loads it (the match in its worker), staged by lights.js, a
+// picture at each place, and what the light says of itself. node try-lights.mjs <build> <out> <phone|desk> [row …]
+import { spawn } from 'node:child_process'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [DIST, OUT, KIND, ...ONLY] = process.argv.slice(2); mkdirSync(OUT, { recursive: true }); const D = process.env.KIT, script = readFileSync(`${D}/lights.js`, 'utf8'), places = JSON.parse(readFileSync(`${D}/places.json`, 'utf8')), rows = JSON.parse(readFileSync(`${D}/rows.json`, 'utf8')).filter((r) => (r.on ?? ['phone', 'desk']).includes(KIND));
+const PORT = String(4500 + Math.floor(Math.random() * 90)); const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM });
+for (const row of rows) { if (ONLY.length && !ONLY.includes(row.id)) continue;
+  const ctx = await browser.newContext({ viewport: KIND === 'phone' ? { width: 844, height: 390 } : { width: 960, height: 540 }, deviceScaleFactor: 1, ...(KIND === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
+  await ctx.addInitScript({ content: `${script};${row.stage ? 'LIGHTS.before();' : ''}localStorage.setItem('tiletrigger.graphics', '${KIND === 'phone' ? 'low' : 'high'}');localStorage.setItem('cs.mapVote','0');` });
+  const page = await ctx.newPage(); page.setDefaultTimeout(0); const errors = []; page.on('pageerror', (e) => errors.push(e.message)); const t0 = Date.now();
+  await page.goto(`http://127.0.0.1:${PORT}/?offline=${process.env.MAP ?? 'breakyard'}&test=1&god=1&firstlaunch=1&music=0&${row.query}`);
+  const ok = await page.waitForFunction(() => window.__cs?.view && window.__cs.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', null, { timeout: 300000, polling: 500 }).then(() => true, () => false);
+  if (!ok) { console.log(row.id, 'NOT IN PLAY', errors.slice(0, 3)); await page.screenshot({ path: `${OUT}/${row.id}-failed.png` }); await ctx.close(); continue; }
+  await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: 300000, polling: 500 }).catch(() => {});
+  await page.addStyleTag({ content: '#hud, #pause, #crosshair, #countdown, #toast, .toast { display: none !important; }' });
+  await page.evaluate(() => { const v = window.__cs.view, set = v.setCamera.bind(v); window.__pose = null; v.setCamera = (eye, yaw, pitch, fov, roll) => (window.__pose ? set(window.__pose.eye, window.__pose.yaw, window.__pose.pitch, window.__pose.fov, 0) : set(eye, yaw, pitch, fov, roll)); });
+  const loaded = Math.round((Date.now() - t0) / 1000); const staged = await page.evaluate((w) => window.LIGHTS.stage(w).then(() => 'staged', (e) => `NOT STAGED ${e.message}`), row.stage); await sleep(2500);
+  const seen = []; for (const [i, p] of (row.stage.startsWith('views') ? [null] : places).entries()) {
+    await page.evaluate((p) => { window.__pose = p && (() => { const [x, y, z] = p.target.map((v, k) => v - p.eye[k]); return { eye: { x: p.eye[0], y: p.eye[1], z: p.eye[2] }, yaw: Math.atan2(x, z), pitch: Math.atan2(y, Math.hypot(x, z)), fov: p.fov }; })(); }, p); await sleep(2500);
+    await page.screenshot({ path: `${OUT}/${row.id}-${i}.png` });
+    seen.push(await page.evaluate(() => { const v = window.__cs.view, s = v.railLights.stats; return { lit: s.lit, sheets: s.sheets, lenses: s.lenses, inLamps: !!v.railLights.hostUsed, look: v.railLights.look, cones: v.scene.meshes.filter((m) => m.name === 'beam_light' && m.isEnabled()).length, people: [...v.avatars.values()].filter((a) => a.root?.isEnabled()).length, views: v.seats?.length ?? 0, who: v.railLights.places.places.map((p) => `${p.key}:${Math.round(p.level * 100)}`).join(' '), guns: [...v.avatars.entries()].map(([s, a]) => `${s}:${a.weaponSlot}:${a.railLight ? 'light' : 'none'}`).join(' ') }; })); }
+  console.log(row.id.padEnd(12), `${loaded} s,`, staged, JSON.stringify(seen), errors.length ? errors.slice(0, 2) : ''); await ctx.close(); }
+await browser.close(); process.exit(0);

@@ -1,0 +1,3 @@
+// The flat pieces on and off; the first person's own light, five places.
+const V = { room: { me: { x: -2.6, z: 1.2, yaw: 0, pitch: -0.06 } }, doorway: { me: { x: -2.4, z: 6.9, yaw: Math.PI / 2, pitch: -0.03 } }, white: { me: { x: -2.6, z: 4.8, yaw: Math.PI / 2, pitch: 0 } }, street: { me: { x: -2.6, z: -8.5, yaw: 0, pitch: 0.04 } }, ground: { me: { x: 3, z: -9, yaw: 1.2, pitch: -0.35 } } };
+export default async (shot) => { for (const [k, o] of Object.entries(V)) for (const on of [true, false]) await shot(`${k}-${on ? 'on' : 'off'}`, { ...o, off: { me: !on, him: true } }); };

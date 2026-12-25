@@ -1,0 +1,6 @@
+// Two players on one screen, 20 m apart: each sees the other's light (this build) or the pale cone (main).
+const P = Math.PI;
+export default async (shot) => {
+  await shot('face', { me: { x: -10, z: -7, yaw: P / 2, pitch: 0 }, seats: [{ x: 10, z: -6, yaw: -P / 2, pitch: 0 }], wait: 90 });
+  await shot('front', { me: { x: -12, z: -14, yaw: 0.75, pitch: 0.03 }, seats: [{ x: 6, z: -17, yaw: -0.45, pitch: 0.03 }], wait: 90 });
+};

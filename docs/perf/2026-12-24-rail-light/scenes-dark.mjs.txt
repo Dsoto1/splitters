@@ -1,0 +1,7 @@
+// The same swings of your own view as in scenes-shake4, with nobody's light on: what shaking your view changes by itself.
+const TAU = 2 * Math.PI, S = 2, sway = (t, a, f, p = 0) => a * Math.sin(TAU * (t * S * f + p));
+export default async (shot, page, measure, film) => {
+  const me = (yaw) => ({ x: -2.6, z: 4.8, yaw: Math.PI / 2 + yaw, pitch: 0 }), beside = (yaw) => ({ x: -4.2, z: 3, yaw: Math.PI / 2 - 0.4 - yaw, pitch: 0 }), off = { me: true, him: true };
+  await film('own', (t) => ({ me: me(sway(t, 0.5, 4)), off }), S);
+  for (const [n, f, g, p] of [['a', 4, 3.3, 0], ['b', 4, 3.3, 0.4], ['c', 3, 1.6, 0.25], ['d', 2.4, 2.1, 0.6]]) await film(`both-${n}`, (t) => ({ me: me(sway(t, 0.5, f)), him: beside(sway(t, 0.6, g, p)), off }), S);
+};

@@ -1,0 +1,8 @@
+// The shaders a match has built by the end of a look round the room, as the graphics card gets them: one hash each.
+import { createHash } from 'node:crypto'; import { writeFileSync } from 'node:fs';
+export default async (shot, page) => {
+  await shot('programs', { me: { x: -2.6, z: 1.2, yaw: 0, pitch: -0.06 }, him: { x: -3.6, z: 5, yaw: Math.PI / 2, pitch: 0 } });
+  const list = await page.evaluate(() => { const E = window.__cs.view.scene.getEngine(), out = []; for (const [k, e] of Object.entries(E._compiledEffects)) out.push([k.split('+')[0] + '|' + (k.split('@')[1] ?? '').split('\n').filter((l) => /CLUST|RAIL|LIGHTCOUNT|NUM_/.test(l)).join(','), (e._vertexSourceCode ?? '') + '\u0000' + (e._fragmentSourceCode ?? ''), k]); const c = window.__cs.view.scenario.lightContainer; return { out, table: c ? c._lightDataBuffer.length : null, lights: c ? c.lights.length : null, rail: c?.rail ?? null, stats: window.__cs.view.railLights.stats, meshes: window.__cs.view.scene.meshes.filter((m) => m.name.startsWith('rail_')).map((m) => m.name), mats: window.__cs.view.scene.materials.filter((m) => m.name.startsWith('rail_')).map((m) => m.name) }; });
+  const { out, ...rest } = list; const sha = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16); const hashes = out.map(([k, src, key]) => [sha(src.split('\n').map((l) => l.trim()).filter(Boolean).join('\n')), k, src.length, sha(key)]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  writeFileSync(process.env.PROGRAMS, JSON.stringify({ ...rest, hashes })); console.log(`programs ${hashes.length}, with the beams' half ${out.filter(([, s]) => s.includes('railLit(')).length}, longest ${Math.max(...hashes.map((h) => h[2]))}; ${JSON.stringify(rest)}`);
+};

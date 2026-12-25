@@ -1,0 +1,8 @@
+// Two players on one screen before the white wall, both guns shaken, both switches pressed.
+const TAU = 2 * Math.PI, S = 2, sway = (t, a, f) => a * Math.sin(t * S * TAU * f);
+export default async (shot, page, measure, film) => {
+  const me = (yaw) => ({ x: -2.6, z: 5.2, yaw: Math.PI / 2 + yaw, pitch: 0 }), seat = (yaw) => [{ x: -2.7, z: 3.9, yaw: Math.PI / 2 + yaw, pitch: 0 }];
+  await film('split-shake', (t) => ({ me: me(sway(t, 0.5, 4)), seats: seat(-sway(t, 0.6, 3.3)) }), S);
+  await film('split-shake-one', (t) => ({ me: me(0), seats: seat(sway(t, 0.6, 4)) }), S);
+  await film('split-switch', (t) => ({ me: me(0), seats: seat(0), off: { me: Math.floor(t * S * 9) % 2 === 1, seats: [Math.floor(t * S * 7) % 2 === 1] } }), S);
+};

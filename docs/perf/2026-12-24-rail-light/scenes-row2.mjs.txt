@@ -1,0 +1,9 @@
+// A window with an open doorway in the wall behind it: somebody in the street whose light goes through both, seen from the next room and from the
+// room between.
+export default async (shot) => {
+  const him = (x) => ({ x, z: -4.4, yaw: Math.atan2(-x, 11.3), pitch: 0 });
+  for (const [n, x] of [['left', -4.7], ['line', -4.26], ['right', -3.8]]) {
+    await shot(`row-next-${n}`, { eye: [4.6, 1.65, 4.6], at: [0.9, 1.2, 8.9], fov: 1.1, him: him(x) });
+    await shot(`row-between-${n}`, { eye: [-5, 1.65, 5.2], at: [-0.1, 1.15, 5.9], fov: 1.15, him: him(x) });
+  }
+};

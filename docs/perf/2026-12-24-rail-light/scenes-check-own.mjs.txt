@@ -1,0 +1,6 @@
+// The last two of scenes-check with the camera held still, 90 cm before the one who carries the light (your own view breathes: by a part of a pixel, but
+// then every brick's edge counts).
+export default async (shot, page, measure, film, check) => {
+  await check('doorway', { eye: [-1.5, 1.6, 6.9], at: [6, 1.35, 6.9], him: { x: -2.4, z: 6.9, yaw: Math.PI / 2, pitch: -0.03 }, fov: 1.25 });
+  await check('furniture', { eye: [-2.6, 1.6, 2.1], at: [-2.6, 1.2, 9], him: { x: -2.6, z: 1.2, yaw: 0, pitch: -0.06 }, fov: 1.25 });
+};

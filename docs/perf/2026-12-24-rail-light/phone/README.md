@@ -28,6 +28,9 @@ carry it then).
 
 Reduce flashing stays as the player has it (on): the light is the same work either way. `stage` comes back when the last light is on.
 
+In `four` a phone lights the room with two of the four, its limit; the others show their lens. The furniture can't be shot to pieces, so every row draws the
+same room. `try-lights.mjs.txt` is what tried the rows here: how it opens a row, waits and stages it is how the page can.
+
 ## The mixed forest, High on a computer
 
 Two builds of the same map, Market Town: `wip/fix-forest-mixed` 6e1a79ca0 and the commit it stands on, a704714fa (there is no switch for it in the

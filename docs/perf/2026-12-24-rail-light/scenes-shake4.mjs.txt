@@ -1,0 +1,12 @@
+// What could flash: a white wall 2.6 m off that fills the view, and lights on it shaken, turned round, switched as fast as one can, begun at different moments.
+const TAU = 2 * Math.PI, S = 2, sway = (t, a, f, p = 0) => a * Math.sin(TAU * (t * S * f + p)), off = (t, f) => Math.floor(t * S * f) % 2 === 1;
+export default async (shot, page, measure, film) => {
+  const eye = { eye: [-2.9, 1.6, 4.8], at: [0, 1.4, 4.8], fov: 1.1 }, him = (yaw) => ({ x: -3, z: 3.6, yaw: Math.PI / 2 - 0.25 + yaw, pitch: 0 }), me = (yaw) => ({ x: -2.6, z: 4.8, yaw: Math.PI / 2 + yaw, pitch: 0 }), beside = (yaw) => ({ x: -4.2, z: 3, yaw: Math.PI / 2 - 0.4 - yaw, pitch: 0 });
+  await film('own', (t) => ({ me: me(sway(t, 0.5, 4)) }), S);
+  for (const [n, a, f, p] of [['4', 0.6, 4, 0], ['4b', 0.6, 4, 0.4], ['2.2', 0.6, 2.2, 0.25], ['1.5', 0.9, 1.5, 0.25], ['1.2', 0.6, 1.2, 0], ['6small', 0.2, 6, 0]]) await film(`other-${n}`, (t) => ({ ...eye, him: him(sway(t, a, f, p)) }), S);
+  for (const [n, f, g, p] of [['a', 4, 3.3, 0], ['b', 4, 3.3, 0.4], ['c', 3, 1.6, 0.25], ['d', 2.4, 2.1, 0.6]]) await film(`both-${n}`, (t) => ({ me: me(sway(t, 0.5, f)), him: beside(sway(t, 0.6, g, p)) }), S);
+  await film('turns', (t) => ({ ...eye, him: him(((t * S * 1.5) % 1) * TAU) }), S);
+  await film('flicks', (t) => { const p = (t * S * 1.25) % 1; return { ...eye, him: him(p < 0.15 ? (p / 0.15) * 2.6 : p < 0.5 ? 2.6 : p < 0.65 ? 2.6 - ((p - 0.5) / 0.15) * 2.6 : 0) }; }, S);
+  await film('switch', (t) => ({ ...eye, him: him(0), off: { him: off(t, 9) } }), S);
+  await film('switch-shake', (t) => ({ ...eye, him: him(sway(t, 0.6, 4)), off: { him: off(t, 5) } }), S);
+};
