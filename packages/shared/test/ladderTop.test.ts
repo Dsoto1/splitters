@@ -51,4 +51,33 @@ describe('the top of a ladder under a low roof', () => {
   it('and as before with no roof near', () => {
     expect((['small', 'standard', 'large'] as const).map((s) => climb(6, s) !== null)).toEqual([true, true, true]);
   });
+
+  // (The lead's case: the way down from the edge, taken every other tick, shook the body 5 cm up and down.)
+  it('with nothing to step onto, a wall behind and a slab over the head, it hangs still', () => {
+    const moving: string[] = [];
+    for (const size of ['small', 'standard', 'large'] as const) {
+      // (From just under its height to where the rungs' half metre has room: over that a body drops off the top and catches it again.)
+      const tall = 1.8 * BODY_SIZES[size].scale;
+      for (let over = tall - 0.1; over < tall + 0.5; over += 0.05) {
+        const map = tower(6);
+        map.entities = map.entities.filter((e) => e.id !== 'roof').map((e) => (e.id === 'floor' ? { ...e, size: [5, 9, 5] } : e)) as MapDocument['entities'];
+        map.entities.push({ ...map.entities.find((e) => e.id === 'floor')!, id: 'slab', position: [14.5, 3.6 + over, 12], size: [5, 0.3, 5] } as MapDocument['entities'][number]);
+        const m = new Match(map, { ...DEFAULT_RULES['core.tdm'], scoreLimit: 0, timeLimitSeconds: 0 }, 1);
+        const me = m.addHuman('p')!;
+        m.step();
+        Object.assign(me, { size: BODY_SIZES[size].scale });
+        me.move = { pos: { x: 15.4, y: 0.02, z: 12 }, velY: 0, grounded: true };
+        const last: number[] = [];
+        for (let i = 1; i <= 240; i++) {
+          m.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: -Math.PI / 2, pitch: 0, buttons: 0 }]);
+          m.step();
+          if (i > 180) last.push(me.move.pos.y);
+        }
+        const by = Math.max(...last) - Math.min(...last);
+        if (by > 0.001 || last[0]! < 1) moving.push(`${size}, slab ${over.toFixed(2)} over: ${by.toFixed(3)} m at ${last[0]!.toFixed(2)}`);
+        m.destroy();
+      }
+    }
+    expect(moving).toEqual([]);
+  }, 60000);
 });
