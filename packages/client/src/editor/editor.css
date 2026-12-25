@@ -529,7 +529,7 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-publish-dialog .ed-publish-status:empty { display: none; }
 #ed-publish-dialog fieldset[hidden] { display: none; }
 #ed-publish-dialog select { max-width: 100%; }
-#ed-publish-dialog .ed-publish-check { max-height: 40vh; margin: 0 0 12px; overflow: auto; }
+#ed-publish-dialog .ed-publish-check { margin: 0 0 12px; }
 #ed-publish-dialog .ed-publish-check p { margin: 0; }
 #ed-publish-dialog .ed-publish-check h3 { margin: 8px 0 4px; font-size: 13px; }
 #ed-publish-dialog .ed-publish-check ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

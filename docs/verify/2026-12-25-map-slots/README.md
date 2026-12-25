@@ -15,11 +15,12 @@ goes out.
 
 One map at a time, on the site once it has this branch:
 
-1. MapMaker, signed in: **File → Import file…**, the exported file.
+1. MapMaker, signed in: open the map, or **File → Import file…** with the exported file.
 2. **File → Publish…** → **In the place of an official map** → choose the map.
 3. Read the list. **Would break** has to be empty, or ticked off with "Publish it anyway". The one to expect: a new map
-   starts as Experimental, which would take the slot out of Quick Play and the votes. Cure: **Close**, then
-   **Map card → Saves and publishing → Tier → Core**, and Publish… again.
+   starts as Experimental, which would take the slot out of Quick Play and the votes. Cure: **Close**, then the map card
+   (the gear beside the map's name) → **Saves and publishing → Tier → Core**, and Publish… again. MapMaker refuses Core
+   while the map misses one of the gates of our own maps, and says which; the list names it too.
 4. **Publish in the place of …**.
 5. Reload the game's page and play it: the map's card, then its Story mission.
 6. Not right? The same dialog, **Go back to the built-in version**. Every version published stays in the list with
@@ -33,9 +34,9 @@ One map at a time, on the site once it has this branch:
 | Publish | a second official map, `map_…`; the slot untouched | takes the slot; the owner's own map now has the official ID, and its private version line (`m_…`, revision 2) goes out; no word of what it breaks | takes the slot under its own line, the revision after its newest (`jungle_steps` 8 → 9); the owner's map untouched |
 | Map list, page loaded after | 64 maps instead of 63 | 63, the new one on the slot's card | the same |
 | A page open before | the version it had, also in a mission begun after | the same | the same |
-| Story's mission | the old map | the new one, 6 v 6, won | the same |
+| Story's mission | the old map | the new one, 6 v 6, won | the same; and the second and third slot's (10 v 12, 14 v 14), won in turn by a new player: sector and unlocks as ever |
 | Favourite, Story win, unlock, career | stay, with the old map | stay with the slot | stay with the slot |
-| A host with a friend | | both on the new one | both on the new one |
+| A host, and a friend whose page knew of no publish | | both on the new one | both on the new one |
 | A Host Service | adds the private map | takes the new one | the same |
 | The daily workflow's script | writes `maps/map_….json` | writes the slot's file | writes the slot's file; run again, nothing |
 | Going back | "Take this map down" | the old one everywhere | the same |
@@ -64,11 +65,11 @@ slotNav.test.ts; with the finding taken out of the code, a test failed, each tim
 | e2e `story` | the maps' names | with another name | read from the page |
 
 The freed maps are named in `packages/shared/test/ownerSlots.ts`. With three other maps of ours in their files, main's
-tests fail at `zipline`, `stylePacksJungle`, `soundPass2`, `paintLooks` and the `story` flow, and nowhere else in the 85
-test files that read these maps; with another category, a hidden part and a turned door besides, at the other three too.
-The changed ones pass. Tests that only ask that the slot is there (campaign, rotations, playlists, quality gates) or use the ID as a
-name (Story's and the profiles' tests) stay as they are. So do those that ask the same of every map (allMaps, savedMaps,
-headroom, pads…): a new map has to pass them too.
+tests fail at `zipline`, `stylePacksJungle`, `soundPass2` and `paintLooks`, and nowhere else in the 85 test files that
+read these maps; with another category, a hidden part and a turned door besides, at the other three too; the `story` flow
+on maps with other names. The changed ones pass there, and on today's maps. Tests that only ask that the slot is there
+(campaign, rotations, playlists, quality gates) or use the ID as a name (Story's and the profiles' tests) stay as they
+are. So do those that ask the same of every map (allMaps, savedMaps, headroom, pads…): a new map has to pass them too.
 
 ## After a publish
 
@@ -77,6 +78,8 @@ of "A new version in an official map's place".
 
 ## Left, or to decide
 
+- **Not tried:** the owner's own files, the real hub and its sign-in, two machines, a phone, other browsers than
+  Chromium, the packaged Host Service (only the code it takes maps with).
 - **Before the first publish:** this branch on main, and the site and the hub on a build that has it. An older hub
   refuses format 79 (nothing changes then); without the freed tests the workflow's check is red.
 - **Who lands `check/published-maps`:** the workflow makes it and checks it, nothing lands it by itself. Until then the
