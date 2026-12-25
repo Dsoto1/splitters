@@ -15,7 +15,7 @@ const idle: unknown = new Proxy(() => undefined, { get: (_t, k) => (k === Symbol
 const stub = <T extends object>(o: T): T => new Proxy(o, { get: (t, k, r) => (k in t ? Reflect.get(t, k, r) : idle) });
 class El extends FakeElement {
   id = '';
-  value = '0';
+  override value = '0';
   style: Record<string, string> = {};
   setAttribute(): void {}
   getContext(): unknown {
