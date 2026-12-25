@@ -77,6 +77,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-25 18:58 UTC, the perf session, on the lead's word): LIGHT-IN-FOG's two points about your own beam
 - Branch `wip/rail-light-fog` on `wip/rail-light-join` a7541d786: `railLight.ts` (`air`, whose the beam is), its test, two sentences in docs/LOOK.md. Written and pushed (e03913a1c); 67 tests of the light pass. Pictures and `flashing10`, `flashingSplit5` follow; then the split-screen session joins it.
+- **Stands (19:25 UTC 12-25): `wip/rail-light-fog` 5c7a2765b,** pictures and both flicker flows done; one file more than claimed, a line in `session.ts` (docs/coordination/2026-12-25-light-in-fog/README.md, at its end). For the split-screen session to join.
 
 ## Claim (2026-12-25 18:12 UTC, the perf session, on the lead's word): VEIL-DRAWS, drawing makes room for files behind the loading screen (QUEUE, Bugs)
 - Branch `wip/veil-draws`, on `wip/fix-shaders-late` 0183769bc (they land together). New `packages/client/src/game/veilDraws.ts`; `view.ts` (`render`, `afterFrames`), one line in `session.ts` (`frame`'s render), the switch `veildraws` in `perfSwitches.ts`, a test, docs/LOADING.md, one line in CHANGELOG. Read, not changed: core-feel's `waterSight.ts` and the other files whose observers move on per drawn frame; if one needs a line, I ask first. No map, no format number, no protocol, nothing on the hub. No check, no prepush before the lead says so.
