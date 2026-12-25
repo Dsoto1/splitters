@@ -135,3 +135,7 @@ Its test is mended with it (`setPiecesAcademy.test.ts` compares the two bays pie
 | Bullet holes on a painted corridor | they stand 1 cm off the wall, the paint 0.05 mm: they show as before |
 
 **Not proven:** no corridor was painted by hand in MapMaker's page (the click itself is held by a test), and lane A's repairs were still in work when I tried it on them: if `core.json`, `catalog.ts` or `tiles.mjs` changes again before they land, `git apply` says so at once and stops.
+
+## Whole with all eleven patches (25 December, evening)
+
+On main `811eeb23ce`: `pieces.sh` ran through in 8 min 32 s, "content OK"; 20 palette pictures still need drawing, which belongs to the landing. Of the 47 test files that read what it changes, 46 passed with 1,406 tests, none failed; `driveSnags.test.ts` skips its three tests by itself. Flicker audit on today's map and on the map with [everything that waits](../2026-12-25-sum/README.md): 0 and 0. Not run: the map's own tests on this set, and a build in the browser.

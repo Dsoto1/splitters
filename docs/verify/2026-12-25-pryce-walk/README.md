@@ -6,7 +6,7 @@
 
 - **The strip before the arch** takes the walk's cobbles. Where lane A lays the ground anew, only the paving changes: the ground under it is the same everywhere, before and after.
 - **Two living rooms:** no sofa's back to the door; the kitchens and bedrooms beside them are lighter.
-- **The washroom's ceiling** is paler and smoother, from one hidden lamp under the floor. Three more such lamps, for the entrance hall, the stairs and the corridor, are a choice of their own (**not taken for now**, lane B's lead, 25 December, 19:36 UTC: they reach too far and cost painting time on Low, so the Athletics session makes them again). What they show: the entrance hall's brown ceiling and the arches' dark undersides turn pale.
+- **The washroom's ceiling** is paler and smoother, from one hidden lamp under the floor. Three more such lamps, for the entrance hall, the stairs and the corridor, are a choice of their own (**not taken**, lane B's lead, 25 December, 20:09 UTC: they reach too far and cost painting time on Low. The Athletics session has a newer list with a shorter reach, not measured yet; `draft-pryce-ceilings.json` here is the old one). What they show: the entrance hall's brown ceiling and the arches' dark undersides turn pale.
 - **The low west wing:** a stone pier stands clean in both inner corners.
 - **The old parish church's belfry** (the Athletics session's `WALK-FRONT-SMALL.md`): its four corner posts are 4 cm thicker and stand 2 cm further out, so the plinth's ends no longer poke through them. No block more.
 
