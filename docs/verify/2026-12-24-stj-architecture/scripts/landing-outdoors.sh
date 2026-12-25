@@ -9,6 +9,7 @@
 # (landing-outdoors.mjs). A list that changes something else than it was checked to change stops it before anything is written, and so does a
 # count over the map's limits; ANYWAY=1 goes on and says so. The owner may say yes to some of the seven and no to others: the numbers are the
 # same in every choice. Only planting leans on another one: it needs walks (the long house's drive).
+# walks goes on with or after lane A's joined paths and the campus session's lamp post (step 35): it is cut for that ground.
 # places brings along what goes with two of the others, if they are on the map: with planting the rough stone for its five low walls and a
 # buggy 1.5 m aside (steps-places-planting.json), with the assault course that stone for the drill field's four walls
 # (steps-places-field-walls.json); without the course the field stays as it is. Do planting or drill come after places instead, they bring
@@ -63,6 +64,7 @@ IN="$D/0.json"; NOTE=; if [ "$1" = own ]; then cp "${2:?which map}" "$IN"; NOTE=
 cd "$T"
 WHAT=" $* "; WHAT=${WHAT/ all / $ORDER }; WHAT=${WHAT/ grounds / walks beds }
 for w in $WHAT; do case " $ORDER gym-portal " in *" $w "*) ;; *) echo "no such list: $w"; exit 1;; esac; done
+case "$WHAT" in *" walks "*) [ -f packages/shared/src/map/pathJoins.ts ] || { echo "STOPPED: walks goes on with or after the joined paths (PATH-JUNCTIONS), and this checkout still lays them the old way"; [ -n "$ANYWAY" ] || exit 1; };; esac
 grep -q '"setpiece.stone_portal"' "$IN" || case "$WHAT" in *" gym-portal "*) echo "STOPPED: gym-portal goes on after the gym's landing, and its street door is not on this map"; exit 1;; esac
 [ -n "$NOTE" ] || [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
 now=$IN; DONE=""; declare -A TOOK; echo "The map before: $(content "$now")"

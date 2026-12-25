@@ -27,6 +27,9 @@ blocks and 2 lights fewer in every row, the rest is the same.
 The kinds of prop stay at 120 of 120. The grounds are `walks` and `beds`: two names, because the owner approved Harlan Pryce without beds and may want one and
 not the other. The map file grows from 823 to 1,033 KB.
 
+**On the ground that comes first now** (`c0c6b556726f`: Harlan Pryce, the small mends, lane A's joined paths and the lamp post as step 35) every list goes on with its number, `walks` with its new one
+(below), and all seven give `f00e95bc2a0e` (15:30 UTC): 2,831 solid blocks, 1,446 props, estimate 133. The numbers in the table are those of the older paths and the older `walks`.
+
 ## The seventh: `places`
 
 Seven of the ten places of [the second walk](WALK-2.md). Before and after: **[High](95-places-high.jpg)**, **[Low](96-places-low.jpg)**.
@@ -102,6 +105,9 @@ APPROVED="25 December 2026, 09:00 UTC" docs/verify/2026-12-24-stj-architecture/s
 
 ## New in the lists since this page's first version
 
+- **`walks` is cut for the joined paths** (the campus session's find, 25 December, 14:12 UTC). The step that set the lamp post back at the drive's corner is gone, because step 35 has moved
+  that lamp onto the lawn; and Embers' flag comes up 14 cm with the walk under it, else its plate and ring would stand 13 cm deep in the paving. The list's number is `c166ef080473`. On a checkout
+  that lays its paths the old way the command stops.
 - **The two maples before the gym's door are out of my list 148.** They move with the gym (`MAPLES=yes`), so it has 12 steps now.
 - **The two walks north of the clock tower meet.** They stopped 6 m apart on the lawn; the long one now runs into the other, its last metre under the other's end.
 - **The brick walk from Lantern Hall's door runs out on the terrace before DeVarne's arch.** It had stopped a step short of it, its end 12 cm above the grass.
@@ -121,10 +127,11 @@ APPROVED="25 December 2026, 09:00 UTC" docs/verify/2026-12-24-stj-architecture/s
 
 ### What has to be on main first
 
-Of the seven only `planting` leans on another one; the rest go on at any time after Harlan Pryce. Four small lists go along by themselves, once their ground is there. By the lists' seeds:
+`walks` goes on with or after the joined paths, and `planting` leans on `walks`; the rest go on at any time after Harlan Pryce. Four small lists go along by themselves, once their ground is there. By the lists' seeds:
 
 | List | Goes along | Only when this is on main | How the command sees it |
 |---|---|---|---|
+| walks 141 | when asked for | lane A's joined paths, with the lamp post on the lawn (step 35) | the file `packages/shared/src/map/pathJoins.ts` |
 | planting 204 | when asked for | my walks 141, which give the long house's drive the points that `planting` then moves | MapMaker refuses the step otherwise, and nothing is written |
 | gym-portal 148 | by itself with `beds`, or asked for alone after the gym | the campus session's gym, its list gym-ways 131 (it comes with 123 and 132): the pool's stone portal on the street | the piece `setpiece.stone_portal` |
 | places-lantern-door 210 | by itself with `places` | the Athletics session's inside-lantern-hall 215: the higher north door. If 215 comes after `places`, their command takes 210 along | the block `block_10emf9as8e`, its new lintel |
@@ -160,7 +167,7 @@ together by landing, the numbers are also the same in all 95 choices on three of
 
 **On lane A's joined paths** (`wip/path-junctions`, `4a4f99f53`, put under the gym's landing in a scratch checkout): `all` goes on, every list with its number, and gives `5b6f4f7a33b4`. That branch shapes the ground anew
 when a map loads. I compared the ground under all 5,683 things of the map with my seven lists, old code and new: one thing of mine stands more than 6 cm otherwise, the lamp post at the drive's mouth (63.5, −12.5), 11 cm over the ground. The
-campus session's one step for it (`draft-lamp-down.json`) finds it after my `walks` too and sets it on the lawn.
+campus session's one step for it is step 35 by now and comes before my lists, so `walks` leaves the lamp alone.
 
 **The order with the gym doesn't matter.** Walks and beds first, then the gym with the rest gives the same map as the gym first (`9f21379335e2`).
 

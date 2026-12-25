@@ -12,7 +12,6 @@
   {"op": "move", "id": "pickup_2886", "to": [-125.1, -0.99, -2.4], "what": "The pickup by the flagpole stands on the walk, which lies 8 cm higher than the grass did"},
   {"op": "pathmove", "id": "path_c325imzuj4", "point": "first", "to": [65.4, -7.9], "what": "The cairn's drive runs into the road at its east end, it was cut off beside it"},
   {"op": "pathmove", "id": "path_c325imzuj4", "point": "last", "to": [35.4, -5.2], "what": "and at its west end"},
-  {"op": "move", "find": {"model": "kit.lamp.post_banner", "near": [63.5, -12.5], "r": 2}, "to": [63.5, -0.1, -12.5], "what": "The lamp beside it stands on the ground again, which the drive takes down to the road's height"},
   {"op": "pathmove", "id": "osm_992045151_14", "point": "last", "to": [148.4, 137.5], "what": "The drive from the north edge stopped in the grass before the green house"},
   {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [152.9, 134.9], "what": "round to the long house"},
   {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 131.4], "what": "and"},
@@ -25,6 +24,7 @@
   {"op": "pathmove", "id": "path_ma51gjwda3", "near": [133, -50.3], "to": [131, -48]},
   {"op": "pathadd", "id": "path_ma51gjwda3", "at": [129, -50.2], "what": "and a straight last stretch"},
   {"op": "pathmove", "id": "path_ma51gjwda3", "near": [129, -50.2], "to": [128.2, -49.5]},
-  {"op": "pathadd", "id": "osm_992045155_15", "end": "end", "at": [13.9, -59.2], "what": "The long walk from the north road stopped on the lawn north of the clock tower, 6 m short of the next one; it runs into it, its last metre under the other's end"}
+  {"op": "pathadd", "id": "osm_992045155_15", "end": "end", "at": [13.9, -59.2], "what": "The long walk from the north road stopped on the lawn north of the clock tower, 6 m short of the next one; it runs into it, its last metre under the other's end"},
+  {"op": "move", "id": "flag_2936", "to": [null, -0.93, null], "what": "Embers' flag comes up with the walk, 14 cm: its round plate and its ring lie on the paving"}
  ]
 }
