@@ -47,10 +47,10 @@ ground; the flat-roofed ends have a ceiling of their own, so no strip of its woo
 
 ## How the new layout and outside land
 
-**They go on the map first,** before the map's first buildings (the owner's wish; lane B's lead, 24 December, 23:45 UTC). **Nothing is placed yet:** the lead asks the owner once, with pictures.
+**They go on the map first,** before the map's first buildings (the owner's wish; lane B's lead, 24 December, 23:45 UTC). **The owner has approved placing it** once its checks pass (25 December, 02:01 UTC, oversight list). It isn't on the map yet.
 What the owner sees and why: [inside](../../verify/2026-12-24-chapel-layout/README.md), [outside](../../verify/2026-12-24-chapel-outside/README.md).
 
-**First of all** lane B's second set of campus pieces (`wip/campus-pieces-2`) has to be on main. The outside uses its rounded corners, lean-to roofs, rear building and rose window. It also brings the
+**First of all** two things have to be on main: lane B's drawing round 3 (the nightly draws, below) and its second set of campus pieces (`wip/campus-pieces-2`). The outside uses its rounded corners, lean-to roofs, rear building and rose window. It also brings the
 Capacity session's mend of the content check, without which `pnpm content:check` refuses this map ("names edge style corner, which isn't in content/tiles/edges.json"): one arched door of the new
 layout stands at the corner of its bay, MapMaker writes that as an anchor, and the check took the anchor for a style. Tried here: with the mend this map passes, and a style that doesn't exist is still refused, beside an anchor too.
 
@@ -81,8 +81,9 @@ same map as in the other order (`CAPACITY.md`).
 Every start's way to every goal is there (1,888 of 1,888), 0.7 m longer in the mean; 93 grow by more than 5 m, 39 shrink by as much. The largest: from the start in the chapel's right aisle (`spawn_2919`) to
 one hill 148 m instead of 110, because the side door is closed. Flag to flag stays 257.73 m both ways.
 
-**Open: the nightly check of draws** (`pnpm perf:stjaspers`, at most 650 with 64 players on High). A landing doesn't start it, the night after does. The Capacity session measures it at fixed starts and is
-asked for this landing's map too.
+**The nightly check of draws** (`pnpm perf:stjaspers`, at most 650 with 64 players on High; a landing doesn't start it, the night after does) **passes with drawing round 3 in.** The Capacity session measured
+18 fixed starts with it (25 December, 01:58 UTC): 487 in the mean and 584 at the dearest start, against 482 and 565 on today's map. Without that round it wasn't measured for this map alone. The same session let 5,472
+bodies loose in the twelve buildings where this landing changes anything: nobody stuck.
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.
 

@@ -243,7 +243,7 @@ Then `draft-old-showers.json` and `draft-old-showers-pool.json`: the old showers
 
 ### How it lands: the third landing, after the chapel and the first buildings
 
-Nothing is placed yet; lane B's lead asks the owner. On main before it: the second set of pieces with the three patches named at the top.
+The owner has approved placing it as the third step, once its checks pass (25 December, 02:01 UTC, oversight list); it isn't on the map yet. On main before it: the second set of pieces with the three patches named at the top.
 
 | | List | Steps | `SEED` |
 |---|---|---|---|

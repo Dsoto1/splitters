@@ -237,13 +237,13 @@ aside it would leave a slit.
 
 **Tests.** Every unit test that reads this map was run with this landing's map in its place, on top of the chapel and on the second set of pieces (25 December, 01:04 UTC): 54 files. 50 pass as they are.
 Two are the records above and pass once written anew; `indoors.test.ts` passes with its new number; and **`zfight.test.ts` needs `patches/face-frames.patch`** (request 39 in `MAPMAKER_REQUESTS.md`): the face
-check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. With the patch and lane A's 0eb25f54f it passes, at its own start and at 12 others; with the patch alone 4 of the 13 are red. The mended content check passes too, but for the palette's pictures, which the second set
-brings. (On 24 December, without the chapel, all but the first three passed; the Capacity session found no fault in the map with everything on it: 2,873 tests, `wip/stj-capacity`, `own-tests.md`.)
+check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. With the patch and lane A's 0eb25f54f it passes, at its own start and at 12 others; with the patch alone 4 of the 13 are red. The mended content check passes too.
+**Once more with the cottage's corner, on the newest second set** (`abf130824`, 25 December, 02:17 UTC): the same 54 files, the same result; the content check passes whole. (On 24 December, without the chapel, all but the first three passed; the Capacity session found no fault in the map with everything on it: 2,873 tests, `wip/stj-capacity`, `own-tests.md`.)
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.
 
-**Open: the nightly check of draws** (`pnpm perf:stjaspers`, at most 650 with 64 players on High). A landing doesn't start it, the night after does. One run each so far, by the Capacity
-session: today's map 528, the finished campus 669. It measures both again at 18 fixed starts.
+**The nightly check of draws** (`pnpm perf:stjaspers`, at most 650 with 64 players on High; a landing doesn't start it, the night after does) **passes with drawing round 3 in.** The Capacity session measured 18 fixed
+starts with it, before the cottage's corner (25 December, 01:58 UTC): 521 in the mean and 612 at the dearest start, against 482 and 565 on today's map; the finished campus 523 and 623. Without that round one run of the finished campus had 669.
 
 ## Known, and left as it is
 
