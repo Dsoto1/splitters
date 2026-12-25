@@ -76,8 +76,13 @@ the switch off and on; shadow triangles a frame, software, no times):
 228 meshes and 2.8 MB more for 1,898 trees. The heaviest frame is the one in which the cache draws its still casters anew.
 The second player's map is as it was: that view has no cache of its own, and drawn anew each frame the light sets came out 6 %
 above today's batches (second form). With a cache for the further views it could take the same sets and save as much.
-120 client tests that name a shadow, a cascade or the border pass; types clean. Pictures along the border, one and two players,
-High and Medium, are being made.
+120 client tests that name a shadow, a cascade or the border pass; types clean.
+
+**Pictures (16 places along Market Town's border, before and after, all looked at; `mixed-before-after.jpg`).** High, one
+player: 13 of the 16 differ in fewer than 0.2 % of their points, the most in 4.6 % (a tree's dappled shadow on the paving has
+another pattern). Two players: 14 places under 1 %, two at 3 to 4 %, there the whole picture a shade darker with the time of
+day; with both looking the same way the first player's view, on the light sets, can't be told from the second's, on today's.
+Medium, where nothing changes: 0.4 % at most.
 
 ## Next
 Pickups: only the near copies cast (lead).
