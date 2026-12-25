@@ -1,6 +1,6 @@
 // The flicker check's measure (e2e/flicker.mjs): WCAG 2.3.1's general and red flash thresholds on synthetic frames.
 import { describe, expect, it } from 'vitest';
-import { FLICKER_LIMITS, WHITE_AREAS, WHITE_LEVELS, analyseFrames, areaChange, frameStats, luminance, mostInWindow, oneChange, redness, transitionsOf, whiteLine } from '../../../e2e/flicker.mjs';
+import { FLICKER_LIMITS, WHITE_AREAS, WHITE_LEVELS, analyseFrames, areaChange, frameStats, luminance, mostInWindow, oneChange, oneChangeByView, redness, transitionsOf, whiteLine } from '../../../e2e/flicker.mjs';
 
 const W = 40;
 const H = 20;
@@ -132,6 +132,23 @@ describe("one white-out's measure (reported, not judged)", () => {
     const ease = (seconds) => of(clip(2, (i) => grey(Math.round(255 * Math.min(1, Math.max(0, (i - 5) / (seconds * FPS))))))).up.by[1].change;
     expect(ease(0.2)).toBeGreaterThan(0.99);
     expect(ease(1.5)).toBeLessThan(0.5);
+  });
+
+  it('sees a white-out in one of two and of four views whole, and which view it was in no matter', () => {
+    const stats = (frames) => frames.map((f) => frameStats(f.px, f.w, f.h));
+    const four = [[0, 0, 20, 10], [20, 0, 20, 10], [0, 10, 20, 10], [20, 10, 20, 10]];
+    for (const [x0, y0] of four) {
+      const s = stats(white(0.1, 10, (x, y) => x >= x0 && x < x0 + 20 && y >= y0 && y < y0 + 10));
+      expect(oneChange(s, FPS).up.by[2].change).toBe(0);
+      const r = oneChangeByView(s, FPS, four);
+      expect(r.up.by[2].change).toBeGreaterThan(0.95);
+      expect(r.up.share).toEqual(WHITE_LEVELS.map(() => 1));
+      expect(r.up.at).toBe(20);
+      // Two views, one above the other: half of one.
+      expect(oneChangeByView(s, FPS, [[0, 0, 40, 10], [0, 10, 40, 10]]).up.share[0]).toBe(0.5);
+    }
+    const s = stats(white(0.1));
+    expect(oneChangeByView(s, FPS)).toEqual(oneChange(s, FPS));
   });
 
   it('a steady picture has none; the line in the log reads back', () => {

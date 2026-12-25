@@ -227,11 +227,31 @@ export function oneChange(stats, fps, windowMs = WHITE_WINDOW_MS) {
   return out;
 }
 
+/**
+ * `oneChange` for each player's own view, `boxes` [x, y, w, h] in the frame (split screen; none: the whole frame), and of
+ * those the most: a white-out covers the view it is in evenly, a cut to snow never does (its trees, its sky).
+ */
+export function oneChangeByView(stats, fps, boxes = [], windowMs = WHITE_WINDOW_MS) {
+  const all = (boxes.length ? boxes : [null]).map((box) => oneChange(box ? stats.map((s) => ({ L: cropped(s, box) })) : stats, fps, windowMs));
+  const most = (of) => all.map(of).reduce((a, b) => ({
+    by: a.by.map((x, j) => (b.by[j].change > x.change ? b.by[j] : x)),
+    share: a.share.map((x, j) => Math.max(x, b.share[j])),
+    at: b.by[1].change > a.by[1].change ? b.at : a.at,
+  }));
+  return { up: most((r) => r.up), down: most((r) => r.down) };
+}
+
+function cropped({ L, w }, [x, y, bw, bh]) {
+  const out = new Float32Array(bw * bh);
+  for (let r = 0; r < bh; r++) out.set(L.subarray((y + r) * w + x, (y + r) * w + x + bw), r * bw);
+  return out;
+}
+
 /** `oneChange` in one line of the log (a green run on GitHub keeps no files): one name per line, to be read back. */
-export function whiteLine(name, seats, on, r) {
+export function whiteLine(name, seats, on, r, view = r) {
   const n = (x) => +x.toFixed(3);
   const of = (o) => ({ by: o.by.map((x) => [n(x.change), n(x.to)]), share: o.share.map(n), at: o.at });
-  return `FLICKER-WHITE ${JSON.stringify({ name, seats, calm: on, up: of(r.up), down: of(r.down) })}`;
+  return `FLICKER-WHITE ${JSON.stringify({ name, seats, calm: on, up: of(r.up), down: of(r.down), ...(view === r ? {} : { view: { up: of(view.up), down: of(view.down) } }) })}`;
 }
 
 /**
