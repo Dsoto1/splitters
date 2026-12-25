@@ -14,21 +14,38 @@ import { perfOn } from '../game/perfSwitches.ts';
  *   anything that changed without telling still show within a fraction of a second. At rest the active meshes are
  *   frozen (Babylon stops working out what is in view, 31% of a frame in the trace) and worked out afresh every
  *   REFREEZE_MS; the first sign of activity thaws them before the frame is drawn.
+ * - **Never far ahead of the graphics card** (docs/perf/2026-12-24-test-start.md): a card that takes half a second a
+ *   picture was asked for the next long before, so its queue was always full, and whatever came next (an edit, a Test)
+ *   waited behind pictures nobody needed. A fence after each picture tells when it is done: at rest the card is left
+ *   free half of the time (REST_SHARE), and while something changes a slow one (SLOW_MS) gets one picture at a time.
  *
- * `?perfoff=editoridle` draws every frame and never freezes, as before (game/perfSwitches.ts).
+ * `?perfoff=editoridle` draws every frame and never freezes, as before; `editorpace` never waits for the card
+ * (game/perfSwitches.ts).
  */
 export const ACTIVE_MS = 500;
 export const IDLE_FPS = 15;
 export const AWAY_FPS = 4;
 export const REFREEZE_MS = 1000;
+/** At rest a picture starts no sooner than this many times what one takes the card, and at the latest after REST_MAX_MS. */
+export const REST_SHARE = 2;
+export const REST_MAX_MS = 2000;
+/** A picture that takes the card longer than this: the next waits until it is done, also while something changes. */
+export const SLOW_MS = 150;
+/** A picture the card has not reported done by now holds nothing back (a driver that never answers). */
+export const GIVE_UP_MS = 5000;
 
 /** What a frame does: draw with what is in view worked out (full), draw at rest (idle), or nothing (skip). */
 export type FrameKind = 'full' | 'idle' | 'skip';
 
-/** The decision, apart from the page (tested in test/renderGate.test.ts). */
-export function frameKind(now: number, s: { activeUntil: number; lastRender: number }, focused: boolean): FrameKind {
-  if (now < s.activeUntil) return 'full';
-  const interval = 1000 / (focused ? IDLE_FPS : AWAY_FPS);
+/**
+ * The decision, apart from the page (tested in test/renderGate.test.ts). `took`: how long (ms) the graphics card has a
+ * picture; `drawing`: it is still at the last one.
+ */
+export function frameKind(now: number, s: { activeUntil: number; lastRender: number; took?: number; drawing?: boolean }, focused: boolean): FrameKind {
+  const { took = 0, drawing = false } = s;
+  if (now < s.activeUntil) return drawing && took > SLOW_MS ? 'skip' : 'full';
+  if (drawing) return 'skip';
+  const interval = Math.max(1000 / (focused ? IDLE_FPS : AWAY_FPS), Math.min(REST_MAX_MS, took * REST_SHARE));
   // (A couple of ms early is on time: refreshes do not land exactly on the interval.)
   return now - s.lastRender >= interval - 4 ? 'idle' : 'skip';
 }
@@ -40,8 +57,57 @@ export function sameSignature(a: readonly number[], b: readonly number[]): boole
   return true;
 }
 
+/** When the graphics card is done with a picture: a WebGL fence after its last command, looked at once a frame. */
+class PictureClock {
+  /** The pictures it still has, oldest first, and when each was given to it. */
+  private readonly out: { fence: WebGLSync; since: number }[] = [];
+  private done = -Infinity;
+  private last = 0;
+  /**
+   * How long (ms) the card works on one picture, the wait behind earlier ones left out: the shorter of the last two, as a
+   * page that was busy itself (an edit, a panel) comes late to look and would call one quick picture slow.
+   */
+  took = 0;
+
+  constructor(private readonly gl: WebGL2RenderingContext | null) {}
+
+  /** A picture's commands have all been given. */
+  drawn(now: number): void {
+    const { gl } = this;
+    const fence = gl && !gl.isContextLost() ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
+    if (!fence) return;
+    // (A fence nobody flushes may never be passed.)
+    gl!.flush();
+    this.out.push({ fence, since: now });
+  }
+
+  /** Whether the card is still at a picture. */
+  drawing(now: number): boolean {
+    const { gl, out } = this;
+    while (out.length) {
+      const { fence, since } = out[0]!;
+      const lost = now - since >= GIVE_UP_MS;
+      if (!lost && gl!.clientWaitSync(fence, 0, 0) === gl!.TIMEOUT_EXPIRED) return true;
+      gl!.deleteSync(fence);
+      out.shift();
+      const ms = lost ? 0 : now - Math.max(since, this.done);
+      this.took = Math.min(ms, this.last);
+      this.last = ms;
+      this.done = now;
+    }
+    return false;
+  }
+}
+
+/** The page's WebGL2 context, where there is one to ask (none in the unit tests). */
+function fences(scene: Scene): WebGL2RenderingContext | null {
+  const gl = (scene.getEngine() as unknown as { _gl?: WebGL2RenderingContext })._gl;
+  return typeof gl?.fenceSync === 'function' ? gl : null;
+}
+
 export class RenderGate {
   readonly on = perfOn('editoridle');
+  private readonly clock: PictureClock;
   private activeUntil = 0;
   private lastRender = -Infinity;
   private last: number[] = [];
@@ -57,6 +123,7 @@ export class RenderGate {
   readonly counts = { full: 0, idle: 0, skip: 0 };
 
   constructor(private readonly scene: Scene, canvas: HTMLCanvasElement | null) {
+    this.clock = new PictureClock(perfOn('editorpace') ? fences(scene) : null);
     if (!this.on || typeof window === 'undefined') return;
     const wake = () => this.wake();
     const listen = (target: EventTarget, type: string, fn: (e: Event) => void) => {
@@ -89,7 +156,8 @@ export class RenderGate {
     const sig = this.signature(key);
     if (busy || !sameSignature(sig, this.last) || this.scene.getWaitingItemsCount() > 0) this.activeUntil = Math.max(this.activeUntil, now + ACTIVE_MS);
     this.last = sig;
-    const kind = frameKind(now, { activeUntil: this.activeUntil, lastRender: this.lastRender }, typeof document === 'undefined' || document.hasFocus());
+    const drawing = this.clock.drawing(now);
+    const kind = frameKind(now, { activeUntil: this.activeUntil, lastRender: this.lastRender, took: this.clock.took, drawing }, typeof document === 'undefined' || document.hasFocus());
     this.counts[kind]++;
     if (kind === 'skip') return false;
     this.lastRender = now;
@@ -103,6 +171,11 @@ export class RenderGate {
     }
     if (!this.frozen) this.freeze(now);
     return true;
+  }
+
+  /** The frame `frame` said yes to has been drawn, as far as the page goes: the graphics card starts on it now. */
+  drawn(): void {
+    if (this.on) this.clock.drawn(performance.now());
   }
 
   /** At rest: what is in view is kept as it is until the next sign of activity (or REFREEZE_MS). */
