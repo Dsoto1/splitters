@@ -608,8 +608,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
   offset is one step past its receiver's own (`BIAS`), so it draws over a road as a road draws over the ground.
 - **Built once.** On landing: the triangles near it are gathered (a big mesh, a terrain or a merged level, keeps a grid
   of its triangles by 4 m cell in its own space, made once, ahead in idle moments after loading), and the decal is
-  clipped from those few hundred triangles, not the whole mesh. After that a splat changes only its material's numbers
-  (and its texture coordinates while it spreads in). Cost: docs/perf/2026-12-05-wrapped-splats.md.
+  clipped from those few hundred triangles, not the whole mesh. Of a merged batch near it only the copies under the
+  splat are placed (`copiesNear`), and of their triangles only those that face its way. While the match loads one scorch
+  is laid on the ground under you and taken away (`rehearse`), so the first blast of a fight finds all of this ready.
+  After that a splat changes only its material's numbers (and its texture coordinates while it spreads in). Cost:
+  docs/perf/2026-12-05-wrapped-splats.md.
 - **Cap.** 48 lying at once (content/vfx.json `map.splats.cap`); past that the oldest fades out (a hazard's patch last).
   A spray's small specks are skipped when a frame already built three, or one of its kind lies right there.
 - **The look** (shared data, content/vfx.json `map.splats`; shapes drawn in code, splatShapes.ts): four irregular
@@ -627,7 +630,8 @@ it, and on a slope or over a kerb a disc floated or cut in.
   as a white sheet), and the fades are slow. No new kind of bright moment, so no new flicker-check moment.
 - **Pictures**, before (the discs) and after, close and from 10 m: oil, goo and blood on a grass slope and a paved floor
   (St. Jasper's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
-  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
+  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data) and splatsSearch.test.ts
+  (what a mark looks at, and that it costs nothing for what isn't under it).
 
 ## Burning patches (lit oil, a molotov's fire; game/patchFire.ts, game/fireSpread.ts)
 

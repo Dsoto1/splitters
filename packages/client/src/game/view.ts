@@ -2688,6 +2688,11 @@ export class GameView {
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
     filesIn();
     if (this.scene.isDisposed) return 0;
+    // A blast's mark on the ground under you, laid and taken away: the first one in a fight finds its search ready
+    // (splatDecals.ts, SPLAT-SEARCH).
+    const eye = this.camera.globalPosition;
+    const down = this.physics?.raycast(eye, { x: 0, y: -1, z: 0 }, 60);
+    if (down) this.splats.rehearse({ x: eye.x, y: eye.y - down.dist, z: eye.z });
     // Drawn every frame wherever the stage is: in front of the camera while the loading screen is up, and far below
     // the map (out of sight) once the game shows, so their main-pass programs are built either way (a slow machine or
     // a first visit still downloading finishes this after the start; parked, they were never drawn and the first gun
