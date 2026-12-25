@@ -100,9 +100,11 @@ describe('updateVisibleFaces', () => {
       box([-4.15, 0, -2], [-3.85, 2, 2], 'wall', { yaw: 4.7124 }),
       box([-1, 0, 5], [2, 2, 5.4], 'wall', { yaw: 0.3927 }),
       box([-8, 0, -8], [-7, 1, -7], 'solid'),
+      box([-6, 0.5, -9], [-4, 0.8, -3], 'floor', { yaw: 3.14159, pitch: 0.1 }),
+      box([-6, 0.5, -5], [-4, 0.8, 1], 'floor', { yaw: 3.141594, pitch: 0.1 }),
     ];
     const cache = updateVisibleFaces(null, list);
-    for (const [k, by] of [[6, [11, 0, 7.5]], [6, [3.5, 0, 7.5]], [6, [8, 0, 12.8]], [3, [0.002, 0, 0]], [4, [0, 0, 0.3]], [5, [0.4, 0, 0]]] as const) {
+    for (const [k, by] of [[6, [11, 0, 7.5]], [6, [3.5, 0, 7.5]], [6, [8, 0, 12.8]], [6, [2, 0, 0]], [3, [0.002, 0, 0]], [4, [0, 0, 0.3]], [5, [0.4, 0, 0]], [7, [0, 0, 0.5]]] as const) {
       const b = list.map((x, i) => (i === k ? moved(x, [...by]) : x));
       const after = updateVisibleFaces(cache, b);
       expect(after.full).toBe(false);

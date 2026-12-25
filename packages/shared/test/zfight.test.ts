@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLUSH_LIFT, PROP_FLUSH, SLIVER, axisFaces, propCoplanar, propFlushLifts, boxQuat, buildMapDecor, buildMapGeometry, builtInSetPieces, coplanarIssues, coplanarOverlaps, coplanarSpots, expandSetPieces, flatNormalOf, flatOf, loadMap, quatRotate, visibleFaces, type MapDocument, type MapEntity, type RenderFace, type WorldBox } from '../src/index.ts';
 import { makeMap, onlyTouching } from './helpers.ts';
+import { doubled } from './drawnFaces.ts';
 import { PROP_CONTACTS } from '../src/content/propContacts.generated.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
@@ -166,15 +167,17 @@ describe('visibleFaces', () => {
   });
 
   it('a box is drawn where its turn puts it, and only a turn rounded from a whole eighth of a degree is taken for that', () => {
-    // How far (m) the drawn corners of a block as long as one can be lie from its own.
-    const off = (yaw: number) => {
-      const own = [-32, 32].flatMap((x) => [0, 1].flatMap((y) => [-0.5, 0.5].map((z) => quatRotate(boxQuat(yaw), x, y - 0.5, z).map((v, k) => (k === 1 ? v + 0.5 : v)))));
-      const drawn = visibleFaces([box([-32, 0, -0.5], [32, 1, 0.5], 'wall', { yaw })]).flatMap((f) => f.corners);
+    // How far (m) the drawn corners of a block as long as one can be lie from its own, level or on a slope.
+    const off = (yaw: number, pitch: number) => {
+      const own = [-32, 32].flatMap((x) => [0, 1].flatMap((y) => [-0.5, 0.5].map((z) => quatRotate(boxQuat(yaw, pitch), x, y - 0.5, z).map((v, k) => (k === 1 ? v + 0.5 : v)))));
+      const drawn = visibleFaces([box([-32, 0, -0.5], [32, 1, 0.5], 'wall', { yaw, ...(pitch ? { pitch } : {}) })]).flatMap((f) => f.corners);
       return Math.max(...drawn.map((c) => Math.min(...own.map((o) => Math.hypot(c[0] - o[0]!, c[1] - o[1]!, c[2] - o[2]!)))));
     };
-    for (const yaw of [0.3927, 0.7854, 1.5708, 1.570796, 3.1416, 4.7124]) expect(off(yaw), `${yaw}`).toBeLessThan(0.00065);
-    // Its own: a turn far from any of them, a ring of 32 kept to four decimals (0.1963 is 11.25° less 5e-5), just past the 2e-5 either side.
-    for (const yaw of [0.7, 0.700003, 0.0005, 0.1963, Math.PI / 4 + 2.1e-5, Math.PI / 4 - 2.1e-5, Math.PI / 2 + 2.1e-5, Math.PI / 2 - 2.1e-5]) expect(off(yaw), `${yaw}`).toBeLessThan(1e-9);
+    for (const pitch of [0, 0.05]) {
+      for (const yaw of [0.3927, 0.7854, 1.5708, 1.570796, 3.1416, 4.7124]) expect(off(yaw, pitch), `${yaw}, ${pitch}`).toBeLessThan(0.00065);
+      // Its own: a turn far from any of them, a ring of 32 kept to four decimals (0.1963 is 11.25° less 5e-5), just past the 2e-5 either side.
+      for (const yaw of [0.7, 0.700003, 0.0005, 0.1963, Math.PI / 4 + 2.1e-5, Math.PI / 4 - 2.1e-5, Math.PI / 2 + 2.1e-5, Math.PI / 2 - 2.1e-5]) expect(off(yaw, pitch), `${yaw}, ${pitch}`).toBeLessThan(1e-9);
+    }
   });
 
   it('a rail and the ramp\'s after it, turned as a map keeps a turn, draw once where both lie, however far out they stand', () => {
@@ -353,6 +356,18 @@ describe('visibleFaces on real maps', () => {
   });
 });
 
+/**
+ * The pieces that draw sides twice because they keep a quarter turn to three decimals (1.571) and so miss what stands beside
+ * them by a few hundredths of a millimetre: four of the tunnel kit's and the bandstand's roof (COARSE-TURNS in docs/QUEUE.md).
+ */
+const COARSE = ['core.tunnel_road_wide_t', 'core.tunnel_concrete_t', 'core.tunnel_concrete_to_cave', 'core.tunnel_brick_to_concrete', 'setpiece.bandstand'];
+const coarseTurns = (id: string): RegExp => {
+  const map = JSON.parse(readFileSync(new URL(`${id}.json`, MAPS), 'utf8')) as { classicStructure: { tiles: { id: string; tile: string }[] }; setPieces?: { id: string; piece: string }[] };
+  const tiles = map.classicStructure.tiles.filter((t) => COARSE.includes(t.tile)).map((t) => t.id);
+  const pieces = (map.setPieces ?? []).filter((p) => COARSE.includes(p.piece)).map((p) => `sp_${p.id}_\\d+`);
+  return new RegExp(`^(${[...tiles, ...pieces].join('|') || '-'})$`);
+};
+
 // The audit: coplanar overlaps (two faces in the same plane, facing the same way, overlapping by more than a
 // SLIVER both ways) in what every map draws. Goal zero, with no allow-list.
 describe('z-fighting audit over maps/', () => {
@@ -367,6 +382,10 @@ describe('z-fighting audit over maps/', () => {
       left.slice(0, 5).map((o) => `${boxes[o.a]!.kind} ${boxes[o.a]!.sourceId} / ${boxes[o.b]!.kind} ${boxes[o.b]!.sourceId} at ${o.center.map((v) => v.toFixed(2))} (${o.area.toFixed(3)} m²)`),
       `${left.length} coplanar overlaps (thinner than ${SLIVER} m don't count)`,
     ).toEqual([]);
+    // Again by a measure of its own, taken where two sides meet.
+    const known = coarseTurns(id);
+    const twice = doubled(boxes, faces).filter((d) => !known.test(boxes[d.a]!.sourceId));
+    expect(twice.slice(0, 5).map((d) => `${boxes[d.a]!.sourceId} / ${boxes[d.b]!.sourceId} at ${d.at.map((v) => v.toFixed(2))} (${d.area.toFixed(3)} m²)`), `${twice.length} sides drawn twice`).toEqual([]);
   });
 });
 
