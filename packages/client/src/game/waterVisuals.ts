@@ -28,6 +28,7 @@ import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, t
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
 import { shoreDistances } from './shoreDistance.ts';
+import { viewSpan, WaterSight, type SightWorld, type WaterSheet } from './waterSight.ts';
 
 /**
  * Better liquids. Water (and swamp, and tinted water) is one small shader:
@@ -125,6 +126,8 @@ uniform sampler2D skySampler;
 #endif
 #ifdef MIRROR
 uniform sampler2D mirrorSampler;
+// 1 while the mirror is drawn, down to 0 where walls hide the water (WaterVisuals.mirrorShown).
+uniform float mirrorShown;
 #endif
 #ifdef SCENE_DEPTH
 uniform sampler2D depthSampler;
@@ -203,7 +206,7 @@ void main(void) {
   // Where the mirror drew nothing (alpha 0) the sky picture shows.
   if (oneEye > 0.5) {
     vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
-    refl = mix(refl, m.rgb, m.a);
+    refl = mix(refl, m.rgb, m.a * mirrorShown);
   }
 #endif
   // Colour and opacity by depth: clear in the shallows, dark and opaque in the deep.
@@ -293,8 +296,8 @@ export class WaterVisuals {
   /** The loading gate's warm-up is running (warmDraw). */
   private warming = false;
   private depth: DepthRenderer | null = null;
-  /** The bodies drawn with the scene depth, and how far round each the depth matters (m). */
-  private readonly bodies: { mesh: Mesh; below: number; above: number; side: number }[] = [];
+  /** The bodies drawn with the scene depth, how far round each the depth matters (m), and for water that shows the mirror: its surface, and whether walls hide it. */
+  private readonly bodies: { mesh: Mesh; below: number; above: number; side: number; sheet?: WaterSheet; sight?: WaterSight }[] = [];
   private readonly observers: Observer<unknown>[] = [];
   private readonly start = performance.now();
   readonly fx: WaterFx;
@@ -302,6 +305,10 @@ export class WaterVisuals {
   levelBoxes: readonly WorldBox[] | null = null;
   /** The map (its terrain), for baking depth. */
   map: MapDocument | null = null;
+  /** The page's collision world (GameSession): walls that hide all of the water keep its mirror from being drawn. Null: nothing is asked. */
+  world: SightWorld | null = null;
+  /** How much of its mirror the water shows: 1, and 0 while walls hide all of it (the sky's picture, should a slit show some after all). */
+  private mirrorShown = 1;
 
   constructor(
     private readonly scene: Scene,
@@ -491,7 +498,9 @@ export class WaterVisuals {
     // Transparent, sorted with the other see-through things; never in the shadow map.
     mesh.receiveShadows = false;
     // What the scene depth has to hold for it: from its floor (and the banks) to a wader's head over its top.
-    const body = { mesh, below: h + 1, above: 2.5, side: 2 };
+    const [px, , pz] = e.position;
+    const sheet: WaterSheet = { x0: px - w / 2, x1: px + w / 2, z0: pz - d / 2, z1: pz + d / 2, y: top - 0.03, wet: lake && ((x, z) => inLake(lake.terrain, lake.flood, x, z)) };
+    const body = { mesh, below: h + 1, above: 2.5, side: 2, ...(this.mirrorMaterials.has(material) && { sheet, sight: new WaterSight() }) };
     this.bodies.push(body);
     mesh.onDisposeObservable.addOnce(() => {
       const k = this.bodies.indexOf(body);
@@ -538,7 +547,7 @@ export class WaterVisuals {
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
       attributes: ['position', 'depth', 'shore', ...(river?.falls ? ['uv', 'fall'] : [])],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : [])],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : []), ...(mirror ? ['mirrorShown'] : [])],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -594,6 +603,7 @@ export class WaterVisuals {
     if (streaks !== undefined) effect.setFloat3('falls', streaks, reduceFlashing() ? 0.09 : 0.18, reduceFlashing() ? 0.25 : 0.6);
     const cam = scene.activeCamera;
     if (cam) effect.setVector3('eye', cam.globalPosition);
+    if (this.mirrorMaterials.has(m)) effect.setFloat('mirrorShown', this.mirrorShown);
     effect.setFloat('time', (performance.now() - this.start) / 1000);
     const sun = scene.getLightByName('sun') as DirectionalLight | null;
     const hemi = scene.getLightByName('hemi') as HemisphericLight | null;
@@ -675,16 +685,48 @@ export class WaterVisuals {
     );
     // Drawn only while water that shows it is in a camera's view (`mirrorview`): out of view nothing reads it, and it
     // was 43 draws of every High frame on St. Jasper's wherever you stood (docs/core-feel/2026-12-11-review.md). Back in
-    // view it is drawn again in that same frame, before the cameras.
+    // view it is drawn again in that same frame, before the cameras. Nor while walls hide all of it (MIRROR-UNSEEN).
     this.observers.push(
       this.scene.onBeforeRenderObservable.add(() => {
         const cams = this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : [];
-        const users = this.bodies.filter((b) => this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)).map((b) => b.mesh);
-        const want = this.oneView && (this.warming || waterInView(users, cams)) ? 1 : 0;
+        // (Two views or more read no mirror, and the warm-up draws it whatever shows: walls aren't asked, and are asked anew after.)
+        const ask = this.oneView && !this.warming && cams.length > 0;
+        if (!ask) for (const b of this.bodies) b.sight?.forget();
+        const want = (ask ? waterInView(this.unhidden(cams[0]!), cams) : this.oneView && this.warming) ? 1 : 0;
         if (mirror.refreshRate !== want) mirror.refreshRate = want;
       }) as Observer<unknown>,
     );
     return mirror;
+  }
+
+  /**
+   * The waters near enough to show the mirror to `cam` that walls don't hide (waterSight.ts), and `mirrorShown` with them.
+   * Asked every frame, whichever way the camera looks: turning round finds the answer ready. Found ahead of the eye, as
+   * round most corners, the mirror is whole from the start; met by the eye itself (a slit, a door coming open), it comes in
+   * over a few frames, and it goes the same way.
+   */
+  private unhidden(cam: Camera): AbstractMesh[] {
+    const { m } = cam.getViewMatrix();
+    const p = cam.getProjectionMatrix().m;
+    const view = viewSpan(m[2]!, m[6]!, m[10]!, 1 / Math.abs(p[0]!), 1 / Math.abs(p[5]!));
+    const eye = cam.globalPosition;
+    const near: Mesh[] = [];
+    const seen: Mesh[] = [];
+    let ahead = false;
+    for (const b of this.bodies) {
+      if (!b.sight || !b.sheet || !this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)) continue;
+      if (!b.mesh.isEnabled() || !inMirrorReach(b.mesh, eye)) {
+        b.sight.forget();
+        continue;
+      }
+      near.push(b.mesh);
+      if (this.world && !b.sight.look(this.world, eye, b.sheet, view)) continue;
+      seen.push(b.mesh);
+      if (!b.sight.sudden) ahead = true;
+    }
+    if (!near.length) return near;
+    this.mirrorShown = ahead ? 1 : Math.min(1, Math.max(0, this.mirrorShown + (seen.length ? 1 : -1) / MIRROR_EASE));
+    return seen.length || !this.mirrorShown ? seen : near;
   }
 
   /**
@@ -1149,13 +1191,24 @@ function ringTexture(scene: Scene): RawTexture {
 /** A body of water shows its mirror out to this many times its longer side from a camera, and at least MIRROR_MIN_REACH. */
 export const MIRROR_REACH_SIDES = 6;
 export const MIRROR_MIN_REACH = 80;
+/** Frames the mirror takes to come in or go where the water may be showing (WaterVisuals.unhidden). */
+export const MIRROR_EASE = 12;
+
+/** Whether `eye` is near enough to a body of water for its mirror to show: within MIRROR_REACH_SIDES of its longer side (St. Jasper's 22 m pool: 132 m; a lake: the whole map). */
+function inMirrorReach(m: AbstractMesh, eye: Vec3): boolean {
+  const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
+  const dx = Math.max(lo.x - eye.x, 0, eye.x - hi.x);
+  const dy = Math.max(lo.y - eye.y, 0, eye.y - hi.y);
+  const dz = Math.max(lo.z - eye.z, 0, eye.z - hi.z);
+  const reach = Math.max(MIRROR_MIN_REACH, MIRROR_REACH_SIDES * Math.max(hi.x - lo.x, hi.z - lo.z));
+  return dx * dx + dy * dy + dz * dz <= reach * reach;
+}
 
 /**
  * Whether any of `meshes` (switched on) is inside one of the cameras' views now, and near enough for its mirror to
- * show: within MIRROR_REACH_SIDES of its longer side (St. Jasper's 22 m pool: 132 m; a lake: the whole map). Past
- * that the water is a few pixels at a grazing angle and keeps the last picture it had. Each camera's view matrix is
- * brought up to date first (this runs before the frame's render, which is what would otherwise do it), so water
- * coming into view counts in the frame it does.
+ * show (inMirrorReach). Past that the water is a few pixels at a grazing angle and keeps the last picture it had. Each
+ * camera's view matrix is brought up to date first (this runs before the frame's render, which is what would otherwise
+ * do it), so water coming into view counts in the frame it does.
  */
 export function waterInView(meshes: readonly AbstractMesh[], cameras: readonly Camera[]): boolean {
   if (!meshes.length) return false;
@@ -1164,15 +1217,7 @@ export function waterInView(meshes: readonly AbstractMesh[], cameras: readonly C
     const eye = cam.globalPosition;
     for (const m of meshes) {
       if (m.isDisposed() || !m.isEnabled()) continue;
-      const info = m.getBoundingInfo();
-      if (!info.isInFrustum(planes)) continue;
-      const lo = info.boundingBox.minimumWorld;
-      const hi = info.boundingBox.maximumWorld;
-      const dx = Math.max(lo.x - eye.x, 0, eye.x - hi.x);
-      const dy = Math.max(lo.y - eye.y, 0, eye.y - hi.y);
-      const dz = Math.max(lo.z - eye.z, 0, eye.z - hi.z);
-      const reach = Math.max(MIRROR_MIN_REACH, MIRROR_REACH_SIDES * Math.max(hi.x - lo.x, hi.z - lo.z));
-      if (dx * dx + dy * dy + dz * dz <= reach * reach) return true;
+      if (m.getBoundingInfo().isInFrustum(planes) && inMirrorReach(m, eye)) return true;
     }
   }
   return false;

@@ -3421,6 +3421,8 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        // (Walls that hide a pool keep its mirror from being drawn: waterSight.ts.)
+        this.view.scenario.liquids.world = physics;
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
