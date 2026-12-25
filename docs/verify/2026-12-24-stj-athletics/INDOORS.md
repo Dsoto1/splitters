@@ -67,7 +67,7 @@ for the changelog. It commits nothing. No piece and no test has to come along. W
 | A map without the gym's landing | Stops at the first step, nothing written |
 | Without the owner's yes | Stops at once |
 
-The turned shower had slipped through my first version of the number, which looked only at a thing's place. That is why a block or a prop counts whole now.
+The number counts a block or a prop whole, with its turn and its size, not only where it stands. The two stops for the shower and the classroom show that it does.
 
 ## On the chain that lands
 

@@ -21,5 +21,18 @@
   "34": {"position": [-2.75, null, -2.35]},
   "35": {"position": [-2.8, null, -2.35]},
   "36": {"position": [null, null, -1.765]}
+ },
+ "setpiece.admin_bay": {
+  "66": {"position": [null, null, 0.7]},
+  "67": {"position": [null, null, 0.7]},
+  "72": {"position": [null, null, -0.3]},
+  "119": {"position": [null, null, 7.3]},
+  "120": {"position": [null, null, 7.3]},
+  "125": {"position": [null, null, 8.3]}
+ },
+ "setpiece.admin_entry_bay": {
+  "32": {"position": [null, null, 7.3]},
+  "33": {"position": [null, null, 7.3]},
+  "38": {"position": [null, null, 8.3]}
  }
 }
