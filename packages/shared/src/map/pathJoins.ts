@@ -489,6 +489,17 @@ function findMouth(line: Line, way: 1 | -1, { on, s, i }: Within, most: number):
   return { mouth, open: { of: line.path.id, side, first: one, last: two, pieces } };
 }
 
+/** The path one of a path's open ends is joined to (`way` 1: its last), and the place: that one's own `end` where the two go on into one another, else where its middle comes to that one's edge. Null: it is joined to none. */
+export function endJoin(p: MapPath, way: 1 | -1, joins: PathJoins): { on: MapPath; at: MapPath['points'][number]; end: boolean } | null {
+  const line = lineIn(p, joins);
+  const seam = line.seams.find((m) => m.way === way);
+  if (seam) return { on: seam.with, at: seam.turn * way < 0 ? seam.with.points.at(-1)! : seam.with.points[0]!, end: true };
+  const m = joins.mouths.get(p.id)?.find(([one, two]) => !two && one.way === way)?.[0];
+  if (!m) return null;
+  const { x, y, z } = line.at(m.s);
+  return { on: m.on, at: [x, y, z], end: false };
+}
+
 /** A path as far as it is drawn: places on it and how far (m) its ribbon reaches round each, in stretches with their bounds. */
 interface LaidOut {
   box: Line['box'];

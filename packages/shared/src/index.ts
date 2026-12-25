@@ -22,7 +22,7 @@ export * from './map/indoors.ts';
 export * from './map/groundBore.ts';
 export * from './map/paths.ts';
 export * from './map/pathTunnels.ts';
-export { drawnLine, pathJoins, pathRibbon, pathsOverlap, ribbonInputs, type PathJoins, type RibbonPart } from './map/pathJoins.ts';
+export { drawnLine, endJoin, pathJoins, pathRibbon, pathsOverlap, ribbonInputs, type PathJoins, type RibbonPart } from './map/pathJoins.ts';
 export * from './map/backdrop.ts';
 export * from './map/timeOfDay.ts';
 export * from './map/skyGrade.ts';
