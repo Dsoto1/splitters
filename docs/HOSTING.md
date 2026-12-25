@@ -999,8 +999,8 @@ everything that goes by the ID stays with it: favourites, Story's wins and
 unlocks, the rotations and playlists, links, the card's place in the list.
 Publishing it as a new map would add a second map beside the old one.
 
-1. MapMaker, signed in: **File → Import…** the exported file (or **Open…** your
-   map), then **File → Publish…**.
+1. MapMaker, signed in: **File → Import file…**, the exported file (or **Open…**,
+   your map), then **File → Publish…**.
 2. Under "Publish it" choose **In the place of an official map** and the map.
    The dialog says what it replaces and checks yours against it: **Would break**
    (what the slot would lose, or what the tests over our own maps refuse; it

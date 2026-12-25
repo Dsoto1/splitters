@@ -131,7 +131,7 @@ export function slotCheck(official: MapDocument, map: MapDocument, opts: SlotChe
   const [was, now] = [playableModes(a.map), playableModes(b.map)];
   for (const mode of was.filter((m) => !now.includes(m))) {
     const who = asks.filter((k) => k.mode === mode).map((k) => k.by);
-    const why = mapCanRun(b.map, mode) ? 'it is not among its modes (Map properties)' : 'the pieces it is played with are not on the map';
+    const why = mapCanRun(b.map, mode) ? 'it is not among its modes (Map card → Modes and players)' : 'the pieces it is played with are not on the map';
     say('error', 'slot.mode_lost', `It can't play ${label(mode)}, as the official map does: ${why}${who.length ? `. ${few(who)} ${who.length > 1 ? 'play' : 'plays'} it here` : ''}`);
   }
   const more = now.filter((m) => !was.includes(m));
@@ -162,12 +162,12 @@ export function slotCheck(official: MapDocument, map: MapDocument, opts: SlotChe
     const [x, y] = [count(a.map, kind), count(b.map, kind)];
     if (x !== y && x && y) say(y < x ? 'warning' : 'suggestion', 'slot.objectives', `${x} ${name} become ${y}`);
   }
-  if (canonicalJson(official.matchDefaults ?? null) !== canonicalJson(next.matchDefaults ?? null)) say('suggestion', 'slot.defaults', 'Custom match starts from other settings here (Map properties, Match defaults)');
+  if (canonicalJson(official.matchDefaults ?? null) !== canonicalJson(next.matchDefaults ?? null)) say('suggestion', 'slot.defaults', 'Custom match starts from other settings here (Map card → Modes and players → Match defaults)');
 
   // ---- where it is listed, and its card
   if (b.m.testOnly && !a.m.testOnly) say('error', 'slot.test', 'It is marked as a test map: no list would show it');
   if (mapTier(a.m) !== mapTier(b.m)) {
-    if (mapTier(b.m) === 'experimental') say('error', 'slot.tier', 'It is marked Experimental, as every new map is: the slot would leave Quick Play, the vote for the next map and the official rotations. Set Tier to Core in Map properties');
+    if (mapTier(b.m) === 'experimental') say('error', 'slot.tier', 'It is marked Experimental, as every new map is: the slot would leave Quick Play, the vote for the next map and the official rotations. Set it to Core: Map card → Saves and publishing → Tier');
     else say('suggestion', 'slot.tier', 'It is marked Core: the slot joins Quick Play and the vote for the next map');
   }
   if (categoryLine(a.m) !== categoryLine(b.m)) say('suggestion', 'slot.category', `Listed under ${categoryLine(b.m)} instead of ${categoryLine(a.m)}`);
@@ -175,7 +175,7 @@ export function slotCheck(official: MapDocument, map: MapDocument, opts: SlotChe
   if (!b.m.description.trim() && a.m.description.trim()) say('warning', 'slot.description', 'It has no description: its card would be empty');
   else if (a.m.description !== b.m.description) say('suggestion', 'slot.description', 'The description changes');
   if (a.m.author !== b.m.author) say('warning', 'slot.author', `Its author is "${b.m.author}": the official map's is "${a.m.author}"`);
-  if (b.m.thumbnail && !a.m.thumbnail) say('warning', 'slot.thumbnail', `It carries a picture of its own (${Math.round(b.m.thumbnail.length / 1024)} KB): the game's own maps have none, their cards' pictures are taken by our tools. Clear it in Map properties`);
+  if (b.m.thumbnail && !a.m.thumbnail) say('warning', 'slot.thumbnail', `It carries a picture of its own (${Math.round(b.m.thumbnail.length / 1024)} KB): the game's own maps have none, their cards' pictures are taken by our tools. Clear it: Map card → About`);
 
   // ---- what the game's own maps don't lean on
   const own = (list: readonly { id: string }[] | undefined, had: readonly { id: string }[] | undefined) => (list ?? []).filter((d) => !had?.some((h) => h.id === d.id));

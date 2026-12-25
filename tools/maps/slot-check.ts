@@ -49,6 +49,8 @@ const facts = ({ map, format }: { map: MapDocument; format: number }) => {
   return { 'map format': `${format}`, version: m.release ? `revision ${m.release.revision} of ${m.release.mapId}` : 'none', modes: playableModes(played).map((x) => MODE_LABELS[x]).join(', '), players: `${m.recommendedPlayers.min} to ${m.recommendedPlayers.max}`, teams: map.teamSetup?.sizes.join(' v ') ?? 'none', starts: [...starts].map(([t, n]) => `${t} ${n}`).join(', ') };
 };
 const [was, now] = [facts(official), facts(next)];
+// (map/slot.ts intoSlot: a file with a version line of its own.)
+if (next.map.metadata.release?.mapId !== official.map.metadata.release?.mapId) now.version = `goes out as the revision after it (the file's own line, ${now.version}, stays with the file)`;
 console.log(`${file} (${next.map.metadata.id}) in the place of ${id}`);
 for (const k of Object.keys(was) as (keyof typeof was)[]) console.log(`  ${k.padEnd(11)} ${was[k]}${was[k] === now[k] ? '' : `\n  ${''.padEnd(11)} → ${now[k]}`}`);
 console.log(`  played by   ${asks.map((k) => `${k.by}: ${MODE_LABELS[k.mode]}${k.sides ? ` ${k.sides.join(' v ')}` : ''}`).join('; ') || 'nothing of ours by name'}`);

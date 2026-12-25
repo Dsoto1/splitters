@@ -181,7 +181,7 @@ describe('the slot check', () => {
     ['fewer hills', (m) => drop(m, 'hill_2'), 'warning', 'slot.objectives', /2 hills become 1/],
     ['another team layout', (m) => void (m.teamSetup = { ...m.teamSetup!, sizes: [6, 4] }), 'suggestion', 'slot.teams', /5 v 5 becomes 6 v 4/],
     ['other match defaults', (m) => void (m.matchDefaults = { byMode: {} } as unknown as MapDocument['matchDefaults']), 'suggestion', 'slot.defaults', /Custom match/],
-    ['the Experimental tier', (m) => void (m.metadata.tier = 'experimental'), 'error', 'slot.tier', /Quick Play.*Set Tier to Core/],
+    ['the Experimental tier', (m) => void (m.metadata.tier = 'experimental'), 'error', 'slot.tier', /Quick Play.*Set it to Core: Map card/],
     ['the test map mark', (m) => void (m.metadata.testOnly = true), 'error', 'slot.test', /no list/],
     ['another category', (m) => void (m.metadata.category = 'weird'), 'suggestion', 'slot.category', /Weird instead of Historic/],
     ['another name', (m) => void (m.metadata.name = 'New Yard'), 'suggestion', 'slot.name', /"New Yard" \("Old Yard" now/],
