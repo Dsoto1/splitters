@@ -1054,15 +1054,17 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   turns back on itself twice within 0.45 s (its way, or its carrier's steps from side to side), or that sweeps while the
   view of somebody who looks on is shaken, goes down to a tenth of its strength within a sixteenth of a second, too little for a
   change that counts, and comes back once it has been steady for 0.6 s; lights shaken together share that tenth. Aiming, a
-  corner cleared, a flick put right, recoil and a trembling hand don't set it off. Your own isn't held back in your own
-  view, where it moves with you and nothing flashes. Off is off at once, but all the lights of a page together come on at
+  corner cleared, a flick put right, recoil and a trembling hand don't set it off. Your own is held back in your own
+  view only while another is shaken too, for the two add up on a wall: by itself it moves with you and nothing flashes.
+  Off is off at once, but all the lights of a page together come on at
   most three times in two seconds, however fast somebody presses, and a lens as often. At a wall close by a light turns
   itself down to 0.4. **With the setting on** it is 0.6 as strong, follows the gun more slowly (0.14 s, not 0.05), comes up
   and goes out over half a second and comes on at most once a second. Its moment in the flicker check: `raillight`, one view
   and two, held to six changes a second within any ten degrees with the setting on and off. The same wall is a unit test of
   the brake (client/test/railLight.test.ts).
 - **Known limits:** people throw no shadow; what is narrower than the rays are apart (24 cm at 3 m) throws none; two
-  openings one behind the other can cost a corner of the light for a third of a second.
+  openings one behind the other can cost a corner of the light for a third of a second; where two surfaces lie a few
+  centimetres apart (a door let into a wall that is wider than its opening) two flat pieces can meet in a hair-thin bright line.
 - `?rail=sheet` draws the flat pieces everywhere, `?rail=off` nothing, `?rail=cone` the pale cone it was before RAIL-LIGHT
   (to set the two side by side on a real device). Unit tests: client/test/railLight.test.ts,
   client/test/railLightPlan.test.ts (`seenAt` is the shader's sum in TypeScript).

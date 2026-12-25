@@ -2,7 +2,7 @@
 // (places.json) on the map (night-house.json). A plain script for the game's own page, before the game.
 //
 //   LIGHTS.before();              before the game starts: your rifle has the light on it
-//   …the match has loaded, by itself in the worker (address: gamemode=core.deathmatch&bots=3&test=1&god=1, `views` rows also &seats=4)…
+//   …the match has loaded, by itself in the worker (address: gamemode=core.deathmatch&bots=4&test=1&god=1, `views` rows also &seats=4)…
 //   await LIGHTS.stage(word);     the row's scene (below): hands out the rifles, holds everybody in place, waits for the lights
 //
 // | word        | who is there                                        | lights | camera             |

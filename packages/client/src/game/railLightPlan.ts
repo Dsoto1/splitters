@@ -60,7 +60,8 @@ export const RAIL = {
    * A light shaken at a wall flashes there, for whoever stands beside it. One that turns back on itself (by at least `turn`
    * radians) twice `within` so many seconds, or that sweeps (`sweep` radians a second) while the view of somebody who looks
    * on is shaken, goes down to `floor` of its strength (shared by all that are shaken), too little for a flash on a white
-   * wall, in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`.
+   * wall, in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`. (Yours in your own view only
+   * while another is shaken too: railLight.ts.)
    */
   sway: { turn: 0.04, within: 0.45, sweep: 1.5, rest: 0.6, floor: 0.1, down: 0.06, up: 0.5 },
   /** Other people's lenses drawn, the nearest, and how far off (m). */
@@ -1183,8 +1184,8 @@ export class RailSway {
   private begun = false;
   private readonly at: V3 = { x: 0, y: 0, z: 0 };
 
-  /** One frame of `f`, `now` in seconds. `views`: of those who look; `many`: how many lights are shaken now, which share what is left. */
-  step(f: BeamFrame, now: number, dt: number, views: readonly RailTurns[] = [], many = 1): number {
+  /** One frame of `f`, `now` in seconds. `views`: of those who look; `many`: how many lights are shaken now, which share what is left; `free`: it may be shaken as it likes. */
+  step(f: BeamFrame, now: number, dt: number, views: readonly RailTurns[] = [], many = 1, free = false): number {
     const { sway } = RAIL;
     // (A step aside of 30 cm moves the light on a wall 3 m off as a tenth of a radian does.)
     const [x, y, z] = [f.d.x + f.o.x / 3, f.d.y + f.o.y / 3, f.d.z + f.o.z / 3];
@@ -1196,7 +1197,7 @@ export class RailSway {
     if (this.turns.lately(now) > 1 || (now - this.swept < sway.within && views.some((v) => v.lately(now) > 1))) this.held = now;
     this.shaken = now - this.held < sway.rest;
     const all = 1 - sway.floor;
-    this.gain = this.shaken ? Math.max(sway.floor / Math.max(1, many), this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
+    this.gain = this.shaken && !free ? Math.max(sway.floor / Math.max(1, many), this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
     return this.gain;
   }
 }

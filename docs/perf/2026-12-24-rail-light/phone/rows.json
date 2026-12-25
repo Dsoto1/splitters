@@ -1,10 +1,10 @@
 [
-  { "id": "none", "label": "Nobody has a light", "stage": "dark", "query": "gamemode=core.deathmatch&bots=3&rail=off" },
-  { "id": "dark", "label": "Your light, switched off", "stage": "dark", "query": "gamemode=core.deathmatch&bots=3" },
-  { "id": "own", "label": "Your light, on", "stage": "own", "query": "gamemode=core.deathmatch&bots=3" },
-  { "id": "cone", "label": "Three people with the pale cone as it is today", "stage": "four", "query": "gamemode=core.deathmatch&bots=3&rail=cone" },
-  { "id": "people", "label": "The same three, all lights off", "stage": "people", "query": "gamemode=core.deathmatch&bots=3" },
-  { "id": "four", "label": "The same three, all four lights on", "stage": "four", "query": "gamemode=core.deathmatch&bots=3" },
-  { "id": "views", "label": "Four players on one screen, lights off", "stage": "views", "query": "gamemode=core.deathmatch&bots=3&seats=4", "on": ["desk"] },
-  { "id": "views-lit", "label": "Four players on one screen, all four lights on", "stage": "views-lit", "query": "gamemode=core.deathmatch&bots=3&seats=4", "on": ["desk"] }
+  { "id": "none", "label": "Nobody has a light", "stage": "dark", "query": "gamemode=core.deathmatch&bots=4&rail=off" },
+  { "id": "dark", "label": "Your light, switched off", "stage": "dark", "query": "gamemode=core.deathmatch&bots=4" },
+  { "id": "own", "label": "Your light, on", "stage": "own", "query": "gamemode=core.deathmatch&bots=4" },
+  { "id": "cone", "label": "Three people with the pale cone as it is today", "stage": "four", "query": "gamemode=core.deathmatch&bots=4&rail=cone" },
+  { "id": "people", "label": "The same three, all lights off", "stage": "people", "query": "gamemode=core.deathmatch&bots=4" },
+  { "id": "four", "label": "The same three, all four lights on", "stage": "four", "query": "gamemode=core.deathmatch&bots=4" },
+  { "id": "views", "label": "Four players on one screen, lights off", "stage": "views", "query": "gamemode=core.deathmatch&bots=4&seats=4", "on": ["desk"] },
+  { "id": "views-lit", "label": "Four players on one screen, all four lights on", "stage": "views-lit", "query": "gamemode=core.deathmatch&bots=4&seats=4", "on": ["desk"] }
 ]

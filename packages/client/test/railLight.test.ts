@@ -351,15 +351,15 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
         if (k < 50) continue;
         // (One light's rays a frame, in turns: never none while they swing.)
         if (Math.abs(Math.cos(now)) > 0.5) expect(rays).toBeGreaterThan(RAIL_CELLS * 0.8);
-        // Your own is the brighter one: how bright its outermost pieces are beside its brightest, and whether its middle is where you look.
-        const [bright] = scene.meshes.filter((m) => m.name === 'rail_sheet' && m.isEnabled()).map((m) => {
+        // Your own has the first place, so the first sheet: how bright its outermost pieces are beside its brightest, and whether its middle is where you look.
+        const [own] = scene.meshes.filter((m) => m.name === 'rail_sheet' && m.isEnabled()).map((m) => {
           const [pos, col] = [m.getVerticesData('position')!, m.getVerticesData('color')!];
           const seen = [...new Set(Array.from(m.getIndices()!))].filter((i) => col[i * 4]! > 0).map((i) => [Math.atan2(pos[i * 3]!, pos[i * 3 + 2]!), col[i * 4]!] as const);
           const [left, right] = [Math.min(...seen.map((p) => p[0])), Math.max(...seen.map((p) => p[0]))];
           return { most: Math.max(...seen.map((p) => p[1])), at: seen.reduce((s, p) => s + p[0] * p[1], 0) / seen.reduce((s, p) => s + p[1], 0), edge: Math.max(...seen.filter((p) => p[0] < left + 0.01 || p[0] > right - 0.01).map((p) => p[1])) };
-        }).sort((a, b) => b.most - a.most);
-        worst = Math.max(worst, bright!.edge / bright!.most);
-        if (Math.abs(bright!.at - yaw) > 0.17) late++;
+        });
+        worst = Math.max(worst, own!.edge / own!.most);
+        if (Math.abs(own!.at - yaw) > 0.17) late++;
       }
       expect(worst).toBeLessThan(0.35);
       // (Yours goes first: it is on the whole of your screen. The other one's rays go out now and then all the same.)
@@ -630,6 +630,8 @@ describe('RAIL-LIGHT on a white wall that fills the view: at most six changes a 
     saveReduceFlashing(calm);
   });
 
+  /** Dozens of clips a test, every frame worked out (ms allowed). */
+  const SLOW = 60_000;
   type Move = (t: number) => number;
   /** Somebody at `x`, `back` metres behind the line you stand on, who looks `yaw(t)`; `sees`: their view is on this page. */
   interface Who {
@@ -717,20 +719,20 @@ describe('RAIL-LIGHT on a white wall that fills the view: at most six changes a 
     RAIL.sway.floor = 1;
     expect(worst([dark(you()), other(sway(0.6, 4))])).toBeGreaterThan(10);
     RAIL.sway.floor = floor;
-  });
+  }, SLOW);
 
   it('somebody else shakes theirs, turns round and round, or presses the switch', () => {
     saveReduceFlashing(false);
     for (const p of from) for (const [far, often] of [[0.6, 4], [0.6, 3], [0.6, 2.2], [0.2, 6], [0.9, 1.5], [0.9, 1.2], [0.45, 1]] as const) expect(worst([dark(you()), other(sway(far, often, p))]), `${far} rad ${often} times a second from ${p}`).toBeLessThanOrEqual(6);
     for (const often of [1, 2, 3]) expect(worst([dark(you()), other((t) => t * 2 * Math.PI * often)]), `round ${often} times a second`).toBeLessThanOrEqual(6);
     for (const press of [2, 5, 9]) for (const far of [0, 0.6]) expect(worst([dark(you()), { ...other(sway(far, 4)), light: (t) => Math.floor(t * press) % 2 === 0 }]), `switched ${press} times a second, shaken by ${far}`).toBeLessThanOrEqual(6);
-  });
+  }, SLOW);
 
   it('you shake yours, by yourself and while somebody else shakes theirs over the same wall', () => {
     saveReduceFlashing(false);
     expect(worst([you(sway(0.5, 4))])).toBeLessThanOrEqual(1);
-    for (const p of from) for (const [mine, theirs] of [[4, 3.3], [2.4, 2.1], [3, 1.6], [1.2, 1.1]] as const) expect(worst([you(sway(0.5, mine)), other(sway(0.6, theirs, p))]), `yours ${mine}, theirs ${theirs} times a second from ${p}`).toBeLessThanOrEqual(6);
-  });
+    for (const p of from) for (const [mine, theirs] of [[4, 3.3], [2.4, 2.1], [3, 1.6], [1.2, 1.1], [4, 4], [5, 2], [6, 3], [2, 5]] as const) expect(worst([you(sway(0.5, mine)), other(sway(0.6, theirs, p))]), `yours ${mine}, theirs ${theirs} times a second from ${p}`).toBeLessThanOrEqual(6);
+  }, SLOW);
 
   it('two and three others at once, all the lights High has', () => {
     saveReduceFlashing(false);
@@ -739,14 +741,14 @@ describe('RAIL-LIGHT on a white wall that fills the view: at most six changes a 
       expect(worst([dark(you()), other(sway(0.6, 4)), other(sway(0.6, 3.3, p), 1.8, 1)]), `two from ${p}`).toBeLessThanOrEqual(6);
       expect(worst([dark(you()), other(sway(0.6, 4)), other(sway(0.6, 3.3, p), 1.8, 1), other(sway(0.5, 2.7, p / 2), 0.4, 2)]), `three from ${p}`).toBeLessThanOrEqual(6);
     }
-  });
+  }, SLOW);
 
   it('two players on one screen, each shaking theirs beside the other', () => {
     for (const setting of [false, true]) {
       saveReduceFlashing(setting);
       for (const p of from) expect(worst([you(sway(0.5, 4)), { ...you(sway(0.6, 3.3, p)), x: 1.4 }]), `from ${p}, Reduce flashing ${setting}`).toBeLessThanOrEqual(6);
     }
-  });
+  }, SLOW);
 
   it('with Reduce flashing on', () => {
     saveReduceFlashing(true);
@@ -755,5 +757,5 @@ describe('RAIL-LIGHT on a white wall that fills the view: at most six changes a 
       expect(worst([dark(you()), other(sway(0.6, 2.2, p))])).toBeLessThanOrEqual(6);
       expect(worst([you(sway(0.5, 4)), other(sway(0.6, 3.3, p))])).toBeLessThanOrEqual(6);
     }
-  });
+  }, SLOW);
 });

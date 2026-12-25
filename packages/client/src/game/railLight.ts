@@ -384,11 +384,10 @@ export class RailLights {
       if (s) rays += this.aim(b, s, now, dt, calm, !b.frame || ((due >> i) & 1) === 1);
       if (!b.frame) return this.dark(b);
       lit++;
-      // (Your own light goes with your own view and doesn't flash there; for whoever sits beside you, and with Reduce
-      // flashing, where it trails a little, it is held as anybody's.)
-      const steady = b.sway.step(b.frame, now, dt, this.views, shaken);
-      const own = !!s?.source.own && eyes.length === 1 && !calm;
-      const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * (own ? 1 : steady) * (1 - RAIL.day * day);
+      // (Your own light goes with your own view and doesn't flash there. It is held as anybody's for whoever sits beside you,
+      // with Reduce flashing, where it trails a little, and while another is shaken: the two add up on a wall.)
+      const free = !!s?.source.own && eyes.length === 1 && !calm && !this.beams.some((o) => o !== b && o.key !== null && o.sway.shaken);
+      const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * b.sway.step(b.frame, now, dt, this.views, shaken, free) * (1 - RAIL.day * day);
       if (this.hostUsed) this.shine(b, i, level);
       else this.lay(b, level, day);
       this.air(b, level, !!s?.source.own);
