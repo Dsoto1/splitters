@@ -342,22 +342,32 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     expect(brightest(null, 1)).toBeLessThan(dark * 0.6);
   });
 
-  it('switched off it goes out for everybody, light and lens, over a moment; and on again', () => {
+  it('switched off it goes out for everybody, light, lens and the haze in smoke together, from that frame on and over a moment; and on again', () => {
     const { engine, scene, gun, lights } = setUp(of(7));
+    const parts = ['rail_sheet', 'rail_lens', 'rail_cone'];
     let k = 0;
     const run = (seconds: number) => {
       for (const end = k + seconds * 60; k < end; k++) lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);
-      return [scene.meshes.find((m) => m.name === 'rail_sheet')!.isEnabled(), scene.meshes.find((m) => m.name === 'rail_lens')!.isEnabled()];
+      return parts.map((n) => scene.meshes.find((m) => m.name === n)!.isEnabled());
+    };
+    const strength = () => {
+      const sheet = scene.meshes.find((m) => m.name === 'rail_sheet')!;
+      const col = sheet.getVerticesData('color')!;
+      return [Math.max(...Array.from(new Set(sheet.getIndices()!)).filter((i) => i > 0).map((i) => col[i * 4]!)), ...parts.slice(1).map((n) => scene.meshes.find((m) => m.name === n)!.visibility)];
     };
     const asked: number[] = [];
     let on = true;
     lights.on = (slot) => (asked.push(slot), on);
-    expect(run(1)).toEqual([true, true]);
+    lights.haze = () => 0.6;
+    expect(run(2)).toEqual([true, true, true]);
+    const full = strength();
     on = false;
-    expect(run(0.1)).toEqual([true, true]);
-    expect(run(0.6)).toEqual([false, false]);
+    run(1 / 60);
+    strength().forEach((x, i) => expect(x, parts[i]).toBeLessThan(full[i]!));
+    expect(run(0.1)).toEqual([true, true, true]);
+    expect(run(0.5)).toEqual([false, false, false]);
     on = true;
-    expect(run(1)).toEqual([true, true]);
+    expect(run(1.5)).toEqual([true, true, true]);
     expect(new Set(asked)).toEqual(new Set([7]));
     lights.dispose();
     gun.dispose();
