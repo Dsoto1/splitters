@@ -36,7 +36,11 @@ Test's first upload stood behind them. A player's slow graphics card has the sam
 - **MapMaker waits for its last picture** (`editor/renderGate.ts`, `PictureClock`). It leaves a mark after each picture and looks once
   a frame whether the card has got there. While something moves, a card that takes over 150 ms a picture gets one at a time. At
   rest it gets none while it still draws, and the next one no sooner than twice the time a picture takes. A card that needs up to
-  33 ms a picture stays at 15 a second at rest, as before. `?perfoff=editorpace` switches this off for comparisons.
+  33 ms a picture stays at 15 a second at rest, as before. `?perfoff=editorpace` switches this off for comparisons. A change
+  made while the card is still at a picture is owed (`owes`): it is the next picture, as soon as that one is done. As first
+  landed (2f6940158) it could wait for the next picture at rest, up to 2 s; and the browser checks aimed their clicks by a
+  picture that hadn't been drawn yet, red on two slow runners of one check (run 51696019746, `editorbuild` and `editorux`):
+  their `frames` waits for an owed picture too now.
 
 ## The same level
 
