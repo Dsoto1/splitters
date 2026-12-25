@@ -39,10 +39,10 @@ index efe7677ab..12be9c0a2 100644
        if (meta?.thinVersion !== undefined) meta.thinVersion++;
 diff --git a/packages/client/src/game/roomGrid.ts b/packages/client/src/game/roomGrid.ts
 new file mode 100644
-index 000000000..c60ec7965
+index 000000000..d4da22d4d
 --- /dev/null
 +++ b/packages/client/src/game/roomGrid.ts
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,151 @@
 +import { boxQuat, type WorldBox } from '@tiletrigger/shared';
 +
 +/**
@@ -172,6 +172,8 @@ index 000000000..c60ec7965
 +  at(x: number, y: number, z: number, nx = 0, ny = 1, nz = 0): number {
 +    let c = this.cell(x, y, z);
 +    for (let k = 1; c === SOLID && k <= 2; k++) c = this.cell(x + nx * k * DX, y + ny * k * DX, z + nz * k * DX);
++    // A wall's foot, in the ground's own cell: half a metre up, in front of the wall.
++    if (c === SOLID && ny > -0.5 && ny < 0.5) for (let k = 0; c === SOLID && k <= 2; k++) c = this.cell(x + nx * k * DX, y + DY, z + nz * k * DX);
 +    // Still inside something (a tall cupboard, a buttress): the nearest free cell round it, along the face's own side first.
 +    for (let k = 1; c === SOLID && k <= 3; k++) {
 +      for (const [a, b] of ROUND) {
@@ -194,10 +196,10 @@ index 000000000..c60ec7965
 +}
 diff --git a/packages/client/src/game/roomSun.ts b/packages/client/src/game/roomSun.ts
 new file mode 100644
-index 000000000..e3b3d9917
+index 000000000..cfa84b56f
 --- /dev/null
 +++ b/packages/client/src/game/roomSun.ts
-@@ -0,0 +1,343 @@
+@@ -0,0 +1,345 @@
 +import type { Scene } from '@babylonjs/core/scene';
 +import type { Nullable } from '@babylonjs/core/types';
 +import type { Material } from '@babylonjs/core/Materials/material';
@@ -242,7 +244,9 @@ index 000000000..e3b3d9917
 +const SLICE = 40;
 +
 +/** The sky's light in a room, this much more (1: twice). `phone`: the lamps are dropped there. `?roomfill=` overrides. */
-+export const ROOM_FILL = { phone: 1, lamps: 0.15 };
++export const ROOM_FILL = { phone: 0.5, lamps: 0 };
++/** What looks down in a room gets this share of sky, the rest the ground's colour (a wall has 0.5): a little under the wall, so the edge between them stays. */
++const CEILING = 0.4;
 +
 +/** A turn for the page (a message, not a timer: a hidden or busy page holds timers back). */
 +const breath = (): Promise<void> => new Promise((r) => {
@@ -307,9 +311,9 @@ index 000000000..e3b3d9917
 +    if (type !== 'fragment') return null;
 +    const s = this.state;
 +    const fill = (s?.fill ?? 0).toFixed(3);
-+    // A face that looks down in a room gets the sky's light a wall gets (half sky, half ground), not the ground's colour alone.
++    // A face that looks down in a room gets nearly the sky's light a wall gets, not the ground's colour alone.
 +    const ceiling = s?.ceilings
-+      ? `float roomDown$1 = clamp(dot(normalW, normalize(light$1.vLightData.xyz)) * 0.5 + 0.5, 0.0, 1.0);\nif (roomDown$1 < 0.5) roomGround$1 = mix(roomGround$1, ((roomGround$1 + diffuse$1.rgb) * 0.5 - diffuse$1.rgb * roomDown$1) / (1.0 - roomDown$1), roomIn);\n`
++      ? `float roomDown$1 = clamp(dot(normalW, normalize(light$1.vLightData.xyz)) * 0.5 + 0.5, 0.0, 1.0);\nif (roomDown$1 < ${CEILING}) roomGround$1 = mix(roomGround$1, (mix(roomGround$1, diffuse$1.rgb, ${CEILING}) - diffuse$1.rgb * roomDown$1) / (1.0 - roomDown$1), roomIn);\n`
 +      : '';
 +    return {
 +      CUSTOM_FRAGMENT_DEFINITIONS: '#if ROOMSUN == 1\nvarying float vRoomIn;\n#endif\n',
