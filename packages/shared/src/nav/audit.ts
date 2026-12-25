@@ -4,6 +4,8 @@ import type { ValidationIssue } from '../map/validate.ts';
 import { hypot, type Vec3 } from '../math.ts';
 import { PLAYER } from '../sim/constants.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
+import type { OBox } from '../sim/scenarioDefs.ts';
+import { crossable } from './crossable.ts';
 import type { NavGraph, NavWorld } from './index.ts';
 import { knownNavIssue } from './auditKnown.ts';
 
@@ -30,6 +32,8 @@ const STEP_OFF_REACH = 2.2;
 const FALL_SPACING = 1.5;
 /** How far out from the navmesh's edge a body is checked for a drop (m): the navmesh keeps clear of edges, and a body falls once its middle is past one. */
 const FALL_REACH = [1.3, 2.2, 3.2] as const;
+/** How far past an edge (m) a body's middle is when no side of it stands on that edge any more: the largest one's radius, and a little. */
+const OFF_EDGE = 0.5;
 /** A step down this much or less is walking, not a fall (m). */
 const FALL_MIN = PLAYER.maxStepHeight + 0.05;
 /** Heights above the feet a walk off an edge must be clear at (m): a step, a knee, a head. */
@@ -166,11 +170,29 @@ export function fallsFrom(nav: NavWorld, physics: PhysicsWorld, poly: number, op
       if (hit && !walkable(physics, opts.solids, f, hit.point)) hit = null;
       if (slides && (!hit || hit.point.y > f.y + 0.4) && steepAt(physics, opts, f)) hit = slideFoot(nav, physics, f, at.y - opts.maxDrop, opts) ?? hit;
       if (hit && hit.index === poly) continue;
+      // Right under the edge a body still stands on it (a curb round a roof lies further from the navmesh than an open edge
+      // does; bots stood there, right over where they were to land): the way ends further out on the same floor.
+      const onEdge = (p: Vec3): boolean => moveRay(physics, opts.solids, { x: p.x - nx * OFF_EDGE, y: at.y + 0.5, z: p.z - nz * OFF_EDGE }, DOWN, 0.5 + FALL_MIN, opts.past) !== null;
+      if (hit && onEdge(hit.point)) {
+        for (const d of [0.25, 0.5, 0.75]) {
+          const on = nav.nearestPoly({ x: hit.point.x + nx * d, y: hit.point.y, z: hit.point.z + nz * d }, { x: 0.1, y: 0.4, z: 0.1 });
+          if (!on || !(on.index === hit.index || linked(g, hit.index, on.index))) break;
+          if (onEdge(on.point)) continue;
+          hit = on;
+          break;
+        }
+      }
       const land = hit ? hit.point : f;
       out.push({ from: poly, to: hit ? hit.index : -1, at, land, drop: at.y - land.y });
     }
   }
   return out;
+}
+
+/** Whether two polygons of the graph touch. */
+function linked(g: NavGraph, a: number, b: number): boolean {
+  for (let l = g.linkStart[a]!; l < g.linkStart[a + 1]!; l++) if (g.links[l] === b) return true;
+  return false;
 }
 
 /** Whether nothing stands between two points on the ground at a step's and a knee's height (the level or the extra solids). */
@@ -512,6 +534,8 @@ export interface NavAudit {
 }
 
 export interface AuditOptions extends FallOptions {
+  /** What else the scenario adds that a body can't pass (DropOptions.blockers): the start points' check walks with it there. */
+  blockers?: readonly OBox[];
   /** Official maps (maps/): the audit's findings are errors; for creators in MapMaker, warnings. */
   official?: boolean;
   /** The audit already made (validateNavigation reports its issues instead of auditing again). */
@@ -658,10 +682,7 @@ export function auditNavigation(map: MapDocument, nav: NavWorld, physics: Physic
   // A patch bots hop or step out of (NavWorld.escapes, the bots' own way off a cut-off patch: a step or a hop of up to
   // 1.4 m, the legs tucked up, onto ground that routes to the main area within 8 m, nothing in the way) is no trap: a
   // sunken sliver, a step too high to walk, a track bed.
-  const clear = (a: Vec3, b: Vec3) => {
-    const y = Math.max(a.y, b.y);
-    return physics.lineOfSight({ x: a.x, y: y + 0.5, z: a.z }, { x: b.x, y: y + 0.5, z: b.z }) && physics.lineOfSight({ x: a.x, y: y + 1.6, z: a.z }, { x: b.x, y: y + 1.6, z: b.z });
-  };
+  const clear = (a: Vec3, b: Vec3) => crossable((c, d) => physics.lineOfSight(c, d), a, b, [0.5, 1.6]);
   for (const p of patches) {
     if (!p.polys.some((i) => reached[i])) continue;
     // The main area's polygon nearest the patch (its middle), as the goal to escape toward.
