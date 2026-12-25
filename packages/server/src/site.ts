@@ -45,6 +45,9 @@ function hashFile(file: string): Promise<string> {
   });
 }
 
+/** The content hash in an ETag, as a picture's address names it (hex: weaponIconIndex.ts, portraitIndex.ts carry its first ten letters). */
+const contentOf = (etag: string): string => Buffer.from(etag.slice(3, -1), 'base64url').toString('hex');
+
 /** Whether an If-None-Match header names this ETag (weak comparison, as RFC 9110 has it for GET). */
 function matches(header: string | string[] | undefined, etag: string): boolean {
   if (!header) return false;
@@ -105,7 +108,8 @@ function otherBuilds(k: Kept): string[] {
 /**
  * A build's version as the client puts it on asset URLs (vite.config.ts assetVersion: `git rev-parse --short`, so a
  * prefix of the build's folder name, its full commit). Not one: `dev` (unit tests) or a time stamp (a build without git),
- * which keep the old behaviour (the served build's file).
+ * which keep the old behaviour (the served build's file). Weapon icons and portraits carry ten letters of their own content
+ * instead, which look the same: siteHandler tells them by the content.
  */
 const BUILD = /^(?!\d{13,}$)[0-9a-f]{7,40}$/;
 
@@ -164,6 +168,25 @@ export function siteHandler(dir: string) {
   const zipped = new Map<string, Buffer>();
   const etags = new Map<string, Promise<string>>();
   let served = '';
+  /** A file's ETag, worked out once a build; null when it can't be read (a prune meanwhile). */
+  const tagOf = async (file: string): Promise<string | null> => {
+    let etag = etags.get(file);
+    if (!etag) etags.set(file, (etag = hashFile(file)));
+    try {
+      return await etag;
+    } catch {
+      etags.delete(file);
+      return null;
+    }
+  };
+  /** The first of these builds' `path` whose content the version names, or null. */
+  const named = async (dirs: readonly string[], path: string, version: string): Promise<string | null> => {
+    for (const dir of dirs) {
+      const file = inside(dir, path);
+      if (file && isFile(file) && contentOf((await tagOf(file)) ?? '').startsWith(version)) return file;
+    }
+    return null;
+  };
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     let base: string;
@@ -190,13 +213,14 @@ export function siteHandler(dir: string) {
     let file = inside(base, path);
     if (!file) return next();
     // A versioned URL (assetUrl.ts: ?v=<the build's commit>) of another build: that build's file, never the served
-    // build's under its version (the CDN keeps it by that key). A build no longer kept: a miss.
+    // build's under its version (the CDN keeps it by that key). No kept build's commit: a picture named by its own
+    // content, or a build no longer kept, a miss.
     if (version && BUILD.test(version) && extname(path)) {
       const kept = keptBuilds(base);
       if (kept && !kept.current.startsWith(version)) {
         const dir = buildFor(kept, version);
-        if (!dir) return next();
-        const own = inside(dir, path);
+        const own = dir ? inside(dir, path) : await named([base, ...otherBuilds(kept)], path, version);
+        if (!dir && !own) return next();
         // (A file that build never had, e.g. a published map's newer piece: the served build's is the only copy.)
         if (own && isFile(own)) file = own;
       }
@@ -222,15 +246,8 @@ export function siteHandler(dir: string) {
     const ext = extname(file).toLowerCase();
     res.setHeader('Content-Type', TYPES[ext] ?? 'application/octet-stream');
     res.setHeader('Cache-Control', cacheControl(path, ext));
-    let etag = etags.get(file);
-    if (!etag) etags.set(file, (etag = hashFile(file)));
-    let tag: string;
-    try {
-      tag = await etag;
-    } catch {
-      etags.delete(file);
-      return next();
-    }
+    const tag = await tagOf(file);
+    if (!tag) return next();
     res.setHeader('ETag', tag);
     if (TEXT.has(ext)) res.setHeader('Vary', 'Accept-Encoding');
     if (matches(req.headers['if-none-match'], tag)) {

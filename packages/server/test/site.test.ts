@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -239,6 +240,28 @@ describe('site', () => {
     // Nothing outside a kept build, whatever the version says.
     release(root, C, { 'secret.txt': 'secret' });
     expect((await get(at, `/..%2f..%2f${C}%2fsite%2fsecret.txt?v=${b}`)).body).not.toContain('secret');
+  });
+
+  it("answers a picture named by its own content (weapon icons, portraits: ?v=<ten letters of its hash>) with that very picture, else a miss (LD04)", async () => {
+    const root = tempRoot();
+    const named = (body: string) => createHash('sha256').update(body).digest('hex').slice(0, 10);
+    const icon = '/weapon-icons/guns_rifle.webp';
+    release(root, A, { 'index.html': '<p>A</p>', 'weapon-icons/guns_rifle.webp': 'rifle, first picture', 'weapon-icons/guns_smg.webp': 'smg', 'portraits/core.ansel.webp': 'ansel' });
+    release(root, B, { 'index.html': '<p>B</p>', 'weapon-icons/guns_rifle.webp': 'rifle, drawn again', 'weapon-icons/guns_smg.webp': 'smg', 'portraits/core.ansel.webp': 'ansel' });
+    point(root, B);
+    const at = await serve(join(root, 'current', 'site'));
+    // The served build's, although the letters are no build's commit.
+    expect(await get(at, `${icon}?v=${named('rifle, drawn again')}`)).toMatchObject({ status: 200, body: 'rifle, drawn again' });
+    expect(await get(at, `/weapon-icons/guns_smg.webp?v=${named('smg')}`)).toMatchObject({ status: 200, body: 'smg' });
+    expect(await get(at, `/portraits/core.ansel.webp?v=${named('ansel')}`)).toMatchObject({ status: 200, body: 'ansel' });
+    // A tab on A asks for the picture as A had it: that one, from the kept build.
+    expect(await get(at, `${icon}?v=${named('rifle, first picture')}`)).toMatchObject({ status: 200, body: 'rifle, first picture' });
+    // One no kept build has: a miss, never another picture under its name.
+    expect((await get(at, `${icon}?v=${named('rifle, long gone')}`)).status).toBe(404);
+    expect((await get(at, `/weapon-icons/guns_none.webp?v=${named('smg')}`)).status).toBe(404);
+    // Nothing outside a kept build, whatever its content.
+    release(root, C, { 'secret.txt': 'secret' });
+    expect((await get(at, `/..%2f..%2f${C}%2fsite%2fsecret.txt?v=${named('secret')}`)).body).not.toContain('secret');
   });
 
   it('a site served from a plain folder (no kept builds) ignores the version', async () => {

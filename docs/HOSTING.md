@@ -188,7 +188,8 @@ for any hub code change). Step 3 moves the relay to
   answers a version with that build's file, so the edge never keeps one build's bytes under another's version.
   The served build's version, or none, gets the served build's file; a kept earlier build's version gets that
   build's copy (or the served build's when that build never had the file); a build no longer kept gets a 404
-  (`site.ts`). Map cards and banners carry the version too, so an update shows its new pictures at once.
+  (`site.ts`). Weapon icons and portraits carry ten letters of their own content instead (`weaponIconIndex.ts`,
+  `portraitIndex.ts`): they get the picture those letters name, from whichever kept build has it, or a 404. Map cards and banners carry the version too, so an update shows its new pictures at once.
 - **The hub and the relay stay on the box:** the hub's paths go through CloudFront uncached (same origin for
   the page, so nothing changes in the game); TURN is on `turn.trigger.toshiroplay.com` (an A record to the
   static IP, made by the stack whenever the CDN is on) and never touches CloudFront.
