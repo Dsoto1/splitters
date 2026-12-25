@@ -114,3 +114,19 @@ Now one that isn't lying counts as at rest only when its trunk has stopped turni
 its two seconds as before, or once it leans against something and is still. Near bodies (ten parts, 480 falls): the same
 but for three that stop 0.1 to 1.3 s later. Three of the falls are tests with their chance numbers. No pictures of this:
 it is counted from the joints' heights.
+
+**Thrown against a wall** 0.9 m and 0.5 m behind them, at 1.5 to 5 m/s (120 falls each; `count-stops.test.ts.txt`: every
+fall has a twin with the same chance numbers that isn't stopped for ten seconds):
+
+| | far, 0.9 m | far, 0.5 m | near, 0.9 m | near, 0.5 m |
+|---|---|---|---|---|
+| hips upright when stopped, before | 9 | 19 | 19 | 23 |
+| ... after | 3 | 7 | 15 | 17 |
+| ... the twin after ten seconds | 2 | 5 | 14 | 7 |
+| would sink 12 cm or more further, before | 11 | 13 | 11 | 21 |
+| ... after | 6 | 11 | 9 | 20 |
+| steps until it stops, before and after | 78, 82 | 77, 88 | 120, 133 | 106, 127 |
+
+Most that would sink further sit with the hips on the floor and the back against the wall, and slide down it for two to
+ten seconds more. Nothing is done about them here: a fallen fighter propped against a wall looks right, and each second
+is a body kept awake.
