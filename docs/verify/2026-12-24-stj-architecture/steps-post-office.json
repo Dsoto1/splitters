@@ -1,0 +1,1449 @@
+[
+ {
+  "op": "note",
+  "text": "The post office: the old hall of raw blocks out; a brick house of 24 x 12 m with a public hall, a sorting room, a portico and a cupola. The launcher and the start stay where they are."
+ },
+ {
+  "op": "delete",
+  "what": "the old post office: 67 raw blocks",
+  "ids": [
+   "block_2448",
+   "block_2449",
+   "block_2450",
+   "block_2451",
+   "block_2452",
+   "block_2453",
+   "block_2454",
+   "block_2455",
+   "block_2456",
+   "block_2457",
+   "block_2458",
+   "block_2459",
+   "block_2460",
+   "block_2461",
+   "block_2462",
+   "block_2463",
+   "block_2464",
+   "block_2465",
+   "block_2466",
+   "block_2467",
+   "block_2468",
+   "block_2469",
+   "block_2470",
+   "block_2471",
+   "block_2472",
+   "block_2473",
+   "block_2474",
+   "block_2475",
+   "block_2476",
+   "block_2477",
+   "block_2478",
+   "block_2479",
+   "block_2480",
+   "block_2481",
+   "block_2482",
+   "block_2483",
+   "block_2484",
+   "block_2485",
+   "block_2486",
+   "block_2487",
+   "block_2488",
+   "block_2489",
+   "block_2490",
+   "block_2491",
+   "block_2492",
+   "block_2493",
+   "block_2494",
+   "block_2495",
+   "block_2496",
+   "block_2497",
+   "block_2498",
+   "block_2499",
+   "block_2500",
+   "block_2501",
+   "block_2502",
+   "block_2503",
+   "block_2504",
+   "block_2505",
+   "block_2506",
+   "block_2507",
+   "block_2508",
+   "block_2509",
+   "block_2510",
+   "block_2511",
+   "block_2514",
+   "block_2515",
+   "block_2516"
+  ]
+ },
+ {
+  "op": "room",
+  "what": "Post Office",
+  "rect": [
+   34,
+   -33,
+   39,
+   -31
+  ],
+  "level": 0
+ },
+ {
+  "op": "roof",
+  "find": {
+   "piece": "local.building_13",
+   "at": [
+    17,
+    -17,
+    0
+   ]
+  },
+  "roof": "gable"
+ },
+ {
+  "op": "dress",
+  "find": {
+   "piece": "local.building_13",
+   "at": [
+    17,
+    -17,
+    0
+   ]
+  },
+  "dress": {
+   "roles": {
+    "stone": {
+     "material": "core.pbr_brick_red"
+    },
+    "trim": {
+     "material": "core.paint_matte",
+     "tint": "#f1ede3"
+    },
+    "floor": {
+     "material": "core.pbr_limestone"
+    },
+    "wood": {
+     "material": "core.paint_matte",
+     "tint": "#f1ede3"
+    },
+    "roof": {
+     "material": "core.pbr_slate_roof"
+    }
+   },
+   "style": "urban"
+  }
+ },
+ {
+  "op": "rename",
+  "find": {
+   "piece": "local.building_13",
+   "at": [
+    17,
+    -17,
+    0
+   ]
+  },
+  "name": "Post Office"
+ },
+ {
+  "op": "opening",
+  "edge": [
+   36,
+   -31,
+   "N"
+  ],
+  "level": 0,
+  "style": "door",
+  "corner": true
+ },
+ {
+  "op": "opening",
+  "edge": [
+   34,
+   -31,
+   "N"
+  ],
+  "level": 0,
+  "style": "windows_sash",
+  "corner": true
+ },
+ {
+  "op": "opening",
+  "edge": [
+   38,
+   -31,
+   "N"
+  ],
+  "level": 0,
+  "style": "windows_sash",
+  "corner": true
+ },
+ {
+  "op": "opening",
+  "edge": [
+   34,
+   -33,
+   "S"
+  ],
+  "level": 0,
+  "style": "windows_sash",
+  "corner": true
+ },
+ {
+  "op": "opening",
+  "edge": [
+   38,
+   -33,
+   "S"
+  ],
+  "level": 0,
+  "style": "windows_sash",
+  "corner": true
+ },
+ {
+  "op": "opening",
+  "edge": [
+   39,
+   -32,
+   "E"
+  ],
+  "level": 0,
+  "style": "door"
+ },
+ {
+  "op": "opening",
+  "edge": [
+   39,
+   -31,
+   "E"
+  ],
+  "level": 0,
+  "style": "window_sash"
+ },
+ {
+  "op": "opening",
+  "edge": [
+   39,
+   -33,
+   "E"
+  ],
+  "level": 0,
+  "style": "window_sash"
+ },
+ {
+  "op": "opening",
+  "edge": [
+   34,
+   -33,
+   "W"
+  ],
+  "level": 0,
+  "style": "wide",
+  "corner": true
+ },
+ {
+  "op": "opening",
+  "edge": [
+   34,
+   -31,
+   "W"
+  ],
+  "level": 0,
+  "style": "window_sash"
+ },
+ {
+  "op": "wall",
+  "edges": [
+   [
+    35,
+    -33,
+    "E"
+   ],
+   [
+    35,
+    -32,
+    "E"
+   ],
+   [
+    35,
+    -31,
+    "E"
+   ]
+  ],
+  "level": 0
+ },
+ {
+  "op": "opening",
+  "edge": [
+   35,
+   -33,
+   "E"
+  ],
+  "level": 0,
+  "style": "door_room"
+ },
+ {
+  "op": "door",
+  "edge": [
+   36,
+   -31,
+   "N"
+  ],
+  "level": 0,
+  "kind": "oak"
+ },
+ {
+  "op": "door",
+  "edge": [
+   39,
+   -32,
+   "E"
+  ],
+  "level": 0,
+  "kind": "oak"
+ },
+ {
+  "op": "posts",
+  "find": {
+   "piece": "local.building_13",
+   "at": [
+    17,
+    -17,
+    0
+   ]
+  },
+  "look": "none"
+ },
+ {
+  "op": "ground",
+  "find": {
+   "piece": "local.building_13",
+   "at": [
+    17,
+    -17,
+    0
+   ]
+  },
+  "ground": "fit"
+ },
+ {
+  "op": "seat",
+  "find": {
+   "piece": "local.building_13",
+   "at": [
+    17,
+    -17,
+    0
+   ]
+  },
+  "at": "free",
+  "y": -7.5
+ },
+ {
+  "op": "paint",
+  "what": "a white ceiling, one paint for both rooms",
+  "from": [
+   148,
+   -5.9,
+   -128
+  ],
+  "at": [
+   148,
+   -4.0,
+   -128
+  ],
+  "material": "core.paint_matte",
+  "tint": "#efece4",
+  "scope": "part"
+ },
+ {
+  "op": "paint",
+  "what": "the wall between the rooms in plaster",
+  "from": [
+   145,
+   -5.5,
+   -134
+  ],
+  "at": [
+   140.25,
+   -4.6,
+   -134
+  ],
+  "material": "core.pbr_plaster_white",
+  "scope": "part"
+ },
+ {
+  "op": "paint",
+  "from": [
+   145,
+   -5.5,
+   -130
+  ],
+  "at": [
+   140.25,
+   -4.6,
+   -130
+  ],
+  "material": "core.pbr_plaster_white",
+  "scope": "part"
+ },
+ {
+  "op": "paint",
+  "from": [
+   145,
+   -5.5,
+   -126
+  ],
+  "at": [
+   140.25,
+   -4.6,
+   -126
+  ],
+  "material": "core.pbr_plaster_white",
+  "scope": "part"
+ },
+ {
+  "op": "place",
+  "what": "the portico: its step",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -122.35,
+  "pos": [
+   144.0,
+   -7.75,
+   -122.35
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 5.4,
+   "Thickness": 0.25,
+   "Depth": 3.3
+  },
+  "rowSelects": {
+   "Material": "core.pbr_limestone"
+  }
+ },
+ {
+  "op": "place",
+  "what": "a column",
+  "pick": "scenario:block:solid",
+  "x": 141.75,
+  "z": -121.95,
+  "pos": [
+   141.75,
+   -7.5,
+   -121.95
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.34,
+   "Thickness": 3.1,
+   "Depth": 0.34
+  },
+  "rowSelects": {
+   "Material": "core.pbr_plaster_white"
+  }
+ },
+ {
+  "op": "place",
+  "what": "a column",
+  "pick": "scenario:block:solid",
+  "x": 146.25,
+  "z": -121.95,
+  "pos": [
+   146.25,
+   -7.5,
+   -121.95
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.34,
+   "Thickness": 3.1,
+   "Depth": 0.34
+  },
+  "rowSelects": {
+   "Material": "core.pbr_plaster_white"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the beam over them, back to the wall",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -122.81,
+  "pos": [
+   144.0,
+   -4.4,
+   -122.81
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 5.4,
+   "Thickness": 0.45,
+   "Depth": 2.42
+  },
+  "rowSelects": {
+   "Material": "core.pbr_plaster_white"
+  }
+ },
+ {
+  "op": "place",
+  "what": "its slab",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -122.71,
+  "pos": [
+   144.0,
+   -3.95,
+   -122.71
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 5.8,
+   "Thickness": 0.11,
+   "Depth": 2.62
+  },
+  "rowSelects": {
+   "Material": "core.pbr_slate_roof"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the cupola on the ridge: its foot",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -130.0,
+  "pos": [
+   144.0,
+   -0.55,
+   -130.0
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 1.7,
+   "Thickness": 1.4,
+   "Depth": 1.7
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   144.0,
+   1.45,
+   -130.0
+  ],
+  "at": [
+   144.0,
+   0.85,
+   -130.0
+  ],
+  "material": "core.paint_matte",
+  "tint": "#f1ede3"
+ },
+ {
+  "op": "place",
+  "what": "its louvres",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -130.0,
+  "pos": [
+   144.0,
+   0.85,
+   -130.0
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 1.2,
+   "Thickness": 0.9,
+   "Depth": 1.2
+  },
+  "rowSelects": {
+   "Material": "core.pbr_clapboard"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   144.0,
+   2.35,
+   -130.0
+  ],
+  "at": [
+   144.0,
+   1.75,
+   -130.0
+  ],
+  "material": "core.pbr_clapboard",
+  "tint": "#8b9a8c"
+ },
+ {
+  "op": "place",
+  "what": "its cornice",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -130.0,
+  "pos": [
+   144.0,
+   1.75,
+   -130.0
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 1.7,
+   "Thickness": 0.14,
+   "Depth": 1.7
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   144.0,
+   2.49,
+   -130.0
+  ],
+  "at": [
+   144.0,
+   1.89,
+   -130.0
+  ],
+  "material": "core.paint_matte",
+  "tint": "#f1ede3"
+ },
+ {
+  "op": "place",
+  "what": "its little roof: a beam on its edge",
+  "pick": "scenario:block:solid",
+  "x": 144.0,
+  "z": -130.0,
+  "pos": [
+   144.0,
+   1.39,
+   -130.0
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 1.0,
+   "Thickness": 1.0,
+   "Depth": 1.62,
+   "Roll": 45
+  },
+  "rowSelects": {
+   "Material": "core.pbr_slate_roof"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the gate's leaf, slid open",
+  "pick": "scenario:block:solid",
+  "x": 131.93,
+  "z": -128.14,
+  "pos": [
+   131.93,
+   -7.48,
+   -128.14
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.1,
+   "Thickness": 3.48,
+   "Depth": 2.56
+  },
+  "rowSelects": {
+   "Material": "core.pbr_clapboard"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   130,
+   -5.8,
+   -128.1
+  ],
+  "at": [
+   131.88,
+   -5.8,
+   -128.1
+  ],
+  "material": "core.pbr_clapboard",
+  "tint": "#7c9a84"
+ },
+ {
+  "op": "place",
+  "what": "a letter box by the portico",
+  "pick": "scenario:block:solid",
+  "x": 147.6,
+  "z": -123.025,
+  "pos": [
+   147.6,
+   -7.6,
+   -123.025
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.5,
+   "Thickness": 1.22,
+   "Depth": 0.45
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   147.6,
+   -5.78,
+   -123.025
+  ],
+  "at": [
+   147.6,
+   -6.38,
+   -123.025
+  ],
+  "material": "core.paint_matte",
+  "tint": "#2f62a8"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 147.6,
+  "z": -123.025,
+  "pos": [
+   147.6,
+   -6.38,
+   -123.025
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.58,
+   "Thickness": 0.12,
+   "Depth": 0.53
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   147.6,
+   -5.66,
+   -123.025
+  ],
+  "at": [
+   147.6,
+   -6.26,
+   -123.025
+  ],
+  "material": "core.paint_matte",
+  "tint": "#26508c"
+ },
+ {
+  "op": "place",
+  "what": "letter boxes in the wall by the door, served from the sorting room",
+  "pick": "scenario:block:solid",
+  "x": 140.29,
+  "z": -128.0,
+  "pos": [
+   140.29,
+   -7.15,
+   -128.0
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.12,
+   "Thickness": 1.9,
+   "Depth": 5.8
+  },
+  "rowSelects": {
+   "Material": "core.dark_wood"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 140.32,
+  "z": -128.0,
+  "pos": [
+   140.32,
+   -7.03,
+   -128.0
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.14,
+   "Thickness": 1.66,
+   "Depth": 5.56
+  },
+  "rowSelects": {
+   "Material": "core.white_tiles"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   143,
+   -6.1,
+   -128
+  ],
+  "at": [
+   140.39,
+   -6.2,
+   -128
+  ],
+  "material": "core.white_tiles",
+  "tint": "#b8935a"
+ },
+ {
+  "op": "place",
+  "what": "the counter",
+  "pick": "scenario:block:solid",
+  "x": 146.675,
+  "z": -131.55,
+  "pos": [
+   146.675,
+   -7.5,
+   -131.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 12.85,
+   "Thickness": 1.0,
+   "Depth": 0.6
+  },
+  "rowSelects": {
+   "Material": "core.dark_wood"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 146.75,
+  "z": -131.525,
+  "pos": [
+   146.75,
+   -6.53,
+   -131.525
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 13.0,
+   "Thickness": 0.1,
+   "Depth": 0.85
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the frame on it: a partition",
+  "pick": "scenario:block:solid",
+  "x": 143.5,
+  "z": -131.55,
+  "pos": [
+   143.5,
+   -6.43,
+   -131.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 1.23,
+   "Depth": 0.6
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 146.75,
+  "z": -131.55,
+  "pos": [
+   146.75,
+   -6.43,
+   -131.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 1.23,
+   "Depth": 0.6
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 150.0,
+  "z": -131.55,
+  "pos": [
+   150.0,
+   -6.43,
+   -131.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.06,
+   "Thickness": 1.23,
+   "Depth": 0.6
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the board over it",
+  "pick": "scenario:block:solid",
+  "x": 145.175,
+  "z": -131.55,
+  "pos": [
+   145.175,
+   -5.2,
+   -131.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 9.85,
+   "Thickness": 0.32,
+   "Depth": 0.4
+  },
+  "rowSelects": {
+   "Material": "core.dark_wood"
+  }
+ },
+ {
+  "op": "place",
+  "what": "pigeonholes behind it: cupboards",
+  "pick": "scenario:block:solid",
+  "x": 144.6,
+  "z": -135.21,
+  "pos": [
+   144.6,
+   -7.5,
+   -135.21
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 8.1,
+   "Thickness": 0.92,
+   "Depth": 0.58
+  },
+  "rowSelects": {
+   "Material": "core.dark_wood"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the case",
+  "pick": "scenario:block:solid",
+  "x": 144.6,
+  "z": -135.32,
+  "pos": [
+   144.6,
+   -6.58,
+   -135.32
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 8.0,
+   "Thickness": 1.7,
+   "Depth": 0.36
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the drawers in it",
+  "pick": "scenario:block:solid",
+  "x": 144.6,
+  "z": -135.215,
+  "pos": [
+   144.6,
+   -6.48,
+   -135.215
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 7.76,
+   "Thickness": 1.5,
+   "Depth": 0.17
+  },
+  "rowSelects": {
+   "Material": "core.white_tiles"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   144.6,
+   -5.8,
+   -133
+  ],
+  "at": [
+   144.6,
+   -5.8,
+   -135.13
+  ],
+  "material": "core.white_tiles",
+  "tint": "#9a6b3c"
+ },
+ {
+  "op": "place",
+  "what": "a clock over the letter boxes",
+  "pick": "prop:kit.sign.clock_face",
+  "x": 140.28,
+  "z": -128,
+  "pos": [
+   140.28,
+   -4.62,
+   -128
+  ],
+  "facing": 90,
+  "fields": {
+   "Scale": 0.34
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "a bench for whoever waits",
+  "pick": "scenario:block:solid",
+  "x": 154.0,
+  "z": -124.79,
+  "pos": [
+   154.0,
+   -7.11,
+   -124.79
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 2.5,
+   "Thickness": 0.1,
+   "Depth": 0.46
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 154.0,
+  "z": -124.74,
+  "pos": [
+   154.0,
+   -7.5,
+   -124.74
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 2.1,
+   "Thickness": 0.42,
+   "Depth": 0.12
+  },
+  "rowSelects": {
+   "Material": "core.dark_wood"
+  }
+ },
+ {
+  "op": "place",
+  "what": "a parcel behind the counter",
+  "pick": "scenario:block:solid",
+  "x": 151.3,
+  "z": -135.05,
+  "pos": [
+   151.3,
+   -7.5,
+   -135.05
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.8,
+   "Thickness": 0.55,
+   "Depth": 0.6
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   151.3,
+   -6.35,
+   -135.05
+  ],
+  "at": [
+   151.3,
+   -6.95,
+   -135.05
+  ],
+  "material": "core.paint_matte",
+  "tint": "#b48f62"
+ },
+ {
+  "op": "place",
+  "what": "the sorting table",
+  "pick": "scenario:block:solid",
+  "x": 136.2,
+  "z": -127.6,
+  "pos": [
+   136.2,
+   -6.67,
+   -127.6
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 3.2,
+   "Thickness": 0.1,
+   "Depth": 1.4
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 136.2,
+  "z": -127.6,
+  "pos": [
+   136.2,
+   -7.5,
+   -127.6
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 2.7,
+   "Thickness": 0.86,
+   "Depth": 0.9
+  },
+  "rowSelects": {
+   "Material": "core.dark_wood"
+  }
+ },
+ {
+  "op": "place",
+  "what": "parcels on it",
+  "pick": "scenario:block:solid",
+  "x": 135.1,
+  "z": -127.75,
+  "pos": [
+   135.1,
+   -6.57,
+   -127.75
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.6,
+   "Thickness": 0.35,
+   "Depth": 0.5
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   135.1,
+   -5.62,
+   -127.75
+  ],
+  "at": [
+   135.1,
+   -6.22,
+   -127.75
+  ],
+  "material": "core.paint_matte",
+  "tint": "#b48f62"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 135.7,
+  "z": -127.5,
+  "pos": [
+   135.7,
+   -6.57,
+   -127.5
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.4,
+   "Thickness": 0.22,
+   "Depth": 0.5
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   135.7,
+   -5.75,
+   -127.5
+  ],
+  "at": [
+   135.7,
+   -6.35,
+   -127.5
+  ],
+  "material": "core.paint_matte",
+  "tint": "#d6cdb8"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 137.225,
+  "z": -127.625,
+  "pos": [
+   137.225,
+   -6.57,
+   -127.625
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.65,
+   "Thickness": 0.4,
+   "Depth": 0.55
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   137.225,
+   -5.57,
+   -127.625
+  ],
+  "at": [
+   137.225,
+   -6.17,
+   -127.625
+  ],
+  "material": "core.paint_matte",
+  "tint": "#a27b4e"
+ },
+ {
+  "op": "place",
+  "what": "the sorting rack: its case",
+  "pick": "scenario:block:solid",
+  "x": 139.57,
+  "z": -127.55,
+  "pos": [
+   139.57,
+   -6.75,
+   -127.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.36,
+   "Thickness": 1.6,
+   "Depth": 4.9
+  },
+  "rowSelects": {
+   "Material": "core.oak_planks"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 139.515,
+  "z": -127.55,
+  "pos": [
+   139.515,
+   -6.64,
+   -127.55
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.27,
+   "Thickness": 1.38,
+   "Depth": 4.66
+  },
+  "rowSelects": {
+   "Material": "core.white_tiles"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   137.9,
+   -5.9,
+   -129.2
+  ],
+  "at": [
+   139.38,
+   -5.9,
+   -129.2
+  ],
+  "material": "core.white_tiles",
+  "tint": "#9a6b3c"
+ },
+ {
+  "op": "place",
+  "what": "drawers with parcels on them",
+  "pick": "prop:kit.school.cabinet",
+  "x": 136.0,
+  "z": -134.84,
+  "pos": [
+   136.0,
+   -7.5,
+   -134.84
+  ],
+  "facing": 0,
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "parcels by the gate",
+  "pick": "scenario:block:solid",
+  "x": 133.15,
+  "z": -128.575,
+  "pos": [
+   133.15,
+   -7.5,
+   -128.575
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 1.1,
+   "Thickness": 1.0,
+   "Depth": 1.05
+  },
+  "rowSelects": {
+   "Material": "core.crate_wood"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 133.075,
+  "z": -128.6,
+  "pos": [
+   133.075,
+   -6.5,
+   -128.6
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.75,
+   "Thickness": 0.5,
+   "Depth": 0.7
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   133.075,
+   -5.4,
+   -128.6
+  ],
+  "at": [
+   133.075,
+   -6.0,
+   -128.6
+  ],
+  "material": "core.paint_matte",
+  "tint": "#b48f62"
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": 133.0,
+  "z": -127.525,
+  "pos": [
+   133.0,
+   -7.5,
+   -127.525
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 0.7,
+   "Thickness": 0.62,
+   "Depth": 0.65
+  },
+  "rowSelects": {
+   "Material": "core.paint_matte"
+  }
+ },
+ {
+  "op": "paint",
+  "from": [
+   133.0,
+   -6.28,
+   -127.525
+  ],
+  "at": [
+   133.0,
+   -6.88,
+   -127.525
+  ],
+  "material": "core.paint_matte",
+  "tint": "#a27b4e"
+ },
+ {
+  "op": "place",
+  "what": "mail sacks",
+  "pick": "scenario:block:solid",
+  "x": 138.975,
+  "z": -132.15,
+  "pos": [
+   138.975,
+   -7.5,
+   -132.15
+  ],
+  "facing": 0,
+  "fields": {
+   "Width": 1.35,
+   "Thickness": 0.62,
+   "Depth": 0.8
+  },
+  "rowSelects": {
+   "Material": "core.sandbags"
+  }
+ },
+ {
+  "op": "move",
+  "what": "the hall's two lamps go into the two rooms",
+  "id": "light_2512",
+  "to": [
+   136,
+   -4.08,
+   -130
+  ]
+ },
+ {
+  "op": "move",
+  "id": "light_2513",
+  "to": [
+   147.5,
+   -4.08,
+   -128.4
+  ]
+ }
+]

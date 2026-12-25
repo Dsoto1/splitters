@@ -1,0 +1,66 @@
+[
+ {
+  "op": "note",
+  "text": "White concrete out: the middle road and the loop round the cairn in the brick of the walks on the green, the houses' drives a brown stony track, the post office's two in cobbles."
+ },
+ {
+  "op": "pathstyle",
+  "what": "the middle road",
+  "id": "osm_738246769_5",
+  "style": "brick"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the loop round the cairn",
+  "id": "path_c325imzuj4",
+  "style": "brick"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the drive past the farmhouse",
+  "id": "osm_911151976_7",
+  "style": "dirt"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the post office's front loop",
+  "id": "osm_990215779_8",
+  "style": "cobble"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the south-east drive, west arm",
+  "id": "osm_868521514_9",
+  "style": "dirt"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the drive past the health centre",
+  "id": "osm_868521514_10",
+  "style": "dirt"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the south-east drive, east arm",
+  "id": "osm_868521515_11",
+  "style": "dirt"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the drive west of the post office",
+  "id": "osm_625326675_12",
+  "style": "dirt"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the drive east of the post office",
+  "id": "osm_625326679_13",
+  "style": "cobble"
+ },
+ {
+  "op": "pathstyle",
+  "what": "the long house's drive",
+  "id": "osm_992045151_14",
+  "style": "dirt"
+ }
+]
