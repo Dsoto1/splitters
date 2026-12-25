@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { EDITOR_KEYS, EDITOR_KEY_NOTES, FLY_KEYS, FREE_MEASURE_KEYS, FREE_PLACE_KEYS, editorKeyGroups, keyFor, matchEditorKey, type KeyAction } from '../src/index.ts';
+import { ADD_POINT_KEYS, EDITOR_KEYS, EDITOR_KEY_NOTES, FLY_KEYS, FREE_MEASURE_KEYS, FREE_PATH_KEYS, FREE_PLACE_KEYS, editorKeyGroups, keyFor, matchEditorKey, type KeyAction } from '../src/index.ts';
 
 /** Every KeyboardEvent.code a keyboard sends, near enough: letters, digits, F keys, punctuation, navigation, modifiers. */
 const CODES = [
@@ -137,7 +137,7 @@ describe('MapMaker key table and the ? overlay (Phase 1, item 5)', () => {
 
   it('the held keys MapMaker reads are the table’s (the fly camera, free placing)', () => {
     const held = new Set(EDITOR_KEY_NOTES.flatMap((n) => n.held ?? []));
-    for (const c of [...Object.values(FLY_KEYS), ...FREE_PLACE_KEYS, ...FREE_MEASURE_KEYS]) expect(held.has(c), c).toBe(true);
+    for (const c of [...Object.values(FLY_KEYS), ...FREE_PLACE_KEYS, ...FREE_MEASURE_KEYS, ...FREE_PATH_KEYS, ...ADD_POINT_KEYS]) expect(held.has(c), c).toBe(true);
     // MapMaker reads no other held key by name: every `keys.has('…')` in the editor is from the table's lists.
     // Every MapMaker module (editorApp.ts was split along its features: the keys are in editorInput.ts).
     const dir = fileURLToPath(new URL('../../client/src/editor/', import.meta.url));

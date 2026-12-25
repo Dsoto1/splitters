@@ -27,6 +27,8 @@ import {
   deckPartLevels,
   FLY_KEYS,
   FLY_PAUSE_KEYS,
+  ADD_POINT_KEYS,
+  FREE_PATH_KEYS,
   FREE_PLACE_KEYS,
   getItem,
   getProp,
@@ -450,6 +452,8 @@ export class EditorApp {
       ground: () => this.view.ground,
       screen: (p) => this.view.projectInView(p),
       pointer: () => this.pointerAt,
+      free: () => FREE_PATH_KEYS.some((k) => this.keys.has(k)),
+      adding: () => ADD_POINT_KEYS.some((k) => this.keys.has(k)),
       blend: () => this.groundBlend,
       setBlend: (v) => (this.groundBlend = v),
     });
@@ -458,7 +462,7 @@ export class EditorApp {
     this.mapTest = new MapTestPanel({ doc: () => this.doc, played: () => {
         const r = loadMap(this.doc);
         return r.ok ? r.map : this.doc;
-      }, errors: () => this.checks.allIssues().filter((i) => i.severity === 'error').length, issuesChanged: () => this.checks.renderIssues(), toast: (t, bad) => this.toast(t, bad), root: $('editor'), overlay: { scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor') } });
+      }, errors: (again) => this.errorsFor(again)?.length ?? null, issuesChanged: () => this.checks.renderIssues(), toast: (t, bad) => this.toast(t, bad), root: $('editor'), overlay: { scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor') } });
     this.env = new EnvTools({
       doc: () => this.doc,
       run: (label, cmd) => this.run(label, cmd),
@@ -945,7 +949,7 @@ export class EditorApp {
       mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
-      path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],
+      path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it · an end by another path joins it (Alt: no snap)'],
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],
       bothint: ['Bot hints', "Click the map to mark a spot for bots (a jump link: its start, then its landing) · it faces the way you look · click a pin to edit it in the inspector · drag a pin to move it · R turns the selected one · Del deletes · What bots know shows bots' own spots"],
@@ -1333,8 +1337,20 @@ export class EditorApp {
     this.test({ pos: spot.position, yaw: spot.yaw, pitch: spot.pitch });
   }
 
-  test(startAt?: TestRequest['startAt']): void {
+  /**
+   * The map's errors, for what a map with errors can't do: Test, a bot test run, Play with friends. Null: the only ones
+   * are the navigation check's of the map before the last edit; it is checked now, and `again` is called with the answer.
+   */
+  errorsFor(again: () => void): ValidationIssue[] | null {
     const errors = this.checks.allIssues().filter((i) => i.severity === 'error');
+    if (!this.checks.askAgain(errors, again)) return errors;
+    this.toast('Checking your last edit first…');
+    return null;
+  }
+
+  test(startAt?: TestRequest['startAt']): void {
+    const errors = this.errorsFor(() => this.test(startAt));
+    if (!errors) return;
     if (errors.length) {
       this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
