@@ -1,9 +1,10 @@
 import { getEventListeners } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { setTeamSize, type MapDocument, type PlayerCap } from '@tiletrigger/shared';
+import { setTeamSize, type GameMode, type MapDocument, type MatchSetup, type PlayerCap } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
+import { setCouchSeats } from '../src/couchSeats.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
 import { PAD } from '../src/inputMode.ts';
 import { body, El, made, media, page, pageDom, win } from './pageDom.ts';
@@ -25,6 +26,7 @@ let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
 let filterOver: typeof import('../src/frontend/design/mapFilter.ts').mapFilter;
 let tabs: typeof import('../src/frontend/design/setupTabs.ts');
 let parts: typeof import('../src/frontend/design/parts.ts');
+let controls: typeof import('../src/frontend/setupControls.ts');
 
 beforeAll(async () => {
   const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
@@ -34,6 +36,7 @@ beforeAll(async () => {
   filterOver = (await import('../src/frontend/design/mapFilter.ts')).mapFilter;
   tabs = await import('../src/frontend/design/setupTabs.ts');
   parts = await import('../src/frontend/design/parts.ts');
+  controls = await import('../src/frontend/setupControls.ts');
   const picture = Promise.resolve('');
   const build = (screen: string) => {
     if (screen !== 'play') return new El('div');
@@ -248,6 +251,35 @@ it('Start match starts once and in its role, though Enter is held down or presse
   });
   for (let i = 0; i < 3; i++) menu.start();
   expect(starts).toEqual([true]);
+});
+
+/** A setup on Sandgate as the menu words it with `here` at the screen (in the pause menu's Host tab: Match Setup has the same words). */
+const worded = (here: number, mode: GameMode, more: Partial<MatchSetup> = {}): SetupParts => {
+  const doc = JSON.parse(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8')) as MapDocument;
+  const entry = { ...map('sandgate'), metadata: doc.metadata, bots: 15, map: doc };
+  const setup = { ...mapDefaultSetup('sandgate', [mode], 15, 'normal', mode), ...more };
+  setCouchSeats(here);
+  const p = Object.assign(Object.create(screens), { maps: [entry], evenTeams: true, pause: { setup, entry, max: 24 } }).setupParts(entry, doc, controls.TODAYS_KIT);
+  setCouchSeats(1);
+  return p;
+};
+
+it("the pause menu's Host tab counts each team's bots without the players of this screen; with random sides, one less wherever you land, or fewer with several", () => {
+  const line = (here: number, assign?: 'random') => worded(here, 'core.tdm', { teams: [8, 8], ...(assign ? { assign } : {}) }).bots.perTeam[0]!.textContent!.replace(/^Bots per team: | Each team.*$/g, '');
+  expect([1, 2, 4].map((n) => line(n))).toEqual(['Embers 7 · Tide 8.', 'Embers 6 · Tide 8.', 'Embers 4 · Tide 8.']);
+  expect([1, 2, 4].map((n) => line(n, 'random'))).toEqual(['one less', 'fewer', 'fewer'].map((x) => `Embers 8 · Tide 8 (${x} wherever you land).`));
+});
+
+it("everyone at this screen counts: in the map's sheet, and in a setup kept with no bots by one alone", () => {
+  const sheet = (p: SetupParts) => p.facts.children[0]!.textContent;
+  expect([1, 2, 4].map((n) => sheet(worded(n, 'core.tdm', { teams: [8, 8] })))).toEqual(['You + 15 bots · 8v8', '2 players + 14 bots · 8v8', '4 players + 12 bots · 8v8']);
+  const alone = (here: number, mode: GameMode) => {
+    const p = worded(here, mode, { bots: 0 });
+    return [tabs.sizeWords(p), p.players, p.solo!.total, sheet(p), p.fit.items.find((x) => x.topic === 'size')!.text.match(/: (\d+) will feel empty/)?.[1]];
+  };
+  expect(alone(1, 'core.deathmatch')).toEqual(['1 player', 1, 'Total: 1 combatants', 'You', '1']);
+  expect(alone(3, 'core.deathmatch')).toEqual(['3 players', 3, 'Total: 3 combatants', '3 players', '3']);
+  expect(alone(2, 'core.zombies').slice(0, 4)).toEqual(['Squad of 2', 2, 'Squad of 2', '2 players']);
 });
 
 it('+ looks used up exactly where pressing it is stopped: at the most players the map, the mode or this device takes', () => {

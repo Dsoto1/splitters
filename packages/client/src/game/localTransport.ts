@@ -1,6 +1,6 @@
 import { BROWSER_HOST_MAX_GUESTS, MAX_PLAYER_SLOTS, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, type CarryOver, type GameMode, type HostCommand, type HostState, type MapDocument, type MatchRules, type PlayerInput, type RotationCommand, type ServerMessage, type VoteOption } from '@tiletrigger/shared';
 import { watchPropMeshes } from './propShotMeshes.ts';
-import { couchOthers } from '../couchSeats.ts';
+import { couchOthers, couchSide } from '../couchSeats.ts';
 import { deviceMaxPlayers } from '../touchDevice.ts';
 import { noteDelivery } from './deliveryAge.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
@@ -612,7 +612,8 @@ export class LocalTransport implements Transport {
   }
 
   addSeat(i: number, name: string, look?: string, op?: Record<string, string>): void {
-    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}), ...(op ? { op } : {}) });
+    const side = couchSide(i);
+    this.toHost({ k: 'seat', i, name, ...(look ? { look } : {}), ...(op ? { op } : {}), ...(side ? { side } : {}) });
   }
 
   dropSeat(i: number): void {

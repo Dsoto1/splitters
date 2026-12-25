@@ -4,18 +4,21 @@
 // (a size is one of the names below, or any other: 900x700, with a t behind it on a touch screen: 820x1180t, and with the room a
 // notch takes at both ends of a phone on its side: 932x430tn59)
 // [--press '#arcade-host']: what is pressed first, for a page in another state than the pictures' (its foot with a line in it)
+// [--seats 2]: that many players at the screen (split screen), as the couch screen leaves the setup
 // [--modes breakthrough,koth or all]: the setup's four tabs with these modes, chosen in Change Mode as a player does
+// [--map st_johns]: on this map (that one has the longest name)
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
 //   cut         a label its own box cuts off, or that runs past the edge of its button, or of a box drawn in a cut shape
-//               (clip-path): no overflow says so, but dark letters end on the dark beside a bright button
+//               (clip-path): no overflow says so, but dark letters end on the dark beside a bright button. A map's or a player's
+//               name that ends in dots is right as it is, while 40 % of it stands
 //   over        two labels, two controls, or a label and somebody else's control, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
 //   start       whether the main button (Start Match; on Change Mode, MATCH SETUP) is in view without scrolling
-// (What isn't drawn doesn't count: a line below its box's edge, a − or + that a drawn sign stands for. A bar that keeps its
-// place at the window's edge lies over what scrolls under it, as it should.)
+// (What isn't drawn doesn't count: a line below its box's edge, the letters that the dots at a line's end stand for, a − or +
+// that a drawn sign stands for. A bar that keeps its place at the window's edge lies over what scrolls under it, as it should.)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { SCREENS, openScreen } from './menuCompare.mjs';
@@ -86,9 +89,13 @@ async function look(isTouch) {
     range.selectNodeContents(n);
     const st = getComputedStyle(p);
     if (isTouch && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
-    const lines = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
     const own = p.getBoundingClientRect();
-    if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && lines.some((r) => r.right > own.right + 1)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    const letters = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
+    const long = st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && letters.some((r) => r.right > own.right + 1);
+    // (A line that ends in dots is drawn to its box's edge and no further. A map's or a player's name may, while a good part of it stands.)
+    const dots = long && st.textOverflow === 'ellipsis';
+    if (long && !(dots && p.matches('.d-map h3, .d-by, .d-start span, .d-name, .d-who b') && p.clientWidth >= p.scrollWidth * 0.4)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    const lines = dots ? letters.map((r) => ({ left: r.left, right: Math.min(r.right, own.right), top: r.top, bottom: r.bottom })) : letters;
     const edges = bounds(p);
     const after = parseFloat(st.letterSpacing) || 0; // (a line's box counts the spacing after its last letter, where nothing is drawn)
     for (const r of lines) {
@@ -172,11 +179,20 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 const lines = [];
 let faults = 0;
 const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
+// (Several at the screen: with teams, the setup has a line for each player's side.)
+const seats = Number(flag('--seats', '1')[0]);
+if (seats > 1) for (const s of Object.values(SCREENS)) s.query = `${s.query ?? ''}&seats=${seats}`;
 const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
+const map = args.includes('--map') ? args[args.indexOf('--map') + 1] : null;
 const modes = args.includes('--modes') ? (flag('--modes', '')[0] === 'all' ? MODES : flag('--modes', '')) : [null];
 for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
   const v = sizeOf(size);
-  const { context, page, errors } = await openScreen(browser, base, screen, v, mode);
+  const { context, page, errors } = await openScreen(browser, base, screen, v, mode, map);
+  if (seats > 1 && screen === 'match-setup') {
+    // (Without teams there is no side to choose: the line under Split screen says how many sit here.)
+    const here = await page.evaluate(() => (document.getElementById('arcade-team-cards') ? new Set([...document.querySelectorAll('[id^="setup-side-"]')].map((e) => e.id.split('-')[2])).size + 1 : parseInt(document.getElementById('setup-couch-line')?.textContent ?? '1', 10)));
+    if (here !== seats) throw new Error(`${size}: the page has ${here} at the screen, not ${seats}`);
+  }
   if (press) await page.evaluate((s) => (document.querySelector(s).click(), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), press);
   await page.screenshot({ path: `${out}/${size}-${screen}${mode ? `-${mode}` : ''}${press ? '-pressed' : ''}.png` });
   const r = await page.evaluate(look, !!v.touch);
