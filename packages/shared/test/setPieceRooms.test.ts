@@ -52,11 +52,11 @@ const BAYS = {
     things: [1, 6],
     first: 'lessons',
     rooms: ['science', 'maps', 'field', 'study', 'music', 'cleared'],
-    // (The teacher's desk stands across the corner by the hall since 25 December; before, straight against the board's wall.)
+    // (Since 25 December the teacher's desk stands across the corner by the hall, not straight against the board's wall, and the rows 1.03 m apart, not 0.80.)
     built: [
-      ['kit.table.school_desks', -1.765, -1.55, 1.571], ['kit.table.school_desks', -0.465, -1.55, 1.571], ['kit.table.school_desks_three_left', 0.835, -1.73, 1.571],
+      ['kit.table.school_desks', -1.765, -1.55, 1.571], ['kit.table.school_desks', -0.235, -1.55, 1.571], ['kit.table.school_desks_three_left', 1.295, -1.73, 1.571],
       ['kit.table.desk', -3.03, 1.59, -0.785], ['kit.board.chalk', -3.89, -1.55, 1.571], ['kit.board.screen', -3.87, -1.55, 1.571],
-      ['kit.table.school_desks', -1.765, 9.55, 1.571], ['kit.table.school_desks', -0.465, 9.55, 1.571], ['kit.table.school_desks_three_right', 0.835, 9.73, 1.571],
+      ['kit.table.school_desks', -1.765, 9.55, 1.571], ['kit.table.school_desks', -0.235, 9.55, 1.571], ['kit.table.school_desks_three_right', 1.295, 9.73, 1.571],
       ['kit.table.desk', -3.03, 6.41, -2.356], ['kit.board.chalk', -3.89, 9.55, 1.571], ['kit.board.screen', -3.87, 9.55, 1.571],
     ],
   },
@@ -178,6 +178,20 @@ for (const [piece, { sides, things, first, rooms, built }] of Object.entries(BAY
   });
 }
 
+/** Every spot of a room, 5 cm apart ("x,z" in twentieths of a metre, the north room's turned over onto the south one), that a body reaches from its door, `clear` metres clear of everything. */
+function walked(world: PhysicsWorld, side: Side, scale: number, clear: number, door: [number, number] = [46, 24]): Set<string> {
+  // (headroom leaves 3 cm of a body out)
+  const fits = (i: number, j: number) => world.headroom({ x: i / 20, y: 0, z: side === 'south' ? j / 20 : 8 - j / 20 }, PLAYER.height * scale, PLAYER.radius * scale + 0.03 + clear);
+  const seen = new Set<string>(), next = [door];
+  for (let at; (at = next.pop()); ) {
+    const [i, j] = at, key = `${i},${j}`;
+    if (seen.has(key) || i < -78 || i > 78 || j < -68 || j > 48 || !fits(i, j)) continue;
+    seen.add(key);
+    next.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+  }
+  return seen;
+}
+
 describe('setpiece.classroom_bay: the teacher\'s desk', () => {
   // (Until 25 December it stood 0.29 m from the board's wall: no room for a chair, and in Lessons nobody got past it to the board.)
   // The front of the room, in steps of 5 cm: before the board, and before the desk where that stands before the board.
@@ -190,16 +204,32 @@ describe('setpiece.classroom_bay: the teacher\'s desk', () => {
       const chair = 0.41 + 0.35;
       expect(world.headroom({ x: desk.position[0] + Math.sin(desk.yaw!) * chair, y: 0, z: desk.position[2] + Math.cos(desk.yaw!) * chair }, 1.2, 0.33), `${side}: a chair's place, 0.6 m wide`).toBe(true);
       for (const [name, size] of Object.entries(BODY_SIZES)) {
-        // Every spot 5 cm apart that a body reaches from the door, 2 cm clear of everything (headroom leaves 3 cm of a body out).
-        const fits = (i: number, j: number) => world.headroom({ x: i / 20, y: 0, z: side === 'south' ? j / 20 : 8 - j / 20 }, PLAYER.height * size.scale, PLAYER.radius * size.scale + 0.05);
-        const seen = new Set<string>(), next: [number, number][] = [[46, 24]];
-        for (let at; (at = next.pop()); ) {
-          const [i, j] = at, key = `${i},${j}`;
-          if (seen.has(key) || i < -78 || i > 78 || j < -68 || j > 48 || !fits(i, j)) continue;
-          seen.add(key);
-          next.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
-        }
+        const seen = walked(world, side, size.scale, 0.02);
         expect(seen.has(front[room]), `${side}: ${name}, ${seen.size} spots from the door`).toBe(true);
+      }
+    }
+    world.free();
+  });
+});
+
+describe('what looks open lets every body in', () => {
+  // (Until 25 December the pupils' rows stood 0.80 and 0.70 m apart, the stalls' fronts 0.65 and 0.70 m, the registrar's second desk 0.71 and 0.74 m from the hall's wall: a standard body is 0.80 m wide, a large one 0.94 m.)
+  const ways: [string, string, Side[], Record<string, string>, string[], [number, number]?][] = [
+    ['between the rows in Lessons', 'setpiece.classroom_bay', ['south', 'north'], {}, ['-24,-50', '6,-50']],
+    ['between the rows in Lessons', 'setpiece.classroom_entry_bay', ['north'], {}, ['-24,-50', '6,-50']],
+    ['between the rows in Maps', 'setpiece.classroom_bay', ['south', 'north'], { south: 'maps', north: 'maps' }, ['1,-50']],
+    ['between the rows in Science', 'setpiece.classroom_bay', ['south', 'north'], { south: 'science', north: 'science' }, ['3,-50']],
+    ['behind both of the registrar\'s desks', 'setpiece.admin_bay', ['south', 'north'], { south: 'registrar', north: 'registrar' }, ['-65,35', '-65,-52']],
+    ['behind both of the registrar\'s desks', 'setpiece.admin_entry_bay', ['north'], { north: 'registrar' }, ['-65,35', '-65,-52']],
+    ['up to both toilets', 'setpiece.dorm_bay_end', ['south'], { room: 'washroom' }, ['-52,-60', '-52,-34'], [0, 44]],
+  ];
+  it.each(ways)('%s: %s', (_, piece, sides, options, spots, door) => {
+    const map = bay(piece, options);
+    const world = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    for (const side of sides) {
+      for (const [name, size] of Object.entries(BODY_SIZES)) {
+        const seen = walked(world, side, size.scale, 0.01, door);
+        expect(spots.filter((spot) => !seen.has(spot)), `${side}: ${name}, ${seen.size} spots from the door`).toEqual([]);
       }
     }
     world.free();

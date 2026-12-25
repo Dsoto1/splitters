@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the rows in the classrooms stand far enough apart for every body size.
 - St. Jasper's Military Academy: the teacher's desks stand across the corner, with room behind them and to the board.
 - MapMaker: the corridor between an academy hall's cadet rooms takes a colour with one click on its wall, both sides at once.
 - MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
