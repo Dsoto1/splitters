@@ -83,4 +83,13 @@ describe("MapMaker's check worker", () => {
     expect(got.map((m) => m.k)).toEqual(['nav', 'pads']);
     expect(got[1]).toEqual({ k: 'pads', token: 7, issues: [] });
   });
+
+  it("the owner's Publish: what a new version changes in an official map's place, its pads and bots too (publishSlot.ts)", async () => {
+    const map = padYard();
+    map.metadata = { ...map.metadata, id: 'map_q7wz2k9xh4', name: 'New Yard' };
+    map.entities.push(beam('beam_a', 7.925), beam('beam_b', 12.075));
+    const got: FromMapTest[] = [];
+    await runMapTest({ k: 'slot', official: padYard(), map, opts: { formats: { official: 57, map: map.formatVersion } } }, (m) => got.push(m));
+    expect(got).toEqual([{ k: 'slot', issues: [expect.objectContaining({ code: 'slot.format' }), expect.objectContaining({ code: 'slot.name' }), expect.objectContaining({ code: 'pad.flight', targetId: 'pad1' })] }]);
+  });
 });

@@ -527,6 +527,15 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-publish-dialog p { color: var(--muted); }
 #ed-publish-dialog .ed-publish-errors { color: var(--error); }
 #ed-publish-dialog .ed-publish-status:empty { display: none; }
+#ed-publish-dialog fieldset[hidden] { display: none; }
+#ed-publish-dialog select { max-width: 100%; }
+#ed-publish-dialog .ed-publish-check { margin: 0 0 12px; }
+#ed-publish-dialog .ed-publish-check p { margin: 0; }
+#ed-publish-dialog .ed-publish-check h3 { margin: 8px 0 4px; font-size: 13px; }
+#ed-publish-dialog .ed-publish-check ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#ed-publish-dialog .ed-publish-check li { padding: 3px 8px; border-left: 3px solid var(--info); font-size: 13px; }
+#ed-publish-dialog .ed-publish-check .error li { border-left-color: var(--danger); }
+#ed-publish-dialog .ed-publish-check .warning li { border-left-color: var(--warning); }
 #ed-publish-dialog .ed-publish-versions ul { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; max-height: 30vh; overflow: auto; }
 #ed-publish-dialog .ed-publish-versions li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 #ed-library .official > button:first-of-type { border-color: var(--orange); }
@@ -755,8 +764,8 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-resize-dialog .ed-resize-edges { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
 #ed-resize-dialog .ed-dialog-field > span { width: 6.5em; flex: none; }
 #ed-tr-edit .ed-tr-swap .ed-grow { flex: 1; }
-.ed-mirror fieldset { border: 1px solid rgba(142, 162, 192, 0.28); border-radius: 6px; margin: 0 0 12px; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
-.ed-mirror legend { color: var(--muted); padding: 0 4px; }
+:is(.ed-mirror, #ed-publish-dialog) fieldset { border: 1px solid rgba(142, 162, 192, 0.28); border-radius: 6px; margin: 0 0 12px; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
+:is(.ed-mirror, #ed-publish-dialog) legend { color: var(--muted); padding: 0 4px; }
 .ed-mirror .ed-mirror-at { flex-wrap: wrap; }
 .ed-mirror .ed-mirror-at input { width: 80px; flex: none; }
 .ed-mirror .ed-mirror-check { display: block; margin: 0 0 8px; }
