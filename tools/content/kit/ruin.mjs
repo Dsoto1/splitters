@@ -122,9 +122,10 @@ function inset(c, off) {
  * faces share at a corner that isn't square), `lift`/`tone` (a rib of the stone standing out, paler or darker), `kind` (its
  * place, for the ink) and `turn` (the edge goes on round a corner here, that way across). `o`: `grain` (where its grain
  * starts), `lift`, `tilt` [across, up] (how the face sits), `soft` (how far its edge leans over: a pillowed face; under 0 a
- * hollowed one), `mid` (a corner in the middle of the face, for its tone; `midKind` its kind), `belly` (how far that stands
- * out), `fill` (its own triangles between the corners, and any `more` of them on its face), `moss(u, v)` (how full of moss
- * its joints are, 0-1, where that isn't the ink's own `fill`) and `brim` (how far over or under its face moss fills them, m).
+ * hollowed one), `mid` (a corner in the middle of the face, for its tone; `midKind` its kind, `run`: a line instead, this
+ * long to either side), `belly` (how far that stands out), `fill` (its own triangles between the corners, and any `more`
+ * of them on its face), `moss(u, v)` (how full of moss its joints are, 0-1, where that isn't the ink's own `fill`) and
+ * `brim` (how far over or under its face moss fills them, m).
  * `ink(kind, p, n, tone)`: the colour at a point: 'mid', 'face' (the face's edge), 'rim' (down in the joint), 'arris',
  * 'broken'.
  */
@@ -276,8 +277,15 @@ function stone(m, S, cell, o, ink) {
   for (const c of o.more ?? []) F.push(put(c.u, c.v, height(c.u, c.v), -tu, -tv, 1, 'face'));
   if (o.fill) for (const t of o.fill) m.tri(F[t[0]], F[t[1]], F[t[2]]);
   else if (o.mid) {
-    const c = put(cu + (o.mid[0] ?? 0), cv + (o.mid[1] ?? 0), height(cu, cv) + (o.belly ?? 0), -tu, -tv, 1, o.midKind ?? 'mid');
-    for (let k = 0; k < n; k++) m.tri(c, F[k], F[(k + 1) % n]);
+    const [mu, mv] = [cu + o.mid[0], cv + o.mid[1]];
+    const hub = (u) => put(u, mv, height(u, mv) + (o.belly ?? 0), -tu, -tv, 1, o.midKind ?? 'mid');
+    const [l, r] = o.run ? [hub(mu - o.run), hub(mu + o.run)] : Array(2).fill(hub(mu));
+    const mine = G.map(([u]) => (u < mu ? l : r));
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n;
+      m.tri(mine[k], F[k], F[j]);
+      if (mine[k] !== mine[j]) m.tri(mine[k], F[j], mine[j]);
+    }
   } else for (const [a, b, c] of ears(G)) m.tri(F[a], F[b], F[c]);
   return G;
 }
@@ -660,6 +668,12 @@ function rubble(rand, inks, rows, name, g) {
 /** How far coping slab `i` stands over slab `k` beside it (`drop`: how far each has settled); 0 at the wall's end. */
 const step = (drop, i, k) => (drop[k] === undefined ? 0 : Math.max(0, drop[i] - drop[k]));
 
+/** Where the middle of a hollowed face `w` × `h` lies, a little off centre: a line along a long one, a point on a short one. */
+function middle(rand, w, h) {
+  const run = Math.max(0, w - h * 0.9) / 2;
+  return { run, mid: [rand.jitter(run ? h * 0.3 : w * 0.2), rand.jitter(h * 0.2)] };
+}
+
 /** The wall near by: every stone. */
 function wallStones({ rows, fill, face, inks, g, H, hx, hz, rand }) {
   const m = new Mesh();
@@ -737,7 +751,7 @@ function wallStones({ rows, fill, face, inks, g, H, hx, hz, rand }) {
             if (atL) endL.length = 0;
             if (atR) endR.length = 0;
           }
-          else stone(m, S, worn(rand, cell, g), { ...o, soft: -0.1, mid: [rand.jitter((u1 - u0) * 0.2), rand.jitter((t - y0) * 0.2)], belly: -Math.min(g.rib * rand.range(0.6, 1.5), d + o.lift), midKind: rand.chance(0.6) ? 'bed' : 'mid' }, ink);
+          else stone(m, S, worn(rand, cell, g), { ...o, soft: -0.1, ...middle(rand, u1 - u0, t - y0), belly: -Math.min(g.rib * rand.range(0.6, 1.5), d + o.lift), midKind: rand.chance(0.6) ? 'bed' : 'mid' }, ink);
           continue;
         }
         if (kind === 'body' && !fill && u1 - u0 > g.mids) o.mid = [rand.jitter((u1 - u0) * 0.14), rand.jitter((t - y0) * 0.14)];
