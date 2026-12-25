@@ -51,6 +51,14 @@ export interface CoplanarOverlap {
 
 const EPS = 1e-4;
 /**
+ * Two boxes this near (1.5 mm) touch (FACES-NEAR). A block stands on whole millimetres, so in a turned wall two that are
+ * meant to stand side by side miss each other by up to 1.4 mm. The ends that look at each other across such a hair are
+ * hidden like any two back to back (both were drawn, and the level's depth bias brought them through the wall's face as a
+ * dark line), and a strip of the surface beside them goes on over it (`overHairs`), so nobody sees through. A joint
+ * somebody meant is wider.
+ */
+const HAIR = 1.5e-3;
+/**
  * How far a cut face still reaches under the face that won (0.5 mm): far below a pixel beyond arm's
  * length, so the sliver where both draw never shows, but it covers the joins. Overlaps thinner
  * than SLIVER are not counted as coplanar overlaps.
@@ -198,7 +206,7 @@ class Grid {
 
   private range(min: readonly number[], max: readonly number[]): [number, number, number, number] {
     const s = Grid.SIZE;
-    return [Math.floor((min[0]! - EPS) / s), Math.floor((max[0]! + EPS) / s), Math.floor((min[2]! - EPS) / s), Math.floor((max[2]! + EPS) / s)];
+    return [Math.floor((min[0]! - HAIR) / s), Math.floor((max[0]! + HAIR) / s), Math.floor((min[2]! - HAIR) / s), Math.floor((max[2]! + HAIR) / s)];
   }
 
   private bucket(x: number, z: number): number[] {
@@ -300,6 +308,8 @@ interface Fragment {
   face: number;
   plane: number;
   rect: Rect;
+  /** A strip over a hair, past the box's own edge. */
+  strip?: true;
 }
 
 /**
@@ -341,6 +351,64 @@ function lapJoins(pieces: Rect[], face: Rect, joins: readonly [side: 0 | 1 | 2 |
   });
 }
 
+/** A hair beside a face: at which edge (as Rect orders them), how wide, the box across it, and whether that one goes on in the face's own plane. */
+interface Hair {
+  side: 0 | 1 | 2 | 3;
+  gap: number;
+  o: FrameBox;
+  same: boolean;
+}
+
+/**
+ * The strips of a face that go on over the hairs beside it, JOIN over its own edge and JOIN past the box across. Where
+ * more than two faces of one plane meet (`level`, all but this one), two of them close the gap: a box across counts only
+ * where no other lies nearer (or as near and draws over it), one that only stands up there only where none lies beside,
+ * and of two that end on one line the one that draws. Nothing is drawn where the boxes that stand before the plane
+ * (`front`) leave no more than a hair between them. `over`: whether one box's face draws over another's.
+ */
+function overHairs(m: FrameBox, face: Rect, ua: number, va: number, hairs: readonly Hair[], level: readonly FrameBox[], front: readonly FrameBox[], over: (o: FrameBox, p: FrameBox) => boolean): Rect[] {
+  const out: Rect[] = [];
+  for (const { side, gap, o, same } of hairs) {
+    const [across, along] = side % 2 ? [va, ua] : [ua, va];
+    const k = side % 2 ? 0 : 1;
+    const low = side < 2;
+    // How far past the edge a box begins and ends, and whether it is at the hair at all.
+    const near = (q: FrameBox) => (low ? face[side] - q.max[across]! : q.min[across]! - face[side]);
+    const far = (q: FrameBox) => (low ? face[side] - q.min[across]! : q.max[across]! - face[side]);
+    const there = (q: FrameBox) => near(q) <= gap + HAIR && far(q) >= -HAIR;
+    // The stretches that are closed without it.
+    const shut: [lo: number, hi: number][] = [];
+    for (const q of level) {
+      if (q === o || far(q) < -EPS || (far(q) <= EPS && !over(q, m))) continue;
+      if (same ? near(q) > gap + EPS || (near(q) >= gap - EPS && !over(q, o)) : near(q) >= HAIR) continue;
+      shut.push([q.min[along]!, q.max[along]!]);
+    }
+    const before = front.filter(there);
+    for (const p of before) for (const q of before) if (near(p) <= EPS && far(q) >= gap - EPS && near(q) - far(p) <= HAIR) shut.push([Math.max(p.min[along]!, q.min[along]!), Math.min(p.max[along]!, q.max[along]!)]);
+    // From where to where both run, and on over a hair that crosses there.
+    const [a, z] = [Math.max(face[k], o.min[along]!), Math.min(face[k + 2]!, o.max[along]!)];
+    let [at, end] = [a, z];
+    for (const q of [...level.filter(there), ...before]) {
+      if (a - q.max[along]! <= HAIR) at = Math.min(at, q.max[along]!);
+      if (q.min[along]! - z <= HAIR) end = Math.max(end, q.min[along]!);
+    }
+    const add = (x: number, y: number) => {
+      const from = (low ? face[side] - gap : face[side]) - JOIN;
+      const to = from + gap + 2 * JOIN;
+      if (y - x > JOIN + EPS) out.push(side % 2 ? [x, from, y, to] : [from, x, to, y]);
+    };
+    let lap = 0;
+    for (const [lo, hi] of shut.sort((p, q) => p[0] - q[0])) {
+      if (Math.min(hi, end) - Math.max(lo, at) <= HAIR) continue;
+      add(at - lap, lo + JOIN);
+      at = hi;
+      lap = JOIN;
+    }
+    add(at - lap, end);
+  }
+  return out;
+}
+
 /** The parts of every face of a group that draw. `draw`: which members' faces are wanted (all of them occlude). */
 function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => boolean): Fragment[] {
   const grid = new Grid(g.members);
@@ -358,29 +426,43 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
       let rects: Rect[] = [rect];
       // The edges to carry past a join: which (as Rect orders them), and the stretch of it the neighbour runs along.
       const joins: [side: 0 | 1 | 2 | 3, lo: number, hi: number][] = [];
+      // The same over a hair, the boxes near it with a face in this plane that looks the same way, and those that stand before it.
+      const hairs: Hair[] = [];
+      const level: FrameBox[] = [];
+      const front: FrameBox[] = [];
       // Probe only the face's own slab, so far-off boxes in the same grid cell are skipped early.
       const lo: Vec3 = [m.min[0], m.min[1], m.min[2]];
       const hi: Vec3 = [m.max[0], m.max[1], m.max[2]];
       lo[axis] = hi[axis] = plane;
+      // What stands before this face may begin a hair away.
+      const above = plane + (up > 0 ? HAIR : EPS);
+      const below = plane - (up > 0 ? EPS : HAIR);
       grid.near(lo, hi, (b) => {
-        if (b === a || gone.has(b) || !rects.length) return;
+        if (b === a || gone.has(b)) return;
         const o = g.members[b]!;
         if (!solid(o)) return;
         const lo2 = o.min[axis]!;
         const hi2 = o.max[axis]!;
-        if (plane < lo2 - EPS || plane > hi2 + EPS) return;
+        if (lo2 > above || hi2 < below) return;
         const cut: Rect = [Math.max(rect[0], o.min[ua]!), Math.max(rect[1], o.min[va]!), Math.min(rect[2], o.max[ua]!), Math.min(rect[3], o.max[va]!)];
         const same = Math.abs(plane - (up > 0 ? hi2 : lo2)) <= EPS;
+        if (same) level.push(o);
+        else if (up > 0 ? hi2 > plane + HAIR : lo2 < plane - HAIR) front.push(o);
         const du = cut[2] - cut[0];
         const dv = cut[3] - cut[1];
         if (du <= EPS || dv <= EPS) {
-          // Side by side in one plane, along more than a corner: one of the two reaches past the join (`yields`).
-          if (!same || du < -EPS || dv < -EPS || (du <= EPS && dv <= EPS)) return;
+          // Side by side, along more than a corner.
+          if (du < -HAIR || dv < -HAIR || Math.max(du, dv) <= HAIR) return;
           const k = du <= EPS ? 0 : 1;
           const along = k ? ua : va;
-          const lo = o.min[along]!;
-          const hi = o.max[along]!;
-          if (yields(rect[1 - k]!, rect[3 - k]!, lo, hi, m.i > o.i)) joins.push([(o.max[k ? va : ua]! <= rect[k]! + EPS ? k : k + 2) as 0 | 1 | 2 | 3, lo, hi]);
+          const side = (o.max[k ? va : ua]! <= rect[k]! + EPS ? k : k + 2) as 0 | 1 | 2 | 3;
+          const gap = Math.max(-du, -dv);
+          // In one plane, one of the two reaches past the join (`yields`). Over a hair a face also reaches a box that
+          // stands up beside it: they meet in an inside corner, which the hair would leave open.
+          if (same && !yields(rect[1 - k]!, rect[3 - k]!, o.min[along]!, o.max[along]!, m.i > o.i)) return;
+          if (gap > EPS) {
+            if (same || (up > 0 ? lo2 <= plane + EPS && hi2 > plane + EPS : hi2 >= plane - EPS && lo2 < plane - EPS)) hairs.push({ side, gap, o, same });
+          } else if (same) joins.push([side, o.min[along]!, o.max[along]!]);
           return;
         }
         const inside = plane > lo2 + EPS && plane < hi2 - EPS;
@@ -395,6 +477,8 @@ function clipGroup(boxes: readonly WorldBox[], g: Group, draw: (i: number) => bo
         if (cut[2] - cut[0] > EPS && cut[3] - cut[1] > EPS) rects = subtract(rects, cut);
       });
       for (const r of lapJoins(merge(rects), rect, joins)) out.push({ m: a, face, plane, rect: r });
+      // (A hidden face closes the hairs beside it too.)
+      for (const r of overHairs(m, rect, ua, va, hairs, level, front, (o, p) => outranks(boxes, o.i, p.i, face === 2))) out.push({ m: a, face, plane, rect: r, strip: true });
     }
   });
   return out;
@@ -610,8 +694,9 @@ export function flatNormalOf(b: WorldBox, normal: readonly number[]): Vec3 {
  * Faces of boxes in different frames can still share a plane: the tops of two blocks turned
  * different ways at the same height, the joints of a curved wall's segments. Where they overlap,
  * the face that is outranked is cut away by the other's whole face (less the seam), as polygons.
+ * A strip over a hair (`strips`) lies past its box's own face, all the others are cut by: it gives way to any of them.
  */
-function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], faces: RenderFace[], frameOf: Int32Array): RenderFace[] {
+function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], faces: RenderFace[], frameOf: Int32Array, strips: ReadonlySet<RenderFace>): RenderFace[] {
   if (groups.length < 2) return faces;
   // Every whole face by plane, to find the planes more than one frame shares.
   const byPlane = new Map<string, WholeFace[]>();
@@ -656,7 +741,7 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     for (const { w, poly, bb } of plane.items) {
       if (bb[0] >= fb[2] - EPS || bb[2] <= fb[0] + EPS || bb[1] >= fb[3] - EPS || bb[3] <= fb[1] + EPS) continue;
       if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - pl.d) > EPS) continue;
-      if (!outranks(boxes, w.box, f.box, top)) continue;
+      if (!strips.has(f) && !outranks(boxes, w.box, f.box, top)) continue;
       const [x0, y0, x1, y1] = bb;
       const next: P2[][] = [];
       for (const piece of pieces) {
@@ -698,6 +783,7 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
  */
 export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => boolean = () => true, frames?: FaceFrames): RenderFace[] {
   const out: RenderFace[] = [];
+  const strips = new Set<RenderFace>();
   const groups = frameGroups(boxes, isDrawnBox, frames);
   const frameOf = new Int32Array(boxes.length).fill(-1);
   groups.forEach((g, k) => {
@@ -712,26 +798,27 @@ export function visibleFaces(boxes: readonly WorldBox[], draw: (i: number) => bo
       const [corners, n] = axisFaces(fb.min, fb.max)[f.face]!;
       if (ident && !b.yaw && !b.pitch && !b.roll) {
         out.push({ box: m.i, corners, normal: n, flat: b.texOrigin ? corners.map((p) => flatOf(b, p)) : corners, flatNormal: n });
-        continue;
+      } else {
+        // Back to world, and into the box's own unturned frame for the texture.
+        const world = ident ? corners : corners.map((p) => rot(g.q, p));
+        const normal = ident ? n : rot(g.q, n);
+        const fn = flatNormalOf(b, normal);
+        out.push({ box: m.i, corners: world, normal, flat: world.map((p) => flatOf(b, p)), flatNormal: fn });
       }
-      // Back to world, and into the box's own unturned frame for the texture.
-      const world = ident ? corners : corners.map((p) => rot(g.q, p));
-      const normal = ident ? n : rot(g.q, n);
-      const fn = flatNormalOf(b, normal);
-      out.push({ box: m.i, corners: world, normal, flat: world.map((p) => flatOf(b, p)), flatNormal: fn });
+      if (f.strip) strips.add(out[out.length - 1]!);
     }
   }
-  return clipAcrossFrames(boxes, groups, out, frameOf);
+  return clipAcrossFrames(boxes, groups, out, frameOf, strips);
 }
 
 /**
  * Coplanar overlaps: places where two drawn boxes' faces lie in the same plane, face the same
  * way and overlap by more than SLIVER both ways (each pair of faces once), in any frame. With
  * `faces` (from visibleFaces), the overlaps left among those faces instead: what still draws
- * twice. Smaller than `minArea` (m²) is ignored.
+ * twice. Smaller than `minArea` (m²) is ignored: a dot of 2 mm, where two strips over hairs cross.
  */
 export function coplanarOverlaps(boxes: readonly WorldBox[], o: { faces?: readonly RenderFace[]; minArea?: number } = {}): CoplanarOverlap[] {
-  const minArea = o.minArea ?? 1e-6;
+  const minArea = o.minArea ?? (HAIR + 2 * JOIN) ** 2;
   const out: CoplanarOverlap[] = [];
   const list: readonly { box: number; corners: readonly Vec3[]; normal: Vec3 }[] = o.faces ?? wholeFaces(frameGroups(boxes, isDrawnBox));
   interface Item {

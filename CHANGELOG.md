@@ -41,6 +41,7 @@ made only on a commit that passed CI on a check branch.
 - Story: the card after a mission says at its top whether you won or lost it, with the final score.
 - The card after a match keeps its buttons in sight in a small window, however much it unlocked.
 - Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
+- Fixed: walls of a building that stands at an angle no longer show a thin dark line where two of their blocks meet.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
