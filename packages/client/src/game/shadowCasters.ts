@@ -71,13 +71,15 @@ export function envShadowSets(levels: readonly { crossed: boolean }[], small = f
 }
 
 /**
- * The one static set of a tree that is always far or half hidden (a map's forest border): the lightest level that casts,
- * in every cascade, so that a redraw of the static cache stays light.
+ * The static sets of a map's forest border. A tree of the front row (`front` true: its crown hangs over the edge, and its
+ * shadow lies on the wall beside you) casts as the map's own trees do. All behind it are far or half hidden: they cast
+ * their lightest casting level in every cascade, so that a redraw of the static cache stays light. A set without `front`
+ * is everybody's.
  */
-export function lightShadowSets(levels: readonly { crossed: boolean }[], small = false): { level: number; mask: number }[] {
+export function borderShadowSets(levels: readonly { crossed: boolean }[], small = false): { level: number; mask: number; front?: boolean }[] {
   const sets = envShadowSets(levels, small);
-  if (small || !sets.length) return sets;
-  return [{ level: sets[sets.length - 1]!.level, mask: ALL_CASCADES }];
+  if (small || sets.length < 2) return sets;
+  return [...sets.map((s) => ({ ...s, front: true })), { level: sets[sets.length - 1]!.level, mask: ALL_CASCADES, front: false }];
 }
 
 /**

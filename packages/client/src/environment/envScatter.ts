@@ -14,6 +14,8 @@ export interface EnvCopy {
   z: number;
   yaw: number;
   scale: number;
+  /** Its crown hangs over the map's edge: with `shadowSets` 'first' it casts its full shape near by, not its lightest. */
+  front?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ export class EnvScatter {
       const [model, v] = c.model.split('#');
       return { id: `${this.options.prefix}_${i}`, kind: 'prop', model: model!, position: [c.x, c.y, c.z], yaw: c.yaw, scale: c.scale, solid: false, tint: null, ...(v ? { variant: Number(v) } : {}) } as PropEntity;
     });
-    await this.env.setPlacements(entities, null);
+    await this.env.setPlacements(entities, null, new Set(entities.filter((_, i) => copies[i]!.front).map((e) => e.id)));
     if (this.disposed) return;
     const env = this.env;
     const eyes: Vector3[] = [];

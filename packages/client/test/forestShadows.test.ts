@@ -11,6 +11,7 @@ import type { EnvModel } from '../src/environment/envModels.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import type { ModelLibrary } from '../src/content/models.ts';
 import { isStaticCaster } from '../src/game/shadowCache.ts';
+import { ALL_CASCADES, FAR_CASCADES, NEAR_CASCADES } from '../src/game/shadowCasters.ts';
 
 // FOREST-SHADOWS: the forest round a map cast its shadows with the batches it is drawn in, which change as the camera
 // walks (a tree goes from one level of detail to the next), so the static shadow cache refused them and every one was
@@ -83,6 +84,19 @@ describe("the shadows of a map's forest border", () => {
       expect(isStaticCaster(m), m.name).toBe(true);
       expect(m.layerMask, m.name).toBe(0);
     }
+  });
+
+  it("the front row, whose crowns hang over the map's edge, casts its full shape near by; every tree behind it its lightest one", async () => {
+    const f = await forest({ shadowSets: 'first' });
+    f.walk(0, 0);
+    // How many copies cast from which level into which cascades, one part of each batch counted.
+    const sum = (level: string, mask: number) => f.of('first').filter((m) => m.name.includes(`_${level}_p0_`) && (m.metadata as { shadowLayers: number }).shadowLayers === mask).reduce((n, m) => n + m.thinInstanceCount, 0);
+    const near = sum('l0f', NEAR_CASCADES);
+    expect(near).toBeGreaterThan(100);
+    expect(sum('l2f', FAR_CASCADES)).toBe(near);
+    expect(sum('l2', ALL_CASCADES)).toBeGreaterThan(5 * near);
+    // Nothing else but the undergrowth, near by only, as the map's own.
+    expect(near * 2 + sum('l2', ALL_CASCADES) + sum('l0', NEAR_CASCADES)).toBe(f.of('first').filter((m) => m.name.includes('_p0_')).reduce((n, m) => n + m.thinInstanceCount, 0));
   });
 
   it("in a second player's map are the drawn trees', as they were for every view", async () => {

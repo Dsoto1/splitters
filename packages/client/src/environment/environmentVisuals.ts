@@ -8,7 +8,7 @@ import { EnvMaterials, ENV_TIERS, type EnvTier } from './envMaterials.ts';
 import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
-import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets, lightShadowSets } from '../game/shadowCasters.ts';
+import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
 
 /**
  * The environment renderer (docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §9.3), behind `?env=1` until Phase 4: every placed
@@ -27,8 +27,8 @@ import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets, lightSh
  * cast nothing; each species variant casts through static shadow-only batches made once per square (its full detail for
  * the near cascades, its lightest casting level for the far one), which never change as the camera walks, so the static
  * shadow cache keeps them. Without it the drawn batches cast as they draw.
- * `shadowSets: 'first'` (a map's forest border on High): each copy casts from its lightest casting level into the first
- * view's map only, which has the cache; split screen's further views, which have none and draw every caster every frame,
+ * `shadowSets: 'first'` (a map's forest border on High): each copy behind the front row casts from its lightest casting
+ * level, and all of them into the first view's map only, which has the cache; split screen's further views, which have none and draw every caster every frame,
  * take the drawn batches as before (shadowCasters.ts byView).
  *
  * Gameplay rule: no graphics tier removes a `cover` or `blocking` species. They are never culled by distance (the
@@ -56,6 +56,8 @@ interface Copy {
   z: number;
   level: number;
   group: Group;
+  /** A border tree of the front row, whose crown hangs over the map's edge (shadowCasters.ts borderShadowSets). */
+  front: boolean;
 }
 
 /** Looks of one species sharing a batch at one level (envLooks.ts): their files, the first the base. */
@@ -147,8 +149,8 @@ export class EnvironmentVisuals {
     return !!getEnvSpecies(e.model);
   }
 
-  /** (Re)build for these placements. Resolves when every model is in and drawn. */
-  async setPlacements(entities: readonly PropEntity[], terrain: TerrainData | null): Promise<void> {
+  /** (Re)build for these placements (`front`: the ids of a border's front row, for the shadow sets). Resolves when every model is in and drawn. */
+  async setPlacements(entities: readonly PropEntity[], terrain: TerrainData | null, front: ReadonlySet<string> | null = null): Promise<void> {
     const build = ++this.build;
     this.clearBatches();
     const byFile = new Map<string, Group>();
@@ -159,7 +161,7 @@ export class EnvironmentVisuals {
       const matrix = placementMatrix(e, species, terrain);
       let g = byFile.get(file);
       if (!g) byFile.set(file, (g = { file, copies: [], shared: [] }));
-      g.copies.push({ matrix, x: e.position[0], y: e.position[1], z: e.position[2], level: -1, group: g });
+      g.copies.push({ matrix, x: e.position[0], y: e.position[1], z: e.position[2], level: -1, group: g, front: !!front?.has(e.id) });
     }
     await Promise.all([...byFile.keys()].map((f) => this.model(f)));
     if (build !== this.build) return;
@@ -181,19 +183,21 @@ export class EnvironmentVisuals {
       const m = this.loaded.get(g.file)!;
       const species = g.file.slice(4, -4);
       const small = SMALL_ENV_CATEGORIES.has(getEnvSpecies(`env.${speciesOfFile(g.file)}`)?.category ?? '');
-      for (const set of this.shadowSets === 'first' ? lightShadowSets(m.levels, small) : envShadowSets(m.levels, small)) {
+      const sets: ReturnType<typeof borderShadowSets> = this.shadowSets === 'first' ? borderShadowSets(m.levels, small) : envShadowSets(m.levels, small);
+      for (const set of sets) {
         const shared = g.shared[set.level];
         if (shared) {
-          if (shared.set.files[0] !== g.file || done.has(`${shared.set.key}|${set.mask}`)) continue;
-          done.add(`${shared.set.key}|${set.mask}`);
+          if (shared.set.files[0] !== g.file || done.has(`${shared.set.key}|${set.mask}|${set.front}`)) continue;
+          done.add(`${shared.set.key}|${set.mask}|${set.front}`);
         }
-        const all = shared ? shared.set.groups.flatMap((o) => o.copies) : g.copies;
+        const every = shared ? shared.set.groups.flatMap((o) => o.copies) : g.copies;
+        const all = set.front === undefined ? every : every.filter((c) => c.front === set.front);
         const size = envShadowSector(set.mask);
         for (const [sq, copies] of bySquare(all, size)) {
           const buffer = new Float32Array(copies.length * 16);
           copies.forEach((c, i) => buffer.set(c.matrix, 16 * i));
           (this.templates.get(g.file)?.[set.level] ?? []).forEach((tpl, pi) => {
-            const mesh = tpl.clone(`envshadow_${species}_l${set.level}_p${pi}_${sq}`, null, true)!;
+            const mesh = tpl.clone(`envshadow_${species}_l${set.level}${set.front ? 'f' : ''}_p${pi}_${sq}`, null, true)!;
             mesh.makeGeometryUnique();
             mesh.thinInstanceSetBuffer('matrix', buffer, 16, true);
             mesh.freezeWorldMatrix();

@@ -423,9 +423,9 @@ export class BorderVisuals {
     const dark = Color3.FromHexString(ctx.snowy ? '#3a4a44' : ctx.sandy ? '#4f5a2e' : '#24361f');
     const darker = dark.scale(0.7);
     const species = !!this.models;
-    const put = (list: readonly (readonly [string, number])[], x: number, y: number, z: number, s: number) => {
+    const put = (list: readonly (readonly [string, number])[], x: number, y: number, z: number, s: number, front = false) => {
       const [model, size] = list[Math.floor(rand() * list.length)]!;
-      copies.push({ model, x, y, z, yaw: rand() * Math.PI * 2, scale: s * size });
+      copies.push({ model, x, y, z, yaw: rand() * Math.PI * 2, scale: s * size, front });
     };
     for (const e of edges) {
       const [prev, next] = ctx.neighbours(e);
@@ -445,7 +445,7 @@ export class BorderVisuals {
         const y = ctx.ground(x, z) - 0.15;
         const s = 0.95 + rand() * 0.45;
         if (species) {
-          if (rand() < 0.7) put(kit.trees, x, y, z, s);
+          if (rand() < 0.7) put(kit.trees, x, y, z, s, true);
         } else far.push(Matrix.Compose(new Vector3(s, s * (0.9 + rand() * 0.4), s), Quaternion.Identity(), new Vector3(x, y, z)));
       }
       // Behind it, the far rows: packed close, then bigger and sparser.
