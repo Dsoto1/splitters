@@ -33636,8 +33636,12 @@ async function chatFlow(browser) {
 
   await hereAgain(bob, [alice]);
   // Mute: Bob's card on Alice's pause menu (Match tab's board), Mute chat; remembered on the device.
-  // (The pause menu: touch play off, as its pause button does; the page draws it on its next frames.)
-  await alice.evaluate(() => window.__cs.input.setTouchEngaged(false));
+  // (The pause menu: touch play off, as its pause button does, and the event a page gets as the mouse is let go: a page
+  // with no touch screen looks at its menu only then, and without it the wait below ran its whole length.)
+  await alice.evaluate(() => {
+    window.__cs.input.setTouchEngaged(false);
+    document.dispatchEvent(new Event('pointerlockchange'));
+  });
   await alice.waitForFunction(() => !document.getElementById('pause').hidden, null, { polling: 200, timeout: T(30000) }).catch(() => {});
   const bobSlot = await bob.evaluate(() => window.__cs.slot);
   const rowAt = await alice.waitForFunction(() => [...document.querySelectorAll('#pause-scores .sb-click')].some((r) => r.textContent.includes('Bob')), null, { polling: 200, timeout: T(30000) }).then(() => true, () => false);
@@ -33709,6 +33713,7 @@ async function chathostFlow(browser) {
     check(await sees(host, 'Friend: hi host'), `chat: the browser host relays a friend's line to itself (${await lines(host)})`);
     await host.evaluate(() => window.__cs.transport.sendChat('welcome friend', false));
     check(await sees(friend, 'Hosty: welcome friend'), `chat: and its own line to the friend (${await lines(friend)})`);
+    await hereAgain(friend, [host]);
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
     await host.evaluate(() => {
