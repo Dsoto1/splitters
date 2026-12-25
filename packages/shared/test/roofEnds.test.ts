@@ -2,13 +2,18 @@
 // roof. The courses of the wall there stop 2 cm short of the sloped skin, half a metre each, and the topmost is left out:
 // 0.35 to 2.8 m² open at an end on every size, and a lean-to's high side open by 22 to 46 cm along its whole length. Now a
 // lining of the wall's material lies under each slope's skin, and a last strip closes the high wall (editor/buildingShapes.ts).
+// GABLE-FOOT (2026-12-25): the boards themselves are cut square to the slope. At the eaves one looked past that cut at the
+// dark low end of the skin, and at a lean-to's high wall 8 cm of the skin's end stood out past the board. Drawn only, an
+// upright block at each takes the board on to the outline (boardEnds; map/setPieces.ts).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BAY,
   EditHistory,
   PhysicsWorld,
+  STAIR_KINDS,
   STOREY,
   applyCommand,
+  boardEnds,
   boxCorners,
   buildMapGeometry,
   buildingDefinition,
@@ -30,10 +35,14 @@ import {
   roomCommand,
   serializeMap,
   setRoofCommand,
+  stairCommand,
   type BuildingData,
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type PlayedTrim,
+  type Rotation,
+  type WorldBox,
 } from '../src/index.ts';
 
 const lib = builtInSetPieces();
@@ -337,5 +346,151 @@ describe('a house saved before, its roof open at the ends', () => {
     // One that came into the designer as it was stored (pasted there): saved with them too.
     const pasted = { ...doc, setPieceDefs: [buildingDefinition(def.id, def.displayName, designedStructure(doc)!.building)] };
     expect([courses(pasted), linings(pasted)]).toEqual([was, both]);
+  });
+});
+
+describe('the ends of the boards (GABLE-FOOT)', () => {
+  type Part = ReturnType<typeof roofShape>[number];
+  const role = (q: Part): string => (q.material as { role: string }).role;
+  /** Every end of a roof's boards, with its board. */
+  const endsOf = (parts: readonly Part[], kind: Sloped): [Part, Part][] => parts.flatMap((q) => boardEnds(q, kind).map((e): [Part, Part] => [q, e]));
+
+  it.each(['gable', 'lean_to'] as const)('a %s of any size: seen from its end, its boards cover the skin from one end to the other, and the corner over the eaves', (kind) => {
+    for (const w of [1, 2, 3, 4, 6, 8])
+      for (const d of [1, 2, 3, 4, 6]) {
+        const parts = roofShape(kind, { x0: 0, x1: w * BAY, z0: 0, z1: d * BAY }, 0);
+        const k = w >= d ? 2 : 0;
+        const [length, span] = [Math.max(w, d) * BAY, Math.min(w, d) * BAY];
+        // In the plane across the ridge: a part's middle, the way it slopes, and half its length and depth there.
+        const flat = (q: Part) => ({ c: [q.position[k], q.position[1] + q.size[1] / 2] as const, t: q.pitch || q.roll || 0, half: [q.size[k] / 2, q.size[1] / 2] as const });
+        const has = (q: Part, v: number, y: number): boolean => {
+          const { c, t, half } = flat(q);
+          const [a, b] = [(v - c[0]) * Math.cos(t) + (y - c[1]) * Math.sin(t), (y - c[1]) * Math.cos(t) - (v - c[0]) * Math.sin(t)];
+          return Math.abs(a) < half[0] + 1e-3 && Math.abs(b) < half[1] + 1e-3;
+        };
+        for (const u of [0.02, length - 0.02]) {
+          const here = (q: Part): boolean => Math.abs(q.position[2 - k]! - u) < q.size[2 - k]! / 2;
+          const boards = parts.filter((q) => role(q) === 'trim' && (q.pitch || q.roll) && here(q));
+          const ends = boards.flatMap((q) => boardEnds(q, kind));
+          expect([boards.length, ends.length], `${w} × ${d}`).toEqual(kind === 'gable' ? [2, 2] : [1, 2]);
+          const open: string[] = [];
+          let asked = 0;
+          const ask = (what: string, v: number, y: number, by: readonly Part[]) => {
+            asked++;
+            if (!by.some((q) => has(q, v, y))) open.push(`${what} ${v.toFixed(2)}, ${y.toFixed(2)}`);
+          };
+          for (const q of parts.filter((x) => role(x) === 'roof')) {
+            const { c, t, half } = flat(q);
+            for (let a = -half[0] + 0.001; a < half[0]; a += 0.02)
+              for (let b = -half[1] + 0.001; b < half[1]; b += 0.03) ask('skin', c[0] + a * Math.cos(t) - b * Math.sin(t), c[1] + a * Math.sin(t) + b * Math.cos(t), [...boards, ...ends]);
+          }
+          // Over the eaves: from the outline in, from the roof slab up to the board's top.
+          for (const from of kind === 'gable' ? [0.011, span - 0.011] : [0.011]) for (let y = 0.005; y < 0.29; y += 0.02) ask('eaves', from, y, [...boards, ...ends]);
+          expect(asked).toBeGreaterThan(300);
+          expect(open, `${kind} ${w} × ${d}`).toEqual([]);
+        }
+        // Inside the outline, as thick as the boards and in their planes.
+        for (const [q, e] of endsOf(parts, kind)) {
+          expect([e.position[2 - k], e.size[2 - k]]).toEqual([q.position[2 - k], q.size[2 - k]]);
+          expect(Math.min(e.position[k]! - e.size[k]! / 2, span - e.position[k]! - e.size[k]! / 2)).toBeGreaterThan(0.008);
+        }
+      }
+  });
+
+  it('nothing else of a building has such ends: no stair, rail, brace, ramp or post', () => {
+    for (const kind of STAIR_KINDS)
+      for (const look of [undefined, { look: 'metal', open: true, rails: true }] as const) {
+        const plain = blank();
+        let doc = run(plain, roomCommand(plain, { x0: 1, y0: 1, x1: 4, y1: 4 }, 0));
+        doc = run(doc, roomCommand(doc, { x0: 1, y0: 1, x1: 5, y1: 4 }, 1));
+        const r = stairCommand(doc, 2, 2, 0, kind, 'N', undefined, look ? { options: look as never } : undefined);
+        if (!('error' in r)) doc = run(doc, r);
+        doc = run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, 'gable'));
+        const d = derivationOf(only(doc).def)!;
+        const own = d.parts.flatMap((q, i) => (q.kind === 'block' && boardEnds(q, 'gable').length ? [d.rules[i]] : []));
+        expect(own, kind).toEqual(['roof', 'roof', 'roof', 'roof']);
+      }
+  });
+
+  /** The ends as drawn on a map, by their board's id. */
+  const drawn = (doc: MapDocument): Map<string, WorldBox[]> => {
+    const boards = new Set(roofBoards(doc).map((e) => e.id));
+    const out = new Map<string, WorldBox[]>();
+    for (const b of (expandSetPieces(doc, lib).map as PlayedTrim).setPieceTrim ?? []) if (boards.has(b.sourceId)) out.set(b.sourceId, [...(out.get(b.sourceId) ?? []), b]);
+    return out;
+  };
+  const roofBoards = (doc: MapDocument): Block[] => blocks(doc).filter((e) => (e.pitch || e.roll) && e.size[1] === 0.45);
+
+  it.each(['gable', 'lean_to'] as const)('a %s on a map, turned and mirrored any way: each board has its own at its corners, drawn only', (kind) => {
+    const doc = house(kind, 3, 2);
+    for (const rotation of [0, 1, 2, 3] as Rotation[])
+      for (const mirror of [false, true]) {
+        const at = { ...doc, setPieces: [{ ...doc.setPieces![0]!, rotation, mirror }] };
+        const boards = roofBoards(at);
+        const ends = drawn(at);
+        expect(ends.size).toBe(boards.length);
+        for (const e of boards) {
+          const [x, y, z] = e.position;
+          const [w, h, d] = e.size;
+          const tilted = boxCorners({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], yaw: e.yaw, pitch: e.pitch, roll: e.roll });
+          const own = ends.get(e.id)!;
+          expect(own).toHaveLength(kind === 'gable' ? 1 : 2);
+          for (const b of own) {
+            expect([b.kind, b.yaw, b.pitch, b.roll]).toEqual(['trim', undefined, undefined, undefined]);
+            expect(b.surface).toEqual({ material: e.material, tint: e.tint });
+            // The board's cut runs from one edge of the block to the one across it: four corners in common.
+            const met = boxCorners(b).filter((c) => tilted.some((t) => Math.hypot(t[0] - c[0], t[1] - c[1], t[2] - c[2]) < 0.002));
+            expect(met, `${rotation} ${mirror} ${e.id}`).toHaveLength(4);
+          }
+        }
+        // Nothing solid of them.
+        const { map } = expandSetPieces(at, lib);
+        const { setPieceTrim: _t, ...bare } = map as MapDocument & PlayedTrim;
+        void _t;
+        expect(buildMapGeometry(map)).toEqual(buildMapGeometry(bare));
+      }
+  });
+
+  it('they wear what their board wears, painted on the building or on its copy; a board left out has none', () => {
+    const doc = house('gable', 3, 2);
+    const id = doc.setPieces![0]!.id;
+    const [first, second, third] = roofBoards(doc).map((e) => Number(e.id.slice(e.id.lastIndexOf('_') + 1))) as [number, number, number];
+    const red = { material: 'core.pbr_brick_red', tint: '#a04030' };
+    const copy = { ...doc, setPieces: [{ ...doc.setPieces![0]!, overrides: { paint: { [first]: red }, hide: [second] } }] };
+    const looks = (d: MapDocument) => new Map([...drawn(d)].map(([k, [b]]) => [Number(k.slice(k.lastIndexOf('_') + 1)), b!.surface]));
+    const plain = looks(doc).get(third);
+    expect(plain).toBeTruthy();
+    expect(looks(copy).get(first)).toEqual(red);
+    expect(looks(copy).get(third)).toEqual(plain);
+    expect([...looks(copy).keys()]).not.toContain(second);
+    const def = doc.setPieceDefs![0]!;
+    const building = { ...def.building!, paint: { [derivationOf(def)!.addresses[first]![0]!]: red } };
+    const own = { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building).parts }] };
+    expect(looks(own).get(first)).toEqual(red);
+    expect(looks(own).get(third)).toEqual(plain);
+    expect([...looks(own).keys()].every((i) => own.setPieces![0]!.id === id && i < own.setPieceDefs![0]!.parts.length)).toBe(true);
+  });
+
+  it('a house saved before has them as it stands, and its file stays as it was', () => {
+    for (const kind of ['gable', 'lean_to'] as const) {
+      const now = house(kind, 3, 2);
+      const def = now.setPieceDefs![0]!;
+      const was = { ...now, setPieceDefs: [{ ...def, parts: deriveBuilding(def.building!, undefined, 1).parts }] };
+      expect(was.setPieceDefs[0]!.parts.length).toBeLessThan(def.parts.length);
+      const boxes = (doc: MapDocument) => [...drawn(doc).values()].flat().map((b) => [...b.min, ...b.max].map((v) => Math.round(v * 1000)).join(' ')).sort();
+      expect(boxes(was)).toEqual(boxes(now));
+      expect(boxes(was)).toHaveLength(4);
+      const open = (file: string): MapDocument => {
+        const r = loadMap(file, undefined, { forEditing: true });
+        if (!r.ok) throw new Error(JSON.stringify(r.issues));
+        return r.map;
+      };
+      const doc = open(serializeMap(was));
+      const text = serializeMap(doc);
+      expect(boxes(doc)).toEqual(boxes(now));
+      expect(serializeMap(doc)).toBe(text);
+      expect(text).not.toContain('setPieceTrim');
+      expect(open(text).setPieceDefs![0]!.parts).toHaveLength(was.setPieceDefs[0]!.parts.length);
+    }
   });
 });

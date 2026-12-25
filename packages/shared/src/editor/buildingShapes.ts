@@ -234,6 +234,30 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
   return out;
 }
 
+/**
+ * (2026-12-25, GABLE-FOOT) What closes the ends of a gable's or a lean-to's barge board `q`, in the piece's frame. Drawn
+ * only, with the building's trim and in the board's own look (map/setPieces.ts): no part, so no number changes and no shot
+ * or body meets anything new. A board is cut square to its slope: under that cut, at the eaves, one looked past it at the
+ * dark low end of the skin, and at a lean-to's high wall the skin's end stood out past the board. An upright block there, as
+ * thick as the board and in its planes, takes it on to the outline. Empty: `q` is none of these boards (nothing else of a
+ * building slopes and is as thick and as deep).
+ */
+export function boardEnds(q: BlockPart, roof: 'gable' | 'lean_to'): BlockPart[] {
+  const turn = q.pitch || q.roll || 0;
+  const [k, across] = q.pitch ? ([2, 0] as const) : ([0, 2] as const);
+  if (!turn || q.size[across] !== BARGE.inset || q.size[1] !== BARGE.depth) return [];
+  // How far its cut reaches along and up, and half of how far the whole board does (it rises to +k for a turn above 0).
+  const [deep, high] = [BARGE.depth * Math.sin(Math.abs(turn)), BARGE.depth * Math.cos(turn)];
+  const [far, tall] = [(q.size[k] * Math.cos(turn) + deep) / 2, (q.size[k] * Math.sin(Math.abs(turn)) + high) / 2];
+  const mid = q.position[1] + BARGE.depth / 2;
+  const at = (end: 1 | -1, y: number): BlockPart => {
+    const v = q.position[k] + end * Math.sign(turn) * (far - deep / 2);
+    return k === 2 ? block(q.position[0], y, v, BARGE.inset, high, deep, 'trim') : block(v, y, q.position[2], deep, high, BARGE.inset, 'trim');
+  };
+  // (The low one starts at the board's lowest corner, inside the roof slab.)
+  return [at(-1, mid - tall), ...(roof === 'lean_to' ? [at(1, mid + tall - high)] : [])];
+}
+
 /** A stepped dome on a rect's middle: courses of four squares turned by an eighth of a turn each, a finial on top. */
 function dome(r: PlanRect, base: number): BlockPart[] {
   const out: BlockPart[] = [];

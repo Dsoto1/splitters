@@ -111,7 +111,10 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   boards. (Until 2026-12-24 both were missing: under the boards one looked, and shot, through the roof. A building saved
   before is drawn as it was until its next edit: `deriveStored`. Courses that reach up into the skin would not do: the
   level is drawn a hair behind what stands on it, on a slope by about a pixel's depth (`LEVEL_DEPTH_BIAS`), and what lies
-  3 cm under a roof's top shines through it from 20 m on.) Where the skin ends the courses show (a gable's two ends; a
+  3 cm under a roof's top shines through it from 20 m on.) The boards are cut square to the slope; what that leaves open at
+  the eaves, and the skin's end at a lean-to's high wall, an upright block at each end covers, **drawn only** and in its
+  board's look (`boardEnds`; docs/MAPMAKER_DRESS.md, "Look only"; 2026-12-25).
+  Where the skin ends the courses show (a gable's two ends; a
   lean-to's two ends and its high side): that is wall, so a gable's and a lean-to's courses take the **walls' material**
   (the look's `stone`, the card's Materials), not the roof's (step 3.0 of docs/MAPMAKER_DRESS.md, 2026-12-12). A hip's
   are all under its skin and keep the roof's. A building drawn before 3.0 keeps its roof-coloured ends until its next

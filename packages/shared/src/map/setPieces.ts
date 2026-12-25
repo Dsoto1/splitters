@@ -24,6 +24,7 @@ import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefin
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { doorwaysReversed } from './blockDoorways.ts';
 import { deriveStored } from '../editor/building.ts';
+import { boardEnds } from '../editor/buildingShapes.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
   MAX_TILE_CELL,
@@ -676,13 +677,35 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   return out;
 }
 
+/**
+ * (GABLE-FOOT) The ends of a building copy's barge boards in the map's frame (editor/buildingShapes.ts boardEnds): `trim`
+ * boxes as its style's are, but its roof's own, whatever its style gives and however old its parts are. Each under its
+ * board's id and in its board's look as it stands there (`parts`: the copy's, setPieceParts), so paint on a board goes on
+ * over its ends, and a board left out has none.
+ */
+function boardEndTrim(p: SetPiecePlacement, def: SetPieceDefinition, parts: readonly MapEntity[]): WorldBox[] {
+  const roof = def.building?.roof;
+  if (roof !== 'gable' && roof !== 'lean_to') return [];
+  const placed = new Map(parts.map((e) => [e.id, e] as const));
+  return def.parts.flatMap((q, i) => {
+    const ends = q.kind === 'block' ? boardEnds(q, roof) : [];
+    const id = setPiecePartId(p.id, i);
+    const board = ends.length ? placed.get(id) : undefined;
+    if (board?.kind !== 'block') return [];
+    return ends.flatMap((end): WorldBox[] => {
+      const e = placeEntityPart(p, def, end, id, () => undefined, () => undefined, () => undefined);
+      return e.kind === 'block' ? [{ ...blockBox({ ...e, material: board.material, tint: board.tint }), kind: 'trim' }] : [];
+    });
+  });
+}
+
 const trimCache = new WeakMap<SetPiecePlacement, { def: SetPieceDefinition; theme: string; packs: SetPieceLibrary['packs']; key: string; trim: WorldBox[] }>();
 
-function cachedTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: SetPieceLibrary, left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
+function cachedTrim(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: SetPieceLibrary, parts: readonly MapEntity[], left?: ReadonlyMap<number, ReadonlySet<string>>, shared?: ReadonlyMap<number, ReadonlySet<string>>): WorldBox[] {
   const key = shared ? [...shared].map(([z, s]) => `${z}:${[...s].sort().join(';')}`).join('|') : '';
   const hit = trimCache.get(p);
   if (hit && hit.def === def && hit.theme === theme && hit.packs === library.packs && hit.key === key) return hit.trim;
-  const trim = setPieceTrim(p, def, theme, library, left, shared);
+  const trim = [...setPieceTrim(p, def, theme, library, left, shared), ...boardEndTrim(p, def, parts)];
   trimCache.set(p, { def, theme, packs: library.packs, key, trim });
   return trim;
 }
@@ -796,7 +819,7 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     }
     const parts = cachedParts(p, def, doc.classicStructure.theme, library, catalog);
     // (MapMaker 3b) A building's trim, drawn only: carried on the map as played (`setPieceTrim`), never stored.
-    if (def.building && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
+    if (def.building && trim.length < MAX_PLAYED_TRIM) trim.push(...cachedTrim(p, def, doc.classicStructure.theme, library, parts.entities, left.get(p.id), shared.get(p.id)).slice(0, MAX_PLAYED_TRIM - trim.length));
     for (const t of parts.tiles) partOf.set(t.id, p.id);
     for (const e of parts.entities) partOf.set(e.id, p.id);
     tiles.push(...parts.tiles);

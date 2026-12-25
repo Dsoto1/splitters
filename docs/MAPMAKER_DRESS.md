@@ -140,6 +140,8 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     so a joining player's welcome brings them, read back with checks (map/validate.ts). Old clients ignore the field
     and draw no trim; nothing else changes. No two boxes of one kind overlap with a face at one height (no flicker);
     an outline edge another building stands beyond gets no outside trim.
+    The same list carries the ends of a gable's and a lean-to's barge boards (`boardEndTrim`, GABLE-FOOT, 2026-12-25), and
+    those belong to the roof, not to a style: every such roof has them, also one saved before, each in its board's paint.
   - **Shipped maps draw the same:** they hold no building made of parts, and kit set pieces never take trim (the
     all-maps tests pass unchanged).
   - **Proved by** `packages/shared/test/buildingTrim.test.ts` (each kind where it belongs, counts on a 4 × 2 house;

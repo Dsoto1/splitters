@@ -167,7 +167,7 @@ export * from './editor/buildTool.ts';
 export * from './editor/partPick.ts';
 export * from './editor/wallCard.ts';
 export * from './editor/adapting.ts';
-export { LADDER_MAX_STOREYS, ROOF_PITCH, roofRise, roofShape, sameExitKinds, slopeSlab, socketBays, stairExits, stairJoins, stairLayout } from './editor/buildingShapes.ts';
+export { LADDER_MAX_STOREYS, ROOF_PITCH, boardEnds, roofRise, roofShape, sameExitKinds, slopeSlab, socketBays, stairExits, stairJoins, stairLayout } from './editor/buildingShapes.ts';
 export * from './editor/structures.ts';
 export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
