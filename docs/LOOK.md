@@ -1045,7 +1045,7 @@ walls, floors and faces, most of all at night and indoors (by day outdoors the s
 
 A weapon's Rail Light lights what it points at: walls, floors, furniture and people, bright in the middle (52 degrees
 across), soft at its edge, weaker with distance (half at 12 m, out at 26 m), half as strong in full sun. In clear air no
-beam is seen, only the lens and what it lights; in fog, dust and smoke a pale cone. Through an open window its light is
+beam is seen, only the lens and what it lights; in fog, dust and smoke a pale cone (your own a quarter as strong, in third person too). Through an open window its light is
 seen crossing the room before its carrier is; a wall, a floor and a shut door stop it. Pictures, the leak test and what it
 costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railLightBots.test.ts), no weapon number changes.
 
@@ -1086,8 +1086,8 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   change that counts, and comes back once it has been steady for 0.6 s; lights shaken together share that tenth. Aiming, a
   corner cleared, a flick put right, recoil and a trembling hand don't set it off. Your own is held back in your own
   view only while another is shaken too, for the two add up on a wall: by itself it moves with you and nothing flashes.
-  Off is off at once, but all the lights of a page together come on at
-  most three times in two seconds, however fast somebody presses, and a lens as often. At a wall close by a light turns
+  Switched off, a light fades from that frame on, over 0.25 s (0.5 s with Reduce flashing), and its haze with it; all
+  the lights of a page together come on at most three times in two seconds, however fast somebody presses, and a lens as often. At a wall close by a light turns
   itself down to 0.4. **With the setting on** it is 0.6 as strong, follows the gun more slowly (0.14 s, not 0.05), comes up
   and goes out over half a second and comes on at most once a second. Its moment in the flicker check: `raillight`, one view
   and two, held to six changes a second within any ten degrees with the setting on and off. The same wall is a unit test of
