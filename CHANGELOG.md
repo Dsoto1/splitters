@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: the Square Corner Tower's door has a true round arch of stones; St. Jasper's two towers show it.
 - St. Jasper's Military Academy: no stub of pale skirting beside the chapel's two stair towers.
 - St. Jasper's Military Academy: the steps of the halls' stairs can be told apart on Low.
 - MapMaker: the Stair End Bay has a sash window over its door, in line with the one above, instead of one wide bare pane; St. Jasper's halls show it.
