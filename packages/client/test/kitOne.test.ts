@@ -186,6 +186,14 @@ describe('our own furniture in one material on Low (KIT-ONE-MATERIAL)', () => {
     expect(kitOneFinish(b)!.material).not.toBe(first.material);
   });
 
+  it('made from a surface that has settled already (frozen), the shared material is not: it still has its table to take', () => {
+    const s = scene();
+    const first = material(s, 'wood');
+    first.freeze();
+    expect(kitOneFinish(first)!.material.isFrozen).toBe(false);
+    expect(first.isFrozen).toBe(true);
+  });
+
   it('a surface with a picture (the grain Medium and High put on), an atlas pack\'s and any other material keep their own', () => {
     const s = scene();
     const grained = material(s, 'wood');
