@@ -1,7 +1,7 @@
 [
 {"name": "hall front, from the lawn", "eye": [-108, 1.7, -44], "target": [-108, 5.5, -60], "fov": 1.1},
 {"name": "hall entrance, through the arch", "eye": [-108, 1.65, -62.5], "target": [-106.5, 1.7, -78], "fov": 1.2},
-{"name": "hall, foot of the stair", "eye": [-113.5, 1.65, -73.5], "target": [-102, 2.2, -67], "fov": 1.2},
+{"name": "washroom, ground floor", "eye": [-113.5, 1.65, -73.5], "target": [-102, 2.2, -67], "fov": 1.2},
 {"name": "office, ground floor", "eye": [-110.8, 1.65, -78.7], "target": [-104.5, 1.0, -82], "fov": 1.2},
 {"name": "landing, second floor", "eye": [-109.5, 5.65, -73.8], "target": [-103.5, 4.9, -67], "fov": 1.2},
 {"name": "office, second floor", "eye": [-111.3, 5.65, -78.7], "target": [-104.6, 5.0, -82], "fov": 1.2},

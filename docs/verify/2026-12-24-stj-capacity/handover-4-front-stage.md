@@ -93,8 +93,9 @@ the same. Nothing to do now; if lane A ever touches it, the bots' stopping dista
 ## What changes outside the nine houses
 
 - **The graveyard gets emptier.** Outside the church 29 gravestones and two obelisks go (pieces of the two old packs), 14 headstones and two angels of our own come. The ten gravestones
-  inside the old church go as well. For whoever starts there (`spawn_2934`) the nearest stone stays 3.7 m away, but within 25 m eight stones are left of 16. **A question for the owner's
-  "every visible detail stays":** more headstones cost no kind and no draw (one batch), only props. On this map 85 are free, on the finished campus about seven.
+  inside the old church go as well. For whoever starts there (`spawn_2934`) the nearest stone stays 3.7 m away, but within 25 m eight stones are left of 16. Settled since (the lead, 06:40 UTC): once the front
+  is on the map, a small list of the campus session's makes the graveyard about as full as today, with our own stones. They cost no kind and no draw (one batch), only props: on this
+  map 85 are free, on the finished campus about seven.
 - The church's own bell tower stands anew. Two cars come: a pickup on the long house's drive and a small old car in its garage.
 
 ## Not proven
