@@ -219,6 +219,7 @@ import { SEAT_COLORS, layTwoHuds, splitHud, type CouchPanel } from './couch.ts';
 import { TWO_LAYOUTS, TWO_LAYOUT_EVENT, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, sideBySide, type TwoLayout } from './twoLayout.ts';
 import { shorterHalfTan } from './viewsProbe.ts';
 import { fourStrip, panelHtml, threeStrip, type StripInput } from './fourStrip.ts';
+import { dealtPickups } from './matchPreload.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -764,7 +765,8 @@ export class GameSession {
   /** Pickups currently taken (hidden until they respawn). */
   private taken = new Set<string>();
   /** Random weapon pickups holding something other than what was placed (snapshot `pw`). */
-  private pickupItems = new Map<string, string>();
+  /** What each pickup holds that isn't what the map placed there; null until the host's first word in this match. */
+  private pickupItems: Map<string, string> | null = null;
   /** Weapons the fallen dropped, lying now (snapshot `dw`). */
   private drops: readonly (readonly [number, string, number, number, number, number, number?])[] = [];
   /** The weapon the player asked for, until the host has switched to it (weaponRequest.ts). */
@@ -3373,6 +3375,9 @@ export class GameSession {
           }
           for (const id of ids) void this.view.models.load(getWeapon(id).view.model, true).catch(() => undefined);
         }
+        // Pickups the match deals are drawn once the host has said what they hold (its first snapshot).
+        this.pickupItems = null;
+        this.view.pickupsDealt = dealtPickups(loaded.map, msg.rules);
         // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
         if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
         // (The couch's views, for the view budget's terrain step: sitCouch lays them out after.)
@@ -5184,7 +5189,7 @@ export class GameSession {
     let bestD = Infinity;
     for (const e of this.map.entities) {
       if (e.kind !== 'pickup' || this.taken.has(e.id)) continue;
-      const item = getItem(this.pickupItems.get(e.id) ?? e.item);
+      const item = getItem(this.pickupItems?.get(e.id) ?? e.item);
       if (item?.effect.kind !== 'health') continue;
       const d = Math.hypot(e.position[0] - eye.x, e.position[2] - eye.z);
       if (d < bestD) {
