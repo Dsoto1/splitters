@@ -270,4 +270,16 @@ describe('a see-through fighter', () => {
     expect(last(f.play(0.5))).toEqual([0, 0, 0]);
     expect(last(f.play(0.5, 0, FX_CLOAK)), 'cloaked again, nothing on them').toEqual([0, 0, 0]);
   });
+
+  it('takes its see-through copies with it when its body is thrown away', () => {
+    const f = inPlay();
+    const count = () => [f.scene.materials.length, f.scene.textures.length];
+    const [materials, textures] = count() as [number, number];
+    f.play(0.5, 0, FX_CLOAK);
+    f.play(0.5);
+    expect(count()).toEqual([materials + 2, textures + 2]);
+    // (A thrown-away body frees its own materials: characters.ts, OwnedAssets.)
+    for (const m of f.own) m.dispose();
+    expect(count()).toEqual([materials - 2, textures]);
+  });
 });

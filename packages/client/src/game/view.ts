@@ -201,6 +201,7 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
+import { OwnedAssets } from '../content/ownedAssets.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
@@ -8444,8 +8445,12 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
     if (ghostOf.has(mat) || (mat as Material & { transparencyMode?: number | null }).transparencyMode !== 0) return;
     let g = ghostMaterials.get(mat);
     if (!g) {
-      g = mat.clone(`${mat.name}_ghost`) ?? undefined;
+      // The copy and its own texture wrappers go with the material they were made from: a body that is thrown away frees
+      // only what it was built with (OwnedAssets), and left them in the scene.
+      const copies = new OwnedAssets(mat.getScene());
+      g = copies.track(() => mat.clone(`${mat.name}_ghost`)) ?? undefined;
       if (!g) return;
+      mat.onDisposeObservable.addOnce(() => copies.dispose());
       (g as Material & { transparencyMode?: number | null }).transparencyMode = 2;
       ghostMaterials.set(mat, g);
       ghostOf.set(g, mat);
