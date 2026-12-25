@@ -33,8 +33,10 @@ It is private to the owner's account. Its address isn't written down here, becau
 
 ## Tried, 25 December 2026
 
-- **In a plain browser here at an iPhone's size** (Chromium, drawing in software; `../drive.mjs`): both rounds with four copies from start to end, with 2 of the 34 places
-  (all 34 are being played now); the page loaded again
+- **The whole way, 04:34 to 05:47 UTC** (a plain browser here at an iPhone's size, Chromium drawing in software, a stand-in store; `../drive.mjs`): 34 places, four copies, both
+  rounds, every step done at the first try. It kept 13 documents, the largest 134 of the 256 KB one may hold; `results.mjs` and `../compare.py` read all of them. A real phone draws many
+  times faster than this container, which needs 0.4 s for a picture.
+- **Shorter runs** with 2 of the 34 places: the page loaded again
   in the middle, as a phone does that runs out of memory: it went on by itself after five seconds and fetched nothing twice; the game failing to start: said at
   once, with the game's own reason.
 - **In a stand-in for the real viewer:** the start page looks right. Its browser has hardly any 3D graphics: once the game got as far as loading and crawled, twice there
