@@ -117,11 +117,23 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   boards. (Until 2026-12-24 both were missing: under the boards one looked, and shot, through the roof. A building saved
   before is drawn as it was until its next edit: `deriveStored`. Courses that reach up into the skin would not do: the
   level is drawn a hair behind what stands on it, on a slope by about a pixel's depth (`LEVEL_DEPTH_BIAS`), and what lies
-  3 cm under a roof's top shines through it from 20 m on.) Where the skin ends the courses show (a gable's two ends; a
+  3 cm under a roof's top shines through it from 20 m on.) The boards are cut square to the slope; what that leaves open at
+  the eaves, and the skin's end at a lean-to's high wall, an upright block at each end covers, **drawn only** and in its
+  board's look (`boardEnds`; docs/MAPMAKER_DRESS.md, "Look only"; 2026-12-25).
+  Where the skin ends the courses show (a gable's two ends; a
   lean-to's two ends and its high side): that is wall, so a gable's and a lean-to's courses take the **walls' material**
   (the look's `stone`, the card's Materials), not the roof's (step 3.0 of docs/MAPMAKER_DRESS.md, 2026-12-12). A hip's
   are all under its skin and keep the roof's. A building drawn before 3.0 keeps its roof-coloured ends until its next
-  edit redraws it. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so physics, the navmesh
+  edit redraws it.
+  A **hip's** slopes narrow upward, and there are only boxes to lay them with: up to twelve strips a side, about half a
+  metre deep each, as wide as the slope is a little over their middle, cut from one slab so that their tops lie in one
+  plane (`slopeStrips`: laid one by one on whole millimetres, their edges showed as rows of dots on a light roof). Four
+  **boards** run up its hip lines over the strips' corners, the ridge's **cap** (a pyramid's is a square on its tip) takes the boards' upper ends, and a flat
+  **foot** out to the outline shuts the slit under the skin at the eaves; the boards' lower ends are closed like a
+  gable's (`hipLines`, `boardEnds`; 2026-12-25). Until then there were four strips a side, as wide as the slope is at
+  their lower edge: their corners stood out along every hip line like the teeth of a saw, by a metre on a house 8 m deep.
+  A house saved before keeps its roof until its next edit; its paint then goes on by place (`roofsKept`): each strip takes
+  the colour of the one that lay at its height on its side, the boards the cap's, the foot a lowest strip's. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so physics, the navmesh
   and the faces are as for any block. A pitched roof has no parapet; the dome keeps the drum's.
 - **Fitted stairs** in **sockets** (the Build tool's Stair parts: Stair, L stair, U stair, Spiral stair, Ramp, Ladder;
   R turns them). Every flight is 3 m wide (a bot's navmesh keeps 0.8 m off each edge):
@@ -166,7 +178,8 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
 - **Dig basement** (the building card): a storey under the ground floor with every bay of it, walled round, and a
   straight stair up placed where every floor stays walkable; then the Basement level is in hand. The ground is cut round
   it by the structure's ground step (docs/STRUCTURE_DESIGNER.md section 14). A basement's outer walls take doors, never
-  windows (they hold back the ground).
+  windows (they hold back the ground): no style whose opening has a sill (`isWindow`; until 2026-12-25 a step list could
+  put Twin sash or Classroom windows, a Shopfront or an Embrasure there; a basement saved with one is drawn as it was).
 
 The switches are stored per building in v65's `building.off` (`ceilings`, `supports`, `rails`; absent: all on).
 

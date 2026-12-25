@@ -43,11 +43,10 @@ describe('Style Pack 14 Urban & Civilian', () => {
       const own = coreCatalog.all().filter((d) => d.id.startsWith(`${other.id}.`)).map((d) => d.id);
       for (const id of pack.tiles.filter((t) => own.includes(t))) expect(other.tiles, `${other.id} keeps ${id}`).toContain(id);
     }
-    // The eight Suburban tiles, the seven Industrial ones and the Neon shop and block are in both lists.
+    // The eight Suburban tiles and the seven Industrial ones are in both lists, the streets in Neon Megacity's too.
     expect(pack.tiles.filter((t) => t.startsWith('suburban.'))).toHaveLength(8);
     expect(pack.tiles.filter((t) => t.startsWith('industrial.'))).toHaveLength(7);
-    expect(pack.tiles.filter((t) => t.startsWith('city.'))).toHaveLength(5);
-    for (const id of ['neon.shop_a', 'neon.block_n']) {
+    for (const id of ['core.street', 'core.intersection']) {
       expect(stylePackHas(pack, `tile:${id}`)).toBe(true);
       expect(stylePackHas(getStylePack('neon')!, `tile:${id}`)).toBe(true);
     }

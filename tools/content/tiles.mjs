@@ -135,6 +135,8 @@ function schemas(root, materials, edgeIds = []) {
   const tile = obj({
     id: str, displayName: str, category: en(categories), 'blurb?': str, 'cells?': arr(tup(3, int), 1), 'footprint?': arr(int, 2),
     floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool, 'unlisted?': bool,
+    // The side the palette's picture shows (map/catalog.ts): seen from -z, or, where its wall stands there, from +z.
+    'pictured?': en(['back']),
     'model?': obj({ file: str, 'lift?': num }), 'solids?': arr(part), 'extraFloors?': arr(part), 'notes?': notes,
     // MapMaker's tile options that are tiles of their own (map/catalog.ts TILE_OPTIONS): this tile is `tile` with `option` on.
     'optionOf?': obj({ tile: str, option: en(['sideWalls', 'underGround', 'gate', 'openUnder', 'belowGround']) }),
