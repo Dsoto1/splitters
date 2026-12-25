@@ -61,7 +61,7 @@ for the changelog. It commits nothing. No piece and no test has to come along. W
 |---|---|
 | The gym's map, `109cb06a6b35` | The lists' number is right. The map after is `810557a59d93`: 2,869 blocks, 1,448 props, 118 kinds, 229 lights, an estimate of 129 draws |
 | All seven outdoor lists and the five halls | The lists' number is right, the step for the porch goes along and its number is right too: 2,900 blocks, **1,499 of 1,500 props,** 116 kinds, 231 lights, 129 draws |
-| Tomorrow's main with every landing and every proposal of the four sessions | The same two numbers. 2,923 blocks, 1,499 props, 116 kinds, 231 lights, 129 draws; 84 seconds |
+| Tomorrow's main with the four sessions' landings and proposals, 49 lists before mine; two small ones of the campus session's are missing, the lowered starts and the look-outs | The same two numbers. 2,923 blocks, 1,499 props, 116 kinds, 231 lights, 129 draws; 84 seconds |
 | One of Aldergrove's showers turned by 6 degrees first | Stops, nothing written |
 | One of Brennock's classrooms 5 cm higher | Stops, nothing written |
 | A map without the gym's landing | Stops at the first step, nothing written |
@@ -112,7 +112,7 @@ lockers had changed: **nothing failed.** The one point of ground in the gym's fr
 | Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
 | Every test file that reads the campus map, 54 of them, in the rehearsal's checkout; the flicker audit is one of them | | green on `810557a59d93`, 11:45 UTC: 932 tests, and no face flickers against another. Seven of the files are parts of the all-maps test with no map in them here |
 
-**And on the fullest map,** tomorrow's main with every landing and every proposal of the four sessions and my lists last (12:08 UTC): **nothing failed.** The same 476 walks arrive for each body, with 2.15 m overhead
+**And on the fullest map,** the third row of the rehearsals above, with my lists last (12:08 UTC): **nothing failed.** The same 476 walks arrive for each body, with 2.15 m overhead
 at the least; 44 runs of loose bodies, none caught, none shut in; the bots' 1,888 ways come to 342.1 km instead of 342.3, none more than 1.4 m longer; no trap. Two gaps there could hold a body fast and aren't on today's
 map. Both are in the east house in the hollow, not in these lists. Every test file that reads the campus map is green there too (955 tests, 12:21 UTC), and no face
 flickers against another.
