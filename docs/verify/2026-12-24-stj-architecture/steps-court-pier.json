@@ -1,0 +1,26 @@
+[
+ {
+  "op": "note",
+  "text": "With the tennis court's fence the map has one kind of prop too many from the first buildings on. The one plain gate pier, at the end of the low field stone wall before Harlan Pryce, becomes the same pier with a lamp on it, as the two by the gym's walk: one kind less, nothing lost."
+ },
+ {
+  "op": "delete",
+  "what": "the plain gate pier before Harlan Pryce",
+  "ids": [
+   "prop_qafubgr7py"
+  ]
+ },
+ {
+  "op": "place",
+  "what": "the same pier with a lamp on its cap",
+  "pick": "prop:kit.wall.pier_lamp",
+  "x": -118,
+  "z": -56,
+  "pos": [
+   -118,
+   -0.21,
+   -56
+  ],
+  "facing": 0
+ }
+]
