@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker's posts along an open side stand in one line with those at its corners, inside the building; and a straight stair or a dug basement no longer leaves "outside the footprint" in the problem list.
 - The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.
 - Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
 - Fixed: a hip roof from MapMaker's Build tool has straight edges with a board along each, no longer teeth like a saw, and is closed at the eaves. Houses already on a map get it with their next edit and keep their paint.

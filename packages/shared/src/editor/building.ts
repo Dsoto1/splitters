@@ -199,25 +199,28 @@ function cornerFit(X: number, Y: number, has: (k: string) => boolean): (r: Rect,
 }
 
 /** Where a post stands at a joint: on the walls' meeting square (a free end: the wall's end; alone: the corner, inside the slab). */
-function postSpec(j: Joint, look: PostLook, y0: number, slab: (k: string) => boolean, has: (k: string) => boolean, topY: number): PostSpec {
+function postSpec(j: Joint, look: PostLook, y0: number, slab: (k: string) => boolean, has: (k: string) => boolean, topY: number, older: boolean): PostSpec {
   const T = BUILD_WALL;
   const [px, pz] = [(j.X - 1) * BAY, (j.Y - 1) * BAY];
   const v = j.arms.filter((a) => a.dir === 'N' || a.dir === 'S');
   const h = j.arms.filter((a) => a.dir === 'E' || a.dir === 'W');
   const dirs = [...new Set(j.arms.map((a) => a.dir))];
   const hasDir = (d: Side) => dirs.includes(d);
-  const lone = (inside: readonly string[], axis: 0 | 1, at: number, hiDir: Side, loDir: Side): [number, number] => {
+  // Where no wall is, a post stands over the building's own bays, as walls stand inside its outline: in one bay's corner,
+  // on an open side in line with the posts at its ends, in a crook away from the open bay; amid four bays in the middle.
+  // (Two bays that meet at their corners only: in the first. `older`: until 2026-12-25 only in one bay's corner.)
+  const round = j.arms.length ? [] : j.inside.map(parseBay);
+  const apart = round.length === 2 && round[0]![0] !== round[1]![0] && round[0]![1] !== round[1]![1];
+  const over = older && round.length > 1 ? [] : apart ? round.slice(0, 1) : round;
+  const lone = (axis: 0 | 1, at: number, hiDir: Side, loDir: Side): [number, number] => {
     if (hasDir(hiDir) && !hasDir(loDir)) return [at, at + T];
     if (hasDir(loDir) && !hasDir(hiDir)) return [at - T, at];
-    // Alone on the corner of one bay: inside it (as walls stand inside the outline).
-    if (!j.arms.length && inside.length === 1) {
-      const q = parseBay(inside[0]!)[axis];
-      return q === (axis === 0 ? j.X : j.Y) ? [at, at + T] : [at - T, at];
-    }
-    return [at - T / 2, at + T / 2];
+    const hi = over.filter((q) => q[axis] === (axis === 0 ? j.X : j.Y)).length;
+    const lo = over.length - hi;
+    return hi > lo ? [at, at + T] : lo > hi ? [at - T, at] : [at - T / 2, at + T / 2];
   };
-  const [x0, x1] = v.length ? [Math.min(...v.map((a) => a.r.c0)), Math.max(...v.map((a) => a.r.c1))] : lone(j.inside, 0, px, 'E', 'W');
-  const [z0, z1] = h.length ? [Math.min(...h.map((a) => a.r.c0)), Math.max(...h.map((a) => a.r.c1))] : lone(j.inside, 1, pz, 'N', 'S');
+  const [x0, x1] = v.length ? [Math.min(...v.map((a) => a.r.c0)), Math.max(...v.map((a) => a.r.c1))] : lone(0, px, 'E', 'W');
+  const [z0, z1] = h.length ? [Math.min(...h.map((a) => a.r.c0)), Math.max(...h.map((a) => a.r.c1))] : lone(1, pz, 'N', 'S');
   let height: number;
   if (!j.arms.length) height = cornerBays(j.X, j.Y).some(slab) ? STOREY - BUILD_SLAB : STOREY;
   else if (j.arms.some((a) => !LOW_EDGES.has(a.r.style) && a.r.h < STOREY)) height = STOREY - BUILD_SLAB;
@@ -1034,7 +1037,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (j.inOpening) continue;
       postList.push({ z: st.z, key: j.key, look: chosen && chosen !== 'none' ? chosen : null, auto: j.auto, joint: true });
       if (!chosen || chosen === 'none') continue;
-      specs.push(postSpec(j, chosen, y0, (k) => slabOver(k), has, topY));
+      specs.push(postSpec(j, chosen, y0, (k) => slabOver(k), has, topY, age > 0));
     }
     // A post put on a corner where no walls meet (the Post part).
     for (const [k, v] of Object.entries(st.posts ?? {})) {
@@ -1043,8 +1046,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const quads = cornerBays(X, Y);
       if (!quads.some((q) => bays.has(q))) continue;
       postList.push({ z: st.z, key: k, look: v, auto: false, joint: false });
-      // (It stands in the corner of the bay it was put in when it has one bay there: inside the footprint.)
-      specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY));
+      specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY, age > 0));
     }
     const built = buildPosts(specs, Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
     // The walls a post meets stop at it (its faces and theirs never on one plane).
@@ -1180,7 +1182,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     const wellHere = stairwells(b).get(st.z);
     // (Straight flights and ramps side by side, the same way up, join into one wide flight: stairJoins.)
     const joins = stairJoins(st.stairs ?? []);
-    for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay)).parts);
+    for (const s of st.stairs ?? []) add('stair', `${st.z}:stair:${s.bay}`, ...stairLayout(s, y0, !!wellHere && stairBays(s).some(([x, y]) => wellHere.has(bayKey(x, y))), joins.get(s.bay), age > 0).parts);
     // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
     if (ruleOn(b, 'rails')) add('rail', `${st.z}:rail:0`, ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
     // (v75) Decks and flights of steps: a slab at its height, its legs, its rails; a flight's treads.
@@ -1245,9 +1247,10 @@ interface Derivation {
 }
 /**
  * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-25, a pair of windows with a
- * wall between the two moved off that wall, and cut in two, and a hip roof's strips standing out over the slope beside
- * them (roofShape's `older`); 2 until 2026-12-24, its gables and lean-tos open at their ends as well (the same); 3 until
- * 2026-12-22, the posts under a hanging floor standing lower too (supportParts' `older`).
+ * wall between the two moved off that wall, and cut in two, a hip roof's strips standing out over the slope beside them
+ * (roofShape's `older`), and posts and straight stairs reaching over the outline (postSpec's, stairLayout's); 2 until
+ * 2026-12-24, its gables and lean-tos open at their ends as well (roofShape's); 3 until 2026-12-22, the posts under a
+ * hanging floor standing lower too (supportParts' `older`).
  */
 export type RulesAge = 0 | 1 | 2 | 3;
 /** Where the middle of each opening of several windows or arches is, whatever the length of the block it is cut in. */
@@ -1278,7 +1281,14 @@ export function deriveStored(parts: readonly SetPiecePart[], b: BuildingData, le
     return d.parts.every((q, i) => (d.rules[i] !== 'roof' || had.has(solid(q))) && (from < 0 || i < from || at(q) === at(parts[parts.length - d.parts.length + i])));
   };
   const now = deriveBuilding(b, left);
-  if (holds(now)) return { age: 0, d: now };
+  if (holds(now)) {
+    // (Posts and stairs hold the same parts under the same numbers by the rules of 2026-12-25 and by those before: where
+    // they stand tells, and only if nothing else does.)
+    const stand = (d: DerivedBuilding): boolean => d.parts.length !== parts.length || d.parts.every((q, i) => (d.rules[i] !== 'corner' && d.rules[i] !== 'stair') || had.has(solid(q)));
+    if (stand(now)) return { age: 0, d: now };
+    const then = deriveBuilding(b, left, 1);
+    return stand(then) && holds(then) ? { age: 1, d: then } : { age: 0, d: now };
+  }
   for (const age of [1, 2, 3] as const) {
     const d = deriveBuilding(b, left, age);
     if (holds(d)) return { age, d };

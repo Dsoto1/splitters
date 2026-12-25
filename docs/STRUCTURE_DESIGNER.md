@@ -705,7 +705,9 @@ its four bays inside); not along a straight wall or at an inside corner. Its cor
 look grows from it (square 0.1 m, timber 0.06 m, a pillar's plinth and capital 0.2 m round a 0.08 m shaft, quoins:
 stones long along one wall then the other, the wall's own stone between). **The walls stop at the post** (no two faces
 on one plane), and a post never stands past the piece's outline (what collides stays inside the footprint): on the
-outline it is flush with the outside, standing out from the walls inside. A post over full walls under a slab stops at
+outline it is flush with the outside, standing out from the walls inside. The same with no wall at it: over the bays the
+building has there, so those along an open side stand in one line with the ones at its ends (POST-OUTSIDE; a house saved
+before 2026-12-25 keeps the ones that stood half outside until its next edit). A post over full walls under a slab stops at
 the slab; with nothing over it, it stands 0.14 m over the wall (never over the piece's top level); over half walls or
 railings, 0.14 m over their cap. A round column needs room all round: on the outline, where it has none, it is drawn
 square. Openings keep clear of posts as of a wall across. Posts are capped at 320 parts a building (a look of many

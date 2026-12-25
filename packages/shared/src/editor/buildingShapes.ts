@@ -540,7 +540,7 @@ export const STACKING_STAIRS: ReadonlySet<BuildingStair['kind']> = new Set(['u',
  * slabs, its landing a deck, a spiral's treads boards): the flight under it keeps its headroom.
  * `join`: a straight flight or ramp widened to the bay line on a side, with no handrail there (stairJoins).
  */
-export function stairLayout(s: StairShape, y0: number, hang = false, join?: StairJoin): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
+export function stairLayout(s: StairShape, y0: number, hang = false, join?: StairJoin, older = false): { parts: SetPiecePart[]; top: { min: [number, number, number]; max: [number, number, number] } } {
   const [bx, by] = s.bay.split(',').map(Number) as [number, number];
   const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
   const [dx, dz] = SIDE_DIRS[s.dir];
@@ -564,8 +564,15 @@ export function stairLayout(s: StairShape, y0: number, hang = false, join?: Stai
     top = { min: [r3(x - w / 2), r3(y0 + yb - RISE), r3(z - d / 2)], max: [r3(x + w / 2), r3(y0 + yb), r3(z + d / 2)] };
     return b;
   };
-  /** A tilted bar whose top runs from (u0, ha) to (u1, hb) at `v` (or along v at `u` when `across`): stringers and handrails. */
-  const sloped = (u0: number, ha: number, u1: number, hb: number, v: number, width: number, thick: number, across: boolean, role: BlockRole) => {
+  /**
+   * A tilted bar whose top runs from (u0, ha) to (u1, hb) at `v` (or along v at `u` when `across`): stringers and
+   * handrails. Cut square to its slope, its foot stands out over its top's upper end: `within`, it ends that much
+   * sooner, and 5 mm (its angle is kept to a thousandth), so that all of it stays short of `u1`.
+   */
+  const sloped = (u0: number, ha: number, to: number, high: number, v: number, width: number, thick: number, across: boolean, role: BlockRole, within = false) => {
+    const back = within ? (thick * (high - ha)) / Math.hypot(to - u0, high - ha) + 0.005 : 0;
+    const u1 = to - Math.sign(to - u0) * back;
+    const hb = high - (back * (high - ha)) / Math.abs(to - u0);
     const [ax, az] = across ? P(v, u0) : P(u0, v);
     const [bx2, bz2] = across ? P(v, u1) : P(u1, v);
     parts.push(slopeSlab([ax, y0 + ha, az], [bx2, y0 + hb, bz2], width, thick, Math.abs(bx2 - ax) > Math.abs(bz2 - az) ? 'x' : 'z', role));
@@ -578,15 +585,18 @@ export function stairLayout(s: StairShape, y0: number, hang = false, join?: Stai
     lbox(u0, u1, v0, v1, h - 0.2, h);
   };
   /** A flight of `n` treads from (u, v) to (u + n·du, …), its first tread's top at `h0`, each RISE higher; slabs where `slab(i)`. */
-  /** `reach`: where the last tread ends instead (over a wall's line, onto the floor beyond). */
-  const flight = (n: number, uFrom: number, du: number, v0: number, v1: number, h0: number, slab: (i: number) => boolean = () => false, across = false, reach?: number) => {
+  /**
+   * `reach`: where the last tread ends instead (over a wall's line, onto the floor beyond). `edge`: its far end is the
+   * bay line, which may be the building's edge: nothing of it reaches over that (its last tread's near line is on a
+   * 2 mm grid, so its middle and size are whole millimetres; what slopes under and over it ends short).
+   */
+  const flight = (n: number, uFrom: number, du: number, v0: number, v1: number, h0: number, slab: (i: number) => boolean = () => false, across = false, reach?: number, edge = false) => {
     for (let i = 0; i < n; i++) {
       const h = h0 + i * RISE;
       // (v67 open treads: a 0.12 m board each, the flight's stringers under them.)
       const bottom = open ? h - 0.12 : slab(i) || hang ? h - 0.4 : 0;
-      // (v67, a long flight's last tread: its near line on a 2 mm grid, so its middle and size are whole millimetres
-      // and its far face stays on the bay line, which may be the building's edge. Other treads as before v67.)
-      const a = i === n - 1 && s.long ? Math.round((uFrom + i * du) * 500) / 500 : uFrom + i * du;
+      // (A long flight's near line to the nearest 2 mm, as since v67; the others' a hair into the tread before.)
+      const a = i !== n - 1 || (!s.long && !edge) ? uFrom + i * du : (s.long ? Math.round : Math.floor)((uFrom + i * du) * 500) / 500;
       const b = i === n - 1 && reach !== undefined ? reach : uFrom + (i + 1) * du;
       if (!across) lbox(Math.min(a, b), Math.max(a, b), v0, v1, bottom, h);
       else lbox(v0, v1, Math.min(a, b), Math.max(a, b), bottom, h);
@@ -594,11 +604,11 @@ export function stairLayout(s: StairShape, y0: number, hang = false, join?: Stai
     const kept = top;
     const uEnd = reach ?? uFrom + n * du;
     // (v67) Open treads: two stringers under the boards, from the second tread's front to the last one's back.
-    if (open && n > 1) for (const v of [v0 + 0.2, v1 - 0.2]) sloped(uFrom + du, h0 - 0.12, uEnd, h0 + (n - 1) * RISE - 0.12, v, 0.12, 0.22, across, ROLE);
+    if (open && n > 1) for (const v of [v0 + 0.2, v1 - 0.2]) sloped(uFrom + du, h0 - 0.12, uEnd, h0 + (n - 1) * RISE - 0.12, v, 0.12, 0.22, across, ROLE, edge);
     // (v67) Handrails: a rail 0.95 m over the treads down each side, a post at each end.
     if (s.rails)
       for (const v of [...(join?.left && !across ? [] : [v0 + 0.06]), ...(join?.right && !across ? [] : [v1 - 0.06])]) {
-        sloped(uFrom, h0 - RISE / 2 + RAIL.h, uEnd, h0 + (n - 0.5) * RISE + RAIL.h, v, RAIL.t, RAIL.t, across, RAIL_ROLE);
+        sloped(uFrom, h0 - RISE / 2 + RAIL.h, uEnd, h0 + (n - 0.5) * RISE + RAIL.h, v, RAIL.t, RAIL.t, across, RAIL_ROLE, edge);
         const post = (u: number, base: number, upTo: number) => (across ? lbox(v - RAIL.t / 2, v + RAIL.t / 2, u - RAIL.t / 2, u + RAIL.t / 2, base, upTo, RAIL_ROLE) : lbox(u - RAIL.t / 2, u + RAIL.t / 2, v - RAIL.t / 2, v + RAIL.t / 2, base, upTo, RAIL_ROLE));
         const inset = Math.sign(du) * 0.1;
         post(uFrom + inset, h0, h0 - RISE / 2 + RAIL.h);
@@ -707,7 +717,7 @@ export function stairLayout(s: StairShape, y0: number, hang = false, join?: Stai
         lbox(end, far, v0, v1, STOREY - 0.4, STOREY);
         break;
       }
-      flight(STAIR.steps, W, (far - W) / STAIR.steps, V0, V1, RISE, undefined, false, s.long ? far : undefined);
+      flight(STAIR.steps, W, (far - W) / STAIR.steps, V0, V1, RISE, undefined, false, s.long || !older ? far : undefined, !older);
     }
   }
   return { parts, top: top! };
