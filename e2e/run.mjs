@@ -33655,6 +33655,10 @@ async function chatFlow(browser) {
   // (server.ts SILENT_MS), and it rejoined with a new, empty chat log: "a quick message reaches Bob's chat log ()",
   // the wheel's line never taken, `chatBox` gone under the check (docs/FLAKES.md, "chat").
   await Promise.all([alice, bob].map((pg) => pg.waitForFunction(() => !!window.__cs?.view?.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {})));
+  // (On a slow runner that wait outlasts the 90 s after which a quiet player is set away: 114 s in CI run 51852021305,
+  // both of them bots on the board, so Bob's Enter found nobody to chat with and his lines came from "Bob (away)".)
+  await hereAgain(alice, [bob]);
+  await hereAgain(bob, [alice]);
 
   // Text chat: Enter opens the box with the keyboard in it; the game doesn't take the keys typed.
   await bob.keyboard.press('Enter');
