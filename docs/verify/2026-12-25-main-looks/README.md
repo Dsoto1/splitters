@@ -65,7 +65,9 @@ and none looks at the walks from high above.
    takes them off the wall and lays them on the ground; one hung in a room goes *under the room's floor* (worked out without a browser, with
    the button's own command). So for every banner, board or lamp hung by hand between 20 cm and 3 m; those of a set piece are left alone, and
    on our own maps nothing that hangs is counted. `floatingProps` (`packages/shared/src/map/settle.ts`) asks only what is *under* a prop.
-   Smallest repair (not tried): leave out a prop whose back lies against a wall.
+   Smallest repair, tried outside the repository: leave out a prop when a point 6 cm beyond the middle of one of its four sides lies in a
+   wall or a block. The hung banners and a hung honours board are then no longer counted; one hung in free air still is, and so are all 54
+   props counted today on our 87 maps.
 
 ## A known thing, now with its cause
 
