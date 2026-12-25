@@ -71,7 +71,7 @@ The pool house again, each view at another place (the pool's rim, before the shu
 | 2 | 0 | 0, 0 | 0 |
 | 4 | 0 | 0, 0 | 0 |
 
-With more than one view main draws no mirror, and the rule asks nothing then. When the others leave and one view is left, the mirror is drawn in the first frame, and the walls are asked anew (a test holds both).
+With more than one view main draws no mirror, and the rule asks nothing then. (Filmed on the build before hidden water was made dark. That line of the shader runs with one view only, so it can't change these: read in the code, not filmed again.) When the others leave and one view is left, the mirror is drawn in the first frame, and the walls are asked anew (a test holds both).
 
 ![One, two and four views in all four turns](house-views.jpg)
 
