@@ -303,6 +303,14 @@ export class BombMode implements ModeLogic {
     victim.respawnTick = Infinity;
   }
 
+  /**
+   * Sent back by a Rewind Mine: their planting or defusing is over, wherever they end up (runAction alone only notices
+   * a move sideways). The bomb goes along with its carrier, however long they have had it (owner, 2026-12-24).
+   */
+  rewound(c: Combatant): void {
+    if (this.action?.slot === c.slot) this.action = null;
+  }
+
   onLeave(c: Combatant): void {
     this.guards.drop(c.slot);
     if (this.carrier === c.slot) this.drop(c);
