@@ -20,6 +20,7 @@ import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { EndReason } from './careerTally.ts';
 import { HandSigns } from './handSign.ts';
+import { awayLine } from './person.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
@@ -411,6 +412,7 @@ export class SeatPlayer {
     this.seat.hud.setRoster(players);
     // This seat's own arms in its view are its character's.
     const mine = players.find((p) => p.slot === this.slot);
+    this.seat.hud.setAwayLine(mine?.bot ? awayLine('pad') : null);
     if (mine?.look) this.showLook(mine.look);
     const watching = mine?.sp === 1;
     if (watching !== this.spectator) {

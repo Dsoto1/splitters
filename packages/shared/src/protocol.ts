@@ -687,6 +687,8 @@ export interface RosterEntry {
   team: string | null;
   /** A signed-in player whose name is their username (checked by the host: account ticket). Other people are guests. */
   acct?: 1;
+  /** An idle person a bot plays for (`bot` is true, `name` says "(away)"), still connected: their own name. Absent: nobody is away here, their link is gone, or an older host. */
+  aw?: string;
   /** A spectator by choice: not in the match (no body, no team, no score in the snapshot); their slot is kept for them. */
   sp?: 1;
   /** The party this person came with (net/party.ts): people sharing it are marked as your party on the scoreboard. */

@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - The Rail Light can be switched off and on: 9, D-pad left held on a controller, or Light on a touch screen while your gun has one. Off is off for everybody, on all your guns, until you switch it on again; each player has their own.
 - The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.
 - Fixed: a player who walks away from a match is set away after 90 seconds again, with a bot in their place until they are back; with auto-reload on (the default) it never happened.
+- When a bot plays for you because you were idle, your screen says so and how to take over: any key, button or touch does. Others can still mute you or, if they host, remove you, and a host's restart asks first.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.

@@ -10649,7 +10649,12 @@ export class Match {
   }
 
   roster(): RosterEntry[] {
-    const players = this.combatants().map((c): RosterEntry => ({ slot: c.slot, name: c.name, bot: c.kind === 'bot', look: c.look, team: this.teams ? c.faction : null, ...(c.account && c.kind === 'human' ? { acct: 1 as const } : {}), ...(c.party && c.kind === 'human' ? { py: c.party } : {}), ...(c.rankPoints !== undefined && c.kind === 'human' ? { rx: c.rankPoints } : {}), ...(c.optics && c.kind === 'human' ? { op: { ...c.optics } } : {}), ...(c.emblem && c.kind === 'human' ? { em: c.emblem } : {}), ...(c.title && c.kind === 'human' ? { tt: c.title } : {}) }));
+    const players = this.combatants().map((c): RosterEntry => {
+      // (Idle and still here: a person whose place a bot keeps, so their card and the host's questions know them.)
+      const idle = c.away?.why === 'afk' ? c.away : null;
+      const person = c.kind === 'human' || !!idle;
+      return { slot: c.slot, name: c.name, bot: c.kind === 'bot', look: c.look, team: this.teams ? c.faction : null, ...(idle ? { aw: idle.name } : {}), ...(c.account && person ? { acct: 1 as const } : {}), ...(c.party && c.kind === 'human' ? { py: c.party } : {}), ...(c.rankPoints !== undefined && c.kind === 'human' ? { rx: c.rankPoints } : {}), ...(c.optics && c.kind === 'human' ? { op: { ...c.optics } } : {}), ...(c.emblem && person ? { em: c.emblem } : {}), ...(c.title && person ? { tt: c.title } : {}) };
+    });
     // Spectators by choice, last: on no team, marked `sp`.
     if (!this.spectators.size) return players;
     return [...players, ...[...this.spectators].map(([slot, s]): RosterEntry => ({ slot, name: s.name, bot: false, look: s.look, team: null, sp: 1, ...(s.account ? { acct: 1 as const } : {}), ...(s.party ? { py: s.party } : {}), ...(s.rankPoints !== undefined ? { rx: s.rankPoints } : {}), ...(s.optics ? { op: { ...s.optics } } : {}), ...(s.emblem ? { em: s.emblem } : {}), ...(s.title ? { tt: s.title } : {}) }))];

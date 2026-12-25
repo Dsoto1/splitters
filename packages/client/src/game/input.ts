@@ -301,6 +301,7 @@ export class InputState {
       (e) => {
         // The chat box has the keyboard: it handles its own keys (Enter, Esc, Tab).
         if (this.typing) return;
+        if (this.locked && !e.repeat) this.noteHand();
         if (e.code === 'Tab' || e.code === 'F3' || e.code === 'F5') e.preventDefault();
         // Safari otherwise acts on plain letter keys in play (e.g. the character/emoji picker).
         else if (this.locked && !e.metaKey && !e.ctrlKey && e.code !== 'Escape' && !/^F\d+$/.test(e.code)) e.preventDefault();
@@ -344,6 +345,8 @@ export class InputState {
       }
     };
     window.addEventListener('pointerdown', buttons, opts);
+    // (A finger on the screen or a mouse button, whatever is under it; a button on the screen keeps its press to itself.)
+    window.addEventListener('pointerdown', () => this.locked && this.noteHand(), { ...opts, capture: true });
     window.addEventListener('pointerup', buttons, opts);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
     // The side buttons are quick melee in play, not the browser's back and forward.
@@ -890,7 +893,7 @@ export class InputState {
 
   /** A hand turned the view (or would have: held by ice, or taken by the recoil) since it was last asked: mouse, finger, look keys, the right stick past its dead zone. */
   private handLook = false;
-  /** A hand did something else that says they are there: writing in the chat. */
+  /** A hand did something else that says they are there: any key, button or touch in play, writing in the chat. */
   noteHand(): void {
     this.handLook = true;
   }
@@ -952,7 +955,7 @@ export class InputState {
     // The stick has its own look and aim speeds, apart from the mouse's.
     scale = this.padSensitivityScale * this.mouse.padLook;
     if (down.some(Boolean) || lx || ly || rx || ry) this.padActive = true;
-    if (rx || ry) this.handLook = true;
+    if (rx || ry || down.some((on, i) => on && !p.prev[i])) this.handLook = true;
     p.move = { x: lx, y: -ly };
     // Squared response: fine aim near the centre, fast turns at full tilt. With the wheel open the right stick points it.
     if (this.wheelOpen) {
