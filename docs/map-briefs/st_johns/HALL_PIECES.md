@@ -273,7 +273,7 @@ The owner has approved placing it as the third step, once its checks pass (25 De
 or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers and the changelog's line. It commits nothing.
 
 The result, with the tennis court's fence on the map since the chapel (25 December, 03:50 UTC): 2,782 solid blocks, 1,444 props, 120 kinds of prop, 221 lights, 258 tiles; the content number the Capacity session's counter gives it
-is `06765305f049` (`1e6925d39d2d` without the court: 2,780 blocks, 1,443 props, 119 kinds). 93 of the 96 double partitions stand, as the owner decided. MapMaker's audit finds no trap, and every start's way to every goal
+is `9b5f34d45962` (`f8795200bcff` without the court: 2,780 blocks, 1,443 props, 119 kinds). 93 of the 96 double partitions stand, as the owner decided. MapMaker's audit finds no trap, and every start's way to every goal
 is there (1,888 of 1,888), in the mean as long as before this step: 17 more than 5 m longer, 21 more than 5 m shorter.
 
 **In the same commit:** the two records every map step rewrites (`paint-looks.ts --write`; `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`), the picture of `setpiece.barracks_centre` in MapMaker's palette (`pnpm content:rebuild`, because of the stalls' mend) and a line in `CHANGELOG.md`, for example: "St. Jasper's

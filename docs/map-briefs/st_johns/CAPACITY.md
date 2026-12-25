@@ -192,6 +192,9 @@ turns, five rounds, processor time, the middle one and the smallest and largest 
 | The bots' floor | 4.2 s (3.7 to 5.4) | 4.2 s (3.9 to 4.7) | **4.4 s (3.7 to 5.3)** | 4.8 s (3.7 to 5.2) | 4.0 s (3.8 to 4.7) |
 | Loading the map | 0.8 s (0.6 to 1.0) | 1.0 s (0.8 to 1.1) | **1.2 s (0.9 to 1.2)** | 1.0 s (0.9 to 1.2) | 1.0 s (0.9 to 1.0) |
 
+**From MapMaker's Test button to a match that is ready** (25 December, 05:07 UTC; `tools/perf/test-start.mjs` with lane A's faster start, 1280 × 720, the graphics level the page picks itself, drawn in software, the two maps in turns, four starts each): today **2.56 s** (2.35 to 2.79),
+the finished copy **2.77 s** (2.71 to 3.16). The check that runs in the background before it takes 9.9 s (8.5 to 10.6) and 11.2 s (9.8 to 13.1).
+
 **On a phone** (Low, 844 × 390, the same build, 34 views, drawn in software; the counts are exact, a real phone's speed isn't in them):
 
 | Mean of 34 views | Today, with the chapel | + the first buildings | Finished |

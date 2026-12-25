@@ -220,7 +220,7 @@
   {"op": "paint", "what": "plaster ceilings", "from": [-150, 1.1, 118], "at": [-150, 3.4, 118], "material": "core.paint_matte", "scope": "part"},
   {"op": "paint", "from": [-142, 1.1, 134], "at": [-142, 3.4, 134], "material": "core.paint_matte", "scope": "part"},
   {"op": "place", "what": "the two roofs joined", "pick": "scenario:block:solid", "x": -142.3, "z": 122.1, "pos": [-142.3, 5.33, 122.1], "facing": 90, "fields": {"Width": 4.2, "Thickness": 0.16, "Depth": 4.15, "Pitch": -35}, "rowSelects": {"Material": "core.pbr_slate_roof"}},
-  {"op": "place", "pick": "scenario:block:solid", "x": -146, "z": 122.1, "pos": [-146, 5.12, 122.1], "facing": -90, "fields": {"Width": 4.2, "Thickness": 0.16, "Depth": 4.9, "Pitch": -35}, "rowSelects": {"Material": "core.pbr_slate_roof"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": -146, "z": 122.1, "pos": [-146, 5.12, 122.1], "facing": -90, "fields": {"Width": 4.16, "Thickness": 0.16, "Depth": 4.9, "Pitch": -35}, "rowSelects": {"Material": "core.pbr_slate_roof"}},
   {"op": "place", "pick": "scenario:block:solid", "x": -144, "z": 122.1, "pos": [-144, 6.52, 122.1], "facing": 0, "fields": {"Width": 0.36, "Thickness": 0.14, "Depth": 4.2}, "rowSelects": {"Material": "core.paint_matte"}},
   {"op": "paint", "from": [-144, 11.7, 121], "at": [-144, 6.6, 121], "material": "core.paint_matte", "tint": "#f1ede3"},
   {"op": "place", "what": "a long porch", "pick": "scenario:block:solid", "x": -138.76, "z": 130.0, "pos": [-138.76, -0.47, 130.0], "facing": 90, "fields": {"Width": 11.6, "Thickness": 0.15, "Depth": 2.4}, "rowSelects": {"Material": "core.pbr_limestone"}},

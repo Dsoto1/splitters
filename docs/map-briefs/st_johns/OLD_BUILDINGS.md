@@ -240,10 +240,14 @@ Should these buildings go first after all, the old pieces' list runs between 3 a
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
 
 **The result, on top of the chapel's landing and the court** (25 December, 03:50 UTC): 2,765 solid blocks, 1,415 props, 120 kinds of prop, 210 lights, 263 tiles; the content number the Capacity session's counter gives it is
-`7a665ea7c9e1` (`eeed2e0a58cd` without the court: 2,763 blocks, 1,414 props, 119 kinds). Both numbers are those of a checkout with lane A's drawn arches, which cut eight pieces of wall beside three arches 1 to 6 cm elsewhere; the walls and
+`962feb370edd` (`3569b04d399b` without the court: 2,763 blocks, 1,414 props, 119 kinds). Both numbers are those of a checkout with lane A's drawn arches, which cut eight pieces of wall beside three arches 1 to 6 cm elsewhere; the walls and
 openings are the same without them. All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing with the court 0.25 m shorter in the
 mean, 54 more than 5 m longer and 111 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
 together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m. The largest changes are ways to one pickup, the explosive ammunition that now lies in the hall.
+
+**Two patches of roof that were drawn twice,** found on 25 December by the stricter flicker audit that lands with the chapel (`zfight.test.ts`): the two slabs that join the farmhouse's roofs ended in one plane. MapMaker writes a
+quarter turn with three decimals (1.571), so 144 m from the map's middle the drawing code took that plane for two. The patches, 50 cm² each, lie inside the attic, where nobody sees them; the landing's check would still have been red. One slab is 4 cm
+narrower now (one number in `draft-old-buildings.json`), both its ends still lie inside the roofs beside it, and nothing is drawn twice on the chapel's, this, Harlan Pryce's or the finished copy.
 
 **One place that could hold a player,** found by the Capacity session: behind the cottage's open front door 0.83 m were left to the wall, just wide enough to get in and too narrow to move (45 of 396 tries of mine ended in there; 4 of 144 bodies let loose
 on the spot stayed). That corner is boxed in now, in the wall's own boards: one block, the last two steps of `draft-front-rooms.json`. No body of any of the three sizes gets in by any of eleven ways of moving, none let loose there stays,

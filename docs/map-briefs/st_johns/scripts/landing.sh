@@ -19,10 +19,10 @@ case $WHAT in
     LISTS="111:old-pieces-out 8:chapel-layout 9:chapel-outside"
     LOG="- St. Jasper's Military Academy: in the Sentinel Chapel one can walk between the pews, and the upper seats face the altar. Its rear is half as deep, with the stair down on the left, rounded corners, red-tiled roofs and the rose window over the one rear door; the side door is closed.
 - St. Jasper's Military Academy: the last old rugs, couches, armchairs, plants and toilets in five halls made room for newer ones.";;
-  front) BEFORE="fd3b1b76d7c4 1f66898ac13c"; AFTER="7a665ea7c9e1 eeed2e0a58cd"; TITLE="the landing of the map's first buildings"
+  front) BEFORE="fd3b1b76d7c4 1f66898ac13c"; AFTER="962feb370edd 3569b04d399b"; TITLE="the landing of the map's first buildings"
     LISTS="31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars"
     LOG="- St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in.";;
-  pryce) BEFORE="7a665ea7c9e1 eeed2e0a58cd"; AFTER="06765305f049 1e6925d39d2d"; TITLE="Harlan Pryce's landing"
+  pryce) BEFORE="962feb370edd 3569b04d399b"; AFTER="9b5f34d45962 f8795200bcff"; TITLE="Harlan Pryce's landing"
     LISTS="11:pryce-hall 121:old-showers 122:old-showers-pool"
     LOG="- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.";;
   *) echo "chapel, front or pryce"; exit 1;;

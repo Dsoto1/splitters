@@ -116,8 +116,8 @@ bays of the north front take theirs with the rebuild.
 
 **Drafted with a new middle (2026-12-23), not applied: `draft-pryce-hall.json`** (`HALL_PIECES.md`). One set piece holds the whole
 middle: the round arch, the band of small windows, the bay window, straight stairs, the officers' homes, offices and washrooms; with
-it the low west wing and windows on both blank ends. The owner approved the look as pictured on 24 December, 00:40 UTC; its placement is
-a decision of its own.
+it the low west wing and windows on both blank ends. The owner approved the look as pictured on 24 December, 00:40 UTC, and
+placing it, as the third step after the chapel and the first buildings, on 25 December, 02:01 UTC (oversight list).
 
 **Older drafts on a scratch copy (2026-12-22), which it replaces** (`pictures/pryce-draft.jpg`):
 
@@ -181,16 +181,16 @@ version: `chapel-draft-*.jpg`), approved by the owner as pictured on 23 December
 
 - **Keep:** the fieldstone, the classrooms, the square corner tower, the double door to the skyway.
 - **Change:** windows on the blank west end; classroom fit-outs that differ from room to room (science, map room,
-  drill manual class) in place of 23 near-identical rooms.
-- **Needs first:** the classroom fit-out.
+  drill manual class) in place of 23 near-identical rooms. **Drafted** (24 December): `draft-brennock.json`, by choices of the
+  classroom bay, so no fit-out is needed.
 - **Look from:** `outside/o03-brennock-street`, `outside/o04-brennock-court`, `around/brennock-*`, `inside/brennock-*`.
 
 ### Aldergrove, the dorm by the cairn
 
 - **Keep:** the L shape, the tower front, the round window, the name board, the porch, the railgun upstairs.
 - **Change:** the long front's row of tall arched windows between buttresses; steps at the main door; flowers at its
-  foot; something to find in the bare lobby.
-- **Needs first:** the chapel's window and buttress piece; the dorm fit-out.
+  foot; something to find in the bare lobby. **Drafted** (24 December): `draft-aldergrove.json`, the windows and the main doors; the
+  flowers come with the grounds.
 - **Look from:** `ref/n3-cairn-aldergrove`, `ref/n4-aldergrove-long`, `around/aldergrove-*`,
   `inside/aldergrove-*`.
 
