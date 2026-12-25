@@ -18,7 +18,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
  * The Rewind Mine's moving parts and moments (docs/GUNPLAY_SPEC.md, "Rewind Mine"): the clock that runs the wrong way.
  * Its body is a model (guns/rewind_mine.glb: a brass disc, a violet glass dial with three marks, a second each). Drawn
  * here, as they move: the iris over the glass (shut while it arms, open once armed), the hand that steps back one mark a
- * second, a small hourglass of grains running upwards over it, and, only while it arms and for a second after, three
+ * second, an hourglass of grains running upwards over it, and, only while it arms and for a second after, three
  * arrows on the ground at its reach, turning the wrong way round. Everything it says is said by a shape: open or shut, which way, how many.
  *
  * Its moments (RewindFx): somebody sent back (the hand whips one turn back, chevrons and three shapes of them along the
@@ -38,7 +38,11 @@ const BLADES = 6;
 /** How far the iris opens, as a share of the glass. */
 const OPEN = 0.93;
 const IRIS_MS = 260;
-const GRAINS = 18;
+/** The hourglass: grains pale and dark by turns (one of them shows on any ground), its height, its half width and a grain's size (m). */
+const GRAINS = 28;
+const GLASS_TALL = 0.48;
+const GLASS_WIDE = 0.12;
+const GRAIN = 0.028;
 /** The arrows at its reach are a cue, not a standing ring: in as it comes to rest, gone this long after it has armed (ms). */
 const CUE_MS = 1000;
 const CUE_IN_MS = 200;
@@ -202,18 +206,20 @@ function arcArrow(scene: Scene, name: string, r: number, turn: number, width: nu
 /** What is drawn on one lying mine besides its body. */
 export class RewindDial {
   private readonly dial: Dial;
-  private readonly grains: Mesh;
-  private readonly matrices: Float32Array;
+  private readonly grains: { mesh: Mesh; matrices: Float32Array }[];
   private readonly arrows: Mesh[] = [];
 
   constructor(scene: Scene, id: number, parent: TransformNode) {
     const name = `rewind_${id}`;
     this.dial = buildDial(scene, name, parent);
-    this.grains = CreateSphere(`${name}_grains`, { diameter: 1, segments: 2 }, scene);
-    this.grains.material = rewindMaterial(scene, 'pale');
-    this.matrices = thin(this.grains, GRAINS);
-    this.grains.parent = this.dial.root;
-    this.grains.setEnabled(false);
+    this.grains = (['pale', 'dark'] as const).map((what) => {
+      const mesh = CreateSphere(`${name}_grains${what === 'pale' ? '' : '_dark'}`, { diameter: 1, segments: 2 }, scene);
+      mesh.material = rewindMaterial(scene, what);
+      const matrices = thin(mesh, GRAINS / 2);
+      mesh.parent = this.dial.root;
+      mesh.setEnabled(false);
+      return { mesh, matrices };
+    });
     // Its reach: three arrows round it, the wrong way round the clock; a dark edge under each, for pale ground.
     for (const [what, width, head, y] of [['dark', 0.09, 0.27, -0.05], ['pale', 0.045, 0.19, -0.043]] as const) {
       const m = arcArrow(scene, `${name}_reach_${what}`, REACH, 1.35, width, head);
@@ -246,24 +252,24 @@ export class RewindDial {
       m.setEnabled(cue > 0);
       m.visibility = 0.5 * cue;
     }
-    this.grains.setEnabled(shown > 0);
+    for (const g of this.grains) g.mesh.setEnabled(shown > 0);
     if (shown > 0) this.pour(calm ? 0 : now / 1000, shown);
   }
 
-  /** The hourglass over the glass, 0.4 m tall: grains running upwards, drawn in at the waist. */
+  /** The hourglass over the glass: grains running upwards, drawn in at the waist. */
   private pour(t: number, shown: number): void {
     for (let i = 0; i < GRAINS; i++) {
       const u = i / GRAINS;
       const h = (u + t * 0.22) % 1;
       const a = i * 2.39996 - h * 2.4;
-      const r = 0.012 + 0.075 * Math.abs(2 * h - 1) ** 1.3;
-      const d = 0.013 * shown * smooth(Math.min(h, 1 - h) * 7);
-      P.set(Math.cos(a) * r, 0.02 + h * 0.4, Math.sin(a) * r);
+      const r = 0.012 + (GLASS_WIDE - 0.012) * Math.abs(2 * h - 1) ** 1.3;
+      const d = GRAIN * shown * smooth(Math.min(h, 1 - h) * 7);
+      P.set(Math.cos(a) * r, 0.02 + h * GLASS_TALL, Math.sin(a) * r);
       S.set(d, d, d);
       Matrix.ComposeToRef(S, Quaternion.Identity(), P, M);
-      M.copyToArray(this.matrices, i * 16);
+      M.copyToArray(this.grains[i % 2]!.matrices, (i >> 1) * 16);
     }
-    this.grains.thinInstanceBufferUpdated('matrix');
+    for (const g of this.grains) g.mesh.thinInstanceBufferUpdated('matrix');
   }
 }
 

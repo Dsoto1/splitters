@@ -7,7 +7,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { FLAG_DROPPED, type GameEvent, type Vec3 } from '@tiletrigger/shared';
 import { SOUNDS, type AudioSystem, type PlayOptions } from '../src/audio/audio.ts';
 import { Hud } from '../src/game/hud.ts';
-import { rewoundLevel } from '../src/game/hurtVignette.ts';
+import { REWOUND_LOOK, rewoundLevel } from '../src/game/hurtVignette.ts';
 import { spawnedIn } from '../src/game/interpolation.ts';
 import { GameView } from '../src/game/view.ts';
 import { DEFAULT_MASK, cameraMask, drawnBy, hideMask } from '../src/game/viewSeats.ts';
@@ -149,6 +149,21 @@ describe('for whoever it sends back', () => {
       expect(levels.at(-1)).toBe(0);
       expect(Math.max(...levels)).toBe(calm ? 0.6 : 1);
     }
+  });
+});
+
+describe('its tint is weak by itself', () => {
+  // (The flicker check counts flashes a second: one trip is one, so a whole screen turned white passed it, 2026-12-25.)
+  it('leaves the middle of the picture alone, covers under half at the edge, and is no red', () => {
+    expect(REWOUND_LOOK.inner).toBeGreaterThanOrEqual(0.6);
+    const most = (calm: boolean) => REWOUND_LOOK.alpha * Math.max(...Array.from({ length: 140 }, (_, i) => rewoundLevel(i * 10, calm)));
+    expect(most(false)).toBeLessThanOrEqual(0.5);
+    expect(most(true)).toBeLessThanOrEqual(0.3);
+    const [r, g, b] = REWOUND_LOOK.color as readonly [number, number, number];
+    expect(Math.max(r, g, b)).toBeLessThan(200);
+    expect(r).toBeLessThan(b);
+    // Eased in over at least a fifth of a second with Reduce flashing.
+    expect(rewoundLevel(100, true)).toBeLessThan(0.35);
   });
 });
 

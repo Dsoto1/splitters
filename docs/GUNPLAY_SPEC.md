@@ -3464,9 +3464,11 @@ tools/content/build-kit-props.mjs `rewindMine`). Pickup `core.rewind_mines`, 2 o
   mine, and that carrier must leave its reach once before taking it again (ctf.ts `barred`). A bomb stays with its carrier;
   planting and defusing stop.
 - **Look** (client game/rewindMine.ts): an iris over the glass, shut while it arms and open once armed; a hand that steps back
-  one of three marks a second; a 0.4 m hourglass of grains running upwards; three arrows at its reach, against the clock.
+  one of three marks a second; a 0.5 m hourglass of
+  pale and dark grains running upwards. Three arrows at its reach, against the clock, only while it arms and a second after:
+  a cue, no standing ring.
   Sent back: the hand whips one turn back, with arrowheads and up to three violet shapes along the way, gone in 0.6 s (under
-  0.8 m of way: none). Nowhere to go: the hand judders, no trail. Shot: cogs, plates and springs. Taken up or run out: it
+  0.8 m of way: none); whoever went back sees none of the shapes within 4 m of them, where an enemy may stand. Nowhere to go: the hand judders, no trail. Shot: cogs, plates and springs. Taken up or run out: it
   shuts and sinks. No light and no flash; with Reduce flashing the grains stand still and the hand doesn't judder.
 - **Whoever it moves** is told on their own HUD (ownLines.ts, `Hud.rewound`): a steady violet tint at the edges (0.7 s, calmer
   with Reduce flashing) and "⟲ 3 s" by the health bar with ▲ or ▼ and by how much their health changed (never the red hurt cue
