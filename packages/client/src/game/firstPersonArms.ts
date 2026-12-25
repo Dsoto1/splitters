@@ -1,6 +1,22 @@
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { PLAYER } from '@tiletrigger/shared';
 import type { CharacterInstance } from '../content/characters.ts';
+import type { FirstPersonMode } from './graphicsSettings.ts';
+
+/** The arms a seat or a shield will show are fetched this long after the warm-up (ms; GameView.armsBehind). */
+export const ARMS_BEHIND_MS = 4000;
+
+/**
+ * Whether first person shows your arms alone, not your whole character seen from its eyes: you chose Arms only
+ * (Options), your look or the shield on your arm keeps the arms (`body` false), you sit in a vehicle, or you wear a
+ * creature's skin (it has no body to look down on). Not because the camera has left your eyes: the frame you die in is
+ * one of those, and every match's first death fetched the arms' file, built their shader and showed them for the one
+ * frame before the next life's body (docs/perf/2026-12-25-shaders-late). Nor while your character is still on its way:
+ * their file would only take from the line your body is waiting on.
+ */
+export function armsAlone(mode: FirstPersonMode, o: { body: boolean; seated?: boolean; creature?: boolean }): boolean {
+  return mode === 'arms' || !o.body || !!o.seated || !!o.creature;
+}
 
 /**
  * How far (m) the body under the first-person arms sits behind the eyes: far enough that the shoulders' own

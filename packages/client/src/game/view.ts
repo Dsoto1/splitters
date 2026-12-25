@@ -22,6 +22,7 @@ import '@babylonjs/core/Rendering/outlineRenderer';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
@@ -38,7 +39,7 @@ import { envBatchedOn } from '../environment/envFlag.ts';
 import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
-import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura } from './arsenalVisuals.ts';
+import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
@@ -99,6 +100,8 @@ import {
   DEFAULT_BLOOD,
   lookBlood,
   NPC_LOOK_PREFIX,
+  NPC_ROLE_SPECS,
+  npcLookRole,
   type BloodKind,
   EffectsWorld,
   buildMapDecor,
@@ -160,6 +163,7 @@ import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
+import { askAsDrawn } from './askedAsDrawn.ts';
 import { ImpactVisuals, VEHICLE_SMOKE } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createBoomRing, warmBoomRing } from './boomRing.ts';
@@ -215,7 +219,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
-import { cloudReady } from './cloudShadows.ts';
+import { cloudReady, dressNewMaterials } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
@@ -248,7 +252,7 @@ import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
-import { fitFirstPersonArms } from './firstPersonArms.ts';
+import { ARMS_BEHIND_MS, armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
@@ -1519,6 +1523,14 @@ export class GameView {
     // A material's dirty mark walks only the meshes it is drawn on, not the whole scene (content/freshMaterials.ts).
     installMaterialWalk();
     this.scene = new Scene(engine);
+    // While a match loads, each mesh is asked for the shader play draws it with (askedAsDrawn.ts; `?perfoff=askdrawn`).
+    if (perfOn('askdrawn')) {
+      const dress = () => {
+        dressNewMaterials(this.scene);
+        this.atmosphere?.sortNew();
+      };
+      askAsDrawn(this.scene, { dress, batched: this.pickupsToBe, stretched: this.gunsToAim });
+    }
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
     trackAnimatedTargets(this.scene);
@@ -2236,6 +2248,7 @@ export class GameView {
   /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
   buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
+    this.seatsHere = doc.entities.some((e) => e.kind === 'mount');
     const styler = new MapStyler(this.scene);
     // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones), and with three or four views
     // (the view budget); it collides at full.
@@ -2561,6 +2574,52 @@ export class GameView {
     ]);
   }
 
+  /** Whether this map has anything to sit in (buildMap): a seat shows your arms alone. */
+  private seatsHere = false;
+
+  /** Whether first person shows this look's arms alone from the start of a match (firstPersonArms.ts armsAlone). */
+  private armsFromStart(look: string): boolean {
+    const role = npcLookRole(look);
+    return armsAlone(this.fpMode, { body: getLook(look).whole?.body !== false, creature: !!role && !!NPC_ROLE_SPECS[role].creature });
+  }
+
+  /** Your own arms on the warm-up's stage where first person shows the arms alone: their shader was built in play, for the first thing you see. */
+  private async warmArms(look: string | undefined, stage: TransformNode): Promise<CharacterInstance | undefined> {
+    return look && this.armsFromStart(look) ? this.armsOn(look, stage) : undefined;
+  }
+
+  /**
+   * The arms a vehicle's seat or a shield will show, fetched and drawn out of sight for a few frames once play is under way:
+   * else you'd wait for their file and their shader as you get in. With neither in the match, nothing is fetched.
+   */
+  private async armsBehind(look: string | undefined, guns: readonly string[]): Promise<void> {
+    if (!look || this.armsFromStart(look) || !(this.seatsHere || WEAPONS_BY_SLOT.some((w) => w.guard && guns.includes(w.view.model)))) return;
+    await new Promise((r) => setTimeout(r, ARMS_BEHIND_MS));
+    // (Shown already: somebody got in at once, or shares the screen.)
+    if (this.scene.isDisposed || this.fpArms) return;
+    const stage = new TransformNode('prewarm_arms_stage', this.scene);
+    stage.position.set(0, -10000, 0);
+    const arms = await this.armsOn(look, stage);
+    for (const m of arms?.meshes ?? []) m.alwaysSelectAsActiveMesh = true;
+    if (arms) await this.afterFrames(3, 2000);
+    if (this.scene.isDisposed) return;
+    arms?.dispose();
+    stage.dispose();
+  }
+
+  /** A look's arms under `stage` as first person draws them: over the world and in nobody's shadow (buildFpArms). */
+  private async armsOn(look: string, stage: TransformNode): Promise<CharacterInstance | undefined> {
+    const ch = await this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'prewarm_arms').catch(() => undefined);
+    if (!ch) return undefined;
+    if (stage.isDisposed()) return void ch.dispose();
+    ch.root.parent = stage;
+    for (const m of ch.meshes) {
+      m.renderingGroupId = 1;
+      m.receiveShadows = false;
+    }
+    return ch;
+  }
+
   /**
    * The loading gate's shader warm-up (session.prepareMatch waits for it): a character of each look in the
    * match is built out of sight, every effect the map can play plays once out of sight, and the scene waits
@@ -2610,6 +2669,9 @@ export class GameView {
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
     const gunCopies = this.warmGuns(guns, stage, spot);
+    const ownArms = this.warmArms(o.own, stage);
+    // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
+    const endAuras = warmAuras(this.scene, stage);
     // A shot's tracer (a line: its own shader, first built by the first tracer drawn in view).
     const tracer = CreateLines('prewarm_tracer', { points: [new Vector3(0, 1, 0), new Vector3(0, 1.5, 3)] }, this.scene);
     tracer.color = Color3.White();
@@ -2676,7 +2738,7 @@ export class GameView {
       // Effects that didn't load stay as they were (their first play builds them).
     }
     if (this.scene.isDisposed) return 0;
-    const [{ list: warmed, made, places }, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    const [{ list: warmed, made, places }, held, arms] = await Promise.all([making, Promise.all(gunCopies), ownArms]);
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
@@ -2690,6 +2752,11 @@ export class GameView {
           m.renderOverlay = i % 2 === 1 || i === 2;
         }
       }
+    // Each gun as the pickup it becomes when somebody drops it, one of a batch (pickupBatch.ts): asked for that shader too
+    // (the first molotov on the ground built three).
+    for (const g of held) for (const m of g?.getChildMeshes() ?? []) if (m instanceof InstancedMesh) this.pickupsToBe.add(m.sourceMesh);
+    // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both.
+    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.add(m);
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
     filesIn();
     if (this.scene.isDisposed) return 0;
@@ -2715,7 +2782,10 @@ export class GameView {
       for (const m of c.node.getChildMeshes()) m.alwaysSelectAsActiveMesh = false;
       releaseCanopy(this.scene, c.node, c.kind);
     }
-    for (const ch of made) ch?.dispose();
+    this.pickupsToBe.clear();
+    this.gunsToAim.clear();
+    endAuras();
+    for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
     // Each kind of surface's rows (tests: e2e warmvariants checks every body in the match has its kind near and far).
@@ -2727,8 +2797,14 @@ export class GameView {
       if (!r.includes(far ? 'far' : 'near')) r.push(far ? 'far' : 'near');
     });
     this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
+    void this.armsBehind(o.own, guns);
     return this.prewarmed.shaders;
   }
+
+  /** The guns' shared meshes while the warm-up runs: asked for the shader of a pickup's batch too (askedAsDrawn.ts). */
+  private readonly pickupsToBe = new Set<Mesh>();
+  /** The copies of them held as your own, at the hip: asked for the shader of full aim too. */
+  private readonly gunsToAim = new Set<Mesh>();
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
   prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;
@@ -5119,8 +5195,8 @@ export class GameView {
           continue;
         }
         if (this.fpBody) this.dropFpBody();
-        // Arms only, or before your character has loaded.
-        if (this.fpMode === 'arms' || !bodyOk || !this.firstPersonEye || seated.has(p.slot)) this.buildFpArms();
+        // Arms only, or what has no body to look down on.
+        if (armsAlone(this.fpMode, { body: bodyOk, seated: seated.has(p.slot), creature: !!want.creature })) this.buildFpArms();
         // Not drawn, but its shadow is: your body in the shadow map only, moving with you (shadowSelf.ts).
         if (wantsShadowSelf({ shadows: this.atmosphere.castsShadows, switchOn: perfOn('selfshadow') })) {
           this.showShadowSelf(a, p, now, seated.has(p.slot), sitting.get(p.slot));
@@ -6797,7 +6873,7 @@ export class GameView {
       flame.parent = node;
       // The owner's PG-7V round (0.7 m, centred, its nose along +z) replaces the coded body once it loads; the flame
       // moves back behind its fins.
-      void this.models.instantiate(PG7_ROCKET_MODEL, `rocketModel_${id}`, true).then((m) => {
+      void this.models.instantiateWhole(PG7_ROCKET_MODEL, `rocketModel_${id}`).then((m) => {
         if (node.isDisposed()) return m.dispose();
         m.parent = node;
         body.setEnabled(false);
@@ -6838,7 +6914,8 @@ export class GameView {
   }
 
   /**
-   * A thrown grenade, in flight and where it lies: its throwable's model (instanced: a bot match throws dozens), the
+   * A thrown grenade, in flight and where it lies: its throwable's model (instanced: a bot match throws dozens; whole, as
+   * hands and pickups have it, so it catches shadows and its shaders are built by then), the
    * shapes drawn in code until it loads (and if it can't). The sticky grenade keeps its blinking light on top.
    */
   private thrownProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], model: string): TransformNode {
@@ -6871,7 +6948,7 @@ export class GameView {
       chunks.setEnabled(false);
       chunks.parent = node;
     }
-    void this.models.instantiate(model, `thrown_${id}`, true).then(
+    void this.models.instantiateWhole(model, `thrown_${id}`).then(
       (m) => {
         if (node.isDisposed()) return m.dispose();
         // A model drawn at a size no throwable has (a rig whose units were read wrong: the sheep once drew 7 mm tall)
@@ -6928,7 +7005,7 @@ export class GameView {
   private spearProjectile(id: number): TransformNode {
     const node = createArsenalProjectile(this.scene, id, 'spear');
     const shapes = node.getChildMeshes();
-    void this.models.instantiate(getWeapon('core.spear').view.model, `spearModel_${id}`, true).then((model) => {
+    void this.models.instantiateWhole(getWeapon('core.spear').view.model, `spearModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       // (At its size in a hand, view.modelScale3p, the tip measured as drawn.)
       scaleWeaponModel(model, getWeapon('core.spear'));
@@ -6947,7 +7024,7 @@ export class GameView {
   private slimeProjectile(id: number): TransformNode {
     const node = createArsenalProjectile(this.scene, id, 'slime');
     const shapes = node.getChildMeshes();
-    void this.models.instantiate('guns/slime.glb', `slimeModel_${id}`, true).then((model) => {
+    void this.models.instantiateWhole('guns/slime.glb', `slimeModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;
       for (const m of shapes) m.setEnabled(false);
@@ -6962,7 +7039,7 @@ export class GameView {
   private swarmProjectile(id: number): TransformNode {
     const node = createArsenalProjectile(this.scene, id, 'swarm');
     const body = node.getChildMeshes().filter((m) => !m.name.startsWith('swarmFlame_'));
-    void this.models.instantiate(MICRO_ROCKET_MODEL, `swarmModel_${id}`, true).then((model) => {
+    void this.models.instantiateWhole(MICRO_ROCKET_MODEL, `swarmModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;
       for (const m of body) m.setEnabled(false);

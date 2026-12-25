@@ -301,7 +301,7 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const [warm] = stage.getChildMeshes() as InstancedMesh[];
     expect(warm!.isAnInstance).toBe(true);
     expect(warm!.alwaysSelectAsActiveMesh).toBe(true);
-    // Before any sweep of new meshes (atmosphere.ts sortPending): one program, not two.
+    // Before any sweep of new meshes (atmosphere.ts sortNew): one program, not two.
     expect(warm!.sourceMesh.receiveShadows).toBe(true);
     warm!.computeWorldMatrix(true);
     expect(Math.max(...warm!.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);

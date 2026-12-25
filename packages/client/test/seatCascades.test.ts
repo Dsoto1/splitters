@@ -94,7 +94,7 @@ describe('split screen at High: each seat its own cascades', () => {
     });
     light!.metadata = { shadowView: 'first', staticCaster: true };
     drawn!.metadata = { shadowView: 'further' };
-    main.renderList!.push(light!, drawn!, crate!);
+    // (They join the casters before the first frame drawn: Atmosphere.sortNew.)
     const names = (list: readonly { name: string }[] | null) => (list ?? []).map((m) => m.name).filter((n) => ['light', 'drawn', 'crate'].includes(n)).sort();
     const firsts = () => (scene.render(), names(main.getCustomRenderList!(0, main.renderList!, main.renderList!.length)));
     expect(firsts()).toEqual(['crate', 'light']);

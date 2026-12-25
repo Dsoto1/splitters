@@ -403,6 +403,23 @@ What still reaches the card during play goes a map a frame, and less of it is le
   `?perfoff=latemaps`). The cap is unchanged: holding the loading screen
   longer would not hold the match.
 
+### Each mesh asked for the shader it is drawn with (2026-12-25, `wip/fix-shaders-late`)
+
+While a match loads, `scene.isReady` asks every mesh whether its shaders are built, and being asked is what builds them. Babylon
+asks each mesh as it stands, which built a fifth to a quarter of all shaders for nothing (docs/perf/2026-12-25-shaders-late):
+
+- `game/askedAsDrawn.ts` (`?perfoff=askdrawn`): one drawn by thin instances is asked as if one were out, also while there is none; a
+  hidden template as its batches are drawn; a shape that only casts a shadow for its shadow's shader alone; a gun as a pickup's batch too.
+- `indexSize.ts`: a material's small and large meshes share one shader on WebGL.
+- `game/newInScene.ts`: a new mesh or material is told as it is added, not a task later as Babylon announces it, and dressed (shadows,
+  the clouds' shade) before the next frame is drawn or the next question asked.
+
+**When you add an effect:** what play draws has to be drawn the same way by the warm-up, or asked the same way. A tint in an instance's
+own buffer, an uneven scale (even by a hundredth) and a texture taken off again each make another shader. **A model that flies or lies
+about is copied with `ModelLibrary.instantiateWhole`,** as hands and pickups have it: `instantiate(…, true)` copies the file's own
+meshes, which catch no shadows and so need shaders nobody warmed. **A mesh drawn by thin instances must be off while it has none:** at
+a count of 0 Babylon draws the mesh itself, at the map's middle.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the

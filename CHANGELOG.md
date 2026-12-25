@@ -365,6 +365,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a crack like a shot window's stood in the air at the middle of every map with glass, and half a bullet hole at the middle of every map, from the first second of a match.
 - After an update of the game only what changed is loaded again. Until now it was every model, picture and sound, about 80 MB for a match on St. Jasper's.
 - Thirteen maps with a weapon set of their own (Market Town, Pantry Raid, Frost Basin …) have 4 to 10 MB less to load: the guns the map was built with, which nobody in the match can get, are no longer fetched.
+- A match has a fifth to a quarter fewer shaders to build while it loads, and its first shot, grenade, parachute, burning fighter, burnt-out oil patch or dropped molotov can no longer make the picture catch.
+- Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
+- Fixed: in a creature's skin the gun floated in front of you without hands in first person.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
