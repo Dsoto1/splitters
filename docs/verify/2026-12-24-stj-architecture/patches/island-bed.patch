@@ -1,0 +1,73 @@
+diff --git a/content/kitprops/monument.json b/content/kitprops/monument.json
+index 2d0c9e51e..54a7af64b 100644
+--- a/content/kitprops/monument.json
++++ b/content/kitprops/monument.json
+@@ -160,9 +160,10 @@
+       "id": "kit.monument.island_bed",
+       "displayName": "Kerbed Island Bed",
+       "category": "Plants & Flowers",
+-      "assetVersion": 1,
++      "assetVersion": 2,
+       "notes": {
+-        "1": "First version (St. Jasper's step 4): an oval bed 6 × 9 m in a drive: a concrete kerb round a low wall of field stones 0.4 m high, mulch with clumps of flowers and low leaves inside, the middle left bare for a cairn or a tree. Collides as three boxes stepped round the oval, 0.4 m high (a step up)."
++        "1": "First version (St. Jasper's step 4): an oval bed 6 × 9 m in a drive: a concrete kerb round a low wall of field stones 0.4 m high, mulch with clumps of flowers and low leaves inside, the middle left bare for a cairn or a tree. Collides as three boxes stepped round the oval, 0.4 m high (a step up).",
++        "2": "A look without its own flowers, `planted`: the same stones, kerb and mulch, bare on top, for a bed planted with the real plants (`env.*`) on the map. The two older looks are as they were."
+       },
+       "size": [
+         6,
+@@ -256,6 +257,31 @@
+               "#d9b13b"
+             ]
+           }
++        },
++        {
++          "index": 2,
++          "name": "planted",
++          "seed": 11103,
++          "look": {
++            "stones": [
++              "#8d877c",
++              "#a39a88",
++              "#7a7268",
++              "#9b7f6a",
++              "#b0a593",
++              "#6f6a63",
++              "#a08a74",
++              "#857b6e",
++              "#94887a"
++            ],
++            "mortar": "#4c4740",
++            "dressed": "#bdb6a6",
++            "jitter": 0.08,
++            "kerb": "#a9a69e",
++            "cap": "#a19a8d",
++            "mulch": "#4a3426",
++            "clumps": 0
++          }
+         }
+       ],
+       "bounds": "within"
+diff --git a/tools/content/kit/grounds.mjs b/tools/content/kit/grounds.mjs
+index c3c594243..34bbb9d6e 100644
+--- a/tools/content/kit/grounds.mjs
++++ b/tools/content/kit/grounds.mjs
+@@ -601,7 +601,8 @@ export function stoneBenchMesh(seed, size, g, look, level) {
+  * width and length, the wall's height). Settings `g`: `kerb` ([width, height]), `wall` ([width, height]: the wall's
+  * height is the size's), `clumps` (how many flower clumps), `clear` (the radius left bare round the middle for the
+  * cairn's plinth). `look`: `kerb`, `stones`, `mortar`, `mulch`, `flowers` (hex list), `leaf`, `jitter`. Collides as
+- * three boxes stepped round the oval, the wall's height.
++ * three boxes stepped round the oval, the wall's height. A variant's look may set `clumps` itself: 0 leaves the mulch
++ * bare, for a bed planted with real plants on the map.
+  */
+ export function islandBedMesh(seed, size, g, look, level) {
+   const [w, h, d] = size;
+@@ -638,7 +639,8 @@ export function islandBedMesh(seed, size, g, look, level) {
+   // Clumps: flowers and low leaf mounds in two rings, clear of the middle.
+   const flowers = (look.flowers ?? ['#c23b4a', '#e8c547', '#f2f0e6', '#8a4fa8']).map(hex);
+   const leaf = hex(look.leaf ?? '#3f6131');
+-  const n = level === 0 ? g.clumps : Math.ceil(g.clumps / 3);
++  const clumps = look.clumps ?? g.clumps;
++  const n = level === 0 ? clumps : Math.ceil(clumps / 3);
+   const y0g = wh - 0.1;
+   for (let i = 0; i < n; i++) {
+     const a = (i / n) * Math.PI * 2 + r.range(-0.15, 0.15);

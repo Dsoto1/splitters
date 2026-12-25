@@ -1,0 +1,17 @@
+{
+ "$comment": "NOT APPLIED, needs PATH-STEP on main (lane A, wip/path-junctions): a short walk to every door of the front buildings that has none: brick to the six houses, the campus' cobbles to the health centre's north door, three doors of the student hall and the old church's belfry. No block, no prop, no light, no kind. After the first buildings, best together with the landing `walks`. SEED=214.",
+ "steps": [
+  {"op": "path", "what": "The farmhouse: from the porch to the drive", "style": "brick", "width": 1.8, "points": [[-137.9, 126], [-134, 126], [-130.6, 126]]},
+  {"op": "path", "what": "The brick house: from the porch to the street", "style": "brick", "width": 1.8, "points": [[-26, 122.4], [-26, 108], [-26, 91.9]]},
+  {"op": "path", "what": "The cottage: from the porch to the street", "style": "brick", "width": 1.8, "points": [[58, 121.9], [58, 106], [58, 89.9]]},
+  {"op": "path", "what": "The gable house: from the porch to the street", "style": "brick", "width": 1.8, "points": [[109.9, 110], [112.3, 109.3], [113.2, 106], [113.2, 98], [113.2, 88.4]]},
+  {"op": "path", "what": "The long house: from the porch to the street", "style": "brick", "width": 1.8, "points": [[154, 118.1], [154, 113.5], [158.6, 106.5], [159.4, 98], [159.4, 86.9]]},
+  {"op": "path", "what": "The rectory: from the porch to the street", "style": "brick", "width": 1.8, "points": [[178, -85.9], [178.6, -89], [180.6, -93], [181, -98.3]]},
+  {"op": "path", "what": "The health centre: from the north door to the walk", "style": "cobble", "width": 2.4, "points": [[-54, -139.7], [-54.6, -138], [-57.5, -136.6], [-64, -136.4]]},
+  {"op": "path", "what": "The student hall: from the north door, west, to the walk", "style": "cobble", "width": 2.4, "points": [[-86, -111.9], [-86.8, -108], [-88.5, -104], [-88.5, -100.4]]},
+  {"op": "path", "what": "The student hall: from the north door, east, to the walk", "style": "cobble", "width": 2.4, "points": [[-76, -111.9], [-76, -106], [-76, -101]]},
+  {"op": "path", "what": "The student hall: from the south door to the walk", "style": "cobble", "width": 2.4, "points": [[-86, -144.1], [-85, -146.5], [-80, -147.8], [-70.4, -147.9]]},
+  {"op": "path", "what": "The old church: from the cobbled walk to the belfry", "style": "cobble", "width": 2.4, "points": [[102.4, -39.2], [98.6, -44.5], [91.6, -50.5], [88.6, -55], [89.4, -57.6], [91.9, -58]]},
+  {"op": "path", "what": "The old church: between the belfry and the west door", "style": "cobble", "width": 2.4, "points": [[96.1, -58], [98, -58.7], [99.8, -59.9]]}
+ ]
+}

@@ -10,7 +10,7 @@
 | 1, 2, 3, 4, 6, 9 | One list, `steps-places.json`: [High](95-places-high.jpg), [Low](96-places-low.jpg) |
 | 7 | Two small files that go along with it, each only where its walls are: `steps-places-planting.json` for the low walls, `steps-places-field-walls.json` for the drill field |
 | 5, then 8 | The campus session's, with the churchyard. My drafts for them: `walk-2-drafts/5-churchyard-fence.json`, `8-north-east-gate.json` |
-| 10 | Waits for a door as wide as a house's (DOOR-NARROW). Draft: `walk-2-drafts/10-back-doors.json` |
+| 10 | **No longer waits:** an open leaf in the colour of each house's front door, 7 props: `steps-front-back-doors.json`, [with pictures](WALK-FRONT.md#what-has-a-price-worst-first). The barn doors of the draft (`walk-2-drafts/10-back-doors.json`) are out |
 | The bricks' size | Lane A's, PATH-BRICKS |
 
 **Two look different from sheets 91 and 92.** The walk of place 1 ends at the edge of Tamarack Street, by the lamp, and no longer goes across: so the street has no hump. The
@@ -51,7 +51,7 @@ finished list mends already, mine or another session's.
 2. **4 with the next pictures for the owner.** It is the front everybody sees first; whether that lawn stays open is a matter of taste.
 3. **7, 8 and 9 whenever a round has room.** They stand at the edge, where few come. With 7 or 8, the five low walls of my planting list at the streets' ends should get
    the same stone: they are of the plain blocks too (5 steps of paint).
-4. **10 not yet.** It needs a door as wide as a house's (below).
+4. **10 not yet.** It needs a door as wide as a house's (below). **Since 25 December, noon:** it can do with an open leaf, see the first table.
 
 ## What speaks against my own ideas
 

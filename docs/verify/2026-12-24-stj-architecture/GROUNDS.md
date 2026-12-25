@@ -221,7 +221,8 @@ To download, the gravel's two pictures are new to this map, about 155 KB, and th
 - **On sides in the shade the beds nearly vanish:** Harlan Pryce towards the drill field, Wexcombe's and the gym's north sides, DeVarne beside the main
   entrance. The strip is a dark line there.
 - The shrub is the game's leafy one at half its size, looser than the clipped ones in the reference.
-- The cairn's bed keeps its flat yellow and purple blocks; they are part of the piece.
+- The cairn's bed keeps its flat yellow and purple blocks; they are part of the piece (`kit.monument.island_bed`, 36 of them), not of any list here. A look without them
+  and a list with real flowers are ready: [the bed round the cairn](WALK-FRONT.md#the-bed-round-the-cairn).
 - **The trees keep their bare trunks in the grass.** I tried earth at the foot of 34 of them and left it out: on High it hardly showed, on Low
   painted ground has hard edges and each tree stood on a brown mat.
 - **The church's west door stands 22 cm over its walk** (14 before, beside it), the east one 14 (9 before): one step up, as at a sill. A levelled spot as

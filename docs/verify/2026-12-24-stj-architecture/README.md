@@ -8,7 +8,7 @@ DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsid
 [the first three of those, built as lists](THREE.md) (roads, court and post office), [five more in one planting list](PLANTING.md),
 [the last as a proposal](DRILL.md), an assault course on the drill field, and [the tennis court's real fence](COURT.md).
 **[A second walk, on the map that lands](WALK-2.md)**: ten more places. Seven of them are the seventh outdoor list now, two are the campus session's, one waits.
-**[A walk through these nine on the stage that lands first](WALK-FRONT.md)**, as a player and in every size: nothing that should stop them, a free list of small mends, three with a price.
+**[A walk through these nine on the stage that lands first](WALK-FRONT.md)**, as a player and in every size: nothing that should stop them, a free list of small mends, and five proposals with their price.
 **[How the seven outdoor lists land](LANDING.md)**, on the chain that lands now, with the new gym and without it: numbers, one command, tests, two vehicle routes.
 
 **All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
