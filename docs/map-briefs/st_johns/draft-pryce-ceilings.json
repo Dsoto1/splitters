@@ -1,0 +1,5 @@
+{"$comment": "NOT APPLIED: three hidden lamps under Harlan Pryce's ground floor, for the ceilings of the entrance hall, the stairs and the corridor's middle. A list of its own, so that it can be left out. SEED=232, any time after steps-walk-pryce.json.", "steps": [
+  {"op": "place", "what": "Harlan Pryce, ground floor, by the stairs: a hidden lamp under the floor, for the ceiling and the arches' dark undersides", "pick": "scenario:light:none", "x": -106, "z": -71.4, "pos": [-106, -0.9, -71.4], "facing": 0, "fields": {"Brightness": 0.8, "Reach": 8, "Colour": "#ffe9c4"}},
+  {"op": "place", "what": "Harlan Pryce, ground floor, the entrance hall: the same", "pick": "scenario:light:none", "x": -108, "z": -64.7, "pos": [-108, -0.9, -64.7], "facing": 0, "fields": {"Brightness": 0.8, "Reach": 8, "Colour": "#ffe9c4"}},
+  {"op": "place", "what": "Harlan Pryce, ground floor, the middle of the corridor: the same", "pick": "scenario:light:none", "x": -108, "z": -76, "pos": [-108, -0.9, -76], "facing": 0, "fields": {"Brightness": 0.8, "Reach": 8, "Colour": "#ffe9c4"}}
+]}

@@ -14,3 +14,5 @@
 Tried and left: a still darker stone (`#a39e92`; clearer yet on Low, but gloomy at the shaded end) and the floors' terrazzo (its speckles hide the steps from above).
 
 Software pictures, no real graphics card or phone. The landings between the flights are the same stone. A thin dark line on the half landing, from the stair's own joint, is there today too.
+
+**Checked** (25 December, 18:20 UTC) on main `75f2e3057a` with all ten patches of the third set, made by the one command `scripts/pieces.sh`: the whole content check, the map's 54 test files and the pieces' own, 1,297 tests, none failed; no two faces in one plane anywhere on the map.

@@ -24,18 +24,19 @@
 # the steps' comments); OWNER_YES=rehearsal tries it and writes "a rehearsal" there.
 # Choices have to be said, yes or no. For the gym, FLAG (Tide's flag on the court, with six of its starts) and MAPLES (two steps of the
 # grounds brought forward: the trees that hide the new street door stand aside). For the churchyard, GATE (the north-east gate gets iron
-# leaves from four of the fence's panels left over there, a wall on either side, and pillars in the campus's stone).
+# leaves from four of the fence's panels left over there, a wall on either side, and pillars in the campus's stone). For prycewalk, CEILINGS (three
+# hidden lamps under the ground floor, for the ceilings of the entrance hall, the stairs and the corridor: 3 lights).
 # The starts: three starts and a small health pickup that hang about a metre over the ground come down onto it, straight below where they are (the
 # Athletics session's find; nothing else moves).
 #   landing.sh <checkout> own <landing> <map>...: works the landing's number out on each of those maps, and writes it when all agree. The landing with
-#   its choices, as in the table (gym+flag+maples, yard+gate). ADD=1 keeps the numbers it has; NOTE="..." says when it is this one.
+#   its choices, as in the table (gym+flag+maples, yard+gate, prycewalk+ceilings). ADD=1 keeps the numbers it has; NOTE="..." says when it is this one.
 set -eo pipefail
 T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, mends, walk, backdoors, prycewalk, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); OWN=$HERE/scripts/landing-own.tsv
 RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_johns; M=maps/st_johns.json
 YES="the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC)"; LEFT="nothing is written"
 lists() { case $1 in # a landing with its choices: its lists as seed:file, in order
   front) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars";;
-  pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";; walk) echo "159:front-walk";; backdoors) echo "226:front-back-doors";; prycewalk) echo "231:pryce-walk";;
+  pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";; walk) echo "159:front-walk";; backdoors) echo "226:front-back-doors";; prycewalk*) echo "231:pryce-walk"; case $1 in *+ceilings*) echo "232:pryce-ceilings";; esac;;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
   yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";;
   devarne) echo "71:devarne-rooms 72:devarne-porch 73:devarne-stair-head 74:devarne-after-patches 75:devarne-lawn";; brennock) echo "51:brennock";;
@@ -86,7 +87,8 @@ case $WHAT in
   backdoors) TITLE="a small landing of its own, the houses' back doors"; YES="lane B's lead, 25 December 2026, 15:25 UTC"
     LOG="- St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.";;
   prycewalk) TITLE="a small landing after a walk through Harlan Pryce"; YES="lane B's lead, 25 December 2026, 17:25 UTC"
-    LOG="- St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms are lighter, and stone piers close the corners of the low west wing.";;
+    LOG="- St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing."
+    choice CEILINGS ceilings "";;
   lamp) TITLE="the landing of the paths that join"; YES="lane B's lead, 25 December 2026, 10:38 UTC"; LOG=
     [ -f packages/shared/src/map/pathJoins.ts ] || { echo "STOPPED: this checkout lays its paths as before; the lamp post stands right on that ground"; exit 1; };;
   gym) TITLE="the landing of the gym and the pool"; asked "the gym and the pool"
