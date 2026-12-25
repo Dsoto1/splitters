@@ -73,6 +73,10 @@ export const SLIVER = 1e-3;
  */
 const JOIN = 4e-4;
 const QUARTER = Math.PI / 2;
+/** An eighth of a degree: what rings and corners are turned by (a ring of 64 stones by 45 of them each). */
+const TURN = QUARTER / 720;
+/** How far a stored turn may be from the one it stands for (radians): maps keep a millionth, some set pieces' stones four decimals. At the end of the longest block (64 m) it is 0.6 mm. */
+const TURN_STORED = 2e-5;
 
 /** Rendered as level geometry (props draw their model, barriers are invisible). */
 export const isDrawnBox = (b: Pick<WorldBox, 'kind'>): boolean => b.kind !== 'prop' && b.kind !== 'barrier';
@@ -138,7 +142,11 @@ function boxFrame(b: WorldBox): { key: string; t: number; swap: boolean } {
   const yaw = b.yaw ?? 0;
   if (!yaw) return UNTURNED;
   let t = ((yaw % QUARTER) + QUARTER) % QUARTER;
-  if (t < 1e-7 || QUARTER - t < 1e-7) t = 0;
+  // A turn is stored rounded, so two pieces set a quarter turn apart differ in its last places and could end up in two
+  // frames (the round towers' rings: strips of their sides drew inside the tower's stones). One that near a whole eighth
+  // of a degree is that turn, whichever box comes first.
+  const n = Math.round(t / TURN);
+  if (Math.abs(t - n * TURN) <= TURN_STORED) t = (n % 720) * TURN;
   const k = (((Math.round((yaw - t) / QUARTER) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
   return { key: `y${Math.round(t * 1e6)}`, t, swap: k % 2 === 1 };
 }

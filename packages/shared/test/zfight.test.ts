@@ -127,6 +127,46 @@ describe('visibleFaces', () => {
     expect(front.normal[0]).toBeCloseTo(quatRotate(q, 0, 0, 1)[0], 9);
   });
 
+  it('a quarter turn as it is stored (rounded) is the same frame too', () => {
+    // A thin upright board, and the same one a quarter turn on with its width and depth swapped: one of the two draws.
+    const apart: string[] = [];
+    const pair = (yaw: number, other: number, swap: boolean) => {
+      const boxes = [box([-4, 0, -0.125], [4, 4, 0.125], 'wall', { yaw }), box(swap ? [-0.125, 0, -4] : [-4, 0, -0.125], swap ? [0.125, 4, 4] : [4, 4, 0.125], 'wall', { yaw: other })];
+      if (visibleFaces(boxes).some((f) => f.box === 1)) apart.push(`${yaw} and ${other}`);
+    };
+    // Every eighth of a degree as a map keeps it, to a millionth of a radian.
+    const stored = (deg: number) => Math.round((deg * Math.PI * 1e6) / 180) / 1e6;
+    for (let n = 1; n < 720; n++) for (const more of [90, -90, 180, 270]) pair(stored(n / 8), stored(n / 8 + more), more % 180 !== 0);
+    // A ring of sixteen as the round towers' stones keep it, to four decimals.
+    const ring = (n: number) => (n * 3927) / 10_000;
+    for (let n = 0; n < 4; n++) for (const more of [4, 8, 12]) pair(ring(n), ring(n + more), more !== 8);
+    expect(apart).toEqual([]);
+  });
+
+  it('unturned boxes keep their own corners beside one a stored quarter turn on, whichever comes first', () => {
+    // Either side of the true quarter, as maps (six decimals) and set pieces (four) store it.
+    const far = box([200, 0, 150], [204, 3, 150.3]);
+    const corners = (boxes: WorldBox[]) => visibleFaces(boxes).filter((f) => boxes[f.box] === far).map((f) => f.corners);
+    for (const [yaw, swap] of [[1.5708, true], [1.570796, true], [-1.5708, true], [3.1416, false], [3.141593, false], [4.7124, true], [4.712389, true]] as const) {
+      const turned = box(swap ? [-0.125, 0, -4] : [-4, 0, -0.125], swap ? [0.125, 4, 4] : [4, 4, 0.125], 'wall', { yaw });
+      expect(visibleFaces([box([-4, 0, -0.125], [4, 4, 0.125]), turned]).filter((f) => f.box === 1), `${yaw}: the same board twice, one draws`).toEqual([]);
+      // (250 m out, a frame turned by the 7e-6 that 3.1416 is off would move it 2 mm.)
+      expect(corners([turned, far]), `${yaw}`).toEqual(corners([far]));
+    }
+  });
+
+  it('a box is drawn where its turn puts it, and only a turn rounded from a whole eighth of a degree is taken for that', () => {
+    // How far (m) the drawn corners of a block as long as one can be lie from its own.
+    const off = (yaw: number) => {
+      const own = [-32, 32].flatMap((x) => [0, 1].flatMap((y) => [-0.5, 0.5].map((z) => quatRotate(boxQuat(yaw), x, y - 0.5, z).map((v, k) => (k === 1 ? v + 0.5 : v)))));
+      const drawn = visibleFaces([box([-32, 0, -0.5], [32, 1, 0.5], 'wall', { yaw })]).flatMap((f) => f.corners);
+      return Math.max(...drawn.map((c) => Math.min(...own.map((o) => Math.hypot(c[0] - o[0]!, c[1] - o[1]!, c[2] - o[2]!)))));
+    };
+    for (const yaw of [0.3927, 0.7854, 1.5708, 1.570796, 3.1416, 4.7124]) expect(off(yaw), `${yaw}`).toBeLessThan(0.00065);
+    // Its own: a turn far from any of them, a ring of 32 kept to four decimals (0.1963 is 11.25° less 5e-5), just past the 2e-5 either side.
+    for (const yaw of [0.7, 0.700003, 0.0005, 0.1963, Math.PI / 4 + 2.1e-5, Math.PI / 4 - 2.1e-5, Math.PI / 2 + 2.1e-5, Math.PI / 2 - 2.1e-5]) expect(off(yaw), `${yaw}`).toBeLessThan(1e-9);
+  });
+
   it('faces of differently turned boxes in the same plane: the outranked one is cut by the other as a polygon', () => {
     // A floor slab and a block turned 30° on it, tops level (blocks are floors: the later box wins).
     const boxes = [box([0, -0.5, 0], [8, 0, 8], 'floor'), box([2, -0.3, 2], [4, 0, 4], 'floor', { yaw: Math.PI / 6 })];
@@ -220,6 +260,23 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
   }
   expect(seen).toBeGreaterThan(samples / 10);
 }
+
+describe('the check that every face point draws once', () => {
+  // A plank with a wall on half of it: its top is drawn in two pieces that lap over each other by a hair for 2 m.
+  const boxes = [box([0, -0.2, 0], [4, 0, 0.1], 'floor'), box([0, -0.1, 0], [2, 1, 0.05])];
+  const faces = visibleFaces(boxes);
+  /** The pieces of the plank's top reaching `by` metres further out on every side. */
+  const wider = (by: number) => faces.map((f): RenderFace => {
+    if (f.box !== 0 || f.flatNormal[1] !== 1) return f;
+    const mid = [0, 2].map((k) => (Math.min(...f.flat.map((p) => p[k]!)) + Math.max(...f.flat.map((p) => p[k]!))) / 2);
+    return { ...f, flat: f.flat.map((p) => [p[0] + Math.sign(p[0] - mid[0]!) * by, p[1], p[2] + Math.sign(p[2] - mid[1]!) * by]) as unknown as RenderFace['flat'] };
+  });
+  it('lets the laps pass that are meant, and finds one of 4 mm', () => {
+    expect(facesOf(faces, 0, [0, 1, 0]).length).toBe(2);
+    checkCoverage(boxes, faces, 60_000);
+    expect(() => checkCoverage(boxes, wider(0.002), 60_000)).toThrow(/open to view, drawn 2 times/);
+  });
+});
 
 describe('visibleFaces on real maps', () => {
   // Plain tiles, turned (St John's stands at an angle), tilted roofs (Saltmarsh Harbor), the biggest map.
