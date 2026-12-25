@@ -625,6 +625,8 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; }
   #menu .tt-design .d-char svg { display: none; }
   #menu .tt-design .d-facts { gap: 4px; }
+  /* (The name as large as on a phone, so that a long one keeps more than its first word beside 16 PLAYERS.) */
+  #menu .tt-design .d-map h3 { font-size: 28.2px; letter-spacing: -0.012em; } #menu .tt-design .d-map .d-size { font-size: 20px; }
   #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 12.2px; }
   #menu .tt-design .d-card b { left: 7px; right: 3px; font-size: 12.2px; }
   #menu .tt-design .d-mode b { font-size: 19px; } #menu .tt-design .d-mode span { white-space: nowrap; }

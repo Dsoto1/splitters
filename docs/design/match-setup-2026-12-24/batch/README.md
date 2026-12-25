@@ -16,5 +16,7 @@ size beside it, and player 1 puts the others at the screen on their sides. From 
 With one at the screen all five views at fourteen sizes are main's to the pixel but for one spot: the shadow behind the last letter of the
 map's name is no longer cut off (a strip of a few pixels).
 
-**Open:** in the window of 700 × 900 the longest name (29 letters; no other map has more than 20) keeps a third of itself beside "16 PLAYERS":
-"ST. JAS…". `menuSizes.mjs` lists it, as its one thing to look at. The "i" on the picture opens the map's sheet with the name in full.
+**Narrow windows (680 to 900 wide, two columns):** the name's letters over the picture are as large as on a phone. The longest name (29
+letters; no other map has more than 20) keeps "ST. JASPER'S…" beside "16 PLAYERS" at 700 × 900, where it was "ST. JAS…", and more of itself the
+wider the window. Looked at in seven windows from 700 × 900 to 900 × 900 (from the source, after the build above); `menuSizes.mjs` has nothing
+left to look at. The "i" on the picture opens the map's sheet with the name in full.
