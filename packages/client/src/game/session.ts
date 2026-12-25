@@ -323,6 +323,7 @@ import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
+import { railLightAbout } from './attachments.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
@@ -3421,6 +3422,7 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        this.view.railLights.cast = (o, d, max, normal) => (this.predictWorld === physics ? physics.sightDistance(o, d, max, normal) : null);
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
@@ -3500,6 +3502,8 @@ export class GameSession {
         this.looks = new Map(msg.players.map((p) => [p.slot, p.look]));
         // Everyone's optic choice per gun (`op`): the guns in their hands are drawn with it (view.ts).
         setRosterOptics(msg.players, this.slot);
+        // (Somebody has a Rail Light now: its parts are made ready before it is first lit.)
+        if (railLightAbout()) this.view.railLights.prepare();
         this.view.setLocalLook(this.looks.get(this.slot));
         if (this.local) this.local.scale = this.sizeOf(this.slot);
         for (const p of msg.players) this.view.characters.preload({ look: p.look });
@@ -4285,6 +4289,8 @@ export class GameSession {
     const t0 = performance.now();
     // The roster comes straight after the welcome.
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
+    // (Whoever brings a Rail Light is known now, before the warm-up makes the match's shaders.)
+    if (railLightAbout() && !this.closed) this.view.railLights.join();
     const jobs: Promise<unknown>[] = [];
     // The structures round your team's spawns (spawnView.ts): the start waits for them too, with a line under the bar.
     // (Your team comes with the roster, a moment after the looks: wait at most ROSTER_TEAM_WAIT_MS for it, by the clock.

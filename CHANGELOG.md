@@ -30,6 +30,7 @@ made only on a commit that passed CI on a check branch.
 - Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
 - Fixed: with three or four players in a low window, armour or crouching made the health panel grow onto the line that says what Use does.
 - The grain on furniture, crates and other props (wood, stone, metal, fabric) has its right size on every piece. Before, whichever kind of prop loaded first set the size for all, and on the others it came out ten times too small or too large.
+- The Rail Light is a real light: it lights the walls, floors and people it points at, in the dark and in shadow, and everyone sees where it falls, through windows and round corners too. Bots don't notice it.
 - Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
 - Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
 - Fixed: now and then a fighter killed far off stayed half sitting up; it lies down before it goes still.

@@ -4,7 +4,7 @@ import { BuildTurns } from './buildTurns.ts';
 import { isSwing } from './eventClip.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
-import { IndoorFill } from './indoorFill.ts';
+import { INDOOR_FILL, IndoorFill } from './indoorFill.ts';
 import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
 import { weaponsReflectSky } from './weaponFinish.ts';
 import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
@@ -149,6 +149,8 @@ import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
 import { FIRE_LIGHTS_MAX, PatchFires } from './patchFire.ts';
 import { FlashLights } from './flashLights.ts';
+import { RailLights } from './railLight.ts';
+import type { RailOwner } from './railSources.ts';
 import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
 import { GlowLights } from './glowLights.ts';
 import { glowPieces } from './glowLightPlan.ts';
@@ -262,7 +264,7 @@ import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
-import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
+import { attachAttachments, attachRailLight, attachmentModsFor, hasRailLight, pickedAttachmentModels, pickedRailLight, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
@@ -446,6 +448,10 @@ interface Avatar {
   opticSeen?: number;
   /** Its gun's attachments (game/attachments.ts), for a bipod's legs. */
   attach?: TransformNode | null;
+  /** Whether its gun has a Rail Light on it, and what that needs while its body isn't drawn (railLightOf). */
+  railLight?: boolean;
+  pitch?: number;
+  stance?: number;
   /** What it bleeds (its look's `blood`; null: the map's), kept by its body after death. */
   blood?: BloodKind | null;
   /** Spawn protection's glow on the body now (0..1, eased), and the tenth it was last set at. */
@@ -665,6 +671,8 @@ const RAGDOLL_PREWARM_BODIES = 12;
  * (animLod.ts: rate and detail by distance) applies in every match.
  */
 const ANIM_LOD_CROWD = 24;
+/** How high a gun is held standing, crouched and prone (m, a body of size 1): where a Rail Light is while its body isn't drawn. */
+const GUN_HEIGHTS = [1.4, 1, 0.35];
 /** Crowds: characters further than this (m) cast no shadow (a crowd's far shadows are a draw each for a few pixels). */
 const CROWD_SHADOW_REACH = 30;
 /**
@@ -1595,14 +1603,30 @@ export class GameView {
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
     this.fires = new PatchFires(this.scene, this.splats);
-    this.fires.lightHost = () => this.scenario.lightContainer;
+    // (Not one made for the Rail Lights alone, on a map without lamps: fires and shots light nothing there either way.)
+    const lamps = () => (this.railLights.alone ? null : this.scenario.lightContainer);
+    this.fires.lightHost = lamps;
     this.flashLights = new FlashLights(this.scene);
-    this.flashLights.host = () => this.scenario.lightContainer;
-    this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    this.flashLights.host = lamps;
+    this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + this.railLights.reserved);
+    // The weapons' Rail Lights (railLight.ts; docs/LOOK.md, "The Rail Light").
+    this.railLights = new RailLights(this.scene);
+    this.railLights.host = () => this.scenario.lightContainer;
+    this.railLights.make = () => this.scenario.lightContainerForGlow();
+    this.railLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    this.railLights.on = (slot) => this.railLightOn(slot);
+    this.railLights.layers = (slot) => {
+      const seat = this.seats.length > 1 ? this.seatOfSlot(slot) : -1;
+      return seat >= 0 ? hideMask(seat) : DEFAULT_MASK;
+    };
+    // (The air a beam is seen in: the weather's fog banks, and smoke round it.)
+    this.railLights.day = () => Math.min(1, Math.max(0, ((this.sunLight?.intensity ?? 0) - 0.5) / 0.7));
+    this.railLights.fill = () => INDOOR_FILL.boost * (this.indoorFill?.fill ?? 0);
+    this.railLights.haze = (at) => this.smoke.reduce((d, c) => Math.max(d, 1.5 - Math.hypot(at.x - c.x, at.y - c.y, at.z - c.z) / c.radius), this.weather.current.fog);
     // Glowing surfaces' steady lamps (glowLights.ts): the mask's room beyond the fire's and the flash lamps' largest pool.
     this.glowLights = new GlowLights(this.scene);
     this.glowLights.host = () => this.scenario.lightContainer;
-    this.glowLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + FLASH_LIGHT.pool.high);
+    this.glowLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + this.railLights.reserved + FLASH_LIGHT.pool.high);
     this.zoneVisuals.fires = this.fires;
     this.blastMarks = new BlastMarks({
       raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
@@ -2397,6 +2421,7 @@ export class GameView {
     // Day cycle: the lights with no roof or floor over them are outdoor lamps, lit from dusk to dawn.
     // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
+    this.railLights.leave();
     this.scenario.build(doc.entities, doc);
     // Glowing surfaces light what's round them (glowLights.ts): the map's glowing pieces, read from its data once.
     {
@@ -2408,6 +2433,8 @@ export class GameView {
       // A map with glowing pieces and no lamps gets the lamps' container too, or its glow lights nothing.
       if (pieces.length) this.scenario.lightContainerForGlow();
     }
+    // (Your own Rail Light is known as the map is built, before anything is drawn; somebody else's comes with the roster: session.prepareMatch.)
+    if (pickedRailLight()) this.railLights.join();
     // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
     // this same map (changeDayCycle), with no new build.
     const border = this.border;
@@ -2628,7 +2655,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw(), this.railLights.warmDraw(stage)];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -2758,6 +2785,10 @@ export class GameView {
   heatHaze: HeatHaze | null = null;
   /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
   flashLights!: FlashLights;
+  /** The weapons' Rail Lights (railLight.ts; docs/LOOK.md, "The Rail Light"). */
+  railLights!: RailLights;
+  /** Whether the Rail Light of the fighter in a slot is switched on, asked in every frame: this page's own players and the others alike. */
+  railLightOn: (slot: number) => boolean = () => true;
   /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
   glowLights!: GlowLights;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
@@ -4084,7 +4115,7 @@ export class GameView {
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
-      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels, this.ownRailLight(def));
       const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
@@ -4097,6 +4128,22 @@ export class GameView {
       const held = heldModel(def, this.heldTier);
       if (held) this.sharpenViewmodel(def, v, held);
     }));
+  }
+
+  /** Whose the Rail Light on your first-person `def` is. While you look through its scope the gun isn't drawn: the light goes from your eye then. */
+  private ownRailLight(def: WeaponDefinition): RailOwner {
+    const { seat } = this;
+    const at = new Vector3();
+    const way = new Vector3();
+    return {
+      slot: () => this.seatSlots[seat.index] ?? -1,
+      stand: () => {
+        if (seat.gone || seat.viewWeapon !== def.id || !seat.viewHidden || !seat.firstPersonEye || (this.seatSlots[seat.index] ?? -1) < 0) return null;
+        seat.camera.getDirectionToRef(Vector3.Forward(), way);
+        at.copyFrom(seat.camera.globalPosition).addInPlaceFromFloats(way.x * 0.6, way.y * 0.6 - 0.08, way.z * 0.6);
+        return { at, way };
+      },
+    };
   }
 
   /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
@@ -4305,7 +4352,7 @@ export class GameView {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
-        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+        attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels, this.ownRailLight(def));
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -5233,6 +5280,8 @@ export class GameView {
         // back) had its legs swung off the cushion, back into the backrest, and read as standing (seatDrawnYaw).
         const sitAt = sitting.get(p.slot);
         a.root.rotation.y = sitAt ? seatDrawnYaw(p.yaw, sitAt.yaw) : p.yaw;
+        a.pitch = p.pitch;
+        a.stance = p.stance ?? 0;
       }
       // Show hitboxes (dev and test setting): the shapes the host tests shots against, over the body.
       if (this.showHitboxes && p.alive && !a.ragdoll) {
@@ -5365,10 +5414,11 @@ export class GameView {
       }
       if (p.weapon !== a.weaponSlot) this.setAvatarWeapon(a, p.weapon);
       // Their optic choice changed (the roster's `op`): the gun in their hands is built again with the new one.
-      else if (a.opticSeen !== opticsVersion() && !this.crowd) {
+      // (In a crowd only its Rail Light is drawn of all that.)
+      else if (a.opticSeen !== opticsVersion()) {
         a.opticSeen = opticsVersion();
         const def = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
-        if (def && a.muzzle && avatarOpticKey(def, a.slot) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
+        if (def && a.muzzle && (this.crowd ? hasRailLight(def, a.slot) !== !!a.railLight : avatarOpticKey(def, a.slot) !== (a.optic ?? null))) this.setAvatarWeapon(a, p.weapon);
       }
       this.setAvatarPair(a, p, now);
       this.setAvatarShield(a, p);
@@ -6008,8 +6058,28 @@ export class GameView {
     else pair.muzzle?.node.dispose();
   }
 
+  /** Whose the Rail Light on a character's gun is: out when they fall and, for the others, while they are nearly invisible; out of a crowd's picture (their body isn't drawn or moved then) where they stand and look. */
+  private railLightOf(a: Avatar): RailOwner {
+    const at = new Vector3();
+    const way = new Vector3();
+    return {
+      slot: () => a.slot,
+      lit: () => !!a.wasAlive && !a.ragdoll && (a.shown ?? 1) > 0.5,
+      stand: () => {
+        if (!a.culled) return null;
+        const { position: p, rotation: r } = a.root;
+        const size = a.root.scaling.y || 1;
+        const flat = Math.cos(a.pitch ?? 0);
+        way.set(Math.sin(r.y) * flat, Math.sin(a.pitch ?? 0), Math.cos(r.y) * flat);
+        at.set(p.x + way.x * 0.5 * size, p.y + (GUN_HEIGHTS[a.stance ?? 0] ?? GUN_HEIGHTS[0]!) * size + way.y * 0.5 * size, p.z + way.z * 0.5 * size);
+        return { at, way };
+      },
+    };
+  }
+
   private setAvatarWeapon(a: Avatar, slot: number): void {
     a.weaponSlot = slot;
+    a.railLight = false;
     const ask = (a.weaponAsk = {});
     a.opticSeen = opticsVersion();
     a.weaponNode?.dispose();
@@ -6043,8 +6113,11 @@ export class GameView {
       a.optic = avatarOpticKey(def, a.slot);
       if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
       // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
-      a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
+      a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels, this.railLightOf(a));
       if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
+      // (A light is seen in a crowd too: what it lights gives its carrier away.)
+      a.railLight = hasRailLight(def, a.slot);
+      if (this.crowd) attachRailLight(node, def, attachmentsFor(def, a.slot), this.railLightOf(a));
       if (a.anim) {
         a.anim.hold(node, this.crowd ? def.view.hold : holdWith(def, def.view.hold, a.slot));
         return;
@@ -8330,6 +8403,7 @@ export class GameView {
       if (split) this.propBatches.update(cam.globalPosition, now, this.eyesNow());
       else this.propBatches.update(cam.globalPosition);
     }
+    if (cam && !this.railLights.idle) this.railLights.update((split ? this.seats.map((s) => s.camera) : [cam]).map((c, i) => ({ x: c.globalPosition.x, y: c.globalPosition.y, z: c.globalPosition.z, way: c.getDirection(Vector3.Forward()), slot: this.seatSlots[i] ?? -1 })));
     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
     if (this.scenario.lampsDropped && this.hemi && cam) {
       this.indoorFill ??= new IndoorFill(this.hemi, () => {
@@ -8456,6 +8530,7 @@ export class GameView {
     this.loadOrder.dispose();
     this.retiring.flush();
     this.flashLights.dispose();
+    this.railLights.dispose();
     this.glowLights.dispose();
     this.dayCycle?.dispose();
     this.dayCycle = null;

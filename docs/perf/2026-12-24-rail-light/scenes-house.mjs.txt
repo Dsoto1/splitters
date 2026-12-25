@@ -1,0 +1,29 @@
+// The test house: `him` carries the light, `eye` watches; or `me` in first person.
+const yaw = (x, z) => Math.atan2(x, z);
+export default async (shot, page, measure) => {
+  // 1. From the street: somebody inside, hidden by the wall beside the window, sweeps the room; then they step into view.
+  for (const [i, a] of [0.05, -0.25, -0.55].entries()) await shot(`street-${i}`, { eye: [-0.9, 1.7, -7.2], at: [-3.1, 1.45, 0], him: { x: -0.8, z: 1, yaw: a, pitch: -0.02 }, fov: 0.5, wait: 60 });
+  await shot('street-3', { eye: [-0.9, 1.7, -7.2], at: [-3.1, 1.45, 0], him: { x: -2.6, z: 1.6, yaw: -0.55, pitch: -0.02 }, fov: 0.5, wait: 60 });
+  // 2. From inside: somebody outside sweeps along the front; the light crosses the room before they pass the window.
+  for (const [i, x] of [-8, -6, -4.4, -2.6].entries()) await shot(`inside-${i}`, { eye: [-4.8, 1.65, 5.6], at: [-0.2, 1.2, 3.6], him: { x, z: -4.5, yaw: yaw(-2.6 - x, 5), pitch: 0.02 }, fov: 1.15, wait: 60 });
+  // 3. First person.
+  await shot('own-room', { me: { x: -2.6, z: 1.2, yaw: 0, pitch: -0.06 } });
+  await shot('own-wall', { me: { x: -4.4, z: 4, yaw: (Math.PI / 2) * 3, pitch: 0 } });
+  await shot('own-doorway', { me: { x: -2.4, z: 6.9, yaw: Math.PI / 2, pitch: -0.03 } });
+  await shot('own-window', { me: { x: -2.6, z: 5, yaw: Math.PI, pitch: -0.02 } });
+  await shot('own-street', { me: { x: -2.6, z: -8.5, yaw: 0, pitch: 0.04 } });
+  // 4. Third person: the carrier seen from beside, from in front, and lit by you.
+  await shot('beside', { eye: [1.6, 1.7, -7.6], at: [-4.6, 1.3, -1.6], him: { x: -6.4, z: -5.2, yaw: 0.55, pitch: 0.02 }, fov: 1.0 });
+  await shot('facing', { eye: [-4.4, 1.6, 0.9], at: [-4.6, 1.3, 6], him: { x: -4.6, z: 6.6, yaw: Math.PI, pitch: 0 }, fov: 1.05 });
+  await shot('lit', { me: { x: -4.4, z: 1.2, yaw: 0, pitch: -0.05 }, him: { x: -3.9, z: 5, yaw: Math.PI / 2, pitch: 0 } });
+  // 4b. Your own light with the camera over your shoulder.
+  await shot('third-room', { third: true, me: { x: -2.3, z: 3.8, yaw: -0.1, pitch: -0.05 }, wait: 60 });
+  await shot('third-doorway', { third: true, me: { x: -1.7, z: 6.95, yaw: Math.PI / 2, pitch: -0.03 }, wait: 60 });
+  await shot('third-street', { third: true, me: { x: -2.6, z: -7.5, yaw: 0, pitch: 0.02 }, wait: 60 });
+  // 5. What must stay dark: the next room behind the shut door and the wall, the storey above, the hall behind the front door.
+  await shot('leak-door', { eye: [5, 1.6, 0.8], at: [0, 1.2, 3.6], him: { x: -2.6, z: 2.5, yaw: Math.PI / 2, pitch: 0 }, fov: 1.25 });
+  await shot('leak-wall', { eye: [5, 1.6, 1], at: [0, 1.4, 5], him: { x: -2, z: 4.8, yaw: Math.PI / 2, pitch: 0 }, fov: 1.25 });
+  await shot('leak-above', { eye: [4.6, 5, 7.4], at: [-2, 3.3, 2], him: { x: -2.6, z: 4, yaw: 0.4, pitch: 1.1 }, fov: 1.25 });
+  await shot('leak-front', { eye: [-4.8, 1.6, 6], at: [-4.8, 1.2, 0], him: { x: -4.8, z: -3, yaw: 0, pitch: 0 }, fov: 1.1 });
+  if (process.env.COST === '1') { await measure('one, first person', { me: { x: -2.6, z: 1.2, yaw: 0, pitch: -0.06 } }); await measure('one, seen from the street', { eye: [-0.6, 1.7, -7.5], at: [-3, 1.5, 0], him: { x: -0.8, z: 1, yaw: -0.25, pitch: -0.02 }, fov: 0.8 }); }
+};

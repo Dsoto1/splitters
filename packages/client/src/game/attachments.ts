@@ -9,7 +9,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods, type GunAttachmentSlot } from '@tiletrigger/shared/attachments';
-import { picksFor } from './optics.ts';
+import { everyonesPicks, picksFor } from './optics.ts';
+import { railLightAt, railLook, type RailOwner } from './railSources.ts';
 
 /**
  * Weapon attachments on the gun as drawn (QUEUE Features "Weapon attachments"; content/attachments.json; shared
@@ -65,9 +66,10 @@ export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number,
 /**
  * Put `def`'s attachments on its model `gun` (a node in the model's own space): each kind's model, its rear end at the
  * muzzle point or its top at the underbarrel anchor, at the gun's scale. `own`: your first-person gun (drawn in the
- * gun's rendering group). Returns their root (disposed with the gun), or null when it carries none.
+ * gun's rendering group); `owner`: whose gun it is in a match, for its Rail Light. Returns their root (disposed with the
+ * gun), or null when it carries none.
  */
-export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own: boolean, carried: ReturnType<typeof attachmentsFor>, load: AttachmentModelLoader): TransformNode | null {
+export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own: boolean, carried: ReturnType<typeof attachmentsFor>, load: AttachmentModelLoader, owner?: RailOwner): TransformNode | null {
   const slots = WEAPON_ATTACHMENTS[def.id];
   if (!slots || !Object.values(carried).some(Boolean)) return null;
   const scene = gun.getScene();
@@ -133,10 +135,32 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
       legs.setEnabled(false);
       put(legs, k.deployed);
     }
-    if (k.beam) beamOn(holder, k, own, scene);
+    // (A light in a match lights it: railLight.ts. On a gun nobody holds, in the Armory, it is the pale cone alone.)
+    if (k.beam === 'light' && owner && railLook() !== 'cone') railLightAt(holder, k.half[2], own, owner);
+    else if (k.beam) beamOn(holder, k, own, scene);
   }
   return root;
 }
+
+/** Whether the gun `def` has a Rail Light on it in the hands of the player in `slot` (none: yours). */
+export const hasRailLight = (def: Pick<WeaponDefinition, 'id'>, slot?: number): boolean => attachmentsFor(def, slot).side?.beam === 'light';
+
+/** The Rail Light alone on a gun drawn without its attachments (in a crowd), where it would sit: its light, not its model. */
+export function attachRailLight(gun: TransformNode, def: WeaponDefinition, carried: ReturnType<typeof attachmentsFor>, owner: RailOwner): void {
+  const g = WEAPON_ATTACHMENTS[def.id]?.side;
+  const k = carried.side;
+  if (!g || !k?.half || k.beam !== 'light') return;
+  const holder = new TransformNode('attachment_side', gun.getScene());
+  holder.parent = gun;
+  holder.position.set(g.at[0] - k.half[0] * g.scale, g.at[1], g.at[2]);
+  holder.scaling.setAll(g.scale);
+  railLightAt(holder, k.half[2], false, owner);
+}
+
+const lightIn = (picks: Readonly<Record<string, string>>): boolean => Object.entries(picks).some(([key, kind]) => ATTACHMENT_KINDS[kind]?.beam === 'light' && !!attachmentKeyOf(key));
+/** Whether you have picked a Rail Light for any gun; whether anybody in the match has, you among them (railLight.ts `join`). */
+export const pickedRailLight = (): boolean => lightIn(picksFor());
+export const railLightAbout = (): boolean => everyonesPicks().some(lightIn);
 
 /** What of a gun is its own model, not built or hung on it (an optic, a scope, attachments, a sight's glass). */
 function ownPart(m: Mesh, gun: TransformNode): boolean {

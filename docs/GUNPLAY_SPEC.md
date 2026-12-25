@@ -1237,7 +1237,7 @@ What they change is small and arcade (multiples of the gun's own, `gunplayWith`,
 | Angled Grip | underbarrel | faster aim (×0.85) |
 | Bipod | underbarrel | folded under the handguard; crouched or prone its legs come down and the kick both ways is ×0.6; a touch slower aim (×1.1). Battle Rifle, Marksman Rifle, Sniper Rifle |
 | Laser Sight | side rail | tighter hip-fire (the hip and moving spread ×0.8); a steady thin red beam everyone sees (dimmer with Reduce flashing; never blinks) |
-| Rail Light | side rail | a look: a steady soft beam (fainter with Reduce flashing; no real light, so nothing flickers or hitches) |
+| Rail Light | side rail | a real light: it lights what the gun points at, for everyone, and gives its carrier away (docs/LOOK.md, "The Rail Light"; no number of the gun changes, bots don't notice it) |
 | Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells); shown as the gun's own magazine drawn 45 % longer, no model of its own (2026-12-10) |
 
 Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine
