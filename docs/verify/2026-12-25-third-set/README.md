@@ -1,15 +1,19 @@
-# The third set of campus pieces: five patches, one command
+# The third set of campus pieces: eight patches, one command
 
 25 December 2026, campus session, for lane B's lead. **Nothing of it is on a branch that lands.** Lane B's lead wants it as one landing of its own, after lane A's small MapMaker repairs and ahead of the churchyard, so that every later step on the map is
-steps only (their word of 10:17 UTC). Lane A said yes to the corridor's paint and the teacher's desk (07:21 UTC, through the lead).
+steps only (their word of 10:17 UTC). Lane A said yes to the corridor's paint and the teacher's desk (07:21 UTC, through the lead). **Three more came with the lead's word of 12:34 UTC:** `room-ways`, `stair-end-window` and `painted-door`; the first two write in lane A's `academy.json`
+and are for lane A to read.
 
 | Patch | What it brings | Who sees it |
 |---|---|---|
 | [`headstones`](../../map-briefs/st_johns/patches/headstones.patch) | a row of three old headstones and a stone obelisk ([the churchyard's page](../2026-12-25-churchyard/README.md)) | nobody until the churchyard lands; map makers at once |
 | [`corridor-paint`](../../map-briefs/st_johns/patches/corridor-paint.patch) | a corridor can take its hall's colour (a, below) | nobody until somebody paints one |
 | [`teacher-desk`](../../map-briefs/st_johns/patches/teacher-desk.patch) | the teacher's desk stands across the corner (b, below) | every classroom on the campus, at once |
+| [`room-ways`](../../map-briefs/st_johns/patches/room-ways.patch) | the pupils' rows 1.03 m apart in place of 0.80 and 0.70, two toilet stalls and the registrar's second desk, so that every body size gets in: 26 parts moved, none added or taken out (the Athletics session's, `OPENINGS.md` on its branch, with its pictures and trials); it lies over `teacher-desk` | every classroom on the campus, at once |
+| [`stair-end-window`](../../map-briefs/st_johns/patches/stair-end-window.patch) | the halls' stair ends: a sash window over the door, in line with the one above (c, below) | Harlan Pryce's and Brennock's ends, once they stand; map makers at once |
 | [`stall-gaps`](../../map-briefs/st_johns/patches/stall-gaps.patch) | two gaps beside the washrooms' stalls and one behind a sofa in Harlan Pryce's new middle, which could hold a large body | Harlan Pryce's landing; until then only the test map |
 | [`chapel-bulbs`](../../map-briefs/st_johns/patches/chapel-bulbs.patch) | the chapel's side aisles keep their light without the bare bulb | the chapel, at once |
+| [`painted-door`](../../map-briefs/st_johns/patches/painted-door.patch) | the Painted Doors in smooth gloss paint; on High the old one looked like scratched velvet (the Architecture session's) | one door of today's map, the first buildings' houses |
 
 ## How it lands
 
@@ -17,7 +21,7 @@ steps only (their word of 10:17 UTC). Lane A said yes to the corridor's paint an
 
 | | Command | Time here |
 |---|---|---|
-| 1 | the five patches, in the order above; any order works, and one that is there already is left out | 1 s |
+| 1 | the eight patches, in the order above (`room-ways` needs `teacher-desk` under it, the others need none); one that is there already is left out | 1 s |
 | 2 | `pnpm content:rebuild`: tables and locks (1 min 20 s), the build (4 min), nine pictures for MapMaker's palette (20 s), provenance (5 s), the whole content check (80 s) | 7 min 5 s |
 | 3 | the three records the tests compare with: `UPDATE_TILE_FIXTURE=1` with `tilesData.test.ts`, `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`, `tools/maps/paint-looks.ts --write` | 20 s |
 | 4 | the changelog's lines | |
@@ -40,7 +44,7 @@ every landing changes exactly what it was checked to change, and none goes over 
 
 ## The first two, as they were built
 
-**`academy.json` is lane A's file** (eight lines in each of the two patches). Neither patch takes or adds a part, so every number a map's hide steps use stays.
+**`academy.json` is lane A's file** (eight lines each for the corridor and the desk, eighteen for `room-ways`, two for the window). None of the four patches in it takes or adds a part, so every number a map's hide steps use stays.
 
 ## a. A corridor can take its hall's colour
 
@@ -103,7 +107,19 @@ A chair behind each desk would be 13 props more. The finished campus has 8 left,
 In Harlan Pryce's new middle a sofa stood 94 cm from the room's wall, the largest body's own width. Nobody was caught there (the Athletics session found the place). It is 90 cm now: that body can't get in, the usual one passes.
 The change and its test ride in [`stall-gaps.patch`](../../map-briefs/st_johns/patches/stall-gaps.patch), which `landing.sh` takes along with Harlan Pryce; that landing was run whole again with it and gives the same map (04:54 UTC).
 
-## Checks for these two, on the older main
+## c. The window over the halls' stair doors
+
+Lane B's lead saw it on Brennock's sheet (12:19 UTC): over the door, one wide bare pane under a sash window with bars. It is part 40 of the Stair End Bay, in its fronts `windows` and `over_door`, so Harlan Pryce's ends have it too.
+
+**Why it was wide:** it came over from the bay with the stair to the roof, DeVarne's end, where two posts and a bar of solid blocks part it into three lights. The plainer bay left those three blocks out, to save them, and the pane stayed bare.
+**What stands behind it is not the landing but the second stair's solid steps:** it shows a pale blank and gives no daylight, wide or narrow. Now it is the same sash as the one above, in line with it. No part more or less, no block. Inside, a corner of 25 by 25 cm
+shows above a step where a narrower sliver did. The bay with the roof stair keeps its three lights.
+
+![Before and after, High and Low, 15:00](5-stair-end-window.jpg)
+
+Its test is mended with it (`setPiecesAcademy.test.ts` compares the two bays piece by piece); that file and the five others that read the bay are green.
+
+## Checks for the first two, on the older main
 
 | | |
 |---|---|

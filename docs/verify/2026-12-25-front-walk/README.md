@@ -54,6 +54,6 @@ Steps 1 to 39 and the doors' paint are the Architecture session's (its walk thro
 | Map check | right, with the same four old notes as before; bots: no trap, 1,888 of 1,888 ways as long as before |
 | Gaps as wide as a body | 468 places after, 479 before; none is new |
 | Into the opened corners, walking, running, jumping, crouching | before, the cottage's corner only by jumping, the gable house's and the health center's for a large body only by jumping; after, every size in and out every way |
-| The Capacity session's whole check | on the first 47 steps, 12:57 to 13:09 UTC: nothing failed (980 of 980 walks in each size, 33 runs with 4,752 loose bodies, none shut in or caught, 93 of 96 double walls, headroom at least 2.60 m). On all 54: running at 13:37 UTC |
+| The Capacity session's whole check | nothing failed (13:33 to 13:45 UTC): 980 of 980 walks in each of the three sizes, headroom at least 2.60 m; 35 runs with 5,040 bodies let loose, none shut in, none caught; 93 of the 96 double walls, as after Harlan Pryce; no floor newly out of reach, no narrow gap that wasn't there before |
 
 Pictures: software, 15:00, High and Low, all looked at. Steps 48 to 51 move furniture by 8 to 20 cm and 52 to 54 set the cottage's table on its floor; they have none.
