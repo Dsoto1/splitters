@@ -148,6 +148,7 @@ import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
 import { FIRE_LIGHTS_MAX, PatchFires } from './patchFire.ts';
 import { FlashLights } from './flashLights.ts';
+import { RailLights } from './railLight.ts';
 import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
 import { GlowLights } from './glowLights.ts';
 import { glowPieces } from './glowLightPlan.ts';
@@ -1596,6 +1597,13 @@ export class GameView {
     this.flashLights = new FlashLights(this.scene);
     this.flashLights.host = () => this.scenario.lightContainer;
     this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    // RAIL-LIGHT, a prototype (railLight.ts): the weapons' Rail Lights.
+    this.railLights = new RailLights(this.scene);
+    this.railLights.host = () => this.scenario.lightContainer;
+    this.railLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    // (The air a beam is seen in: the weather's fog banks, and smoke round it.)
+    this.railLights.day = () => Math.min(1, Math.max(0, ((this.sunLight?.intensity ?? 0) - 0.5) / 0.7));
+    this.railLights.haze = (at) => this.smoke.reduce((d, c) => Math.max(d, 1.5 - Math.hypot(at.x - c.x, at.y - c.y, at.z - c.z) / c.radius), this.weather.current.fog);
     // Glowing surfaces' steady lamps (glowLights.ts): the mask's room beyond the fire's and the flash lamps' largest pool.
     this.glowLights = new GlowLights(this.scene);
     this.glowLights.host = () => this.scenario.lightContainer;
@@ -2395,6 +2403,7 @@ export class GameView {
     // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
+    if (this.railLights.look === 'light') this.scenario.lightContainerForGlow();
     // Glowing surfaces light what's round them (glowLights.ts): the map's glowing pieces, read from its data once.
     {
       const moving = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? e.blocks : [])));
@@ -2750,6 +2759,8 @@ export class GameView {
   heatHaze: HeatHaze | null = null;
   /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
   flashLights!: FlashLights;
+  /** RAIL-LIGHT, a prototype: the weapons' Rail Lights (railLight.ts). */
+  railLights!: RailLights;
   /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
   glowLights!: GlowLights;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
@@ -8320,6 +8331,7 @@ export class GameView {
       if (split) this.propBatches.update(cam.globalPosition, now, this.eyesNow());
       else this.propBatches.update(cam.globalPosition);
     }
+    if (cam) this.railLights.update(split ? this.eyesNow() : [cam.globalPosition]);
     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
     if (this.scenario.lampsDropped && this.hemi && cam) {
       this.indoorFill ??= new IndoorFill(this.hemi, () => {
@@ -8446,6 +8458,7 @@ export class GameView {
     this.loadOrder.dispose();
     this.retiring.flush();
     this.flashLights.dispose();
+    this.railLights.dispose();
     this.glowLights.dispose();
     this.dayCycle?.dispose();
     this.dayCycle = null;
