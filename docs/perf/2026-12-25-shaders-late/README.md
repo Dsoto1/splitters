@@ -11,8 +11,11 @@ sooner. A real phone is still to be looked at: everything here is software drawi
 
 ## What came late
 
-Watched: whole bot matches, up to 200 s after the warm-up (on Low Breakyard, Pantry Raid and St. Jasper's, on High Market Town),
-and then every one of the 40 kinds of projectile the game has, made one by one in a match whose warm-up was over.
+Watched: whole bot matches, up to 200 s after the warm-up (on Low Breakyard, Pantry Raid and St. Jasper's, on High Market Town);
+every one of the 40 kinds of projectile the game has, made one by one in a match whose warm-up was over; and 90 s in which the
+player does in turn all that hands and feet do (walk, sprint, aim, fire, line up a throw and throw, reload, hit, jump, crouch, lie
+down, the second trigger), on Breakyard at Low and Market Town at High: nothing after the warm-up but the arms a seat or a shield
+will show, built out of sight.
 
 | shader | when | why the warm-up missed it | now |
 |---|---|---|---|
