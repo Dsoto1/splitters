@@ -390,7 +390,7 @@ export class RailLights {
       b.cone!.rotationQuaternion = null;
       b.cone!.lookAt(new Vector3(f.o.x + f.d.x, f.o.y + f.d.y, f.o.z + f.d.z));
       b.cone!.scaling.set(len * RAIL_TAN * 0.7, len * RAIL_TAN * 0.7, len);
-      b.cone!.visibility = (own ? 0.05 : 0.16) * thick * level;
+      b.cone!.visibility = (own ? 0.06 : 0.22) * thick * level;
     }
   }
 
@@ -452,12 +452,13 @@ function fan(name: string, scene: Scene, k: 0 | 1): Mesh {
   const col: number[] = [1, 1, 1, 1];
   const idx: number[] = [];
   const n = 24;
-  const rings = k ? [0.25, 0.5, 0.75, 1] : [0.35, 1];
+  const rings = k ? [0.1, 0.2, 0.35, 0.5, 0.75, 1] : [0.35, 1];
   rings.forEach((r, j) => {
     for (let a = 0; a < n; a++) {
       const t = (a / n) * Math.PI * 2;
       pos.push(Math.cos(t) * r, Math.sin(t) * r, k ? r : 0);
-      col.push(1, 1, 1, k ? (1 - r) ** 1.5 : j ? 0 : 0.35);
+      // (Steep: it is added before the picture is made for the screen, which lifts what is faint; gone before most walls cut it off.)
+      col.push(1, 1, 1, k ? (1 - r) ** 3 : j ? 0 : 0.35);
       const here = 1 + j * n + a;
       const next = 1 + j * n + ((a + 1) % n);
       if (j === 0) idx.push(0, here, next);
