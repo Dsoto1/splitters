@@ -29,7 +29,7 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 
 | Script | What it does | How | Time |
 |---|---|---|---|
-| `landing.sh` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog; for the first buildings the menu's picture with its card and one test's number, for Harlan Pryce a piece's mend, for the gym and the pool one test's two points (that one asks for `OWNER_YES="where and when"`, `FLAG=yes` or `no` and `MAPLES=yes` or `no`). Stops if the map before or after isn't the one that was checked (`ANYWAY=1` goes on and says so); commits nothing |
+| `landing.sh` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog; for the first buildings the menu's picture with its card and one test's number, for Harlan Pryce a piece's mend, for the gym and the pool one test's two points (`FLAG=yes` or `no`, `MAPLES=yes` or `no`), for the churchyard its new piece. These two ask for `OWNER_YES="where and when"`. Stops if the map before or after isn't the one that was checked (`ANYWAY=1` goes on and says so); commits nothing |
 
 ## 1. Pictures
 

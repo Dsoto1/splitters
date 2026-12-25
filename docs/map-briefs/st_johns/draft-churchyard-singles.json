@@ -1,0 +1,12 @@
+{
+ "$comment": "DRAFT, NOT APPLIED, the simpler way if the rows of draft-churchyard.json aren't wanted: seven single headstones more, those near the start in the churchyard first; the model is on the map already, no new piece. Seven props. After the first buildings' lists, a list of its own. SEED=34.",
+ "steps": [
+  {"op": "place", "what": "seven more headstones of our own, on the empty graves nearest the start in the churchyard", "pick": "prop:prop.ge_headstone_tall", "x": 190.507, "z": -42.72, "pos": [190.507, null, -42.72], "facing": -92, "fields": {"Scale": 0.68}},
+  {"op": "place", "pick": "prop:prop.ge_headstone_tall", "x": 185.28, "z": -47.925, "pos": [185.28, null, -47.925], "facing": -88, "fields": {"Scale": 0.68}},
+  {"op": "place", "pick": "prop:prop.ge_headstone_tall", "x": 185.28, "z": -42.72, "pos": [185.28, null, -42.72], "facing": -93, "fields": {"Scale": 0.72}},
+  {"op": "place", "pick": "prop:prop.ge_headstone_tall", "x": 190.507, "z": -37.515, "pos": [190.507, null, -37.515], "facing": -87, "fields": {"Scale": 0.62}},
+  {"op": "place", "pick": "prop:prop.ge_headstone_tall", "x": 180.054, "z": -42.72, "pos": [180.054, null, -42.72], "facing": -86, "fields": {"Scale": 0.62}},
+  {"op": "place", "pick": "prop:prop.ge_headstone_tall", "x": 190.507, "z": -32.31, "pos": [190.507, null, -32.31], "facing": -94, "fields": {"Scale": 0.72}},
+  {"op": "place", "pick": "prop:prop.ge_headstone_tall", "x": 185.28, "z": -32.31, "pos": [185.28, null, -32.31], "facing": -90, "fields": {"Scale": 0.68}}
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: the churchyard by the old parish church as full as before the first buildings' refresh, with our own headstones: fourteen rows of three weathered stones (kit.monument.headstones, patches/headstones.patch) take the places of the fourteen single ones, prop for prop. Each row is let into the lawn by its lower end. After the first buildings' lists, a list of its own. SEED=34.",
+ "steps": [
+  {"op": "delete", "what": "the fourteen single headstones of the first list give way to the rows", "findAll": [{"model": "prop.ge_headstone_tall", "near": [140.7, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [140.7, -63.54], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [145.93, -63.54], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [151.15, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [156.38, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [161.61, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [166.83, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [180.05, -47.92], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [180.05, -37.52], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [180.05, -27.11], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [185.28, -37.52], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [185.28, -27.11], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [190.51, -47.92], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [190.51, -27.11], "r": 0.5}]},
+  {"op": "place", "what": "rows of three old headstones, where the graves were", "pick": "prop:kit.monument.headstones", "x": 138.2, "z": -61.3, "pos": [138.2, 1.87, -61.3], "facing": 180, "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 144.6, "z": -61, "pos": [144.6, 1.48, -61], "facing": 178, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 150.7, "z": -60.2, "pos": [150.7, 1.03, -60.2], "facing": 181, "rowSelects": {"Variant": 2}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 135.2, "z": -56.3, "pos": [135.2, 2.09, -56.3], "facing": 179, "rowSelects": {"Variant": 2}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 145.4, "z": -56, "pos": [145.4, 1.35, -56], "facing": 182, "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 151.6, "z": -55.2, "pos": [151.6, 0.99, -55.2], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 157.6, "z": -55, "pos": [157.6, 0.55, -55], "facing": 96, "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 190.2, "z": -42.4, "pos": [190.2, -2, -42.4], "facing": 91, "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 184.9, "z": -43, "pos": [184.9, -1.48, -43], "facing": 88, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 179.9, "z": -42.2, "pos": [179.9, -1.17, -42.2], "facing": 92, "rowSelects": {"Variant": 2}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 190.6, "z": -33, "pos": [190.6, -1.9, -33], "facing": 90, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 184.8, "z": -32.6, "pos": [184.8, -1.57, -32.6], "facing": 87, "rowSelects": {"Variant": 2}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 179.6, "z": -33.6, "pos": [179.6, -1.41, -33.6], "facing": 91, "rowSelects": {"Variant": 0}},
+  {"op": "place", "pick": "prop:kit.monument.headstones", "x": 187.2, "z": -48.4, "pos": [187.2, -2.19, -48.4], "facing": 143, "rowSelects": {"Variant": 2}}
+ ]
+}
