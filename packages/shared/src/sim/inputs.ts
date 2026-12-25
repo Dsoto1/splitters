@@ -122,7 +122,7 @@ export interface PlayerInput {
    */
   rc?: [number, number];
   /**
-   * Whether a hand turned the view, by the page's own word, for the idle and away rules (Match.noteActivity): 1 when one
+   * Whether a hand turned the view (or wrote in the chat), by the page's own word, for the idle and away rules (Match.noteActivity): 1 when one
    * did, at most once a second; 0 once a second while none does (client game/handSign.ts). The view alone doesn't say:
    * aim assist, the car somebody sits in and a new life turn it too. Whoever watches (a spectator, or the dead: kill cam,
    * follow or free camera) sends 1 with every input in which they turned, moved the free camera or picked whom to watch.

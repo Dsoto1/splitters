@@ -888,6 +888,10 @@ export class InputState {
 
   /** A hand turned the view (or would have: held by ice, or taken by the recoil) since it was last asked: mouse, finger, look keys, the right stick past its dead zone. */
   private handLook = false;
+  /** A hand did something else that says they are there: writing in the chat. */
+  noteHand(): void {
+    this.handLook = true;
+  }
   takeHandLook(): boolean {
     const by = this.handLook;
     this.handLook = false;

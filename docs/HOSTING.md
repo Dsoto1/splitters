@@ -864,7 +864,7 @@ hosting friends), in `BotFiller` (`shared/src/sim/match.ts`, `AWAY`):
   default; only while the match is being played): a warning 15 s before, then
   a bot plays their place, shown as "Name (away)": same body, team, score and
   loadout. The page itself says when a hand turned the view (`PlayerInput.sp`:
-  mouse, finger, look keys, right stick), so aim assist, or a car that turns with
+  mouse, finger, look keys, right stick) or wrote in the chat, so aim assist, or a car that turns with
   somebody asleep in it, doesn't count; an older page is gone by its view. Nor does
   what a page sends by itself: an option that is on (auto-reload, third person,
   look-to-steer), staying crouched, lying or aiming

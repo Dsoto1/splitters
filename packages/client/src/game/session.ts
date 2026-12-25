@@ -658,7 +658,6 @@ export class GameSession {
   /** Where the free camera may fly. */
   private freeBounds: FreeBounds | null = null;
   /** The view angles sent last tick (turning while watching counts as activity). */
-  private sentLook = { yaw: NaN, pitch: NaN };
   private readonly handSigns = new HandSigns();
 
   /** The name shown for whoever you just hit (targetLabel: in Roulette, with the character they wear this life). */
@@ -1262,8 +1261,13 @@ export class GameSession {
     // Text chat: Enter (the last channel) or the team chat key (I); the box has the keyboard while it's open.
     this.input.onAction.set('chat', () => this.openChat());
     this.input.onAction.set('teamChat', () => this.openChat(true));
-    this.chatBox.onSend = (text, team) => this.opts.transport.sendChat?.(text, team);
+    // (Whoever writes is there: the idle rule hears of it with the next input, and an away player is back.)
+    this.chatBox.onSend = (text, team) => {
+      this.input.noteHand();
+      this.opts.transport.sendChat?.(text, team);
+    };
     this.chatBox.onOpen = (on) => {
+      this.input.noteHand();
       this.input.setTyping(on);
       this.chatLocked = on && this.input.locked;
     };
@@ -5781,14 +5785,14 @@ export class GameSession {
           this.input.yaw += absorbed[1];
         }
         if (this.forts) cmd.build = this.forts.code;
-        const hand = this.handSigns.next(this.input.takeHandLook());
-        if (!out && hand !== undefined) cmd.sp = hand;
+        const byHand = this.input.takeHandLook();
+        const hand = this.handSigns.next(byHand);
+        if (hand !== undefined) cmd.sp = hand;
         if (out) {
           // Camera input while watching is activity (the host's idle and away rules: PlayerInput.sp).
-          if (watched || cmd.yaw !== this.sentLook.yaw || cmd.pitch !== this.sentLook.pitch) cmd.sp = 1;
+          if (watched || byHand) cmd.sp = 1;
           watched = false;
         }
-        this.sentLook = { yaw: cmd.yaw, pitch: cmd.pitch };
         this.outbox.push(cmd);
         this.sfx.localStep(local, before, local.speedTicks > 0 ? SPEED_BOOST : 1, !!this.seat);
         const ammo = local.inventory.get(local.held);

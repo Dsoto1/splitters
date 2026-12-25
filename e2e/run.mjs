@@ -327,6 +327,18 @@ function joinWatch(page) {
 const linkEvents = (page) => page.evaluate(() => (window.__net?.links ?? []).slice(-14).join(' / ')).catch(() => '');
 
 /**
+ * A hand on `page` (one jump), and it is a player again on `others`' boards. A page a flow leaves alone for 90 s is set
+ * away, as a player is (docs/HOSTING.md, "Players who go quiet"): a bot has its place until it does something.
+ */
+async function hereAgain(page, others) {
+  const slot = await page.evaluate(() => window.__cs.slot);
+  await page.evaluate(() => (window.__autoInput = { once: 1 }));
+  await page.waitForFunction(() => window.__autoInput?.once === 0, null, { polling: 50, timeout: T(10000) });
+  await page.evaluate(() => delete window.__autoInput);
+  for (const o of [page, ...others]) await o.waitForFunction((s) => window.__cs.hud.rosterOf(s)?.bot === false, slot, { polling: 100, timeout: T(10000) });
+}
+
+/**
  * A page on its way into a hosted match, until it is in play (`ok`) or the join is over: `{ ok, why }`.
  * It waits on what ends the wait. In play: a weapon in hand, the match past its countdown. Over: the menu's last word
  * on a join, "Disconnected: …" (main.ts afterOnline shows it when a first join has failed, and when a lost link's
@@ -33622,6 +33634,7 @@ async function chatFlow(browser) {
   if (rejoined) console.log(`chat: Bob's page rejoined the match while Alice's quick-chat line went (his log: ${await lines(bob).catch(() => '?')})`);
   check(wheel && taken && (bobRead || rejoined), `chat: the quick-chat wheel sends the line it points at (${picked}; taken ${taken}, Bob ${bobRead ? 'read it' : rejoined ? 'rejoined' : 'never read it'}; ${await lines(bob)})`);
 
+  await hereAgain(bob, [alice]);
   // Mute: Bob's card on Alice's pause menu (Match tab's board), Mute chat; remembered on the device.
   // (The pause menu: touch play off, as its pause button does; the page draws it on its next frames.)
   await alice.evaluate(() => window.__cs.input.setTouchEngaged(false));
@@ -34236,6 +34249,7 @@ async function hostcontrolsFlow(browser) {
     });
     // Restart with these, for a setting the match's own restart can't take (Kill streaks): a new match on this map with
     // every setting. With a friend in, the first press asks; the friend comes along.
+    await hereAgain(friend, [host]);
     await openPanel(host);
     await host.waitForSelector('#pause-setup #arcade-streaks', { state: 'attached', timeout: T(10000) });
     const ask = await host.evaluate(() => {
