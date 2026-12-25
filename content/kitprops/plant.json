@@ -1,0 +1,26 @@
+{
+  "$comment": "Indoor plants in their pots (tools/content/kit/potted.mjs), for a lounge, an entrance or beside a door in any building. Nobody collides with them.",
+  "type": "plant",
+  "props": [
+    {
+      "id": "kit.plant.potted",
+      "displayName": "Potted Plant",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12): an indoor plant in a clay pot on its saucer: a rubber plant 1.35 m high or an aspidistra 0.95 m high. No collision, like the houseplant it can stand for. Our own shapes."
+      },
+      "size": [1.12, 1.4, 1.12],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "plastic",
+      "generator": { "kind": "potted" },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 35 }],
+      "variants": [
+        { "index": 0, "name": "rubber", "seed": 43001, "look": { "pot": "#a4583a" }, "set": { "plant": "rubber" } },
+        { "index": 1, "name": "aspidistra", "seed": 43002, "look": { "pot": "#7c8a86", "leaf": "#3a6a34", "under": "#5d8a4c" }, "set": { "plant": "aspidistra" } }
+      ]
+    }
+  ]
+}

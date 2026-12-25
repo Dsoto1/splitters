@@ -753,9 +753,9 @@ function numberAlone(there: readonly BlockPart[], q: BlockPart, i: number): numb
  * Derive a building's parts, footprint and ports from its stored choices (pure, deterministic, per building). Parts:
  * floor slabs (bays merged into rectangles; stairwells left open), walls on every edge that has one (a block each; an
  * opening is the block's doorway in that style), doors in doorways, the roof slab over every bay with no storey above
- * and its parapet, the stairs' treads (or a ladder). `older`: with the posts as they stood until 2026-12-22 (deriveStored).
+ * and its parapet, the stairs' treads (or a ladder). `age`: by the rules of then (deriveStored).
  */
-export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>, older = false): DerivedBuilding {
+export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>, age: RulesAge = 0): DerivedBuilding {
   const parts: SetPiecePart[] = [];
   const rules: PartRule[] = [];
   const addresses: string[][] = [];
@@ -1150,7 +1150,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
       if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
       if (pitched) {
-        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top));
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > 0));
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
@@ -1168,7 +1168,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
   // (MapMaker 2b) Supports under the storeys standing in the air, down to the floors and ceilings as they are laid here.
   const slabs = parts.filter((q, i): q is BlockPart => q.kind === 'block' && (rules[i] === 'floor' || rules[i] === 'ceiling'));
-  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, older) : { parts: [], posts: [], low: Infinity };
+  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 1) : { parts: [], posts: [], low: Infinity };
   add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them.
@@ -1217,26 +1217,37 @@ export interface PartDress {
 interface Derivation {
   of: BuildingData;
   left?: ReadonlyMap<number, ReadonlySet<string>>;
-  older: boolean;
+  age: RulesAge;
   d: DerivedBuilding;
   bare: DerivedBuilding | null;
 }
 /**
- * A building derived as its stored `parts` were, so that what is held by their numbers finds them. A map saved before
- * 2026-12-22 and not edited since holds the posts under a hanging floor as they stood then (supportParts): `older`. It
- * is drawn and numbered with those until the building's next edit.
+ * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-24, its gables and lean-tos
+ * open at their ends (roofShape's `older`); 2 until 2026-12-22, the posts under a hanging floor standing lower as well
+ * (supportParts' `older`).
  */
-export function deriveStored(parts: readonly SetPiecePart[], b: BuildingData, left?: ReadonlyMap<number, ReadonlySet<string>>): Pick<Derivation, 'older' | 'd'> {
-  // (These posts are a building's last parts but for its props and lights, whichever walls a copy leaves out.)
+export type RulesAge = 0 | 1 | 2;
+/**
+ * A building derived as its stored `parts` were, so that what is held by their numbers finds them. A map saved before one
+ * of those days and not edited since holds the parts as they were made then: it is drawn and numbered with those until
+ * the building's next edit.
+ */
+export function deriveStored(parts: readonly SetPiecePart[], b: BuildingData, left?: ReadonlyMap<number, ReadonlySet<string>>): Pick<Derivation, 'age' | 'd'> {
   const at = (q: SetPiecePart | undefined): string => (q && 'position' in q ? q.position.join() : '');
+  const solid = (q: SetPiecePart): string => (q.kind === 'block' ? `${at(q)} ${q.size.join()}` : '');
+  const had = new Set(parts.map(solid));
   const holds = (d: DerivedBuilding): boolean => {
+    // (The posts are a building's last parts but for its props and lights, whichever walls a copy leaves out.)
     const from = d.addresses.findIndex(([a]) => a?.startsWith('0:support:0'));
-    return from < 0 || d.parts.slice(from).every((q, i) => at(q) === at(parts[parts.length - d.parts.length + from + i]));
+    return d.parts.every((q, i) => (d.rules[i] !== 'roof' || had.has(solid(q))) && (from < 0 || i < from || at(q) === at(parts[parts.length - d.parts.length + i])));
   };
-  const d = deriveBuilding(b, left);
-  if (holds(d)) return { older: false, d };
-  const was = deriveBuilding(b, left, true);
-  return holds(was) ? { older: true, d: was } : { older: false, d };
+  const now = deriveBuilding(b, left);
+  if (holds(now)) return { age: 0, d: now };
+  for (const age of [1, 2] as const) {
+    const d = deriveBuilding(b, left, age);
+    if (holds(d)) return { age, d };
+  }
+  return { age: 0, d: now };
 }
 type Numbered = Pick<SetPieceDefinition, 'building' | 'parts'>;
 /** By the parts they were worked out for (a definition under another name holds the same ones). */
@@ -1280,7 +1291,7 @@ export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'build
     if (!c.bare) {
       const { paint: _p, ...rest } = b;
       void _p;
-      c.bare = deriveBuilding(rest, c.left, c.older);
+      c.bare = deriveBuilding(rest, c.left, c.age);
     }
     under = c.bare.parts[c.bare.addresses.findIndex((a) => a.includes(addresses[0]!))];
   }

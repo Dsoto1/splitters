@@ -134,7 +134,7 @@ function schemas(root, materials, edgeIds = []) {
   const port = obj({ 'side?': en(sides), 'level?': int, 'cell?': tup(2, int), 'bore?': en(['S', 'L']), 'family?': str, 'allSides?': int, 'perimeter?': tup(2, int), 'levels?': arr(int, 1) });
   const tile = obj({
     id: str, displayName: str, category: en(categories), 'blurb?': str, 'cells?': arr(tup(3, int), 1), 'footprint?': arr(int, 2),
-    floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool,
+    floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool, 'unlisted?': bool,
     'model?': obj({ file: str, 'lift?': num }), 'solids?': arr(part), 'extraFloors?': arr(part), 'notes?': notes,
     // MapMaker's tile options that are tiles of their own (map/catalog.ts TILE_OPTIONS): this tile is `tile` with `option` on.
     'optionOf?': obj({ tile: str, option: en(['sideWalls', 'underGround', 'gate', 'openUnder', 'belowGround']) }),

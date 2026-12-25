@@ -289,7 +289,7 @@ describe('after a lost WebGL context comes back: the static shadow cache', () =>
     const internals = gen as unknown as { _renderSubMeshForShadowMap: (sub: unknown) => void; isReady: (sub: unknown, i: boolean, t: boolean) => boolean };
     internals._renderSubMeshForShadowMap = (sub) => void internals.isReady(sub, false, false);
     // The cache as Atmosphere attaches it, with a depth copy that needs no WebGL2 here.
-    const depth = { copy: () => {}, dispose: () => {} };
+    const depth = { copy: () => true, dispose: () => {} };
     const cache = new (ShadowCache as unknown as new (...a: unknown[]) => ShadowCache)(s, gen, null, depth, 1);
     // As after a restore: the static casters drawn again, the leaves' map not in yet.
     cache.invalidate();

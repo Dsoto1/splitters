@@ -57,5 +57,27 @@ without a renderer). With the map's own sun, 56-88 % of the trees and bushes thr
 furthest that does stands 20 m out); over the day cycle's hours, 24-59 % never do, and trees up to about 80 m out can.
 Heights are taken from flat ground. Leaving them out would still show: their shadows on the forest floor are seen from inside.
 
+## Third form, mixed: the light sets for the first view alone (`wip/fix-forest-mixed` baf8d19db, on main a704714fa): it pays
+
+On High the first view's shadow map takes each border tree from its lightest casting shape, in batches that never change, so
+the still-shadow cache keeps them; further views and Medium take the drawn batches as today. Switch: `?perfoff=forestshadows`.
+Counted on today's main (23:08 UTC 24 Dec; Market Town, High, 10 s standing and 30 s walking, day cycle on, the same build with
+the switch off and on; shadow triangles a frame, software, no times):
+
+| | before | after |
+|---|---|---|
+| one player, typical frame | 1,024,775 | **45,234** |
+| one player, heaviest frame | 1,184,805 | 472,506 |
+| two players, typical frame, both maps | 3,032,283 | 1,810,027 |
+| two players, heaviest frame | 3,369,503 | 2,305,163 |
+| ... the first player's map, average | 1,372,555 | 108,358 |
+| ... the second player's map, average | 1,702,257 | 1,702,360 |
+
+228 meshes and 2.8 MB more for 1,898 trees. The heaviest frame is the one in which the cache draws its still casters anew.
+The second player's map is as it was: that view has no cache of its own, and drawn anew each frame the light sets came out 6 %
+above today's batches (second form). With a cache for the further views it could take the same sets and save as much.
+120 client tests that name a shadow, a cascade or the border pass; types clean. Pictures along the border, one and two players,
+High and Medium, are being made.
+
 ## Next
 Pickups: only the near copies cast (lead).

@@ -2578,6 +2578,22 @@ html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { left: auto; right: ca
   html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
   html.tc-left #touch-ui :is(.tc-ping, .tc-guns) { top: 54px; }
 }
+/* Split screen on a narrow phone: the badge, its name and the score fill the top, so Chat stands under them, beside the
+   minimap (left-handed: beside Ping). */
+@media (max-width: 760px) {
+  html:not(.tc-left):has(#hud.hud-compact) #touch-ui .tc-chat { left: calc(136px + env(safe-area-inset-left)); top: 60px; }
+  html.tc-left:has(#hud.hud-compact) #touch-ui .tc-chat { right: calc(152px + env(safe-area-inset-right)); top: 60px; }
+}
+/* (A phone, side by side: Weapons stood on the crosshair of the view under the buttons, a quarter of the screen in from
+   their edge. It goes on past it, over Dodge, and Orders beside it.) */
+@media (max-height: 699px) {
+  html:has(#hud.hud-side) #touch-ui .tc-wheel { --x: calc(25vw / var(--tc-scale, 1) + 24px); bottom: 175px; }
+  html:has(#hud.hud-side) #touch-ui .tc-orders { --x: calc(25vw / var(--tc-scale, 1) + 96px); bottom: 122px; }
+}
+/* (A tablet, left-handed, side by side: its larger minimap is in the second view's upper corner.) */
+@media (min-height: 700px) {
+  html.tc-left:has(#hud.hud-side) #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(180px + env(safe-area-inset-right)); }
+}
 /* Held upright: ask for landscape (the controls are laid out for it). */
 #touch-rotate { display: none; }
 @media (orientation: portrait) {
@@ -2928,6 +2944,14 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
   #match-progress .mp-gain { font-size: 20px; }
+  /* (How it ended takes no line of its own here: it stands where "Match XP" does, the XP won at its right. With four
+     unlocks and two goals the card fills a phone on its side without it.) */
+  #match-progress > .mp-result { float: left; justify-content: flex-start; gap: 0 10px; margin: 6px 0 0; padding: 0; border-bottom: 0; }
+  #match-progress .mp-result h2 { font-size: 16px; line-height: 1.15; }
+  #match-progress .mp-score { gap: 0 8px; font-size: 12px; line-height: 1.2; }
+  #match-progress .mp-score b { font-size: 14px; }
+  #match-progress > .mp-result + .mp-head { justify-content: flex-end; }
+  #match-progress > .mp-result + .mp-head h3 { display: none; }
   #match-progress .mp-lines { margin: 2px 0 6px; }
   #match-progress .mp-up { min-height: 16px; margin-top: 2px; font-size: 13px; }
   #match-progress .mp-stats { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 4px 0 6px; gap: 4px; }
@@ -2948,6 +2972,12 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #hud.vote-on #match-progress > * { grid-column: 1 / -1; }
   #hud.vote-on #match-progress > :is(.mp-head, .mp-lines, .mp-level, .mp-up) { grid-column: 1; }
   #hud.vote-on #match-progress > .mp-unlocks { grid-column: 2; grid-row: 1 / span 4; margin: 0 0 4px; padding: 0; border-top: 0; }
+  #hud.vote-on #match-progress:not([hidden]):has(> .mp-result) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 61.4%); }
+  #hud.vote-on #match-progress:has(> .mp-result) > :is(.mp-lines, .mp-level, .mp-up) { grid-column: 1 / 3; }
+  #hud.vote-on #match-progress:has(> .mp-result) > .mp-unlocks { grid-column: 3; }
+  #hud.vote-on #match-progress > .mp-result { grid-column: 1; grid-row: 1; margin: 0; }
+  #hud.vote-on #match-progress:has(> .mp-result) > .mp-lines { margin: 0 0 4px; }
+  #hud.vote-on #match-progress > .mp-result + .mp-head { grid-column: 2; grid-row: 1; }
 }
 @media (min-height: 521px) and (min-width: 780px) {
   #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) { width: min(740px, calc(100vw - 32px)); }
@@ -3462,6 +3492,32 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The two upper views' lower corners stand clear of the strip. */
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
+/* Three and four in a low window (on a phone a quarter is some 195 px high): the second trigger's line takes one word for
+   what it does and the gun's name stays away, so the panel ends below the crosshair; the prompt stands between the
+   crosshair and the lower corners, and beside the rounds while the line shows. */
+@media (max-height: 600px) {
+  #hud.hud-quads #ammo.named > #weapon-name { display: none; }
+  #hud.hud-quads #ammo.named { max-width: none; }
+  #hud.hud-quads #ammo.named > #ammo-alt { font-size: 0; letter-spacing: 0; white-space: nowrap; }
+  #hud.hud-quads #ammo.named > #ammo-alt::after { content: attr(data-short); font-size: 12px; line-height: 14px; }
+  #hud.hud-quads #ammo { padding-block: 2px; line-height: 1.1; }
+  /* (A gun with fire modes has them on that row instead, no taller than it.) */
+  #hud.hud-quads #fire-mode { margin-top: 0; line-height: 14px; }
+  #hud.hud-quads #fire-mode kbd { box-sizing: border-box; height: 14px; padding: 0 4px; line-height: 12px; }
+  #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
+  #hud.hud-quads #vitals { padding-block: 2px; }
+  #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }
+  #hud.hud-quads #prompt:not(:empty) { padding: 0 6px; }
+  #hud.hud-quads:has(> #ammo.named) #prompt { left: 8px; transform: none; }
+}
+/* (A narrow one too: health as its number, smaller rounds.) */
+@media (max-height: 600px) and (max-width: 720px) {
+  #hud.hud-quads #vitals .bar { display: none; }
+  #hud.hud-quads #ammo-count { font-size: 21px; }
+  #hud.hud-quads #ammo { column-gap: 0; padding-block: 1px; }
+  #hud.hud-quads #prompt { line-height: 14px; }
+  #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 3px); }
+}
 
 /* Three: the fourth quarter is the match's (couch.ts): the map they share, the mode with its goal, and the feed. Its content
    starts under the strip and its news. */
@@ -3540,7 +3596,23 @@ html.touch #hud.hud-compact #ammo { left: auto; max-width: none; }
 /* (Side by side, the stick and the buttons lie in the two outer corners: what stood there goes up under the minimaps, and
    the first player's minimap beside Ping.) */
 html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 118px; bottom: auto; }
-html.touch #hud.hud-side:not(.hud-seat) #minimap { left: 60px; }
+/* (A narrow phone, right-handed: the buttons reach across the second player's half, so their health goes up beside their rounds.) */
+@media (max-width: 760px) {
+  html.touch:not(.tc-left) #hud.hud-side.hud-seat #vitals { top: 112px; bottom: auto; }
+}
+/* (A tablet: one above the other, or three and four. The stick and the buttons lie in the lower views' outer corners.) */
+@media (min-height: 700px) {
+  html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 176px; }
+  html.touch #hud.hud-stacked.hud-seat #ammo { top: calc(var(--half) + 124px); bottom: auto; }
+  html.touch #hud.hud-stacked.hud-seat #vitals { left: 132px; top: calc(var(--half) + 44px); bottom: auto; }
+  html.touch #hud.hud-quads[data-seat='2'] #vitals, html.touch #hud.hud-quads[data-seat='3'] #ammo { top: calc(var(--half) + 44px); bottom: auto; }
+}
+/* (Pause and Ping stand in the first view's upper corner: its badge and minimap beside them.) */
+html.touch #hud.hud-compact:not(.hud-seat) #minimap { left: 56px; }
+html.touch #hud.hud-compact:not(.hud-seat) > .seat-tag { left: 56px !important; }
+html.touch #hud.hud-compact:not(.hud-seat) > .seat-role { left: 80px; max-width: 91px; padding: 0 10px; }
+/* (Left-handed, Chat stands beside the second view's badge.) */
+html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; padding: 0 8px; }
 /* Two, side by side (twoLayout.ts): the strip and its news at the top end of the divider, each feed under them on its own
    side of it, the second player's badge and minimap at the top right, mirrored. */
 /* (--under-feed: under the feed's three lines and the minimap, where a player's own lines start.) */

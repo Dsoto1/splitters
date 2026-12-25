@@ -127,7 +127,7 @@ props, walls you can see through, spots you get stuck, items you can't reach.
 
 - [ ] **Backwoods Lodge:** attack the lodge from the woods by each route: across the yard, past the barn (sniper rifle in the hayloft), along the road to the garage, and through the long drain into the cellar.
 - [ ] **Dockside Depot:** fire escape to the roof, drop through a hatch into the offices; crawl the air duct from the back strip into the north-west office; fight across the truck lot.
-- [ ] **Bunker Cross:** press **Call the airstrike** in the south control room (E): alarm, blast doors seal, everyone in the yard dies after 6 s; it's ready again after 60 s.
+- [ ] **Bunker Cross:** press **Call the airstrike** in the south control room (F): alarm, blast doors seal, everyone in the yard dies after 6 s; it's ready again after 60 s.
 - [ ] **Rail Stockyard:** reach the railgun on the crane perch along the girder from the west shed roof; use the culvert under the yard and the jump pad out of the pit.
 - [ ] Each one in Team Deathmatch from the Arcade: teams start on their own sides.
 

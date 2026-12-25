@@ -261,7 +261,7 @@ export class Inspector {
       el.append(h2(coreCatalog.get(t.tile)?.displayName ?? t.tile));
     el.append(replaceTilePanel(doc, t.tile, [...piecesFor(doc, this.app.setPieceLib).values()], (tile, piece) => this.app.pieces.replaceTiles(tile, piece)));
     const type = document.createElement('select');
-    for (const def of coreCatalog.all()) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
+    for (const def of coreCatalog.all()) if (!def.unlisted || def.id === t.tile) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
     type.addEventListener('change', () => this.app.run('Replace tile', updateTileCommand(doc, t, { ...t, tile: type.value })));
     el.append(row('Type', type), ...this.cellFields(t.id, [t.x, t.y, t.z], 'Move tile'), row('Rotation', text(`${t.rotation * 90}°`)), this.quickFacings(t.id, (t.rotation * Math.PI) / 2));
     const def = coreCatalog.get(t.tile);

@@ -15,7 +15,7 @@ import {
   getProp,
   getStylePack,
   isCoveredTile,
-  isTileOptionTwin,
+  isListedTile,
   presetTiles,
   MOUNT_DEFS,
   MOUNT_MODELS,
@@ -71,6 +71,7 @@ import { isRetiredTile } from './retiredTiles.ts';
 import { changeStructureTheme } from './themeChangeDialog.ts';
 import { tileIcon } from './tileIcon.ts';
 import { lockBadge } from '../frontend/lockBadge.ts';
+import { keyFor } from '../game/keyBindings.ts';
 import { myLock, myUnlockProgress } from '../careerStats.ts';
 import { unlockHint } from '@tiletrigger/shared';
 
@@ -113,7 +114,7 @@ export class PaletteBuilder {
       const grid = this.app.palette.group($('ed-tiles'), `tiles:${category}`, category);
       // Retired tiles (a set piece replaced them) stay out of the palette: maps that place one still load. So do the
       // tiles the Build tool covers: the Parts tab's Presets place them as parts (editor/presets.ts).
-      for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && !isTileOptionTwin(d) && !isCoveredTile(d))) this.paletteButton(grid, def, tilePack(def.id));
+      for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && isListedTile(d) && !isCoveredTile(d))) this.paletteButton(grid, def, tilePack(def.id));
     }
     this.app.pieces.buildSetPiecePalette();
     // (MapMaker 3.2) Dress → Styles: the style cards over Paint's materials.
@@ -165,7 +166,7 @@ export class PaletteBuilder {
     // Ways up, first in Tiles: the Vertical tiles (as their parts presets where the Stair part draws them: phase 4),
     // then the climbing and lifting objects.
     // (In the palette's own order, as every grid is: the tiles, then the presets, then the objects.)
-    const vertical = coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d));
+    const vertical = coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && isListedTile(d));
     for (const def of vertical) if (!isCoveredTile(def)) this.app.palette.alias(waysUp, `tile:${def.id}`);
     for (const def of vertical) if (isCoveredTile(def)) this.app.palette.alias(waysUp, `preset:${def.id}`);
     for (const entry of SCENARIO_PALETTE) if ((WAYS_UP_OBJECTS as readonly string[]).includes(entry.key)) this.app.palette.alias(waysUp, `scenario:${entry.key}`);
@@ -620,7 +621,7 @@ export class PaletteBuilder {
   /** Vehicles and turrets in the Entities tab (pictures from the atlas), then parked vehicles (props). */
   buildMountPalette(): void {
     const groups = {
-      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: 'Players get in and out with E. Seats, team and paint in the inspector.' }),
+      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
       turret: this.app.palette.group($('ed-mounts'), 'vehicles:turrets', 'Turrets & Sentries'),
     };
     for (const id of MOUNT_MODELS) {
@@ -779,7 +780,7 @@ export class PaletteBuilder {
     if (kind === 'prop') {
       const def = getProp(id);
       // A part of a larger build (the dome kit's) is framed by its own outline, not the build's box.
-      return def ? this.app.thumbs.get(def.file, 'three-quarter', size, getKitFamily(id)?.within ? 'mesh' : 'box') : null;
+      return def ? this.app.thumbs.get(def.file, def.pictured === 'back' ? 'back' : 'three-quarter', size, getKitFamily(id)?.within ? 'mesh' : 'box') : null;
     }
     if (kind === 'mount') {
       const def = MOUNT_DEFS[id as MountModel];

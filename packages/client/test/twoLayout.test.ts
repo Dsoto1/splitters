@@ -11,6 +11,13 @@ describe('two players: one above the other, or side by side', () => {
     expect(sideBySide(2, 'auto', 3440, 1440)).toBe(true);
   });
 
+  it('automatic is side by side on every phone played by touch, whatever its shape, and by shape on a tablet', () => {
+    for (const [w, h] of [[667, 375], [640, 360], [568, 320], [844, 390]] as const) expect(sideBySide(2, 'auto', w, h, true), `${w} x ${h}`).toBe(true);
+    expect(sideBySide(2, 'auto', 667, 375)).toBe(false);
+    expect(sideBySide(2, 'auto', 1180, 820, true)).toBe(false);
+    expect(sideBySide(2, 'stacked', 667, 375, true)).toBe(false);
+  });
+
   it('a choice holds whatever the window, and only two players have one', () => {
     expect(sideBySide(2, 'side', 1280, 720)).toBe(true);
     expect(sideBySide(2, 'stacked', 3440, 1440)).toBe(false);

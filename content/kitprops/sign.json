@@ -465,6 +465,19 @@
             "ground": "#3a2a1c",
             "figure": "#1d1a18"
           }
+        },
+        {
+          "index": 1,
+          "name": "officer",
+          "seed": 34022,
+          "look": {
+            "gilt": "#b08d3e",
+            "bronze": "#7d5c33",
+            "ground": "#6b6547",
+            "coat": "#2c3350",
+            "hair": "#b9b2a4",
+            "sitter": 2
+          }
         }
       ]
     },

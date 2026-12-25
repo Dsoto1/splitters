@@ -347,6 +347,13 @@ m+ down their best sector (higher ground and a wall behind score more);
 camp spots have walls close on 2–5 sides and a 10–55 m view. The best 36 of
 each, 14 m apart. A bot claims a spot while it uses it.
 
+**What a bot sees from its spot** (POST-SEES-NOTHING, `bots/postView.ts`): spots are found from 1.5 m up, but a sniper lies there
+(eyes at 0.42 m) and a camper crouches (1.02 m), less for a small body. When a bot of a size first wants a kind of spot, those
+spots are asked from the height it would really have there, 150 sight lines a tick (`VantageBoard.ready`, `step`). One that sees walkable ground its way stays exactly as found. For the others:
+turned to the best of 16 ways, or (snipers) crouched and facing as before, whichever has more in view, the match's routes counting first and
+ground second; then crouched or standing any way that sees something. Only a spot that sees nothing from any height is left out. Spots
+placed in MapMaker stay as placed. `BOT_OFF=postView` plays without it. Counts: docs/bots/2026-12-24-post-view.md.
+
 - **Camper**: out of a fight, with nowhere it was sent, takes the best free
   camp spot within 75 m (team modes: between the bases, never by the enemy's
   spawn), holds it crouched, sweeping its sightline, for 18–35 s (tactical
@@ -814,6 +821,16 @@ by hand all have it and no map carries a mark. None of those places is cut now, 
 wherever the stair lies, and the maps without a winding stair (88 of our 90) have the navmesh they had, byte for byte.
 Tests: `windingStairs.test.ts`.
 
+## Each storey at its own height (December 2026)
+
+On a stair that turns back above its own foot (Lighthouse, Outside Stair, Watchtower, Bell Tower, Watch Tower) the bots'
+floor mixed the storeys up. Recast makes one region of the whole climb and takes a polygon's inner heights from the first
+floor of that region it meets in a column, so the upper flights lay at the lowest flight's height along their walls. A
+jump meant for the first flight then hung on the third, and a bot up there was sent down through the stair until it gave
+up: always at the same towers, up to 113 stuck moments in one match. `nav/storeyHeights.ts` holds every inner point against
+the polygon's own corners and gives it the floor of its own storey. Floors that don't lie over themselves stay as they
+were, to the last byte: 79 of 87 maps. Numbers, places and the counting script: docs/bots/2026-12-24-storey-heights.md.
+
 ## Never standing still on a failed route (Phase A)
 
 A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still meanwhile (`followPathNow`). Now:
@@ -970,6 +987,12 @@ run turns by the least that keeps it on the floor (up to 126 degrees either way)
 other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
 them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
 
+- **Not thrown yet (24 December 2026):** a pad's corner of its route counts as passed only once the pad has thrown the bot
+  (`padStillToTake`: the next corner is where the pad lands, with no walking to it). A bot that hopped over its pad or
+  passed it wide ticked it off and walked straight at the landing, off Void Yard's edge.
+- **Come down on a pad out of the air:** the pad throws in the same step, so the bot is never seen standing on it. Falling and
+  then rising, from a pad, is a flight too. Numbers: docs/bots/2026-12-24-pad-hop.md.
+
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
 - **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
@@ -1090,9 +1113,9 @@ The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 
 full-size one, 1.89 m on a large one (1.18). Against players bots always aimed from there (`aimContext`); four other places took
 the full-size eye. A small bot never hit a Gravity Inverter 5 m off, a large one took 23 rounds, and their throws came
 down 0.5-1 m off. All four now use `ownEye`: shooting an Inverter in the way, grenades (and walkers), the smoke screen,
-laying an Inverter. Tests: `botOwnEye.test.ts` (small, full-size and large).
-- **Left as they are, they only turn the look or cast a sight line:** `lookAt`, `lookAlongPath`, `keepWatch`, `glanceAt`,
-  `scanFrom`, `checkCorners`, `hearsThrough`, and `noteMines` (a small bot can notice an Inverter over something it can't quite see over).
+laying an Inverter. Seeing an enemy's Inverter (`noteMines`) and looking at a place (`lookAt`) followed on 24 December. Tests: `botOwnEye.test.ts` (small, full-size and large).
+- **Left as they are, they only turn the look or cast a sight line:** `lookAlongPath`, `keepWatch`, `glanceAt`,
+  `scanFrom`, `checkCorners` and `hearsThrough`.
 - **Right as they are:** `pressReach` and the turn to a button's face (the match measures a press from the full-size eye
   for everyone), vehicles, turrets, drones and breakables shot as targets (`aimContext`, already the own eye), and a
   gunner in a seat (`eyeScaleOf`: full-size for everyone).
@@ -1730,6 +1753,16 @@ bridge of them, never onto one that is already going. Off one, it doesn't step o
 the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
 483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
 
+**A crumbling floor or trapdoor has polygons of its own (24 December 2026).** Recast makes one region of ground that joins
+up, so a bridge of short planks came out as one strip whose middle was over none of the crumbling ones: no polygon was
+theirs to mark, routes went on over the gap, and bots stood before it until the plank was back (about 35 floors on eight
+maps). The build now gives each such floor an area of its own while the regions are made (`floorsThatGo` in sim/mapNav.ts,
+`goes` in nav/solo.ts), out of four, never one a floor it touches has. In the end it is walkable ground like any other, low
+where the ceiling is low (`LOW_AREA`), and marked along its whole slope where it is tilted. When it goes, only its own
+polygons go (`Aabb.apart`), not those of the trapdoor beside it. The navmesh, and the key it is kept under, change only on
+maps that have such floors. Tests: `navGoneStrip.test.ts`, with every shipped map in it: a new map whose floors melt
+together fails it. Numbers: docs/bots/2026-12-24-bridge-wait.md.
+
 **Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
 bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
 a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
@@ -1779,6 +1812,11 @@ about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 b
 within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
 under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
 events beside the skyfighter before, 3 now), botHulls.test.ts.
+
+**Cover beside a vehicle (2026-12-24, HULL-COVER).** A cover spot closer to a vehicle or wreck than a body is wide counts
+as under it (`inHull`, `HULL_TOUCH`): for such a spot `hullDetour` left the hull out, so a bot on its other side walked
+straight at it. Sky Islands' parked skyfighter, 24 three-minute matches: stuck against the hull 78 → 11 times, beside it
+185 → 95, anywhere 349 → 260. Turrets keep their spots (a gunner stands there). Test: `botParkedHull.test.ts`.
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass

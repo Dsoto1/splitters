@@ -540,6 +540,7 @@
       "src": "sb_sun_lounger.glb",
       "name": "Sun Lounger",
       "category": "Suburban Chaos",
+      "pictured": "back",
       "height": 0.87,
       "collide": "voxel"
     },

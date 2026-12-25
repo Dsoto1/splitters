@@ -15,7 +15,7 @@ import { pathsExtent } from './paths.ts';
 import { CORNER_EDGE_STYLES, EDGE_SHAPES, FACADE_EDGE_STYLES, GLASS_EDGE_STYLES, STREET_EDGE_STYLES } from '../content/edgeStyles.generated.ts';
 import { edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes, shapeOf, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
 import { blockDoorwayPieces, blockTakesDoorways, runPieceBox } from './blockDoorways.ts';
-import { crownKey, endKey, headKey, parapetsOf, type Crown, type CrownHead, type Parapets, type Span } from './parapets.ts';
+import { crownKey, endKey, headKey, parapetsOf, type Crown, type CrownHead, type Parapets, type RoofWalls, type Span } from './parapets.ts';
 export { edgePaint, edgeSegments, edgeTrimBoxes, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
 
 /**
@@ -1085,30 +1085,11 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
   }
   // Buried passages' ends that join nothing are closed (no looking out into the ground's underside).
   const caps = buriedEndCaps(cells, cellSize, levelHeight, catalog);
-  return { lead: boxes, a: caps.boxes, b: cover, c: solids, ends: caps.ends, roof: crownsOf(map, cells) };
+  return { lead: boxes, a: caps.boxes, b: cover, c: solids, ends: caps.ends, roof: { ...crownsOf(map, cells), tiles: [boxes, cover, solids] } };
 }
 
-/** The last parapets worked out, newest last (as tileParts: a map, and the levels MapMaker shows of it). */
-const roofWallsMade: { roof: RoofWalls; entities: readonly MapEntity[]; made: Parapets }[] = [];
-
-/**
- * A map's parapets on fronts drawn from models (map/parapets.ts): what is solid of them and where a way opens them. Kept
- * for the last few maps seen: the picture asks as well as the level, and an edit that touches neither tiles nor
- * entities changes nothing.
- */
-function roofWalls(map: MapDocument, catalog: TileCatalog): Parapets {
-  const part = tilePart(map, catalog, false);
-  const roof = part.roof!;
-  const { entities } = map;
-  const kept = roof.crowns.length ? roofWallsMade.find((k) => k.roof === roof && k.entities.length === entities.length && k.entities.every((e, i) => e === entities[i])) : undefined;
-  if (kept) return kept.made;
-  const made = parapetsOf(roof.crowns, roof.heads, map, roof.crowns.length ? [...part.lead, ...part.b, ...part.c, ...propBoxes(map), ...blockBoxes(map)] : []);
-  if (roof.crowns.length) {
-    roofWallsMade.push({ roof, entities: [...entities], made });
-    if (roofWallsMade.length > TILE_PARTS_KEPT) roofWallsMade.shift();
-  }
-  return made;
-}
+/** A map's parapets on fronts drawn from models (map/parapets.ts): what is solid of them and where a way opens them. `props` and `blocks`: its static boxes, where they are at hand. */
+const roofWalls = (map: MapDocument, catalog: TileCatalog, props?: readonly WorldBox[], blocks?: readonly WorldBox[]): Parapets => parapetsOf(tilePart(map, catalog, false).roof!, map, props, blocks);
 
 function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): WorldBox[] {
   const part = tilePart(map, catalog, decor);
@@ -1126,8 +1107,10 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   const joined = part.ends?.length ? tunnelJoins(map, part.ends) : null;
   if (joined?.size) part.a.forEach((cap, i) => joined.has(tunnelEndKey(part.ends![i]!)) || boxes.push(cap));
   else boxes.push(...part.a);
-  boxes.push(...propBoxes(map));
-  boxes.push(...blockBoxes(map));
+  const props = propBoxes(map);
+  const blocks = blockBoxes(map);
+  boxes.push(...props);
+  boxes.push(...blocks);
   boxes.push(...part.b);
   if (map.terrain) boxes.push(...terrainBoundary(map.terrain));
   if (map.bounds) {
@@ -1141,7 +1124,7 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   boxes.push(...electricFenceBoxes(map));
   boxes.push(...part.c);
   boxes.push(...groundBoxes(map, boxes));
-  boxes.push(...roofWalls(map, catalog).solid);
+  boxes.push(...roofWalls(map, catalog, props, blocks).solid);
   return boxes;
 }
 
@@ -1742,14 +1725,8 @@ function frontsOn(map: MapDocument, cells: Map<string, CellOccupant>) {
 /** Whether a piece of a side's wall reaches the roof line there (a full wall, or the band over an opening): the front crowns it. */
 const reachesRoof = (y0: number, y1: number, levelHeight: number): boolean => y1 >= levelHeight - 1e-6 && (y0 > 0 || y1 - y0 >= levelHeight - 1e-6);
 
-/** The parapets that fronts drawn from models put over their roof lines, and the columns that go on between them. */
-interface RoofWalls {
-  crowns: Crown[];
-  heads: CrownHead[];
-}
-
 /** Every stretch of parapet buildFacades draws where no way opens it, and every corner column over a roof line (map/parapets.ts). */
-function crownsOf(map: MapDocument, cells: Map<string, CellOccupant>): RoofWalls {
+function crownsOf(map: MapDocument, cells: Map<string, CellOccupant>): Pick<RoofWalls, 'crowns' | 'heads'> {
   const { cellSize, levelHeight } = map.classicStructure;
   const half = cellSize / 2;
   const crowns: Crown[] = [];
