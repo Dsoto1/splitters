@@ -437,30 +437,31 @@ describe('RAIL-LIGHT: whose light gets a place', () => {
     expect(nearGain(0.5, true)).toBeLessThan(nearGain(0.5, false));
   });
 
-  it('a switch pressed as fast as one can does not flash: the lights together change over at most three times a second, once with Reduce flashing', () => {
-    for (const [ease, hold, most] of [[RAIL.ease, RAIL.hold, 3], [RAIL.calm.ease, RAIL.calm.hold, 1]] as const) {
+  it('off is off at once, also right after it came on', () => {
+    const p = new RailPlaces();
+    const me = [{ key: 'me', own: true, distance: 0 }];
+    for (let k = 0; k < 24; k++) p.update(me, 1, 1 / 60);
+    expect(p.places[0]!.level).toBe(1);
+    p.update([], 1, 1 / 60);
+    expect(p.places[0]!.level).toBeLessThan(1);
+    for (let k = 0; k < 15; k++) p.update([], 1, 1 / 60);
+    expect(p.places[0]).toEqual({ key: null, on: false, level: 0 });
+  });
+
+  it('a switch pressed as fast as one can does not flash: the lights together come on at most three times in two seconds, once a second with Reduce flashing', () => {
+    for (const [ease, hold, most] of [[RAIL.ease, RAIL.hold, 2], [RAIL.calm.ease, RAIL.calm.hold, 1]] as const) {
       const p = new RailPlaces();
-      const turned: number[] = [];
-      let was = [0, 0];
-      let way = [1, 1];
+      const came: number[] = [];
+      let was = [false, false];
       for (let k = 0; k < 600; k++) {
         // Two players at their switches, ten and seven times a second, and a third who walks up and away again.
         const asks = [{ key: 'a', on: Math.floor(k / 3) % 2 === 0, distance: 3 }, { key: 'b', on: Math.floor(k / 4.3) % 2 === 0, distance: 4 }, { key: 'c', on: true, distance: 2 + 3 * Math.sin(k / 9) ** 2 }];
         p.update(asks.filter((x) => x.on).map(({ key, distance }) => ({ key, own: false, distance })), 2, 1 / 60, ease, hold);
-        let now = false;
-        p.places.forEach((x, i) => {
-          const d = Math.sign(x.level - was[i]!);
-          if (d && d !== way[i]) {
-            way[i] = d;
-            now = true;
-          }
-        });
-        was = p.places.map((x) => x.level);
-        way = [...way];
-        if (now) turned.push(k / 60);
+        if (p.places.some((x, i) => x.on && !was[i])) came.push(k / 60);
+        was = p.places.map((x) => x.on);
       }
-      expect(turned.length).toBeGreaterThan(4);
-      for (const t of turned) expect(turned.filter((u) => u >= t && u < t + 1).length).toBeLessThanOrEqual(most);
+      expect(came.length).toBeGreaterThan(4);
+      for (const t of came) expect(came.filter((u) => u >= t && u < t + 0.99).length).toBeLessThanOrEqual(most);
     }
   });
 });

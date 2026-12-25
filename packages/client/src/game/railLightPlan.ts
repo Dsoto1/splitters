@@ -47,9 +47,9 @@ export const RAIL = {
   strong: { roof: [47, 3.5], open: [22, 1.5] } as RailStrong,
   /** The same where the picture is made for the screen after it is drawn (Medium and High). */
   strongLinear: { roof: [47, 3.5], open: [22, 1.5] } as RailStrong,
-  /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one such change to the next. */
+  /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one coming on to the next. */
   ease: 0.25,
-  hold: 0.34,
+  hold: 0.68,
   /** Reduce flashing: how bright, how slowly it follows the gun and the wall it falls on, and the same two times. */
   calm: { gain: 0.6, turn: 0.14, near: 0.35, ease: 0.5, hold: 1 },
   /**
@@ -858,12 +858,13 @@ export interface RailPlace {
 /**
  * Which guns' lights get the page's few places: its own players' first, then the nearest. One that has a place keeps it
  * until another is clearly nearer, and a place changes hands only once its old light has gone out, so no light jumps.
- * However often lights are switched, put away or swapped, all of a page's together change over at most once in `hold`
- * seconds (what is asked for meanwhile waits for the next time, all of it at once): a switch pressed as fast as one can
- * doesn't flash.
+ * Off is off at once. But however often lights are switched, put away or swapped, all of a page's together come on at most
+ * once in `hold` seconds (what is asked for meanwhile waits for the next time, all of it at once): a switch pressed as fast
+ * as one can doesn't flash.
  */
 export class RailPlaces {
   readonly places: RailPlace[] = [];
+  /** How long ago one last came on (s). */
   private since = Infinity;
 
   update(asks: readonly RailAsk[], count: number, dt: number, ease = RAIL.ease, hold = RAIL.hold): void {
@@ -874,12 +875,12 @@ export class RailPlaces {
     const want = new Set(wanted.map((a) => a.key));
     this.since += dt;
     const may = this.since >= hold;
-    let changed = false;
+    let came = false;
     this.places.forEach((p, i) => {
       const on = p.key !== null && want.has(p.key) && i < count;
-      if (on !== p.on && may) {
+      if (p.on !== on && (!on || may)) {
         p.on = on;
-        changed = true;
+        came ||= on;
       }
       p.level = p.on ? Math.min(1, p.level + dt / ease) : Math.max(0, p.level - dt / ease);
       if (!p.on && p.level === 0) p.key = null;
@@ -890,9 +891,9 @@ export class RailPlaces {
         const free = this.places.find((p, i) => p.key === null && i < count);
         if (!free) continue;
         free.key = a.key;
-        free.on = changed = true;
+        free.on = came = true;
       }
-    if (changed) this.since = 0;
+    if (came) this.since = 0;
   }
 }
 
