@@ -27455,7 +27455,8 @@ async function splitposereverseFlow(browser) {
  * mesh's world x, read inside the map's draw), and again with the per-view shadow pose off (the fault it guards).
  */
 async function splitposeshadowFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high' });
+  // (A small page, as splitpose's: it reads where the body stands in each cascade's map, never the picture.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high', size: { width: 640, height: 360 } });
   // (A check at each stage: on CI the load alone takes minutes at High, and a flow is ended after 900 s with no check.)
   const loaded = await page.evaluate(() => ({ views: window.__cs.view.seats.length, own: window.__cs.view.atmosphere.seatCascadeCount }));
   check(loaded.views === 2 && loaded.own === 1, `Iron Compound at High in two views, the second player with shadow cascades of their own (${JSON.stringify(loaded)})`);
