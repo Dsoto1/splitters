@@ -79,7 +79,26 @@ piece is next changed; I'd take the list, because it needs nobody else.
 
 ## Draws at the changes
 
-Being measured at 39 places, before and after; the table follows.
+**Next to nothing: 247.0 draws before, 247.4 after, on average over 39 places** on Low at a phone's size (844 × 390), two to seven places for each
+change. The most is 4 more, for whoever comes into Brennock's entry and sees the crest and the board. The tool itself is that far out: one place
+measured in two runs gave 349 and 346, and the first place of a run reads high both times (the 453). No new material: the floorboards and the tiles
+are on this map already, and the sage is its white plaster with a tint. Triangles stay at 0.99 million on average.
+
+| Change | Draws before → after, place by place |
+|---|---|
+| 211, floorboards | corridor, Harlan Pryce 453, the same; corridor, Ravelstone 146, the same; the middle 137, the same; a cadet room 143, the same |
+| 211, the arcade | inside 94, the same; at the sill 480, the same; from the lawn 427, the same |
+| 212, the gym's entry | coming in 181, the same; the case 211, the same; the board 265, the same; looking out 406, the same |
+| 213, Brennock | corridor, east 224, the same; corridor, west 349, the same; entry, looking out 273 → 272; entry, coming in 150 → 154; a classroom behind the sage wall 303 → 302 |
+| 214, the kitchen | the window 142, the same; from the cold room 166 → 168; the stoves 216 → 217; from the mess hall 217, the same |
+| 214, the clock tower's foot | to the stair 155 → 156; from the stair 294, the same |
+| 214, the room over the arch | looking east 294 → 297; looking west 253, the same |
+| 215, Lantern Hall | the beams 193, the same; under them 166 → 167; the threshold 204, the same; from the north door 207, the same |
+| 216, Wexcombe's arch | from the green 170 → 171; in the arch 157 → 158; its north mouth 201 → 202; its south mouth 314, the same; the corner 343 → 342; at the kerb 399 → 401; from the street 356, the same |
+| from outside | the gym's front 195, the same; Brennock 178, the same; the arch from the green 176, the same; the arch from the street 396, the same |
+
+These are the draws the game really makes, counted with the capacity session's `draws.sh`; the 130 of 136 further up is an estimate of another
+kind and stays the same. The places are in `scripts/inside-draw-views.json`.
 
 ## What I don't like in the pictures, and left
 
@@ -98,8 +117,12 @@ Being measured at 39 places, before and after; the table follows.
 - Order: any. Seeds 211 to 216 (217 for the office). `steps-inside-gym.json` needs two free props if it goes on before
   `steps-inside-pryce-ravelstone.json`.
 - **Tried on the campus session's newest drafts too** (6a9ccede, with the thicker partitions in Wexcombe's old showers): the common copy built
-  with them takes my five washroom lists and all seven of these without a refusal. With that session's moved shower partition
-  (`patches/stall-gaps.patch`) the washrooms fit as well: being checked with bodies let loose.
+  with them takes my five washroom lists and all seven of these without a refusal.
+- **Its moved shower partition suits the washrooms** (`patches/stall-gaps.patch`). With it all three bodies walk into every open stall and out, no
+  toilet shows from any of 5,687 places in the corridors, and in eight runs with 144 bodies each in Harlan Pryce and Wexcombe nobody is caught.
+  The narrow gaps beside the showers are gone.
+- **For the campus session:** `narrow.mts` still names one gap for the largest body in Harlan Pryce, 94 cm at (−112.22, 0, −67.40), beside the
+  room wall that is part 20 of `setpiece.barracks_centre`. It is there without my lists too, and nobody was caught in it.
 - The paint for Brennock's two upper corridors is ready as a draft, 24 steps, in `walk-inside-drafts`.
 
 ## Not proven
