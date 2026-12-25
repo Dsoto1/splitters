@@ -172,7 +172,7 @@ the other maps' are the tool's four and the four where the most breakable furnit
 |---|---|---|
 | St. Jasper's, the furnished copy | 303 → **258** | 434 → **381** |
 | St. Jasper's, as it is on main | 238 → **227** | 356 → **345** |
-| Backwoods | 290 → **267** | |
+| Backwoods | 290 → **267** | 588 → **550** |
 | Iron Tide | 256 → **241** | |
 | Diamond Park | 185 → **168** | 268 → **234** |
 | Grand Marquee | 156 → **139** | |

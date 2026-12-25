@@ -12,6 +12,9 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.
 - St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in.
 - MapMaker's Publish, for the game's owner: a map can go out in the place of an official one. That map's favourites, Story wins and unlocks stay, and before it goes a list says what would break or change.
+- The Rail Light can be switched off and on: 9, D-pad left held on a controller, or Light on a touch screen while your gun has one. Off is off for everybody, on all your guns, until you switch it on again; each player has their own.
+- The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.
+- Fixed: a player who walks away from a match is set away after 90 seconds again, with a bot in their place until they are back; with auto-reload on (the default) it never happened.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
@@ -21,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.
 - Fixed: lying under a parked truck or behind a market stall you are no longer told that you left the play area, and moved away after six seconds. Whoever can crawl out is left alone.
 - Fixed: a player pressed into a very tight spot, under a sloped block or a wall hanging too low, could creep into it and come out on the other side. Solid blocks hold now, at any size and in every stance.
+- Fixed: pressed at a slant under a sloped ceiling (a flight of stairs, a fallen slab, an eave) you slide on along it. You used to stick there until you backed out.
 - Fixed: running, crawling or sprinting exactly from corner to corner of a very large floor could still stand still for up to a second.
 - Roads, streets and walks that meet run into one another, in every map: rounded corners instead of square ends lying over the other road, a street's lines open for another street and go round into its own, and a road no longer sinks or heaves where a drive or a walk ends on it.
 - MapMaker: the end of a road or path goes right onto the path it is dropped beside, and a ring shows where. With Alt held it stays where you put it; for a gap leave more than 1 m, or more than half the path's width.
@@ -36,6 +40,7 @@ made only on a commit that passed CI on a check branch.
 - Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
 - Fixed: with three or four players in a low window, armour or crouching made the health panel grow onto the line that says what Use does.
 - The grain on furniture, crates and other props (wood, stone, metal, fabric) has its right size on every piece. Before, whichever kind of prop loaded first set the size for all, and on the others it came out ten times too small or too large.
+- The Rail Light is a real light: it lights the walls, floors and people it points at, in the dark and in shadow, and everyone sees where it falls, through windows and round corners too. Bots don't notice it.
 - Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
 - Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
 - Fixed: now and then a fighter killed far off stayed half sitting up; it lies down before it goes still.

@@ -227,6 +227,7 @@ import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
+import { LightSwitch, carriesLight, loadLightOn, saveLightOn } from './lightSwitch.ts';
 import { Shoulder, loadShoulderPrefs, saveShoulderPrefs } from './shoulder.ts';
 import { TP_CLOSE, cameraRoom, cameraSpace, ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
@@ -276,7 +277,7 @@ import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
 import { rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
-import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
+import { CATEGORY_ACTIONS, hintKey, ownKey } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
 import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
@@ -301,6 +302,7 @@ import { markerSetting } from './crosshair.ts';
 import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
+import { HandSigns } from './handSign.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
@@ -323,6 +325,7 @@ import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
+import { railLightAbout } from './attachments.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
@@ -657,7 +660,7 @@ export class GameSession {
   /** Where the free camera may fly. */
   private freeBounds: FreeBounds | null = null;
   /** The view angles sent last tick (turning while watching counts as activity). */
-  private sentLook = { yaw: NaN, pitch: NaN };
+  private readonly handSigns = new HandSigns();
 
   /** The name shown for whoever you just hit (targetLabel: in Roulette, with the character they wear this life). */
   private targetLabel(target: number): string {
@@ -783,6 +786,8 @@ export class GameSession {
   private thirdPerson = false;
   /** Its shoulder (shoulder.ts), and whether the host knows the left one (the welcome's `sh`). */
   readonly shoulder = new Shoulder(loadShoulderPrefs(), saveShoulderPrefs);
+  /** The light on their guns, on or off (lightSwitch.ts). */
+  readonly light = new LightSwitch(loadLightOn(), saveLightOn);
   knowsShoulder = false;
   /** What you carried when the kept first-person guns were last trimmed (View.trimViewmodels): the map and its codes. */
   private carriedInventory: unknown = null;
@@ -1163,6 +1168,8 @@ export class GameSession {
     // With Ranks & badges on, a player's marker is their rank badge (hud.rank; the roster has their look and name).
     this.view.insigniaOf = (slot) => (slot < NPC_ID_BASE ? this.hud.insignia(slot) : null);
     this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
+    // The light on a weapon's rail burns while its carrier's own switch says so (lightSwitch.ts).
+    this.view.railLightOn = (slot) => this.lightOn(slot);
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).
@@ -1241,6 +1248,11 @@ export class GameSession {
       if (ride()) return;
       this.hud.pickup(this.shoulder.press(this.thirdPerson, this.knowsShoulder, { swap: hintKey('shoulder'), view: hintKey('thirdPerson') }));
     });
+    // The Rail Light of the gun in hand (9; D-pad left held on a controller; touch's Light).
+    this.input.onAction.set('light', () => {
+      const said = this.light.press(this.input.hasLight, ownKey('light'));
+      if (said) this.hud.pickup(said);
+    });
     this.input.onAction.set('lastWeapon', () => {
       if (this.lastWeapon && this.local?.inventory.has(this.lastWeapon)) this.requestWeapon(this.lastWeapon);
     });
@@ -1260,8 +1272,13 @@ export class GameSession {
     // Text chat: Enter (the last channel) or the team chat key (I); the box has the keyboard while it's open.
     this.input.onAction.set('chat', () => this.openChat());
     this.input.onAction.set('teamChat', () => this.openChat(true));
-    this.chatBox.onSend = (text, team) => this.opts.transport.sendChat?.(text, team);
+    // (Whoever writes is there: the idle rule hears of it with the next input, and an away player is back.)
+    this.chatBox.onSend = (text, team) => {
+      this.input.noteHand();
+      this.opts.transport.sendChat?.(text, team);
+    };
     this.chatBox.onOpen = (on) => {
+      this.input.noteHand();
       this.input.setTyping(on);
       this.chatLocked = on && this.input.locked;
     };
@@ -3421,6 +3438,7 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        this.view.railLights.cast = (o, d, max, normal) => (this.predictWorld === physics ? physics.sightDistance(o, d, max, normal) : null);
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
@@ -3500,6 +3518,8 @@ export class GameSession {
         this.looks = new Map(msg.players.map((p) => [p.slot, p.look]));
         // Everyone's optic choice per gun (`op`): the guns in their hands are drawn with it (view.ts).
         setRosterOptics(msg.players, this.slot);
+        // (Somebody has a Rail Light now: its parts are made ready before it is first lit.)
+        if (railLightAbout()) this.view.railLights.prepare();
         this.view.setLocalLook(this.looks.get(this.slot));
         if (this.local) this.local.scale = this.sizeOf(this.slot);
         for (const p of msg.players) this.view.characters.preload({ look: p.look });
@@ -4285,6 +4305,8 @@ export class GameSession {
     const t0 = performance.now();
     // The roster comes straight after the welcome.
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
+    // (Whoever brings a Rail Light is known now, before the warm-up makes the match's shaders.)
+    if (railLightAbout() && !this.closed) this.view.railLights.join();
     const jobs: Promise<unknown>[] = [];
     // The structures round your team's spawns (spawnView.ts): the start waits for them too, with a line under the bar.
     // (Your team comes with the roster, a moment after the looks: wait at most ROSTER_TEAM_WAIT_MS for it, by the clock.
@@ -4965,7 +4987,14 @@ export class GameSession {
     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2 } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
+    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode, light: alive && carriesLight(def) ? this.light.on : null };
+  }
+
+  /** Whether the light on the guns of the player in `slot` is switched on: a player here by their own switch at once, the others by the host's word (none: on). */
+  lightOn(slot: number): boolean {
+    if (slot === this.slot) return this.light.on;
+    for (const p of this.others) if (p.seat.slot === slot) return p.light.on;
+    return !this.interp.lightsOff.has(slot);
   }
 
   /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
@@ -5760,6 +5789,7 @@ export class GameSession {
         // Taps fire at once with sprint held, and a pull while the gun comes up out of a sprint is kept (triggerLatch.ts).
         if (local.alive && !this.seat) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
         else this.triggerLatch.reset();
+        sample.buttons |= this.light.buttons;
         moving ||= sample.forward !== 0 || sample.right !== 0;
         this.coachMoving ||= sample.forward !== 0 || sample.right !== 0;
         const before = { ...local.state.pos };
@@ -5779,12 +5809,14 @@ export class GameSession {
           this.input.yaw += absorbed[1];
         }
         if (this.forts) cmd.build = this.forts.code;
+        const byHand = this.input.takeHandLook();
+        const hand = this.handSigns.next(byHand);
+        if (hand !== undefined) cmd.sp = hand;
         if (out) {
           // Camera input while watching is activity (the host's idle and away rules: PlayerInput.sp).
-          if (watched || cmd.yaw !== this.sentLook.yaw || cmd.pitch !== this.sentLook.pitch) cmd.sp = 1;
+          if (watched || byHand) cmd.sp = 1;
           watched = false;
         }
-        this.sentLook = { yaw: cmd.yaw, pitch: cmd.pitch };
         this.outbox.push(cmd);
         this.sfx.localStep(local, before, local.speedTicks > 0 ? SPEED_BOOST : 1, !!this.seat);
         const ammo = local.inventory.get(local.held);
@@ -5941,6 +5973,7 @@ export class GameSession {
       this.hud.setShield(worn?.guard?.health ? worn.displayName : null, this.localShieldLeft ?? 100);
       // Planting the shield in hand as cover (Reload; the match's plantShield needs another weapon to hold).
       this.hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.seat, carried: local.inventory.size }));
+      this.hud.setLight(local.alive && !this.seat && carriesLight(weapon) ? this.light.on : null);
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
@@ -5987,6 +6020,7 @@ export class GameSession {
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no
       // aiming, so no toggled aim), and touch's Fire pulls both.
       this.input.overShoulder = this.thirdPerson && local.alive && !this.seat;
+      this.input.hasLight = local.alive && !this.seat && carriesLight(local.weapon);
       this.input.pairTrigger = local.alive && !handsBusy && local.paired;
       // A worn shield the hand leaves free to raise (docs/GUNPLAY_SPEC.md "Shields that block"): right mouse raises it.
       this.input.altTrigger =

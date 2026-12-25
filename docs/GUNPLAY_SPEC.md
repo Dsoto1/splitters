@@ -709,6 +709,25 @@ Players must be able to counter vertical recoil through input.
 
 Do not completely negate their input with animation.
 
+**Implementation note (2026-12-25, a repair): a round's kick is the next round's, for what is launched too.** `Match.fireNow`
+works out the aim, then the kick; a bullet flew by that aim, but a launched round asked for the aim anew and had its own
+kick in it (the Crossbow's 20 mrad: 30 cm at 15 m, the Harpoon Bolter's 40: 60 cm), and in third person aimed at enemies
+where they are now, not as the shooter saw them. `launch` now takes the aim the trigger was pulled with. Kick, spread, speed
+and drop are as they were. Against the crosshair, spread off, both views, cm up (- is below) at 5, 15 and 30 m:
+
+| | before | now (its drop alone) |
+|---|---|---|
+| Crossbow | 8, 16, 3 | -2, -14, -57 |
+| Scorpio Carbine | 7, 15, 17 | -1, -7, -28 |
+| Harpoon Bolter | 16, 20, -42 | -4, -40, -162 |
+| Hornet | 6, 18, 36 | 0, 0, 0 |
+| Heart Seeker | -4, -69, -307 | -8, -81, -331 |
+| Blaster X42 | 4, 12, 24 | 0, 0, 0 |
+| Stormvolt | 4, 11, 21 | 0, 0, 0 |
+
+They also flew up to 13 cm aside at 30 m. No sight, scope mark or drawn arc was set to the old flight. Test:
+`packages/shared/test/ownKick.test.ts`.
+
 **Implementation note (owner, 2026-12-12): climb that tapers.** A kick's `pitch` is a list, one value a round, the
 last repeating (`KickSpec`, `kickOf` in shared `sim/gunplay.ts`). The rifle family's was one kick and then 8.5 mrad a
 round with no end: held without pulling down, the Assault Rifle was 86 mrad up after 10 rounds and 257 after its
@@ -1237,7 +1256,7 @@ What they change is small and arcade (multiples of the gun's own, `gunplayWith`,
 | Angled Grip | underbarrel | faster aim (×0.85) |
 | Bipod | underbarrel | folded under the handguard; crouched or prone its legs come down and the kick both ways is ×0.6; a touch slower aim (×1.1). Battle Rifle, Marksman Rifle, Sniper Rifle |
 | Laser Sight | side rail | tighter hip-fire (the hip and moving spread ×0.8); a steady thin red beam everyone sees (dimmer with Reduce flashing; never blinks) |
-| Rail Light | side rail | a look: a steady soft beam (fainter with Reduce flashing; no real light, so nothing flickers or hitches) |
+| Rail Light | side rail | a real light: it lights what the gun points at, for everyone, and gives its carrier away (docs/LOOK.md, "The Rail Light"; no number of the gun changes, bots don't notice it) |
 | Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells); shown as the gun's own magazine drawn 45 % longer, no model of its own (2026-12-10) |
 
 Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine

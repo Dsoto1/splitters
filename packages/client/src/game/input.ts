@@ -165,6 +165,8 @@ export class InputState {
   proneOn = false;
   /** Set by the session: on foot in third person, so L3 while aiming swaps the camera's shoulder. */
   overShoulder = false;
+  /** The gun in hand carries a Rail Light (lightSwitch.ts): D-pad left, held, switches it. Set by the session each frame. */
+  hasLight = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
   /**
@@ -861,6 +863,7 @@ export class InputState {
     if (!this.active('fire') && !this.pad.fire) this.fireLatch = false;
     const scale = this.sensitivityScale * this.mouse.sensitivity;
     const invert = this.mouse.invertY ? -1 : 1;
+    if (move.dx || move.dy || touch.dx || touch.dy) this.handLook = true;
     if (this.wheelOpen) {
       // The wheel takes the look: the mouse points it (about 120 pixels to the rim) and the view holds still.
       this.aimWheel(this.wheelAim.x + move.dx / 120, this.wheelAim.y + move.dy / 120);
@@ -877,11 +880,24 @@ export class InputState {
     const key = (pos: string, neg: string) => (this.active(pos) ? 1 : 0) - (this.active(neg) ? 1 : 0);
     // (Following someone, the look keys that also pick players don't turn: the camera follows them.)
     if (!this.spectating || this.spectatingFree) {
+      if (key('lookRight', 'lookLeft') || key('lookUp', 'lookDown')) this.handLook = true;
       this.yaw += key('lookRight', 'lookLeft') * KEY_TURN * scale * dt;
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
     if (held) [this.yaw, this.pitch] = held;
+  }
+
+  /** A hand turned the view (or would have: held by ice, or taken by the recoil) since it was last asked: mouse, finger, look keys, the right stick past its dead zone. */
+  private handLook = false;
+  /** A hand did something else that says they are there: writing in the chat. */
+  noteHand(): void {
+    this.handLook = true;
+  }
+  takeHandLook(): boolean {
+    const by = this.handLook;
+    this.handLook = false;
+    return by;
   }
 
   /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
@@ -936,6 +952,7 @@ export class InputState {
     // The stick has its own look and aim speeds, apart from the mouse's.
     scale = this.padSensitivityScale * this.mouse.padLook;
     if (down.some(Boolean) || lx || ly || rx || ry) this.padActive = true;
+    if (rx || ry) this.handLook = true;
     p.move = { x: lx, y: -ly };
     // Squared response: fine aim near the centre, fast turns at full tilt. With the wheel open the right stick points it.
     if (this.wheelOpen) {
@@ -1061,6 +1078,12 @@ export class InputState {
       }
       return { lean: !!d.at && d.lean && aimingNow, switched };
     };
+    // D-pad left held (as long as B for prone) switches the light of a gun that carries one; the weapon switch is its tap.
+    const dl = this.dpad.l;
+    if (this.hasLight && !this.inVehicle && dl.at && !dl.aimed && !aimingNow && !pressed(PAD.left) && down[PAD.left] && now - dl.at >= PAD_PRONE_MS) {
+      dl.aimed = true;
+      this.onAction.get('light')?.();
+    }
     const r = dpadSide(this.dpad.r, PAD.right);
     const l = dpadSide(this.dpad.l, PAD.left);
     p.leanR = r.lean;

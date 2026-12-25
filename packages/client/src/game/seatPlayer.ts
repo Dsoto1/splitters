@@ -19,6 +19,7 @@ import { SquadHud, type SquadMate } from './squadHud.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
 import type { EndReason } from './careerTally.ts';
+import { HandSigns } from './handSign.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
@@ -49,6 +50,7 @@ import { PAD_HINTS } from './keyBindings.ts';
 import { plantHintFor } from './plantHint.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import type { ClientMount } from './mountState.ts';
+import { LightSwitch, carriesLight, loadLightOn, saveLightOn } from './lightSwitch.ts';
 import { Shoulder, loadShoulderPrefs, saveShoulderPrefs, shoulderPrefs } from './shoulder.ts';
 import { TP_CLOSE, cameraRoom, cameraSpace, ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
 import type { RemotePose } from './interpolation.ts';
@@ -144,6 +146,7 @@ export class SeatPlayer {
   private readonly categoryPicks = new CategoryPicks();
   private notedHeld = 0;
   private readonly outbox: PlayerInput[] = [];
+  private readonly handSigns = new HandSigns();
   private acc = 0;
   private fov = DEFAULT_FOV;
   private adsAmount = 0;
@@ -199,6 +202,8 @@ export class SeatPlayer {
   private thirdPerson = false;
   /** Its shoulder, theirs alone (shoulder.ts). */
   readonly shoulder: Shoulder;
+  /** The light on their guns, on or off (lightSwitch.ts). */
+  readonly light: LightSwitch;
   private tpClose = false;
   private tpAim: { yaw: number; pitch: number } | null = null;
   /** What a toggled aim lets go on: the weapon held and whether they sit (as the first player's: session.ts aimState). */
@@ -255,6 +260,10 @@ export class SeatPlayer {
       saveShoulderPrefs(p, index);
       rememberSeatControls(index, { shoulder: p });
     });
+    this.light = new LightSwitch(card?.controls?.light ?? loadLightOn(index), (on) => {
+      saveLightOn(on, index);
+      rememberSeatControls(index, { light: on });
+    });
     if (card?.controls) {
       const c = card.controls;
       input.mouse = { ...input.mouse, padLook: c.look, padZoom: c.aim, padDeadzone: c.deadzone, invertY: c.invert, aimAssist: aimAssistChoice(c.assist) };
@@ -307,6 +316,11 @@ export class SeatPlayer {
       if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
       this.thirdPerson = !this.thirdPerson;
       this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${padKey('thirdPerson')} to go back)` : 'First-person view');
+    });
+    // D-pad left held: the Rail Light of the gun in hand.
+    input.onAction.set('light', () => {
+      const said = this.light.press(input.hasLight, padKey('light'));
+      if (said) this.seat.hud.pickup(said);
     });
     // LT + L3: its shoulder.
     input.onAction.set('shoulder', () => {
@@ -867,6 +881,7 @@ export class SeatPlayer {
       // (On foot only: a seat's gun fires as its trigger is pulled.)
       if (local.alive && !this.ride) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
       else this.triggerLatch.reset();
+      sample.buttons |= this.light.buttons;
       moving ||= sample.forward !== 0 || sample.right !== 0;
       const before = { ...local.state.pos };
       // Quick melee with a melee weapon in hand: its swing sounds at the press (a punch or kick's swish comes with
@@ -884,6 +899,8 @@ export class SeatPlayer {
         input.pitch += absorbed[0];
         input.yaw += absorbed[1];
       }
+      const hand = this.handSigns.next(input.takeHandLook());
+      if (!out && hand !== undefined) cmd.sp = hand;
       this.outbox.push(cmd);
       // Their own sounds, from their prediction as the first player's are (session.ts): steps and landings, the click
       // of an empty gun, and each shot's report, in the middle (a pair's a little to the hand that fired).
@@ -970,6 +987,7 @@ export class SeatPlayer {
       input.cancelAim();
     }
     input.overShoulder = this.thirdPerson && local.alive && !this.ride;
+    input.hasLight = local.alive && !this.ride && carriesLight(local.weapon, this.slot);
     input.pairTrigger = local.alive && !handsBusy && local.paired;
     // What they carry, while the weapon in hand is a shield or goes with one.
     const shieldy = local.alive && !this.ride && (local.weapon?.offhand || local.weapon?.withShield) ? [...local.inventory.keys()].flatMap((c) => weaponByCode(c) ?? []) : null;
@@ -1005,6 +1023,7 @@ export class SeatPlayer {
     const worn = weapon?.offhand && shieldy ? weapon : shield;
     hud.setShield(worn?.guard?.health ? worn.displayName : null, this.shieldLeft ?? 100);
     hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.ride, carried: local.inventory.size }));
+    hud.setLight(local.alive && !this.ride && carriesLight(weapon, this.slot) ? this.light.on : null);
     hud.setAds(this.thirdPerson ? 0 : this.adsAmount, !!weapon);
     hud.setHealth(local.health, local.armor, local.alive);
     const lost = this.lastHealth + this.lastArmor - local.health - local.armor;

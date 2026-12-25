@@ -1653,11 +1653,11 @@ img:not([src]) { visibility: hidden; }
 #fire-mode .pips i { display: block; width: 3px; height: 9px; background: var(--orange); border-radius: 1px; }
 #fire-mode .pips i.auto { width: 14px; }
 #fire-mode kbd { font: 600 9px var(--font-display); min-width: 0; height: auto; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; background: rgba(255, 255, 255, 0.08); color: var(--text); white-space: nowrap; }
-#plant-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
-#plant-hint[hidden] { display: none; }
-#plant-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
-#plant-hint.off { color: var(--muted); }
-#plant-hint.off kbd { opacity: 0.6; }
+#plant-hint, #light-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+#plant-hint[hidden], #light-hint[hidden] { display: none; }
+#plant-hint kbd, #light-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
+#plant-hint.off, #light-hint.off { color: var(--muted); }
+#plant-hint.off kbd, #light-hint.off kbd { opacity: 0.6; }
 #fire-mode.switched { animation: fire-mode-switch 0.22s ease-out; }
 @keyframes fire-mode-switch { from { transform: scale(1.18); } to { transform: scale(1); } }
 img.wicon { height: 18px; width: auto; vertical-align: middle; margin: 0 4px; filter: drop-shadow(0 1px 1px #000); }
@@ -2533,6 +2533,8 @@ html.tc-small #touch-ui .tc-alt > span { letter-spacing: -0.065em; }
 #touch-ui .tc-mode { border: 0; border-radius: 6px; background: transparent; }
 #touch-ui .tc-mode[hidden] { display: none; }
 #touch-ui .tc-mode.on { background: rgba(0, 209, 255, 0.25); }
+/* (Touch has the Light button, lit while it is on.) */
+html.touch #light-hint { display: none; }
 html.touch #ammo.mode-button { outline: 1px solid rgba(230, 240, 255, 0.45); outline-offset: -1px; border-radius: 6px; }
 html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; }
 #touch-ui .tc-reload { --x: 84px; bottom: 148px; }
@@ -2549,6 +2551,9 @@ html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; 
 #touch-ui .tc-orders { --x: 228px; bottom: 185px; border-color: rgba(255, 179, 71, 0.7); }
 #touch-ui .tc-orders.on { background: rgba(255, 179, 71, 0.35); border-color: var(--orange); }
 #touch-ui .tc-orders[hidden] { display: none; }
+/* The gun's Rail Light, only while the one in hand carries it; lit while it is on. Under Dodge: above it, it stood on a small phone's crosshair. */
+#touch-ui .tc-light { --x: 268px; bottom: 9px; width: 48px; height: 48px; font-size: 12px; letter-spacing: -0.02em; }
+#touch-ui .tc-light[hidden] { display: none; }
 /* Chat, right of the minimap, before the score. */
 #touch-ui .tc-chat { left: calc(172px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
 #touch-ui .tc-chat[hidden] { display: none; }
@@ -3442,7 +3447,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
 #hud.hud-compact #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
-#hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+#hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #light-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
 /* (A controller's "LT + D-pad down" is long: in a small view the line breaks before it reaches the health box, 177 px wide.) */
 #hud.hud-compact #ammo.named { box-sizing: border-box; max-width: calc(100% - 195px); }
 #hud.hud-compact #ammo.named > #ammo-alt { white-space: normal; text-align: right; text-wrap: balance; }
@@ -3452,8 +3457,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #ammo-count.reloading { font-size: 17px; }
 #hud.hud-compact #ammo-reserve { font-size: 15px; }
 #hud.hud-compact #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
-#hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
-#hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
+#hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode, #light-hint) { display: none; }
+#hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #light-hint, #light-hint kbd, #shield-wear small) { font-size: 12px; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
 #hud.hud-compact #weapon-bar { display: none; }
@@ -3509,6 +3514,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   /* (A gun with fire modes has them on that row instead, no taller than it.) */
   #hud.hud-quads #fire-mode { margin-top: 0; line-height: 14px; }
   #hud.hud-quads #fire-mode kbd { box-sizing: border-box; height: 14px; padding: 0 4px; line-height: 12px; }
+  /* (No row for the light: the news line says it as it is switched, and the light shows it.) */
+  #hud.hud-quads #ammo > #light-hint { display: none; }
   #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
   #hud.hud-quads #vitals { padding-block: 2px; }
   /* (Armour under the health, and how you stand under either, in the height the health has alone: the prompt stands just
