@@ -71,7 +71,7 @@ Cover lies within 9 m against every one of those directions in all four.
 | Places nobody can leave; the map check | none; OK, the same four old remarks |
 | Tests | eight for the two pieces (every body runs between the stones and past them, on the flat and sunk into a slope; nobody is caught; a stone hides who crouches behind it, an obelisk who stands behind it), two for their drawing |
 | The four landings in a row on main as of 08:11 UTC: the first buildings, Harlan Pryce, the gym, the churchyard with its gate (09:25 UTC) | each map as checked before |
-| Every test that reads the map, on the last of them (09:33 UTC) | 54 of 54 files, 1,050 tests |
+| Every test that reads the map, with the yard and the gate as they are now, on the last of nine landings on main `7d4212bc6` (10:12 UTC) | 54 of 54 files, 1,050 tests |
 | All 48 steps, and the gate's 18, taken by mouse and keyboard in MapMaker's own page (a script at the controls, 09:14 and 09:44 UTC) | none refused, the same map as the step tool's |
 
 None of them breaks, as most of today's stones don't.

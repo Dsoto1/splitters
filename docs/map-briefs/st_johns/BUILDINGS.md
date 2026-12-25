@@ -105,7 +105,8 @@ and with the lowered starts. If somebody has changed one of those things meanwhi
 
 **Tried on main itself** (`7d4212bc6`, 25 December, 09:55 to 10:02 UTC): the first buildings, Harlan Pryce, the gym with both choices, the churchyard with the gate, then these five, nine landings in a row; every one as checked, none refused.
 On that last map the map check names the same four small things as before, no trap for bots, none of 221,394 faces flickers, and all 1,888 bots' ways are there, in the mean 8 cm shorter than before the five halls (one is 6.1 m shorter, none more than
-2.4 m longer; flag to flag as before). Over DeVarne's stone base bodies of all three sizes walk and climb the stair (180 of 180 walks), and nothing holds the largest (60 bodies let loose).
+2.4 m longer; flag to flag as before). Over DeVarne's stone base bodies of all three sizes walk and climb the stair (180 of 180 walks), and nothing holds the largest (60 bodies let loose). **Every test that reads the map is green there** (54 of 54 files, 1,050 tests, 10:12 UTC). All 65 steps of the five were
+taken by mouse and keyboard in MapMaker's own page as well (a script at the controls, 10:14 UTC): nothing refused, the same map.
 Five of these lists are the Architecture session's (DeVarne's porch, stair head and turrets, the clock tower's door, Lantern Hall's boards); their steps are copied here unchanged, so that the map keeps one writer and one place for what lands on it.
 
 **The strip of grass** (55 cm long, 10 cm wide, there today too): the lawn outside DeVarne's south hall lies higher than its floor, and the drawing let it through under the wall. Lowering the lawn isn't possible there: its points stand 2.5 m
