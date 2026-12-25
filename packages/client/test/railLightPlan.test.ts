@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type Laid, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, sheetShade, type Laid, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -475,6 +475,59 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     };
     for (const y of [0.6, 1.2, 1.6]) for (const x of [0.2, 0.5, 0.8]) expect(on(x, y), `in the doorway at ${x}, ${y}`).toBe(false);
     for (const y of [0.6, 1.2, 1.6, 2.6]) for (const x of [-1.3, -0.3, 1.2, 2.3]) expect(on(x, y), `on the wall at ${x}, ${y}`).toBe(true);
+  });
+
+  it('for phones: in a furnished room the pieces lie on the things, none stands before them in the air, and furniture is never lit as strongly as a wall', () => {
+    // A room with a cupboard, a desk and a chair (the furniture), and a light that is swept over it, level and at the floor.
+    const t = 0.12;
+    const house = [GROUND, box(-20, 0, -t, -3.4, 3, t), box(-1.8, 0, -t, 20, 3, t), box(-3.4, 0, -t, -1.8, 0.9, t), box(-3.4, 2.2, -t, -1.8, 3, t), box(-6.2, 0, 0, -6, 3, 9), box(-t, 0, 0, t, 3, 9), box(-20, 0, 9, 20, 3, 9.2), box(-20, 3, -t, 20, 3.2, 9)];
+    const things = [box(-5.9, 0, 6.2, -5.3, 2, 8.2), box(-3.8, 0, 5, -2.2, 0.8, 5.8), box(-3.3, 0, 6.1, -2.7, 1.26, 6.7)];
+    const [walls, all] = [rays(house), rays([...house, ...things])];
+    const cast: RailCast = (o, d, max, n) => {
+      const hit = all(o, d, max, n);
+      if (n) n.prop = hit !== null && hit < (walls(o, d, 100) ?? 100) - 1e-6;
+      return hit;
+    };
+    const [pos, col] = [new Float32Array(SHEET_POINTS * 3), new Float32Array(SHEET_POINTS * 4)];
+    const [index, met, cells] = [new Uint16Array(SHEET_POINTS * 3), new Float32Array(RAIL_MET), new Float32Array(RAIL_NUMBERS)];
+    const strong = 6.5;
+    let on = 0;
+    const wrong: string[] = [];
+    // How much light there is on the pieces (how large it looks from the gun, times how bright), and how much of it is on what hangs.
+    const light = { all: 0, hangs: 0 };
+    for (const down of [-0.04, -0.35])
+      for (let yaw = 0.1; yaw > -1.2; yaw -= 0.02) {
+        const f = beamFrame({ x: -0.8, y: 1.5, z: 1 }, { x: Math.sin(yaw), y: down, z: Math.cos(yaw) });
+        castGrid(f, cast, met, cells, 0, true);
+        const used = sheetOf(f, cells, 0, 1, strong, pos, col, index, met);
+        for (let i = 0; i < used; i += 3) {
+          const p = [index[i]!, index[i + 1]!, index[i + 2]!].map((k) => ({ x: pos[k * 3]! - f.o.x, y: pos[k * 3 + 1]! - f.o.y, z: pos[k * 3 + 2]! - f.o.z, lit: col[k * 4]! }));
+          const [a, b, c] = [p[0]!, p[1]!, p[2]!];
+          const mid = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, z: (a.z + b.z + c.z) / 3 };
+          const l = Math.hypot(mid.x, mid.y, mid.z);
+          const face: V3 & { prop?: boolean } = { x: 0, y: 0, z: 0 };
+          /** How far behind a point what the light meets there is (m). */
+          const behind = (q: V3): number => {
+            const far = Math.hypot(q.x, q.y, q.z);
+            return cast(f.o, { x: q.x / far, y: q.y / far, z: q.z / far }, 60, face)! - far;
+          };
+          const share = (Math.abs(a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x)) / l ** 3) * p.reduce((s, q) => s + q.lit, 0);
+          light.all += share;
+          if (behind(mid) > 0.3) light.hangs += share;
+          // (On furniture with all of it, not a bit of floor that runs up to its foot.)
+          if (!p.every((q) => Math.abs(behind({ x: mid.x + 0.8 * (q.x - mid.x), y: mid.y + 0.8 * (q.y - mid.y), z: mid.z + 0.8 * (q.z - mid.z) })) < 0.05 && face.prop)) continue;
+          on++;
+          // The most furniture may take at its corners, were it faced straight on.
+          const may = Math.max(...p.map((q) => {
+            const z = q.x * f.d.x + q.y * f.d.y + q.z * f.d.z;
+            return sheetShade(beamAcross(Math.sqrt(Math.max(0, q.x ** 2 + q.y ** 2 + q.z ** 2 - z * z)) / (z * Math.tan(RAIL.half))) * beamAlong(z), strong * RAIL.prop);
+          }));
+          if (Math.max(...p.map((q) => q.lit)) > may + 0.01) wrong.push(`at ${yaw.toFixed(2)}: ${(mid.x + f.o.x).toFixed(2)}, ${(mid.y + f.o.y).toFixed(2)}, ${(mid.z + f.o.z).toFixed(2)}`);
+        }
+      }
+    expect(on).toBeGreaterThan(800);
+    expect(wrong.length, wrong.slice(0, 12).join('\n')).toBe(0);
+    expect(light.hangs / light.all).toBeLessThan(0.002);
   });
 
   it('turning with the gun, what it lights changes little from one frame to the next', () => {
