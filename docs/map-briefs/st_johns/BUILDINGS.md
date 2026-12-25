@@ -88,12 +88,12 @@ Harlan Pryce; DeVarne before Brennock, Brennock before Aldergrove; Wexcombe and 
 
 | Landing | What changes | Its lists (`SEED`) | Blocks | Props | Kinds | Lights | Draws |
 |---|---|---|---|---|---|---|---|
-| (before: Harlan Pryce with the small mends, the gym, the churchyard and the gate) | | | 2,824 | 1,443 | 120 | 223 | 131 |
-| `devarne` | thirteen offices, each furnished for its own work; paintings in six halls; a broad stone porch with one double door in the north, slit windows up its two round turrets, a wide arched window over that door; the stair's head on the roof in stone; a low stone base over the strip of grass that came through the floor by the south stair | `draft-devarne-rooms` (71), `-porch` (72), `-stair-head` (73), `-after-patches` (74), `-lawn` (75) | 2,786 | 1,490 | 117 | 225 | 128 |
-| `brennock` | windows on both blank ends, 13 of 23 classrooms by purpose | `draft-brennock` (51) | 2,786 | 1,473 | 118 | 225 | 129 |
-| `aldergrove` | a study, a common room and the officers' room behind wide arched windows, the main door's leaves; a gap of 10 cm beside the white tower's porch closed | `draft-aldergrove` (81) | 2,799 | 1,487 | 118 | 225 | 129 |
-| `wexcombe` | windows on the blank east end; the clock tower's stair and door frame in dressed stone, a duty desk, a bell | `draft-wexcombe` (41), `draft-clock-door` (43) | 2,805 | 1,492 | 118 | 225 | 129 |
-| `lantern` | a blind stone arch on the annex, dark red boards upstairs | `draft-lantern-hall` (42), `draft-lantern-timber` (44) | 2,807 | 1,492 | 118 | 225 | 129 |
+| (before: Harlan Pryce with the small mends, the walk, the gym, the churchyard and the gate) | | | 2,826 | 1,443 | 120 | 223 | 131 |
+| `devarne` | thirteen offices, each furnished for its own work; paintings in six halls; a broad stone porch with one double door in the north, slit windows up its two round turrets, a wide arched window over that door; the stair's head on the roof in stone; a low stone base over the strip of grass that came through the floor by the south stair | `draft-devarne-rooms` (71), `-porch` (72), `-stair-head` (73), `-after-patches` (74), `-lawn` (75) | 2,788 | 1,490 | 117 | 225 | 128 |
+| `brennock` | windows on both blank ends, 13 of 23 classrooms by purpose | `draft-brennock` (51) | 2,788 | 1,473 | 118 | 225 | 129 |
+| `aldergrove` | a study, a common room and the officers' room behind wide arched windows, the main door's leaves; a gap of 10 cm beside the white tower's porch closed | `draft-aldergrove` (81) | 2,801 | 1,487 | 118 | 225 | 129 |
+| `wexcombe` | windows on the blank east end; the clock tower's stair and door frame in dressed stone, a duty desk, a bell | `draft-wexcombe` (41), `draft-clock-door` (43) | 2,807 | 1,492 | 118 | 225 | 129 |
+| `lantern` | a blind stone arch on the annex, dark red boards upstairs | `draft-lantern-hall` (42), `draft-lantern-timber` (44) | 2,809 | 1,492 | 118 | 225 | 129 |
 | Limit | | | 3,000 | 1,500 | 120 | 256 | 136 |
 
 **Why that order.** Brennock brings a kind of prop, and none is free before DeVarne gives three back (right after Harlan Pryce it would be 121 of 120). DeVarne brings 47 props, so once it stands, Brennock (17 fewer) has to come
@@ -111,7 +111,7 @@ On the last map of the same row without the small mends, an hour earlier, the ma
 taken by mouse and keyboard in MapMaker's own page as well (a script at the controls, 10:14 UTC): nothing refused, the same map.
 Five of these lists are the Architecture session's (DeVarne's porch, stair head and turrets, the clock tower's door, Lantern Hall's boards); their steps are copied here unchanged, so that the map keeps one writer and one place for what lands on it.
 
-**With every list of the four campus sessions, planned or proposed, on one copy** (`scripts/join-all.sh`, their newest versions as of 09:55 UTC): 2,919 blocks, 1,499 props, 116 kinds, 231 lights, 129 draws, nothing refused. One prop is left then. Ten rows of
+**With every list of the four campus sessions, planned or proposed, on one copy** (`scripts/join-all.sh`, their newest versions as of 13:50 UTC): 2,925 blocks, 1,499 props, 116 kinds, 231 lights, 129 draws, nothing refused. One prop is left then. Ten rows of
 headstones instead of fourteen in the churchyard would give four back.
 
 **The strip of grass** (55 cm long, 10 cm wide, there today too): the lawn outside DeVarne's south hall lies higher than its floor, and the drawing let it through under the wall. Lowering the lawn isn't possible there: its points stand 2.5 m
@@ -140,9 +140,10 @@ sinks because of the new ground, none goes over a limit. With everything all fou
 | Open, edit and save in the structure designer | 109, 37, 150 ms | 195, 32, 123 ms | 600, 200, 600 |
 | Test, until one can play | 2.7 s | 3.3 s | 10 |
 | Open the map | 4.1 s | 4.5 s | |
-| Back from the designer to the map | 1.1 s | 3.2 s | |
+| Back from the designer to the map (six times each, 14:14 to 14:18 UTC) | 2.3 and 2.6 s | 2.5 s | |
 
-The last line is one sample each and worth a second look on a quiet machine; everything with a limit keeps it.
+Everything with a limit keeps it. The last line was one sample each at first (1.1 and 3.2 s); measured six times over on a quiet machine the finished map takes no longer than today's. Before the first buildings it was 1.9 s. MapMaker works the whole map out anew there, for every map; a patch for lane A brings it to
+0.7 s (`MAPMAKER_REQUESTS.md`, 43).
 
 ## Small things for a later map step
 

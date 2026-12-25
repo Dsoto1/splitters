@@ -1,0 +1,161 @@
+diff --git a/docs/STRUCTURE_DESIGNER.md b/docs/STRUCTURE_DESIGNER.md
+index 8380ec93f4..cf516b9f8c 100644
+--- a/docs/STRUCTURE_DESIGNER.md
++++ b/docs/STRUCTURE_DESIGNER.md
+@@ -479,11 +479,12 @@ the map's file, test and mode controls hide (only Build and Props stay).
+   are in its panel), the Outliner lists the structure's things without the scratch spawn (`designerOutline`), and the
+   map's Logic panel closes as the designer opens and stays shut there.
+ - A basement level is named "Basement" (one basement level), not "Basement 1".
+-- Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
+-  designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
+-  the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again near
+-  them, redrawn); Back to map's time is reported (`design_back_ms`). Keeping the map's meshes parked while designing
+-  would make Back to map a small redraw: a follow-up (QUEUE).
++- Back to map draws the map again in place of the scratch one, from what the view had worked out for it before
++  (`EditorView.park` and `unpark`): the hidden faces are worked out again only where a Save changed something, and the
++  map's things, kept hidden while designing, come back as they were. On St. Jasper's that is 0.7 s of work; before,
++  when everything was made anew, 2.4 s (software browser, 25 December 2026). The gate (section 9, "Save … redrawn") is
++  timed on the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again
++  near them, redrawn); Back to map's time is reported (`design_back_ms`).
+ 
+ **The lead's review of part A (2026-12-05), folded in here:** basements always sink, whatever the copy's ground (Leave
+ and baked copies kept a ground sheet across the basement, and a bot moving coarsely in a big match was stood up on it:
+diff --git a/packages/client/src/editor/editorView.ts b/packages/client/src/editor/editorView.ts
+index dbdf7632af..aebceb6674 100644
+--- a/packages/client/src/editor/editorView.ts
++++ b/packages/client/src/editor/editorView.ts
+@@ -718,6 +718,26 @@ export class EditorView {
+   private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
+   private faceCache: FaceCache | null = null;
+ 
++  /**
++   * Another map comes in for a while (the Structure Designer's scratch map): what is worked out for this one is put
++   * aside, to go on from when it is back (`unpark`). Without it, Back to map worked out every hidden face of the map
++   * again and made most of its props again (St. Jasper's: 2.4 s of work, 0.7 s with it).
++   */
++  park(): ParkedView {
++    const kept = { faces: this.faceCache, retiredMax: this.retiredMax };
++    this.faceCache = null;
++    // (Its markers wait among the retired ones, all of them, beside those an undo may want.)
++    this.retiredMax = this.markers.size + RETIRED_MAX;
++    return kept;
++  }
++
++  unpark(kept: ParkedView): void {
++    this.faceCache = kept.faces;
++    this.retiredMax = kept.retiredMax;
++    // (The meshes standing are the other map's: made anew, not patched.)
++    this.builtStyle = '';
++  }
++
+   /** Faces of boxes on levels above the one being edited, cut away (drawn by neither styler): by their corners. */
+   private cutFaces = new WeakSet<object>();
+ 
+@@ -1270,6 +1290,7 @@ export class EditorView {
+    */
+   private readonly retired = new Map<string, EntityMarker[]>();
+   private retiredCount = 0;
++  private retiredMax = RETIRED_MAX;
+ 
+   private retire(id: string, m: EntityMarker): void {
+     if (m.placed?.kind === 'water') return disposePropNode(m.node);
+@@ -1284,7 +1305,7 @@ export class EditorView {
+     this.retiredCount++;
+     if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
+     for (const [o, l] of this.retired) {
+-      if (this.retiredCount <= RETIRED_MAX) break;
++      if (this.retiredCount <= this.retiredMax) break;
+       for (const r of [...l]) this.unretire(o, r.key, true);
+     }
+   }
+@@ -2266,6 +2287,11 @@ const PROP_REACH = 6;
+  * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180), and each entity's last two looks.
+  */
+ const RETIRED_MAX = 1024;
++/** What `park` put aside. */
++export interface ParkedView {
++  faces: FaceCache | null;
++  retiredMax: number;
++}
+ const RETIRED_EACH = 2;
+ 
+ /** The boxes on the rectangle round a whole region: all that can be over, or under, a point of it. */
+diff --git a/packages/client/src/editor/structureDesigner.ts b/packages/client/src/editor/structureDesigner.ts
+index 6c6fcae2d7..a9c119a798 100644
+--- a/packages/client/src/editor/structureDesigner.ts
++++ b/packages/client/src/editor/structureDesigner.ts
+@@ -18,6 +18,7 @@ import {
+   type StructureSave,
+ } from '@tiletrigger/shared';
+ import type { EditorApp } from './editorApp.ts';
++import type { ParkedView } from './editorView.ts';
+ import { $, button, h2, small } from './editorDom.ts';
+ import { saveSetPiece, setPieceLibraryHasRoom } from './storage.ts';
+ import { DesignerVisuals } from './designerVisuals.ts';
+@@ -34,6 +35,8 @@ interface MapView {
+   /** The map's revision and whether it was saved then (Back to map keeps a clean map clean). */
+   revision: number;
+   clean: boolean;
++  /** What the view had worked out for the map (EditorView.park). */
++  view: ParkedView;
+ }
+ 
+ /** The structure being designed. */
+@@ -141,6 +144,7 @@ export class StructureDesigner {
+       camera: { x: v.camera.position.x, y: v.camera.position.y, z: v.camera.position.z, yaw: v.yaw, pitch: v.pitch },
+       revision: history.revision,
+       clean: !app.saving.isDirty(),
++      view: v.park(),
+     };
+     // The map's own copy of the structure when it has one (its copies stand in that frame), else the library's.
+     const prev = def ? ((doc.setPieceDefs?.find((d) => d.id === def.id) as Built | undefined) ?? (def as Built)) : null;
+@@ -307,6 +311,7 @@ export class StructureDesigner {
+     m.history.revision = Math.max(m.history.revision, scratch.revision) + 1;
+     m.history.onChange = m.listener;
+     app.history = m.history;
++    app.view.unpark(m.view);
+     m.listener?.({ reset: m.history.doc });
+     // A clean map that took no Save stays clean.
+     if (m.clean && !s.saves) app.saving.savedRevision = m.history.revision;
+diff --git a/packages/client/test/editorRedraw.test.ts b/packages/client/test/editorRedraw.test.ts
+index 279d4e022f..14aabe557c 100644
+--- a/packages/client/test/editorRedraw.test.ts
++++ b/packages/client/test/editorRedraw.test.ts
+@@ -793,6 +793,37 @@ describe('only what an edit changed is made again', () => {
+   }, 120_000);
+ });
+ 
++describe('the map put away while a structure is designed (EditorView.park)', () => {
++  it('comes back as a fresh view draws it, its things and most of its faces as they were: untouched, after a Save, after the Save undone', async () => {
++    const show: Show = { level: 0, showAll: false };
++    const start = campus();
++    // (More things than are kept for an undo, as a big map has: without `park` the oldest of them were made again.)
++    const crates = Array.from({ length: 1100 }, (_, i) => ({ id: `crate_${i}`, kind: 'prop', model: 'prop.crate_large', position: [-90 + (i % 40) * 2, 0, 84 - Math.floor(i / 40) * 1.2], yaw: 0, scale: 1, solid: true }) as unknown as MapEntity);
++    const h = new EditHistory({ ...start, entities: [...start.entities, ...crates] });
++    const view = newView();
++    await draw(view, h.doc, show);
++    const all = view.redraws.nodes;
++    expect(all).toBeGreaterThan(1100);
++    for (const [name, meanwhile, again] of [
++      ['untouched', () => undefined, 0],
++      ['after a Save', () => h.execute('Save', save(h.doc)), 100],
++      ['after the Save undone', () => h.undo(), 0],
++    ] as const) {
++      const kept = view.park();
++      await draw(view, newMapDocument('A structure on its own ground'), show);
++      meanwhile();
++      view.unpark(kept);
++      const nodes = view.redraws.nodes;
++      await draw(view, h.doc, show);
++      const fresh = newView();
++      await draw(fresh, h.doc, show);
++      expect(shown(view), name).toEqual(shown(fresh));
++      expect(view.redraws.nodes - nodes, `${name}: things made again`).toBeLessThanOrEqual(again);
++      expect((view as unknown as { faceCache: { full: boolean } }).faceCache.full, `${name}: the whole map's faces worked out again`).toBe(false);
++    }
++  }, 180_000);
++});
++
+ describe('what is kept for an undo', () => {
+   it('stays the same however long a slider is dragged or the ground beside a lake is sculpted', async () => {
+     const d = newMapDocument('Lake');
