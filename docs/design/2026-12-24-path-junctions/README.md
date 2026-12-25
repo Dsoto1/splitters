@@ -175,11 +175,11 @@ Their steps 10 to 12 of `steps-walks.json` (which run the cairn's drive into the
 - **What stands on ground that moved** by 5 cm or more, seven pieces on St. Jasper's, looked at before and after: all stand on the ground but the lamp post named above.
 - **No flicker**: the camera moved by 2 to 9 mm over 19 joins (10 on St. Jasper's, 9 on the ground made for it), five frames each. Nowhere does a patch of paving change; what changes from frame to frame is the edges and the grain, as much as before (the same 10 places on main's code).
 - **Browser flows** on the finished code: `editorux` (271 checks) and `traffic` (15), all passed.
+- **No white dot where a street's middle line stops** (12:20 UTC 25 Dec, after the pictures): the stub of a dash with less than half a metre to go is left out; where a street goes on into another the dash across the two stays whole.
 - Everything was drawn by a software renderer; on a real graphics card nobody has looked at it yet.
 
 ## Left as it is
 
-- Where a street's middle line stops at a join, its last dash may be a stub of a few centimetres, a white dot on the road (place 7). Leaving out a dash with less than half a metre to go would mend it.
 - Two ends that turn back into one another by more than 150° stay two.
 - From more than about 50 m straight above (MapMaker zoomed far out) the hidden 20 cm of five of St. Jasper's joins show over the other's edge, about 2 pixels wide.
 - Random maps with paths in every direction (3,000, with 2,205 pairs of ends and 8,094 other joins): no crash, and two flaws, both between the arms of a hairpin (143° and 148°) of wide roads. At the one 0.4 m² of two pavings lie at one height and could flicker, at the other a sliver of grass up to 35 cm wide shows. On our own maps there is no such place.

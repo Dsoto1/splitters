@@ -142,6 +142,64 @@ describe('paths that run into one another, on uneven ground', () => {
   });
 });
 
+describe("a street's middle line", () => {
+  /** Each dash of the middle line of these paths (all of them along z), from and to; one that goes on from one path into the next is one. */
+  const spans = (paths: MapPath[], ...ids: string[]): [number, number][] => {
+    const lines = build({ ...newMapDocument('Dashes'), paths }, undefined).filter((m) => ids.some((id) => m.name === `p_${id}_centre`));
+    // (Each piece of a line is a square of its own, two triangles.)
+    const pieces = lines.flatMap((m) => {
+      const [p, index] = [m.getVerticesData('position')!, Array.from(m.getIndices()!)];
+      return Array.from({ length: index.length / 6 }, (_, t) => index.slice(t * 6, t * 6 + 6).map((i) => p[i * 3 + 2]!)).map((z) => [Math.min(...z), Math.max(...z)] as [number, number]);
+    });
+    const out: [number, number][] = [];
+    for (const [a, b] of pieces.sort((p, q) => p[0] - q[0])) {
+      if (out.length && a - out.at(-1)![1] < 0.02) out.at(-1)![1] = Math.max(out.at(-1)![1], b);
+      else out.push([a, b]);
+    }
+    return out;
+  };
+  const dashes = (paths: MapPath[], ...ids: string[]) => spans(paths, ...ids).map(([a, b]) => b - a);
+  const across = path('across', [[-40, 0], [40, 0]], 'asphalt', 7);
+
+  it('is three metres drawn and three not, up to the street it ends on, with no stub of a dash left there', () => {
+    const at: number[] = [];
+    for (let far = 24; far < 30.5; far += 0.25) {
+      const [last, ...more] = dashes([across, path('ends', [[0, far], [0, 0]], 'asphalt', 7)], 'ends');
+      expect(more.every((d) => d > 2.4), `${far} m: ${more.map((d) => d.toFixed(2))}`).toBe(true);
+      at.push(last!);
+    }
+    // (Every length from there on comes: only the stubs are left out.)
+    expect(Math.min(...at)).toBeGreaterThan(0.5);
+    expect(Math.min(...at)).toBeLessThan(0.8);
+    expect(Math.max(...at)).toBeGreaterThan(2.4);
+  });
+
+  it.each([['on', [[0, 1], [0, 1]]], ['away from one another', [[1, 0], [0, 1]]], ['towards one another', [[0, 1], [1, 0]]]])('goes on into the street its own goes on into (drawn %s): the dash across the two is whole', (_, [first, then]) => {
+    for (let long = 20; long < 26.5; long += 0.05) {
+      const [one, two] = [[[0, 0], [0, long]], [[0, long + 0.4], [0, long + 30]]] as [number, number][][];
+      const all = dashes([path('one', first!.map((i) => one![i]!), 'asphalt', 7), path('two', then!.map((i) => two![i]!), 'asphalt', 7)], 'one', 'two');
+      // (A dash begins and ends at one of its line's points, about a metre apart: the least across the two is 2.36 m.)
+      expect(Math.min(...all.slice(1, -1)), `${long} m: ${all.map((d) => d.toFixed(2))}`).toBeGreaterThan(2.3);
+    }
+  });
+
+  it.each([[7, 0.25], [5, 0.05]])('stops on either side of the street it crosses (%i m wide)', (wide, step) => {
+    for (let far = 24; far < 30.5; far += step) {
+      const all = spans([path('under', [[0, far], [0, -far]], 'asphalt', 7), path('across', [[-40, 0], [40, 0]], 'asphalt', wide)], 'under');
+      expect(all.some(([a]) => a > 0) && all.some(([a]) => a < 0)).toBe(true);
+      expect(all.filter(([a, b]) => b > -wide / 2 - 0.2 && a < wide / 2 + 0.2), `${far} m`).toEqual([]);
+      expect(Math.min(...all.map(([a, b]) => b - a)), `${far} m`).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('moved with the ground it is the very one building it there makes', () => {
+    const d = doc([across, path('ends', [[0, 28], [0, 0]], 'asphalt', 7)]);
+    const [was, up] = [build(d), { ...d.terrain!, heights: d.terrain!.heights.map((h) => h + 40) }];
+    movePathMeshes(was, up, () => true);
+    expect(full(was)).toEqual(full(build(d, up)));
+  });
+});
+
 describe('a race road that others open into', () => {
   const race = { ...path('race', [[-50, 0], [0, 3], [50, 0]], 'asphalt', 10), uses: ['road', 'race'] } as MapPath;
   /** A street that ends half a metre before it, a walk that ends on it and a drive across it. */

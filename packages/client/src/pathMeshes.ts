@@ -5,7 +5,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { EDGE_LINE, PATH_LOOKS, coreMaterials, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type TerrainData } from '@tiletrigger/shared';
+import { EDGE_LINE, PATH_LOOKS, coreMaterials, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
 import { endsAt, flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
@@ -146,11 +146,12 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const line = drawnLine(p, joins);
     const tunnels = pathTunnels(line, terrain);
     const made = madeFrom(p, joins, levels);
+    const goesOn = (way: 1 | -1) => joins.lines.get(p.id)?.seams.some((m) => m.way === way) ?? false;
     const lay = (id: string, part: RibbonPart, from: number, to: number, cols: number, up: number, mat: StandardMaterial, uv?: Laid['uv'], keep?: Laid['keep']): void => {
       // The ribbon's points across the path (pathRibbon) laid on the ground, `up` over it.
       const rows: Laid['rows'] = (ground, through) => {
         const { plan, y } = pathRibbon(p, joins, drawnAt, through, from, to, cols, part);
-        return { ...plan, rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, pathSurfaceY(ground, y[r]!, x, row[i + 1]!) + up + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
+        return { ...plan, ...(part === 'middle' ? { gaps: noStubs(plan, goesOn) } : {}), rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, pathSurfaceY(ground, y[r]!, x, row[i + 1]!) + up + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
       };
       const road = rows(terrain, tunnels);
       const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift));
@@ -164,12 +165,33 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
       const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
       lay(`${name}_${p.id}_edge_l`, 'edge', -half + EDGE_LINE[0], -half + EDGE_LINE[1], 1, lift + 0.02, white);
       lay(`${name}_${p.id}_edge_r`, 'edge', half - EDGE_LINE[1], half - EDGE_LINE[0], 1, lift + 0.02, white);
-      lay(`${name}_${p.id}_centre`, 'middle', -0.1, 0.1, 1, lift + 0.02, white, undefined, (s) => Math.floor(s / 3) % 2 === 0);
+      lay(`${name}_${p.id}_centre`, 'middle', -0.1, 0.1, 1, lift + 0.02, white, undefined, dashed);
     }
   }
   for (const m of out) {
     m.isPickable = false;
     m.freezeWorldMatrix();
+  }
+  return out;
+}
+
+/** A road's middle line: three metres drawn, three not. */
+const dashed = (s: number): boolean => Math.floor(s / 3) % 2 === 0;
+/** What is left of a dash where the line stops at a join isn't drawn when it is shorter than this (m): a white dot on the road. */
+const STUB = 0.5;
+
+/** The rows of a middle line with nothing drawn after them: its own gaps and the stubs of dashes (not where its path goes on into another's, at its start or its end: there so does the dash). */
+function noStubs({ s, gaps }: RibbonPlan, goesOn: (way: 1 | -1) => boolean): ReadonlySet<number> {
+  const out = new Set(gaps);
+  let from = -1;
+  for (let r = 0; r < s.length; r++) {
+    if (r + 1 < s.length && !gaps?.has(r) && dashed((s[r]! + s[r + 1]!) / 2)) {
+      if (from < 0) from = r;
+      continue;
+    }
+    const on = (from === 0 && goesOn(-1)) || (r === s.length - 1 && goesOn(1));
+    if (from >= 0 && !on && Math.abs(s[r]! - s[from]!) < STUB) for (let i = from; i < r; i++) out.add(i);
+    from = -1;
   }
   return out;
 }
