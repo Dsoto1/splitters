@@ -3,6 +3,9 @@
 25 December 2026, Architecture session, for lane B's lead. Numbers 2, 3 and 4 of [the walk](WALK.md), as three step lists on the
 team's common copy (`b39e97c6f9f0`). **Nothing here is on the map.**
 
+**The court has a newer version with a real fence in place of the hedges: [COURT.md](COURT.md).** `steps-court.json` is that version now; what this page says
+about the court, its numbers and pictures is about the hedges.
+
 **[Roads, before and after](73-roads.jpg)** · **[junctions](74-road-junctions.jpg)** · **[court](75-court.jpg)** ·
 **[post office, outside](76-post-office.jpg)** · **[inside](77-post-office-inside.jpg)** · **[plans](78-plans.jpg)**
 

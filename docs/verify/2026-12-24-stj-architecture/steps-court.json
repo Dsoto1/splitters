@@ -1,7 +1,7 @@
 [
  {
   "op": "note",
-  "text": "The court on Tamarack Street: the walls out, clipped hedges with two ways in, a court of its true size with lines and a net"
+  "text": "The court on Tamarack Street: the black walls out, a real court fence with two gateways and a net in, a court of its true size with its lines, windscreens"
  },
  {
   "op": "delete",
@@ -302,303 +302,120 @@
  },
  {
   "op": "place",
-  "what": "the net",
-  "pick": "scenario:block:solid",
+  "what": "the fence, its two gateways and the net: one piece",
+  "pick": "prop:kit.fence.tennis_court",
   "x": -3.879,
   "z": -123.954,
   "pos": [
    -3.879,
-   0.12,
+   0.09,
    -123.954
   ],
-  "facing": 1.8,
-  "fields": {
-   "Width": 12.8,
-   "Thickness": 0.84,
-   "Depth": 0.05
-  },
-  "rowSelects": {
-   "Material": "core.grate"
-  }
+  "facing": 1.8
  },
  {
   "op": "place",
-  "what": "its white band",
+  "what": "the windscreen at the south end, all along: cloth, bullets go through",
   "pick": "scenario:block:solid",
-  "x": -3.879,
-  "z": -123.954,
+  "x": -4.334,
+  "z": -138.447,
   "pos": [
-   -3.879,
-   0.94,
-   -123.954
+   -4.334,
+   0.13,
+   -138.447
   ],
   "facing": 1.8,
   "fields": {
-   "Width": 12.86,
-   "Thickness": 0.1,
-   "Depth": 0.07
+   "Width": 16.2,
+   "Thickness": 1.75,
+   "Depth": 0.1
   },
   "rowSelects": {
-   "Material": "core.paint_matte"
+   "Material": "core.canvas"
   }
  },
  {
   "op": "paint",
-  "from": [
-   -3.879,
-   7.04,
-   -123.954
-  ],
-  "at": [
-   -3.879,
-   1.04,
-   -123.954
-  ],
-  "material": "core.paint_matte",
-  "tint": "#e9e6dc"
+  "find": {
+   "kind": "block",
+   "near": [
+    -4.334,
+    -138.447
+   ],
+   "r": 0.2
+  },
+  "surface": "solids",
+  "material": "core.canvas",
+  "tint": "#50a196"
  },
  {
   "op": "place",
-  "what": "hedge: the north side, along the street",
-  "pick": "prop:env.hedge.privet",
-  "x": -8.893,
-  "z": -108.389,
+  "what": "the windscreen at the street's end, the corner bay west: cloth, bullets go through",
+  "pick": "scenario:block:solid",
+  "x": -9.98,
+  "z": -109.255,
   "pos": [
-   -8.893,
-   -0.09,
-   -108.389
-  ],
-  "facing": 91.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -2.896,
-  "z": -108.578,
-  "pos": [
-   -2.896,
-   -0.125,
-   -108.578
-  ],
-  "facing": 91.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": 3.101,
-  "z": -108.766,
-  "pos": [
-   3.101,
-   -0.18,
-   -108.766
-  ],
-  "facing": 91.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "what": "hedge: the east side; the way in is its north end",
-  "pick": "prop:env.hedge.privet",
-  "x": 4.718,
-  "z": -136.93,
-  "pos": [
-   4.718,
-   -0.155,
-   -136.93
+   -9.98,
+   0.13,
+   -109.255
   ],
   "facing": 1.8,
   "fields": {
-   "Scale": 1.25
+   "Width": 3.18,
+   "Thickness": 1.75,
+   "Depth": 0.1
+  },
+  "rowSelects": {
+   "Material": "core.canvas"
   }
  },
  {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -9.98,
+    -109.255
+   ],
+   "r": 0.2
+  },
+  "surface": "solids",
+  "material": "core.canvas",
+  "tint": "#50a196"
+ },
+ {
   "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": 4.89,
-  "z": -131.433,
+  "what": "the windscreen at the street's end, the corner bay east: cloth, bullets go through",
+  "pick": "scenario:block:solid",
+  "x": 3.133,
+  "z": -109.667,
   "pos": [
-   4.89,
-   -0.024,
-   -131.433
+   3.133,
+   0.13,
+   -109.667
   ],
   "facing": 1.8,
   "fields": {
-   "Scale": 1.25
+   "Width": 3.18,
+   "Thickness": 1.75,
+   "Depth": 0.1
+  },
+  "rowSelects": {
+   "Material": "core.canvas"
   }
  },
  {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": 5.063,
-  "z": -125.936,
-  "pos": [
-   5.063,
-   -0.03,
-   -125.936
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": 5.236,
-  "z": -120.439,
-  "pos": [
-   5.236,
-   -0.033,
-   -120.439
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": 5.408,
-  "z": -114.941,
-  "pos": [
-   5.408,
-   -0.053,
-   -114.941
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "what": "hedge: the south side",
-  "pick": "prop:env.hedge.privet",
-  "x": 1.135,
-  "z": -139.519,
-  "pos": [
-   1.135,
-   -0.158,
-   -139.519
-  ],
-  "facing": 91.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -4.862,
-  "z": -139.331,
-  "pos": [
-   -4.862,
-   -0.112,
-   -139.331
-  ],
-  "facing": 91.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -10.859,
-  "z": -139.143,
-  "pos": [
-   -10.859,
-   -0.084,
-   -139.143
-  ],
-  "facing": 91.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "what": "hedge: the west side; the way in is its south end",
-  "pick": "prop:env.hedge.privet",
-  "x": -12.476,
-  "z": -110.978,
-  "pos": [
-   -12.476,
-   -0.061,
-   -110.978
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -12.649,
-  "z": -116.475,
-  "pos": [
-   -12.649,
-   -0.01,
-   -116.475
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -12.821,
-  "z": -121.973,
-  "pos": [
-   -12.821,
-   -0.01,
-   -121.973
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -12.994,
-  "z": -127.47,
-  "pos": [
-   -12.994,
-   -0.01,
-   -127.47
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": -13.167,
-  "z": -132.967,
-  "pos": [
-   -13.167,
-   -0.013,
-   -132.967
-  ],
-  "facing": 1.8,
-  "fields": {
-   "Scale": 1.25
-  }
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    3.133,
+    -109.667
+   ],
+   "r": 0.2
+  },
+  "surface": "solids",
+  "material": "core.canvas",
+  "tint": "#50a196"
  }
 ]

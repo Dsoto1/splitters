@@ -1,0 +1,31 @@
+[
+ {
+  "op": "note",
+  "text": "Only when the court goes on today's map by itself: today's map has 120 kinds of props, the most a map may have, and the court's fence is one more. The two shop shelves in the old post office become alike, which frees one. The finished campus doesn't need this (its post office has no shop)"
+ },
+ {
+  "op": "delete",
+  "find": {
+   "kind": "prop",
+   "model": "kit.shelf.gondola_snack",
+   "near": [
+    -73.145,
+    -116.158
+   ],
+   "r": 0.3
+  }
+ },
+ {
+  "op": "place",
+  "what": "the same shelf as its neighbour",
+  "pick": "prop:kit.shelf.gondola",
+  "x": -73.145,
+  "z": -116.158,
+  "pos": [
+   -73.145,
+   -0.63,
+   -116.158
+  ],
+  "facing": -88.887
+ }
+]
