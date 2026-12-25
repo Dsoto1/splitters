@@ -5,13 +5,14 @@ warm-up go on for them behind the first seconds of play? The loading screen isn'
 
 **Answer.** At a phone's settings one to five came late, each for a thing the warm-up had never drawn the way play does, and
 always after the warm-up was over, so waiting longer would not have helped. All of them are cured. The loading screen builds
-**20 % fewer shaders** than before on Low and **26 to 28 % fewer** on High, because it no longer builds the ones
-nobody ever sees. A real phone is still to be looked at: everything here is software drawing.
+**20 % fewer shaders** than before on Low and **26 to 28 % fewer** on High, because it no longer builds the ones nobody ever sees.
+So the warm-up needn't go on for the late ones behind the first seconds of play: they are in it now, and it still ends a little
+sooner. A real phone is still to be looked at: everything here is software drawing.
 
 ## What came late
 
-Watched: whole bot matches, up to 200 s after the warm-up (on Low Breakyard, Pantry Raid and St. Jasper's, on High Market Town), and then every one of the 40 kinds of projectile the game
-has, made one by one in a match whose warm-up was over.
+Watched: whole bot matches, up to 200 s after the warm-up (on Low Breakyard, Pantry Raid and St. Jasper's, on High Market Town),
+and then every one of the 40 kinds of projectile the game has, made one by one in a match whose warm-up was over.
 
 | shader | when | why the warm-up missed it | now |
 |---|---|---|---|
@@ -56,7 +57,11 @@ Software drawing, one machine, main 692049b8a ("before") against the branch ("af
 | Market Town, High, 120 s and 150 s | 12 (the last 15 s in) | 2 (both 0.1 s in, the warm-up still running) |
 | **Never drawn** up to a minute after the warm-up: Breakyard Low, Breakyard High, Market Town High | 42, 57, 86 | 16, 20, 23 |
 
-@@TIMES@@
+Play began (seconds after opening the page, main and branch in turns with nothing beside them, this machine): Breakyard on Low
+25.3, 24.6, 25.6, 25.3 → **23.5, 24.1, 24.7, 25.1**; Market Town on High 40.7, 43.0 → **38.1, 39.2**. That is less than the
+counts promise, because **the end of the warm-up waits for pictures, not for shaders:** on Breakyard its last four to six seconds go
+by without one, while the characters' pictures come in, two a drawn frame (VEIL-DRAWS in QUEUE). What a phone saves only a phone can
+say: a shader costs more there, a drawn frame less.
 
 ## Seen on the way
 
