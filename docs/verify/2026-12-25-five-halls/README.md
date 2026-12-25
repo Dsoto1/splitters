@@ -12,5 +12,7 @@ the same view after that hall's landing. Pictures of the game itself (High, 15:0
 | [Lantern Hall](lantern-hall.jpg) | the upper storey in dark red boards, from two sides; the blind stone arch on the annex's blank wall | nothing | `lantern` |
 
 - **How each lands:** one command a hall, tried in a row on main and on top of the third set of pieces ([how, and the numbers](../../map-briefs/st_johns/BUILDINGS.md)).
-- **The new side shows the campus with the earlier landings on it as well:** the health centre behind Brennock's west end, the old parish church behind DeVarne. They have their own sheets and the owner's yes.
+- **Drawn anew at 15:03 UTC.** "Today" is main since the first buildings landed (13:39 UTC, map content `962feb370edd`). "New" is the copy that has every landing up to Lantern Hall on it, on lane A's joined paths.
+- **The rings of stone round the arches** are the Architecture session's repair (`arch-ring.patch`, with lane A, not on main yet). Without it a stair of small stones climbs along every arch, as the "Today" side shows at Aldergrove's door and beside the clock tower. Brick
+  runs round Aldergrove's and DeVarne's wide windows with it, as round their straight neighbours.
 - **The doors stand open** in the pictures of the rooms, as they do when somebody is near.
