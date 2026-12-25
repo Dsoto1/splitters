@@ -3,6 +3,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
@@ -224,6 +225,32 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     lights.dispose();
     gun.dispose();
     engine.dispose();
+  });
+
+  it('where a lamp of the map shines already it adds less (it can only multiply what it finds); one behind a wall counts for nothing', () => {
+    const brightest = (lamp: { x: number; z: number } | null) => {
+      const { engine, scene, gun, lights } = setUp();
+      const lamps: PointLight[] = [];
+      if (lamp) {
+        const l = new PointLight('lamp', new Vector3(lamp.x, 2, lamp.z), scene);
+        l.intensity = 1;
+        l.range = 8;
+        lamps.push(l);
+      }
+      // (A map with lamps, and a light that turned up in the middle of the match: nobody told the lamps.)
+      lights.host = () => ({ lights: lamps }) as unknown as ClusteredLightContainer;
+      for (let k = 0; k < 90; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+      const sheet = scene.meshes.find((m) => m.name === 'rail_sheet')!;
+      const col = sheet.getVerticesData('color')!;
+      const most = Math.max(...Array.from(new Set(Array.from(sheet.getIndices()!))).filter((i) => i > 0).map((i) => col[i * 4]!));
+      lights.dispose();
+      gun.dispose();
+      engine.dispose();
+      return most;
+    };
+    const dark = brightest(null);
+    expect(brightest({ x: 1, z: 3 })).toBeLessThan(dark * 0.5);
+    expect(brightest({ x: 1, z: 7 })).toBeCloseTo(dark, 5);
   });
 
   it('switched off it goes out for everybody, light and lens, over a moment; and on again', () => {

@@ -171,9 +171,10 @@ interface Beam {
   /** How far behind the gun's own lamp it starts (m), because the gun is poked into something, and when it last had to. */
   back: number;
   backAt: number;
-  /** The sheet: how strong it is beside what is there (eased; 0 at first), and whether its middle falls under a roof. */
+  /** The sheet: how strong it is beside what is there (eased; 0 at first), whether its middle falls under a roof, and how much the map's lamps light it. */
   strong: number;
   roofed: boolean;
+  lamps: number;
   /** When its rays last went out, and where the gun was and looked then. */
   cast: number;
   castAt: Vector3;
@@ -415,9 +416,11 @@ export class RailLights {
     const near = Math.max(b.grid[mid * RAIL.grid + mid]!, b.grid[(mid - 1) * RAIL.grid + mid]!, b.grid[mid * RAIL.grid + mid - 1]!, b.grid[(mid - 1) * RAIL.grid + mid - 1]!);
     const ahead = Math.min(RAIL.reach, 1 / near);
     if (!this.hostUsed) {
-      // (The sheet: whether its middle falls under a roof.)
+      // (The sheet: whether its middle falls under a roof, and how much light lies there already.)
       const mid = Math.max(0.2, ahead - 0.3);
-      b.roofed = this.cast!({ x: from.x + b.dir.x * mid, y: from.y + b.dir.y * mid, z: from.z + b.dir.z * mid }, UP, 30) !== null;
+      const spot = { x: from.x + b.dir.x * mid, y: from.y + b.dir.y * mid, z: from.z + b.dir.z * mid };
+      b.roofed = this.cast!(spot, UP, 30) !== null;
+      b.lamps = this.lampsAt(spot);
     }
     b.wall = ahead;
     b.ahead = b.ahead === 0 ? ahead : b.ahead + (ahead - b.ahead) * ease;
@@ -434,6 +437,24 @@ export class RailLights {
     l.radius = -1 - i;
   }
 
+  /** How much light the map's own lamps throw on a point, a Rail Light's middle being RAIL.intensity. */
+  private lampsAt(p: V3): number {
+    let sum = 0;
+    let looked = 0;
+    for (const l of this.host?.()?.lights ?? []) {
+      if (l.intensity <= 0) continue;
+      const at = l.getAbsolutePosition();
+      const way = { x: at.x - p.x, y: at.y - p.y, z: at.z - p.z };
+      const far = Math.hypot(way.x, way.y, way.z);
+      if (far >= l.range || far < 0.3) continue;
+      if (++looked > 8) break;
+      if (this.cast!(p, { x: way.x / far, y: way.y / far, z: way.z / far }, far - 0.3) !== null) continue;
+      // (On most walls it falls at a slant: two thirds of it.)
+      sum += 0.67 * l.intensity * (0.3 * l.diffuse.r + 0.6 * l.diffuse.g + 0.1 * l.diffuse.b) * (1 - far / l.range);
+    }
+    return sum;
+  }
+
   /** Low without lamps: what the rays met as flat pieces that lie on it, the same edges and all. */
   private lay(b: Beam, level: number, day: number): void {
     b.sheet ??= this.flat('rail_sheet', this.materials().sheet);
@@ -443,7 +464,8 @@ export class RailLights {
     const linear = this.scene.imageProcessingConfiguration.applyByPostProcess;
     const by = linear ? RAIL.strongLinear : RAIL.strong;
     const [night, noon] = b.roofed ? by.roof : by.open;
-    const strong = night * (noon / night) ** day;
+    // (It can only multiply what it finds: where the map's lamps shine it adds as much less.)
+    const strong = 1 / (1 / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
     const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid, linear);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
@@ -563,7 +585,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;
