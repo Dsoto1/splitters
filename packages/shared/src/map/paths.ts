@@ -1,8 +1,8 @@
 import { pathGeometry, pathUses } from './track.ts';
-import { TERRAIN_SURFACES, groundIndex, terrainHeightAt, type TerrainData, type TerrainMaterial } from './terrain.ts';
+import { MAX_GROUNDS, TERRAIN_SURFACES, groundIndex, terrainHeightAt, type TerrainData, type TerrainMaterial } from './terrain.ts';
 import type { MapDocument, MapPath, PathStyle } from './schema.ts';
 import { groundCutAt, type GroundCut } from './terrainCuts.ts';
-import { pathJoins, pathsOverlap } from './pathJoins.ts';
+import { pathJoins, pathsOverlap, type PathJoins } from './pathJoins.ts';
 
 /**
  * Paths: roads, streets, trails and walkways, the race track and AI routes,
@@ -273,10 +273,35 @@ function layPlan(t: TerrainData, p: MapPath): LayPlan {
 }
 
 /**
+ * The order roads are laid in. The last one at a place has its own height there, so that is the one that goes on where
+ * another joins it: walks first, then roads, then streets (pathRoadTier), each kind in the map's order, but one that ends
+ * on another of its kind, or opens into it as it crosses it, before that one (pathJoins.ts). A drive drawn after the street
+ * it ends on pressed its own height, half a metre off, across that street.
+ */
+function layOrder(roads: readonly MapPath[], joins: PathJoins): MapPath[] {
+  const before = new Map<string, MapPath[]>();
+  for (const p of roads)
+    for (const m of (joins.mouths.get(p.id) ?? []).flat())
+      if (pathRoadTier(m.on) === pathRoadTier(p)) before.set(m.on.id, [...(before.get(m.on.id) ?? []), p]);
+  const out: MapPath[] = [];
+  const seen = new Set<MapPath>();
+  const put = (p: MapPath): void => {
+    if (seen.has(p)) return;
+    seen.add(p);
+    before.get(p.id)?.forEach(put);
+    out.push(p);
+  };
+  for (const tier of [0, 1, 2]) for (const p of roads) if (pathRoadTier(p) === tier) put(p);
+  return out;
+}
+
+/**
  * The terrain with every laid path in it: under a path the ground is the
  * path's height, flat across; over `shoulder` metres either side it blends
  * back; the cells wholly under it are painted the path's ground, and the
  * cells it crosses lose their plants. Returns the same terrain when no path lays.
+ * Where they lie over one another the road that goes on has its height (layOrder). Rivers keep their turn in the map's
+ * list: one digs its bed through the roads drawn before it, and those drawn after it run over it.
  * Where a path runs through a buried tunnel (`cuts`: its point is inside a bore, the ground well over it: Tileset 04
  * step 6, a road through a road tunnel) the ground is left alone there: the hill stays over the tunnel, and the road
  * is the tunnel's floor.
@@ -287,9 +312,20 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
   const heights = t.heights.slice();
   let materials = t.materials.slice();
   const foliage = t.foliage.length ? t.foliage.slice() : [];
-  // The path's ground is painted (a ground in the terrain's own list: it doesn't follow the Ground theme).
+  // The path's ground is painted (a ground in the terrain's own list: it doesn't follow the Ground theme). Its place in that
+  // list goes by the map's order of paths, whatever the order they are laid in (a full list: as each is painted, below).
   let grounds = t.grounds;
-  for (const p of laid) {
+  const groundOf = (p: MapPath) => TERRAIN_SURFACES[PATH_LOOKS[p.style].ground];
+  for (const p of laid) if ((grounds?.length ?? 0) < MAX_GROUNDS) grounds = groundIndex({ ...t, materials, grounds }, groundOf(p))?.terrain.grounds ?? grounds;
+  // What the rivers reach: the vertices and the painted cells.
+  const rivers = laid.filter(pathRiver);
+  const [wet, wetCells] = [new Uint8Array(rivers.length && heights.length), new Uint8Array(rivers.length && materials.length)];
+  for (const r of rivers) {
+    for (const i of layPlan(t, r).at) wet[i] = 1;
+    for (const i of layPlan(t, r).paint) wetCells[i] = 1;
+  }
+  /** One path laid, where the rivers reach or (`by`) everywhere else. */
+  const lay = (p: MapPath, by: 0 | 1): void => {
     const g = pathGeometry(p);
     const plan = layPlan(t, p);
     // The path's height along it (pathTargets); a river's bed lies its depth under that.
@@ -299,21 +335,33 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
     const { at, from, share } = plan;
     for (let n = 0; n < at.length; n++) {
       const q = from[n]!;
-      if (buried[q]) continue;
       const i = at[n]!;
+      if (buried[q] || (wet[i] ?? 0) !== by) continue;
       const want = Math.round((target[q]! - t.baseY) * 100);
       // (A river only ever digs: its banks are the ground as it was.)
       const to = Math.round(heights[i]! + (want - heights[i]!) * share[n]!);
       heights[i] = river ? Math.min(heights[i]!, to) : to;
     }
-    const slot = groundIndex({ ...t, materials, grounds }, TERRAIN_SURFACES[PATH_LOOKS[p.style].ground]);
+    const slot = groundIndex({ ...t, materials, grounds }, groundOf(p));
     if (slot) {
       materials = slot.terrain.materials;
       grounds = slot.terrain.grounds;
-      if (slot.value >= 0) for (const i of plan.paint) materials[i] = slot.value;
+      if (slot.value >= 0) for (const i of plan.paint) if ((wetCells[i] ?? 0) === by) materials[i] = slot.value;
     }
     if (foliage.length) for (const i of plan.bare) foliage[i] = 0;
+  };
+  const inOrder = (roads: MapPath[]) => (roads.length < 2 ? roads : layOrder(roads, pathJoins(paths)));
+  if (rivers.length) {
+    let roads: MapPath[] = [];
+    for (const p of [...laid, null]) {
+      if (p && !pathRiver(p)) roads.push(p);
+      else {
+        for (const q of [...inOrder(roads), ...(p ? [p] : [])]) lay(q, 1);
+        roads = [];
+      }
+    }
   }
+  for (const p of inOrder(laid.filter((q) => !pathRiver(q)))) lay(p, 0);
   return { ...t, heights, materials, grounds, foliage };
 }
 

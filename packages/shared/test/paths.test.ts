@@ -162,6 +162,85 @@ describe('paths', () => {
   });
 });
 
+describe('where laid paths meet, the one that goes on keeps its own height', () => {
+  // A street along the foot of a bank, falling 1 in 20 on its way east, and what comes down to it over the bank.
+  const ground = (() => {
+    const t = newTerrain(80, 2);
+    return { ...t, heights: t.heights.map((_, i) => Math.round((-0.05 * (t.origin[0] + (i % t.cols) * 2) + 0.3 * Math.max(0, t.origin[1] + Math.floor(i / t.cols) * 2)) * 100)) };
+  })();
+  const path = (id: string, points: [number, number][], style: MapPath['style'], width: number, extra: Partial<MapPath> = {}): MapPath => ({ id, points: points.map(([x, z]) => [x, 0, z]), closed: false, uses: ['road'], width, style, lay: true, ...extra });
+  const street = path('street', [[-36, 0], [36, 0]], 'asphalt', 7);
+  const drive = path('drive', [[10, 30], [10, 0]], 'concrete', 5);
+  const walk = path('walk', [[-14, 30], [-14, 1]], 'cobble', 3);
+  /** The most (m) the ground under a path differs from what it is with that path alone. */
+  const off = (paths: readonly MapPath[], p: MapPath, from = 0, to = Infinity): number => {
+    const [all, alone] = [layPathsIntoTerrain(ground, paths), layPathsIntoTerrain(ground, [p])];
+    return Math.max(...pathGeometry(p).samples.filter((q) => q.s >= from && q.s <= to).flatMap((q) => [-0.4, 0, 0.4].map((f) => {
+      const [x, z] = [q.x + q.dz * f * p.width, q.z - q.dx * f * p.width];
+      return Math.abs(terrainHeightAt(all, x, z)! - terrainHeightAt(alone, x, z)!);
+    })));
+  };
+  const lists = <T,>(of: readonly T[]): T[][] => (of.length < 2 ? [[...of]] : of.flatMap((v, i) => lists([...of.slice(0, i), ...of.slice(i + 1)]).map((rest) => [v, ...rest])));
+
+  it('a street a drive and a walk end on, whatever the order they were drawn in (each pressed its own height across it, the drive 1.5 m)', () => {
+    const grounds = lists([street, drive, walk]).map((list) => {
+      expect(off(list, street), list.map((p) => p.id).join(', ')).toBeLessThan(0.011);
+      return layPathsIntoTerrain(ground, list).heights;
+    });
+    for (const g of grounds) expect(g).toEqual(grounds[0]);
+  });
+
+  it('of a kind the one another ends on, and where two cross the later one', () => {
+    const [through, end] = [path('through', [[-36, 0], [36, 0]], 'cobble', 3), path('end', [[10, 30], [10, 0]], 'brick', 3)];
+    const third = path('third', [[24, 20], [10, 16]], 'cobble', 3);
+    for (const list of lists([through, end, third])) {
+      expect(off(list, through)).toBeLessThan(0.011);
+      // (Down to where its own end comes to the other.)
+      expect(off(list, end, 0, 24)).toBeLessThan(0.011);
+    }
+    const across = path('across', [[-14, 30], [-14, -20]], 'cobble', 3);
+    expect(off([across, through], through)).toBeLessThan(0.011);
+    expect(off([through, across], across)).toBeLessThan(0.011);
+  });
+
+  it('a river keeps its turn: its bed is dug through a road drawn before it, and one drawn after it runs over it', () => {
+    const brook = path('brook', [[-4, 34], [-2, 0], [0, -34]], 'gravel', 5, { uses: ['river'], river: { depth: 1 } });
+    const at = (list: MapPath[]) => terrainHeightAt(layPathsIntoTerrain(ground, list), -2, 0)! - terrainHeightAt(layPathsIntoTerrain(ground, [street]), -2, 0)!;
+    for (const more of [[], [drive], [drive, walk]]) {
+      expect(at([street, brook, ...more])).toBeLessThan(-0.5);
+      expect(at([street, ...more, brook])).toBeLessThan(-0.5);
+      expect(at([...more, brook, street])).toBeCloseTo(0, 1);
+      for (const list of [[street, brook, ...more], [street, ...more, brook], [brook, street, ...more]]) expect(off(list, street, 40), 'where the drive ends on it').toBeLessThan(0.011);
+    }
+    // Roads that join none are laid as they were before this order, to the last bit (sums of that laying).
+    const alone = path('alone', [[-30, -12], [30, -14]], 'gravel', 5);
+    const sum = (list: MapPath[]) => layPathsIntoTerrain(ground, list).heights.reduce((n, h) => (n * 31 + h) | 0, 7);
+    expect([[brook, alone, street], [alone, brook, street], [street, alone, brook]].map(sum)).toEqual([-283252253, -1907994333, 1949560108]);
+  });
+
+  it('their grounds are listed in the order they were drawn in, as they always were', () => {
+    const bricks = path('bricks', [[-30, -20], [30, -20]], 'brick', 9);
+    const t = layPathsIntoTerrain(ground, [{ ...street, width: 9 }, bricks]);
+    expect(t.grounds).toEqual(['core.pbr_gravel', 'core.pbr_rock']);
+    const cell = (x: number, z: number) => t.materials[Math.floor((z - t.origin[1]) / t.spacing) * (t.cols - 1) + Math.floor((x - t.origin[0]) / t.spacing)];
+    expect([cell(5, 0.5), cell(5, -19.5)]).toEqual([1, 2]);
+  });
+
+  it('laid again after the ground moved away from them, it is the ground as laid for the first time', () => {
+    const list = [street, drive, walk];
+    const laid = layPathsIntoTerrain(ground, list);
+    let kept = 0;
+    for (let i = 0; i < ground.heights.length; i += 7) {
+      const heights = ground.heights.slice();
+      heights[i] = heights[i]! + 250;
+      const quick = relaidPaths(ground, laid, { ...ground, heights }, list);
+      if (quick) expect(quick.heights, `vertex ${i}`).toEqual(layPathsIntoTerrain({ ...ground, heights }, list).heights);
+      kept += quick ? 1 : 0;
+    }
+    expect(kept).toBeGreaterThan(100);
+  });
+});
+
 describe('pathDrawRanks', () => {
   const road = (id: string, points: [number, number, number][], extra: Partial<MapPath> = {}): MapPath => ({ id, points, closed: false, uses: ['road'], width: 10, style: 'dirt', lay: false, ...extra });
 
