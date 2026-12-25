@@ -359,7 +359,7 @@ const RULES = [
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
   // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
   [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/(backdrop|foliage|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|foliage|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.
@@ -375,7 +375,7 @@ const RULES = [
 ];
 
 /** What MapMaker's edit and Test times hang on: the editor, the map's boxes and drawing, Test's start, and the tool itself. */
-const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/(mapmaker-times|runnerSpeed)\.mjs$/;
+const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|levelDrawing\.ts|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/(mapmaker-times|runnerSpeed)\.mjs$/;
 
 /**
  * What a set of changed paths (repo-relative) needs.
@@ -411,7 +411,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
     // MapMaker's edit and Test times on St. Jasper's (`pnpm perf:mapmaker`: 100 ms an edit, Test ready in 5 s).
     if (MAPMAKER_PERF_PATHS.test(p)) mapmaker = true;
     // Render-side changes get the draw-call budget check.
-    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
+    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|levelDrawing\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
     const map = /^maps\/([^/]+)\.json$/.exec(p);
     if (map) {
       const id = map[1];

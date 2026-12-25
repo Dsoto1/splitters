@@ -22,6 +22,7 @@ import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { issueFixButton } from './issueFixButton.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import type { LevelDrawing } from '../levelDrawing.ts';
 
 /** Navigation is checked this long after the last edit (ms): not between the clicks of someone placing or deleting in a row. */
 const NAV_DELAY_MS = 900;
@@ -252,8 +253,8 @@ export class MapChecks {
         const m = e.data;
         // (A worker stopped by `pause` says nothing more.)
         if (worker !== this.navWorker) return;
-        if (m.k === 'faces') {
-          if (m.token === this.navToken && this.navJob) this.faces = { doc: this.navJob.doc, print: m.print, data: m.data };
+        if (m.k === 'level') {
+          if (m.token === this.navToken && this.navJob) this.level = { doc: this.navJob.doc, print: m.print, level: m.level };
           return;
         }
         if (m.k !== 'nav' && m.k !== 'pads' && m.k !== 'navFailed' && m.k !== 'failed') return;
@@ -371,10 +372,10 @@ export class MapChecks {
   prebuiltDoc: MapDocument | null = null;
 
   /**
-   * The drawn faces of the map as played, from the last navigation check (its worker works them out after the
-   * navmesh), and the document they are of: Test hands them to the match when it is this one (facesUpdate.ts).
+   * The level as a match draws it, from the last navigation check (its worker makes it after the navmesh), and the
+   * document it is of: Test hands it to the match when it is this one (levelDrawing.ts).
    */
-  faces: { doc: MapDocument; print: number; data: Float64Array } | null = null;
+  level: { doc: MapDocument; print: number; level: LevelDrawing } | null = null;
 
   /** The check on the page (no worker): the navmesh as the match builds it, the navigation audit, and the jump pads flown (`pad.flight`). */
   private async checkNavigationHere(doc: MapDocument, token: number): Promise<void> {
