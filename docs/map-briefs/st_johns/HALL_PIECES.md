@@ -209,9 +209,9 @@ closed the way along the windows. The second door costs one leaf, a prop, on eac
 **The new kind of prop is paid for by an old one** (`draft-old-showers.json`, `draft-old-showers-pool.json`): the campus's twelve old showers, the last washroom pieces of another pack, make room for six pairs of our own stalls (`kit.sport.fittings`, `showers`),
 two in Aldergrove, two in Wexcombe beside the clock tower, two in the pool's locker rooms, as Harlan Pryce's washrooms have them already. That family stops nothing by itself, so a thin partition block stands in every
 drawn one that stands free: a body and a shot are stopped where the old showers stopped them. Six props come free by it.
-**The pool has a list of its own** because the Athletics session's new locker wing brings its own stalls. If the gym and the pool land first, that list is left out. If Harlan Pryce lands first, it is needed
-(the old kind must be gone, or the map has 121 kinds), and `draft-old-showers-pool-off.json` (one step, SEED 123) takes its eight things away before the pool's rebuild. Tried on 24 December, 22:27 UTC: that step
-and then Athletics' three lists run on the finished copy without a refusal.
+**The pool has a list of its own** because the Athletics session's new locker wing brings its own stalls. Harlan Pryce goes on the map before the gym, so its landing takes all three lists: `draft-pryce-hall.json` (32 steps,
+`SEED=11`), `draft-old-showers.json` (19, 121) and `draft-old-showers-pool.json` (10, 122). Without the last one the map stands at 121 kinds of prop, one over the limit; with it at 120 (2,779 blocks, 1,443 props). The gym's
+landing begins with `draft-old-showers-pool-off.json` (one step, 123), which takes the pool's stalls out again. Tried in that order on 25 December, 00:32 UTC: nothing is refused, no landing goes over a limit (`CAPACITY.md`).
 
 **Found on the way, mended in the same patch:**
 

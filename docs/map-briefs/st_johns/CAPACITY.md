@@ -16,17 +16,23 @@ picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg)). The owner kee
 exception for this hall alone, everywhere else all pairs stay. *An earlier version of this page said
 that every partition stands at every step; that was wrong by fifteen from Harlan Pryce on. The Capacity session found it, and twelve are back.*
 
-| | Today, with the chapel as it is | **1.** The chapel's new layout and outside | **2.** The first buildings, furnished, with the lighter cadet rooms | **3.** Harlan Pryce | **4.** DeVarne | Limit | Left at the end |
-|---|---|---|---|---|---|---|---|
-| Solid blocks | 2,939 | **2,919** | **2,762** | **2,779** | **2,721** | 3,000 | 279 |
-| Props | 1,494 | **1,493** | **1,414** | **1,443** | **1,490** | 1,500 | 10 |
-| Kinds of prop | 120 | **119** | **120** | **120** | **117** | 120 | 3 |
-| Lights | 191 | **191** | **210** | **221** | **221** | 256 | 35 |
-| Double partitions of the 96 | 96 | **96** | **96** | **93** | **93** | | |
-| Tiles | 255 | **263** | **263** | **258** | **258** | 1,500 | |
-| Solid boxes once the physics has joined them | 13,654 | **13,736** | **14,556** | **14,675** | **14,718** | | |
-| Draws, MapMaker's estimate | 131 | **130** | **131** | **131** | **128** | 136 | 8 |
-| Size of the file | 631 KB | **604 KB** | **800 KB** | **822 KB** | **822 KB** | 3 MB | |
+| After the landing of | Solid blocks | Props | Kinds of prop | Lights | Double partitions of the 96 | Tiles | Solid boxes once the physics has joined them | Draws, MapMaker's estimate | Size of the file |
+|---|---|---|---|---|---|---|---|---|---|
+| *today's map* | 2,939 | 1,494 | 120 | 191 | 96 | 255 | 13,654 | 131 | 631 KB |
+| **1.** the chapel, inside and outside | **2,919** | **1,493** | **119** | 191 | 96 | 263 | 13,736 | 130 | 604 KB |
+| **2.** the first buildings, furnished, with the lighter cadet rooms | **2,762** | **1,414** | **120** | 210 | 96 | 263 | 14,556 | 131 | 800 KB |
+| **3.** Harlan Pryce, with the pool's old showers changed too | **2,779** | **1,443** | **120** | 221 | 93 | 258 | 14,675 | 131 | 822 KB |
+| **4.** DeVarne: its rooms, its north porch and the windows by its stairs | **2,740** | **1,490** | **117** | 223 | 93 | 258 | 14,753 | 128 | 823 KB |
+| **5.** the gym, the lockers and the pool, those showers out again first | **2,778** | **1,490** | **117** | 225 | 93 | 258 | 14,825 | 128 | 823 KB |
+| **6.** Brennock, Aldergrove, Wexcombe with the clock tower, Lantern Hall | **2,798** | **1,492** | **118** | 225 | 93 | 258 | 14,746 | 129 | 829 KB |
+| **7.** the grounds | **2,823** | **1,492** | **118** | 225 | 93 | 258 | 14,771 | 131 | 975 KB |
+| Limit | 3,000 | 1,500 | 120 | 256 | 96, 93 from Harlan Pryce on | 1,500 | | 136 | 3 MB |
+
+Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit.
+
+**Harlan Pryce's landing needs the pool's showers with it.** Without `draft-old-showers-pool.json` the map would stand at 121 kinds of prop (2,773 blocks, 1,445 props): the last old showers are in the pool's
+locker rooms. With its ten steps it is 120. The gym's landing begins with `draft-old-showers-pool-off.json`, one step that takes those stalls out again (2,740 to 2,734 blocks, 1,490 to 1,488 props), because the
+new locker wing brings its own.
 
 | Landing | Lists, in this order | What they do |
 |---|---|---|
@@ -41,6 +47,11 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 | **3** | `draft-pryce-hall.json` (32, `SEED=11`) | Harlan Pryce's new middle with furnished offices of two doors each, its low wing, its windows (`HALL_PIECES.md`) |
 | | `draft-old-showers.json` (19, `SEED=121`) and `draft-old-showers-pool.json` (10, `SEED=122`; left out if the pool's rebuild lands first) | the campus's last twelve old showers make room for six pairs of our own stalls; the kind that goes pays for the kind the offices bring, and six props come free, which the landings and the entrance use |
 | **4** | `draft-devarne-rooms.json` (18, `SEED=71`) | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
+| | `steps-devarne-porch.json` (72), `steps-devarne-stair-head.json` (73), `steps-devarne-after-patches.json` (74), the Architecture session's | its north porch, the windows by its stairs |
+| **5** | `draft-old-showers-pool-off.json` (1, `SEED=123`) | the pool's showers of landing 3 out again |
+| | `steps-ways.json` (131), `steps-gym-front.json` (132), `gym-starts-six.steps.json` (133), the Athletics session's | the gym, the locker rooms and the pool as one building; Tide's flag on the court with six starts |
+| **6** | `draft-brennock.json` (51), `draft-aldergrove.json` (81), `draft-wexcombe.json` (41), `draft-lantern-hall.json` (42), then `steps-clock-door.json` (43) and `steps-lantern-timber.json` (44), the Architecture session's | the other halls |
+| **7** | the Architecture session's nine lists for the grounds (141 to 149) | walks, beds, mulch, plants, flowers |
 
 **Either order of landings 1 and 2 gives the same map:** tried both ways with the step tool (lane B's lead at 23:45 UTC, this session at 23:54 UTC), block by block and prop by prop.
 Then only the old pieces' list runs with whichever comes first, before the first buildings' furniture.
@@ -220,18 +231,18 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-279 blocks, 10 props, 3 kinds and 35 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's furnished offices among them. **The other halls fit,
-drafted and counted one after the other on one copy** (24 December, 23:57 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
+222 blocks, 10 props, 3 kinds and 31 lights are free once the gym stands (landing 5 above). **The other halls fit,
+drafted and counted one after the other on one copy** (25 December, 00:32 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
 is one long hall that carries both names, Ravelstone and Harlan Pryce; `draft-pryce-hall.json` covers it whole, middle, west wing and both ends.)
 
 | Hall | Blocks | Props | Kinds | Left over after it: blocks, props, kinds |
 |---|---|---|---|---|
-| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 279, 27, 2 |
-| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (`draft-aldergrove.json`, 4 steps; its lounges' old sofas and armchairs go with the first landing) | +12 | +14 | 0 | 267, 13, 2 |
-| Wexcombe and the clock tower: windows in pairs in the blank end, the tower's stair in dressed stone, its landings in the hall's floor, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 9 steps) | +1 | +5 | 0 | 266, 8, 2 |
-| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 264, 8, 2 |
+| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 222, 27, 2 |
+| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (`draft-aldergrove.json`, 4 steps; its lounges' old sofas and armchairs go with the first landing) | +12 | +14 | 0 | 210, 13, 2 |
+| Wexcombe and the clock tower: windows in pairs in the blank end, the tower's stair in dressed stone, its landings in the hall's floor, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 9 steps) | +1 | +5 | 0 | 209, 8, 2 |
+| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step), then the clock tower's door and Lantern Hall's boards (the Architecture session's two lists) | +7 | 0 | 0 | 202, 8, 2 |
 
-### Everything together, tried once
+### Everything together, tried once more, with lists that are held or not chosen yet
 
 On one scratch copy, 24 December, 23:05 UTC, on the newest state of lane B's second set of pieces (`0a36e498cb`): the nine landings of this page, then the Athletics session's three lists for the gym
 and the pool, then thirteen lists of the Architecture session (DeVarne's entrance and court doors, the clock tower's door, Lantern Hall's boards, the walks, the beds, the oak, the cairn). **No step is refused,

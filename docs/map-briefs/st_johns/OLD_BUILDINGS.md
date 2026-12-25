@@ -211,6 +211,8 @@ Should these buildings go first after all, the old pieces' list runs between 3 a
 `SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
 
+**On main before it:** the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
+
 **What changes in the same commit, or tests go red:**
 
 - The fixtures: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write`, and the part index
@@ -223,10 +225,14 @@ taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of it
   and out, with furnished rooms and more ways in."
 
 **Tests.** Every unit test that reads this map was run with the new layout in its place (24 December, 23:00 UTC). All pass but the two above, whose files are
-written anew at every landing, and the count in `indoors.test.ts`. Before the last six steps of list 4 a third had failed: `rebed.test.ts`, on six old trees and lamps
+written anew at every landing, and the count in `indoors.test.ts`. The Capacity session found the same on the copy with everything on it: 2,873 tests, no fault in
+the map (`wip/stj-capacity`, `own-tests.md`). Before the last six steps of list 4 a third had failed: `rebed.test.ts`, on six old trees and lamps
 that stood 2 to 4 cm off the ground the new buildings shape round them.
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.
+
+**Open: the nightly check of draws** (`pnpm perf:stjaspers`, at most 650 with 64 players on High). A landing doesn't start it, the night after does. One run each so far, by the Capacity
+session: today's map 528, the finished campus 669. It measures both again at 18 fixed starts.
 
 ## Known, and left as it is
 
