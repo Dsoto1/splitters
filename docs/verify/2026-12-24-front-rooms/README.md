@@ -3,8 +3,8 @@
 24 December 2026, campus session. Game pictures of a copy; **nothing here is on the map.** The same camera and the same afternoon light (15:00) in
 every pair. What stands in which room, what it does to the ways, what it costs: `docs/map-briefs/st_johns/OLD_BUILDINGS.md`.
 
-**The rooms:** left the draft whose look the owner has approved (23 December), right the same buildings after `draft-front-rooms.json` (176 steps,
-153 pieces of furniture, no new kind of piece, no block).
+**The rooms:** left the draft whose look the owner has approved (23 December), right the same buildings after `draft-front-rooms.json` (178 steps:
+153 pieces of furniture, no new kind of piece; the only block is the cottage's boxed corner of 25 December, below).
 
 | Sheet | What it shows |
 |---|---|
@@ -44,6 +44,13 @@ inside, now there is one on either side of it). All 895 steps were then taken in
 | Sheet | What it shows |
 |---|---|
 | [16-nine-from-the-street.jpg](16-nine-from-the-street.jpg) | the old parish church, the six neighbourhood houses, the health centre and the hall on High, three of them on Low below (15:00, drawn in software) |
+
+**The corner behind the cottage's front door** (25 December). Between the open door and the wall 0.83 m were left: a player just fitted in and couldn't take a step any more (found by the Capacity
+session). The corner is boxed in now, in the wall's own boards, and nobody gets in. The third small picture of that row hangs inside the box; two are left to see.
+
+| Sheet | What it shows |
+|---|---|
+| [17-cottage-door.jpg](17-cottage-door.jpg) | from the room, into the corner, from outside; before and after (High, 12:30) |
 
 **In the same landing the last old furniture leaves the halls.** The furnished rooms bring five kinds of prop the map doesn't have yet, and it stands at its limit of 120.
 So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 52 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those

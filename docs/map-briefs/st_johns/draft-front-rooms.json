@@ -176,6 +176,8 @@
   {"op": "move", "what": "a piece of iron fence there", "id": "prop_2856", "to": [null, -6.96, null]},
   {"op": "move", "what": "the oak on the street beside the houses in the north", "id": "prop_street_091", "to": [null, 0.79, null]},
   {"op": "move", "what": "Aldergrove's corner lounge, where this landing brings new seats: a landscape over the hearth in place of a nearly black portrait", "id": "prop_d10fg887hz", "to": [null, 0, null], "rowSelects": {"Variant": 1}},
-  {"op": "move", "what": "the lounge above it: the same", "id": "prop_a3egs5vdu7", "to": [null, 4, null], "rowSelects": {"Variant": 1}}
+  {"op": "move", "what": "the lounge above it: the same", "id": "prop_a3egs5vdu7", "to": [null, 4, null], "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "the cottage, behind its open front door: the corner boxed in like the wall beside it, so that nobody gets caught between the door and the wall (0.83 m)", "pick": "scenario:block:solid", "x": 59.625, "z": 125.305, "pos": [59.625, 0.98, 125.305], "facing": 0, "fields": {"Width": 0.29, "Thickness": 3.54, "Depth": 1.65}, "rowSelects": {"Material": "core.pbr_clapboard"}},
+  {"op": "paint", "find": {"kind": "block", "near": [59.625, 125.305], "r": 0.2}, "material": "core.pbr_clapboard", "tint": "#9cc0ff"}
 ]
 }

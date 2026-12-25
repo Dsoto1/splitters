@@ -210,7 +210,7 @@ closed the way along the windows. The second door costs one leaf, a prop, on eac
 two in Aldergrove, two in Wexcombe beside the clock tower, two in the pool's locker rooms, as Harlan Pryce's washrooms have them already. That family stops nothing by itself, so a thin partition block stands in every
 drawn one that stands free: a body and a shot are stopped where the old showers stopped them. Six props come free by it.
 **The pool has a list of its own** because the Athletics session's new locker wing brings its own stalls. Harlan Pryce goes on the map before the gym, so its landing takes all three lists: `draft-pryce-hall.json` (32 steps,
-`SEED=11`), `draft-old-showers.json` (19, 121) and `draft-old-showers-pool.json` (10, 122). Without the last one the map stands at 121 kinds of prop, one over the limit; with it at 120 (2,779 blocks, 1,443 props). The gym's
+`SEED=11`), `draft-old-showers.json` (19, 121) and `draft-old-showers-pool.json` (10, 122). Without the last one the map stands at 121 kinds of prop, one over the limit; with it at 120 (2,780 blocks, 1,443 props). The gym's
 landing begins with `draft-old-showers-pool-off.json` (one step, 123), which takes the pool's stalls out again. Tried in that order on 25 December, 00:32 UTC: nothing is refused, no landing goes over a limit (`CAPACITY.md`).
 
 **Found on the way, mended in the same patch:**
@@ -251,7 +251,7 @@ Nothing is placed yet; lane B's lead asks the owner. On main before it: the seco
 | 2 | `draft-old-showers.json` | 19 | 121 |
 | 3 | `draft-old-showers-pool.json`; out again with the gym (`draft-old-showers-pool-off.json`, one step, 123) | 10 | 122 |
 
-The result holds 2,779 solid blocks, 1,443 props, 120 kinds of prop, 221 lights, 258 tiles, 131 draws of 136; the content number the Capacity session's counter gives it is `18a0d7423fa8`. 93 of the 96
+The result holds 2,780 solid blocks, 1,443 props, 120 kinds of prop, 221 lights, 258 tiles, 131 draws of 136; the content number the Capacity session's counter gives it is `ab243ac8e899`. 93 of the 96
 double partitions stand, as the owner decided. MapMaker's audit finds no trap (25 December, 00:33 UTC).
 
 **In the same commit:** the two records every map step rewrites (`paint-looks.ts --write`; `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`) and a line in `CHANGELOG.md`, for example: "St. Jasper's

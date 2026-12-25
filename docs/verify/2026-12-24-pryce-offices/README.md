@@ -47,7 +47,7 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 
 | | Before this change | With it | Limit |
 |---|---|---|---|
-| Solid blocks | 2,763 | **2,779** (the stalls' thin partitions) | 3,000 |
+| Solid blocks | 2,764 | **2,780** (the stalls' thin partitions) | 3,000 |
 | Props | 1,444 | **1,443** | 1,500 |
 | Kinds of prop | 120 | **120** (one new, one old one gone) | 120 |
 | Lights | 216 | **221** | 256 |

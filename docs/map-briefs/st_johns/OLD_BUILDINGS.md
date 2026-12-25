@@ -18,7 +18,7 @@ Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones
 piece, no map format number:** a pair of pews with room to walk between them (`patches/pew-pairs.patch`), which the chapel's new layout uses too.
 Two lists: `draft-old-buildings.json` (602 steps, `SEED=31`), run on main's map, which has
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
-each; `draft-front-rooms.json` (176 steps, `SEED=91`) equips every room for what it is, and sets six old things beside the new buildings on their ground again.
+each; `draft-front-rooms.json` (178 steps, `SEED=91`) equips every room for what it is, and sets six old things beside the new buildings on their ground again.
 
 **By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel's new layout and them
 has 3,047, forty-seven over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
@@ -92,13 +92,13 @@ Counted on copies, every partition standing, the lists run in the order they wou
 
 | | Today | The chapel's landing, before them | **With these buildings, every room furnished** (all lists together) | Limit |
 |---|---|---|---|---|
-| Solid blocks | 2,939 | 2,919 | **2,762** | 3,000 |
+| Solid blocks | 2,939 | 2,919 | **2,763** | 3,000 |
 | Props | 1,494 | 1,493 | **1,414** | 1,500 |
 | Kinds of props | 120 | 119 | **120** | 120 |
 | Draws, MapMaker's estimate | 131 | 130 | **131** | 136 |
 | Lights | 191 | 191 | **210** | 256 |
 | Tiles | 255 | 263 | **263** | 1,500 |
-| Size of the file | 631 KB | 604 KB | **800 KB** | 3 MB |
+| Size of the file | 631 KB | 604 KB | **801 KB** | 3 MB |
 
 ### On a phone
 
@@ -131,7 +131,7 @@ and is still right where it isn't corrected here; the start near the windows was
 | Check | Result |
 |---|---|
 | Every way a bot takes from each start to each flag, hill, pickup and turret | 1,888 of 1,888 found. Against the map with the chapel alone: 0.18 m shorter in the mean; to the flags 0.06 m shorter, one of 84 more than 5 m shorter, none longer; flag to flag 257.73 m both ways, as today |
-| Places to get caught (`nav-audit`) | none |
+| Places to get caught (`nav-audit`, and bodies of three sizes let loose) | none; the one that was there is closed ("How it lands") |
 | MapMaker's map check | passes; its three notes are named under "Known" |
 | The outer doors, walked both ways | 38 of 38 right |
 | **Every opening, the arches inside too** (24 December, a stricter check) | 35 of 36 right at first: in the hall the drinks stood in the arch between lounge and café, and bots walked 31 m round. Mended, **36 of 36 right** |
@@ -203,7 +203,7 @@ the result of the one before (why these five together: `CAPACITY.md`, "In which 
 | 1 | `draft-old-buildings.json` | 602 | 31 |
 | 2 | `draft-capacity.json` | 32 | 61 |
 | 3 | `draft-room-pair.json` | 30 | 101 |
-| 4 | `draft-front-rooms.json` | 176 | 91 |
+| 4 | `draft-front-rooms.json` | 178 | 91 |
 | 5 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 32 |
 
 Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
@@ -211,15 +211,18 @@ Should these buildings go first after all, the old pieces' list runs between 3 a
 `SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
 
-**The result, on top of the chapel's landing** (25 December, 00:34 UTC): 2,762 solid blocks, 1,414 props, 120 kinds of prop, 210 lights, 263 tiles, 131 draws of 136; the content number the Capacity session's
-counter gives it is `c4ba9b629534` (`5d29b1c8080f` until 01:41 UTC, when the cottage's front door changed: next line but one). All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing 0.24 m shorter in the
+**The result, on top of the chapel's landing** (25 December, 02:01 UTC): 2,763 solid blocks, 1,414 props, 120 kinds of prop, 210 lights, 263 tiles, 131 draws of 136; the content number the Capacity session's
+counter gives it is `a9f4a16cd435` (`5d29b1c8080f` without the list's last two steps, below). All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing 0.24 m shorter in the
 mean, 55 more than 5 m longer and 109 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
 together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m. The largest changes are ways to one pickup, the explosive ammunition that now lies in the hall.
 
-**One place that could hold a player,** found by the Capacity session: behind the cottage's open front door 0.83 m were left to the wall, just wide enough to get in and too narrow to move. The door is 5 % larger now;
-0.78 m are left and nobody gets in (a small body walks through freely). Every way is as long as before to the centimetre. That one step differs from what was taken in MapMaker's page; the other 894 are the same.
+**One place that could hold a player,** found by the Capacity session: behind the cottage's open front door 0.83 m were left to the wall, just wide enough to get in and too narrow to move (45 of 396 tries of mine ended in there; 4 of 144 bodies let loose
+on the spot stayed). That corner is boxed in now, in the wall's own boards: one block, the last two steps of `draft-front-rooms.json`. No body of any of the three sizes gets in by any of eleven ways of moving, none let loose there stays,
+and every way is as long as before to the centimetre. Both steps were taken in MapMaker's page as well, on the browser's own copy of the rest: the same map (25 December, 02:12 UTC). The Capacity session's whole
+check on the common copy finds nothing (02:12 UTC). [Before and after](../../verify/2026-12-24-front-rooms/17-cottage-door.jpg). The door itself keeps its place: its frame is exactly as wide as the opening, so moved
+aside it would leave a slit.
 
-**On main before it:** `patches/face-frames.patch` (see "Tests" below), and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
+**On main before it:** `patches/face-frames.patch` together with lane A's 0eb25f54f (see "Tests" below), and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
 
 **What changes in the same commit, or tests go red:**
 
@@ -234,7 +237,7 @@ together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m
 
 **Tests.** Every unit test that reads this map was run with this landing's map in its place, on top of the chapel and on the second set of pieces (25 December, 01:04 UTC): 54 files. 50 pass as they are.
 Two are the records above and pass once written anew; `indoors.test.ts` passes with its new number; and **`zfight.test.ts` needs `patches/face-frames.patch`** (request 39 in `MAPMAKER_REQUESTS.md`): the face
-check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. With the patch it passes, at its own start and at 12 others. The mended content check passes too, but for the palette's pictures, which the second set
+check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. With the patch and lane A's 0eb25f54f it passes, at its own start and at 12 others; with the patch alone 4 of the 13 are red. The mended content check passes too, but for the palette's pictures, which the second set
 brings. (On 24 December, without the chapel, all but the first three passed; the Capacity session found no fault in the map with everything on it: 2,873 tests, `wip/stj-capacity`, `own-tests.md`.)
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.

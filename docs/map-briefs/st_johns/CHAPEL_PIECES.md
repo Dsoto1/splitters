@@ -90,7 +90,7 @@ asked for this landing's map too.
 The map is the same as the step tool's, thing by thing; only 43 of the names MapMaker makes up differ.
 
 **A test that may fail by chance:** `zfight.test.ts` takes random points on this map. With this landing it passes at its own start; at one of twelve others it fails, on strips inside the round towers'
-stones that nobody sees. `patches/face-frames.patch` (request 39 in `MAPMAKER_REQUESTS.md`) ends that (its second form, 25 December, 01:55 UTC). The first buildings' landing needs it; it is better in before this one too.
+stones that nobody sees. `patches/face-frames.patch` (request 39 in `MAPMAKER_REQUESTS.md`) ends that, together with lane A's 0eb25f54f (its second form, 25 December, 01:55 UTC). The first buildings' landing needs it; it is better in before this one too.
 
 ## The files the patch touches
 

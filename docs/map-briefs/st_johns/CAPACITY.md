@@ -20,20 +20,20 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 |---|---|---|---|---|---|---|---|---|---|
 | *today's map* | 2,939 | 1,494 | 120 | 191 | 96 | 255 | 13,654 | 131 | 631 KB |
 | **1.** the chapel, inside and outside | **2,919** | **1,493** | **119** | 191 | 96 | 263 | 13,736 | 130 | 604 KB |
-| **2.** the first buildings, furnished, with the lighter cadet rooms | **2,762** | **1,414** | **120** | 210 | 96 | 263 | 14,556 | 131 | 800 KB |
-| **3.** Harlan Pryce, with the pool's old showers changed too | **2,779** | **1,443** | **120** | 221 | 93 | 258 | 14,675 | 131 | 822 KB |
-| **4.** DeVarne: its rooms, its north porch and the windows by its stairs | **2,740** | **1,490** | **117** | 223 | 93 | 258 | 14,753 | 128 | 823 KB |
-| **5.** the gym, the lockers and the pool, those showers out again first | **2,778** | **1,490** | **117** | 225 | 93 | 258 | 14,825 | 128 | 823 KB |
-| **6.** Brennock, Aldergrove, Wexcombe with the clock tower, Lantern Hall | **2,798** | **1,492** | **118** | 225 | 93 | 258 | 14,746 | 129 | 829 KB |
-| **7.** the grounds | **2,823** | **1,492** | **118** | 225 | 93 | 258 | 14,771 | 131 | 975 KB |
+| **2.** the first buildings, furnished, with the lighter cadet rooms | **2,763** | **1,414** | **120** | 210 | 96 | 263 | 14,557 | 131 | 801 KB |
+| **3.** Harlan Pryce, with the pool's old showers changed too | **2,780** | **1,443** | **120** | 221 | 93 | 258 | 14,676 | 131 | 822 KB |
+| **4.** DeVarne: its rooms, its north porch and the windows by its stairs | **2,741** | **1,490** | **117** | 223 | 93 | 258 | 14,754 | 128 | 823 KB |
+| **5.** the gym, the lockers and the pool, those showers out again first | **2,779** | **1,490** | **117** | 225 | 93 | 258 | 14,826 | 128 | 823 KB |
+| **6.** Brennock, Aldergrove, Wexcombe with the clock tower, Lantern Hall | **2,799** | **1,492** | **118** | 225 | 93 | 258 | 14,747 | 129 | 829 KB |
+| **7.** the grounds | **2,824** | **1,492** | **118** | 225 | 93 | 258 | 14,772 | 131 | 976 KB |
 | Limit | 3,000 | 1,500 | 120 | 256 | 96, 93 from Harlan Pryce on | 1,500 | | 136 | 3 MB |
 
-Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit, and MapMaker's audit finds no trap after any of the seven (00:34 UTC).
+Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit, and MapMaker's audit finds no trap after any of the seven (00:34 UTC). Built once more at 02:01 UTC with the one block that closes the slot behind the cottage's front door (`OLD_BUILDINGS.md`): these are the counts with it.
 All 1,888 ways are there after each. **The way between the two flags,** 257.7 m today, stays as long until the gym's landing. There Tide's flag goes into the court (the owner's word), and it is 265.3 m from Embers' flag
 to Tide's and 258.4 m back; the grounds' walks make it 263.3. The restoration plan asks for 258 m give or take 5, so that landing says it openly; how the two sides fare is in the Athletics session's matches.
 
-**Harlan Pryce's landing needs the pool's showers with it.** Without `draft-old-showers-pool.json` the map would stand at 121 kinds of prop (2,773 blocks, 1,445 props): the last old showers are in the pool's
-locker rooms. With its ten steps it is 120. The gym's landing begins with `draft-old-showers-pool-off.json`, one step that takes those stalls out again (2,740 to 2,734 blocks, 1,490 to 1,488 props), because the
+**Harlan Pryce's landing needs the pool's showers with it.** Without `draft-old-showers-pool.json` the map would stand at 121 kinds of prop (2,774 blocks, 1,445 props): the last old showers are in the pool's
+locker rooms. With its ten steps it is 120. The gym's landing begins with `draft-old-showers-pool-off.json`, one step that takes those stalls out again (2,741 to 2,735 blocks, 1,490 to 1,488 props), because the
 new locker wing brings its own.
 
 | Landing | Lists, in this order | What they do |
@@ -44,7 +44,7 @@ new locker wing brings its own.
 | **2** | `draft-old-buildings.json` (602, `SEED=31`) | the map's first buildings (`OLD_BUILDINGS.md`) |
 | | `draft-capacity.json` (32, `SEED=61`) | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
 | | `draft-room-pair.json` (30, `SEED=101`) | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself:** this landing then stands at 3,047 blocks, so it is wanted here (section 3) |
-| | `draft-front-rooms.json` (176, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture. Its last eight steps: old trees, lamps and a fence beside the new buildings on their ground again (2 to 4 cm), and a landscape over the hearths of Aldergrove's two lounges in place of a nearly black portrait |
+| | `draft-front-rooms.json` (178, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture. Its last eight steps: old trees, lamps and a fence beside the new buildings on their ground again (2 to 4 cm), and a landscape over the hearths of Aldergrove's two lounges in place of a nearly black portrait; then the corner behind the cottage's front door |
 | | `steps-front.json` (3, `SEED=32`; the Architecture session's, on `wip/stj-architecture`) | the rectory: a window on either side of the wall that divides the house, instead of a pair the wall cut in two |
 | **3** | `draft-pryce-hall.json` (32, `SEED=11`) | Harlan Pryce's new middle with furnished offices of two doors each, its low wing, its windows (`HALL_PIECES.md`) |
 | | `draft-old-showers.json` (19, `SEED=121`) and `draft-old-showers-pool.json` (10, `SEED=122`; left out if the pool's rebuild lands first) | the campus's last twelve old showers make room for six pairs of our own stalls; the kind that goes pays for the kind the offices bring, and six props come free, which the landings and the entrance use |
