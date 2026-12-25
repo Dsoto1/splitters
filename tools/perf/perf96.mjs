@@ -85,8 +85,13 @@ for (let i = 0; i < 100; i++) {
 const args = process.env.PERF_GPU ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = await chromium.launch({ args, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
 
-/** Runs inside the match (page or worker): keep the player alive. */
-const GOD = `(m, me) => { setInterval(() => { me.health = Math.max(me.health, 100); }, 50); return m.combatants().length; }`;
+/**
+ * Runs inside the match (page or worker): keep the player alive. Not by health alone: one hit of 100 or more between two
+ * refills still killed, and the next frames counted were the killer's view (match.ts: nothing hurts who is invulnerable).
+ */
+const GOD = `(m, me) => { const keep = () => { me.health = Math.max(me.health, 100); me.invulnerable = true; }; keep(); setInterval(keep, 50); return m.combatants().length; }`;
+/** Runs inside the match: how often the player has died (a fall out of the map still kills). */
+const DEATHS = `(m, me) => me.deaths`;
 /** Runs inside the match: every player into one 40 m square around the middle of the fighting. */
 const CLUMP = `(m, me, seed) => {
   const all = m.combatants().filter((c) => c.alive);
@@ -420,6 +425,7 @@ for (const spec of specs) {
           await sleep(5000);
           const row = { map: id, graphics, players, sim: mode, load: loadavg()[0] };
           for (const scenario of scenarios) {
+            const deaths = await sim(DEATHS);
             if (scenario === 'fixtures') {
               const view = FIXTURE_VIEWS[id];
               if (!view) throw new Error(`no fixtures view for ${id} (FIXTURE_VIEWS)`);
@@ -647,6 +653,8 @@ for (const spec of specs) {
               for (const k of Object.keys(lastingShare)) lastingShare[k] = +lastingShare[k].toFixed(2);
               return { lasting: Math.max(0, ...s.lasting.map((f) => f.length)), lastingShare, frames: s.draws.length, draws: avg(s.draws), meshes: avg(s.meshes), tris: avg(s.tris), skinned: avg(s.skinned), casters: avg(s.casters), effectCasters, shown, skeletons: sc.skeletons.length, particles: sc.particleSystems.length, lights: sc.lights.length, posed: avg(s.posed), animated: avg(s.animated), bands, activeByKind: kinds, activeOther, casterKinds, castingCharacters, otherCasters: Object.entries(otherNames).sort((a, b) => b[1] - a[1]).slice(0, 6), shaders: window.__cs.view.shaderCount?.() ?? Object.keys(engine._compiledEffects ?? {}).length, breakdown: bd ? [...bd.sum].map(([k, v]) => [k, +(v / n).toFixed(1)]) : null };
             }, [minFrames, scenario === 'fixtures' ? FIXTURE_WAIT_MS : 30000, process.env.PERF_BREAKDOWN === '1']);
+            const died = (await sim(DEATHS)) - deaths;
+            if (died) console.log(`  the measured player died ${died} time${died > 1 ? 's' : ''} in ${scenario}: some of its frames are the killer's view`);
             if (scene.breakdown) printBreakdown(`${id} ${graphics} ${scenario}`, scene.breakdown);
             if (scenario === 'fixtures') await sim(FIXTURES_END);
             const prof = await sim(PROFILE, false);
@@ -659,6 +667,7 @@ for (const spec of specs) {
             const physics = per('players') + per('mounts');
             const total = Object.values(prof.ms).reduce((s, v) => s + v, 0) - (prof.ms.move ?? 0) - (prof.ms.nav ?? 0) - (prof.ms.commit ?? 0);
             row[scenario] = {
+              died,
               frames: frames.length,
               fps: frames.length / wall,
               dt: avg('dt'),
