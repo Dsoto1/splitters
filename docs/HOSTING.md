@@ -863,7 +863,9 @@ hosting friends), in `BotFiller` (`shared/src/sim/match.ts`, `AWAY`):
 - **Idle** (no moving, turning or pressing anything for `AFK_SECONDS`, 90 by
   default; only while the match is being played): a warning 15 s before, then
   a bot plays their place, shown as "Name (away)": same body, team, score and
-  loadout. Their next real input takes it back. A browser host never does
+  loadout. Buttons a page sends by itself while an option is on (auto-reload,
+  third person, look-to-steer, the light off: `OPTION_BUTTONS`) don't count, nor
+  does staying crouched or lying; getting down or up does. Their next real input takes it back. A browser host never does
   this to its own player.
 - **Dropped** (the connection closed, or sent nothing for 20 s: a phone that
   went to sleep, a dead network): a bot plays their place, kept 60 s for them.
