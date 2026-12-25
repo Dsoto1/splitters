@@ -1,12 +1,13 @@
 // PROTOTYPE, by hand (proto/inverter-cues): what the Gravity Inverter's own pieces add to a frame, one to six at once, in one and four views.
-// The page's clock stands still at one moment (e2e/frameClock.mjs) and that frame is drawn by turns with the pieces shown and hidden.
-// IC_DIST IC_OUT IC_JOBS="quality:seats,…" [IC_TURNS=12] [IC_LOOKS="today,today cue,today cue,circle"]
+// The page's clock stands still at one moment (e2e/frameClock.mjs) and that frame is drawn by turns with the pieces shown and hidden:
+// its time, its draws and its triangles. Between the moments the page draws at a tenth of its size, so that the machine gets on.
+// IC_DIST IC_OUT IC_JOBS="quality:seats,…" [IC_TURNS=12] [IC_BUDGET=40 (seconds a moment, at least 4 turns)] [IC_LOOKS="today,today cue,today cue,circle"]
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { installFrameClock } from '../../e2e/frameClock.mjs';
-const E = process.env, PORT = E.IC_PORT ?? '4896', C = `http://127.0.0.1:${PORT}`, MAP = 'runway_nine', TURNS = +(E.IC_TURNS ?? 12);
+const E = process.env, PORT = E.IC_PORT ?? '4896', C = `http://127.0.0.1:${PORT}`, MAP = 'runway_nine', TURNS = +(E.IC_TURNS ?? 12), BUDGET = +(E.IC_BUDGET ?? 40);
 if (await fetch(C).then(() => true, () => false)) { console.error('port taken'); process.exit(2); }
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', E.IC_DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
@@ -43,21 +44,26 @@ for (const job of E.IC_JOBS.split(',')) {
       window.__pieces = () => { const skip = (x) => { for (let p = x; p; p = p.parent) if (/^(thrown_|avatar|corpse|bot|player|gun|weapon)/i.test(p.name)) return true; return false; };
         window.__list = shown().filter((x) => !window.__was.has(x) && !skip(x) && V.Distance(x.getBoundingInfo().boundingSphere.centerWorld, new V(X, y, Z + 1.7)) < 14); return window.__list.map((x) => x.name.replace(/\d+/g, '#')); };
       window.__time = (k, on) => { for (const x of window.__list) x.setEnabled(on); const gl = sc.getEngine()._gl, px = new Uint8Array(4), t = []; for (let i = 0; i < k; i++) { const s = window.__realNow(); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t.push(window.__realNow() - s); } for (const x of window.__list) x.setEnabled(true); return t; };
+      // The same frame's draws and triangles, all views together.
+      window.__count = (on) => { for (const x of window.__list) x.setEnabled(on); const c = sc.getEngine()._drawCalls; for (let f = 0; f < 2; f++) { c?.fetchNewFrame(); sc.render(); } c?.addCount(0, true); for (const x of window.__list) x.setEnabled(true); return { draws: c?.current ?? 0, tris: Math.round(sc.getActiveIndices() / 3) }; };
+      const eng = sc.getEngine(), level = eng.getHardwareScalingLevel(); window.__small = (on) => eng.setHardwareScalingLevel(on ? level * 10 : level);
       window.__shot = () => { sc.render(); return sc.getEngine().getRenderingCanvas().toDataURL('image/png'); };
       window.__stand = true;
     }, [spec, 6, -80]);
+    const small = (on) => page.evaluate((on) => window.__small(on), on);
     const step = (ms, f = 1000 / 30) => page.evaluate(([ms, f]) => { const bad = []; for (let t = 0; t < ms; t += f) bad.push(...window.__frameClock.step(f)); return bad; }, [ms, f]).then((b) => b.length && console.log('  step error', b[0]));
     await sleep(1500); await page.evaluate(() => window.__frameClock.freeze());
-    for (const look of (E.IC_LOOKS ?? 'today,today cue,today').split(' ')) for (const [phase, k] of [['armed', 1], ['armed', 3], ['armed', 6], ['cue', 6], ['lift', 1], ['lift', 3], ['lift', 6]]) {
+    for (const look of (E.IC_LOOKS ?? 'today,today cueglow,today cue,today cueglow,square').split(' ')) for (const [phase, k] of [['armed', 1], ['armed', 6], ['cue', 6], ['lift', 1], ['lift', 3], ['lift', 6]]) {
       // Lying armed for good, 0.3 s into the cue, or 0.35 s into the lift (ring and columns both drawn).
-      await page.evaluate((s) => { window.__clear(); window.__inv.set(s); window.__inv.trial.still = null; window.__stand = true; }, look); await step(2600); await page.evaluate(() => window.__mark());
+      await page.evaluate((s) => { window.__clear(); window.__inv.set(s); window.__inv.trial.still = null; window.__stand = true; }, look); await small(true); await step(2600, 50); await page.evaluate(() => window.__mark());
       if (phase === 'lift') { await page.evaluate((k) => { window.__lifts = window.__cs.view.floatLifts; window.__plant(k, 200); }, k); let i = 0; while (i++ < 60 && !(await page.evaluate(() => window.__cs.view.floatLifts - window.__lifts))) await step(33); await page.evaluate(() => (window.__stand = false)); await step(350); }
-      else { await page.evaluate(([k, ms]) => { const m = window.__match, all = m.combatants; void all; window.__inv.trial.still = ms; window.__plant(k, 60000); }, [k, phase === 'cue' ? 300 : 4000]); await step(phase === 'cue' ? 600 : 2500); }
+      else { await page.evaluate(([k, ms]) => { const m = window.__match, all = m.combatants; void all; window.__inv.trial.still = ms; window.__plant(k, 60000); }, [k, phase === 'cue' ? 300 : 4000]); await step(phase === 'cue' ? 600 : 2500, 50); }
+      await small(false); await step(34);
       const names = await page.evaluate(() => window.__pieces()), on = [], off = [], d = [], lifted = await page.evaluate(() => window.__match.combatants().filter((c) => c.kind === 'bot' && c.move.pos.y > window.__match.combatants().find((h) => h.kind === 'human').move.pos.y + 0.3).length);
-      await page.evaluate(() => { window.__time(2, true); window.__time(2, false); });
-      for (let r = 0; r < TURNS; r++) { const got = {}; for (const w of r % 2 ? [true, false] : [false, true]) got[w] = (await page.evaluate((w) => window.__time(4, w), w)).slice(1); got.true.forEach((a, i) => { on.push(a); off.push(got.false[i]); d.push(a - got.false[i]); }); }
+      const [shown, hidden] = await page.evaluate(() => { window.__time(2, true); window.__time(2, false); return [window.__count(true), window.__count(false)]; }), began = Date.now();
+      for (let r = 0; r < TURNS && (r < 4 || Date.now() - began < BUDGET * 1000); r++) { const got = {}; for (const w of r % 2 ? [true, false] : [false, true]) got[w] = (await page.evaluate((w) => window.__time(4, w), w)).slice(1); got.true.forEach((a, i) => { on.push(a); off.push(got.false[i]); d.push(a - got.false[i]); }); }
       const count = {}; for (const x of names) count[x] = (count[x] ?? 0) + 1;
-      console.log('COST', job, look, phase, k, `hidden ${q(off, 0.5).toFixed(1)} ms, shown ${q(on, 0.5).toFixed(1)} ms, ${d.length} pairs: median +${q(d, 0.5).toFixed(1)} ms (middle half ${q(d, 0.25).toFixed(1)} to ${q(d, 0.75).toFixed(1)}) = ${((100 * q(d, 0.5)) / q(off, 0.5)).toFixed(1)} %; lifted ${lifted}; ${names.length} pieces`, JSON.stringify(count));
+      console.log('COST', job, look, phase, k, `hidden ${q(off, 0.5).toFixed(1)} ms, shown ${q(on, 0.5).toFixed(1)} ms, ${d.length} pairs: median +${q(d, 0.5).toFixed(1)} ms (middle half ${q(d, 0.25).toFixed(1)} to ${q(d, 0.75).toFixed(1)}) = ${((100 * q(d, 0.5)) / q(off, 0.5)).toFixed(1)} %; draws ${hidden.draws} -> ${shown.draws}, triangles ${hidden.tris} -> ${shown.tris}; lifted ${lifted}; ${names.length} pieces`, JSON.stringify(count));
       if (E.IC_OUT && k === 6) writeFileSync(`${E.IC_OUT}/cost-${quality}-${n}-${look.replace(',', '-')}-${phase}.png`, Buffer.from((await page.evaluate(() => window.__shot())).split(',')[1], 'base64'));
     }
   } catch (e) { console.log(`  FAILED ${job}: ${e.message.slice(0, 500)}`); }

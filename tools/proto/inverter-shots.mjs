@@ -1,5 +1,5 @@
 // PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on the pale and the dark floor of one map.
-// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what,…" what: looks | triggers | lifts
+// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what,…" what: looks | triggers | glowtriggers | lifts
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -32,7 +32,7 @@ for (const job of E.IV_JOBS.split(',')) {
       // Every planted one gone, then one at (x, z), its picture made anew in the look and trigger set.
       window.__plant = (list, spec) => { const me = m.combatants().find((c) => c.kind === 'human'); window.__inv.set(spec); m.projectiles.length = 0; for (const [x, z] of list) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: { ...window.__spec, mine: { ...window.__spec.mine, triggerRadius: window.__inv.trial.trigger === 'today' ? 1.4 : 2, ...(window.__inv.trial.trigger === 'square' ? { corner: 0.6 } : {}) } }, weapon: 'core.inverter', pos: { x, y: window.__floor(x, z) + 0.06, z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 540000, age: 0, stuck: true, armAt: 1e12 }); }; });
     await page.evaluate((spec) => { window.__spec = spec; }, JSON.parse(readFileSync(new URL('../../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile);
-    const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
+    const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'glowtriggers' ? ['cueglow,today', 'cueglow,circle', 'cueglow,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
     const shot = async (name) => { await frames(page, 3); await sleep(700); await frames(page, 2); await page.screenshot({ path: `${OUT}/${quality}-${n}-${calm}-${name}.png`, timeout: 300000 }); };
     // lifts: three enemies in the air at once, each on an Inverter of its own (its middle, its edge), the match held still 0.35 s and 1.2 s into it.
     for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of ['dark', 'pale']) {
