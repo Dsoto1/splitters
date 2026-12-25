@@ -1,0 +1,10 @@
+{"$comment": "NOT APPLIED. The belfry's four corner posts cover the plinth's ends. No block, prop, kind or light more. SEED=234, any time after the first buildings.", "steps": [
+  {"op": "set", "what": "The old parish church's belfry: a corner post 4 cm thicker on its outer sides, so that the ends of the plinth no longer stick out of its foot", "id": "block_hbz1lysllp", "fields": {"Width": 0.7, "Depth": 0.7}},
+  {"op": "move", "what": "2 cm outward, its inner sides stay where they are", "id": "block_hbz1lysllp", "to": [92.28, null, -59.72]},
+  {"op": "set", "what": "The old parish church's belfry: a corner post 4 cm thicker on its outer sides, so that the ends of the plinth no longer stick out of its foot", "id": "block_j5zgwec9zo", "fields": {"Width": 0.7, "Depth": 0.7}},
+  {"op": "move", "what": "2 cm outward, its inner sides stay where they are", "id": "block_j5zgwec9zo", "to": [95.72, null, -59.72]},
+  {"op": "set", "what": "The old parish church's belfry: a corner post 4 cm thicker on its outer sides, so that the ends of the plinth no longer stick out of its foot", "id": "block_jb255komc3", "fields": {"Width": 0.7, "Depth": 0.7}},
+  {"op": "move", "what": "2 cm outward, its inner sides stay where they are", "id": "block_jb255komc3", "to": [92.28, null, -56.28]},
+  {"op": "set", "what": "The old parish church's belfry: a corner post 4 cm thicker on its outer sides, so that the ends of the plinth no longer stick out of its foot", "id": "block_99ql6x2ji0", "fields": {"Width": 0.7, "Depth": 0.7}},
+  {"op": "move", "what": "2 cm outward, its inner sides stay where they are", "id": "block_99ql6x2ji0", "to": [95.72, null, -56.28]}
+]}

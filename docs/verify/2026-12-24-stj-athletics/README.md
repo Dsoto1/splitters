@@ -18,6 +18,8 @@ will be after the gym's landing, and [one command that lands them](INDOORS.md#ho
 
 **[A walk through Harlan Pryce as it lands](WALK-PRYCE.md):** every room, High and Low, standing and small. A list and a patch that cost nothing, four hidden lamps, the stair halls priced, and a count of everything planned, and on Low a stair that loses its steps.
 
+**[The chapel and the nine front buildings from the small body's height](WALK-FRONT-SMALL.md):** only what the two walks before didn't have. Nothing comes off the map; three small finds, one mended by a list that costs nothing.
+
 **A slow test of lane A's, with a patch as a proposal** ([`patches/stair-floor-test.patch`](patches/stair-floor-test.patch), only `setPiecesShells.test.ts`). `setpiece.stair_end_bay_3` has nine variants. For each, the test looks straight down from
 about 7,450 spots, and every look tries every drawn face of the piece: the test leaves out faces that turn their back only as long as the spot stays the same. With the same trick for the direction it takes 3.1 s instead of 10.3 s,
 `stair_end_bay_roof` 3.1 instead of 8.0 s, the whole file 61 instead of 75 s (25 December, 11:56 UTC, both side by side on a busy machine). All 65 tests stay green, and with the floor of one room taken out both versions name the same 6,085 spots.
