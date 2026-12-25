@@ -1,0 +1,131 @@
+diff --git a/packages/shared/src/map/geometry.ts b/packages/shared/src/map/geometry.ts
+index ae0f94dee..89cf3abc0 100644
+--- a/packages/shared/src/map/geometry.ts
++++ b/packages/shared/src/map/geometry.ts
+@@ -2150,9 +2150,12 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+       const full = top >= levelHeight - 1e-6;
+       // (No hood or lintel over an arch: its stones go round it, facadeFrames.)
+       const openings = facadeOpenings(style, segs);
+-      /** A belt along the whole wall. An arch that reaches up into it breaks it: there it goes as far as the wall does, behind the arch's stones. */
+-      const belt = (y0: number, y1: number, proud: number, material: string, tint: string | null = null) => {
+-        if (!openings.some((o) => o.arch && o.top > y0)) add(side, -half, half, y0, y1, out0 - proud, out0, material, tint);
++      /**
++       * A belt along the whole wall. An arch that reaches up into it breaks it: there it goes as far as the wall does, behind
++       * the arch's stones. One that lies as low as doors and windows (`low`) stops at those too.
++       */
++      const belt = (y0: number, y1: number, proud: number, material: string, tint: string | null = null, low = false) => {
++        if (!openings.some((o) => (low || o.arch) && o.top > y0)) add(side, -half, half, y0, y1, out0 - proud, out0, material, tint);
+         else for (const [u0, u1, from, to] of segs) if (Math.min(to, y1) > Math.max(from, y0)) add(side, u0, u1, Math.max(from, y0), Math.min(to, y1), out0 - proud, out0, material, tint);
+       };
+       switch (facade) {
+@@ -2308,7 +2311,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+         case 'egyptian':
+           // A painted band of hieroglyphs under a gilded roll and a cavetto cornice; a sandstone plinth.
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.4, out0 - 0.08, -base, 'core.pbr_rough_sandstone');
+-          if (full) belt(levelHeight - 1.5, levelHeight - 0.45, 0.01, 'core.hieroglyphs_painted');
++          if (full) belt(levelHeight - 1.5, levelHeight - 0.45, 0.01, 'core.hieroglyphs_painted', null, true);
+           if (!roofed && full) {
+             add(side, -half, half, top - 0.45, top - 0.3, out0 - 0.08, out0, 'core.gold_leaf');
+             add(side, -half, half, top - 0.3, top + 0.45, out0 - 0.35, TILE_DIMENSIONS.wallThickness, 'core.pbr_sandstone_blocks');
+@@ -2319,7 +2322,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           // Medieval Village: a stone ground storey under the half-timbering (or whitewash), a jetty beam
+           // at each floor, oak corner posts, shutters beside the windows and an oak eaves board.
+           const oakBeam = 'core.oak_beam';
+-          if (ground && facade === 'timber_frame') belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0');
++          if (ground && facade === 'timber_frame') belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0', true);
+           else if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.08, -base, 'core.pbr_castle_stone', '#a8a090');
+           if (full) add(side, -half, half, levelHeight - 0.2, levelHeight + 0.05, out0 - 0.14, out0, oakBeam);
+           if (facade === 'village_plaster' && full) for (const u of [-half, half - 0.25]) add(side, u, u + 0.25, 0, levelHeight, out0 - 0.06, out0, oakBeam);
+diff --git a/packages/shared/test/facadeArches.test.ts b/packages/shared/test/facadeArches.test.ts
+index 0a3fe2d3f..1282223e2 100644
+--- a/packages/shared/test/facadeArches.test.ts
++++ b/packages/shared/test/facadeArches.test.ts
+@@ -4,10 +4,14 @@
+  * or a pair of jambs each, so the dressing went round the arch in stairs, inside a square frame (St. Jasper's, 2026-12-25;
+  * the harbour's fronts boarded the doorway up). An arch is one opening: it wears one ring of stones on its own curve.
+  * Looked at from the street: at each point of the front, which piece stands foremost there.
++ *
++ * And the two fronts whose own dressing lies as low as doors and windows (the half-timbered front's stone ground storey,
++ * the Egyptian front's painted band): it went across them, so a half-timbered house had no door or window to be seen in
++ * its ground storey, and the band hung into doorways and across the holes of broken walls. It goes where the wall goes.
+  */
+ import { describe, expect, it } from 'vitest';
+ import { EDGE_SHAPES, FACADE_EDGE_STYLES } from '../src/content/edgeStyles.generated.ts';
+-import { FACADES, SIDES, boxCorners, buildMapDecor, buildMapGeometry, coplanarOverlaps, visibleFaces, type EdgeStyle, type Facade, type MapDocument, type Side, type WorldBox } from '../src/index.ts';
++import { FACADES, SIDES, boxCorners, buildMapDecor, buildMapGeometry, coplanarOverlaps, edgeSegments, visibleFaces, type EdgeStyle, type Facade, type MapDocument, type ResolvedEdge, type Side, type WorldBox } from '../src/index.ts';
+ import { doubled } from './drawnFaces.ts';
+ import { makeMap } from './helpers.ts';
+ 
+@@ -62,6 +66,14 @@ const foremost = (all: readonly Piece[], u: number, y: number): Piece | undefine
+ /** Whether a piece is (part of) one that stands before a plain wall of the same front too: its plinth, a buttress, a cornice. */
+ const ofTheFront = (p: Piece, plain: readonly Piece[]): boolean =>
+   !p.turn && plain.some((q) => !q.turn && Math.abs(q.out - p.out) < 1e-6 && [0, 1].every((k) => Math.min(...p.outline.map((c) => c[k]!)) > Math.min(...q.outline.map((c) => c[k]!)) - 1e-6 && Math.max(...p.outline.map((c) => c[k]!)) < Math.max(...q.outline.map((c) => c[k]!)) + 1e-6));
++/** Drawn faces in one plane on a house of two storeys, its sides in these styles in turn. */
++function inOnePlane(facade: Facade, styles: readonly EdgeStyle[]): string[] {
++  const hall = (z: number) => ({ id: `hall${z}`, tile: 'core.room', x: 0, y: 0, z, rotation: 0 as const, options: { facade, ceiling: 'roof' as const }, edges: Object.fromEntries(SIDES.map((side, i) => [`0,0,0:${side}`, styles[(i + z) % styles.length]!])) });
++  const map = makeMap([hall(0), hall(1)], [[0, 0, 0]]);
++  const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
++  const faces = visibleFaces(boxes);
++  return [...coplanarOverlaps(boxes, { faces }), ...doubled(boxes, faces)].map((o) => `${o.area.toFixed(4)} m2: ${[boxes[o.a]!, boxes[o.b]!].map((b) => `${b.kind} ${b.surface?.material ?? ''} ${[...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ')} ${b.roll ?? b.pitch ?? 0}`).join(' | ')}`);
++}
+ const name = (p: Piece) => `${p.box.surface?.material ?? p.box.kind} ${p.outline.map((c) => c.map((v) => v.toFixed(2)).join('/')).join(' ')}`;
+ 
+ describe('an arch on a dressed front', () => {
+@@ -111,14 +123,7 @@ describe('an arch on a dressed front', () => {
+   });
+ 
+   it.each(FRONTS)('%s: no two drawn faces lie in one plane', (facade) => {
+-    // A house of two storeys with every arch on it.
+-    const hall = (z: number) => ({ id: `hall${z}`, tile: 'core.room', x: 0, y: 0, z, rotation: 0 as const, options: { facade, ceiling: 'roof' as const }, edges: Object.fromEntries(SIDES.map((side, i) => [`0,0,0:${side}`, STYLES[(i + z) % STYLES.length]!])) });
+-    const map = makeMap([hall(0), hall(1)], [[0, 0, 0]]);
+-    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+-    const faces = visibleFaces(boxes);
+-    const says = (o: { a: number; b: number; area: number }) => `${o.area.toFixed(4)} m2: ${[boxes[o.a]!, boxes[o.b]!].map((b) => `${b.kind} ${b.surface?.material ?? ''} ${[...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ')} ${b.roll ?? b.pitch ?? 0}`).join(' | ')}`;
+-    expect(coplanarOverlaps(boxes, { faces }).map(says)).toEqual([]);
+-    expect(doubled(boxes, faces).map(says)).toEqual([]);
++    expect(inOnePlane(facade, STYLES)).toEqual([]);
+   });
+ 
+   it('nothing of the ring collides: before the wall stands only what stands there without an arch', () => {
+@@ -129,3 +134,28 @@ describe('an arch on a dressed front', () => {
+     }
+   });
+ });
++
++describe.each([
++  ['timber_frame', 'core.pbr_castle_stone', 0, 4],
++  ['egyptian', 'core.hieroglyphs_painted', 2.5, 3.55],
++] as const)('%s: dressing as low as doors and windows', (facade, material, from, to) => {
++  const straight = (FACADE_EDGE_STYLES as readonly EdgeStyle[]).filter((s) => !STYLES.includes(s));
++
++  it.each(FACADE_EDGE_STYLES as readonly EdgeStyle[])('%s: it stands where the wall stands, and before no opening', (style) => {
++    const wall = edgeSegments(style as ResolvedEdge, HALF, 4).filter((s) => s[4] >= 0.3);
++    for (const side of SIDES) {
++      const dressing = pieces(buildMapDecor(room(facade, style, side)), side).filter((p) => p.box.surface?.material === material);
++      const wrong: string[] = [];
++      // (Off the round numbers, where the pieces' own edges lie. A wall that stops short of the storey carries no band.)
++      if (from === 0 || wall.some((s) => s[3] >= 4)) for (let y = from + 0.013; y < to; y += 0.06) for (let u = -HALF + 0.017; u < HALF; u += 0.06) {
++        const [stands, dressed] = [wall.some(([u0, u1, y0, y1]) => u > u0 && u < u1 && y > y0 && y < y1), dressing.some((p) => holds(p.outline, u, y))];
++        if (stands !== dressed) wrong.push(`${side} ${u.toFixed(2)}/${y.toFixed(2)}: ${dressed ? 'dressing before the opening' : 'bare wall'}`);
++      }
++      expect(wrong.slice(0, 5), `${facade} ${style}: ${wrong.length} points`).toEqual([]);
++    }
++  });
++
++  it.each(straight)('%s: no two drawn faces lie in one plane', (style) => {
++    expect(inOnePlane(facade, [style])).toEqual([]);
++  });
++});
+diff --git a/packages/shared/test/fixtures/tiles-resolved.json b/packages/shared/test/fixtures/tiles-resolved.json
+index 75a0aa43d..81dac958e 100644
+--- a/packages/shared/test/fixtures/tiles-resolved.json
++++ b/packages/shared/test/fixtures/tiles-resolved.json
+@@ -207523,7 +207523,7 @@
+  },
+  "styleMap": {
+   "geometry": "739dacb1250ddab6369d42d2",
+-  "decor": "237e58efc9c2b94dc383d569",
++  "decor": "1e08f8b837e735c94077a33d",
+   "facades": "f8e8b7a4db60fadf3732d3c9",
+   "panes": "30408ff132c5fcd098c101b4",
+   "issues": "b1ff99dc5bc8aea7533c7494",

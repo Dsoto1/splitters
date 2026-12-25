@@ -103,12 +103,10 @@ already, and the new test passes with either.
 
 ## Found on the way, for lane A (straight openings, so not touched)
 
-- The half-timbered front lays one stone panel over the whole ground floor, doors and windows included. None of our maps has a door in one.
+- The half-timbered front lays one stone panel over the whole ground floor, doors and windows included. None of our maps has the front.
 - The Egyptian front's painted band hangs into 26 doorways of `sunken_kingdom.json`. It is only drawn; one walks and shoots through it.
+  **Both are mended by a second patch on top of this one: [FRONT-BANDS.md](FRONT-BANDS.md).**
 - The temple's base, 90 cm high, runs across 8 doorways of `step_temple.json`, and its frieze reaches into 4 archways. Both are solid.
-
-The new helper `belt` in `packFacadeBoxes` would mend the first two as well: drop `o.arch &&` from its condition. I left it, because then fronts
-without an arch would change.
 
 ## Not proven
 
