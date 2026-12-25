@@ -186,3 +186,36 @@ Step 2 has no caller in a match, so its 368 must come out identical. Step 1 cost
    I'd test the room in the stance they had there and put them back in it. Standing up afterwards already waits for headroom.
 2. **Swimming** (for the lead). "Ground under the feet" would skip water. I'd let it count while the water is still there: they were there, and can swim.
 3. **A bot's route after the jump** (mine, in step 3). `returnSpot` moves bots without telling their brain. I haven't checked how soon a bot notices that its route is 20 m away; that becomes a test.
+
+## GPT's questions as cases to test (25 December, 00:15 UTC)
+Read only, no code. **The rule as it stands is the control.** Where a case would let the mine put a player somewhere the rule doesn't today, it says "owner first".
+"Today" is the code the mine would meet: the gameplay round with DARTS-STRIKE on it.
+
+| Case | What is tested | Where it is decided today |
+|---|---|---|
+| **P1** Crouched 3 s ago under a low ceiling, still there | Control: no room for a standing body, so the oldest place where one can stand, or none. Variant (**owner first**): back there, crouched | `PhysicsWorld.headroom(feet, height, radius)` asks for any height; `STANCES` has 1.8, 1.2 and 0.8 m |
+| **P2** Lying there | The same, prone | As P1 |
+| **P3** Crouched 3 s ago where one can stand | The rule doesn't say which pose. I'd leave today's: the pose follows the keys on the next tick | `stepMovement`: `want` against `was`, and rises only as far as `headroom` lets it |
+| **P4** P1 after something has come lower since (a shut hatch, foam) | The pose no longer fits: that place isn't free, on to the next | `headroom`, at the pose's height |
+| **P5** After P1 no crouch key is held | Stays down until there is room, never pushed through the ceiling | `stepMovement`, the same lines. **The place must be set as standing on the ground:** in the air, getting up lowers the feet by 0.6 m |
+| **W1** Swam 3 s ago | Control: no ground under the feet, so skipped. Variant (**owner first**): back into the water | `stepMovement` swims by `liquidAt` at chest height; the memory asks the same |
+| **W2** Is the water still there? | Always: a match's water is set once, when it is made (`this.liquids`), and never changes. Should a map ever drain its water, this test is the one to fail | `Match` constructor, `mapLiquids` |
+| **W3** Stood in lava or acid | Allowed (R22): it burns them as it burns anyone | The liquids' damage, unchanged |
+| **A1** Room to walk away: foam or sandbags all round the place, the place itself free | Control: goes there, and is shut in until the foam goes or is broken. Variant (**owner first**): skip a place with no way out | **Nowhere.** `headroom` looks at the place only. `inPlay` asks the navmesh, which knows nothing of foam |
+| **A2** Behind a door that has shut since | Goes there (R15). Has it a button or a way round from that side? | `Scenario.doorButtons`; for bots `planPress` and `view.shut` |
+| **N1** No free place in 3 s | Nothing moves, the mine is used up, its own cue | New. Nothing in the modes is called |
+| **N2** N1 for one of two people on the mine | The other one still goes back | New: each on their own |
+| **N3** Fell or floated for the whole 3 s, then landed on it | No place on the ground in the memory: as N1 | `move.grounded`, in the memory's byte |
+| **C1** The flag: F1 to F18 | As the table above. Taken, returned and scored are all decided after the mine in the same tick | `CtfMode.step`, `take`, `drop`, `sendHome` |
+| **C2** The flag with N1 | Stays in hand, even on a carry of 1 s | `rewound` is never called |
+| **B1** A bot set back 20 m, round a corner, on its way to a hill | It plans anew on the next tick. Measured: the time until it is as near its goal as it was, against the same walk from there | **Nowhere: today it would walk the wrong way,** see below |
+| **B2** B1 on a map with drops | It doesn't walk off an edge towards its old corner | `edgeAhead` guards sidesteps and running clear, not a walk along a route |
+| **B3** A bot set back onto the route to the same mine | Goes round it, or shoots it | `minesFor`, `mineAhead`, once both know this mine |
+| **B4** Mid-fight, planting, on a ladder's leg | Its aim, its press and its ladder leg are dropped with the route | `BotBrain.onSpawn` empties all of it at a new life; a jump has nothing like it |
+
+**B1, what the code does today.** A bot plans its route again when its goal moves, when its route runs out, at times while the goal is moving, or once it has been stuck for a second. Nothing asks whether it
+still stands near its route. Set back 20 m on the way to a hill, it would head straight for the corner it had been walking to, through whatever is between, until it got stuck. The code already knows this from two
+other jumps: a portal tells the brain (`portalled`), and after a jump pad's flight the route is checked against the landing place, because bots walked off Void Yard's islands before that. The mine needs the
+same: one call to the brain that drops the route, the sidestep and the button it had in mind. `returnSpot` (put back into the play area) has no such call either; whether that costs anything on a map is not measured.
+
+**What I'd ask the owner, with a recommendation:** P1 and W1, yes: they were there, and it fits. A1, no: foam round somebody is a fair trick, and it can be shot. All three stay as the control until then.
