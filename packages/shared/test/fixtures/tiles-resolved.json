@@ -17339,9 +17339,35 @@
       8.42,
       -4.37
      ],
-     "kind": "solid",
+     "kind": "wall"
+    },
+    {
+     "min": [
+      2.22,
+      8.42,
+      -4.79
+     ],
+     "max": [
+      5.78,
+      8.46,
+      -4.31
+     ],
+     "kind": "trim"
+    },
+    {
+     "min": [
+      2.34,
+      8.46,
+      -4.77
+     ],
+     "max": [
+      5.66,
+      8.54,
+      -4.35
+     ],
+     "kind": "trim",
      "surface": {
-      "material": "core.oak_beam"
+      "material": "core.carpet"
      }
     }
    ]
@@ -17934,7 +17960,10 @@
       -1.25
      ],
      "roll": -0.536911,
-     "kind": "trim"
+     "kind": "trim",
+     "surface": {
+      "material": "core.pbr_walnut"
+     }
     },
     {
      "min": [
@@ -17948,7 +17977,10 @@
       -1.25
      ],
      "roll": -0.536911,
-     "kind": "trim"
+     "kind": "trim",
+     "surface": {
+      "material": "core.pbr_walnut"
+     }
     },
     {
      "min": [
