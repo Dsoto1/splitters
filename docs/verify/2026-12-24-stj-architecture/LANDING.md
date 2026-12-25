@@ -119,7 +119,17 @@ APPROVED="25 December 2026, 09:00 UTC" docs/verify/2026-12-24-stj-architecture/s
 | Browser flows in CI | `ipad`, `warmvariants2` and the map tour of this one map, with every unit test. |
 | The menu's picture | Shows the chapel from behind, and far off a hand's breadth of the white middle road, which `roads` makes brick. I would leave it. |
 
-**Only `planting` leans on another landing:** it needs `walks`, which gives the long house's drive the points that planting then moves.
+### What has to be on main first
+
+Of the seven only `planting` leans on another one; the rest go on at any time after Harlan Pryce. Four small lists go along by themselves, once their ground is there. By the lists' seeds:
+
+| List | Goes along | Only when this is on main | How the command sees it |
+|---|---|---|---|
+| planting 204 | when asked for | my walks 141, which give the long house's drive the points that `planting` then moves | MapMaker refuses the step otherwise, and nothing is written |
+| gym-portal 148 | by itself with `beds`, or asked for alone after the gym | the campus session's gym, its list gym-ways 131 (it comes with 123 and 132): the pool's stone portal on the street | the piece `setpiece.stone_portal` |
+| places-lantern-door 210 | by itself with `places` | the Athletics session's inside-lantern-hall 215: the higher north door. If 215 comes after `places`, their command takes 210 along | the block `block_10emf9as8e`, its new lintel |
+| places-planting 208 | by itself with `places`, or with `planting` if that comes later | my planting 204 and places 207, in either order | `block_vqkik1n6qa`, the first low wall |
+| places-field-walls 209 | by itself with `places`, or with `drill` if that comes later | my drill 205 and places 207, in either order | `block_j6ssory4no`, the first piece of the assault course |
 
 `steps-walk-porch.json` waits for LAWN-EDGES, `steps-devarne-court-doors.json` stays a proposal.
 

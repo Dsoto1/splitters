@@ -8,6 +8,7 @@ DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsid
 [the first three of those, built as lists](THREE.md) (roads, court and post office), [five more in one planting list](PLANTING.md),
 [the last as a proposal](DRILL.md), an assault course on the drill field, and [the tennis court's real fence](COURT.md).
 **[A second walk, on the map that lands](WALK-2.md)**: ten more places. Seven of them are the seventh outdoor list now, two are the campus session's, one waits.
+**[A walk through these nine on the stage that lands first](WALK-FRONT.md)**, as a player and in every size: nothing that should stop them, a free list of small mends, three with a price.
 **[How the seven outdoor lists land](LANDING.md)**, on the chain that lands now, with the new gym and without it: numbers, one command, tests, two vehicle routes.
 
 **All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
@@ -27,7 +28,7 @@ three steps mend it (`steps-front.json`). A second, smaller list gives the hall'
 | Hall | sound, **one change offered** | The tower's ground floor had two low slots, 3 m wide and 35 cm high, that read as letterboxes. | [9](9-hall.jpg), [before and after](11-hall-tower.jpg) |
 
 **All six houses:** the back doorway is a dark frame without a door in it. Closing them takes seven props (the garage has one too);
-mine are two and the map has nine left. A wish for later, not a fault.
+mine are two and the map has nine left. A wish for later, not a fault. **On the stage that lands there is room for them:** `steps-front-back-doors.json`, [with pictures](WALK-FRONT.md#what-has-a-price-worst-first).
 
 ## The two lists
 

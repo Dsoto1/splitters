@@ -1,0 +1,6 @@
+{
+ "$comment": "PROPOSAL, NOT APPLIED: a white board across the top of the long house's garage, which is open right up to the ceiling without a head. One solid block more; 3.05 m stay clear below it. Any time after the first buildings. SEED=213.",
+ "steps": [
+  {"op": "place", "what": "The long house's garage: a white head board, as wide as the way in", "pick": "scenario:block:solid", "x": 168, "z": 120.25, "pos": [168, 5.4, 120.25], "fields": {"Width": 5.02, "Thickness": 0.45, "Depth": 0.58}, "selects": {"Material": "core.paint_matte"}}
+ ]
+}

@@ -31,6 +31,9 @@ picture, and the fence's wires, a point wide, cut the line. The list makes the f
 
 - **No patch and nothing to rebuild.** The lines aren't in the piece, they are blocks on the map (its step 24). Six sizes change: no block, prop or light more, and the ids stay. It
   goes on any map with the court, alone, before or after the other lists, with any SEED. What it changes has the number `b74ca516fc56` on today's map and on five later ones.
+  It goes with the campus session's small mends, right after Harlan Pryce (`draft-small-mends.json`, its last six steps).
+- **Checked on today's map:** 188 of 188 walks round and through the court in each of the three sizes, no loose body caught, all 1,888 bots' ways to the centimetre as before,
+  the map check and every count as before.
 - **Why 16:** at 12 cm the lines' far ends still break; at 18 and 20 they hold no better than at 16, and from near they look like a road's.
 - **What stays:** a line that runs across the view stays thin and grey, because one sees little more than its edge. On High the far ends still break up behind the wires here; this
   container draws High without smooth edges. From 5 m the lines look broad, though still a court's: a real one has 5 cm, its base line up to 10.

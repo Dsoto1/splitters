@@ -1,0 +1,13 @@
+{
+ "$comment": "PROPOSAL, NOT APPLIED: the seven back doors of the six houses get the open painted leaf that already stands at their front doors, in the same colour. Seven props more, no block, light or kind. Any time after the first buildings. SEED=212.",
+ "steps": [
+  {"op": "place", "what": "Back door of the farmhouse: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": -150, "z": 122.83, "pos": [-150, -0.3, 122.83], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "Back door of the brick house: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": -22, "z": 130.83, "pos": [-22, 0.65, 130.83], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "Back door of the cottage: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": 62, "z": 130.83, "pos": [62, 1.0, 130.83], "facing": 180, "rowSelects": {"Variant": 0}},
+  {"op": "move", "what": "The cottage's leaf up onto its floor: the lawn under the house lies 5 cm lower", "id": "prop_qu7bnazqai", "to": [null, 1.0, null]},
+  {"op": "place", "what": "Back door of the gable house: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": 101.17, "z": 106, "pos": [101.17, 0.3, 106], "facing": 90, "rowSelects": {"Variant": 0}},
+  {"op": "place", "what": "Back door of the long house, kitchen: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": 154, "z": 126.83, "pos": [154, 2.35, 126.83], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "Back door of the long house, garage: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": 170, "z": 126.83, "pos": [170, 2.35, 126.83], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "Back door of the rectory: the same open leaf as at its front door", "pick": "prop:kit.door.painted_open", "x": 190, "z": -77.17, "pos": [190, -6.85, -77.17], "facing": 180, "rowSelects": {"Variant": 0}}
+ ]
+}
