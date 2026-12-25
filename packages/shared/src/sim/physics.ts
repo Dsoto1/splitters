@@ -584,6 +584,11 @@ export class PhysicsWorld {
     this.structureVersion++;
   }
 
+  /** Whether the collider `handle` is still there, and solid. */
+  stands(handle: number): boolean {
+    return !!this.world.getCollider(handle)?.isEnabled();
+  }
+
   /** Bring scene queries up to date after boxes moved. Cheap when nothing changed. */
   commit(): void {
     if (!this.dirty) return;
