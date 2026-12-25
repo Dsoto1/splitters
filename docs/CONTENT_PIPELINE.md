@@ -1609,7 +1609,12 @@ floor): `box` [x0, y0, z0, x1, y1, z1] (with `yaw`), `flight` (steps of 0.25 m: 
 barrel vault in tilted strips: `axis`, `span`, `along`, `spring`, `crown`), `block` (a model's collision, centred on the
 footprint). `kind` says what paints it: `solid` (default; the theme's solids slot), `wall`,
 `floor`, `trim` (drawn, never collides) or `prop` (collides, invisible: a model is drawn); `surface` gives every box
-a part builds (a box, a flight's steps) a library material of its own. Edge values are metres or `half`, `-half`, `half-0.75`, `-half+0.75`, `height`,
+a part builds (a box, a flight's steps) a library material of its own. `"paint": "solids"` on a plain `trim` box
+draws it in the tile's paint for solids instead of its trim's: a skin in one side of an inner wall gives that side a
+paint of its own, and the wall behind keeps its material for shots and bodies (Two Small Rooms' side to the hall: one
+click in MapMaker paints a hall and leaves the rooms behind it white). Such a skin lies level with the wall, 0.05 mm
+before it, so that no edge shows where a plain wall goes on, and its end reaches 2 cm into a slab: a box wholly inside
+another isn't drawn. Edge values are metres or `half`, `-half`, `half-0.75`, `-half+0.75`, `height`,
 `height*2`, `height-0.15`, `height*2-0.2`, `min(3.5,height)`.
 
 #### How to add a tile or an edge style
