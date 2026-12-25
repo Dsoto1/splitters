@@ -17,7 +17,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { railSources, type RailSource } from './railSources.ts';
-import { CORNERS, EDGE, EDGE_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT (owner, 2026-12-25; docs/LOOK.md, "The Rail Light"; railLightPlan.ts has the reasoning): a weapon's Rail
@@ -46,30 +46,30 @@ const g = (x: number): string => (Number.isInteger(x) ? `${x}.` : `${x}`);
 /** The shader's half of the plan: seenAt, beamAcross and beamAlong for a lamp whose radius is negative (-1 - its beam). */
 const railGlsl = (): string => `
 vec4 railCell(sampler2D table,int i){return texelFetch(table,ivec2(i%5,textureSize(table,0).y-${RAIL_ROWS}+i/5),0);}
-float railBehind(float w,float here){float whole=max(w,1e-4);float slack=${g(SLACK[0])}+${g(SLACK[1])}*whole;return smoothstep(whole*(1.-2.*slack),whole*(1.-slack),here);}
-float railSeen(sampler2D table,int beam,vec2 at,vec3 to,float z){
+float railBehind(float w,float here,float beyond){float whole=max(w,1e-4);float slack=${g(SLACK[0])}+${g(SLACK[1])}*whole;slack=mix(slack,max(${g(FAR_SLACK[0])},${g(FAR_SLACK[1])}*slack),beyond);return smoothstep(whole*(1.-2.*slack),whole*(1.-slack),here);}
+float railSeen(sampler2D table,int beam,vec2 at,vec3 to,float z,float beyond){
 const int N=${RAIL.grid};int base=beam*${RAIL_BLOCK};vec4 net=railCell(table,base+${RAIL_BLOCK - 1});float here=1./z;
 if(net.x<${g(GUN - 1)}){float away=length(to.xz);float s=sin(net.x);float c=cos(net.x);here=1./away;at=vec2(atan(to.x*c-to.z*s,to.x*s+to.z*c),to.y/away-net.y);}
 vec2 c=clamp(at/net.zw+${g((RAIL.grid - 1) / 2)},vec2(0.),vec2(float(N)-1.001));ivec2 i=ivec2(c);vec2 f=c-vec2(i);
 int k=base+(i.y*N+i.x)*${RAIL_TEXELS};vec4 w=railCell(table,k);vec4 m=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
-if(w.x>=0.){return railBehind(dot(w,m),here);}
+if(w.x>=0.){return railBehind(dot(w,m),here,beyond);}
 vec4 v=railCell(table,k+1);vec4 e=railCell(table,k+2);
-if(w.x<${g(CORNERS + 0.5)}){return dot(step(vec4(v.x,w.yzw)*${g(EDGE_SLACK)},vec4(here)),m);}
+if(w.x<${g(CORNERS + 0.5)}){return dot(step(vec4(v.x,w.yzw)*mix(${g(EDGE_SLACK[0])},${g(EDGE_SLACK[1])},beyond),vec4(here)),m);}
 float one=v.x+v.y*f.x+v.z*f.y;float two=e.x+e.y*f.x+e.z*f.y;float more=w.w+v.w*f.x+e.w*f.y;
-if(w.x<${g(FURTHER + 0.5)}){return railBehind(min(min(one,two),more),here);}
-if(w.x<${g(NEARER + 0.5)}){return railBehind(max(max(one,two),more),here);}
+if(w.x<${g(FURTHER + 0.5)}){return railBehind(min(min(one,two),more),here,beyond);}
+if(w.x<${g(NEARER + 0.5)}){return railBehind(max(max(one,two),more),here,beyond);}
 if(w.x<${g(EDGE - 3.5)}){two=min(two,more);}else if(w.x<${g(EDGE - 2.5)}){two=max(two,more);}else if(w.x<${g(EDGE - 1.5)}){one=min(one,more);}else if(w.x<${g(EDGE - 0.5)}){one=max(one,more);}
 float side;
 if(abs(w.z)>=${g(ROUND)}){float q=min(sign(w.y)*(f.x-abs(w.y)+2.),sign(w.z)*(f.y-abs(w.z)/${g(ROUND)}+2.));side=(w.y<0.&&w.z<0.)?q:-q;}
 else{side=cos(w.y)*f.x+sin(w.y)*f.y+w.z;}
-return mix(railBehind(two,here),railBehind(one,here),smoothstep(-${g(SOFT)},${g(SOFT)},side));}
-ClusteredLight railLit(sampler2D table,ClusteredLight l,vec3 p){
+return mix(railBehind(two,here,beyond),railBehind(one,here,beyond),smoothstep(-${g(SOFT)},${g(SOFT)},side));}
+ClusteredLight railLit(sampler2D table,ClusteredLight l,vec3 p,vec3 toEye){
 if(l.vLightSpecular.a>=0.){return l;}
 int beam=int(-l.vLightSpecular.a)-1;vec3 d=l.vLightDirection.xyz;vec3 to=p-l.vLightData.xyz;float z=dot(to,d);float lit=0.;
 if(z>.05&&z<${g(RAIL.reach)}){vec3 r=normalize(cross(abs(d.y)>.99?vec3(1.,0.,0.):vec3(0.,1.,0.),d));vec3 u=cross(d,r);
 vec2 at=vec2(dot(to,r),dot(to,u))/(z*${g(RAIL_TAN)});float q=length(at);
 if(q<1.){float far=max(0.,1.-pow(z/${g(RAIL.reach)},4.));
-lit=railSeen(table,beam,at,to,z)*(${g(RAIL.across.core)}*exp(-q*q*${g(RAIL.across.tight)})+${g(RAIL.across.spill)}*(1.-smoothstep(${g(RAIL.across.from)},1.,q)))*smoothstep(.15,.7,z)*far*far/(1.+z*z/${g(RAIL.fade * RAIL.fade)});}}
+lit=railSeen(table,beam,at,to,z,smoothstep(-.1,.3,dot(toEye,normalize(to))))*(${g(RAIL.across.core)}*exp(-q*q*${g(RAIL.across.tight)})+${g(RAIL.across.spill)}*(1.-smoothstep(${g(RAIL.across.from)},1.,q)))*smoothstep(.15,.7,z)*far*far/(1.+z*z/${g(RAIL.fade * RAIL.fade)});}}
 l.vLightDiffuse.rgb*=lit;l.vLightSpecular.rgb*=lit;l.vLightDiffuse.a=1e7;l.vLightData.w=0.;l.vLightDirection.w=-1.;l.vLightSpecular.a=-1.;return l;}
 `;
 
@@ -80,10 +80,10 @@ const lit = (code: string, otherwise = ''): string => `\n#ifdef ${RAIL_DEFINE}\n
 
 /** The lamps' include with the rail lights' functions after its own (once). */
 export const railFunctions = (source: string): string => (source.includes('railLit(') ? source : source + lit(railGlsl()));
-/** A lamp function (Standard's or PBR's) that asks railLit for each lamp it reads, at the pixel's place `p`. */
-export function railLamps(source: string, p: string): string {
+/** A lamp function (Standard's or PBR's) that asks railLit for each lamp it reads, at the pixel's place `p`, seen from the way `toEye`. */
+export function railLamps(source: string, p: string, toEye: string): string {
   if (source.includes('railLit(')) return source;
-  let out = source.split(FETCH).join(lit(`ClusteredLight light=railLit(lightDataTexture,getClusteredLight(lightDataTexture,batchOffset+maskOffset+position),${p});`, FETCH));
+  let out = source.split(FETCH).join(lit(`ClusteredLight light=railLit(lightDataTexture,getClusteredLight(lightDataTexture,batchOffset+maskOffset+position),${p},${toEye});`, FETCH));
   // PBR works its own distance falloff out: a rail light's is in its colour already.
   if (out.includes(PBR_AFTER)) out = out.replace(PBR_AFTER, `${lit('if(light.vLightSpecular.a<0.){preInfo.attenuation=1.;light.vLightSpecular.a=0.;}')}${PBR_AFTER}`);
   return out;
@@ -123,8 +123,8 @@ export function patchLamps(store: Record<string, string> = ShaderStore.IncludesS
   if (patched) return;
   patched = true;
   store.clusteredLightingFunctions = railFunctions(store.clusteredLightingFunctions ?? '');
-  store.lightsFragmentFunctions = railLamps(store.lightsFragmentFunctions ?? '', 'vPositionW');
-  store.pbrClusteredLightingFunctions = railLamps(store.pbrClusteredLightingFunctions ?? '', 'posW');
+  store.lightsFragmentFunctions = railLamps(store.lightsFragmentFunctions ?? '', 'vPositionW', 'viewDirectionW');
+  store.pbrClusteredLightingFunctions = railLamps(store.pbrClusteredLightingFunctions ?? '', 'posW', 'V');
   const proto = ClusteredLightContainer.prototype as unknown as { _updateBatches(this: Table, camera?: unknown): unknown; prepareLightSpecificDefines(this: Table, defines: Record<string, unknown>, index: number): void };
   const defines = proto.prepareLightSpecificDefines;
   proto.prepareLightSpecificDefines = function (this: Table, d: Record<string, unknown>, index: number) {

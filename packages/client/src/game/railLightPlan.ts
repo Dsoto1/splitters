@@ -566,8 +566,11 @@ export const beamAlong = (z: number): number => {
   return (smooth(0.15, 0.7, z) * w * w) / (1 + (z / RAIL.fade) ** 2);
 };
 
-/** How much of the beam's light gets to `p` (0 to 1): what the lamps' shader works out for each pixel (railLight.ts). `cells`: castGrid's. */
-export function seenAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number {
+/**
+ * How much of the beam's light gets to `p` (0 to 1): what the lamps' shader works out for each pixel (railLight.ts).
+ * `cells`: castGrid's. `beyond`: 1 where `p` is seen from beyond it, looking towards the light (FAR_SLACK).
+ */
+export function seenAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0, beyond = 0): number {
   const n = N;
   const x = p.x - f.o.x;
   const y = p.y - f.o.y;
@@ -589,19 +592,20 @@ export function seenAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number
   const fy = cy - iy;
   const k = at + (iy * n + ix) * RAIL_TEXELS * 4;
   const by = (i: number): number => cells[k + i]!;
-  if (by(0) >= 0) return behind(by(0) * (1 - fx) * (1 - fy) + by(1) * fx * (1 - fy) + by(2) * (1 - fx) * fy + by(3) * fx * fy, here);
+  if (by(0) >= 0) return behind(by(0) * (1 - fx) * (1 - fy) + by(1) * fx * (1 - fy) + by(2) * (1 - fx) * fy + by(3) * fx * fy, here, beyond);
   const mark = by(0);
   if (mark === GAP && fx > by(5) && fx < by(6)) return 0;
   if (mark === CORNERS || mark === GAP) {
     const w = [by(4), by(1), by(2), by(3)];
     const m = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
-    return w.reduce((s, v, i) => s + (here >= v * EDGE_SLACK ? m[i]! : 0), 0);
+    const slack = EDGE_SLACK[0] + (EDGE_SLACK[1] - EDGE_SLACK[0]) * beyond;
+    return w.reduce((s, v, i) => s + (here >= v * slack ? m[i]! : 0), 0);
   }
   let one = by(4) + by(5) * fx + by(6) * fy;
   let two = by(8) + by(9) * fx + by(10) * fy;
   const more = by(3) + by(7) * fx + by(11) * fy;
-  if (mark === NEARER) return behind(Math.max(one, two, more), here);
-  if (mark === FURTHER) return behind(Math.min(one, two, more), here);
+  if (mark === NEARER) return behind(Math.max(one, two, more), here, beyond);
+  if (mark === FURTHER) return behind(Math.min(one, two, more), here, beyond);
   if (mark === EDGE - 1) one = Math.max(one, more);
   if (mark === EDGE - 2) one = Math.min(one, more);
   if (mark === EDGE - 3) two = Math.max(two, more);
@@ -612,19 +616,26 @@ export function seenAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number
     side = by(1) < 0 && by(2) < 0 ? q : -q;
   } else side = Math.cos(by(1)) * fx + Math.sin(by(1)) * fy + by(2);
   const s = smooth(-SOFT, SOFT, side);
-  return s * behind(one, here) + (1 - s) * behind(two, here);
+  return s * behind(one, here, beyond) + (1 - s) * behind(two, here, beyond);
 }
 
 /** Whether something at 1 / depth `here` is what the rays met there (`w`) or in front of it (1), or behind it (0). */
-function behind(w: number, here: number): number {
+function behind(w: number, here: number, beyond: number): number {
   const whole = Math.max(1e-4, w);
-  const slack = SLACK[0] + SLACK[1] * whole;
+  const full = SLACK[0] + SLACK[1] * whole;
+  const slack = full + (Math.max(FAR_SLACK[0], FAR_SLACK[1] * full) - full) * beyond;
   return smooth(whole * (1 - 2 * slack), whole * (1 - slack), here);
 }
 
-/** How far behind what the rays met still counts as it: a part of the depth, and a part of a metre; each ray for itself, a seventh. */
+/**
+ * How far behind what the rays met still counts as it (a prop is drawn a little smaller than the box the match has for
+ * it): a part of the depth, and a part of a metre; each ray for itself, a seventh. Seen from beyond it, looking towards
+ * the light, much less (at least, and what part of that): what shows there is a thing's far side, and through the hair's
+ * breadth between a shut door's two wings the inside of them, which would be a line of light in a dark room.
+ */
 export const SLACK = [0.015, 0.08] as const;
-export const EDGE_SLACK = 0.86;
+export const FAR_SLACK = [0.012, 0.4] as const;
+export const EDGE_SLACK = [0.86, 0.95] as const;
 
 /** Points the sheet has room for. */
 export const SHEET_POINTS = (N - 1) * (N - 1) * 14;

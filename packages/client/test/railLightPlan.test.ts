@@ -54,6 +54,17 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     for (let x = -3; x <= 3; x += 0.5) for (const z of [5.6, 6, 8, 12]) for (const y of [0, 1.4, 2.5]) expect(at(x, y, z)).toBe(0);
   });
 
+  it('the inside of a shut door is dark to whoever looks from the other side (its two wings meet with a hair\'s breadth between them)', () => {
+    // A door 20 cm thick, 2.5 m off and 8 m off; its near face as the match has it, and as drawn, 6 cm further back.
+    for (const [far, deep] of [[2.5, 0.12], [8, 0.19]] as const) {
+      const { f, cells } = beam({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 }, [GROUND, box(-20, 0, far, 20, 4, far + 0.2)]);
+      const lit = (z: number, beyond: number) => seenAt(f, cells, { x: 0.02, y: 1.5, z }, 0, beyond);
+      expect(lit(far + 0.06, 0)).toBe(1);
+      expect(lit(far, 1)).toBe(1);
+      for (let z = far + deep; z <= far + 0.2; z += 0.01) expect(lit(z, 1), `${far} m, ${(z - far).toFixed(2)} m in`).toBeLessThan(0.05);
+    }
+  });
+
   it('the floor in front is lit without gaps, near and far', () => {
     const { at } = beam({ x: 0, y: 1.4, z: 0 }, { x: 0, y: -0.12, z: 1 }, [GROUND]);
     for (let z = 4; z <= 22; z += 0.31) expect(at(0, 0, z)).toBeGreaterThan(0.99);

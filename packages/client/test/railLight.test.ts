@@ -37,12 +37,12 @@ describe('RAIL-LIGHT in the lamps\' shaders', () => {
     const fns = railFunctions(store.clusteredLightingFunctions!);
     expect(fns.match(/ClusteredLight railLit\(/g)?.length).toBe(1);
     expect(railFunctions(fns)).toBe(fns);
-    const std = railLamps(store.lightsFragmentFunctions!, 'vPositionW');
-    const pbr = railLamps(store.pbrClusteredLightingFunctions!, 'posW');
-    for (const [s, p] of [[std, 'vPositionW'], [pbr, 'posW']] as const) {
+    const std = railLamps(store.lightsFragmentFunctions!, 'vPositionW', 'viewDirectionW');
+    const pbr = railLamps(store.pbrClusteredLightingFunctions!, 'posW', 'V');
+    for (const [s, p, v] of [[std, 'vPositionW', 'viewDirectionW'], [pbr, 'posW', 'V']] as const) {
       expect(s.match(/railLit\(/g)?.length).toBe(1);
-      expect(s).toContain(`),${p});`);
-      expect(railLamps(s, p)).toBe(s);
+      expect(s).toContain(`),${p},${v});`);
+      expect(railLamps(s, p, v)).toBe(s);
     }
     // PBR's own falloff is left out for them, and their mark off before the roughness reads it.
     expect(pbr).toContain('if(light.vLightSpecular.a<0.){preInfo.attenuation=1.;light.vLightSpecular.a=0.;}');
@@ -53,7 +53,7 @@ describe('RAIL-LIGHT in the lamps\' shaders', () => {
       expect(read(now, [RAIL_DEFINE])).toContain('railLit(');
     }
     lampsPerView(store);
-    expect(railLamps(store.lightsFragmentFunctions!, 'vPositionW')).toContain('railLit(');
+    expect(railLamps(store.lightsFragmentFunctions!, 'vPositionW', 'viewDirectionW')).toContain('railLit(');
     patchLamps();
     expect(ShaderStore.IncludesShadersStore.clusteredLightingFunctions).toContain('railSeen(');
   });
