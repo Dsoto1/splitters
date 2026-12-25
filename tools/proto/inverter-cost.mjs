@@ -3,13 +3,14 @@
 // are drawn over their floor alone, shown and hidden by turns (the rest of the scene is most of a frame and all of its noise), and set against the whole frame's time.
 // Between the moments the page draws at a tenth of its size, so that the machine gets on. The pieces are the ring, the stones, the light and a lift's column.
 // IC_TRIMS="skip,cut,low,foot,held": besides, the light trimmed (see __trim), each photographed and timed the same way on the same frame.
-// IC_DIST IC_OUT IC_JOBS="quality:seats,…" [IC_TURNS=40] [IC_BUDGET=16 (seconds a moment, at least 6 turns)] [IC_CASES="look,trigger:phase-count+phase-count …"] [IC_DIAG=1: the raw times]
+// IC_LEVELS="1,1.5,2": pictures only, no timing: that one standing moment without the pieces, with the light as it is, and with the leaner one (skip) drawn that many times as strong.
+// IC_DIST IC_OUT IC_JOBS="quality:seats[:floor],…" [IC_TURNS=40] [IC_BUDGET=16 (seconds a moment, at least 6 turns)] [IC_CASES="look,trigger:phase-count+phase-count …"] [IC_DIAG=1: the raw times]
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { installFrameClock } from '../../e2e/frameClock.mjs';
-const E = process.env, PORT = E.IC_PORT ?? '4896', C = `http://127.0.0.1:${PORT}`, MAP = 'runway_nine', TURNS = +(E.IC_TURNS ?? 40), BUDGET = +(E.IC_BUDGET ?? 16);
+const E = process.env, PORT = E.IC_PORT ?? '4896', C = `http://127.0.0.1:${PORT}`, FLOORS = { dark: [6, -80, 'runway_nine'], sand: [-18, -27, 'pharaohs_reach'], snow: [-80, -112, 'glacier_line'] }, TURNS = +(E.IC_TURNS ?? 40), BUDGET = +(E.IC_BUDGET ?? 16);
 if (await fetch(C).then(() => true, () => false)) { console.error('port taken'); process.exit(2); }
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', E.IC_DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
@@ -18,7 +19,7 @@ const q = (l, p) => { const x = [...l].sort((a, b) => a - b); return x[Math.floo
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 const spec = JSON.parse(readFileSync(new URL('../../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
 for (const job of E.IC_JOBS.split(',')) {
-  const [quality, seats] = job.split(':'), n = +seats, t0 = Date.now();
+  const [quality, seats, floor = 'dark'] = job.split(':'), [fx, fz, MAP] = FLOORS[floor], n = +seats, t0 = Date.now();
   const ctx = await browser.newContext({ viewport: n === 1 ? { width: 960, height: 540 } : { width: 1280, height: 720 } });
   try {
     await ctx.addInitScript(() => { window.__realNow = performance.now.bind(performance); });
@@ -61,7 +62,9 @@ for (const job of E.IC_JOBS.split(',')) {
       const eng = sc.getEngine(), level = eng.getHardwareScalingLevel(); window.__small = (on) => eng.setHardwareScalingLevel(on ? level * 10 : level);
       window.__shot = () => { sc.render(); return sc.getEngine().getRenderingCanvas().toDataURL('image/png'); };
       window.__stand = true;
-    }, [spec, 6, -80]);
+      // The light's pieces this many times as strong (a piece's strength is its pextra.w), at most whole.
+      window.__level = (k) => { for (const x of window.__all ?? window.__list) { if (!/^gv_/.test(x.name)) continue; const d = x._userThinInstanceBuffersStorage.data.pextra; x.__l ??= d[3]; d[3] = Math.min(1, x.__l * k); x.thinInstanceBufferUpdated('pextra'); } };
+    }, [spec, fx, fz]);
     const small = (on) => page.evaluate((on) => window.__small(on), on);
     const step = (ms, f = 1000 / 30) => page.evaluate(([ms, f]) => { const bad = []; for (let t = 0; t < ms; t += f) bad.push(...window.__frameClock.step(f)); return bad; }, [ms, f]).then((b) => b.length && console.log('  step error', b[0]));
     await sleep(1500); await page.evaluate(() => window.__frameClock.freeze());
@@ -77,6 +80,14 @@ for (const job of E.IC_JOBS.split(',')) {
       else { await page.evaluate(([k, ms]) => { window.__inv.trial.still = ms; window.__plant(k, 60000); }, [k, phase === 'cue' ? 300 : 4000]); await step(phase === 'cue' ? 600 : 2500, 50); }
       await small(false); await step(34);
       const names = await page.evaluate(() => window.__pieces()), lifted = await page.evaluate(() => window.__match.combatants().filter((c) => c.kind === 'bot' && c.move.pos.y > window.__match.combatants().find((h) => h.kind === 'human').move.pos.y + 0.3).length);
+      if (E.IC_LEVELS) {
+        const shot = async (tag) => writeFileSync(`${E.IC_OUT}/level-${quality}-${n}-${floor}-${tag}.png`, Buffer.from((await page.evaluate(() => window.__shot())).split(',')[1], 'base64'));
+        if (look.startsWith('today')) { await shot('today'); continue; }
+        await page.evaluate(() => window.__count(false)); await shot('none'); await page.evaluate(() => window.__count(true)); await shot('full');
+        const m = await page.evaluate(() => window.__trim('skip')); for (const s of E.IC_LEVELS.split(',')) { await page.evaluate((s) => window.__level(+s), s); await shot(`lean-${s}`); }
+        console.log('LEVELS', job, `${names.length} pieces, ${m} without the inner curtains; strength ${await page.evaluate(() => [...new Set(window.__list.filter((x) => /^gv_/.test(x.name)).map((x) => x.__l))].join(' '))}`);
+        await page.evaluate(() => { window.__level(1); window.__trim(null); window.__time(1, true); }); continue;
+      }
       const [shown, hidden, whole] = await page.evaluate(() => { window.__time(2, true); window.__time(2, false); return [window.__count(true), window.__count(false), window.__time(6, true).slice(1)]; });
       if (E.IC_OUT && (k === 6 || E.IC_TRIMS)) writeFileSync(`${E.IC_OUT}/cost-${quality}-${n}-${look.replace(',', '-')}-${phase}${k === 6 ? '' : `-${k}`}.png`, Buffer.from((await page.evaluate(() => window.__shot())).split(',')[1], 'base64'));
       const stripped = await page.evaluate(() => { const r = window.__strip(true); window.__time(3, true); window.__time(3, false); return r; });
