@@ -39,6 +39,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **For the owner, no hurry:** a controller has no button for the fire mode. Hold R3 is free (docs/CONTROLS.md); nothing is built.
 - **Blockers: none of ours.** No check run, no prepush, no helpers running.
 
+## Claim (2026-12-25 19:18 UTC, lane B's lead for the Architecture session): BACKUP-MODELS, stand-ins of our own, built in code
+- The list is in docs/coordination/2026-12-25-backup-models/ (read by the lead): 46 files of the two old packs are left for weapons and vehicles; a normal match loads one of them, the Skyfighter. The others come only after a file of ours has failed three times, and once one is in, the right model doesn't come back in that match.
+- Order: (A) the tank cannon and the speeder's guns name our own models, so the kill feed stops showing the old ones; (B) the right file is asked for again after a stand-in; (C) one gun shape and one blade or shield shape in code; (D) one hull in code from a vehicle's boxes. Patches on the session's own branch, each with its failing test first.
+- Files: `packages/client/src/content/models.ts`, `content/retryLoad.ts`, `game/mountVisuals.ts` and the weapon and avatar lines of `game/view.ts` for (B); the `fallback` lines in `content/weapons/*.json`, `content/vehicles/*.json`, `content/throwables.json` (the frag's only) and `packages/shared/src/weaponTable.ts`; two pictures and the generated tables.
+- **No file is deleted:** that is the owner's to approve, asked once for all of them when nothing names them any more. No map, no map format number, no change to boxes, hits or damage.
+
 ## Claim (2026-12-25 17:40 UTC, lane B's lead for the Architecture session): SKYFIGHTER, a model of our own, proposal only
 
 **18:55 UTC 12-25:** the sheets of both designs stand and are with the owner (A recommended). No content table, map or vehicle number is changed. Nothing is finished before the owner has chosen.
