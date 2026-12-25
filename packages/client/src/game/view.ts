@@ -160,6 +160,7 @@ import { ChemBursts, chemKindOf } from './chemBurst.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
+import { VeilDraws } from './veilDraws.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
@@ -2811,7 +2812,9 @@ export class GameView {
   private afterFrames(n: number, ms: number): Promise<void> {
     return new Promise((done) => {
       let left = n;
+      this.framesWanted++;
       const end = () => {
+        this.framesWanted--;
         this.scene.onAfterRenderObservable.remove(obs);
         clearTimeout(timer);
         done();
@@ -8396,6 +8399,12 @@ export class GameView {
   /** The sky's reflections on metal and glossy surfaces (Medium and High; skyEnvironment.ts). */
   skyEnvironment: SkyEnvironment | null = null;
 
+  /** The loading screen is up (the session says so). */
+  behindVeil = false;
+  private readonly veilDraws = new VeilDraws();
+  /** How many wait for frames to be drawn (afterFrames): meanwhile none is put off. */
+  private framesWanted = 0;
+
   render(): void {
     const now = performance.now();
     const split = this.seats.length > 1;
@@ -8443,6 +8452,9 @@ export class GameView {
         e.update(now, this.seats[i]!.camera);
       }
     }
+    // Behind the loading screen drawing makes room for the files that are still coming (veilDraws.ts).
+    if (!this.veilDraws.due(now, this.behindVeil && !this.framesWanted, this.scene.getWaitingItemsCount())) return;
+    const drawn = performance.now();
     try {
       this.scene.render();
     } catch (e) {
@@ -8451,6 +8463,7 @@ export class GameView {
       if (!this.atmosphere.renderFailed(e)) throw e;
       this.scene.getEngine().restoreDefaultFramebuffer();
     }
+    this.veilDraws.drew(drawn, performance.now());
     // Split screen: between frames the scene's camera is the first seat's again (it is left on the last one drawn),
     // so the world's work that asks for "the camera" always gets the same one.
     if (split && this.scene.activeCamera !== this.seats[0]!.camera) this.scene.activeCamera = this.seats[0]!.camera;
