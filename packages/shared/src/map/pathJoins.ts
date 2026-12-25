@@ -230,10 +230,12 @@ function crossings(lines: readonly Line[]): { a: Line; s: number; i: number; b: 
             const [wx, wz] = [v.x - u.x, v.z - u.z];
             const turn = wx * vz - wz * vx;
             if (Math.abs(turn) < 1e-9) continue;
+            // (Once, where both lie in two squares: in the first of those.)
+            if (Math.max(cell(Math.min(p.x, q.x)), cell(Math.min(u.x, v.x))) !== x || Math.max(cell(Math.min(p.z, q.z)), cell(Math.min(u.z, v.z))) !== z) continue;
             const f = ((p.x - u.x) * vz - (p.z - u.z) * vx) / turn;
             const g = ((p.x - u.x) * wz - (p.z - u.z) * wx) / turn;
-            // (Each piece with its first point, not its last; and once, where both lie in two squares.)
-            if (f < 0 || f >= 1 || g < 0 || g >= 1 || cell(p.x + vx * g) !== x || cell(p.z + vz * g) !== z) continue;
+            // (Each piece with its first point, not its last.)
+            if (f < 0 || f >= 1 || g < 0 || g >= 1) continue;
             const [s, t] = [u.s + (v.s - u.s) * f, p.s + (q.s - p.s) * g];
             const fine = Math.abs(turn) / (hypot(wx, wz) * hypot(vx, vz));
             if (fine > BESIDE && inside(a, s, b.half / fine) && inside(b, t, a.half / fine) && Math.abs(a.at(s).y - b.at(t).y) <= JOIN_STEP) out.push({ a, s, i, b, t, k });

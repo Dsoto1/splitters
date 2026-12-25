@@ -270,6 +270,14 @@ describe('a path that ends on the side of another', () => {
       expect(drawn(paths, road)).toEqual(drawn([road], road));
     }
   });
+
+  it('where two cross right on a line of the 4 m squares they are looked up by (a road drawn on the grid): joined too, whichever is first in the list', () => {
+    const road = path('road', [[-30, 0, 0], [30, 0, 0]], 'concrete', 5);
+    for (const [x, z] of [[0, 25], [-8, 15], [-7, 11], [-8, 27]] as const) {
+      const walk = path('walk', [[x, 0, z], [x + 1, 0, -12]], 'cobble', 3);
+      for (const paths of [[road, walk], [walk, road]]) expect(pathJoins(paths).mouths.get('walk')?.flat().map((m) => m.way), `${x}, ${z}`).toEqual([1, -1]);
+    }
+  });
 });
 
 describe('a path that bends tighter than it is wide', () => {
