@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CORE_BOT_PROFILES, BUTTON_LIGHT_OFF, DEFAULT_DEATHMATCH_RULES, initPhysics, sanitizeInput, type PlayerInput, type PlayerSnapshot } from '@tiletrigger/shared';
+import { CORE_BOT_PROFILES, BUTTON_LIGHT_OFF, DEFAULT_DEATHMATCH_RULES, SnapshotDecoder, SnapshotStream, encodeSnapshots, initPhysics, sanitizeInput, type PlayerInput, type PlayerSnapshot, type ServerMessage, type SnapshotBody } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { DEFAULT_CONTROLS, guestControls } from '../src/couchGuests.ts';
@@ -85,6 +85,29 @@ describe('the page', () => {
     expect(interp.lightsOff.has(1)).toBe(true);
     interp.push(3, [snap(0), snap(1)]);
     expect(interp.lightsOff.size).toBe(0);
+  });
+
+  it('online: told once when it changes; whoever reconnects hears it anew, also of a player left out of that snapshot before', () => {
+    const body = (tick: number, more: Partial<PlayerSnapshot>): SnapshotBody => ({ tick, phase: 'playing', timeLeft: 0, players: [snap(0), snap(1, more)], score: [], ev: [], pr: [], pk: [], np: [] });
+    /** A connection: what its receiver's page then holds for off. */
+    const connect = () => {
+      const [stream, decoder, interp] = [new SnapshotStream(), new SnapshotDecoder(), new Interpolator()];
+      return (tick: number, more: Partial<PlayerSnapshot>) => {
+        const [text] = encodeSnapshots(body(tick, more), [{ slot: 0, ack: tick, stream }]);
+        const sent = JSON.parse(text!) as Extract<ServerMessage, { t: 'snapshot' }>;
+        const wire = JSON.stringify(sent.players.find((p) => p.s === 1));
+        interp.push(tick, decoder.snapshot(sent).players);
+        return [wire, interp.lightsOff.has(1)];
+      };
+    };
+    const first = connect();
+    // (An older host never says it: this page then has every light on.)
+    expect(first(2, {})[1]).toBe(false);
+    expect(first(4, { lo: 1 })).toEqual(['{"s":1,"lo":1}', true]);
+    expect(first(6, { lo: 1 })).toEqual(['{"s":1}', true]);
+    const again = connect();
+    expect(again(8, { lo: 1 })[1]).toBe(true);
+    expect(again(10, {})).toEqual(['{"s":1,"lo":null}', false]);
   });
 
   it('on by default, kept for each seat, and does nothing with a gun without one', () => {
