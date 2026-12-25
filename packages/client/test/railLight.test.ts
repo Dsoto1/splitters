@@ -569,6 +569,40 @@ describe('RAIL-LIGHT: whose light it is', () => {
     done();
   });
 
+  it('LIGHT-IN-FOG: your own beam is the thin one, in third person too, and stays thin as it goes out; others\' are the thick ones', () => {
+    const was = reduceFlashing();
+    for (const calm of [false, true]) {
+      saveReduceFlashing(calm);
+      for (const third of [false, true]) {
+        const { scene, lights, gun, run, done } = setUp();
+        let on = true;
+        lights.on = (slot) => slot !== 0 || on;
+        lights.haze = () => 0.6;
+        // (Third person: your gun is drawn as anybody's, and the eye is yours all the same.)
+        gun(0, !third, of(0));
+        gun(0.4, false, of(1));
+        const eyes = [{ x: 0, y: 1.6, z: third ? -2.5 : 0, slot: 0 }];
+        run(3, eyes);
+        const cones = () => scene.meshes.filter((m) => m.name === 'rail_cone').sort((a, b) => a.position.x - b.position.x);
+        const [mine, theirs] = cones();
+        const full = mine!.visibility;
+        expect(full / theirs!.visibility, `calm ${calm}, third ${third}`).toBeCloseTo(0.06 / 0.22, 2);
+        on = false;
+        let last = full;
+        for (let i = 0; i < 60; i++) {
+          run(1 / 60, eyes);
+          const now = mine!.isEnabled() ? mine!.visibility : 0;
+          expect(now, `calm ${calm}, third ${third}, frame ${i}`).toBeLessThanOrEqual(last);
+          last = now;
+        }
+        expect(last).toBe(0);
+        expect(theirs!.isEnabled()).toBe(true);
+        done();
+      }
+    }
+    saveReduceFlashing(was);
+  });
+
   it('goes on as a gun is built anew in the same hands', () => {
     const { lights, gun, run, done } = setUp();
     const first = gun(0, true, of(0));

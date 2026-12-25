@@ -165,6 +165,8 @@ interface Stand {
 interface Beam {
   /** Whose (a place's key). */
   key: unknown;
+  /** A player's on this page, in whichever view: remembered while it goes out, when it stands nowhere any more. */
+  own: boolean;
   frame: BeamFrame | null;
   dir: Vector3;
   /** Shaken: how much of its strength it keeps. */
@@ -374,6 +376,7 @@ export class RailLights {
       const b = this.beam(i);
       if (b.key !== place.key) {
         b.key = place.key;
+        b.own = false;
         b.frame = null;
         b.ahead = 0;
         b.strong = 0;
@@ -382,6 +385,7 @@ export class RailLights {
       }
       if (place.key === null || place.level <= 0) return this.dark(b);
       const s = stands.get(place.key);
+      if (s) b.own = s.source.own || (typeof b.key === 'number' && eyes.some((e) => e.slot === b.key));
       if (s) rays += this.aim(b, s, now, dt, calm, !b.frame || ((due >> i) & 1) === 1);
       if (!b.frame) return this.dark(b);
       lit++;
@@ -391,7 +395,7 @@ export class RailLights {
       const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * b.sway.step(b.frame, now, dt, this.views, shaken, free) * (1 - RAIL.day * day);
       if (this.hostUsed) this.shine(b, i, level);
       else this.lay(b, level, day);
-      this.air(b, level, !!s?.source.own);
+      this.air(b, level);
     });
     this.stats.castMs = performance.now() - t0;
     this.stats.rays = rays;
@@ -526,8 +530,11 @@ export class RailLights {
     this.stats.sheets++;
   }
 
-  /** What is seen of the light in the air: in thick air a cone, else nothing. */
-  private air(b: Beam, level: number, own: boolean): void {
+  /**
+   * What is seen of the light in the air: in thick air a cone, else nothing. Your own is a thin one, in third person too:
+   * it would stand bright round your crosshair (and grow for whoever shares the screen as you change the camera).
+   */
+  private air(b: Beam, level: number): void {
     const f = b.frame!;
     const thick = Math.min(1, this.haze(f.o));
     if (thick <= 0.02) return b.cone?.setEnabled(false);
@@ -538,7 +545,7 @@ export class RailLights {
     b.cone.rotationQuaternion = null;
     b.cone.lookAt(new Vector3(f.o.x + f.d.x, f.o.y + f.d.y, f.o.z + f.d.z));
     b.cone.scaling.set(len * RAIL_TAN * 0.7, len * RAIL_TAN * 0.7, len);
-    b.cone.visibility = (own ? 0.06 : 0.22) * thick * level;
+    b.cone.visibility = (b.own ? 0.06 : 0.22) * thick * level;
   }
 
   /**
@@ -664,7 +671,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_MET), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { key: null, own: false, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_MET), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;
