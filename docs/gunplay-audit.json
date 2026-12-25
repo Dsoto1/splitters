@@ -11255,14 +11255,14 @@
      "unarmoured.body": {
       "ideal": 100,
       "stk": 1,
-      "hip": 100,
+      "hip": 108,
       "ads": 100
      },
      "unarmoured.head": {
-      "ideal": 117,
+      "ideal": 100,
       "stk": 1,
-      "hip": 117,
-      "ads": 117
+      "hip": 108,
+      "ads": 100
      },
      "armoured.body": {
       "ideal": 1800,
@@ -11271,88 +11271,88 @@
       "ads": 1800
      },
      "armoured.head": {
-      "ideal": 1817,
+      "ideal": 1800,
       "stk": 2,
       "hip": 1817,
-      "ads": 1817
+      "ads": 1800
      }
     },
     "25": {
      "unarmoured.body": {
-      "ideal": 317,
+      "ideal": 300,
       "stk": 1,
       "hip": 317,
-      "ads": 317
+      "ads": 300
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": 6267,
-      "ads": null
+      "ideal": 300,
+      "stk": 1,
+      "hip": 317,
+      "ads": 300
      },
      "armoured.body": {
-      "ideal": 2017,
+      "ideal": 2000,
       "stk": 2,
-      "hip": 2017,
-      "ads": 2017
+      "hip": 2008,
+      "ads": 2000
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2000,
+      "stk": 2,
+      "hip": 2017,
+      "ads": 2000
      }
     },
     "50": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 633,
+      "stk": 1,
+      "hip": 650,
+      "ads": 633
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 650,
+      "stk": 1,
+      "hip": 1500,
+      "ads": 650
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2333,
+      "stk": 2,
+      "hip": 2350,
+      "ads": 2333
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2350,
+      "stk": 2,
+      "hip": 4900,
+      "ads": 2350
      }
     },
     "100": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1317,
+      "stk": 1,
+      "hip": 3867,
+      "ads": 1317
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1317,
+      "stk": 1,
+      "hip": 6417,
+      "ads": 1317
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
+      "ideal": 3017,
+      "stk": 2,
       "hip": null,
-      "ads": null
+      "ads": 3017
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
+      "ideal": 3017,
+      "stk": 2,
       "hip": null,
-      "ads": null
+      "ads": 3017
      }
     }
    },
@@ -11360,17 +11360,17 @@
     "5": 33,
     "10": 100,
     "15": 167,
-    "20": 250,
-    "25": 317,
-    "30": 383,
-    "35": 450,
-    "40": null,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "20": 233,
+    "25": 300,
+    "30": 367,
+    "35": 433,
+    "40": 500,
+    "50": 633,
+    "60": 783,
+    "75": 983,
+    "100": 1317,
+    "125": 1650,
+    "150": 1983
    },
    "sweepStk": {
     "5": 1,
@@ -11380,29 +11380,29 @@
     "25": 1,
     "30": 1,
     "35": 1,
-    "40": null,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "40": 1,
+    "50": 1,
+    "60": 1,
+    "75": 1,
+    "100": 1,
+    "125": 1,
+    "150": 1
    },
    "botSweep": {
     "5": 33,
     "10": 100,
     "15": 167,
-    "20": 250,
-    "25": 317,
-    "30": 383,
-    "35": 450,
-    "40": null,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "20": 233,
+    "25": 300,
+    "30": 367,
+    "35": 433,
+    "40": 500,
+    "50": 633,
+    "60": 783,
+    "75": 983,
+    "100": 1317,
+    "125": 1650,
+    "150": 1983
    },
    "firstHit": {
     "10": {
@@ -11411,15 +11411,15 @@
     },
     "25": {
      "body": 100,
-     "head": 0
+     "head": 100
     },
     "50": {
-     "body": 0,
-     "head": 0
+     "body": 100,
+     "head": 100
     },
     "100": {
-     "body": 0,
-     "head": 0
+     "body": 100,
+     "head": 100
     }
    },
    "falloff": {
@@ -11528,10 +11528,10 @@
       "ads": 600
      },
      "unarmoured.head": {
-      "ideal": 617,
+      "ideal": 600,
       "stk": 5,
-      "hip": 617,
-      "ads": 617
+      "hip": 600,
+      "ads": 600
      },
      "armoured.body": {
       "ideal": 1100,
@@ -11540,10 +11540,10 @@
       "ads": 1100
      },
      "armoured.head": {
-      "ideal": 1117,
+      "ideal": 1100,
       "stk": 10,
-      "hip": 1117,
-      "ads": 1117
+      "hip": 1100,
+      "ads": 1100
      }
     },
     "50": {
@@ -11554,10 +11554,10 @@
       "ads": 833
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": 1683,
-      "ads": 1683
+      "ideal": 833,
+      "stk": 5,
+      "hip": 833,
+      "ads": 833
      },
      "armoured.body": {
       "ideal": 1333,
@@ -11566,36 +11566,36 @@
       "ads": 1333
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": 3233,
-      "ads": 3233
+      "ideal": 1333,
+      "stk": 10,
+      "hip": 1333,
+      "ads": 1333
      }
     },
     "100": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": 2383,
-      "ads": 2750
+      "ideal": 1283,
+      "stk": 5,
+      "hip": 1300,
+      "ads": 1292
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1283,
+      "stk": 5,
+      "hip": 1450,
+      "ads": 1283
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": 4333,
-      "ads": 5150
+      "ideal": 1783,
+      "stk": 10,
+      "hip": 1783,
+      "ads": 1783
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1783,
+      "stk": 10,
+      "hip": 2142,
+      "ads": 1783
      }
     }
    },
@@ -11611,9 +11611,9 @@
     "50": 833,
     "60": 933,
     "75": 1067,
-    "100": null,
-    "125": null,
-    "150": null
+    "100": 1283,
+    "125": 1517,
+    "150": 1750
    },
    "sweepStk": {
     "5": 5,
@@ -11627,9 +11627,9 @@
     "50": 5,
     "60": 5,
     "75": 5,
-    "100": null,
-    "125": null,
-    "150": null
+    "100": 5,
+    "125": 5,
+    "150": 5
    },
    "botSweep": {
     "5": 433,
@@ -11641,11 +11641,11 @@
     "35": 700,
     "40": 750,
     "50": 833,
-    "60": 1083,
-    "75": 1467,
-    "100": 2383,
-    "125": 3667,
-    "150": 6750
+    "60": 933,
+    "75": 1067,
+    "100": 1300,
+    "125": 1617,
+    "150": 2050
    },
    "firstHit": {
     "10": {
@@ -11658,11 +11658,11 @@
     },
     "50": {
      "body": 21,
-     "head": 0
+     "head": 21
     },
     "100": {
-     "body": 0,
-     "head": 0
+     "body": 21,
+     "head": 21
     }
    },
    "falloff": {
@@ -12049,7 +12049,7 @@
      "armoured.body": {
       "ideal": 4850,
       "stk": 11,
-      "hip": 4850,
+      "hip": 4858,
       "ads": 4850
      },
      "armoured.head": {
@@ -12087,14 +12087,14 @@
     }
    },
    "sweep": {
-    "5": 1100,
+    "5": 1117,
     "10": 1267,
     "15": 1417,
     "20": 1583,
     "25": 1733,
     "30": 1900,
     "35": 2050,
-    "40": 2200,
+    "40": 2217,
     "50": 2517,
     "60": 2833,
     "75": null,
@@ -12119,14 +12119,14 @@
     "150": null
    },
    "botSweep": {
-    "5": 1100,
+    "5": 1117,
     "10": 1267,
-    "15": 1417,
+    "15": 1425,
     "20": 1583,
     "25": 1733,
     "30": 1900,
     "35": 2050,
-    "40": 2200,
+    "40": 2208,
     "50": 2517,
     "60": 2833,
     "75": null,
@@ -17992,10 +17992,10 @@
       "ads": 617
      },
      "unarmoured.head": {
-      "ideal": 633,
+      "ideal": 617,
       "stk": 2,
-      "hip": 1183,
-      "ads": 633
+      "hip": 617,
+      "ads": 617
      },
      "armoured.body": {
       "ideal": 1350,
@@ -18004,62 +18004,62 @@
       "ads": 1350
      },
      "armoured.head": {
-      "ideal": 1367,
+      "ideal": 1350,
       "stk": 4,
-      "hip": 3517,
-      "ads": 2350
+      "hip": 1350,
+      "ads": 1350
      }
     },
     "50": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": 3783,
-      "ads": 5683
+      "ideal": 900,
+      "stk": 2,
+      "hip": 900,
+      "ads": 900
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 900,
+      "stk": 2,
+      "hip": 900,
+      "ads": 900
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1633,
+      "stk": 4,
+      "hip": 1633,
+      "ads": 1633
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1633,
+      "stk": 4,
+      "hip": 1633,
+      "ads": 1633
      }
     },
     "100": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1450,
+      "stk": 2,
+      "hip": 1450,
+      "ads": 1450
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 1450,
+      "stk": 2,
+      "hip": 1450,
+      "ads": 1450
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2183,
+      "stk": 4,
+      "hip": 2183,
+      "ads": 2183
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2183,
+      "stk": 4,
+      "hip": 2183,
+      "ads": 2183
      }
     }
    },
@@ -18071,13 +18071,13 @@
     "25": 617,
     "30": 683,
     "35": 733,
-    "40": 800,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "40": 783,
+    "50": 900,
+    "60": 1017,
+    "75": 1183,
+    "100": 1450,
+    "125": 1733,
+    "150": 2017
    },
    "sweepStk": {
     "5": 2,
@@ -18088,12 +18088,12 @@
     "30": 2,
     "35": 2,
     "40": 2,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "50": 2,
+    "60": 2,
+    "75": 2,
+    "100": 2,
+    "125": 2,
+    "150": 2
    },
    "botSweep": {
     "5": 400,
@@ -18103,13 +18103,13 @@
     "25": 617,
     "30": 683,
     "35": 733,
-    "40": 800,
-    "50": 3783,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "40": 783,
+    "50": 900,
+    "60": 1017,
+    "75": 1183,
+    "100": 1450,
+    "125": 1733,
+    "150": 2017
    },
    "firstHit": {
     "10": {
@@ -18121,12 +18121,12 @@
      "head": 55
     },
     "50": {
-     "body": 0,
-     "head": 0
+     "body": 55,
+     "head": 55
     },
     "100": {
-     "body": 0,
-     "head": 0
+     "body": 55,
+     "head": 55
     }
    },
    "falloff": {
@@ -18209,10 +18209,10 @@
       "ads": 2167
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2167,
+      "stk": 2,
+      "hip": 2167,
+      "ads": 2167
      },
      "armoured.body": {
       "ideal": 4167,
@@ -18221,155 +18221,155 @@
       "ads": 4167
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4167,
+      "stk": 3,
+      "hip": 4167,
+      "ads": 4167
      }
     },
     "25": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2467,
+      "stk": 2,
+      "hip": 2467,
+      "ads": 2467
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2467,
+      "stk": 2,
+      "hip": 2467,
+      "ads": 2467
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4467,
+      "stk": 3,
+      "hip": 4467,
+      "ads": 4467
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4467,
+      "stk": 3,
+      "hip": 4467,
+      "ads": 4467
      }
     },
     "50": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2967,
+      "stk": 2,
+      "hip": 2967,
+      "ads": 2967
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2967,
+      "stk": 2,
+      "hip": 2967,
+      "ads": 2967
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4967,
+      "stk": 3,
+      "hip": 4967,
+      "ads": 4967
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4967,
+      "stk": 3,
+      "hip": 4967,
+      "ads": 4967
      }
     },
     "100": {
      "unarmoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4000,
+      "stk": 2,
+      "hip": 4000,
+      "ads": 4000
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 4000,
+      "stk": 2,
+      "hip": 4000,
+      "ads": 4000
      },
      "armoured.body": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 6000,
+      "stk": 3,
+      "hip": 6000,
+      "ads": 6000
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 6000,
+      "stk": 3,
+      "hip": 6000,
+      "ads": 6000
      }
     }
    },
    "sweep": {
     "5": 2067,
     "10": 2167,
-    "15": 2283,
-    "20": null,
-    "25": null,
-    "30": null,
-    "35": null,
-    "40": null,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "15": 2267,
+    "20": 2367,
+    "25": 2467,
+    "30": 2567,
+    "35": 2667,
+    "40": 2767,
+    "50": 2967,
+    "60": 3167,
+    "75": 3483,
+    "100": 4000,
+    "125": 4533,
+    "150": 5083
    },
    "sweepStk": {
     "5": 2,
     "10": 2,
     "15": 2,
-    "20": null,
-    "25": null,
-    "30": null,
-    "35": null,
-    "40": null,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "20": 2,
+    "25": 2,
+    "30": 2,
+    "35": 2,
+    "40": 2,
+    "50": 2,
+    "60": 2,
+    "75": 2,
+    "100": 2,
+    "125": 2,
+    "150": 2
    },
    "botSweep": {
     "5": 2067,
     "10": 2167,
-    "15": 2283,
-    "20": null,
-    "25": null,
-    "30": null,
-    "35": null,
-    "40": null,
-    "50": null,
-    "60": null,
-    "75": null,
-    "100": null,
-    "125": null,
-    "150": null
+    "15": 2267,
+    "20": 2367,
+    "25": 2467,
+    "30": 2567,
+    "35": 2667,
+    "40": 2767,
+    "50": 2967,
+    "60": 3167,
+    "75": 3483,
+    "100": 4000,
+    "125": 4533,
+    "150": 5083
    },
    "firstHit": {
     "10": {
      "body": 90,
-     "head": 0
+     "head": 90
     },
     "25": {
-     "body": 0,
-     "head": 0
+     "body": 90,
+     "head": 90
     },
     "50": {
-     "body": 0,
-     "head": 0
+     "body": 90,
+     "head": 90
     },
     "100": {
-     "body": 0,
-     "head": 0
+     "body": 90,
+     "head": 90
     }
    },
    "falloff": {
@@ -19520,8 +19520,8 @@
      "unarmoured.head": {
       "ideal": 900,
       "stk": 6,
-      "hip": 1900,
-      "ads": 1233
+      "hip": 900,
+      "ads": 900
      },
      "armoured.body": {
       "ideal": 1633,
@@ -19532,34 +19532,34 @@
      "armoured.head": {
       "ideal": 1633,
       "stk": 12,
-      "hip": 3033,
-      "ads": 2333
+      "hip": 1633,
+      "ads": 1633
      }
     },
     "100": {
      "unarmoured.body": {
-      "ideal": 1683,
-      "stk": 9,
-      "hip": 2683,
-      "ads": 2167
+      "ideal": 1317,
+      "stk": 6,
+      "hip": 1433,
+      "ads": 1317
      },
      "unarmoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": 4300,
-      "ads": null
+      "ideal": 1317,
+      "stk": 6,
+      "hip": 1650,
+      "ads": 1317
      },
      "armoured.body": {
-      "ideal": 2783,
-      "stk": 18,
-      "hip": 4217,
-      "ads": 3483
+      "ideal": 2050,
+      "stk": 12,
+      "hip": 2200,
+      "ads": 2050
      },
      "armoured.head": {
-      "ideal": null,
-      "stk": null,
-      "hip": null,
-      "ads": null
+      "ideal": 2050,
+      "stk": 12,
+      "hip": 2783,
+      "ads": 2050
      }
     }
    },
@@ -19575,8 +19575,8 @@
     "50": 900,
     "60": 983,
     "75": 1100,
-    "100": 1683,
-    "125": 3000,
+    "100": 1317,
+    "125": 1517,
     "150": null
    },
    "sweepStk": {
@@ -19591,8 +19591,8 @@
     "50": 6,
     "60": 6,
     "75": 6,
-    "100": 9,
-    "125": 18,
+    "100": 6,
+    "125": 6,
     "150": null
    },
    "botSweep": {
@@ -19605,10 +19605,10 @@
     "35": 767,
     "40": 817,
     "50": 900,
-    "60": 1217,
-    "75": 1383,
-    "100": 2683,
-    "125": 3250,
+    "60": 983,
+    "75": 1100,
+    "100": 1433,
+    "125": 1867,
     "150": null
    },
    "firstHit": {
@@ -19625,8 +19625,8 @@
      "head": 54
     },
     "100": {
-     "body": 36,
-     "head": 0
+     "body": 54,
+     "head": 54
     }
    },
    "falloff": {
