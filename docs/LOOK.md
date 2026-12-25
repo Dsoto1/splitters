@@ -1011,6 +1011,46 @@ walls, floors and faces, most of all at night and indoors (by day outdoors the s
   turns it off to compare. Unit tests: client/test/flashLights.test.ts (cap and room, nearest first, the sharp and
   calm levels, no jump between frames with the setting on).
 
+## The Rail Light (game/railLight.ts, game/railLightPlan.ts, game/railSources.ts; owner, 2026-12-25)
+
+A weapon's Rail Light lights what it points at: walls, floors, furniture and people, bright in the middle (52 degrees
+across), soft at its edge, weaker with distance (half at 12 m, out at 26 m), half as strong in full sun. In clear air no
+beam is seen, only the lens and what it lights; in fog, dust and smoke a pale cone. Through an open window its light is
+seen crossing the room before its carrier is; a wall, a floor and a shut door stop it. Pictures, the leak test and what it
+costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railLightBots.test.ts), no weapon number changes.
+
+- **What stops it** is a net of rays from the gun (12 by 12 over the beam, a few more where an edge lies between two of
+  them: some 280), against what blocks sight: walls, shut doors, floors, furniture; not glass or bars, and not people.
+  Each ray knows the surface it meets, so between two rays it is known whether they are on one thing, on two that meet,
+  or on two apart, and a doorway's light has straight sides. The net's directions stay put in the world: turning the gun
+  moves no shadow. The rays go out every second frame while the gun moves and every sixth while it is still.
+- **In the map's lamps** (every map with lamps, but on a phone at Low): a spotlight in the map's clustered light
+  container; its rays lie in the last rows of the lamps' own table and the lamps' shaders read them there. No shadow pass,
+  no texture, no draw more. **Only where somebody in the match brings one while it loads** (`join`, from your own picks as
+  the map is built and everybody's once the roster is in): those shaders are made with the beams' half (`RAILLIT`) then,
+  and letter for letter as before in every other match, which pays nothing.
+- **As flat pieces** (phones at Low, whose lamps are off; maps without lamps; a light that turns up in the middle of a
+  match, until the next map; WebGPU): what the rays met, as pieces that lie on it and brighten it in its own colours, one
+  draw a light. No shader is made anew in the middle of a fight. People in the beam aren't lit then.
+- **How many:** Low and Medium two, High four; a shared screen as many as High. The page's own players' first, then the
+  nearest within 60 m; the others show their lens (the eight nearest), a steady point, brighter the straighter it looks at
+  you. One light a fighter, whichever way their gun is drawn: in their own hands, in the others' views of a shared screen,
+  in a crowd (guns there have no attachments, but the light is there, also while its carrier's body isn't drawn), or not
+  at all while they look through a scope (then it goes from the eye).
+- **On and off:** `GameView.railLightOn(slot)`; off means off for whoever looks.
+- **Never a flash, with Reduce flashing off too.** A light shaken at a white wall changed it 15 times a second. One that
+  turns back on itself three times within 0.9 s (its way, or its carrier's steps from side to side) goes down to a fifth
+  within a tenth of a second, too little for a change that counts, and comes back once it has been steady for 0.6 s. Your
+  own isn't held back in your own view, where it moves with you and nothing flashes. All the lights of a page together are
+  switched, or change places, at most three times a second, however fast somebody presses. At a wall close by it turns
+  itself down to 0.4. **With the setting on** it is 0.6 as strong, follows the gun more slowly (0.14 s, not 0.05), comes
+  up and goes out over half a second and changes over at most once a second. Its moment in the flicker check: `raillight`,
+  one view and two, held to six changes a second within any ten degrees with the setting on and off.
+- **Known limits:** people throw no shadow; what is narrower than the rays are apart (24 cm at 3 m) throws none; two
+  openings one behind the other can cost a corner of the light for a third of a second.
+- `?rail=sheet` draws the flat pieces everywhere, `?rail=off` nothing. Unit tests: client/test/railLight.test.ts,
+  client/test/railLightPlan.test.ts (`seenAt` is the shader's sum in TypeScript).
+
 ## Light from glowing surfaces (game/glowLights.ts, game/glowLightPlan.ts; Look pass 1)
 
 Look pass 1 item 5 (owner, 2026-12-04: "queue the emissive lighting"): glowing pieces (light panels, neon tubes, glow
@@ -1168,6 +1208,7 @@ What flickered, and what the setting does to each:
 | An arc turret's charge | its glow and ball flicker 7 times a second; the pack's crackling ball of lightning | steady glow, the plain ball |
 | Electric fence wires (border and placed) | hum at 2 and 7.5 Hz plus random crackles | a steady glow breathing slowly |
 | Blasts (`blastFx`, the plain fireball, vehicle explosions) | full brightness at once; a white-hot flash ball on vehicles | dimmed the nearer they are to the camera (`blastStrength`: 30 % within 0.6 radii, full beyond 3.6 radii) and drawn smaller there (`blastSize`: half size within 0.6 radii, full beyond 3.6 radii, so the camera is never inside a fireball whose sheets sweep across the whole view: four grenades 3-5 m off read up to 7 transitions a second at full size, none at half), brought up over 0.12 s (`GodotVfx` gain and fade-in: each brightness step a copy of the effect's materials; additive pieces are scaled down, pieces drawn over the scene (smoke, debris, cut-out fireballs) only have their bright parts capped, at 0.3 + 0.7 × gain, so smoke keeps its grey), no white flash ball. Either way (since 2026-11-27) a blast's pieces fade out as they near the camera (`godotVfx.ts` `NEAR_FADE`: gone within 0.6 m, whole from 2.8 m) and are drawn over the scene without writing depth, and its bright parts keep their hue under the cap (scaled down, not clipped per channel, which turned a dimmed fireball olive); from inside one the view hazes a little in a dark grey (`blastHaze.ts`: at most 0.3 of a smoke grenade's haze, eased in, slower with the setting on: 0.8 a second against 1.5) instead of its cards filling the view as solid slabs (owner, 2026-11-27: walls and floor seemed to vanish). Its moment: `inside`; the e2e flow `blastview` checks the room still draws behind it |
+| A Rail Light (`railLight.ts`) | full strength; one shaken at a wall goes down to a fifth, switches at most 3 times a second | 0.6 as strong, slower behind the gun, eased over 0.5 s, switched at most once a second. Its moment: `raillight` |
 | Muzzle flashes (yours and others') | as the pack draws them | 75 % size, 45 % opacity (`SAFE_MUZZLE`) |
 | A pair's muzzle flashes (dual wielding, your own two guns in first person; `pairView.ts` `PairFlashGate`) | every round of both guns flashes | the two guns share one flash, each at `SAFE_MUZZLE`: never two at once, never more often than one gun's rounds come (a round's flash is left out when either gun flashed within the gun's firing interval; both triggers on one tick take turns). Its moment: `pair` |
 | Someone else's pair's muzzle flashes (dual wielding in third person: another player's two guns, or yours in third person; `view.ts` `remoteFlash`) | every round of both guns flashes at its own gun's muzzle | the same shared flash per character (`PairFlashGate`, one per character): both guns' rounds arriving in one snapshot take turns, never two at once, never more often than one gun's rounds. Its moment: `pairtp` |
@@ -1222,14 +1263,14 @@ the scenes its moments need:
 | `flashing7` | | water (the sun's glint on moving water: every liquid, lake and river is drawn by the one shader), on High graphics (`dayHigh`: on Low, the flows' default, water is a plain surface; until 2026-12-15 the moment was played on Low and measured only that; on High it measures 0 transitions a second too) |
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
-| `flashing10` | status, bolts, barrels, oilfire | |
+| `flashing10` | status, bolts, barrels, oilfire, raillight (two Rail Lights shaken over a white wall; held to six changes a second within any ten degrees, the setting on and off) | |
 | `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
-| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel) | |
+| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), raillight, in two views | |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts

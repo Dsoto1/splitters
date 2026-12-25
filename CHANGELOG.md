@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The Rail Light is a real light: it lights the walls, floors and people it points at, in the dark and in shadow, and everyone sees where it falls, through windows and round corners too. Bots don't notice it.
 - Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
 - Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
 - Fixed: fighters killed far off lay stiff, an arm in the air or through the floor; their arms and legs now lie on the ground.

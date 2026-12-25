@@ -21708,7 +21708,8 @@ const FLASHING_PARTS = {
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
   // on to flashing12 after the split's own check, run 50503464908: flashing was still 415 s there, arc to pairtp 336 s.)
-  flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire'] },
+  // (`raillight`, 2026-12-25: flashing10 was the shortest as measured, 201 s on run 50503464908.)
+  flashing10: { night: ['status', 'bolts', 'barrels', 'oilfire', 'raillight'] },
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
@@ -21739,7 +21740,7 @@ const FLASHING_PARTS = {
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
-  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
+  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit', 'raillight'] },
 };
 
 /**
@@ -22651,6 +22652,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
   // (`quality`: the graphics setting the scene is played at. The flows' default is Low, where water is a plain surface:
   // the water moments are played on High, the water shader with its glint, its foam and a waterfall's white water.)
   if (quality) await ctx.addInitScript((q) => localStorage.setItem('tiletrigger.graphics', q), quality);
+  // (A Rail Light in your loadout from the start: a match somebody brings one to makes its lamps' shaders with it.)
+  if (names.includes('raillight')) await ctx.addInitScript(() => localStorage.setItem('tiletrigger.optics', JSON.stringify({ 'core.rifle-sr': 'raillight' })));
   // (E2E_FLASH_TWO=side: two players side by side, by hand; the flows' window stands them top and bottom.)
   if (process.env.E2E_FLASH_TWO) await ctx.addInitScript((l) => localStorage.setItem('tiletrigger.twoLayout', l), process.env.E2E_FLASH_TWO);
   const page = await ctx.newPage();
@@ -22679,6 +22682,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       ...room('alarm_room', 24, -24),
       // (A third, with a Heavy MG Turret in it: the `mountseen` and `mountsplit` moments.)
       ...room('gun_room', 0, 24),
+      // (A white wall out in the dark: the `raillight` moment, two flashlights shaken over it.)
+      { ...block('white_wall', [-12, 0, -38], [9, 4, 0.4]), tint: '#ffffff' },
       { id: 'gun_turret', kind: 'mount', model: 'turret_mg', position: [-0.6, 0, 23], yaw: 0.35, faction: null, respawnSeconds: null },
       { id: 'alarm_light', kind: 'light', position: [24, 3.1, -24], yaw: 0, color: '#ff3020', intensity: 1.6, range: 12, fixture: 'ceiling', blink: 4 },
       { id: 'arc_turret', kind: 'mount', model: 'sentry_arc', position: [-24, 0, 24], yaw: 0, faction: null, respawnSeconds: null },
@@ -22840,6 +22845,22 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     });
   const mountFlashes = () => page.evaluate(() => ({ shots: window.__mountShots, end: window.__mountEnd ? [window.__mountEnd.x, window.__mountEnd.y, window.__mountEnd.z].map((n) => +n.toFixed(2)) : null }));
   const uncountMountFlashes = () => page.evaluate(() => { delete window.__cs.view.remoteFlash; delete window.__remoteFlash; });
+  /** The first bot holds your rifle with a Rail Light on it (bots have no picks of their own: the roster is made to say so, and sent again), or is let go. */
+  const botLight = async (on) => {
+    await sim(page, (m, me, on) => {
+      const b = m.combatants().find((c) => c.bot);
+      if (!on) return void delete b.queue.yaw;
+      const [code, w] = [...me.weapons.entries()].find(([, w]) => w.def.id === 'core.rifle');
+      if (!b.weapons.has(code)) b.weapons.set(code, { def: w.def, mag: w.def.magazine, reserve: 0, alt: 0 });
+      b.current = code;
+      b.raiseTicks = 0;
+      if (Object.hasOwn(m, 'roster')) return;
+      m.roster = function () {
+        return Object.getPrototypeOf(m).roster.call(m).map((p) => ({ ...p, op: { ...p.op, 'core.rifle-sr': 'raillight' } }));
+      };
+    }, on);
+    if (on) await page.evaluate(() => window.__cs.transport.sendOptics({ 'core.rifle-sr': 'raillight', 'core.burst_rifle-sr': 'raillight' }));
+  };
   // (The turret's barrel ends 2.16 m ahead of its pintle and 1.14 m up.)
   const atBarrel = (s) => s.shots >= 20 && !!s.end && Math.hypot(s.end[0] - (-0.6 + 2.16 * Math.sin(0.35)), s.end[1] - 1.14, s.end[2] - (23 + 2.16 * Math.cos(0.35))) < 0.15;
   // The setting as the pause menu's Settings switch changes it (the menu itself stays shut).
@@ -23176,6 +23197,34 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: mountFlashes,
       sees: (_on, s) => atBarrel(s),
+    },
+    {
+      // The Rail Light (game/railLight.ts; docs/LOOK.md, "The Rail Light"): yours and that of somebody beside you, shaken
+      // about four times a second over a white wall in the dark that fills the view, the worst there is: without the brake
+      // on a shaken light (RailSway) theirs changed it 15 times a second with the setting off. Held by the stricter
+      // reading too (`field`), whatever the setting.
+      name: 'raillight',
+      label: 'two Rail Lights shaken four times a second over a white wall 2.6 m off in the dark, yours and that of somebody beside you',
+      weapon: 'core.rifle',
+      me: [-12.6, 0, -35.2],
+      look: { yaw: Math.PI, pitch: 0 },
+      bots: [[-11.1, 0, -35.7]],
+      field: 6,
+      before: () => botLight(true),
+      at: Object.fromEntries(
+        Array.from({ length: 60 }, (_, f) => [
+          f,
+          async () => {
+            const t = (f / 30) * 2 * Math.PI;
+            await sim(page, (m, me, yaw) => void (m.combatants().find((c) => c.bot).queue.yaw = yaw), Math.PI + 0.2 + 0.6 * Math.sin(t * 4));
+            await page.evaluate((yaw) => { window.__cs.input.yaw = yaw; for (const s of window.__couch?.seats ?? []) s.seat.input.yaw = 2 * Math.PI - yaw; }, Math.PI + 0.5 * Math.sin(t * 3.5));
+          },
+        ]),
+      ),
+      after: () => botLight(false),
+      // (Both lit, in the map's own lamps, and the brake on.)
+      seen: () => page.evaluate(() => { const r = window.__cs.view.railLights; return { lit: r.stats.lit, inLamps: r.reserved > 0, held: Math.min(...r.beams.map((b) => b.sway.gain)) }; }),
+      sees: (_on, s) => s.lit >= 2 && s.inLamps && s.held < 0.5,
     },
     {
       // Your own Stormvolt, burst after burst (STORMVOLT-BURST, 2026-12-23): all three bolts of a burst flash and light the
@@ -23837,6 +23886,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
+    // (`field`: a moment held by the guideline's stricter reading as well, a quarter of any ten degrees of the view, with the setting on and off.)
+    if (mo.field) for (const [k, r] of Object.entries(runs)) check(r.pass && r.fieldPerSecond <= mo.field, `${mo.label}, Reduce flashing ${k}: at most ${mo.field} changes a second within any ten degrees of the view (${r.fieldPerSecond})`);
     // Three and four views take the calm effects whatever the setting (reduceFlashing.ts setCalmViews).
     if (seats > 2) check(off.pass, `${mo.label}, ${seats} views with Reduce flashing off: calm all the same, ${flickerSummary(off)}${off.reasons.length ? ` (FAILS: ${off.reasons.join('; ')})` : ''}`);
   }
