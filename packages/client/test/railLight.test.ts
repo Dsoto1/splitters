@@ -176,6 +176,35 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     gun.dispose();
     engine.dispose();
   });
+
+  it('Options → Room lights puts the map\'s lamps out, not this: a sheet until they shine again', () => {
+    const engine = new NullEngine();
+    (ClusteredLightContainer as unknown as { _GetEngineBatchSize: () => number })._GetEngineBatchSize = () => 8;
+    const scene = new Scene(engine);
+    new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
+    const gun = new TransformNode('gun', scene);
+    gun.position.set(0, 1.4, 0);
+    railLightAt(gun, 0.05, true, of(0));
+    const lamps = new ClusteredLightContainer('lamps', [], scene);
+    const lights = new RailLights(scene);
+    lights.host = () => lamps;
+    lights.room = () => 4;
+    lights.cast = (at, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (5 - at.z) / d.z <= max ? (5 - at.z) / d.z : null);
+    lights.join();
+    let k = 0;
+    const seen = () => {
+      for (const end = k + 40; k < end; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+      return { lit: lights.stats.lit, lamp: lamps.lights.filter((l) => l.intensity > 0).length, sheet: scene.meshes.some((m) => m.name === 'rail_sheet' && m.isEnabled()) };
+    };
+    expect(seen()).toEqual({ lit: 1, lamp: 1, sheet: false });
+    lamps.setEnabled(false);
+    expect(seen()).toEqual({ lit: 1, lamp: 0, sheet: true });
+    lamps.setEnabled(true);
+    expect(seen()).toEqual({ lit: 1, lamp: 1, sheet: false });
+    lights.dispose();
+    gun.dispose();
+    engine.dispose();
+  });
 });
 
 describe('RAIL-LIGHT: rays in turns', () => {
@@ -296,7 +325,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
         lamps.push(l);
       }
       // (A map with lamps, and a light that turned up in the middle of the match: nobody told the lamps.)
-      lights.host = () => ({ lights: lamps }) as unknown as ClusteredLightContainer;
+      lights.host = () => ({ lights: lamps, isDisposed: () => false, isEnabled: () => true }) as unknown as ClusteredLightContainer;
       lights.fill = () => fill;
       for (let k = 0; k < 90; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
       const sheet = scene.meshes.find((m) => m.name === 'rail_sheet')!;

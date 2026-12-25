@@ -259,13 +259,19 @@ export class RailLights {
     this.expected = this.look !== 'off';
     this.inLamps = this.look === 'light' && !(this.scene.getEngine() as unknown as { isWebGPU?: boolean }).isWebGPU;
     if (this.inLamps && !this.host?.()) this.alone = !!this.make?.();
-    this.carry(this.host?.() ?? null);
+    this.carry(this.lamps());
+  }
+
+  /** The map's container while its lamps shine (Options → Room lights puts them all out: as a sheet then). */
+  private lamps(): ClusteredLightContainer | null {
+    const host = this.host?.() ?? null;
+    return host && !host.isDisposed() && host.isEnabled() ? host : null;
   }
 
   /** The beams' half of a container: its rows, its shaders' define, and the spotlights themselves, parked dark. */
   private carry(host: ClusteredLightContainer | null): void {
     const table = host as unknown as Table | null;
-    if (!this.inLamps || !host || host.isDisposed() || table!.rail) return;
+    if (!this.inLamps || !host || table!.rail) return;
     // (More lamps than the map's mask can hold, and every one goes out: as a sheet then.)
     if (this.room() < 1) return void (this.inLamps = false);
     table!.rail = true;
@@ -309,7 +315,7 @@ export class RailLights {
     this.last = now;
     if (this.look === 'off' || !this.cast || (!railSources.size && !this.stats.lit && !this.stats.lenses)) return;
     this.frameNo++;
-    const host = this.inLamps ? (this.host?.() ?? null) : null;
+    const host = this.inLamps ? this.lamps() : null;
     if (host !== this.hostUsed) {
       this.rehost(host);
       this.carry(host);
@@ -456,7 +462,7 @@ export class RailLights {
   private lampsAt(p: V3): number {
     let sum = 0;
     let looked = 0;
-    for (const l of this.host?.()?.lights ?? []) {
+    for (const l of this.lamps()?.lights ?? []) {
       if (l.intensity <= 0) continue;
       const at = l.getAbsolutePosition();
       const way = { x: at.x - p.x, y: at.y - p.y, z: at.z - p.z };
