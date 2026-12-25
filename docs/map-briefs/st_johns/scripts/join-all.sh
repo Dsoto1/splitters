@@ -29,6 +29,7 @@ stage mends 157:own/small-mends
 [ ! -f packages/shared/src/map/pathJoins.ts ] || stage lamp 158:own/lamp-down # where the paths join (PATH-JUNCTIONS)
 stage walk 159:own/front-walk
 stage backdoors 226:own/front-back-doors
+stage prycewalk 231:own/pryce-walk
 # Ready or drafted, each waiting for the owner's yes.
 stage gym 123:own/old-showers-pool-off 131:own/gym-ways 132:own/gym-stone 133:own/gym-flag 134:own/gym-maples
 stage yard 34:own/churchyard 228:own/north-east-gate
