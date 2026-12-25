@@ -1900,25 +1900,35 @@ async function editoruxFlow(browser) {
     const clicked = await end();
     check(shown && Math.abs(shown.z - edge) < 0.02 && Math.hypot(clicked[0] - shown.x, clicked[2] - shown.z) < 0.02, `a path's end put by another path goes to that one's edge, where a ring showed it before the click (${JSON.stringify({ edge, shown, clicked })})`);
     // Taken hold of again: with Alt it stays 60 cm off, without it goes to the edge.
+    // (`ms`: when each part was through. On CI's runners the second drag took 14 to 16 s, the first 2: this says where.)
     const dragEnd = async (held) => {
+      const [t0, ms] = [Date.now(), {}];
+      const lap = (part) => (ms[part] = Date.now() - t0);
       const from = await end();
       const h = await at(from[0], from[1], from[2]);
+      lap('found');
       if (held) await page.keyboard.down(held);
       await page.mouse.move(h.x, h.y);
+      lap('there');
       await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: T(5000) }).catch(() => {});
+      lap('lit');
       await page.mouse.down();
+      lap('held');
       await page.mouse.move(near.x + 40, near.y + 20, { steps: 3 });
       await page.mouse.move(near.x, near.y, { steps: 3 });
+      lap('moved');
       const says = await ringSays(held ? '^Stays here \\(Alt\\).*Path \\d+' : '^Joins Path \\d+');
+      lap('ring');
       await page.mouse.up();
       if (held) await page.keyboard.up(held);
-      return { says, put: await end() };
+      lap('up');
+      return { says, put: await end(), ms };
     };
     const free = await dragEnd('Alt');
     check(free.says && Math.abs(free.says.z - edge) < 0.02 && Math.abs(free.put[2] - (edge - 0.6)) < 0.15, `with Alt held a dragged end stays under the pointer, the ring and the line below telling that it is drawn joined (${JSON.stringify(free)})`);
     const snapped = await dragEnd('');
     // (The ring goes as the view takes the edit up, with its next frame.)
-    const ringGone = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('pathRing'), null, { timeout: T(5000) }).then(() => true, () => false);
+    const ringGone = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('pathRing'), null, { timeout: T(10000) }).then(() => true, () => false);
     check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && ringGone, `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify({ edge, ringGone, ...snapped })})`);
     await page.keyboard.press('Control+z');
     await page.waitForFunction((z) => window.__editor.doc.paths.at(-1).points[1][2] === z, free.put[2], { timeout: T(5000) }).catch(() => {});
