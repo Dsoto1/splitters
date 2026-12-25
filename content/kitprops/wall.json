@@ -659,6 +659,74 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.wall.banner",
+      "displayName": "Wall Banner",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 21): a cloth banner 1.26 m wide and 2.4 m long for a wall, in folds over a wooden pole on two brackets, a broad stripe down its middle, a band and a tassel at its pointed foot. The size and the origin of the old dungeon banner (1.55 × 2.5 × 0.144 m, its back on −z), so it can take that one's place. Plain colours, no crest and no letters: the academy's purple and white, a deep red, undyed linen. Collides as nothing."
+      },
+      "size": [
+        1.55,
+        2.5,
+        0.144
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "fittings",
+        "item": "wall_banner"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "academy",
+          "seed": 41311,
+          "look": {
+            "cloth": "#4b2a84",
+            "middle": "#e4e0d4",
+            "metal": "#c9a23a",
+            "wood": "#5a3a24"
+          }
+        },
+        {
+          "index": 1,
+          "name": "red",
+          "seed": 41312,
+          "look": {
+            "cloth": "#6c1f26",
+            "middle": "#6c1f26",
+            "metal": "#b8923a",
+            "wood": "#5a3a24"
+          }
+        },
+        {
+          "index": 2,
+          "name": "linen",
+          "seed": 41313,
+          "look": {
+            "cloth": "#cfc4a8",
+            "middle": "#cfc4a8",
+            "metal": "#9c8a68",
+            "wood": "#8a6a44"
+          }
+        }
+      ]
     }
   ]
 }

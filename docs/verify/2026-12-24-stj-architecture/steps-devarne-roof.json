@@ -1,0 +1,45 @@
+[
+  {
+    "op": "piece",
+    "what": "DeVarne's roof: the lookout before the Gate Tower's back, its steps toward the roof (east). It stands on the roof as it is: no roof slab, no parapet, no prop is moved or taken away",
+    "piece": "setpiece.roof_lookout",
+    "x": 5,
+    "y": -6,
+    "z": 3,
+    "rot": 3
+  },
+  {
+    "op": "place",
+    "what": "the 0.6 m between the lookout's wall and the tower closed with one plain block, 2 cm in from the wall's ends and top",
+    "pick": "scenario:block:solid",
+    "x": 35.5,
+    "z": -48,
+    "pos": [
+      35.7,
+      12,
+      -48
+    ],
+    "fields": {
+      "Width": 0.6,
+      "Thickness": 3.03,
+      "Depth": 6.2
+    },
+    "rowSelects": {
+      "Material": "core.pbr_collegiate_rubble"
+    }
+  },
+  {
+    "op": "paint",
+    "what": "that block in the wall's own stone",
+    "find": {
+      "kind": "block",
+      "near": [
+        35.7,
+        -48
+      ],
+      "r": 0.3
+    },
+    "material": "core.pbr_collegiate_rubble",
+    "tint": "#c8cad2"
+  }
+]

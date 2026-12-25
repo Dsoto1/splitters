@@ -4,7 +4,7 @@
   {"op": "option", "what": "Wexcombe's blank east end: the windows its stair hall was made for, on all three floors", "id": "setpiece_6yo07jalgv", "name": "front", "value": "windows"},
   {"op": "paint", "what": "the clock tower's stair: terrazzo like every other stair in the halls, in place of bare plaster", "id": "setpiece_cv0hpwxrs1", "part": 0, "surface": "solids", "scope": "part", "material": "core.pbr_terrazzo", "tint": "#b0b3b2"},
   {"op": "place", "what": "the belfry: an oak beam from wall to wall under the roof", "pick": "scenario:block:solid", "x": 16, "z": -76, "pos": [16, 21.2, -76], "facing": 0, "fields": {"Width": 6.8, "Thickness": 0.3, "Depth": 0.25}, "rowSelects": {"Material": "core.oak_beam"}},
-  {"op": "place", "what": "the belfry: the bell under its beam, high enough to stand beneath", "pick": "prop:prop.mv_bell", "x": 16, "z": -76, "pos": [16, 19.75, -76], "facing": 0},
+  {"op": "place", "what": "the belfry: the bell under its beam, a little smaller than it comes, so that the tallest player stands beneath it too", "pick": "prop:prop.mv_bell", "x": 16, "z": -76, "pos": [16, 19.97, -76], "facing": 0, "fields": {"Scale": 0.85}},
   {"op": "place", "what": "the head of the clock tower's stair, third floor: the floor's duty desk, its keys behind it, its ledgers beside it", "pick": "prop:kit.table.desk", "x": 14.1, "z": -81.9, "pos": [14.1, 8, -81.9], "facing": 180, "rowSelects": {"Variant": 1}},
   {"op": "place", "pick": "prop:kit.seat.office", "x": 14.1, "z": -80.9, "pos": [14.1, 8, -80.9], "facing": 180, "rowSelects": {"Variant": 1}},
   {"op": "place", "pick": "prop:kit.school.wall", "x": 14.1, "z": -80.1, "pos": [14.1, 9.05, -80.1], "facing": 180, "rowSelects": {"Variant": 1}},

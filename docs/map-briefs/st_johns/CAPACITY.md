@@ -8,37 +8,46 @@ stay. DeVarne changes only in one piece, with all its furnishings, never as an e
 
 ## The result, and in which order they land
 
-Counted on copies after every landing (24 December, 13:55 UTC, on lane B's `wip/campus-pieces` with the pair of pews), **every room furnished at every
-step, every partition standing (A8 stays held) and nothing hidden anywhere**:
+Counted on copies after every landing (24 December, 21:48 UTC, with the second set of campus pieces, `wip/campus-pieces-2` `1252049889`: the chapel's rounded corners, Harlan
+Pryce's furnished offices, and Architecture's lighter Round Corner Turret, which takes 60 blocks less on the campus; main's own map holds 2,997 until that set lands), **every room furnished at every step and nothing hidden anywhere**. The 96 double partitions (A8) all stand up to landing 2; from Harlan
+Pryce on it is 93, because three stood where the layout the owner approved has one wide office on each floor ([one
+picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg)). The owner keeps the wide offices (24 December, about 19:17 UTC, through lane B's lead): an
+exception for this hall alone, everywhere else all pairs stay. *An earlier version of this page said
+that every partition stands at every step; that was wrong by fifteen from Harlan Pryce on. The Capacity session found it, and twelve are back.*
 
-| | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new layout | **3.** Harlan Pryce | **4.** DeVarne | Limit | Left at the end |
+| | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new layout and outside | **3.** Harlan Pryce | **4.** DeVarne | Limit | Left at the end |
 |---|---|---|---|---|---|---|---|
-| Solid blocks | 2,995 | **2,838** | **2,814** | **2,803** | **2,745** | 3,000 | 255 |
-| Props | 1,494 | **1,415** | **1,414** | **1,444** | **1,491** | 1,500 | 9 |
-| Kinds of prop | 120 | **120** | **119** | **119** | **116** | 120 | 4 |
-| Lights | 191 | **210** | **210** | **216** | **216** | 256 | 40 |
-| Tiles | 255 | **255** | **255** | **250** | **250** | 1,500 | |
-| Draws, MapMaker's estimate | 131 | **131** | **130** | **130** | **127** | 136 | 9 |
-| Size of the file | 631 KB | **834 KB** | **826 KB** | **839 KB** | **840 KB** | 3 MB | |
+| Solid blocks | 2,938 | **2,781** | **2,761** | **2,778** | **2,720** | 3,000 | 280 |
+| Props | 1,494 | **1,415** | **1,414** | **1,443** | **1,490** | 1,500 | 10 |
+| Kinds of prop | 120 | **120** | **120** | **120** | **117** | 120 | 3 |
+| Lights | 191 | **210** | **210** | **221** | **221** | 256 | 35 |
+| Double partitions of the 96 | 96 | **96** | **96** | **93** | **93** | | |
+| Tiles | 255 | **255** | **263** | **258** | **258** | 1,500 | |
+| Solid boxes once the physics has joined them | 13,654 | **14,460** | **14,556** | **14,675** | **14,718** | | |
+| Draws, MapMaker's estimate | 131 | **131** | **131** | **131** | **128** | 136 | 8 |
+| Size of the file | 631 KB | **834 KB** | **800 KB** | **821 KB** | **822 KB** | 3 MB | |
 
 | Landing | Lists, in this order | What they do |
 |---|---|---|
 | **1** | `draft-old-buildings.json` (602 steps, `SEED=31`) | the map's first buildings (`OLD_BUILDINGS.md`) |
 | | `draft-capacity.json` (32, `SEED=61`) | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
-| | `draft-room-pair.json` (30, `SEED=101`) | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself:** this landing then stands at 3,123 blocks, so it is wanted here (section 3) |
-| | `draft-old-pieces-out.json` (48, `SEED=111`) | the last old plants, rugs, toilets, couches and armchairs from another pack leave five halls: the furniture for our own, the toilets for those of LowPolyAssets, which the campus has already; five kinds fewer ([sheet](../../verify/2026-12-24-front-rooms/15-old-pieces-out-high.jpg)) |
-| | `draft-front-rooms.json` (168, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture |
-| **2** | `draft-chapel-layout.json` (146, `SEED=8`) | the chapel after the owner's playtest: pews one can walk between, the rear half as deep with its stair on the left ([page](../../verify/2026-12-24-chapel-layout/README.md)). It may as well come first: the same map either way |
-| **3** | `draft-pryce-hall.json` (31, `SEED=11`) | Harlan Pryce's new middle, its low wing, its windows (`HALL_PIECES.md`) |
+| | `draft-room-pair.json` (30, `SEED=101`) | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself:** this landing then stands at 3,063 blocks, so it is wanted here (section 3) |
+| | `draft-old-pieces-out.json` (52, `SEED=111`) | the last old plants, rugs, toilets, couches and armchairs from another pack leave five halls: the furniture for our own, the toilets for those of LowPolyAssets, which the campus has already; five kinds fewer ([sheet](../../verify/2026-12-24-front-rooms/15-old-pieces-out-high.jpg)) |
+| | `draft-front-rooms.json` (176, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture. Its last eight steps: old trees, lamps and a fence beside the new buildings on their ground again (2 to 4 cm), and a landscape over the hearths of Aldergrove's two lounges in place of a nearly black portrait |
+| | `steps-front.json` (3, `SEED=200`; the Architecture session's, on `wip/stj-architecture`) | the rectory: a window on either side of the wall that divides the house, instead of a pair the wall cut in two |
+| **2** | `draft-chapel-layout.json` (162, `SEED=8`) | the chapel after the owner's playtest: pews one can walk between, the rear half as deep with its stair on the left ([page](../../verify/2026-12-24-chapel-layout/README.md)). It may as well come first: the same map either way |
+| | `draft-chapel-outside.json` (41, `SEED=9`) | its outside after the picture the owner approved: rounded corners that belong to the building, tiled roofs, the rose window over the rear door, bars in the window where the side door was ([page](../../verify/2026-12-24-chapel-outside/README.md)); 4 blocks, one kind, no prop |
+| **3** | `draft-pryce-hall.json` (32, `SEED=11`) | Harlan Pryce's new middle with furnished offices of two doors each, its low wing, its windows (`HALL_PIECES.md`) |
+| | `draft-old-showers.json` (19, `SEED=121`) and `draft-old-showers-pool.json` (10, `SEED=122`; left out if the pool's rebuild lands first) | the campus's last twelve old showers make room for six pairs of our own stalls; the kind that goes pays for the kind the offices bring, and six props come free, which the landings and the entrance use |
 | **4** | `draft-devarne-rooms.json` (18, `SEED=71`) | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
 
-**Why the first landing is five lists.** The first buildings alone hold too many blocks (3,123); the lighter cadet rooms free them. Their furniture brings five kinds the
+**Why the first landing is five lists.** The first buildings alone hold too many blocks (3,063); the lighter cadet rooms free them. Their furniture brings five kinds the
 map doesn't have yet, which would make 125 of 120: that came to light on 24 December, 13:50 UTC, when the lists were first run in this order instead of with the furniture
 last. The five old kinds whose swap stood in later lists (Harlan Pryce's and Aldergrove's) come forward and free them. No room stands half empty at any step, and four
-kinds of the Quaternius packs and more leave the map earlier. **Before Harlan Pryce lands, landing 1 leaves no kind of prop free, landing 2 one.** DeVarne alone doesn't fit
+kinds of the Quaternius packs and more leave the map earlier. **Until DeVarne lands no kind of prop is free: 120 of 120 after landings 1, 2 and 3.** DeVarne alone doesn't fit
 (1,541 props, 126 kinds); it comes after the others.
 
-The pieces come as a patch for lane A's reading (section 6).
+The pieces are on main, or in lane B's second set (section 6).
 
 ## 1. The cadet rooms: the same rooms, fewer things
 
@@ -197,7 +206,8 @@ Said plainly:
   and piece of furniture taken away: six can't be seen from anywhere (two steps under the lawn at the Gable Annex, four footings
   under the chapel's floor), **seven can** (three pieces of DeVarne's green basement floor, four ceiling boards in the chapel's
   aisles). None is hidden now; six blocks are not worth a list. `draft-old-buildings-room.json` is gone.
-- **The 96 double partitions (A8).** They stand. Taking one away changes what a bullet through the wall does.
+- **The 96 double partitions (A8).** None is taken out for room; taking one half away changes what a bullet through the wall does. (Three of the pairs
+  give way to Harlan Pryce's offices, as the owner approved them; the table above.)
 - **Longer boxes in place of neighbours in one line.** 516 pairs of blocks could be one longer box. Nearly all are neighbours in
   two copies of a bay, or lie in buildings of the Build tool; and the game's physics joins such boxes by itself already. Nothing to win.
 - **The Admin Bay's walls in a tile.** Its door stands to one side, and a tile in a piece that can be mirrored must be its own mirror
@@ -206,21 +216,36 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-255 blocks, 9 props, 4 kinds and 40 lights are free with the four landings in place (231, 12 and 2 when the table below was counted, before the chapel's new
-layout and the swaps; Aldergrove's row still has its two lounges in it, which land earlier now, so it takes no kind away any more). To be counted again with them. **The other halls fit,
-drafted and counted one after the other on one copy,** as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
+280 blocks, 10 props, 3 kinds and 35 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's furnished offices among them. **The other halls fit,
+drafted and counted one after the other on one copy** (24 December, 21:48 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
 is one long hall that carries both names, Ravelstone and Harlan Pryce; `draft-pryce-hall.json` covers it whole, middle, west wing and both ends.)
 
 | Hall | Blocks | Props | Kinds | Left over after it: blocks, props, kinds |
 |---|---|---|---|---|
-| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 231, 29, 1 |
-| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors, sofas and armchairs of our own in both lounges, which lets two old kinds go (`draft-aldergrove.json`, 12 steps) | +12 | +14 | −2 | 219, 15, 3 |
-| Wexcombe and the clock tower: windows in the blank end, the tower's stair in terrazzo, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 8 steps) | +1 | +5 | 0 | 218, 10, 3 |
-| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 216, 10, 3 |
-| Gym and pool, grounds | not drafted: what the plan asks for inside the gym stands already; plants cost no props | | | |
+| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 280, 27, 2 |
+| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (`draft-aldergrove.json`, 4 steps; its lounges' old sofas and armchairs go with the first landing) | +12 | +14 | 0 | 268, 13, 2 |
+| Wexcombe and the clock tower: windows in the blank end, the tower's stair and landings in terrazzo, its post in plaster, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 13 steps) | +5 | +5 | 0 | 263, 8, 2 |
+| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 261, 8, 2 |
 
-**Props are the tight one now.** The seven kinds of the Kenney and Quaternius packs still on the finished copy (five after Aldergrove) leave it as
-their in-house pieces come, one for one, so they free nothing; a new kind should replace an old one.
+### Everything together, tried once
+
+On one scratch copy, 24 December, 23:05 UTC, on the newest state of lane B's second set of pieces (`0a36e498cb`): the nine landings of this page, then the Athletics session's three lists for the gym
+and the pool, then thirteen lists of the Architecture session (DeVarne's entrance and court doors, the clock tower's door, Lantern Hall's boards, the walks, the beds, the oak, the cairn). **No step is refused,
+and it fits:**
+
+| | Blocks | Props | Kinds | Lights | Draws | Plants | File |
+|---|---|---|---|---|---|---|---|
+| The nine landings | 2,740 | 1,492 | 118 | 221 | 129 | 244 | 827 KB |
+| with the gym and the pool, Tide's flag and six starts | 2,778 | 1,492 | 118 | 223 | 129 | 244 | 827 KB |
+| with Architecture's thirteen | **2,822** | **1,494** | **118** | **225** | **131** | 780 | 974 KB |
+| Limit | 3,000 | 1,500 | 120 | 256 | 136 | 4,000 | 3 MB |
+
+(Every number of blocks is one higher there than in the tables above: a stone under the gym's corner tower, on the map as it is today, came with the newest state.) No trap for bots, all 1,888 ways found, and no room is
+shut to bots that isn't shut on main. Order and seeds: 123 the pool's stand-in stalls off, 200 to 202 Athletics, 301 to 313 Architecture. Two lists paint the clock tower's stair, `draft-wexcombe.json` and `steps-clock-door.json`:
+the later one wins, so they must say the same. This is a rehearsal; what lands, and when, are decisions of their own.
+
+**Props are the tight one now.** The four kinds of the Kenney and Quaternius packs still on the finished copy (26 things: 20 lamps, four of the
+mess hall's banners, two cannon) leave it as their in-house pieces come, one for one, so they free nothing; a new kind should replace an old one.
 
 **The next grouping, an idea and not built:** 142 cadet sets stand on the finished map and 123 wash basins. A set with its basin in it would
 be one prop instead of two, with every room as it looks today. **The halls above fit without it;** it would be a reserve for whatever comes later. Counted, how
@@ -244,8 +269,15 @@ principle (24 December); the two materials are their question. Counted, not buil
 
 ## 6. For lane A
 
-Sources and tests only. **To apply after lane A's tools batch is on main** (tried on `cfa046751`; 24 December, 11:52 UTC), **in this order,** each on top of the
-one before:
+Sources and tests only. Where they are on 24 December, 23:05 UTC:
+
+- **On main** since 19:54 UTC (`5b25bd824b`): everything down to `porch-slots.patch`, read by lane A, with the coverage map's steps and the Athletics session's solid roof for the gym.
+- **In lane B's second set** (`wip/campus-pieces-2`, `0a36e498cb`): the five below it, `pryce-offices.patch` and `office-portraits.patch` (two painted officers for the offices; `HALL_PIECES.md`), with the Athletics session's gym and pool and the Architecture session's lighter
+  round turret.
+- **New since then:** `pool-ladder-test.patch`, two points of `botPoolLadder.test.ts`. It goes with the landing that puts the rebuilt pool on the map, not before (tried on the joined copy: 2 of 2).
+- **And `bot-stairs-test.patch`,** for `botStairsFacing.test.ts`. That test walks bots down the stair in Harlan Pryce's old middle; the new middle has one straight flight a floor
+  there, so the test would go red with that landing. It now uses the stair at the hall's west end, the same switchback, which stays. It passes on today's map and on
+  everything together, so it can land at any time before Harlan Pryce's step.
 
 | Patch | What it brings | Coverage map's steps, in the same commit |
 |---|---|---|
@@ -257,7 +289,10 @@ one before:
 | `hall-rooms.patch`, 2 files | Harlan Pryce's middle mended: its doors in their walls, bots into every room, every room furnished; the tests count the furniture (`HALL_PIECES.md`, "Found on 24 December"). It belongs with `hall-pieces.patch` | |
 | `showers.patch`, 3 files (**new, 24 December**) | two shower stalls of our own, a new variant at the end of the Gym and Pool Fittings (`sport.json` index 12, `campus.mjs`), and one pair with its solid partition at the end of Harlan Pryce's middle on each floor (parts 163 to 168). It belongs with `hall-rooms.patch` | |
 | `pew-pairs.patch`, 4 files (**new, 24 December, 13:45 UTC; not read yet**) | the Pew Pair and the Long Pew Pair, two rows 1.8 m apart as one prop, 3.6 and 7.2 m long (`kitprops/seat.json`, `campus.mjs`, the kit's list of ids, one line of `CONTENT_PIPELINE.md`). The old pews' files stay the same to the last byte. The first buildings' church and the chapel's new layout both need it, so it goes with the other pieces | |
-| `aldergrove-rooms.patch`, for later | Aldergrove's large rooms behind arched windows; its own landing. It also lets `setPieceLighter.test.ts` accept a later choice's parts behind the lighter ones: with these rooms on the tree the test failed twice on its own wording, not on a box | |
+| `aldergrove-rooms.patch` | Aldergrove's large rooms behind arched windows; its own landing. It also lets `setPieceLighter.test.ts` accept a later choice's parts behind the lighter ones: with these rooms on the tree the test failed twice on its own wording, not on a box | |
+| `porch-slots.patch` | two blocks close the slots beside the chapel's porch arch, where a large body got stuck | |
+| `chapel-roof-tiles.patch`, `chapel-rose-arch.patch`, `chapel-bay-ends.patch`, `chapel-rear.patch` (**the first and the last new, 24 December, 19:41 UTC**), in this order | the chapel's approved outside: seven tiles in `core.json`, among them the rounded building corner and its two tops, the rose window in its arch in `window.json`, choices on the Great Chapel Bay, the rear roof and the rear building ([page](../../verify/2026-12-24-chapel-outside/README.md)) | `steps-chapel-outside-coverage.json` (`SEED=25`) |
+| `barracks-end-walls.patch` (**new, 24 December, 17:05 UTC**), two files, with or without the four above | twelve end walls at the end of Harlan Pryce's middle, three wash basins 5 cm further in, a test (`HALL_PIECES.md`, "Its double walls") | |
 
 After them `node tools/content/kitprops.mjs` once, until lane A's repair of `rebuild.mjs` is on main, then `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
 `a47108d2d1` and to `adf661a1fe`, which holds the chapel and the solid rooftop walls. Both states are tested by themselves, without the tile and with it:

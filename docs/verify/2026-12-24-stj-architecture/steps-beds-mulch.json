@@ -1,0 +1,31 @@
+{
+ "what": "St. Jasper's, the grounds: mulch at the foot of the halls' walls, one low strip a wall. It also covers the dark gap where the lawn dips at the wall.",
+ "steps": [
+  {"op":"place","what":"Mulch: Harlan Pryce, the street front","pick":"scenario:block:solid","x":-108,"z":-84.82,"pos":[-108,-0.24,-84.82],"fields":{"Width":63.8,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-108,-84.82],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Brennock, the street front","pick":"scenario:block:solid","x":-20,"z":-84.82,"pos":[-20,-0.23,-84.82],"fields":{"Width":47.8,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-20,-84.82],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Harlan Pryce, right of the front door","pick":"scenario:block:solid","x":-113,"z":-59.17,"pos":[-113,-0.24,-59.17],"fields":{"Width":6.2,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-113,-59.17],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Harlan Pryce, left of the front door","pick":"scenario:block:solid","x":-103,"z":-59.17,"pos":[-103,-0.25,-59.17],"fields":{"Width":6.2,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-103,-59.17],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Lantern Hall, left of the court door","pick":"scenario:block:solid","x":-35.17,"z":-54.7,"pos":[-35.17,-0.22,-54.7],"fields":{"Width":1.85,"Thickness":0.3,"Depth":5.8},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-35.17,-54.7],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Lantern Hall, right of the court door","pick":"scenario:block:solid","x":-35.17,"z":-41.3,"pos":[-35.17,-0.22,-41.3],"fields":{"Width":1.85,"Thickness":0.3,"Depth":5.8},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-35.17,-41.3],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Lantern Hall, towards the road","pick":"scenario:block:solid","x":-52.82,"z":-48,"pos":[-52.82,-0.14,-48],"fields":{"Width":1.85,"Thickness":0.3,"Depth":19.2},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[-52.82,-48],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: DeVarne, beside the main entrance","pick":"scenario:block:solid","x":39.2,"z":-27.17,"pos":[39.2,0.2,-27.17],"fields":{"Width":6,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[39.2,-27.17],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: DeVarne, the east side","pick":"scenario:block:solid","x":52.83,"z":-51.8,"pos":[52.83,0.2,-51.8],"fields":{"Width":1.85,"Thickness":0.3,"Depth":30.4},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[52.83,-51.8],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Wexcombe, the north side","pick":"scenario:block:solid","x":64.85,"z":-75.17,"pos":[64.85,-0.2,-75.17],"fields":{"Width":21.9,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[64.85,-75.17],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Aldergrove, the court side, south of the door","pick":"scenario:block:solid","x":43.18,"z":4.68,"pos":[43.18,-0.04,4.68],"fields":{"Width":1.85,"Thickness":0.3,"Depth":15.45},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[43.18,4.68],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: Aldergrove, the court side, north of the door","pick":"scenario:block:solid","x":43.18,"z":23.65,"pos":[43.18,-0.04,23.65],"fields":{"Width":1.85,"Thickness":0.3,"Depth":8.5},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[43.18,23.65],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"},
+  {"op":"place","what":"Mulch: The gym, the long south side","pick":"scenario:block:solid","x":137.05,"z":3.18,"pos":[137.05,-0.07,3.18],"fields":{"Width":41.7,"Thickness":0.3,"Depth":1.85},"rowSelects":{"Material":"core.pbr_gravel"}},
+  {"op":"paint","find":{"kind":"block","near":[137.05,3.18],"r":0.3},"surface":"solids","material":"core.pbr_gravel","tint":"#5a4030"}
+ ]
+}

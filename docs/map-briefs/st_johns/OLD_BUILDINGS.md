@@ -1,6 +1,6 @@
 # The map's first buildings, made again: the draft
 
-23 December 2026, campus session. **DRAFT, NOT APPLIED.** The owner asked for a simple refresh of the old red church, the
+23 December 2026, campus session. **DRAFT, NOT APPLIED.** The owner asked for a simple refresh of the old parish church, the
 hall and the health centre south of Tamarack Street and all the neighbourhood houses (23 December, 20:14 UTC), with room for
 extra touches of ours that serve play. **The owner has approved the look of all nine, as on the four picture sheets** (23
 December, 23:49 UTC, recorded in the oversight list). **Still open:** their placement and what changes in play are reviewed
@@ -9,7 +9,7 @@ next; nothing here is on the map. It goes there in a landing of its own, behind 
 ## The pictures
 
 Game pictures, today on the left, the draft on the right, the same camera and the same afternoon light:
-[the old red church](pictures/old-1-church.jpg) · [the neighbourhood houses](pictures/old-2-houses.jpg) ·
+[the old parish church](pictures/old-1-church.jpg) · [the neighbourhood houses](pictures/old-2-houses.jpg) ·
 [the health centre and the hall](pictures/old-3-health-hall.jpg) · [the new rooms from inside](pictures/old-4-inside.jpg)
 
 ## What it is
@@ -18,10 +18,10 @@ Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones
 piece, no map format number:** a pair of pews with room to walk between them (`patches/pew-pairs.patch`), which the chapel's new layout uses too.
 Two lists: `draft-old-buildings.json` (602 steps, `SEED=31`), run on main's map, which has
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
-each; `draft-front-rooms.json` (168 steps, `SEED=91`) equips every room for what it is.
+each; `draft-front-rooms.json` (176 steps, `SEED=91`) equips every room for what it is, and sets six old things beside the new buildings on their ground again.
 
 **By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel and them
-has 3,123, a hundred and twenty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
+has 3,063, some sixty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
 (`draft-capacity.json`, `draft-room-pair.json`). And the furnished rooms bring five kinds of prop the map doesn't have yet (plants, armchairs, cabinets,
 painted pictures, wall maps and flags), which would make 125 kinds of 120 (found 24 December, 13:50 UTC, when the lists were run in the order they would land in);
 that room comes from the last five old kinds of furniture in the halls, which give way to kinds the campus keeps, nearly all of them our own (`draft-old-pieces-out.json`). **So the five lists land together,
@@ -31,7 +31,7 @@ what a bullet through it does (the held list A8), and seven of the 13 blocks can
 
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
-| **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews one can walk between, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
+| **The old parish church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews one can walk between, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
 | **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 319 |
 | **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross in the gable at either end | 85 / 60 |
 | **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, a dining room, a white ceiling, a dark roof | 177 / 74 |
@@ -88,11 +88,11 @@ to the other: **every row, every aisle, all three body sizes**; bots go across f
 
 ## What it costs
 
-Counted on copies, every partition standing, the lists run in the order they would land in (24 December, 13:55 UTC); the later halls are in `CAPACITY.md`:
+Counted on copies, every partition standing, the lists run in the order they would land in, with the second set of campus pieces, whose turrets are lighter (24 December, 21:36 UTC); the later halls are in `CAPACITY.md`:
 
 | | Today | **With these buildings, every room furnished** (the five lists together) | Limit |
 |---|---|---|---|
-| Solid blocks | 2,995 | **2,838** | 3,000 |
+| Solid blocks | 2,938 | **2,781** | 3,000 |
 | Props | 1,494 | **1,415** | 1,500 |
 | Kinds of props | 120 | **120** | 120 |
 | Draws, MapMaker's estimate | 131 | **131** | 136 |
@@ -140,7 +140,7 @@ and is still right where it isn't corrected here; the start near the windows was
 | Every lamp and every pickup: does it stand free? (24 December) | the hall's middle lamp and the explosive ammunition sat inside the new inner wall. Mended, all free |
 | Every square metre of the new floors: can one leave it? | yes, but for a few narrow squares beside beds, sofas and the front desk, which are too narrow for a bot and open to a player |
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |
-| The steps in MapMaker itself, in a browser (24 December) | all 591 of the first list as it stood at noon and the 168 of the second taken; against the headless map six stored heights differ, by a rounding known from before, nothing else. The eleven steps since then (pews, oaks) are of kinds that were replayed; they run once more before the landing |
+| The steps in MapMaker itself, in a browser, on main's own code (`5b25bd824b`, 24 December, 20:01 to 23:38 UTC) | **the five lists of this landing and the rectory's repair, 895 steps one after the other, every room furnished: the same map as the step tool gives.** Only six stored heights along two paths differ, by 1 to 11 cm, a rounding known from before. The church's taller tower (2 steps, a choice of its own) was taken after them: the same |
 | Does anything cut through anything else? (24 December, the lead's find at the sign) | a walk round all nine, from the street and from the garden, 40 pictures. The health centre's cross stood in the cornice, half of it behind the moulding: it hangs in the gable now, clear of it. An oak grew through the end of the farmhouse's new porch roof, and two more reached over the eaves of the cottage and the long house: they stand 2 to 4 m further off. Nothing else |
 | Pictures | 27 places, today beside the draft, by day; every one looked at |
 
@@ -164,23 +164,66 @@ stays below the map's middle (10 %). Every one of the 25 hits there that were fo
 the new buildings uncover nothing. There is simply more fighting on that street, because bots can now go into the houses. Nobody was killed from the
 upper floors in the first round's matches.
 
+**Looked at again on 24 December, 22:20 UTC,** on main's own code (`5b25bd824b`): 24 more pairs of the same matches, today's map against this whole landing with every room furnished.
+
+| | Today's map | With this landing |
+|---|---|---|
+| Arrivals, all starts | 4,533 | 4,486 |
+| Hit within 5 s of arriving | 449 (9.9 %) | 424 (9.5 %) |
+| Killed within 5 s | 38 (0.8 %) | 26 (0.6 %) |
+| Arrivals at that start | 223 | 200 |
+| Hit there within 5 s | 8 (3.6 %) | 9 (4.5 %) |
+| Killed there within 5 s | 1 | 0 |
+
+This time the two maps don't differ at that start by more than chance. All rounds together it is 20 of 643 (3.1 %) and 61 of 851 (7.2 %): still busier with these buildings, still under the map's 10 %.
+**None of the shots came from a house.** All of them came at ground level from the chapel's side of the street, 25 to 69 m away, and those they hit had already run 5 to 31 m from the start
+toward the fight. Nobody was hit where they arrive. From the brick house's upstairs 23 of 343 standing spots (7 %) see somebody at the start; 5 to 8 m nearer the house it would be 3 to 7 spots. Moving the
+start is one step, and it is not in the lists: the owner's to ask for.
+
 Bots don't wait at windows, so the other half was tried directly: an enemy stands at each window from which the start can be seen (five of the brick
 house's eight), and the game is asked 400 times where the next player arrives, with 2, 8 and 24 players. **It never gives that start: 0 of 400 every
 time** (with nobody at a window 17 to 29 of 400). The game's own rule does it: a start an enemy can see loses to every start that
 nobody sees. Whoever arrives anywhere also has three seconds in which nobody can hurt them, until they shoot. So the windows need no shutters. If that
 start should be as quiet as before, it would want something to stand behind; that belongs to the map's cover (C3), which waits for the owner.
 
-## What must come first
+## How it lands
 
-1. The chapel's own map step: on main since 24 December, 05:22 UTC. This list runs on top of it.
-2. Room: the lighter cadet rooms and the last old pieces out (`CAPACITY.md`); they land with this list. Lane A has read their pieces; the pair of pews is still to be read.
-3. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
-   the lawn meets it), and the cure for the open gables. Both are on lane A's tools batch, which lands before this list; the patch falls away then. MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what
-   the page's card could not do either; its test cases are one clean list of 18 steps, saved and opened again, and 29 steps that must be
-   refused with the map untouched (`packages/shared/test/fixtures/steps/building-card.json` and `building-card-refused.json` in the patch).
-4. The review of the placement and of what changes in play. (The look is approved.)
-5. Then as with the chapel: the list step by step in the browser's MapMaker, the fixtures, matched pictures before and after,
-   and a landing of its own.
+**Done.** The look of all nine is approved (23 December, 23:49 UTC). The chapel's own map step is on main, and so are the step kinds these lists use, the
+closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UTC). The matches at the brick house's start are played (above).
+
+**Left.** The same views on a real phone; then the owner's yes to the placement, which lane B's lead asks for once; then the landing, the lead's.
+
+The landing is six lists, each run on the result of the one before (why these six together: `CAPACITY.md`, "In which order they land"), with the seeds of the
+team's common copy (`docs/coordination/2026-12-24-stj-team/base.sh`, its `1-front.json`):
+
+| | List | Steps | `SEED` |
+|---|---|---|---|
+| 1 | `draft-old-buildings.json` | 602 | 31 |
+| 2 | `draft-capacity.json` | 32 | 61 |
+| 3 | `draft-room-pair.json` | 30 | 101 |
+| 4 | `draft-old-pieces-out.json` | 52 | 111 |
+| 5 | `draft-front-rooms.json` | 176 | 91 |
+| 6 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 32 |
+
+`SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
+taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
+
+**What changes in the same commit, or tests go red:**
+
+- The fixtures: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write`, and the part index
+  (`UPDATE_PART_INDEX=1`, `packages/shared/test/setPiecePartIndex.test.ts`).
+- `packages/shared/test/indoors.test.ts`, line 43: it wants more than 150 pieces of furniture in Aldergrove, as a sign that it looks at a furnished
+  hall. A cadets' room is one piece from this landing on, so there are 105 (101 to 114 after the later ones). The `150` becomes `80`.
+- The map's picture on the menu: today's shows the old red church from the street. `node tools/content/capture-map-shots.mjs <base url> st_johns` on the build
+  with the new map, then `node tools/content/map-cards.mjs` (`packages/client/public/maps/shots/st_johns.jpg`, `cards/st_johns.webp`, `cards/cards.lock.json`).
+- One line in `CHANGELOG.md`, for example: "St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside
+  and out, with furnished rooms and more ways in."
+
+**Tests.** Every unit test that reads this map was run with the new layout in its place (24 December, 23:00 UTC). All pass but the two above, whose files are
+written anew at every landing, and the count in `indoors.test.ts`. Before the last six steps of list 5 a third had failed: `rebed.test.ts`, on six old trees and lamps
+that stood 2 to 4 cm off the ground the new buildings shape round them.
+
+**Browser flows** that follow this map: `ipad`, `warmvariants2`.
 
 ## Known, and left as it is
 

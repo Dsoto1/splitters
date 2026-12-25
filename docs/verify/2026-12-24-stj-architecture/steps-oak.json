@@ -1,0 +1,6 @@
+{
+ "what": "St. Jasper's, the grounds: an oak out of a stone wall.",
+ "steps": [
+  {"op": "move", "id": "prop_2748", "to": [-181.4, null, 36.2], "what": "An oak grew through the stone wall by the playing fields; two metres off it"}
+ ]
+}

@@ -571,7 +571,7 @@ function clockTower(floors = false, forward = false): TileDefinition {
     out.push(trim(-out0, y0, -3.9, -3.9, y1, 3.9), trim(3.9, y0, -3.9, out0, y1, 3.9));
   };
   // The plinth, left open at the door.
-  const [d0, d1] = floors ? [-3.4, -1.2] : [-1.2, 1.2];
+  const [d0, d1] = floors ? [-3.4, -0.6] : [-1.2, 1.2];
   out.push(trim(-4.0, 0, -4.0, d0, 0.6, -3.9), trim(d1, 0, -4.0, 4.0, 0.6, -3.9), trim(-4.0, 0, 3.9, 4.0, 0.6, 4.0));
   out.push(trim(-4.0, 0, -3.9, -3.9, 0.6, 3.9), trim(3.9, 0, -3.9, 4.0, 0.6, 3.9));
   band(13.6, 13.8, 4.0);

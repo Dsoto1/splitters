@@ -67,6 +67,8 @@ const NO_COLLISION = new Set([
   'kit.school.wall', 'kit.plant.potted',
   // The great chapel's roof timbers hang above head height; its door leaves lie folded back against the wall.
   'kit.roof.truss_bay', 'kit.door.arched_leaves',
+  // The same chapel's rose window in its arch: drawn on both faces of the end wall, which is what collides.
+  'kit.window.rose_arch',
   // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
   'kit.dome.trim_top', 'kit.dome.trim_middle', 'kit.dome.trim_bottom',
   // The built-in closet's front: the wall it is set in is the closet, and collides.
@@ -92,7 +94,7 @@ const NO_COLLISION = new Set([
   'kit.roof.timber_bay',
   'kit.lamp.chandelier_bowl',
   'kit.board.flags',
-  'kit.wall.panel_window',
+  'kit.wall.banner', 'kit.wall.panel_window',
   'kit.door.walk_in',
 ]);
 

@@ -17,15 +17,13 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { Constants } from '@babylonjs/core/Engines/constants';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_SLOW, ZONE_KINDS, type ProjectileVisual, type SmokeCloud, type Vec3, type ZoneSnapshot } from '@tiletrigger/shared';
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
-import { SMOKE_PUFF_PX, smokePuffPixels } from './smokePuff.ts';
+import { hidesShading } from './shadingVeil.ts';
+import { mapLight, smokeTexture } from './smokeTexture.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
@@ -570,24 +568,6 @@ export function smokePuffMatrix(i: number, t: number, at: Vec3, scale: Vec3, tur
 export const SMOKE_PUFF_COUNT = SMOKE_PUFFS.length;
 
 /**
- * A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. Made
- * in code, white in every pixel with only its alpha shaped (smokePuff.ts; SAF01: Safari's canvas left rainbow dots in
- * the faint edge).
- */
-function smokeTexture(scene: Scene): RawTexture {
-  const cached = puffTextures.get(scene);
-  if (cached) return cached;
-  const tex = RawTexture.CreateRGBATexture(smokePuffPixels(), SMOKE_PUFF_PX, SMOKE_PUFF_PX, scene, true, true, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
-  tex.name = 'smokePuff';
-  tex.hasAlpha = true;
-  tex.wrapU = Texture.CLAMP_ADDRESSMODE;
-  tex.wrapV = Texture.CLAMP_ADDRESSMODE;
-  puffTextures.set(scene, tex);
-  return tex;
-}
-const puffTextures = new WeakMap<Scene, RawTexture>();
-
-/**
  * The smoke's material: soft puffs in a steady mid grey (never white: no bright full-screen look when one fills the
  * view), unlit but as bright as the map's light, so it sits in a night map as in a day one. Seen from inside, the
  * scene's fog takes over (View.updateSmokeFog).
@@ -598,8 +578,7 @@ function smokeMaterial(scene: Scene): StandardMaterial {
   let m = byKey.get('smoke');
   if (!m) {
     m = new StandardMaterial('arsenal_smoke', scene);
-    const hemi = scene.getLightByName('hemi');
-    const light = Math.max(0.35, Math.min(1, hemi?.intensity ?? 0.8));
+    const light = mapLight(scene);
     m.disableLighting = true;
     m.emissiveColor = Color3.FromHexString('#8a8e93').scale(light);
     m.diffuseTexture = smokeTexture(scene);
@@ -607,7 +586,7 @@ function smokeMaterial(scene: Scene): StandardMaterial {
     m.backFaceCulling = false;
     // Drawn over each other in any order without cutting holes (soft cards, nothing behind them to hide).
     m.disableDepthWrite = true;
-    byKey.set('smoke', m);
+    byKey.set('smoke', hidesShading(m));
   }
   return m;
 }
@@ -854,7 +833,7 @@ export class ZoneVisuals {
         const cloud = CreateSphere('toxic', { diameter: radius * 2, segments: 12 }, scene);
         cloud.scaling.y = 0.55;
         cloud.position.y = radius * 0.25;
-        cloud.material = mat(scene, '#7dff3a', 0.35, 0.22);
+        cloud.material = hidesShading(mat(scene, '#7dff3a', 0.35, 0.22));
         cloud.parent = root;
         cloud.isPickable = false;
         break;

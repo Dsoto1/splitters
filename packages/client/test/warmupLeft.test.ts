@@ -7,7 +7,13 @@ import { GameView } from '../src/game/view.ts';
 /** The parts of a view the warm-up touches first; anything it makes past the waits is counted. */
 function view(o: { leaveDuring: 'level' | 'props' | 'frames' }) {
   let gone = false;
-  const leave = () => void (gone = true);
+  let end = () => {};
+  // (The view's own promise that it is left: GameView.left, ended first by dispose(). Every wait asks it too.)
+  const left = new Promise<void>((r) => (end = r));
+  const leave = () => {
+    gone = true;
+    end();
+  };
   // Whatever it makes (its stage, the copies of guns and characters, an observer, the warm draws) goes through the
   // scene or one of the view's parts: each use of either but asking whether the scene is gone is noted.
   const used: string[] = [];
@@ -15,6 +21,7 @@ function view(o: { leaveDuring: 'level' | 'props' | 'frames' }) {
   const made = vi.fn();
   const parts = {
     scene,
+    left,
     levelMerge: Promise.resolve().then(() => (o.leaveDuring === 'level' ? leave() : undefined)),
     propBatches: { live: false, settled: async () => (o.leaveDuring === 'props' ? leave() : undefined) },
     afterFrames: async () => (o.leaveDuring === 'frames' ? leave() : undefined),

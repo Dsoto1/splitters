@@ -1,0 +1,6 @@
+{
+ "$comment": "NOT APPLIED: Harlan Pryce's offices with two doors on the coverage map (maps/test_coverage.json), in the same commit as patches/pryce-offices.patch. Runs with SEED=26 on the coverage map as it is on main, before or after steps-chapel-outside-coverage.json.",
+ "steps": [
+  {"op": "option", "what": "The Barracks Centre's offices with two doors and furniture, its landings and its washrooms", "find": {"piece": "setpiece.barracks_centre", "at": [14, -40, 0]}, "name": "offices", "value": "double"}
+ ]
+}

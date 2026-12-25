@@ -1,0 +1,1 @@
+(()=>{const v=window.__cs.view,s=v.scene;if(window.__orig)s.render=window.__orig;const orig=window.__orig??=s.render;let inside=false;s.render=function(...a){if(inside)return orig.apply(s,a);inside=true;try{if(v.eye&&window.__photo)v.eye.settle(window.__photo);v.render();}finally{inside=false}};window.__true=true;return 'one frame a call, eye '+(v.eye?'on':'off')})()

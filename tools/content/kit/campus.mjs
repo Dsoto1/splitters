@@ -14,6 +14,7 @@
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
+import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 
 const TAU = Math.PI * 2;
@@ -156,6 +157,7 @@ export function pewMesh(seed, size, g, look, level) {
 export function stainedGlassMesh(seed, size, g, look, level) {
   if (g.shape === 'great') return greatWindowMesh(seed, size, g, look, level);
   if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
+  if (g.shape === 'rose_arch') return archedRoseMesh(seed, size, g, look, level);
   const [w, hs, d] = size;
   // The shape stops a little under the size's top (its surround stands proud of the outline).
   const h = g.shape === 'rose' ? hs : hs - 0.08;
@@ -323,6 +325,172 @@ function deepRoseMesh(seed, size, g, look, level) {
     box(m, [-L, cy - t, zg], [-t, cy + t, zt], tone, ['nz']);
     box(m, [t, cy - t, zg], [L, cy + t, zt], tone, ['nz']);
     if (level < 2) cyl(m, 2, 0, cy, zg, zt + 0.04, R * 0.16, Math.max(8, seg / 2), tone, { caps: '1' });
+  }
+  return m;
+}
+
+/**
+ * The Rose Window in an Arch (`shape: "rose_arch"`, a great chapel's end wall seen from its garden): from inside (−z)
+ * the Rose Window as it is (`radius` its ring's, `centre` its middle over the foot; `pattern`: the rose whose panes it
+ * repeats), from outside (+z) a wider wheel (`outer`; `outerCentre` its own middle over the foot, higher where a roof leans
+ * against the wall) of twelve petals deeper in the stone, as a splayed window has it:
+ * raised spokes from a round boss, a round moulding, a ring of dressed stones of two lengths, and round it all a tall
+ * pointed arch in two steps on straight legs (`arch` { inside: half its clear width, band, spring, rise }), its foot on
+ * whatever roof or ledge is below. `wall`: how thick the wall between the two faces is; the wall is solid behind it.
+ * Steady colours, nothing glows. Collides as nothing. Faces of one colour in one plane share their corners: a third of
+ * the file.
+ */
+function archedRoseMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const glass = (look.glass ?? '#1f3f8f,#27509e,#173273').split(',').map((c) => hex(c.trim()));
+  const fleck = (look.fleck ?? '#b8862b,#8e2a2a,#3d7a46').split(',').map((c) => hex(c.trim()));
+  const lead = hex(look.lead ?? '#26282c');
+  const stone = hex(look.stone ?? '#d6d0c2');
+  const [band, spokes] = [g.surround, g.spokes ?? 12];
+  let [R, cy] = [g.radius, g.centre];
+  const zw = (g.wall ?? 0.5) / 2;
+  let Rg = R - band;
+  const seg = level === 0 ? 32 : level === 1 ? 16 : 12;
+  const mean = glass.reduce((a, c) => [a[0] + c[0] / glass.length, a[1] + c[1] / glass.length, a[2] + c[2] / glass.length], [0, 0, 0]);
+  /** A disc in the plane z facing `dir`. */
+  const disc = (z, r, n, dir, colour) => {
+    const id = arcPts(0, cy, r, 0, TAU, n).slice(0, n).map(([x, y]) => m.vertex([dir * x, y, z], [0, 0, dir], [0, 0], colour));
+    for (let k = 1; k + 1 < n; k++) m.tri(id[0], id[k], id[k + 1]);
+  };
+  /** A ring in the plane z facing `dir`, radii r0 to r1. */
+  const ring = (z, r0, r1, n, dir, colour) => {
+    const id = arcPts(0, cy, 1, 0, TAU, n).map(([c, y]) => [r0, r1].map((r) => m.vertex([dir * c * r, cy + (y - cy) * r, z], [0, 0, dir], [0, 0], colour)));
+    for (let k = 0; k < n; k++) m.quad(id[k][0], id[k][1], id[k + 1][1], id[k + 1][0]);
+  };
+  /** A round wall from z0 out to z1 at radius r, smooth, seen from outside it (`out` 1) or from within (−1). */
+  const tube = (r, z0, z1, n, out, colour) => {
+    const id = arcPts(0, 0, 1, 0, TAU, n).map(([c, s]) => [z0, z1].map((z) => m.vertex([c * r, cy + s * r, z], [c * out, s * out, 0], [0, 0], colour)));
+    for (let k = 0; k < n; k++) {
+      const q = [id[k][0], id[k + 1][0], id[k + 1][1], id[k][1]];
+      m.quad(...(out > 0 ? q : q.reverse()));
+    }
+  };
+
+  // ---- from inside: the Rose Window's own wheel, flat stonework
+  const zi = zw + 0.069;
+  disc(-(zi + 0.0025), Rg, seg, -1, level === 2 ? mix3(mean, lead, 0.3) : lead);
+  ring(-(zi + 0.015), Rg, R, seg, -1, stone);
+  if (level < 2) {
+    const pr = rng(g.pattern ?? seed);
+    const circle = arcPts(0, cy, Rg, 0, TAU, seg).slice(0, seg);
+    const [pw, ph] = level === 0 ? g.pane : g.pane.map((v) => v * 2.5);
+    const gap = level === 0 ? 0.0225 : 0.0375;
+    for (let y = cy - R; y < cy + R; y += ph) {
+      for (let x = -R; x < R; x += pw) {
+        const c = pr.next() < (g.flecks ?? 0.08) ? fleck[Math.floor(pr.next() * fleck.length)] : scale3(glass[Math.floor(pr.next() * glass.length)], 0.85 + pr.next() * 0.3);
+        const [x0, x1, y0, y1] = [x + gap, x + pw - gap, y + gap, y + ph - gap];
+        if (![[x0, y0], [x1, y0], [x1, y1], [x0, y1]].every(([p, q]) => inside(circle, p, q))) continue;
+        const z = -(zi + 0.0075);
+        quadN(m, [-x0, y0, z], [-x1, y0, z], [-x1, y1, z], [-x0, y1, z], [0, 0, -1], c);
+      }
+    }
+    const tone = scale3(stone, 0.95);
+    const z = -(zi + 0.0125);
+    for (let k = 0; k < spokes; k++) {
+      const a = (k / spokes) * TAU;
+      wallBand(m, [[0.26 * R * Math.cos(a), cy + 0.26 * R * Math.sin(a)], [Rg * Math.cos(a), cy + Rg * Math.sin(a)]], 0.0875, z, -1, tone);
+    }
+    ring(z, 0.26 * R - 0.044, 0.26 * R + 0.044, seg / 2, -1, tone);
+    ring(z, 0.62 * R - 0.044, 0.62 * R + 0.044, seg, -1, tone);
+  }
+
+  // ---- from outside: the wider wheel, its glass a hand's breadth behind its round moulding
+  R = g.outer ?? R;
+  cy = g.outerCentre ?? cy;
+  Rg = R - band;
+  const zg = zw + 0.05;
+  const zm = zw + 0.17;
+  disc(zg, Rg, seg, 1, level === 2 ? mix3(mean, lead, 0.3) : lead);
+  ring(zm, Rg, R, seg, 1, stone);
+  tube(Rg, zg, zm, seg, -1, scale3(stone, 0.72));
+  if (level < 2) {
+    if (level === 0) tube(R, zw, zm, seg, 1, scale3(stone, 0.86));
+    // Petals between the spokes: two panes in the inner ring, four in the outer, blues with gold and red at the tips.
+    const [w, zs, tone] = [0.06, zg + 0.07, scale3(stone, 0.95)];
+    const at = (k, r, o, z) => {
+      const [c, s] = [Math.cos((k / spokes) * TAU), Math.sin((k / spokes) * TAU)];
+      return [c * r - s * o, cy + s * r + c * o, z];
+    };
+    const e = w + 0.025;
+    for (let k = 0; k < spokes; k++) {
+      const blue = (i) => scale3(glass[(k + i) % glass.length], 0.74);   // (by day, a window's glass is dark from outside)
+      const pane = (from, to, r0, r1, c) => quadN(m, at(...from(r0)), at(...from(r1)), at(...to(r1)), at(...to(r0)), [0, 0, 1], c);
+      const left = (r) => [k, r, e, zg + 0.005];
+      const right = (r) => [k + 1, r, -e, zg + 0.005];
+      const [before, after] = [(r) => [k + 0.5, r, -0.014, zg + 0.005], (r) => [k + 0.5, r, 0.014, zg + 0.005]];
+      if (level === 0) {
+        pane(left, right, 0.24 * R, 0.42 * R, scale3(blue(0), 1.15));
+        pane(left, right, 0.435 * R, 0.6 * R, blue(1));
+        for (const [p, q, i] of [[left, before, 0], [after, right, 1]]) {
+          pane(p, q, 0.65 * R, 0.775 * R, blue(2 + i));
+          pane(p, q, 0.79 * R, Rg - 0.02, (2 * k + i) % 3 ? scale3(blue(i), 1.25) : scale3(fleck[k % 2], 0.8));
+        }
+      } else {
+        pane(left, right, 0.24 * R, 0.6 * R, blue(0));
+        pane(left, right, 0.65 * R, Rg - 0.02, blue(1));
+      }
+      quadN(m, at(k, 0.12 * R, -w, zs), at(k, Rg, -w, zs), at(k, Rg, w, zs), at(k, 0.12 * R, w, zs), [0, 0, 1], tone);
+      if (level > 0) continue;
+      const [c, s] = [Math.cos((k / spokes) * TAU), Math.sin((k / spokes) * TAU)];
+      for (const o of [-1, 1]) quadN(m, at(k, 0.17 * R, o * w, zg), at(k, Rg, o * w, zg), at(k, Rg, o * w, zs), at(k, 0.17 * R, o * w, zs), [-s * o, c * o, 0], scale3(stone, 0.7));
+    }
+    ring(zs - 0.004, 0.6 * R, 0.65 * R, seg, 1, tone);
+    if (level === 0) tube(0.17 * R, zg, zs + 0.05, 12, 1, scale3(stone, 0.8));
+    disc(zs + 0.05, 0.17 * R, 12, 1, tone);
+  }
+  // The ring of dressed stones round it, a long one, a short one.
+  const r = rng(seed);
+  const stones = level === 0 ? 24 : 12;
+  const zr = zw + 0.1;
+  if (level < 2) {
+    for (let k = 0; k < stones; k++) {
+      const [a0, a1] = [(k / stones) * TAU, ((k + 1) / stones) * TAU];
+      const out = R + (k % 2 ? 0.3 : 0.4);
+      const P = (a, q, z) => [q * Math.cos(a), cy + q * Math.sin(a), z];
+      const own = scale3(stone, (k % 2 ? 0.86 : 0.97) + r.next() * 0.07);
+      const am = (a0 + a1) / 2;
+      quadN(m, P(a0, R, zr), P(a1, R, zr), P(a1, out, zr), P(a0, out, zr), [0, 0, 1], own);
+      if (level > 0) continue;
+      quadN(m, P(a0, out, zw), P(a1, out, zw), P(a1, out, zr), P(a0, out, zr), [Math.cos(am), Math.sin(am), 0], scale3(own, 0.8));
+      if (!(k % 2)) for (const [a, d] of [[a0, -1], [a1, 1]]) quadN(m, P(a, R + 0.3, zw), P(a, out, zw), P(a, out, zr), P(a, R + 0.3, zr), [-Math.sin(a) * d, Math.cos(a) * d, 0], scale3(own, 0.8));
+    }
+  } else ring(zr, R, R + 0.35, seg, 1, stone);
+  // The pointed arch: legs in courses, then its two arcs, struck from two points `d` past the middle, in stones of one length.
+  const { inside: X, band: B, spring, rise } = g.arch;
+  const d = (rise * rise - X * X) / (2 * X);
+  const [legs, arcs] = level === 0 ? [5, 13] : level === 1 ? [1, 7] : [1, 4];
+  const n = legs + arcs;
+  const at = (s, o, i) => {
+    if (i <= legs) return [s * (X + o), (spring * i) / legs];
+    const a = (Math.acos(d / (X + d + o)) * (i - legs)) / arcs;
+    return [s * ((X + d + o) * Math.cos(a) - d), spring + (X + d + o) * Math.sin(a)];
+  };
+  const step = level === 0 ? B * 0.4 : 0;
+  const [z1, z2] = [zw + 0.09, zw + 0.18];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < n; i++) {
+      const own = scale3(stone, 0.9 + r.next() * 0.14);
+      const Q = (o, k, z) => [...at(s, o, k), z];
+      const [p, q] = [at(s, 0, i), at(s, 0, i + 1)];
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      // (Towards the arch's middle, level with the stone.)
+      const [ix, iy] = [(-s * (q[1] - p[1])) / L, (s * (q[0] - p[0])) / L];
+      quadN(m, Q(step, i, z2), Q(step, i + 1, z2), Q(B, i + 1, z2), Q(B, i, z2), [0, 0, 1], own);
+      quadN(m, Q(B, i, zw), Q(B, i + 1, zw), Q(B, i + 1, z2), Q(B, i, z2), [-ix, -iy, 0], scale3(own, 0.8));
+      quadN(m, Q(step, i, step ? z1 : zw), Q(step, i + 1, step ? z1 : zw), Q(step, i + 1, z2), Q(step, i, z2), [ix, iy, 0], scale3(own, 0.74));
+      if (!step) continue;
+      quadN(m, Q(0, i, z1), Q(0, i + 1, z1), Q(step, i + 1, z1), Q(step, i, z1), [0, 0, 1], scale3(own, 0.93));
+      quadN(m, Q(0, i, zw), Q(0, i + 1, zw), Q(0, i + 1, z1), Q(0, i, z1), [ix, iy, 0], scale3(own, 0.76));
+      if (!i) continue;
+      const [e, k] = [Q(step, i, z2 + 0.004), Q(B, i, z2 + 0.004)];
+      const [tx, ty] = [((k[1] - e[1]) / (B - step)) * 0.012, (-(k[0] - e[0]) / (B - step)) * 0.012];
+      quadN(m, [e[0] - tx, e[1] - ty, e[2]], [k[0] - tx, k[1] - ty, k[2]], [k[0] + tx, k[1] + ty, k[2]], [e[0] + tx, e[1] + ty, e[2]], [0, 0, 1], scale3(stone, 0.55));
+    }
   }
   return m;
 }
@@ -1416,7 +1584,8 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * three stacks); `starting_blocks` (two starting blocks 2.5 m apart, their fronts +z); `lifeguard_chair` (a tall chair
  * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
  * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
- * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside).
+ * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside);
+ * `wall_banner` (a cloth banner in folds on a pole at a wall, plain colours: `kit.wall.banner`).
  */
 export function fittingsMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -1648,6 +1817,83 @@ export function fittingsMesh(seed, size, g, look, level) {
     // Banner (front): the same banner moved to the box's front (+z), its face still +z: hung from the top of a wall
     // whose face is the box's front, the box reaching back into the wall.
     if (g.front) for (let i = 2; i < m.P.length; i += 3) m.P[i] += 2 * Z - 0.16;
+    return m;
+  }
+  if (item === 'wall_banner') {
+    // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
+    // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
+    // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
+    const cloth = hex(look.cloth ?? '#4b2a84');
+    const middle = hex(look.middle ?? look.cloth ?? '#4b2a84');
+    const trim = hex(look.metal ?? '#c9a23a');
+    const wood = hex(look.wood ?? '#5a3a24');
+    const W = 0.63;
+    const top = h - 0.075;
+    const zp = -Z + 0.078;
+    const cols = level === 0 ? 30 : level === 1 ? 18 : 6;
+    const rows = level === 0 ? 7 : level === 1 ? 3 : 1;
+    const FOLDS = 5;
+    const lean = Array.from({ length: FOLDS + 1 }, () => r.range(-0.5, 0.5));
+    const deep = level === 2 ? 0 : 1;
+    const phase = (u) => {
+      const k = Math.min(FOLDS - 1e-9, ((u + 1) / 2) * FOLDS);
+      const i = Math.floor(k);
+      return Math.PI * 2 * k + lean[i] + (lean[i + 1] - lean[i]) * (k - i);
+    };
+    const foot = (u) => 0.17 + 0.32 * Math.abs(u);
+    const depth = (t) => deep * (0.008 + 0.026 * t);
+    const BAND = 0.075;
+    // A point of the cloth: `u` −1..1 across, `t` 0 (pole) to 1 (the band's upper edge), `down` metres below that.
+    const at = (u, t, down = 0) => {
+      const f = Math.sin(phase(u));
+      const y0 = foot(u) + BAND;
+      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.012 * t + depth(t) * f, f];
+    };
+    const normalAt = (u, t) => {
+      const e = 0.004;
+      const [a, b] = [at(Math.max(-1, u - e), t), at(Math.min(1, u + e), t)];
+      const [c, q] = [at(u, Math.max(0, t - 0.02)), at(u, Math.min(1, t + 0.02))];
+      const [ux, uy, uz] = [b[0] - a[0], 0, b[2] - a[2]];
+      const [vx, vy, vz] = [0, c[1] - q[1], c[2] - q[2]];
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      const L = Math.hypot(...n) || 1;
+      return n.map((v) => v / L);
+    };
+    // One piece of cloth between two edges of the grid, in one colour, its folds lighter on their crests.
+    const sheet = (us, ts, colour, { out = 0, faces = [1, -1] } = {}) => {
+      for (const dir of faces) {
+        const ids = ts.map(([t, down]) => us.map((u) => {
+          const [x, y, z, f] = at(u, t, down);
+          const n = normalAt(u, t).map((v) => v * dir);
+          const shade = (level === 2 ? 0.95 : 0.93 + 0.11 * f * dir) * (dir > 0 ? 1 : 0.85);
+          return m.vertex([x, y, z + (dir > 0 ? out : -0.004)], n, [0, 0], scale3(colour, shade));
+        }));
+        for (let k = 0; k + 1 < ts.length; k++) for (let i = 0; i + 1 < us.length; i++) {
+          const [a, b, c, q] = [ids[k + 1][i], ids[k + 1][i + 1], ids[k][i + 1], ids[k][i]];
+          if (dir > 0) m.quad(a, b, c, q);
+          else m.quad(b, a, q, c);
+        }
+      }
+    };
+    const T = Array.from({ length: rows + 1 }, (_, k) => [k / rows, 0]);
+    const U = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => -1 + (2 * (from + i)) / cols);
+    const third = cols / 3;
+    for (let s = 0; s < 3; s++) sheet(U(s * third, (s + 1) * third), T, s === 1 ? middle : cloth);
+    sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
+    if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
+    // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
+    const round = level === 0 ? 12 : level === 1 ? 8 : 4;
+    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
+    cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
+    if (level === 2) return m;
+    for (const s of [-1, 1]) {
+      knob(m, s * (X - 0.035), top, zp, 0.034, round, trim);
+      box(m, [s * 0.68 - 0.012, top - 0.032, -Z], [s * 0.68 + 0.012, top - 0.008, zp + 0.012], steel, ['nz']);
+      box(m, [s * 0.68 - 0.03, top - 0.06, -Z], [s * 0.68 + 0.03, top + 0.045, -Z + 0.01], steel, ['nz']);
+    }
+    const tip = at(0, 1, BAND);
+    cyl(m, 1, tip[2], tip[0], tip[1] - 0.045, tip[1] + 0.004, 0.014, round, trim, { caps: '0' });
+    cyl(m, 1, tip[2], tip[0], tip[1] - 0.15, tip[1] - 0.045, 0.024, round, scale3(trim, 0.86), { caps: '01' });
     return m;
   }
   if (item === 'storage') {
@@ -2411,6 +2657,11 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       bar(m, [s * 0.02, 1.98, 0.02], [s * 0.06, 1.5 + s * 0.06, 0.13], 0.012, gold);
       box(m, [s * 0.06 - 0.02, 1.39 + s * 0.06, 0.11], [s * 0.06 + 0.02, 1.51 + s * 0.06, 0.15], gold);
     }
+    return done();
+  }
+  if (item === 'desk_group' || item === 'table_group') {
+    // An office's desk with its chairs, a long table with six: kit/office.mjs.
+    (item === 'desk_group' ? deskGroup : tableGroup)(m, seed, g, look, level, solids);
     return done();
   }
   throw new Error(`school fittings: no item ${item}`);

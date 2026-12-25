@@ -73,6 +73,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 | # | What | Why |
 |---|---|---|
 | 36 | **The palette looks at a wall piece from its front.** Its camera stands behind a kit piece (`VIEWS`, `three-quarter`, in `modelThumbs.ts`: from −z, while the kit's fronts face +z), and a piece that hangs on a wall has no back | Twelve of the kit's 221 pieces show only a rim, or little more, in the palette, so nobody can tell what they are: the wall crest, clock, honours board, chalkboard, pennants, mirror wall, both closet fronts, panelled window, walk-in door, fireplace, and the chapel's door leaves. Small, and only for the look |
+| 37 | **Our sofa and our armchair have a slit along the front of the seat** (`kit.sofa.two_seat`, `kit.sofa.armchair`; `sofaMesh` in `tools/content/kit/sofa.mjs`, since `58c2e78ab5`, 11 November). Found on 24 December in Aldergrove's lounges | The frame's box is drawn without its top, and the cushion's front stands 2 cm behind the frame's (`front = d / 2 - 0.02`), so one looks through the seat along its whole front, near and from across a room: on a pale floor a row of white dashes. Nothing breaks. One face over the gap closes it, right after the frame's box: `quadN(m, [x0, yb, d / 2], [x1, yb, d / 2], [x1, yb, front], [x0, yb, front], [0, 1, 0], body)`. The corner sofa looks closed |
 
 ## 1. The Flagpole, in detail
 
@@ -285,6 +286,9 @@ same places. On this map the held lists already take it from 17.1 to 7.9 m², by
 
 ## 6. Pieces of the Kenney and Quaternius packs on the campus
 
+**Newest, 24 December:** with every list this session has drafted landed (first buildings, chapel, Harlan Pryce, DeVarne, Brennock, Aldergrove, Wexcombe, Lantern Hall), 26 things of four kinds
+are left of the two packs: 14 street lanterns, 6 light posts and 2 cannons, and the mess hall's 4 hanging banners. The count below is the older one, from 22 December.
+
 The owner wants both packs out of the game (2026-12-22; CLAUDE.md, "Content rules"). What stands here stays until an in-house piece
 takes its place; nothing new comes from them. **117 of the 1,705 props the game draws on this map,** 21 kinds, counted on the map as
 played with content provenance on main `8db5f91c5`: 73 placed one by one, 44 inside seven of the building pieces. A body bumps into 99
@@ -293,26 +297,26 @@ vehicles have other models; the packs' files are only their backups.
 
 | Piece | Where | How many | In-house today |
 |---|---|---:|---|
-| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old red church: 10 | 39 | none |
+| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old parish church: 10 | 39 | none |
 | Street lantern | the streets and walks | 14 | none like it (request 8) |
 | Light post | along the east side, x 183 to 198 | 6 | none |
-| Shower | the washrooms of Wexcombe and Aldergrove, the pool wing | 12 | none |
+| Shower | the washrooms of Aldergrove and Wexcombe, the pool wing | 12 | `kit.sport.fittings`, `showers` (two stalls side by side): `draft-old-showers.json` and `draft-old-showers-pool.json` put six of them in the old ones' places (24 December, held for the owner) |
 | Toilet | Aldergrove, the gym, the pool wing | 8 | none |
 | Tall houseplant | the dorms' entries and corner rooms | 6 | none |
 | Single bed | a house south of the campus | 5 | double and bunk beds only |
-| Hanging banner | the mess hall | 4 | none |
+| Hanging banner | the mess hall | 4 | **`kit.wall.banner`** (24 December, `patches/wall-banner.patch`, not on main yet): the old one's size, origin and front, 1.55 × 2.5 × 0.144 m, cloth in folds on a pole, purple and white, deep red or undyed linen, no crest, no letters; stops nothing, as the old one. The alias is lane A's |
 | Cannon with its balls | the drill field and the chapel's lawn | 2 + 2 | none |
 | Obelisk | the cemetery | 2 | none |
 | Armchair | Aldergrove's corner rooms | 4 | `kit.sofa.armchair`, smaller |
 | Rug, square 4 and round 2 | the dorms | 6 | square: `kit.library.rug` fits; none round |
 | Couch, straight 2 and corner 1 | Aldergrove's corner rooms, another house | 3 | `kit.sofa.two_seat`, `kit.sofa.corner`, smaller |
 | Fireplace | Aldergrove's corner rooms | 2 | `kit.wall.fireplace`, far bigger |
-| Altar | the old red church | 1 | `kit.table.altar`, with a wall 3.2 m high behind it |
+| Altar | the old parish church | 1 | `kit.table.altar`, with a wall 3.2 m high behind it |
 | Table, called round, an oval | the same house as the corner couch | 1 | `kit.table.round`, another shape |
 
 - **With lane A's route, an alias at the old piece's size, the campus changes without a map edit.** Of the pieces we have today, only the
   square rug can take that route (next part). It is already on this map, in Lantern Hall.
-- **Found on the way, nothing done:** ten of the gravestones and a spruce stand inside the old red church, between its benches, since the
+- **Found on the way, nothing done:** ten of the gravestones and a spruce stand inside the old parish church, between its benches, since the
   campus was laid out anew (30 October). A replacement by alias leaves them there. The church is one of the buildings that stay as they are.
 - **The held lists place none of them any more.** Two did or built on them, and those steps are marked `skip`, their places kept:
   21 of the 71 things in `draft-pryce-officers.json`, and 20 of the 28 lights in `draft-lamps.json`, which sit in the street lanterns and

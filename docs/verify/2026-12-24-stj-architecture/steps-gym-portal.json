@@ -1,0 +1,19 @@
+{
+ "what": "St. Jasper's, the grounds: the gym's new street door stands free. After steps-ways.json (the door) and steps-beds-plants.json (the bed along that wall).",
+ "steps": [
+  {"op": "move", "id": "prop_street_109", "to": [159, null, -1.5], "what": "The smaller maple out of the view from the street, left of the door"},
+  {"op": "move", "id": "prop_2755", "to": [177, null, -1.5], "what": "The larger maple four metres on, right of the door, as far from it as the other"},
+  {"op": "move", "find": {"model": "env.shrub.broadleaf", "near": [165.25, 3], "r": 0.4}, "to": [164.4, null, null], "what": "The bed stops short of the door's stone on the left"},
+  {"op": "move", "find": {"model": "env.shrub.broadleaf", "near": [171, 3], "r": 0.4}, "to": [171.7, null, null], "what": "and on the right"},
+  {"op": "delete", "findAll": [{"model": "env.shrub.broadleaf", "near": [167, 3], "r": 0.4}, {"model": "env.shrub.broadleaf", "near": [169, 3], "r": 0.4}, {"model": "env.grass.clump", "near": [166, 2.75], "r": 0.4}, {"model": "env.grass.clump", "near": [168, 2.75], "r": 0.4}, {"model": "env.grass.clump", "near": [170, 2.75], "r": 0.4}], "what": "Five plants of that bed that would stand in the doorway"},
+  {"op": "set", "what": "The first strip of mulch runs on to the door's stone, over the place where the washroom's door was (walled up in the new building): the same block, longer", "find": {"kind": "block", "near": [137.05, 3.18], "r": 0.3}, "fields": {"Width": 49}},
+  {"op": "move", "find": {"kind": "block", "near": [137.05, 3.18], "r": 0.3}, "to": [140.7, null, null]},
+  {"op": "move", "what": "The plants that stood there in the grass onto the mulch", "find": {"model": "env.shrub.broadleaf", "near": [162.75, 3], "r": 0.4}, "to": [null, 0.23, null]},
+  {"op": "move", "find": {"model": "env.shrub.broadleaf", "near": [164.4, 3], "r": 0.4}, "to": [null, 0.23, null]},
+  {"op": "move", "find": {"model": "env.grass.clump", "near": [164, 2.75], "r": 0.4}, "to": [null, 0.23, null]},
+  {"op": "place", "what": "Two shrubs and two tufts where the washroom's door was", "search": "Broadleaf Shrub", "pick": "prop:env.shrub.broadleaf", "x": 159.05, "z": 3.02, "facing": 120, "fields": {"Scale": 0.5}},
+  {"op": "place", "search": "Broadleaf Shrub", "pick": "prop:env.shrub.broadleaf", "x": 160.9, "z": 2.98, "facing": 285, "fields": {"Scale": 0.56}},
+  {"op": "place", "search": "Grass Clump", "pick": "prop:env.grass.clump", "x": 159.95, "z": 2.7, "facing": 60, "fields": {"Scale": 1.15}},
+  {"op": "place", "search": "Grass Clump", "pick": "prop:env.grass.clump", "x": 161.85, "z": 2.72, "facing": 210, "fields": {"Scale": 1.05}}
+ ]
+}

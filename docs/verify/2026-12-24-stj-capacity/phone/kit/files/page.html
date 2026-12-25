@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Tile Trigger, the phone test</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f1a; color: #e6f0ff; font: 17px/1.45 system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+  iframe { position: fixed; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  /* Dim over the running pictures: they change about once a second, from dark rooms to a bright lawn. */
+  #sheet { position: fixed; inset: 0; overflow: auto; box-sizing: border-box; padding: max(22px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); background: rgba(11, 15, 26, 0.88); }
+  h1 { margin: 0 0 12px; font-size: 25px; line-height: 1.2; }
+  p, ul { margin: 0 0 14px; max-width: 34em; }
+  ul { padding-left: 1.2em; }
+  li { margin-bottom: 5px; }
+  button { min-height: 56px; padding: 0 40px; border: 0; border-radius: 6px; background: #00d1ff; color: #06121f; font: 600 20px system-ui, -apple-system, sans-serif; }
+  .bar { height: 8px; max-width: 34em; margin: 16px 0; border-radius: 4px; background: #24304a; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #00d1ff; }
+  .warn { color: #ffd27a; }
+  .dim { color: #9db0cc; font-size: 15px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 0 7px 13px; border-bottom: 1px solid #24304a; text-align: right; vertical-align: top; }
+  td { white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; white-space: normal; }
+  th { color: #9db0cc; font-weight: 500; }
+  #awake { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.02; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<!-- Keeps the screen on: a phone only allows its wake lock on https pages, but it stays awake while a film with picture and sound
+     plays. This one is black and silent, twenty minutes long, and is not marked as a loop (Safari lets the screen go dark then). -->
+<video id="awake" playsinline preload="auto" title="Keeps the screen on"><source src="/-/awake.mp4" type="video/mp4"><source src="/-/awake.webm" type="video/webm"></video>
+<main id="sheet"></main>
+<script>/*KIT*/</script>
+<script>
+(() => {
+  const sheet = document.getElementById('sheet');
+  const stage = document.getElementById('stage');
+  const film = document.getElementById('awake');
+  const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  async function ask(path, body) {
+    for (let i = 0; ; i++) {
+      try {
+        const r = await fetch(`/-/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (r.ok) return await r.json();
+        throw new Error(await r.text());
+      } catch (e) {
+        if (i >= 6) throw e;
+        await sleep(500 * 2 ** i);
+      }
+    }
+  }
+
+  /** Pictures a second the browser offers: 30 means a phone that saves power. */
+  const pace = new Promise((ok) => {
+    const at = [];
+    const f = (t) => { at.push(t); if (at.length < 45) requestAnimationFrame(f); else ok(Math.round(1000 / [...at.slice(5).map((x, i) => x - at[i + 4])].sort((a, b) => a - b)[20])); };
+    requestAnimationFrame(f);
+  });
+  const finger = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+  // The game lies sideways and fills the whole screen of the phone, however it is held and whatever bars the browser shows: the
+  // number of pixels never changes during a run.
+  const long = Math.max(screen.width, screen.height);
+  const short = Math.min(screen.width, screen.height);
+  let frame = null;
+  function lay() {
+    if (!frame) return;
+    frame.style.width = `${long}px`;
+    frame.style.height = `${short}px`;
+    frame.style.transform = innerWidth < innerHeight ? `rotate(90deg) translateY(-${short}px)` : 'none';
+  }
+  addEventListener('resize', lay);
+
+  let film_ok = null;
+  function awake() {
+    film.volume = 1;
+    film.muted = false;
+    film.play().then(() => (film_ok = true), (e) => {
+      film_ok = String(e?.name ?? e);
+      // (Without a finger, after the page came back by itself, only a muted film may play.)
+      film.muted = true;
+      film.play().catch(() => {});
+    });
+  }
+  film.addEventListener('ended', () => { film.currentTime = 0; film.play().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && frame) film.play().catch(() => {}); });
+
+  const t0 = { at: 0, places: 0 };
+  function show(step, at, state) {
+    const before = step.i * step.places + at;
+    const all = step.of * step.places;
+    // (How long it still takes, from what it took so far; the first load alone says too little.)
+    const spent = (performance.now() - t0.at) / 1000;
+    const got = before - t0.places;
+    const left = got >= 5 ? Math.max(1, Math.round((spent / got) * (all - before) / 60)) : null;
+    sheet.innerHTML = `<h1>Measuring</h1><p>You can put the phone down now. It says when it is done.</p>
+      <div class="bar"><i style="width:${((100 * before) / all).toFixed(1)}%"></i></div>
+      <p>${esc(step.label)}, round ${step.round} of 2<br>${state ?? `Place ${Math.min(at + 1, step.places)} of ${step.places}`}</p>
+      <p class="dim">${left ? `About ${left} ${left === 1 ? 'minute' : 'minutes'} left. ` : ''}If the screen goes dark, wake it: it goes on where it was.</p>`;
+  }
+  function results(table) {
+    const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
+    sheet.style.background = '#0b0f1a';
+    sheet.innerHTML = `<h1>Done</h1><p>You can put the phone away. Everything is on your computer, in <b>results.json</b> beside start.mjs: that one file is what we need back.</p>${(table ?? []).map((t) => t.places ? `
+      <p class="dim">${esc(t.level)}, ${t.places} places. How long the phone needs for one finished picture. 60 a second need 16.7 ms or less.</p>
+      <table><tr><th></th><th>ms</th><th>slowest place</th><th>below 60 a second</th><th>loading, s</th></tr>${t.rows.map((q, i) => !q.ms ? `<tr><td>${esc(q.label)}</td><td colspan="4">couldn't be measured</td></tr>` : `<tr><td>${esc(q.label)}</td><td>${q.ms.toFixed(1)}${i ? `<br>${pc(q.more)}` : ''}</td><td>${q.worst.ms.toFixed(1)}</td><td>${q.over60} of ${t.places}</td><td>${q.load.map((x) => x.toFixed(0)).join(', ')}</td></tr>`).join('')}</table>` : `<p>${esc(t.level)}: not every copy could be measured. The file on the computer says why.</p>`).join('')}`;
+  }
+
+  /** One copy loaded and all its places measured: how it ended. */
+  function play(step) {
+    return new Promise((ok) => {
+      let quiet = 0;
+      const end = (how) => { clearInterval(watch); removeEventListener('message', hear); ok(how); };
+      const hear = (e) => {
+        const m = e.data;
+        if (e.origin !== location.origin || !m?.phone || m.step !== step.i) return;
+        quiet = 0;
+        if (m.at !== undefined) show(step, m.at);
+        if (m.done) end({ ended: 'done' });
+        if (m.failed) end({ ended: 'failed', why: m.failed });
+      };
+      addEventListener('message', hear);
+      // (Counted in looks, not by the clock: a long load holds up this page's own timers as well.)
+      const watch = setInterval(() => { if (!document.hidden && ++quiet > 90) end({ ended: 'silent', why: 'the game said nothing for 90 s' }); }, 1000);
+      show(step, step.from, 'Loading the game');
+      frame = document.createElement('iframe');
+      frame.allow = 'autoplay';
+      frame.src = step.address;
+      lay();
+      stage.append(frame);
+    });
+  }
+  async function run(again) {
+    awake();
+    show({ i: 0, of: 1, places: 1, label: 'The phone test', round: 1 }, 0, 'Starting');
+    const phone = { agent: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, page: [innerWidth, innerHeight], pace: await pace, finger, cores: navigator.hardwareConcurrency ?? null, secure: isSecureContext };
+    let { step, table } = await ask('run', { phone, again });
+    if (step) { t0.at = performance.now(); t0.places = step.i * step.places + step.from; }
+    await sleep(300);
+    phone.film = film_ok;
+    while (step) {
+      const how = await play(step);
+      try { frame.contentWindow.PHONE?.leave?.(); } catch { /* gone already */ }
+      frame.remove();
+      frame = null;
+      // (A breath, so that the last copy's memory is free before the next one loads.)
+      await sleep(2500);
+      ({ step, table } = await ask('next', { step: step.i, ...how, film: film_ok }));
+    }
+    film.pause();
+    history.replaceState(null, '', '/');
+    if (table) results(table);
+    else begin();
+  }
+  const go = (again) => run(again).catch((e) => {
+    sheet.innerHTML = `<h1>Stopped</h1><p>The computer doesn't answer any more (${esc(e?.message ?? e)}). See that start.mjs is still running there, then load this page again: it goes on where it was.</p>`;
+  });
+
+  function begin() {
+    sheet.innerHTML = `<h1>Tile Trigger, the phone test</h1>
+      <p>The phone draws ${KIT.places} places of St. Jasper's in ${KIT.rows.length} versions of the map, each version in two rounds, and measures by itself. It takes about ${KIT.minutes} minutes; that is a guess.</p>
+      <ul><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Low Power Mode off, other apps closed.</li><li>After Start, put it down and leave it alone.</li></ul>
+      <p id="warn" class="warn" hidden></p><button id="start">Start</button>`;
+    const warn = (s) => { const w = document.getElementById('warn'); if (w) { w.hidden = false; w.textContent = s; } };
+    if (!finger) warn('This is not a phone. Open this address on the phone: its numbers are the ones we need.');
+    else pace.then((hz) => hz < 45 && warn(`This phone draws only ${hz} pictures a second just now, so it is probably saving power. Switch Low Power Mode off (Settings, Battery) and load this page again.`));
+    document.getElementById('start').addEventListener('click', () => { history.replaceState(null, '', '#running'); go(false); });
+  }
+  begin();
+  // Opened again in the middle of a run (a phone that runs out of memory loads its page again by itself): on, without a finger.
+  if (location.hash === '#running') setTimeout(() => document.getElementById('start') && go(true), 4000);
+})();
+</script>
+</body>
+</html>
