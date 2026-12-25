@@ -15,7 +15,7 @@ to look through.
 **Decided by the lead, 25 December, 12:20 and 13:21 UTC:** the free list, the garage's head and the clean paint go on the map in a small landing
 of their own, `walk`. The campus session has built it (steps 1 to 39 of its `draft-front-walk.json`, SEED=159, with a sash window at the garage's
 back). The walks follow once PATH-STEP is on main; on that train's own commit (2160f24416) all 13 apply without a refusal (14:07 UTC). The back
-doors' leaves not as props, all lists together would pass the limit of 1,500: [here they are without one](#an-open-leaf-without-a-prop). The
+doors' leaves not as props, all lists together would pass the limit of 1,500: [as boards they come](#an-open-leaf-without-a-prop) (15:25 UTC). The
 tower's windows are still open.
 
 ## What I did
@@ -78,7 +78,7 @@ seven buildings they touch: nobody shut in, nobody caught. All proposals togethe
 
 ## An open leaf without a prop
 
-**A proposal, not applied:** `steps-front-back-doors-board.json`, 7 steps, SEED=226, any time after the first buildings.
+**Decided by the lead, 25 December, 15:25 UTC: yes.** `steps-front-back-doors-board.json`, 7 steps, SEED=226, goes with the map landing after the next one. Not on the map yet.
 
 ![Today, with the leaf as a prop, and as a panelled board](107-back-doors-board.jpg)
 

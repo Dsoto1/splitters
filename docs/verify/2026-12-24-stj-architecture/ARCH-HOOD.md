@@ -1,6 +1,7 @@
 # ARCH-HOOD-STEPS: one ring of stones round an arch, on every dressed front
 
 25 December 2026, the architecture session. **A patch for lane A, not applied anywhere:** `patches/arch-ring.patch`, against main `692049b8a`.
+Lane B's lead has read it, passed it on and said yes to the brick at arched windows and to the open joints (15:25 UTC).
 It also applies to main of 13:39 UTC (`98d6afb43`), to the next two trains' commits (`2160f2441`, `623eda7dc`) and to lane A's newest fix batch
 (`wip/fixes-20261225-mapmaker`, `f8427a06c`), as checked at 15:05 UTC. On that batch its tests give the same result as on main.
 Pictures from this container's software renderer.
