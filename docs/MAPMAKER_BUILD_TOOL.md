@@ -443,6 +443,21 @@ an inside wall and the outline corner). Each of those blocks is 5 cm along at le
 neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
 Tests in `building.test.ts`. No map format change.
 
+**Windows where an inner wall meets them** (WINDOW-ON-A-WALL, 2026-12-25). Twin windows and Twin sash windows span a bay
+corner, one window for the bay on each side; an inner wall that meets them there stands between the two, where there are
+1.6 m and 2.8 m of wall. The rule above moved them off that wall all the same: they had no room there, and each was cut
+to half a window without its frame. They stay where they are now, whichever of wall and windows is drawn first, and the
+inner wall ends at the face of theirs (`between` in `editor/building.ts`). Classroom windows (0.4 m between the two in the
+middle) and a Shopfront leave no room for a wall: the Opening, the Wall, the wall's card and a join of two buildings
+refuse to put one in their middle, "An inner wall would cut the Shopfront in two here: Twin windows leave room for it
+between them" (`windowsRefusal`). Arches over two bays are as they were: moved off the wall, their ring cut at its face.
+
+A building saved before is drawn as it was until its next edit, a cut pair too (`deriveStored` finds by which day's rules
+its parts were made: `RulesAge`). That edit makes the pair whole. The cut wall was two parts or three, each with a paint of
+its own: the whole one takes what the half with the windows wore, else another part's, and stays left out only where all
+of it was (`pairsKept` in `editor/buildTool.ts`). Classroom windows and a Shopfront cut before stay cut, and the building
+can still be edited. Tests in `pairOfWindows.test.ts`. No map format change.
+
 ## 10. Phase 1 step 3: MapMaker's actions without the browser, tile presets, the bay inspector, the tour (`wip/mapmaker-1c`, 2026-12-04)
 
 **Headless actions.** `packages/shared/src/editor/mapActions.ts` (`MapActions`) runs the actions MapMaker's buttons
@@ -890,7 +905,8 @@ same way; Save runs the format's check too.
 | Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
 | Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
 
-Checks: `packages/shared/test/longBuildings.test.ts`.
+Checks: `packages/shared/test/longBuildings.test.ts`. One more refusal isn't about what a map holds: an inner wall in the
+middle of Classroom windows or a Shopfront ("Windows where an inner wall meets them", above).
 
 **Drawn on an upper level.** A room (or any other part) on an upper level is carried by what lies under its bays, from
 Ground up to it (`builtUnder` in `editor/buildTool.ts`; the building it joins doesn't count):

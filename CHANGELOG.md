@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker, Twin windows and Twin sash windows stay whole where an inner wall meets the wall between them; they were cut to half windows without frames. Classroom windows and a Shopfront leave no room for a wall there, and the tool now says so. A building saved before is mended at its next edit.
 - Changed: MapMaker no longer offers the last building and street tiles in the older models by Kenney and Quaternius (Brownstone, Midrise, Office Block, City Street and City Crossroads, Neon Megacity's towers, shop and apartment block). Take Street and Intersection, or rooms with a facade. A map that has them opens, plays and saves as before.
 - The Neon Megacity reward shows one of its pieces, no longer a plain grey slab.
 - Fixed: in MapMaker, the boards along the ends of a gable or lean-to roof reach right down to the eaves. A small dark gap showed under each board's lower end, and at a lean-to's high wall a strip of the roof stuck out past the board. Houses already on a map look right at once.

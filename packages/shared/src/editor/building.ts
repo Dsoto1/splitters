@@ -16,9 +16,10 @@
  * parapet (decision 4a; every other roof kind is drawn flat until phase 2), open stairwells and straight flights (L, U,
  * spiral and ramp drawn straight until phase 2's fitted stairs), and windows unglazed.
  */
+import { EDGE_STYLE_LABELS, GLASS_EDGE_STYLES } from '../content/edgeStyles.generated.ts';
 import { SET_PIECE_PACKS } from '../content/setPieces.generated.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
-import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
+import { edgeSegments, edgeTrimBoxes, shapeOf } from '../map/edgeShapes.ts';
 import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, blockLengths, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
@@ -604,6 +605,14 @@ function trimReaches(style: BuildingEdgeStyle, half: number, h: number, wall: nu
   });
 }
 
+/** The stretches a style of several openings leaves between them (the wall between Twin windows), along the run from its middle. */
+const piersOf = (style: BuildingEdgeStyle): [number, number][] => {
+  const openings = style === 'open' ? [] : (shapeOf(style)?.openings ?? []);
+  return openings.slice(1).map(([u0], i) => [openings[i]![1], u0]);
+};
+/** Whether a wall across has room between the windows of a style over two bays, with their frames either side of it. */
+const roomForWall = (style: BuildingEdgeStyle): boolean => piersOf(style).some(([u0, u1]) => u1 - u0 >= BUILD_WALL + 2 * TRIM_PROUD);
+
 /**
  * Where along the stretch a..b (between the faces of the walls across its run) an opening goes: where it is, or moved
  * just far enough for its trim to stay in the stretch; in the stretch's middle when the stretch is too short for it
@@ -697,15 +706,16 @@ export interface SupportPost {
 
 /** The rules whose parts come out differently beside a wall left to a neighbour: the wall across it, the corner's post, the parapet over it. */
 const BESIDE: ReadonlySet<PartRule> = new Set(['wall', 'opening', 'corner', 'parapet']);
-const aloneCache = new WeakMap<BuildingData, ReadonlyMap<string, readonly BlockPart[]>>();
+const aloneCache = new WeakMap<BuildingData, Map<RulesAge, ReadonlyMap<string, readonly BlockPart[]>>>();
 /** The blocks these rules (and a sloped roof's) make at each site in the structure standing alone, the ones left out by hand too: the nth is `site#n`. */
-export function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]> {
-  const kept = aloneCache.get(b);
+export function blocksAlone(b: BuildingData, age: RulesAge = 0): ReadonlyMap<string, readonly BlockPart[]> {
+  const held = aloneCache.get(b) ?? new Map<RulesAge, ReadonlyMap<string, readonly BlockPart[]>>();
+  const kept = held.get(age);
   if (kept) return kept;
   const { paint: _p, hide: _h, ...bare } = b;
   void _p;
   void _h;
-  const d = deriveBuilding(bare);
+  const d = deriveBuilding(bare, undefined, age);
   const sites = new Map<string, BlockPart[]>();
   d.parts.forEach((q, i) => {
     if (q.kind !== 'block' || !(BESIDE.has(d.rules[i]!) || d.rules[i] === 'roof')) return;
@@ -716,7 +726,7 @@ export function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly Block
     there[n] = there[n] ? together(there[n]!, q) : q;
     sites.set(site, there);
   });
-  aloneCache.set(b, sites);
+  aloneCache.set(b, held.set(age, sites));
   return sites;
 }
 type Room = { min: number[]; max: number[] };
@@ -767,7 +777,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const styledStoreys = new Set(b.storeys.filter((s) => s.style).map((s) => s.z));
   // On a copy that leaves walls to its neighbours a part keeps the number it has in the structure standing alone, so
   // paint and a part left out are on the same part of every copy.
-  const alone = leave?.size ? blocksAlone(b) : null;
+  const alone = leave?.size ? blocksAlone(b, age) : null;
   // (Null: a number no part has.)
   const add = (rule: PartRule, site: string | readonly string[], ...ps: (SetPiecePart | null)[]) => {
     const [first, ...more] = typeof site === 'string' ? [site] : site;
@@ -978,6 +988,13 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         }
       }
     }
+    // Whether `p`, a wall across a run, meets it between its windows and clear of their frames (Twin windows at a bay
+    // corner, one for the room on each side): there is room for it there.
+    const between = (r: Run, p: Run): boolean => {
+      if (age > 0 || !r.opening) return false;
+      const { style, at } = r.opening;
+      return piersOf(style).some(([u0, u1]) => p.c0 - TRIM_PROUD >= at + u0 && p.c1 + TRIM_PROUD <= at + u1);
+    };
     // Plain corners: a wall along z stops where a wall along x is (its ends cut back to that wall's face).
     const hRuns = runs.filter((r) => r.o === 'h');
     // (Which ends were cut back: each now meets a wall across.)
@@ -989,8 +1006,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         // In plan, the h run covers x a..b, z c0..c1; the v run covers x c0..c1, z a..b.
         if (!(h.a < r.c1 - 1e-6 && h.b > r.c0 + 1e-6)) continue;
         // (v63) A half wall or railing never cuts a taller wall short (it left a hole over the corner): it stops at
-        // the taller wall's face instead.
-        if (LOW_EDGES.has(h.style) && !LOW_EDGES.has(r.style)) {
+        // the taller wall's face instead. So does a wall that meets one between its windows.
+        if ((LOW_EDGES.has(h.style) && !LOW_EDGES.has(r.style)) || between(r, h)) {
           const [ha, hb] = [h.a, h.b];
           if (r.c0 <= h.a + 1e-6 && r.c1 > h.a + 1e-6 && r.a < h.c1 - 1e-6 && r.b > h.c0 + 1e-6) h.a = Math.max(h.a, r.c1);
           if (r.c1 >= h.b - 1e-6 && r.c0 < h.b - 1e-6 && r.a < h.c1 - 1e-6 && r.b > h.c0 + 1e-6) h.b = Math.min(h.b, r.c0);
@@ -1042,14 +1059,14 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // crossing wall's door trim showing in the opening), and a door by an outline corner put its frame into the wall
     // round the corner. A wall across is one that meets the run's line (or stops at its face, where the opening's trim
     // stands out); the opening keeps to the stretch between those walls' faces: as far in as its own pieces reach
-    // (frames, the ring as turned), else in the middle of that stretch.
+    // (frames, the ring as turned), else in the middle of that stretch. A wall between its windows is in no one's way.
     for (const r of runs) {
       // (A whole-side style, a half wall or a railing, runs the side's length: nothing to move.)
       if (!r.opening || WHOLE_SIDE.has(r.opening.style)) continue;
       let lo = r.a;
       let hi = r.b;
       for (const p of runs) {
-        if (p.o === r.o || !(p.a < r.c1 + TRIM_PROUD && p.b > r.c0 - TRIM_PROUD)) continue;
+        if (p.o === r.o || !(p.a < r.c1 + TRIM_PROUD && p.b > r.c0 - TRIM_PROUD) || between(r, p)) continue;
         if (!(p.c1 > lo + 1e-6 && p.c0 < hi - 1e-6)) continue;
         if (r.opening.at >= (p.c0 + p.c1) / 2) lo = Math.max(lo, p.c1);
         else hi = Math.min(hi, p.c0);
@@ -1150,7 +1167,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
       if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
       if (pitched) {
-        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > 0));
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > 1));
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
@@ -1168,7 +1185,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
   // (MapMaker 2b) Supports under the storeys standing in the air, down to the floors and ceilings as they are laid here.
   const slabs = parts.filter((q, i): q is BlockPart => q.kind === 'block' && (rules[i] === 'floor' || rules[i] === 'ceiling'));
-  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 1) : { parts: [], posts: [], low: Infinity };
+  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 2) : { parts: [], posts: [], low: Infinity };
   add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them.
@@ -1222,28 +1239,42 @@ interface Derivation {
   bare: DerivedBuilding | null;
 }
 /**
- * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-24, its gables and lean-tos
- * open at their ends (roofShape's `older`); 2 until 2026-12-22, the posts under a hanging floor standing lower as well
+ * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-25, a pair of windows with a
+ * wall between the two moved off that wall, and cut in two; 2 until 2026-12-24, its gables and lean-tos open at their
+ * ends as well (roofShape's `older`); 3 until 2026-12-22, the posts under a hanging floor standing lower too
  * (supportParts' `older`).
  */
-export type RulesAge = 0 | 1 | 2;
+export type RulesAge = 0 | 1 | 2 | 3;
+/** Where the middle of each opening of several windows or arches is, whatever the length of the block it is cut in. */
+const pairsAt = (parts: readonly SetPiecePart[]): string =>
+  parts
+    .flatMap((q) => {
+      if (q.kind !== 'block') return [];
+      const [x, y, z] = q.position;
+      const along = q.size[0] >= q.size[2];
+      return (q.doorways ?? []).flatMap((w) => ((shapeOf(w.style)?.openings?.length ?? 0) < 2 ? [] : [`${w.style} ${r3(along ? x + w.at : x)} ${y} ${r3(along ? z : z + w.at)}`]));
+    })
+    .sort()
+    .join();
 /**
- * A building derived as its stored `parts` were, so that what is held by their numbers finds them. A map saved before one
- * of those days and not edited since holds the parts as they were made then: it is drawn and numbered with those until
- * the building's next edit.
+ * A building derived as its stored `parts` were, so that what is held by their numbers finds them (`left`: the walls
+ * they were made without). A map saved before one of those days and not edited since holds the parts as they were made
+ * then: it is drawn and numbered with those until the building's next edit.
  */
 export function deriveStored(parts: readonly SetPiecePart[], b: BuildingData, left?: ReadonlyMap<number, ReadonlySet<string>>): Pick<Derivation, 'age' | 'd'> {
   const at = (q: SetPiecePart | undefined): string => (q && 'position' in q ? q.position.join() : '');
   const solid = (q: SetPiecePart): string => (q.kind === 'block' ? `${at(q)} ${q.size.join()}` : '');
   const had = new Set(parts.map(solid));
+  const pairs = pairsAt(parts);
   const holds = (d: DerivedBuilding): boolean => {
+    if (pairsAt(d.parts) !== pairs) return false;
     // (The posts are a building's last parts but for its props and lights, whichever walls a copy leaves out.)
     const from = d.addresses.findIndex(([a]) => a?.startsWith('0:support:0'));
     return d.parts.every((q, i) => (d.rules[i] !== 'roof' || had.has(solid(q))) && (from < 0 || i < from || at(q) === at(parts[parts.length - d.parts.length + i])));
   };
   const now = deriveBuilding(b, left);
   if (holds(now)) return { age: 0, d: now };
-  for (const age of [1, 2] as const) {
+  for (const age of [1, 2, 3] as const) {
     const d = deriveBuilding(b, left, age);
     if (holds(d)) return { age, d };
   }
@@ -1261,9 +1292,11 @@ function derivation(def: Numbered): Derivation | null {
 }
 /** A building's definition derived again without the outline walls a copy leaves to its neighbours (buildingJoins.ts asks for it, and keeps it). */
 export function definitionWithout<D extends SetPieceDefinition>(def: D, building: BuildingData, left: ReadonlyMap<number, ReadonlySet<string>>): D {
-  const made = deriveStored(def.parts, building, left);
-  derivations.set(made.d.parts, { of: building, left, ...made, bare: null });
-  return { ...def, parts: made.d.parts };
+  // (By the rules its own parts were made by, the walls it leaves here among them.)
+  const { age } = derivation({ building, parts: def.parts })!;
+  const d = deriveBuilding(building, left, age);
+  derivations.set(d.parts, { of: building, left, age, d, bare: null });
+  return { ...def, parts: d.parts };
 }
 /**
  * The derivation a building's definition is numbered by: the rule that made each part and the addresses it answers to,
@@ -1839,6 +1872,39 @@ export const BUILDING_LIMITS: readonly { most: number; count: (d: Held) => numbe
  * such a one: it would be drawn, but the map could then be neither saved nor opened again.
  */
 export const buildingRefusal = (d: Held): string | null => BUILDING_LIMITS.find((l) => l.count(d) > l.most)?.refused ?? null;
+
+/** The windows over two bays that a wall across cut in two, by style: the block they stand in ends inside one. */
+const cutWindows = ({ parts }: Pick<Held, 'parts'>): BuildingEdgeStyle[] =>
+  parts.flatMap((q) => {
+    if (q.kind !== 'block') return [];
+    const end = Math.max(q.size[0], q.size[2]) / 2 + 1e-3;
+    return (q.doorways ?? []).filter((w) => w.half === BAY && (GLASS_EDGE_STYLES as readonly string[]).includes(w.style) && shapeOf(w.style)?.openings?.some(([u0, u1]) => w.at + u0 < -end || w.at + u1 > end)).map((w) => w.style);
+  });
+/**
+ * The walls of a building whose stored parts were made before 2026-12-25 where a pair of windows stands cut in two and
+ * is whole by today's rules: the addresses of each one's parts (those left out by hand too), the windows' own first.
+ */
+export function pairsCut(def: Numbered): string[][] {
+  const c = derivation(def);
+  if (!c?.age) return [];
+  return [...blocksAlone(c.of, c.age)].flatMap(([site, blocks]) => {
+    const n = blocks.findIndex((q) => cutWindows({ parts: [q] }).some(roomForWall));
+    const at = blocks.map((_, k) => (k ? `${site}#${k}` : site));
+    return n < 0 ? [] : [[at[n]!, ...at.filter((_, k) => k !== n)]];
+  });
+}
+/**
+ * Why an edit can't go into a building made of these (`stood`: as they were before it), null when it can: a wall would
+ * stand in the middle of windows that have no room for it between them (Classroom windows, a Shopfront), whichever of
+ * the two comes second. Twin windows have the room. One that was cut before stays as it is.
+ */
+export function windowsRefusal(d: Held, stood: readonly Held[]): string | null {
+  const now = cutWindows(d);
+  const was = now.length ? stood.flatMap(cutWindows) : [];
+  const count = (l: readonly BuildingEdgeStyle[], s: BuildingEdgeStyle): number => l.filter((q) => q === s).length;
+  const cut = now.find((s) => count(now, s) > count(was, s));
+  return cut ? `An inner wall would cut the ${EDGE_STYLE_LABELS[cut]} in two here: Twin windows leave room for it between them` : null;
+}
 
 /** Whether a set piece is a building made of parts. */
 export const isBuilding = (def: Pick<SetPieceDefinition, 'building'> | undefined): def is SetPieceDefinition & { building: BuildingData } => !!def?.building;

@@ -127,7 +127,7 @@ describe('the ends of a sloped roof', () => {
   it('as it was made until then, the same shots go through', () => {
     for (const kind of ['gable', 'lean_to'] as const) {
       const doc = house(kind, 3, 2);
-      const old = { ...doc, setPieceDefs: doc.setPieceDefs!.map((q) => ({ ...q, parts: deriveBuilding(q.building!, undefined, 1).parts })) };
+      const old = { ...doc, setPieceDefs: doc.setPieceDefs!.map((q) => ({ ...q, parts: deriveBuilding(q.building!, undefined, 2).parts })) };
       const { ends, high } = through(old, kind, 3, 2);
       expect(ends, kind).toBeGreaterThan(50);
       if (kind === 'lean_to') expect(high).toBeGreaterThan(50);
@@ -211,12 +211,12 @@ describe('a house saved before, its roof open at the ends', () => {
   const saved = (kind: Sloped, dress: (addresses: readonly (readonly string[])[], roof: number[]) => { paint?: Map<number, ReturnType<typeof style>>; hide?: number[] } = () => ({}), on: 'the building' | 'the copy' = 'the building', deep = 2): MapDocument => {
     const doc = house(kind, 3, deep);
     const def = doc.setPieceDefs![0]!;
-    const plain = deriveBuilding(def.building!, undefined, 1);
+    const plain = deriveBuilding(def.building!, undefined, 2);
     const { paint = new Map(), hide = [] } = dress(plain.addresses, plain.rules.flatMap((r, i) => (r === 'roof' ? [i] : [])));
     if (on === 'the copy') return { ...doc, setPieceDefs: [{ ...def, parts: plain.parts }], setPieces: [{ ...doc.setPieces![0]!, overrides: { ...(paint.size ? { paint: Object.fromEntries(paint) } : {}), ...(hide.length ? { hide } : {}) } }] };
     const held: Dress = { ...(paint.size ? { paint: Object.fromEntries([...paint].flatMap(([i, s]) => plain.addresses[i]!.map((a) => [a, s]))) } : {}), ...(hide.length ? { hide: hide.flatMap((i) => plain.addresses[i]!) } : {}) };
     const building = { ...def.building!, ...held };
-    return { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 1).parts }] };
+    return { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 2).parts }] };
   };
   const door = (doc: MapDocument) => openingCommand(doc, { bay: [2, 1], side: 'S' }, 0, 'door');
   const own = (e: Block): string | null => (e.material === style(0).material ? (e.tint ?? null) : null);
@@ -236,7 +236,7 @@ describe('a house saved before, its roof open at the ends', () => {
     const text = serializeMap(doc);
     expect(serializeMap(open(text))).toBe(text);
     const b = only(doc);
-    const [was, now] = [deriveBuilding(b.def.building, undefined, 1), deriveBuilding(b.def.building)];
+    const [was, now] = [deriveBuilding(b.def.building, undefined, 2), deriveBuilding(b.def.building)];
     expect(b.def.parts).toEqual(was.parts);
     expect(now.parts).toHaveLength(was.parts.length + 2);
     // Each part goes by its own rule on the hover card.
@@ -475,7 +475,7 @@ describe('the ends of the boards (GABLE-FOOT)', () => {
     for (const kind of ['gable', 'lean_to'] as const) {
       const now = house(kind, 3, 2);
       const def = now.setPieceDefs![0]!;
-      const was = { ...now, setPieceDefs: [{ ...def, parts: deriveBuilding(def.building!, undefined, 1).parts }] };
+      const was = { ...now, setPieceDefs: [{ ...def, parts: deriveBuilding(def.building!, undefined, 2).parts }] };
       expect(was.setPieceDefs[0]!.parts.length).toBeLessThan(def.parts.length);
       const boxes = (doc: MapDocument) => [...drawn(doc).values()].flat().map((b) => [...b.min, ...b.max].map((v) => Math.round(v * 1000)).join(' ')).sort();
       expect(boxes(was)).toEqual(boxes(now));

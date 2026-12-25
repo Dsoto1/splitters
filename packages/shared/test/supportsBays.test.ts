@@ -270,7 +270,7 @@ describe('what a support post stands on', () => {
 
   describe('a map saved before, its posts down through the lower room', () => {
     /** The map with its buildings' parts as they were stored then. */
-    const asSaved = (doc: MapDocument): MapDocument => ({ ...doc, setPieceDefs: doc.setPieceDefs!.map((d) => ({ ...d, parts: deriveBuilding(d.building!, undefined, 2).parts })) });
+    const asSaved = (doc: MapDocument): MapDocument => ({ ...doc, setPieceDefs: doc.setPieceDefs!.map((d) => ({ ...d, parts: deriveBuilding(d.building!, undefined, 3).parts })) });
     /** Rooms on Ground, Level 2 and Level 4 one over the other, and one that hangs over open ground beside them on Level 1. */
     const tower = (): MapDocument => {
       let doc = blank();
@@ -299,7 +299,7 @@ describe('what a support post stands on', () => {
       expect(serializeMap(open(text))).toBe(text);
       // Each part goes by its own rule on the hover card, and Erase finds the post where it is drawn.
       const def = doc.setPieceDefs![0]!;
-      const was = deriveBuilding(def.building!, undefined, 2);
+      const was = deriveBuilding(def.building!, undefined, 3);
       def.parts.forEach((_, i) => expect([i, partRuleOf(doc, `sp_${doc.setPieces![0]!.id}_${i}`)]).toMatchObject([i, { rule: was.rules[i], stale: false }]));
       expect(supportAt(doc, 2, 2, 0)).toMatchObject({ z: 2 });
       // One edit, anywhere on it, and the posts stand on the ceilings; undone, all is as it was.
@@ -323,13 +323,13 @@ describe('what a support post stands on', () => {
         it(`${what}: its paint and what is left out stay on their parts through that edit (held by ${held})`, () => {
           const plain = make();
           const [p, def] = [plain.setPieces![0]!, plain.setPieceDefs![0]!];
-          const was = deriveBuilding(def.building!, undefined, 2);
+          const was = deriveBuilding(def.building!, undefined, 3);
           const style = (i: number) => ({ material: 'core.pbr_brick_red', tint: `#${(0x100000 + i * 257).toString(16)}` });
           const left = was.parts.flatMap((_, i) => (i % 7 === 3 ? [i] : []));
           const building = { ...def.building!, paint: Object.fromEntries(was.addresses.flatMap((at, i) => at.map((a) => [a, style(i)]))), hide: left.flatMap((i) => was.addresses[i]!) };
           const doc: MapDocument =
             held === 'the building'
-              ? { ...plain, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 2).parts }] }
+              ? { ...plain, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 3).parts }] }
               : { ...plain, setPieceDefs: [{ ...def, parts: was.parts }], setPieces: [{ ...p, overrides: { paint: Object.fromEntries(was.parts.map((_, i) => [i, style(i)])), hide: left } }] };
           /** What is drawn: each part by its rule, where it stands and its size (a post by its top: its foot moves), with its colour. */
           const drawn = (d: MapDocument) =>

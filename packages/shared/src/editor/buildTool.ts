@@ -18,7 +18,7 @@ import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
-import { STEPS_MAX_RISE, buildingRefusal } from './building.ts';
+import { STEPS_MAX_RISE, buildingRefusal, pairsCut, windowsRefusal } from './building.ts';
 import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
@@ -207,9 +207,11 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
   // numbers still point at the right parts: after this edit they would not.
   const adopted = adoptCopyPaint(doc, piecesFor(doc, library), b, held ?? before, { ...building, storeys });
-  const next: BuildingData = roofsKept(adopted.building, b, roofs);
+  const next: BuildingData = roofsKept(pairsKept(adopted.building, b.def), b, roofs);
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
+  const cut = windowsRefusal(def, [b.def]);
+  if (cut) return { error: cut };
   // The edited copy is always a new object, also when nothing on it changed: an edit is found by it (editRegion).
   const after = adopted.copies.map((p) => {
     const at = copyInPlace(p, b.def, def);
@@ -900,7 +902,7 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
   const roofs: DressedRoofs[] = [];
   for (const src of sources) {
     const P = src.placement;
-    const own = adoptCopyPaint(stood, pieces, src, [P], src.def.building).building;
+    const own = pairsKept(adoptCopyPaint(stood, pieces, src, [P], src.def.building).building, src.def);
     const worn: Record<string, SurfaceStyle> = { ...own.paint };
     const def = P.overrides?.roles || P.pack ? pieceAsItStands(stood, pieces, P) : undefined;
     const rules = def && derivationOf(def)?.rules;
@@ -1053,12 +1055,39 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
 }
 
 /**
+ * A building's choices with the walls whose pair of windows stood cut in two (building.ts pairsCut) as one part again,
+ * as an edit makes them: such a wall wears what its half with the windows had, else what another part of it had, and is
+ * left out only where all of it was.
+ */
+function pairsKept(building: BuildingData, def: SetPieceDefinition): BuildingData {
+  const cut = building.paint || building.hide ? pairsCut(def) : [];
+  if (!cut.length) return building;
+  const paint = { ...(building.paint ?? {}) };
+  const hide = new Set(building.hide ?? []);
+  for (const at of cut) {
+    const [site] = at[0]!.split('#') as [string];
+    const worn = at.map((a) => paint[a]).find((s) => s);
+    const out = at.every((a) => hide.has(a));
+    for (const a of at) {
+      delete paint[a];
+      hide.delete(a);
+    }
+    if (worn) paint[site] = worn;
+    if (out) hide.add(site);
+  }
+  const { paint: _p, hide: _h, ...bare } = building;
+  void _p;
+  void _h;
+  return { ...bare, ...(Object.keys(paint).length ? { paint: sortedPaint(paint) } : {}), ...(hide.size ? { hide: [...hide].sort() } : {}) };
+}
+
+/**
  * A building's choices for parts made anew from them away from the map (the Structure Designer, "Save as set piece"): its
  * stored parts may be older than today's rules, and a part its sloped roof had not then goes with the wall beside it, as in
  * an edit on the map. `building`: the choices, where they are not `def`'s own.
  */
 export const madeAnew = (def: PlacedBuilding['def'], building: BuildingData = def.building): BuildingData =>
-  roofsKept(building, { placement: { id: 'anew', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }, def }, []);
+  roofsKept(pairsKept(building, def), { placement: { id: 'anew', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }, def }, []);
 
 /**
  * Buildings merged into one (`target` keeps its placement, name and id; the others' placements go), one undo step:
@@ -1244,7 +1273,7 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
   // (v69) Paint its copies hold by part number moves to the building first, as in writeBuilding.
   const adopted = adoptCopyPaint(stood, piecesFor(doc, library), b, [b.placement, ...staying.filter((p) => p.piece === b.def.id)], { ...building, storeys });
-  const next: BuildingData = roofsKept(adopted.building, b, roofs);
+  const next: BuildingData = roofsKept(pairsKept(adopted.building, b.def), b, roofs);
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const linked = staying.filter((p) => p.piece === b.def.id);
@@ -1255,7 +1284,7 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
-  const refused = buildingRefusal(def);
+  const refused = buildingRefusal(def) ?? windowsRefusal(def, [b.def, ...gone.map((g) => g.def)]);
   if (refused) return { error: refused };
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter, setPieces: [...staying, b.placement] };
   const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
@@ -1398,7 +1427,7 @@ export function wallGhostBoxes<B extends { min: readonly number[]; max: readonly
 /**
  * Opening (click a wall): the style at the middle of the bay edge, or (corner) centred on the bay corner at the edge's
  * east or north end, spanning it and the next edge along (question 2a). Refused where there is no wall, where a corner
- * opening's wall doesn't go on, or where the style doesn't fit.
+ * opening's wall doesn't go on, where the style doesn't fit, or where a wall across would cut its windows in two.
  */
 export function openingCommand(doc: MapDocument, e: MapEdge, level: number, style: BuildingEdgeStyle, corner = false, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result {
   const hit = edgeOn(doc, e, level, library);
