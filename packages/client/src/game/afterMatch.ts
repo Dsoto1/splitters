@@ -6,9 +6,6 @@ import type { BoardData } from './scoreBoard.ts';
  * logic, so it is tested without a page (test/afterMatch.test.ts); session.ts draws the card and does the choice.
  */
 
-/** Whether every match's card says how it ended, not a Story match's alone (the owner's to decide). */
-export const RESULT_ON_EVERY_CARD = false;
-
 /** How the match ended, at the card's top: the words, and the score as the scoreboard has it. */
 export interface CardResult {
   title: string;
@@ -17,12 +14,13 @@ export interface CardResult {
 }
 
 /**
- * The card's first line ("Mission won", 150 : 134), for a Story match: the scoreboard with the result gives way to the
- * card after a few seconds, and the card alone didn't say. `board`: the final scoreboard's own data, so the two agree:
- * the teams in its order; everyone for themselves, you and the best of the others.
+ * The card's first line, after every match ("Match won", after a Story match "Mission won", 150 : 134; owner, 2026-12-24):
+ * the scoreboard with the result gives way to the card after a few seconds, and the card alone didn't say. `board`: the
+ * final scoreboard's own data, so the two agree: the teams in its order; everyone for themselves, you and the best of the
+ * others; against the game's own enemies the words alone. Null for a match without a result.
  */
-export function cardResult(result: MatchSummary['result'], board: Pick<BoardData, 'kind' | 'groups'>, story: boolean, every = RESULT_ON_EVERY_CARD): CardResult | null {
-  if (result === 'none' || !(story || every)) return null;
+export function cardResult(result: MatchSummary['result'], board: Pick<BoardData, 'kind' | 'groups'>, story: boolean): CardResult | null {
+  if (result === 'none') return null;
   const title = `${story ? 'Mission' : 'Match'} ${result === 'win' ? 'won' : result === 'loss' ? 'lost' : 'drawn'}`;
   if (board.kind === 'teams') return { title, kind: result, score: board.groups.map((g) => ({ name: g.name, n: g.score, color: g.color })) };
   if (board.kind === 'coop') return { title, kind: result, score: [] };

@@ -113,4 +113,28 @@ describe('spectator camera', () => {
     cam.setFree(false, { x: 0, y: 0, z: 0 });
     expect(cam.freeAt).toBeNull();
   });
+
+  it('flies by itself while there is nobody to follow, and follows the first one it sees unless the player flew it', () => {
+    const at = { x: 0, y: 5, z: 0 };
+    const cam = new SpectatorCam();
+    // Whoever comes in while down: nobody seen in the first frames, then the players.
+    cam.freeAlone(false, at);
+    cam.freeAlone(false, at);
+    expect(cam.free).toBe(true);
+    cam.moveFree(0.1, 0, 0, 0, 0, 0, false, null);
+    cam.freeAlone(true, at);
+    expect(cam.free).toBe(false);
+    // Flown meanwhile: it is theirs.
+    cam.freeAlone(false, at);
+    cam.moveFree(0.1, 1, 0, 0, 0, 0, false, null);
+    cam.freeAlone(true, at);
+    expect(cam.free).toBe(true);
+    // Chosen with the button, or back in play meanwhile: nothing takes it away.
+    cam.reset();
+    cam.freeAlone(false, at);
+    cam.reset();
+    cam.setFree(true, at);
+    cam.freeAlone(true, at);
+    expect(cam.free).toBe(true);
+  });
 });

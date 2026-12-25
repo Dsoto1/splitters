@@ -74,4 +74,25 @@ A body laid down out of view fell a metre behind where the fighter stood, whatev
 free side: the way it was thrown, its left, its right, the other way round; none free, the way it was thrown. One short
 ray a side along the ground, once a death; in view nobody is turned. On 766 deaths of bot matches on the four maps, laid
 down by the game's own code: two joints or more inside something 68, now 17; the trunk 13, now 0; 76 turned; 1.1 rays
-each. The nine runs are being counted again on this commit.
+each. The nine runs counted again on this commit:
+
+## The same nine runs, before, with five commits and with all six
+
+Ordinary fights; what is inside something solid counted the same way for all three, limbs and trunk apart.
+
+| | before | five commits | six commits |
+|---|---|---|---|
+| bodies that stopped | 2,473 | 2,452 | 2,503 |
+| not there when you turn round | 567 | 0 | 0 |
+| laid down out of view | 910 | 930 | 907 |
+| ... the trunk inside something solid | 17 | 12 | **0** |
+| ... a limb or more inside, the trunk outside | 107 | 88 | **62** |
+| far bodies (three physics parts) | 535 | 519 | 564 |
+| ... the trunk inside something solid | 0 | 0 | 0 |
+| ... a limb or more inside | 274 | 32 | 38 |
+| near bodies (ten parts) with a limb or the trunk inside | 0 of 1,028 | 1 of 1,003 | 1 of 1,032 |
+| a skin off its joints, a rest pose | 0 | 0 | 0 |
+
+The far bodies' limbs are as the first five commits left them: the sixth touches only bodies laid down out of view.
+Many at once (six runs of a ring of 44 and a blast): bodies stopped to make room with a limb in the air or standing, 26
+before, 0 and 0 after.

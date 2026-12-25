@@ -122,8 +122,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     for either hand.
 - **The card after a match** (`src/game/progressScreen.ts`; its choices: `src/game/afterMatch.ts`): your level, what the match
   unlocked as cards with their pictures, what comes next, and the choices: Play again, Next map (Vote while it is open), a copy
-  in MapMaker, the menu; online Ready instead. A Story match's card says first how the mission ended, with the scoreboard's own
-  numbers, and offers Back to Story (first and in focus once it is won; docs/CAMPAIGN.md). A card taller than its window scrolls.
+  in MapMaker, the menu; online Ready instead. It says first how the match ended (Match won, lost or drawn; a Story match's Mission), with the
+  scoreboard's own numbers (owner, 2026-12-24). A Story match's card offers Back to Story (first and in focus once it is
+  won; docs/CAMPAIGN.md). A card taller than its window scrolls.
 - **Pause menu** (`index.html` `#pause`, `src/game/pauseMenu.ts`, the host's panel `src/game/hostPanel.ts`):
   tabs Match / Host / Settings, `min(1400px, 92vw)` wide. From 1000 px wide, Host is two columns
   (Online and teams & bots | rules, Apply, Change map / Restart / End, rotation, people; the Online block

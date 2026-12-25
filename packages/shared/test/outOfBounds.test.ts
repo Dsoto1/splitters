@@ -3,7 +3,7 @@
 // every body, squad spawns refuse a teammate outside the play area, and nobody stays outside it.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
+import { BOT_DIFFICULTIES, BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, CORE_BOT_PROFILES, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, OUT_OF_BOUNDS, initNavigation, type Combatant } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { makeMap } from './helpers.ts';
@@ -346,6 +346,85 @@ describe('in the water', () => {
     const msgs = events.filter((e): e is Extract<GameEvent, { e: 'msg' }> => e.e === 'msg' && e.s === me.slot).map((e) => e.text);
     expect(msgs).toContain('Returned to the play area');
     expect(inside(me.move.pos)).toBe(true);
+    match.destroy();
+  });
+});
+
+// The game lays an unseen floor just under a map's lowest one, to the edge of the map (map/geometry.ts groundBoxes). Under a
+// yard with a cellar that is metres down: whoever stepped off the yard's open edge stood there for the rest of the match
+// (Ravenscroft Hall), since ground without a navmesh counted as in play.
+describe('the unseen floor under a map', () => {
+  const map = (id: string): MapDocument => {
+    const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error(`${id} does not load`);
+    return r.map;
+  };
+  it('Ravenscroft Hall: a player and a bot under the yard are back in play after a while, the crypt stays in play', () => {
+    const match = new Match(map('ravenscroft_hall'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false)!;
+    match.step();
+    for (const [c, x, z] of [[me, 5.7, 37.6], [bot, 3, 46]] as const) c.move = { pos: { x, y: -4, z }, velY: 0, grounded: true };
+    // Six seconds on it, and a few more: the first one down there waits for the search, and a hop (up to -2.9) pauses the count.
+    const up = new Map<string, number>();
+    for (let i = 1; i <= (OUT_OF_BOUNDS.back + 8) * TICK_RATE && up.size < 2; i++) {
+      match.step();
+      for (const c of [me, bot]) if (!up.has(c.kind) && c.move.pos.y > -2.5) up.set(c.kind, i / TICK_RATE);
+    }
+    expect([...up.keys()].sort()).toEqual(['bot', 'human']);
+    expect(up.get('human')).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    expect(me.alive && bot.alive).toBe(true);
+    me.move = { pos: { x: -8, y: -3.95, z: 20 }, velY: 0, grounded: true };
+    for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
+    expect(me.move.pos.y).toBeLessThan(-3.5);
+    match.destroy();
+  });
+
+  it('Riot Junction, the largest floor of all: the first one down there is back within ten seconds', () => {
+    const match = new Match(map('riot_junction'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.move = { pos: { x: -4, y: -4, z: 202 }, velY: 0, grounded: true };
+    let back = 0;
+    // (The search for a way up alone took 38 s when it went over the whole empty floor step by step.)
+    for (let i = 1; i <= 10 * TICK_RATE && !back; i++) {
+      match.step();
+      if (me.move.pos.y > -2.5) back = i / TICK_RATE;
+    }
+    expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    match.destroy();
+  });
+
+  it('Iron Compound: whoever keeps walking along the outside of its wall is put back as well', () => {
+    const match = new Match(map('iron_compound'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.move = { pos: { x: -12.42, y: 0, z: -34 }, velY: 0, grounded: true };
+    let [back, walked] = [0, 0];
+    for (let i = 1; i <= 10 * TICK_RATE && !back; i++) {
+      const was = me.move.pos;
+      match.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: 0, pitch: 0, buttons: BUTTON_CROUCH }]);
+      match.step();
+      const d = Math.hypot(me.move.pos.x - was.x, me.move.pos.z - was.z);
+      if (d > 1) back = i / TICK_RATE;
+      else walked += d;
+    }
+    // (Each half metre along a wall was a new place to look at, one of the steps round it being inside the wall: the count stood still.)
+    expect(walked).toBeGreaterThan(8);
+    expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    match.destroy();
+  });
+
+  it('a step off a map all on one level: that floor is ground like any other, nobody is moved', () => {
+    const doc = makeMap([{ id: 'a', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'open' } }], [[0, 0, 0]]);
+    doc.bounds = { min: [-20, -20], max: [20, 20], style: 'invisible', height: 8 };
+    const match = new Match(doc, DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    match.step();
+    put(me, 12, 12);
+    for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
+    expect([me.move.pos.x, me.move.pos.z]).toEqual([12, 12]);
+    expect(me.outsideTicks ?? 0).toBe(0);
     match.destroy();
   });
 });
