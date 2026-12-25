@@ -120,8 +120,9 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   are all under its skin and keep the roof's. A building drawn before 3.0 keeps its roof-coloured ends until its next
   edit redraws it.
   A **hip's** slopes narrow upward, and there are only boxes to lay them with: up to twelve strips a side, about half a
-  metre deep each, as wide as the slope is a little over their middle. Four **boards** run up its hip lines over the
-  strips' corners, the ridge's **cap** (a pyramid's is a square on its tip) takes the boards' upper ends, and a flat
+  metre deep each, as wide as the slope is a little over their middle, cut from one slab so that their tops lie in one
+  plane (`slopeStrips`: laid one by one on whole millimetres, their edges showed as rows of dots on a light roof). Four
+  **boards** run up its hip lines over the strips' corners, the ridge's **cap** (a pyramid's is a square on its tip) takes the boards' upper ends, and a flat
   **foot** out to the outline shuts the slit under the skin at the eaves; the boards' lower ends are closed like a
   gable's (`hipLines`, `boardEnds`; 2026-12-25). Until then there were four strips a side, as wide as the slope is at
   their lower edge: their corners stood out along every hip line like the teeth of a saw, by a metre on a house 8 m deep.

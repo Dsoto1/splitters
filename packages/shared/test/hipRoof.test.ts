@@ -182,6 +182,68 @@ describe('a hip roof', () => {
     }
   });
 
+  it('lays each slope’s strips in one plane, with no slit between two, whatever its size', () => {
+    // (On whole millimetres each stood up to 0.9 mm over the one below it, or as far from it: from above those edges, in
+    // the shade, showed as rows of dark dots on a light roof.)
+    const slopes = (older: boolean): { open: number; step: number; off: number; joints: number } => {
+      let [open, step, off, joints] = [-Infinity, 0, 0, 0];
+      for (const [w, d] of [...SIZES, [16, 16], [20, 3]] as const) {
+        const sides = new Map<string, Part[]>();
+        for (const q of roofShape('hip', { x0: 0, x1: w * BAY, z0: 0, z1: d * BAY }, 0, older))
+          if (role(q) === 'roof' && sloped(q)) sides.set(`${q.pitch ?? 0} ${q.roll ?? 0}`, [...(sides.get(`${q.pitch ?? 0} ${q.roll ?? 0}`) ?? []), q]);
+        expect(sides.size, `${w} × ${d}`).toBe(4);
+        for (const strips of sides.values()) {
+          const [k, turn] = strips[0]!.pitch ? ([2, strips[0]!.pitch] as const) : ([0, strips[0]!.roll!] as const);
+          const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+          const at = strips
+            .map((q) => {
+              const [flat, high] = [q.position[k], q.position[1] + q.size[1] / 2];
+              // Up the slope from end to end, and how high its top lies square to it.
+              const along = Math.sign(turn) * (flat * cos + high * sin);
+              return { from: along - q.size[k] / 2, to: along + q.size[k] / 2, top: high * cos - flat * sin + q.size[1] / 2 };
+            })
+            .sort((p, q) => p.from - q.from);
+          // (It begins a skin's height over the slab, a centimetre in from the outline.)
+          const eaves = 0.25 / cos;
+          const edge = turn > 0 ? 0.01 : (k ? d : w) * BAY - 0.01;
+          for (const q of at) off = Math.max(off, Math.abs(q.top - (eaves * cos - edge * sin)));
+          for (let i = 1; i < at.length; i++) {
+            joints++;
+            open = Math.max(open, at[i]!.from - at[i - 1]!.to);
+            step = Math.max(step, Math.abs(at[i]!.top - at[i - 1]!.top));
+          }
+        }
+      }
+      return { open, step, off, joints };
+    };
+    const now = slopes(false);
+    expect(now.joints).toBeGreaterThan(500);
+    expect(now.open).toBeLessThan(-0.002);
+    // (What the drawing takes for one plane: map/faces.ts EPS.)
+    expect(now.step).toBeLessThan(0.0001);
+    expect(now.off).toBeLessThan(0.0005);
+    const then = slopes(true);
+    expect(then.open).toBeGreaterThan(0.0005);
+    expect(then.step).toBeGreaterThan(0.0005);
+  });
+
+  it('draws nothing of a strip but its top: no edge of one shows between two', () => {
+    const edges = (doc: MapDocument): number => {
+      const { map } = expandSetPieces(doc, lib);
+      const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+      return visibleFaces(boxes).filter((f) => {
+        const b = boxes[f.box]!;
+        // (A strip's end looks up or down along the slope, at most 35° from level; its sides are level, under the boards.)
+        const tall = Math.abs(f.normal[1]);
+        if (!(b.pitch || b.roll) || Math.abs(b.max[1] - b.min[1] - 0.25) > 1e-6 || tall < 0.01 || tall > 0.6) return false;
+        const sides = f.corners.map((c, i) => Math.hypot(...c.map((v, n) => v - f.corners[(i + 1) % f.corners.length]![n]!)));
+        return Math.min(...sides) < 0.002;
+      }).length;
+    };
+    for (const [w, d] of [[2, 1], [3, 2], [6, 3], [8, 7]] as const) expect(edges(house(w, d)), `${w} × ${d}`).toBe(0);
+    expect(edges(saved(6, 3))).toBeGreaterThan(0);
+  });
+
   it('as it was made until then, the same rays find the teeth and the slit', () => {
     for (const [w, d] of [[1, 1], [3, 2], [8, 7]] as const) {
       const { over, into, half, free } = met(saved(w, d), w, d);

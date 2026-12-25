@@ -115,8 +115,9 @@ export const ROOF_STRIP = 0.16;
  * them), as wide as the slope is at `wide` of their depth. Over it their corners stand out across the hip line, under it
  * they fall short of it: a board along each hip line covers both, `side` past the furthest corner, `clear` over the highest
  * (nearer to its top they would shine through it from afar: LEVEL_DEPTH_BIAS), and so far `into` the slopes at its edges.
+ * `lap`: how far a strip runs on into the next one up (slopeStrips).
  */
-const HIP = { deep: 0.5, most: 12, wide: 0.6, side: 0.02, clear: 0.05, into: 0.03 } as const;
+const HIP = { deep: 0.5, most: 12, wide: 0.6, lap: 0.003, side: 0.02, clear: 0.05, into: 0.03 } as const;
 
 /** How high a roof of `kind` over a rect rises (m over its slab): the pitch over half the short span (a lean-to: all of it), capped under a storey. */
 export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect): number {
@@ -181,7 +182,13 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
   const strips = !hip ? 1 : older ? 4 : Math.min(HIP.most, Math.ceil(half / HIP.deep - 1e-6));
   const inset = (j: number): number => (2 * half * (j + (older ? 0 : HIP.wide))) / strips;
   const faces: { from: number; dir: 1 | -1 }[] = lean ? [{ from: v0, dir: 1 }] : [{ from: v0, dir: 1 }, { from: v1, dir: -1 }];
+  // (A slope of a hip: from the middle of its eaves up to its ridge or its tip.)
+  const cut = (at: (out: number, y: number) => V3, wide: number, axis: 'x' | 'z') => slopeStrips(at(0, base + lift), at(half, base + rise + lift), wide, axis, strips, inset);
   for (const face of faces) {
+    if (hip && !older) {
+      out.push(...cut((v, y) => P((u0 + u1) / 2, y, face.from + face.dir * v), u1 - u0, slopeAxis));
+      continue;
+    }
     for (let j = 0; j < strips; j++) {
       // (A lean-to's high edge is the outline: its slab ends short of it by what its thickness reaches past its top line.)
       const fb = j === strips - 1 && lean ? 1 - (SKIN * Math.sin(pitch)) / half : (j + 1) / strips;
@@ -200,6 +207,10 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
       [u0, 1],
       [u1, -1],
     ] as const) {
+      if (!older) {
+        out.push(...cut((u, y) => P(from + dir * u, y, (v0 + v1) / 2), span, hipAxis));
+        continue;
+      }
       for (let j = 0; j < strips; j++) {
         const [fa, fb] = [j / strips, (j + 1) / strips];
         const w = span - inset(j);
@@ -242,6 +253,40 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
   const um = (u0 + u1) / 2;
   for (const face of faces) out.push(slopeSlab(P(um, at(low), face.from + face.dir * low), P(um, at(high), face.from + face.dir * high), u1 - u0 - BARGE.inset + 2 * LINING.proud, deep, slopeAxis, fill));
   if (lean) out.push(box(u0 + BARGE.inset / 2, u1 - BARGE.inset / 2, v1 - ROOF_STRIP, v1, filled, base + rise, fill));
+  return out;
+}
+
+/**
+ * A hip's slope from `a` at the eaves up to `b`, `wide` there, in `n` strips across, the next one up each narrower
+ * (`inset`: by how much, all told). They are cut from one slab and kept to a hundredth of a millimetre, so their tops lie
+ * in one plane, and each runs on by HIP.lap into the next one up. Laid one by one on whole millimetres, some stood up to
+ * 0.9 mm over the one below them or as far apart: from above, those edges and slits, in the shade, showed as rows of dark
+ * dots on a light roof.
+ */
+function slopeStrips(a: V3, b: V3, wide: number, axis: 'x' | 'z', n: number, inset: (j: number) => number): BlockPart[] {
+  const slab = slopeSlab(a, b, wide, SKIN, axis, 'roof');
+  const [k, across] = axis === 'x' ? ([0, 2] as const) : ([2, 0] as const);
+  const r5 = (v: number): number => Math.round(v * 1e5) / 1e5 + 0;
+  const tilt = r5(Math.atan((b[1] - a[1]) / (b[k] - a[k])));
+  const turn = axis === 'x' ? { roll: tilt } : { pitch: tilt };
+  const q = boxQuat(0, turn.pitch, turn.roll);
+  const long = Math.hypot(b[k] - a[k], b[1] - a[1]);
+  // (The slab's own middle, not rounded: its top's is halfway from `a` to `b`.)
+  const down = quatRotate(q, 0, -SKIN / 2, 0);
+  const mid = a.map((v, i) => (v + b[i]!) / 2 + down[i]!);
+  const out: BlockPart[] = [];
+  for (let j = 0; j < n; j++) {
+    const w = wide - inset(j);
+    if (w < 0.1) continue;
+    const [from, to] = [(long * j) / n, (long * (j + 1)) / n + (j + 1 < n ? HIP.lap : 0)];
+    // Along the slope from its middle: its own axis runs up it where it rises that way, else down.
+    const along = Math.sign(tilt) * ((from + to - long) / 2);
+    const off = quatRotate(q, axis === 'x' ? along : 0, 0, axis === 'x' ? 0 : along);
+    const size: [number, number, number] = [0, SKIN, 0];
+    size[k] = r3(to - from);
+    size[across] = r3(w);
+    out.push({ ...slab, ...turn, position: [r5(mid[0]! + off[0]), r5(mid[1]! + off[1] - SKIN / 2), r5(mid[2]! + off[2])], size });
+  }
   return out;
 }
 
