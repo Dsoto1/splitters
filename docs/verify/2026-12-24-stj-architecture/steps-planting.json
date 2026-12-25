@@ -1856,8 +1856,8 @@
   "op": "place",
   "what": "one of six maples in two rows",
   "pick": "prop:env.broadleaf.maple",
-  "x": 63.5,
-  "z": -51.8,
+  "x": 65.5,
+  "z": -52.8,
   "facing": 45,
   "fields": {
    "Scale": 0.83
@@ -1866,8 +1866,8 @@
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 72.5,
-  "z": -51.8,
+  "x": 74.5,
+  "z": -52.8,
   "facing": 15,
   "fields": {
    "Scale": 0.837
@@ -1876,8 +1876,8 @@
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 81.5,
-  "z": -51.8,
+  "x": 83.5,
+  "z": -52.8,
   "facing": 210,
   "fields": {
    "Scale": 0.832
@@ -1886,8 +1886,8 @@
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 63.5,
-  "z": -64.2,
+  "x": 65.5,
+  "z": -63.2,
   "facing": 30,
   "fields": {
    "Scale": 0.838
@@ -1896,8 +1896,8 @@
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 72.5,
-  "z": -64.2,
+  "x": 74.5,
+  "z": -63.2,
   "facing": 330,
   "fields": {
    "Scale": 0.83
@@ -1906,8 +1906,8 @@
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 81.5,
-  "z": -64.2,
+  "x": 83.5,
+  "z": -63.2,
   "facing": 285,
   "fields": {
    "Scale": 0.824
@@ -1981,38 +1981,38 @@
  {
   "op": "place",
   "what": "a tree on the gym's lawn",
-  "pick": "prop:env.broadleaf.oak",
+  "pick": "prop:env.broadleaf.maple",
   "x": 119.5,
   "z": 61,
   "facing": 30,
   "fields": {
-   "Scale": 0.8
+   "Scale": 0.9
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 126,
-  "z": 49,
+  "x": 118.5,
+  "z": 41,
   "facing": 75,
   "fields": {
-   "Scale": 0.88
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.oak",
-  "x": 131.5,
-  "z": 61.5,
-  "facing": 285,
-  "fields": {
-   "Scale": 0.72
+   "Scale": 0.78
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 151.5,
+  "x": 132,
+  "z": 48.5,
+  "facing": 285,
+  "fields": {
+   "Scale": 0.84
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": 151,
   "z": 61,
   "facing": 300,
   "fields": {
@@ -2021,30 +2021,30 @@
  },
  {
   "op": "place",
-  "pick": "prop:env.broadleaf.oak",
-  "x": 148.5,
+  "pick": "prop:env.broadleaf.maple",
+  "x": 149,
   "z": 46,
   "facing": 120,
   "fields": {
-   "Scale": 0.78
+   "Scale": 0.88
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": 118.5,
-  "z": 41,
+  "x": 165,
+  "z": 57,
   "facing": 300,
   "fields": {
-   "Scale": 0.76
+   "Scale": 0.82
   }
  },
  {
   "op": "place",
   "what": "shrubs at their feet",
   "pick": "prop:env.shrub.broadleaf",
-  "x": 127.8,
-  "z": 50.8,
+  "x": 133.8,
+  "z": 50,
   "facing": 330,
   "fields": {
    "Scale": 0.827
@@ -2053,8 +2053,8 @@
  {
   "op": "place",
   "pick": "prop:env.shrub.broadleaf",
-  "x": 125.0,
-  "z": 51.6,
+  "x": 131,
+  "z": 46.6,
   "facing": 300,
   "fields": {
    "Scale": 0.753
@@ -2063,8 +2063,8 @@
  {
   "op": "place",
   "pick": "prop:env.shrub.broadleaf",
-  "x": 149.8,
-  "z": 62.9,
+  "x": 149.3,
+  "z": 62.7,
   "facing": 90,
   "fields": {
    "Scale": 0.773
@@ -2073,7 +2073,7 @@
  {
   "op": "place",
   "pick": "prop:env.shrub.broadleaf",
-  "x": 153.2,
+  "x": 152.7,
   "z": 59.4,
   "facing": 210,
   "fields": {
@@ -2083,7 +2083,7 @@
  {
   "op": "place",
   "pick": "prop:env.shrub.broadleaf",
-  "x": 150.2,
+  "x": 150.7,
   "z": 47.4,
   "facing": 210,
   "fields": {
@@ -2092,22 +2092,22 @@
  },
  {
   "op": "place",
-  "pick": "prop:env.shrub.laurel",
-  "x": 124.0,
-  "z": 47.6,
+  "pick": "prop:env.shrub.broadleaf",
+  "x": 166.6,
+  "z": 58.6,
   "facing": 120,
   "fields": {
-   "Scale": 0.845
+   "Scale": 0.826
   }
  },
  {
   "op": "place",
-  "pick": "prop:env.shrub.laurel",
-  "x": 147.0,
-  "z": 44.6,
+  "pick": "prop:env.shrub.broadleaf",
+  "x": 163.4,
+  "z": 55.8,
   "facing": 270,
   "fields": {
-   "Scale": 0.848
+   "Scale": 0.831
   }
  },
  {
