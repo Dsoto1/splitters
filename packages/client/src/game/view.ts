@@ -38,6 +38,7 @@ import { envBatchedOn } from '../environment/envFlag.ts';
 import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
+import { REWIND_ARM_MS, RewindDial, RewindFx, retakeRing } from './rewindMine.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
@@ -1423,7 +1424,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -1628,6 +1629,7 @@ export class GameView {
       gas: (key, o) => this.fires.drift(key, { kind: 'ring', at: o.at, radius: o.radius, seconds: o.seconds, count: o.count, size: o.size, life: [o.seconds, o.seconds], alpha: o.alpha, color: o.color, speed: o.speed }),
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
+    this.rewinds = new RewindFx(this.scene);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
     const lost = engine.onContextLostObservable.add(() => {
@@ -2454,6 +2456,7 @@ export class GameView {
     this.splats.warm();
     this.fires.warm();
     this.impacts.warm();
+    this.rewinds.warm();
     void GodotVfx.preload(...mappedPacks()).then(() => {
       if (this.scene.isDisposed) return;
       // Every effect content/vfx.json's map can play (impacts, explosions, moments of play, lightning, lasting ones),
@@ -2889,6 +2892,34 @@ export class GameView {
     const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
     this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
     for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
+  }
+
+  /** The Rewind Mine's moments (rewindMine.ts), and what hears its hand step (the session's sounds). */
+  readonly rewinds: RewindFx;
+  onRewindTick: ((at: Vec3, first: boolean) => void) | null = null;
+
+  /** A Rewind Mine said how it ended (its `rewind` event): drawn there, and the mine itself gone from this frame on. */
+  rewindWent(at: Vec3, trips: readonly { from: Vec3; to: Vec3 }[], none: number, pop: boolean): void {
+    this.rewinds.went(at, trips, none, pop);
+    for (const p of this.projectiles.values()) if (p.dial && Vector3.DistanceSquared(p.at, new Vector3(at.x, at.y, at.z)) < 0.09) p.node.setEnabled(false);
+  }
+
+  private readonly retakeRings = new Map<number, Mesh>();
+  /** The ring seat `slot` must step out of before the flag at `at` can be theirs again (null: none); only their view has it. */
+  retakeRing(slot: number, at: Vec3 | null, radius = 0): void {
+    const was = this.retakeRings.get(slot);
+    if (!at) {
+      was?.dispose();
+      this.retakeRings.delete(slot);
+      return;
+    }
+    const ring = was ?? retakeRing(this.scene, radius, this.seats.length > 1 ? ownMask(Math.max(0, this.seatOfSlot(slot))) : DEFAULT_MASK);
+    ring.position.set(at.x, at.y, at.z);
+    this.retakeRings.set(slot, ring);
+  }
+  /** Slots with such a ring now (tests). */
+  get retaking(): number[] {
+    return [...this.retakeRings.keys()];
   }
 
   /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
@@ -6663,6 +6694,7 @@ export class GameView {
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
         if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: own >= 0, slot: shooter, ...(own > 0 ? { seat: own } : {}) }), now);
+        if (visual === 'rewind') p.dial = new RewindDial(this.scene, id, p.node);
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -6708,6 +6740,15 @@ export class GameView {
         // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
         // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
         if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+      } else if (p.dial) {
+        // A Rewind Mine: flat as it flies, turning; lying, its dial says how far it is (rewindMine.ts).
+        const flying = moved.lengthSquared() > 1e-6;
+        if (flying) p.node.rotation.y -= 0.2;
+        const still = now - (p.movedAt ?? p.born);
+        p.dial.update(flying ? 0 : still, now, calm);
+        const step = still < REWIND_ARM_MS ? -1 : Math.floor((still - REWIND_ARM_MS) / 1000);
+        if (step > (p.step ?? -1) && p.node.isEnabled()) this.onRewindTick?.({ x: pos[0], y: pos[1], z: pos[2] }, step === 0);
+        p.step = step;
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6722,6 +6763,7 @@ export class GameView {
       if (!positions.has(id)) {
         // (Where it ended: oil catching fire now caught there.)
         this.zoneVisuals.hint(p.node.position);
+        if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
         p.node.dispose();
         this.projectiles.delete(id);
       }
@@ -6878,7 +6920,7 @@ export class GameView {
         // A sheep's position is on the ground (arsenalVisuals SHEEP_LIFT): its model, centred on its bounds, is raised.
         if (look === 'sheep') m.position.y = (THROWABLE_DEFS.sheep.view?.fit ?? 0) / 2;
         // A Gravity Inverter sits on its base (the host has it 6 cm off the surface it stuck to).
-        if (look === 'inverter') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
+        if (look === 'inverter' || look === 'rewind') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
         for (const s of shapes) s.setEnabled(false);
         // The sticky grenade's light sits on the model's top (models are built centred on their bounds).
         const light = node.getChildMeshes().find((c) => c.name.endsWith('_light'));
@@ -8339,6 +8381,7 @@ export class GameView {
       this.indoorFill.update(now);
     }
     this.skyEnvironment?.update(now);
+    this.rewinds.update(now);
     this.effects = this.effects.filter((fx) => {
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {

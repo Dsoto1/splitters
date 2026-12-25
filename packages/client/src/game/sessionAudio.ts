@@ -35,14 +35,17 @@ export const FLOAT_SOUNDS = { trip: 'fx.30', lift: 'inverter.lift' } as const;
 /** What the Barrier Foam Cannon's wall says (all ours, synth.ts): stiffening as it sets, a round stopping in it, shot to pieces. */
 export const FOAM_SOUNDS = { set: 'foam.set', hit: 'foam.hit', foam: 'foam.break' } as const;
 
+/** What the Rewind Mine says (all ours, synth.ts): each step of its hand, somebody sent back, nowhere to go back to, shot. */
+export const REWIND_SOUNDS = { tick: 'rewind.tick', back: 'rewind.snap', none: 'rewind.fail', pop: 'rewind.break' } as const;
+
 /**
  * What picking up `item` sounds like: its weapon's or grenade's own (content/sounds.json `pickup.<weapon>`, the Barrier
- * Foam Cannon's), a newer power-up's own (`powerup.<kind>`; Speed and Damage share one), else its kind's.
+ * Foam Cannon's; `pickup.<throwable>`, the Rewind Mine's), a newer power-up's own (`powerup.<kind>`; Speed and Damage share one), else its kind's.
  */
 export function pickupSoundOf(item: string): SoundId {
   const fx = getItem(item)?.effect;
   if (fx?.kind === 'powerup' && fx.powerup !== 'speed' && fx.powerup !== 'damage') return `powerup.${fx.powerup}` as SoundId;
-  const own = fx?.kind === 'weapon' ? `pickup.${fx.weapon.replace(/^core\./, '')}` : '';
+  const own = fx?.kind === 'weapon' ? `pickup.${fx.weapon.replace(/^core\./, '')}` : fx?.kind === 'throwable' ? `pickup.${fx.throwable}` : '';
   return (SOUNDS[own] ? own : `pickup.${fx?.kind ?? 'ammo'}`) as SoundId;
 }
 
@@ -75,6 +78,7 @@ export function weaponSoundIds(): Set<string> {
   // The Gravity Inverter's lift and its pop (the `float` event).
   for (const id of Object.values(FLOAT_SOUNDS)) out.add(id);
   for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
+  for (const id of Object.values(REWIND_SOUNDS)) out.add(id);
   out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
@@ -430,6 +434,11 @@ export class SessionAudio {
     this.audio.play(FOAM_SOUNDS[what], { at });
   }
 
+  /** A Rewind Mine's hand steps back a mark (view.ts, as drawn); the step it arms with is the loudest. */
+  rewindTick(at: Vec3, first: boolean): void {
+    this.audio.play(REWIND_SOUNDS.tick, { at, gain: first ? 1.6 : 0.7 });
+  }
+
   /** A moment of play read off movement (gameplayFxWatch.ts): a jump pad throwing someone sounds its launch. */
   gameplayMoment(key: string, at: Vec3): void {
     if (key === 'pad') this.audio.play('pad.launch', { at });
@@ -735,6 +744,19 @@ export class SessionAudio {
           this.audio.play(FLOAT_SOUNDS.trip, { at, rate: 0.8, by: ev.s });
           this.audio.play(FLOAT_SOUNDS.lift, { at: { x: at.x, y: at.y + 1.5, z: at.z }, by: ev.s });
         }
+        break;
+      }
+      case 'rewind': {
+        // A Rewind Mine: heard where it lies; and by whoever it sent, as their own (they are elsewhere now).
+        const at = tuple(ev.p);
+        if (ev.pop) this.audio.play(REWIND_SOUNDS.pop, { at, by: ev.s });
+        else if (ev.t.length) {
+          this.audio.play(REWIND_SOUNDS.back, { at, by: ev.s });
+          for (const [slot] of ev.t) {
+            const own = local(slot);
+            if (own) this.audio.play(REWIND_SOUNDS.back, { gain: 0.8, ...own.from() });
+          }
+        } else if (ev.none) this.audio.play(REWIND_SOUNDS.none, { at, by: ev.s });
         break;
       }
       case 'bounce': {

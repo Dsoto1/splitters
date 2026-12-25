@@ -225,14 +225,16 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
     if (model) {
       // (The Ammo Box Kit: one small crate, its model being the full-size one.)
       const kit = fx.throwable === 'ammo_box';
-      const scale = kit ? AMMO_BOX_KIT_SCALE : fx.throwable === 'mine' ? 0.7 : 1.5;
+      // (Rewind Mines: flat discs, one lying across the other, leaning so their dials are seen from a player's height.)
+      const flat = fx.throwable === 'rewind';
+      const scale = kit ? AMMO_BOX_KIT_SCALE : fx.throwable === 'mine' ? 0.7 : flat ? 1.1 : 1.5;
       for (const [i, [x, z, yaw]] of ((kit ? [[0, 0, 0.3]] : [[-0.09, 0, 0.5], [0.09, 0.03, -0.7]]) as readonly (readonly [number, number, number])[]).entries()) {
         void copy(model, `nade${i}`).then(
           (m) => {
             if (root.isDisposed()) return m.dispose();
             m.parent = root;
-            m.position.set(x, 0, z);
-            m.rotation.y = yaw;
+            m.position.set(flat ? x * 0.4 : x, flat ? i * 0.09 - 0.04 : 0, z);
+            m.rotation.set(flat ? -0.35 : 0, yaw, flat ? 0.12 - i * 0.2 : 0);
             m.scaling.setAll(scale);
           },
           () => {
@@ -563,7 +565,7 @@ function instanceParts(scene: Scene, root: TransformNode): void {
 export const DISC_COLORS: Record<DiscPower, string> = { fast: '#ffe14a', triple: '#5ff2ff', split: '#ff6ad0', freeze: '#bff0ff' };
 
 /** Grenade colour per kind on pickups. */
-const THROWABLE_COLORS: Partial<Record<string, string>> = { frag: '#5e6a46', sticky: '#5ad24a', incendiary: '#ff7a2a', toxic: '#a8ff3a', vortex: '#b07aff', holy: '#ffd24a', cluster: '#f5d33a', sheep: '#f4f2ea', airstrike: '#ff4a2a', sandbag: '#b39b6b', dynamite: '#b3261e', smoke: '#9aa0a6' };
+const THROWABLE_COLORS: Partial<Record<string, string>> = { frag: '#5e6a46', sticky: '#5ad24a', incendiary: '#ff7a2a', toxic: '#a8ff3a', vortex: '#b07aff', holy: '#ffd24a', cluster: '#f5d33a', sheep: '#f4f2ea', airstrike: '#ff4a2a', sandbag: '#b39b6b', rewind: '#b88d3c', dynamite: '#b3261e', smoke: '#9aa0a6' };
 
 /** Stripe colour per ammo type (pickups and MapMaker icons). */
 const AMMO_COLORS: Record<AmmoType, string> = { light: '#f2e28a', rifle: '#e8a33a', shells: '#d8483a', sniper: '#5ab4e6', explosive: '#7a8a3a', cells: '#7dffb0', fuel: '#ff7a2a', chem: '#9a5ae0' };

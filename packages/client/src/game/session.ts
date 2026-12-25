@@ -1184,6 +1184,7 @@ export class GameSession {
     this.input.onNotice = (text) => this.hud.showMessage(text, 6);
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
+    this.view.onRewindTick = (at, first) => this.sfx.rewindTick(at, first);
     this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
     this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
@@ -3926,6 +3927,12 @@ export class GameSession {
             // A Gravity Inverter went off (or was shot: `pop`): its ring, and the floaters' amber column.
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
             this.eventFx.add(() => this.view.floatLift(at, ev.t, (ev.n / TICK_RATE) * 1000, ev.pop === 1), at, true);
+          } else if (ev.e === 'rewind') {
+            // A Rewind Mine: who went back, and the way they came (or nobody could, or it was shot).
+            const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            const trips = ev.t.map(([, a, b]) => ({ from: { x: a[0], y: a[1], z: a[2] }, to: { x: b[0], y: b[1], z: b[2] } }));
+            this.eventFx.add(() => this.view.rewindWent(at, trips, ev.none?.length ?? 0, ev.pop === 1), [at, ...trips.map((t) => t.to)], true);
+            ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
@@ -6084,6 +6091,7 @@ export class GameSession {
     this.hud.setFrost(solid, reduceFlashing());
     this.hud.tickHurt();
     this.hud.tickHeavy();
+    this.hud.tickRewound();
     const poses = this.interp.sample(now);
     // Riders are drawn on their seats of the vehicle as drawn this frame (not where their own, interpolated pose
     // has them: that runs behind the vehicle's clock, and at speed they drifted out of the back of it).

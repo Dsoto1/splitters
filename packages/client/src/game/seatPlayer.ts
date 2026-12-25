@@ -589,7 +589,7 @@ export class SeatPlayer {
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
     else if (ev.e === 'squad') this.squadEvent(ev);
-    else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
+    else if (ev.e === 'streak' || ev.e === 'heal' || ev.e === 'rewind') ownLine(ev, me, hud);
     // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
     else if (ev.e === 'msg') {
       // (Two or four on this screen: the match's own line stands once at the seam, from the first.)
@@ -1046,6 +1046,7 @@ export class SeatPlayer {
     const classes = host.classesOn();
     hud.setClassMenu(classes && input.classMenu, classes ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: host.classesFull(this.slot, this.myClass?.[0] ?? null), cursor: input.classCursor, pick: (i) => input.chooseClass(i) } : null);
     hud.tickHeavy();
+    hud.tickRewound();
     // Their own low-health warning (the red edge, its slow beat and the heartbeat; the greying is the first seat's).
     const clock = performance.now();
     const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());

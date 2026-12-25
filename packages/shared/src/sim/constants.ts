@@ -124,3 +124,6 @@ export const quantize = (v: number): number => Math.round(v * STATE_QUANTUM) / S
  * CTF map, no map edits: MapMaker warns about such spawns (map/validateScenario.ts, ctf.spawn_near_flag).
  */
 export const CTF_SPAWN_CLEAR = 20;
+
+/** Touching a flag: within this many metres of it (horizontally), and close in height (modes/ctf.ts; the client's ring round a flag to step out of). */
+export const FLAG_TOUCH_RADIUS = 1.3;

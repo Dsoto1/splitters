@@ -1393,6 +1393,10 @@ html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
 #charge-bar > i { display: block; height: 100%; width: 0; background: #b99cf0; }
 #charge-bar.full > i { background: #e4d6ff; }
 #health-bar.pulse { filter: brightness(calc(1 + var(--low-pulse, 0) * 0.25)); }
+#rewound-edge { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; }
+#rewound { white-space: nowrap; font-size: 15px; font-weight: 700; color: #e9e0ff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9); }
+#rewound[hidden] { display: none; }
+#hud.hud-compact #rewound { font-size: 13px; }
 #heavy-hit { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; z-index: 1; }
 #night-cue { position: absolute; inset: 0; opacity: 0; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat; }
 #night-sight { display: inline-flex; width: 26px; height: 18px; margin-left: 2px; }
