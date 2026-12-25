@@ -616,7 +616,8 @@ export class MapSaving {
   async playWithFriends(): Promise<void> {
     const go = this.app.host.playWithFriends;
     if (!go) return this.app.toast('Play with friends needs the menu: Quit, then Local → My maps → Host online', true);
-    const errors = this.app.allIssues().filter((i) => i.severity === 'error');
+    const errors = this.app.errorsFor(() => void this.playWithFriends());
+    if (!errors) return;
     if (errors.length) return this.app.toast(`Fix ${errors.length === 1 ? 'the error' : `the ${errors.length} errors`} first: ${this.app.checks.say(errors[0]!)}`, true);
     if (!inLibrary(this.app.doc.metadata.id) || this.isDirty()) {
       if (!(await this.saveAsked())) return;

@@ -416,6 +416,7 @@ export class EditorInput {
     this.app.pointerAt = null;
     $('ed-tip').hidden = true;
     this.app.view.levelPointer(null, 0, 0, this.app.level);
+    this.app.paths.hover(null);
     this.app.hover.updateHover();
   }
 
@@ -458,7 +459,6 @@ export class EditorInput {
         return;
       }
       this.app.hover.updatePointer(e.clientX, e.clientY);
-      if (this.app.paths.dragging) this.app.paths.pointerMove(this.app.hoverPoint);
       if (this.app.routes.dragging) this.app.routes.pointerMove(this.app.hoverPoint);
       if (this.brush && e.buttons & 1) this.brushAtHover(false);
       if (this.drag) {
@@ -664,7 +664,17 @@ export class EditorInput {
       this.marquee = null;
       this.drawMarquee();
     });
-    window.addEventListener('keyup', (e) => this.app.keys.delete(e.code));
+    /** Alt and Shift with the Paths tool, the pointer where it was: an end goes elsewhere (Alt alone would open the browser's menu). */
+    const heldInPaths = (e: KeyboardEvent) => {
+      if (this.app.tool.kind !== 'path' || (e.key !== 'Alt' && e.key !== 'Shift')) return;
+      if (e.key === 'Alt') e.preventDefault();
+      this.app.paths.keysChanged();
+      this.app.hover.updateHover();
+    };
+    window.addEventListener('keyup', (e) => {
+      this.app.keys.delete(e.code);
+      if (this.app.active) heldInPaths(e);
+    });
     // Every key comes from the one key table (keymap.ts): it finds the binding, `keyActions` runs it. The `?` overlay
     // lists the same table.
     window.addEventListener('keydown', (e) => {
@@ -680,7 +690,7 @@ export class EditorInput {
       const focused = document.activeElement;
       if (b?.action === 'tileView' && focused && focused !== document.body && focused !== this.app.host.canvas) return;
       this.app.keys.add(e.code);
-      if (!b) return;
+      if (!b) return heldInPaths(e);
       this.keyActions[b.action](e);
       e.preventDefault();
     });
