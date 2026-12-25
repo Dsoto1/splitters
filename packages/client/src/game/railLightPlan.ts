@@ -53,11 +53,12 @@ export const RAIL = {
   /** Reduce flashing: how bright, how slowly it follows the gun and the wall it falls on, and the same two times. */
   calm: { gain: 0.6, turn: 0.14, near: 0.35, ease: 0.5, hold: 1 },
   /**
-   * A light shaken at a wall flashes there, for whoever stands beside it. One that turns back on itself this many `times`
-   * `within` so many seconds (each time by at least `turn` radians) goes down to `floor` of its strength, too little for a
-   * flash on a white wall, in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`.
+   * A light shaken at a wall flashes there, for whoever stands beside it. One that turns back on itself (by at least `turn`
+   * radians) twice `within` so many seconds, or once while the view of somebody who looks on is shaken (three times, taken
+   * together), goes down to `floor` of its strength (shared by all that are shaken), too little for a flash on a white wall,
+   * in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`.
    */
-  sway: { turn: 0.04, times: 3, within: 0.9, rest: 0.6, floor: 0.2, down: 0.1, up: 0.5 },
+  sway: { turn: 0.04, within: 0.45, rest: 0.6, floor: 0.1, down: 0.06, up: 0.5 },
   /** Other people's lenses drawn, the nearest, and how far off (m). */
   lens: { most: 8, range: 90 },
   /** How fast the light follows somebody else's gun (s). */
@@ -910,24 +911,18 @@ export class RailPlaces {
 
 const apart = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-/** How often a light has turned back on itself lately (its way, or its carrier's steps from side to side), and how much of its strength it keeps (RAIL.sway). */
-export class RailSway {
-  /** 1 steady, `floor` shaken. */
-  gain = 1;
+/** When a light (its way, or its carrier's steps from side to side) or the view of somebody who looks has turned back on itself lately. */
+export class RailTurns {
+  /** The last few times (s). */
+  readonly times: number[] = [];
   /** Where it is now, where it turned back last, and the furthest it has been from there. */
-  private readonly at: V3 = { x: 0, y: 0, z: 0 };
   private readonly from: V3 = { x: 0, y: 0, z: 0 };
   private readonly far: V3 = { x: 0, y: 0, z: 0 };
-  private readonly turns: number[] = [];
   private begun = false;
 
-  /** One frame of `f`, `now` in seconds. (A step aside of 30 cm moves the light on a wall 3 m off as a tenth of a radian does.) */
-  step(f: BeamFrame, now: number, dt: number): number {
-    const { sway } = RAIL;
-    const { at, from, far, turns } = this;
-    at.x = f.d.x + f.o.x / 3;
-    at.y = f.d.y + f.o.y / 3;
-    at.z = f.d.z + f.o.z / 3;
+  /** Its way now (as a point one metre out), at `now` seconds. */
+  look(at: V3, now: number): void {
+    const { from, far, times } = this;
     if (!this.begun) {
       this.begun = true;
       Object.assign(from, at);
@@ -935,16 +930,42 @@ export class RailSway {
     }
     const gone = apart(far, from);
     if (apart(at, from) >= gone) Object.assign(far, at);
-    else if (gone >= sway.turn && apart(at, far) >= sway.turn) {
+    else if (gone >= RAIL.sway.turn && apart(at, far) >= RAIL.sway.turn) {
       Object.assign(from, far);
       Object.assign(far, at);
-      turns.push(now);
-      if (turns.length > sway.times) turns.shift();
+      times.push(now);
+      if (times.length > 3) times.shift();
     }
-    const last = turns[turns.length - 1] ?? -Infinity;
-    const shaken = turns.length === sway.times && last - turns[0]! < sway.within && now - last < sway.rest;
+  }
+
+  /** How often in the last `within` seconds. */
+  lately(now: number): number {
+    return this.times.reduce((n, t) => n + (now - t < RAIL.sway.within ? 1 : 0), 0);
+  }
+}
+
+/** Whether a light is shaken, and how much of its strength it keeps meanwhile (RAIL.sway). */
+export class RailSway {
+  /** 1 steady, `floor` shaken. */
+  gain = 1;
+  shaken = false;
+  readonly turns = new RailTurns();
+  private held = -Infinity;
+  private readonly at: V3 = { x: 0, y: 0, z: 0 };
+
+  /** One frame of `f`, `now` in seconds. `views`: of those who look; `many`: how many lights are shaken now, which share what is left. */
+  step(f: BeamFrame, now: number, dt: number, views: readonly RailTurns[] = [], many = 1): number {
+    const { sway } = RAIL;
+    // (A step aside of 30 cm moves the light on a wall 3 m off as a tenth of a radian does.)
+    this.at.x = f.d.x + f.o.x / 3;
+    this.at.y = f.d.y + f.o.y / 3;
+    this.at.z = f.d.z + f.o.z / 3;
+    this.turns.look(this.at, now);
+    const mine = this.turns.lately(now);
+    if (mine > 1 || (mine && views.some((v) => v.lately(now) > 1))) this.held = now;
+    this.shaken = now - this.held < sway.rest;
     const all = 1 - sway.floor;
-    this.gain = shaken ? Math.max(sway.floor, this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
+    this.gain = this.shaken ? Math.max(sway.floor / Math.max(1, many), this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
     return this.gain;
   }
 }

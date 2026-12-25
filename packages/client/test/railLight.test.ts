@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+// @ts-expect-error (the browser flows' own measure, plain JavaScript)
+import { fieldPerSecond } from '../../../e2e/flicker.mjs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { ShaderStore } from '@babylonjs/core/Engines/shaderStore';
 import { Scene } from '@babylonjs/core/scene';
@@ -13,8 +15,9 @@ import { RAIL_DEFINE, RailLights, patchLamps, railFunctions, railLamps } from '.
 import { railLightAt, railSources, type RailOwner } from '../src/game/railSources.ts';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import { LAMP_INCLUDES, lampsPerView } from '../src/game/clusteredLights.ts';
-import { loadGraphicsQuality } from '../src/game/graphicsSettings.ts';
-import { RAIL, RAIL_CELLS, RAIL_ROWS, RAIL_TEXELS } from '../src/game/railLightPlan.ts';
+import { loadGraphicsQuality, saveGraphicsQuality } from '../src/game/graphicsSettings.ts';
+import { reduceFlashing, saveReduceFlashing } from '../src/game/reduceFlashing.ts';
+import { RAIL, RAIL_CELLS, RAIL_ROWS, RAIL_TEXELS, beamAcross, beamAlong, beamFrame } from '../src/game/railLightPlan.ts';
 
 /** Fighter `slot`'s. */
 const of = (slot: number, more: Partial<RailOwner> = {}): RailOwner => ({ slot: () => slot, ...more });
@@ -522,5 +525,141 @@ describe('RAIL-LIGHT: whose light it is', () => {
     expect(at.lit).toBe(RAIL.pool[loadGraphicsQuality()]);
     expect(at.lenses).toBe(7);
     done();
+  });
+});
+
+describe('RAIL-LIGHT on a white wall that fills the view: at most six changes a second in any ten degrees', () => {
+  const quality = loadGraphicsQuality();
+  const calm = reduceFlashing();
+  afterEach(() => {
+    saveGraphicsQuality(quality);
+    saveReduceFlashing(calm);
+  });
+
+  type Move = (t: number) => number;
+  /** Somebody at `x`, `back` metres behind the line you stand on, who looks `yaw(t)`; `sees`: their view is on this page. */
+  interface Who {
+    x: number;
+    back: number;
+    yaw: Move;
+    sees?: boolean;
+    light?: false | ((t: number) => boolean);
+  }
+  const [WALL, W, H] = [2.6, 48, 27];
+  /** How bright the wall is where `lit` falls on it, as High draws it in a dark house (from clips: 0.005 without, 0.36 your own light's middle, 0.38 another's, 0.45 both). */
+  const shown = (lit: number): number => {
+    const v = 0.63 * Math.min(1, 0.241 + 1.335 * lit) ** 2.2;
+    const y = Math.max(0, (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081)) ** (1 / 2.2);
+    return (y + (y * y * (3 - 2 * y) - y) * 0.15) ** 2.2;
+  };
+
+  /** The worst ten degrees of any view on the page over two seconds, after one in which everybody holds still. */
+  const worst = (people: readonly Who[], seconds = 2): number => {
+    const engine = new NullEngine();
+    (ClusteredLightContainer as unknown as { _GetEngineBatchSize: () => number })._GetEngineBatchSize = () => 8;
+    const scene = new Scene(engine);
+    new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
+    const lamps = new ClusteredLightContainer('lamps', [], scene);
+    const lights = new RailLights(scene);
+    lights.host = () => lamps;
+    lights.room = () => 4;
+    lights.cast = (o, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (WALL - o.z) / d.z <= max ? (WALL - o.z) / d.z : null);
+    let now = 0;
+    lights.on = (slot) => people[slot]!.light !== false && ((people[slot]!.light as Exclude<Who['light'], false>)?.(now) ?? true);
+    const guns = people.map((p, slot) => {
+      const gun = new TransformNode('gun', scene);
+      gun.position.set(p.x + 0.2, 1.4, -p.back);
+      railLightAt(gun, 0.05, !!p.sees, of(slot));
+      return gun;
+    });
+    lights.join();
+    const eyes = people.filter((p) => p.sees);
+    const clips = eyes.map((): unknown[] => []);
+    for (let k = -60; k < seconds * 60; k++) {
+      now = Math.max(0, k / 60);
+      people.forEach((p, i) => (guns[i]!.rotation.y = p.yaw(now)));
+      lights.update(eyes.map((p) => ({ x: p.x, y: 1.6, z: -p.back, way: { x: Math.sin(p.yaw(now)), y: 0, z: Math.cos(p.yaw(now)) } })), 10 + k / 60);
+      if (k < 0 || k % 2) continue;
+      const beams = lamps.lights.filter((l) => l.intensity > 0).map((l) => ({ level: l.intensity / RAIL.intensity, f: beamFrame((l as unknown as { position: Vector3 }).position, (l as unknown as { direction: Vector3 }).direction) }));
+      eyes.forEach((e, i) => {
+        const [sin, cos] = [Math.sin(e.yaw(now)), Math.cos(e.yaw(now))];
+        const L = new Float32Array(W * H);
+        for (let j = 0; j < L.length; j++) {
+          const [a, b] = [((j % W) / (W - 1) - 0.5) * 2.85, (0.5 - Math.floor(j / W) / (H - 1)) * 1.6];
+          const [dx, dz] = [sin + a * cos, cos - a * sin];
+          const far = (WALL + e.back) / dz;
+          const at = { x: e.x + dx * far, y: 1.6 + b * far, z: WALL };
+          if (dz <= 0.05 || at.y < 0 || at.y > 3.2) continue;
+          let lit = 0;
+          for (const { f, level } of beams) {
+            const q = { x: at.x - f.o.x, y: at.y - f.o.y, z: at.z - f.o.z };
+            const z = q.x * f.d.x + q.y * f.d.y + q.z * f.d.z;
+            if (z < 0.05) continue;
+            const r = Math.hypot(q.x * f.r.x + q.z * f.r.z, q.x * f.u.x + q.y * f.u.y + q.z * f.u.z) / (z * Math.tan(RAIL.half));
+            lit += level * beamAcross(r) * beamAlong(z) * (q.z / Math.hypot(q.x, q.y, q.z));
+          }
+          L[j] = shown(lit);
+        }
+        clips[i]!.push({ L, red: new Float32Array(W * H), w: W, h: H, meanL: 0, redArea: 0 });
+      });
+    }
+    lights.dispose();
+    guns.forEach((g) => g.dispose());
+    engine.dispose();
+    return Math.max(...clips.map((c) => fieldPerSecond(c, 30) as number));
+  };
+
+  /** `far` radians to each side, `often` times a second, begun `from` of the way through. */
+  const sway = (far: number, often: number, from = 0): Move => (t) => far * Math.sin(2 * Math.PI * (often * t + from));
+  const still: Move = () => 0;
+  const you = (yaw: Move = still): Who => ({ x: 0, back: 0, yaw, sees: true });
+  const other = (yaw: Move, x = -1.8, back = 1.6): Who => ({ x, back, yaw: (t) => 0.4 + yaw(t) });
+  const dark = (p: Who): Who => ({ ...p, light: false });
+  const from = [0, 0.13, 0.25, 0.4, 0.6, 0.8];
+
+  it('the picture is bright enough to flash: without the brake a shaken light does', () => {
+    saveReduceFlashing(false);
+    const { floor } = RAIL.sway;
+    RAIL.sway.floor = 1;
+    expect(worst([dark(you()), other(sway(0.6, 4))])).toBeGreaterThan(10);
+    RAIL.sway.floor = floor;
+  });
+
+  it('somebody else shakes theirs, turns round and round, or presses the switch', () => {
+    saveReduceFlashing(false);
+    for (const p of from) for (const [far, often] of [[0.6, 4], [0.6, 3], [0.6, 2.2], [0.2, 6], [0.9, 1.5], [0.9, 1.2], [0.45, 1]] as const) expect(worst([dark(you()), other(sway(far, often, p))]), `${far} rad ${often} times a second from ${p}`).toBeLessThanOrEqual(6);
+    for (const often of [1, 2, 3]) expect(worst([dark(you()), other((t) => t * 2 * Math.PI * often)]), `round ${often} times a second`).toBeLessThanOrEqual(6);
+    for (const press of [2, 5, 9]) for (const far of [0, 0.6]) expect(worst([dark(you()), { ...other(sway(far, 4)), light: (t) => Math.floor(t * press) % 2 === 0 }]), `switched ${press} times a second, shaken by ${far}`).toBeLessThanOrEqual(6);
+  });
+
+  it('you shake yours, by yourself and while somebody else shakes theirs over the same wall', () => {
+    saveReduceFlashing(false);
+    expect(worst([you(sway(0.5, 4))])).toBeLessThanOrEqual(1);
+    for (const p of from) for (const [mine, theirs] of [[4, 3.3], [2.4, 2.1], [3, 1.6], [1.2, 1.1]] as const) expect(worst([you(sway(0.5, mine)), other(sway(0.6, theirs, p))]), `yours ${mine}, theirs ${theirs} times a second from ${p}`).toBeLessThanOrEqual(6);
+  });
+
+  it('two and three others at once, all the lights High has', () => {
+    saveReduceFlashing(false);
+    saveGraphicsQuality('high');
+    for (const p of from) {
+      expect(worst([dark(you()), other(sway(0.6, 4)), other(sway(0.6, 3.3, p), 1.8, 1)]), `two from ${p}`).toBeLessThanOrEqual(6);
+      expect(worst([dark(you()), other(sway(0.6, 4)), other(sway(0.6, 3.3, p), 1.8, 1), other(sway(0.5, 2.7, p / 2), 0.4, 2)]), `three from ${p}`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('two players on one screen, each shaking theirs beside the other', () => {
+    for (const setting of [false, true]) {
+      saveReduceFlashing(setting);
+      for (const p of from) expect(worst([you(sway(0.5, 4)), { ...you(sway(0.6, 3.3, p)), x: 1.4 }]), `from ${p}, Reduce flashing ${setting}`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('with Reduce flashing on', () => {
+    saveReduceFlashing(true);
+    for (const p of from) {
+      expect(worst([dark(you()), other(sway(0.6, 4, p))])).toBeLessThanOrEqual(6);
+      expect(worst([dark(you()), other(sway(0.6, 2.2, p))])).toBeLessThanOrEqual(6);
+      expect(worst([you(sway(0.5, 4)), other(sway(0.6, 3.3, p))])).toBeLessThanOrEqual(6);
+    }
   });
 });

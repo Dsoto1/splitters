@@ -18,7 +18,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { railSources, type RailSource } from './railSources.ts';
-import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT (owner, 2026-12-25; docs/LOOK.md, "The Rail Light"; railLightPlan.ts has the reasoning): a weapon's Rail
@@ -154,6 +154,9 @@ export function patchLamps(store: Record<string, string> = ShaderStore.IncludesS
   };
 }
 
+/** A player's camera on this page, and which way it looks. */
+export type RailEye = V3 & { way?: V3 };
+
 /** Where a light is this frame. */
 interface Stand {
   source: RailSource;
@@ -224,6 +227,8 @@ export class RailLights {
   private readonly places = new RailPlaces();
   private readonly beams: Beam[] = [];
   private readonly lenses: Mesh[] = [];
+  /** How each player's own view on this page has turned back on itself. */
+  private readonly views: RailTurns[] = [];
   private hostUsed: ClusteredLightContainer | null = null;
   /** Somebody carries one, told while the match loaded; and whether the lamps carry the beams for it. */
   private expected = false;
@@ -309,11 +314,16 @@ export class RailLights {
     return () => made.forEach((m) => m.dispose());
   }
 
-  /** Each frame once the cameras are placed, before it draws. `eyes`: every player's camera on this page. */
-  update(eyes: readonly V3[], now = performance.now() / 1000): void {
+  /** Nobody has one, or none of it is drawn: nothing to do in a frame. */
+  get idle(): boolean {
+    return this.look === 'off' || !this.cast || (!railSources.size && !this.stats.lit && !this.stats.lenses);
+  }
+
+  /** Each frame once the cameras are placed, before it draws. `eyes`: every player's camera on this page, and which way it looks. */
+  update(eyes: readonly RailEye[], now = performance.now() / 1000): void {
     const dt = this.last < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.last));
     this.last = now;
-    if (this.look === 'off' || !this.cast || (!railSources.size && !this.stats.lit && !this.stats.lenses)) return;
+    if (this.idle) return;
     this.frameNo++;
     const host = this.inLamps ? this.lamps() : null;
     if (host !== this.hostUsed) {
@@ -344,6 +354,9 @@ export class RailLights {
     let lit = 0;
     let rays = 0;
     const t0 = performance.now();
+    eyes.forEach((e, i) => e.way && (this.views[i] ??= new RailTurns()).look(e.way, now));
+    this.views.length = Math.min(this.views.length, eyes.length);
+    const shaken = this.beams.reduce((n, b) => n + (b.key !== null && b.sway.shaken ? 1 : 0), 0);
     this.places.places.forEach((place, i) => {
       const b = this.beam(i);
       if (b.key !== place.key) {
@@ -361,7 +374,7 @@ export class RailLights {
       lit++;
       // (Your own light goes with your own view and doesn't flash there; for whoever sits beside you, and with Reduce
       // flashing, where it trails a little, it is held as anybody's.)
-      const steady = b.sway.step(b.frame, now, dt);
+      const steady = b.sway.step(b.frame, now, dt, this.views, shaken);
       const own = !!s?.source.own && eyes.length === 1 && !calm;
       const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * (own ? 1 : steady) * (1 - RAIL.day * day);
       if (this.hostUsed) this.shine(b, i, level);

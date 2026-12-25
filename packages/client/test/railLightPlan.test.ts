@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error (the browser flows' own measure, plain JavaScript)
-import { fieldPerSecond } from '../../../e2e/flicker.mjs';
 import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
@@ -516,65 +514,22 @@ describe('RAIL-LIGHT: a light shaken at a wall', () => {
       ['a quick turn round', (t) => Math.min(1, t / 0.15) * Math.PI],
       ['a corner cleared', (t) => 0.6 * Math.sin(t * 2 * Math.PI)],
       ['an automatic gun', (t) => 0.02 * (Math.floor(t * 12) % 2)],
+      ['a flick that goes too far and is put right', (t) => (t < 0.15 ? 5 * t : t < 0.3 ? 0.75 - 0.6 * (t - 0.15) : t < 0.4 ? 0.66 + 0.25 * (t - 0.3) : 0.685)],
     ];
     for (const [name, yaw] of calm) expect(Math.min(...swayed(yaw).gain), name).toBe(1);
   });
 
-  it('shaken it goes down within a third turn, and comes back once it is steady', () => {
+  it('shaken it goes down as it turns back the second time, and comes back once it is steady', () => {
     const { at, gain } = swayed((t) => (t < 2 ? 0.6 * Math.sin(t * 2 * Math.PI * 4) : 0), 4);
-    expect(at(0.3)).toBe(1);
-    expect(at(0.6)).toBeCloseTo(RAIL.sway.floor, 5);
-    expect(Math.max(...gain.slice(36, 120))).toBeCloseTo(RAIL.sway.floor, 5);
+    expect(at(0.17)).toBe(1);
+    expect(at(0.3)).toBeCloseTo(RAIL.sway.floor, 5);
+    expect(Math.max(...gain.slice(18, 120))).toBeCloseTo(RAIL.sway.floor, 5);
+    const slow = swayed((t) => 0.6 * Math.sin(t * 2 * Math.PI * 1.3), 2);
+    expect(slow.at(0.55)).toBe(1);
+    expect(slow.at(0.75)).toBeCloseTo(RAIL.sway.floor, 5);
     expect(at(2.4)).toBeLessThan(0.3);
     expect(at(3.6)).toBe(1);
     // Someone who steps from side to side four times a second moves it over the wall as much.
     expect(swayed(() => 0, 2, (t) => 0.3 * Math.sin(t * 2 * Math.PI * 4)).at(1)).toBeCloseTo(RAIL.sway.floor, 5);
-  });
-
-  it('on a white wall: never more than six changes a second in any ten degrees of the view, however it is moved or switched', () => {
-    const W = 48;
-    const H = 27;
-    // You stand 3 m from a white wall that fills your view; the light is beside you. How bright its middle comes out on the screen was measured on High (0.33 at 0.91).
-    const eye = { x: 0, y: 1.6, z: 0 };
-    const bright = (x: number) => Math.min(1, 0.006 + 0.37 * x ** 1.35);
-    const dir = Array.from({ length: W * H }, (_, i) => ({ x: ((i % W) / (W - 1) - 0.5) * 1.6, y: (0.5 - Math.floor(i / W) / (H - 1)) * 0.9, z: 1 }));
-    const seen = (yaw: (t: number) => number, o: { wall?: number; on?: (t: number) => boolean; sway?: boolean; seconds?: number } = {}) => {
-      const { wall = 3, on = () => true, sway = true, seconds = 3 } = o;
-      const s = new RailSway();
-      const p = new RailPlaces();
-      let d = { x: 0, y: 0, z: 1 };
-      const frames = [];
-      for (let k = 0; k < seconds * 60; k++) {
-        const t = k / 60;
-        const e = 1 - Math.exp(-1 / 60 / RAIL.turn);
-        d = { x: d.x + (Math.sin(yaw(t)) - d.x) * e, y: 0, z: d.z + (Math.cos(yaw(t)) - d.z) * e };
-        const f = beamFrame({ x: 0.7, y: 1.4, z: 0.3 }, d);
-        p.update(on(t) ? [{ key: 1, own: false, distance: 1 }] : [], 1, 1 / 60);
-        const up = p.places[0]?.level ?? 0;
-        const level = up * up * (3 - 2 * up) * nearGain(wall / Math.max(0.2, f.d.z), false) * (sway ? s.step(f, t, 1 / 60) : 1) * RAIL.intensity;
-        if (k % 2) continue;
-        const L = Float32Array.from(dir, (v) => {
-          const q = { x: eye.x + v.x * wall - f.o.x, y: eye.y + v.y * wall - f.o.y, z: wall - f.o.z };
-          const z = q.x * f.d.x + q.y * f.d.y + q.z * f.d.z;
-          if (z < 0.05) return bright(0);
-          const r = Math.hypot(q.x * f.r.x + q.z * f.r.z, q.x * f.u.x + q.y * f.u.y + q.z * f.u.z) / (z * Math.tan(RAIL.half));
-          return bright(level * beamAcross(r) * beamAlong(z) * (q.z / Math.hypot(q.x, q.y, q.z)));
-        });
-        frames.push({ L, red: new Float32Array(W * H), w: W, h: H, meanL: 0, redArea: 0 });
-      }
-      return fieldPerSecond(frames, 30) as number;
-    };
-    // Without the brake it flashes there (so the picture stands for the one the browser draws: 15 a second).
-    expect(seen((t) => 0.6 * Math.sin(t * 2 * Math.PI * 4), { sway: false })).toBeGreaterThan(10);
-    for (const wall of [1.2, 3, 6])
-      for (const [far, often] of [[0.6, 4], [0.6, 2.2], [0.35, 3], [0.2, 6], [0.12, 5], [0.08, 8], [1.2, 1.5], [0.6, 1]] as const) expect(seen((t) => far * Math.sin(t * 2 * Math.PI * often), { wall }), `${far} rad ${often} times a second at ${wall} m`).toBeLessThanOrEqual(6);
-    // Round and round, one to four times a second.
-    for (const often of [1, 2, 3, 4]) expect(seen((t) => t * 2 * Math.PI * often), `round ${often} times a second`).toBeLessThanOrEqual(6);
-    // The switch, by itself and with the gun shaken.
-    for (const press of [2, 3, 5, 9]) {
-      const on = (t: number) => Math.floor(t * press) % 2 === 0;
-      expect(seen(() => 0, { on }), `switched ${press} times a second`).toBeLessThanOrEqual(6);
-      expect(seen((t) => 0.6 * Math.sin(t * 2 * Math.PI * 4), { on }), `switched ${press} times a second and shaken`).toBeLessThanOrEqual(6);
-    }
   });
 });
