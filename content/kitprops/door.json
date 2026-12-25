@@ -755,9 +755,10 @@
       "id": "kit.door.painted",
       "displayName": "Painted Door (shut)",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (Tileset 11, Urban & Civilian): the Oak Door's frame and size (2 × 2.6 × 0.16 m, made for the Room doorway) with painted leaves: a red and a blue two-panel house door with a brass knob and a letter plate, a white half-glazed door, and a glazed shop door (a kick plate under one tall pane, an upright pull bar). Collides as its box: a closed room. A still prop: a door that opens by itself is the Door entity."
+        "1": "First version (Tileset 11, Urban & Civilian): the Oak Door's frame and size (2 × 2.6 × 0.16 m, made for the Room doorway) with painted leaves: a red and a blue two-panel house door with a brass knob and a letter plate, a white half-glazed door, and a glazed shop door (a kick plate under one tall pane, an upright pull bar). Collides as its box: a closed room. A still prop: a door that opens by itself is the Door entity.",
+        "2": "Smooth gloss paint: on High the old, flaking paint of `painted_wood` lay over the leaves and made them look like scratched velvet; the detail is `glazed` now, as on the white washstand. Look only."
       },
       "size": [
         2,
@@ -765,7 +766,7 @@
         0.16
       ],
       "surface": "wood",
-      "detail": "painted_wood",
+      "detail": "glazed",
       "generator": {
         "kind": "door",
         "swing": 0,
@@ -854,10 +855,11 @@
       "id": "kit.door.painted_open",
       "displayName": "Painted Door (open)",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version: the Painted Door standing open at 90° into the room (+z) on its +x jamb, the same four leaves. No collision: the doorway is clear for players, bots and shots. Its frame stands 0.92 m behind the prop's centre, as the open Oak Door's does.",
-        "2": "Collides as its open leaf (a box from the floor to the leaf's top, square into the room on the hinge side): cover to hide behind, wood that rounds go through; the doorway stays clear (owner, 2026-11-19: walked through the dorm doors). Its doorway is a passage bots walk through on a link (sim/passages.ts), as the leaf beside it narrows the room's way in past what the navmesh keeps open."
+        "2": "Collides as its open leaf (a box from the floor to the leaf's top, square into the room on the hinge side): cover to hide behind, wood that rounds go through; the doorway stays clear (owner, 2026-11-19: walked through the dorm doors). Its doorway is a passage bots walk through on a link (sim/passages.ts), as the leaf beside it narrows the room's way in past what the navmesh keeps open.",
+        "3": "Smooth gloss paint, as the shut Painted Door: the detail is `glazed` in place of `painted_wood`. Look only."
       },
       "size": [
         2,
@@ -869,7 +871,7 @@
         "frame": -0.92
       },
       "surface": "wood",
-      "detail": "painted_wood",
+      "detail": "glazed",
       "generator": {
         "kind": "door",
         "swing": 90,
