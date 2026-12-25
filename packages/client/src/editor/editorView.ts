@@ -28,7 +28,7 @@ import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
-import { buildGuideLines, disposePathMeshes, movePathMeshes, pathOfMesh, redrawPathMeshes } from '../pathMeshes.ts';
+import { buildGuideLines, disposePathMeshes, madeFrom, movePathMeshes, pathOfMesh, redrawPathMeshes, sameMade } from '../pathMeshes.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
@@ -158,6 +158,8 @@ export class EditorView {
   private mapMeshes: Mesh[] = [];
   /** The race track's road, curbs and arches (rebuilt with the map). */
   private roadMeshes: Mesh[] = [];
+  /** What those were made from (madeFrom). */
+  private roadMade: readonly unknown[] = [];
   private dimMeshes: Mesh[] = [];
   /** What the meshes were last built from: an edit rebuilds only what it changed (a prop moved: no tile, terrain or road meshes). */
   private builtTheme = '';
@@ -689,10 +691,11 @@ export class EditorView {
       const [a, b] = [which(was ?? []), which(now)];
       return !was || a.length !== b.length || b.some((p, i) => p !== a[i] || under?.has(p.id));
     };
-    // (The race road, also where another that crosses it comes to lie over it or under it.)
+    // (The race road, also where another comes to lie over it or under it, or to open into it.)
     const race = racePath(doc);
-    const lies = (paths: readonly MapPath[] | null | undefined) => race && JSON.stringify(pathDrawLevels(paths).get(race.id));
-    if (changed((paths) => [racePath({ paths })].flatMap((p) => p ?? [])) || lies(was) !== lies(now)) {
+    const made = race ? madeFrom(race, pathJoins(now), pathDrawLevels(now)) : [];
+    if (changed((paths) => [racePath({ paths })].flatMap((p) => p ?? [])) || !sameMade(made, this.roadMade)) {
+      this.roadMade = made;
       disposeRoadMeshes(this.roadMeshes);
       this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
     }

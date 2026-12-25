@@ -189,6 +189,18 @@ describe('a path that ends on the side of another', () => {
     expect(Math.min(...triangles(drawn(paths, end, 'middle')).flatMap((t) => [t[1], t[3], t[5]]))).toBeCloseTo(3.5 + 0.3 * Math.sin((70 * Math.PI) / 180), 1);
   });
 
+  it('two streets that come in side by side share an opening: the edge line runs across neither', () => {
+    const road = path('road', [[-40, 0, 0], [40, 0, 0]], 'asphalt', 8);
+    // (Six metres wide with corners of three: the ways in are 12 m each, and share the four from 2 to 6.)
+    const [one, two] = [path('one', [[0, 0, 30], [0, 0, 3]], 'asphalt', 6), path('two', [[8, 0, 3], [8, 0, 30]], 'asphalt', 6)];
+    for (const paths of [[road, one, two], [two, one, road]]) {
+      const edges = ([-1, 1] as const).flatMap((side) => triangles(drawn(paths, road, 'edge', side)));
+      const line = over(edges);
+      expect(where(line, (n, x, z) => n > 0 && z > 3.45 && z < 3.75 && x > -4.5 && x < 12.5)).toEqual([]);
+      expect(where(line, (n, x, z) => !n && Math.abs(z - 3.6) < 0.05 && (x < -6.1 || x > 14.1) && Math.abs(x) < 39)).toEqual([]);
+    }
+  });
+
   it('a closed road’s edge line opens for a street that comes in at its first point there, and goes on all the way round', () => {
     const ring = { ...path('ring', [[0, 0, 0], [30, 0, -12], [30, 0, -40], [-30, 0, -40], [-30, 0, -12]], 'asphalt', 7), closed: true };
     const street = path('street', [[0, 0, 30], [0, 0, 2]], 'asphalt', 7);
@@ -575,7 +587,7 @@ describe('what is kept of a map’s joins from one edit to the next', () => {
 
   it('is never out of date: after any edits every ribbon is as it is worked out from nothing, and one made from the same things as before the edit is the same', () => {
     // (The same numbers each time.)
-    let last = 22;
+    let last = 29;
     const some = (n: number) => ((last = (last * 48271) % 2147483647) / 2147483647) * n;
     const pick = <T>(l: readonly T[]): T => l[Math.floor(some(l.length))]!;
     let paths: readonly MapPath[] = [

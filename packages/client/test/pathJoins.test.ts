@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { newMapDocument, newTerrain, pathJoins, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
+import { newMapDocument, newTerrain, pathGeometry, pathJoins, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { buildPathMeshes, mergePathMeshes, movePathMeshes } from '../src/pathMeshes.ts';
+import { buildRoadMeshes } from '../src/roadMeshes.ts';
 
 const path = (id: string, points: [number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points: points.map(([x, z]) => [x, 0, z]), closed: false, uses: ['road'], width, style, lay: false }) as unknown as MapPath;
 
@@ -138,5 +139,60 @@ describe('paths that run into one another, on uneven ground', () => {
   it('one draw a paving in the game: all at one height', () => {
     const near = mergePathMeshes(buildPathMeshes(new Scene(new NullEngine()), d, d.terrain!, new MapStyler(new Scene(new NullEngine())), 'p')).map((m) => m.material!.name);
     expect(new Set(near)).toEqual(new Set(['p_ribbon_asphalt', 'p_ribbon_concrete', 'p_ribbon_cobble', 'p_ribbon_brick', 'p_paint']));
+  });
+});
+
+describe('a race road that others open into', () => {
+  const race = { ...path('race', [[-50, 0], [0, 3], [50, 0]], 'asphalt', 10), uses: ['road', 'race'] } as MapPath;
+  /** A street that ends half a metre before it, a walk that ends on it and a drive across it. */
+  const others = [path('street', [[-20, 45], [-18, 8.2]], 'asphalt', 7), path('walk', [[22, -30], [20, -3]], 'cobble', 3), path('across', [[-1, -40], [3, 0], [2, 40]], 'concrete', 5)];
+  const drawn = (paths: MapPath[]) => {
+    const [d, scene] = [doc(paths), new Scene(new NullEngine())];
+    const styler = new MapStyler(scene);
+    return [...buildRoadMeshes(scene, d, styler, 'r', { arches: false }), ...buildPathMeshes(scene, d, d.terrain!, styler, 'p')].filter((m) => m.getTotalVertices());
+  };
+  const meshes = drawn([...others.slice(0, 1), race, ...others.slice(1)]);
+  /** The stretches along the race road where one of these meshes is (or, `not`, where none of them is), `off` to its right. */
+  const g = pathGeometry(race);
+  const runs = (name: RegExp, off: number, not = false): [number, number][] => {
+    const tops = meshes.filter((m) => name.test(m.name)).map(heights);
+    const out: [number, number][] = [];
+    for (let s = 5; s < g.length - 5; s += 0.05) {
+      const q = g.at(s);
+      if (tops.some((y) => y(q.x + q.dz * off, q.z - q.dx * off) !== undefined) === not) continue;
+      if (out.length && s - out.at(-1)![1] < 0.06) out.at(-1)![1] = s;
+      else out.push([s, s]);
+    }
+    return out;
+  };
+
+  it('keeps its paving whole; its kerbs stop at each mouth and nowhere else', () => {
+    const alone = full(drawn([race]));
+    expect(full(meshes).filter(([name]) => name === 'r_surface' || name === 'r_centre')).toEqual(alone.filter(([name]) => name === 'r_surface' || name === 'r_centre'));
+    for (const [side, n] of [[-1, 2], [1, 2]] as const) {
+      const [mouths, gaps] = [runs(/^p_(street|walk|across)$/, side * 5.02), runs(/curb/, side * 5.55, true)];
+      expect([mouths.length, gaps.length]).toEqual([n, n]);
+      gaps.forEach(([a, b], i) => {
+        // (From where the one corner comes to its edge to where the other does: a round corner's last hand's breadth is thinner than the 2 cm looked at.)
+        expect(mouths[i]![0] - a).toBeGreaterThan(0);
+        expect(mouths[i]![0] - a).toBeLessThan(0.6);
+        expect(b - mouths[i]![1]).toBeGreaterThan(0);
+        expect(b - mouths[i]![1]).toBeLessThan(0.6);
+      });
+    }
+  });
+
+  it("its edge line opens for the street alone, and goes round into that one's own", () => {
+    const street = runs(/^p_street$/, -5.02)[0]!;
+    const open = runs(/^r_edge/, -4.35, true);
+    expect(open).toHaveLength(1);
+    // (It leaves its way as gently as the corner does: a metre on it still covers its middle.)
+    expect(Math.abs(open[0]![0] - street[0] - 0.5)).toBeLessThan(0.6);
+    expect(Math.abs(street[1] - open[0]![1] - 0.5)).toBeLessThan(0.6);
+    expect(runs(/^r_edge/, 4.35, true)).toEqual([]);
+    const corners = (name: RegExp) => meshes.filter((m) => name.test(m.name)).map((m) => Array.from({ length: m.getTotalVertices() }, (_, i) => [0, 1, 2].map((k) => m.getVerticesData('position')![i * 3 + k]!)));
+    const [own, theirs] = [corners(/^r_edge_l/)[0]!, corners(/^p_street_edge/)];
+    expect(theirs).toHaveLength(2);
+    for (const line of theirs) expect(line.filter((a) => own.some((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 1e-4))).toHaveLength(2);
   });
 });

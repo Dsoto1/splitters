@@ -1,9 +1,9 @@
-import type { MapPath } from './schema.ts';
-import { PATH_LOOKS, ROAD_MIN_WIDTH, pathDrawn, pathRoadTier } from './paths.ts';
+import type { MapDocument, MapPath } from './schema.ts';
+import { PATH_LOOKS, ROAD_MIN_WIDTH, pathDrawLevels, pathDrawn, pathRoadTier } from './paths.ts';
 import { JOIN_REACH, JOIN_STEP, UNDER, bentRows, drawnPoints, endKey, endsTogether, heldRows, lineOf, type Line, type LinePoint, type Place, type Seam } from './pathLines.ts';
-import { endAtTunnels, type PathTunnel, type RibbonPlan } from './pathTunnels.ts';
+import { endAtTunnels, pathTunnels, type PathTunnel, type RibbonPlan } from './pathTunnels.ts';
 import { racePath } from './racePath.ts';
-import { pathGeometry } from './track.ts';
+import { pathGeometry, pathRing, roadSurfaceY, trackGeometry } from './track.ts';
 import { hypot } from '../math.ts';
 
 /**
@@ -15,7 +15,7 @@ import { hypot } from '../math.ts';
  * A path that ends on another's side opens into it in a mouth: its ribbon comes level with the other's along that one's
  * edge and stops there (never out at its far side), its two corners are rounded, and the other's edge line goes round them
  * into its own. Where two cross one goes on and the other has a mouth on each side of it: the street goes on, else the
- * road, else the walk, and of a kind the later one in the map's list.
+ * road, else the walk, and of a kind the later one in the map's list. The race road always does; its kerbs stop at a mouth.
  */
 
 /** Paths that meet at a finer angle than this run beside one another: the sine of 12° (written out: every browser reckons with the same number). */
@@ -33,6 +33,8 @@ const PIECES = 6;
 const PIECE = 0.35;
 /** A road's line along its middle ends this far (m) before the other road's edge. */
 const MIDDLE_STOP = 0.3;
+/** A street's edge line lies from so far (m) to so far inside its edge (a race road's own is broader and further in). */
+export const EDGE_LINE = [0.3, 0.5] as const;
 
 const apart = (a: Line['box'], b: Line['box'], by: number): boolean => a[0] > b[2] + by || b[0] > a[2] + by || a[1] > b[3] + by || b[1] > a[3] + by;
 
@@ -157,19 +159,21 @@ interface Mouth {
   pieces: number;
 }
 
-/** An opening in a road's edge line, on its left (-1) or its right (1), between the two corners of another road's mouth (`first`, `last` along it; `of`: that road's id). */
+/** An opening in a road's edge, on its left (-1) or its right (1), between the two corners of another path's mouth (`first`, `last` along it; `of`: that path's id). */
 interface Opening {
   of: string;
   side: 1 | -1;
   first: Corner;
   last: Corner;
   pieces: number;
+  /** The edge line opens there, and goes round into the other road's: two streets. A race road's kerb stops for every path. */
+  lines?: boolean;
 }
 
 export interface PathJoins {
   /** Each path's mouths, by its id: one at an end that is joined to another path, two where it runs under one. */
   mouths: ReadonlyMap<string, readonly (readonly [Mouth] | readonly [Mouth, Mouth])[]>;
-  /** Where a road's edge lines open for others' mouths, by its id. */
+  /** Where a road's edge lines open for others' mouths, and a race road's kerbs, by its id. */
   opens: ReadonlyMap<string, readonly Opening[]>;
   /** The other paths (their ids) that come in at the same stretch of the same edge as a mouth. */
   crowds: ReadonlyMap<Mouth, readonly string[]>;
@@ -189,7 +193,7 @@ const joinsOf = new WeakMap<readonly MapPath[], PathJoins>();
 /** An asphalt road wide enough for its lines (pathMeshes.ts). */
 const lined = (p: MapPath): boolean => PATH_LOOKS[p.style].lines && p.width >= ROAD_MIN_WIDTH;
 
-/** The joins of a map's drawn paths, but for a race road's (kept for a list of paths; an edit makes a new one). */
+/** The joins of a map's drawn paths (kept for a list of paths; an edit makes a new one). */
 export function pathJoins(paths: readonly MapPath[] | null | undefined): PathJoins {
   if (!paths?.length) return NONE;
   let joins = joinsOf.get(paths);
@@ -200,13 +204,15 @@ export function pathJoins(paths: readonly MapPath[] | null | undefined): PathJoi
 function findJoins(paths: readonly MapPath[]): PathJoins {
   const race = racePath({ paths });
   const alone = paths.filter((p) => p.points.length >= 2 && pathDrawn(p) && p !== race).map(lineOf);
-  const { lines, ends } = together(alone);
+  // (The race road is drawn by itself, whole: others open into it, it into none.)
+  const whole = race && pathDrawn(race) ? [lineOf(race)] : [];
+  const { lines, ends } = together(alone, whole);
   const mouths = new Map<string, (readonly [Mouth] | readonly [Mouth, Mouth])[]>();
   const opens = new Map<string, Opening[]>();
   const found: Join[] = [];
   for (const line of lines) for (const e of ends.get(line) ?? []) if (e) found.push(joinOf(line, e.at.on, [e.m]));
   // Two that cross: one opens into the other on both of its sides.
-  for (const { a, s, i, b, t, k } of crossings(lines)) {
+  for (const { a, s, i, b, t, k } of crossings([...lines, ...whole])) {
     const [low, at]: [Line, Within] = pathRoadTier(a.path) > pathRoadTier(b.path) ? [b, { on: a, s: t, i }] : [a, { on: b, s, i: k }];
     const [one, two] = [mouthOf(low, 1, at), mouthOf(low, -1, at)];
     if (!one || !two || one.open.side === two.open.side) continue;
@@ -228,10 +234,11 @@ function findJoins(paths: readonly MapPath[]): PathJoins {
     kept.push(j);
     const { id } = j.line.path;
     mouths.set(id, [...(mouths.get(id) ?? []), j.made.map((m) => m.mouth) as unknown as readonly [Mouth]]);
-    if (!lined(j.line.path)) continue;
     for (const { open } of j.made)
-      for (const [on, o] of [[j.on, open] as const, ...j.on.seams.filter((m) => Math.max((open.first.to - m.s) * m.way, (open.last.to - m.s) * m.way) > 0).map((m) => [views.get(m.with)!, beyond(open, m)] as const)])
-        if (lined(on.path)) opens.set(on.path.id, [...(opens.get(on.path.id) ?? []), o]);
+      for (const [on, o] of [[j.on, open] as const, ...j.on.seams.filter((m) => Math.max((open.first.to - m.s) * m.way, (open.last.to - m.s) * m.way) > 0).map((m) => [views.get(m.with)!, beyond(open, m)] as const)]) {
+        const lines = lined(j.line.path) && lined(on.path);
+        if (lines || on.path === race) opens.set(on.path.id, [...(opens.get(on.path.id) ?? []), { ...o, lines }]);
+      }
   }
   const crowds = new Map<Mouth, string[]>();
   const edges = ({ on }: Join, { side, first, last }: Opening) => onto(on, [first.to, first.to + on.round(last.to - first.to)]).map(([l, by], k) => ({ l, by, side: k && on.seams.find((m) => views.get(m.with) === l)!.turn < 0 ? -side : side }));
@@ -289,9 +296,9 @@ function endMouths(line: Line, lines: readonly Line[], onto?: ReadonlyMap<string
   return ends;
 }
 
-/** The paths' lines as they are drawn (endsTogether), and what their ends run into. */
-function together(alone: readonly Line[]): { lines: readonly Line[]; ends: ReadonlyMap<Line, readonly EndMouth[]> } {
-  const ends = new Map(alone.map((line) => [line, endMouths(line, alone)]));
+/** The paths' lines as they are drawn (endsTogether), and what their ends run into: one another's sides, or those of the `whole` ones that are drawn by themselves. */
+function together(alone: readonly Line[], whole: readonly Line[]): { lines: readonly Line[]; ends: ReadonlyMap<Line, readonly EndMouth[]> } {
+  const ends = new Map(alone.map((line) => [line, endMouths(line, [...alone, ...whole])]));
   const but = new Set<string>();
   for (let tries = 0; tries < 5; tries++) {
     const as = endsTogether(alone, (line, way) => ends.get(line)![way > 0 ? 1 : 0]?.at.on.path ?? null, but);
@@ -300,11 +307,11 @@ function together(alone: readonly Line[]): { lines: readonly Line[]; ends: Reado
     const onto = new Map(as.onto);
     for (const [line, two] of ends)
       two.forEach((e, k) => {
-        const seams = e ? as.lines[alone.indexOf(e.at.on)]!.seams : [];
+        const seams = (e && as.lines[alone.indexOf(e.at.on)]?.seams) || [];
         const key = endKey(line.path, k ? 1 : -1);
         if (seams.length && !onto.has(key)) onto.set(key, { on: new Set([e!.at.on.path, ...seams.map((m) => m.with)]), reach: Math.max(JOIN_REACH, line.half) + e!.at.on.half });
       });
-    const now = new Map(as.lines.map((line) => [line, endMouths(line, as.lines, onto)]));
+    const now = new Map(as.lines.map((line) => [line, endMouths(line, [...as.lines, ...whole], onto)]));
     // Those that come to nothing stay as they are: arms that never meet along a line, an end that finds no side to come in at.
     const bad = as.pairs.filter(({ key, less }) => {
       if (less) return !now.get(as.lines[alone.indexOf(less.line)]!)![less.way > 0 ? 1 : 0];
@@ -500,6 +507,21 @@ export function endJoin(p: MapPath, way: 1 | -1, joins: PathJoins): { on: MapPat
   return { on: m.on, at: [x, y, z], end: false };
 }
 
+/** A path's paving at its mouths, beyond its own last rows: the outline of each (round its two corners, and between them the other's edge), how high its line runs there, and which path it opens into. */
+export function mouthGrounds(p: MapPath, joins: PathJoins): { on: string; y: number; ring: { x: number; z: number }[] }[] {
+  const line = lineIn(p, joins);
+  return (joins.mouths.get(p.id) ?? []).flat().map((m) => {
+    // (From the path's own end, where its mouth lies on from that.)
+    const [left, right] = m.corners.map((c, k) => [line.at(m.way > 0 ? Math.min(c.from, line.to) : Math.max(c.from, line.from), (k ? 1 : -1) * line.half), ...Array.from({ length: 9 }, (_, u) => c.at(u / 8, 0))]);
+    return { on: m.on.id, y: line.at(m.s).y, ring: [...left!, ...right!.reverse()] };
+  });
+}
+
+/** Whether a race road's kerb stops for another path's mouth so far along it, on its left (`side` -1) or its right (1). */
+export function kerbStops(p: MapPath, joins: PathJoins, s: number, side: number): boolean {
+  return (joins.opens.get(p.id) ?? []).some((o) => o.side === side && meet([s, s], [o.first.to, o.last.to], lineIn(p, joins)));
+}
+
 /** A path as far as it is drawn: places on it and how far (m) its ribbon reaches round each, in stretches with their bounds. */
 interface LaidOut {
   box: Line['box'];
@@ -602,8 +624,8 @@ function overlap(a: MapPath, p: LaidOut, b: MapPath, q: LaidOut, joins: PathJoin
   return false;
 }
 
-/** What a ribbon is: the paving itself, an edge line, or the line along the middle. */
-export type RibbonPart = 'paving' | 'edge' | 'middle';
+/** What a ribbon is: the paving itself, an edge line, the line along the middle, or a race road's kerb. */
+export type RibbonPart = 'paving' | 'edge' | 'middle' | 'kerb';
 
 interface Row {
   /** x and z of each point across it. */
@@ -649,13 +671,29 @@ export function ribbonInputs(p: MapPath, joins: PathJoins, lift: (id: string) =>
     line, lift(p.id), phase?.way, phase?.by, phase?.half,
     ...line.seams.map((m) => lift(m.with.id)),
     mouths.length, ...mouths.flatMap((l) => [l.length, ...l.flatMap((m) => [m, riseOf(m, p, lift), dipOf(m, p, joins, lift)])]),
-    opens.length, ...opens.flatMap((o) => [o.side, o.pieces, lift(o.of), ...[o.first, o.last].flatMap((c) => [c.at, c.to])]),
+    opens.length, ...opens.flatMap((o) => [o.side, o.pieces, o.lines, lift(o.of), ...[o.first, o.last].flatMap((c) => [c.at, c.to])]),
   ];
 }
 /** How much higher than a path the one is drawn that its mouth lies in (of two that go on into one another the lower). */
 const riseOf = (m: Mouth, p: MapPath, lift: (id: string) => number): number => Math.min(...[m.on, ...(m.also ? [m.also] : [])].map((o) => lift(o.id))) - lift(p.id);
 /** How far (m) under that one's edge its paving comes to it. */
 const dipOf = (m: Mouth, p: MapPath, joins: PathJoins, lift: (id: string) => number): number => Math.min(UNDER_DIP, EDGE_DIP + CROWD_DIP * (joins.crowds.get(m) ?? []).filter((id) => lift(id) > lift(p.id)).length);
+
+/**
+ * The race road as strips to draw (as the race tracks always were: rows straight across at each point of its line),
+ * `cols + 1` points across from the left edge to the right (x, y, z), following the ground, up to the mouths of the
+ * tunnels it runs through; its edge lines and its kerbs (a narrow strip just outside each edge) open where others come in.
+ */
+export function roadStrip(map: MapDocument, from: number, to: number, cols: number, lift = 0.06, part: RibbonPart = 'paving'): RibbonPlan {
+  const [g, race] = [trackGeometry(map), racePath(map)];
+  if (!g || !race) return { rows: [], s: [] };
+  const ring = pathRing(g);
+  const across = Array.from({ length: cols + 1 }, (_, c) => from + ((to - from) * c) / cols);
+  const rows = { rows: ring.map((p) => across.flatMap((off) => [p.x + p.dz * off, p.z - p.dx * off])), s: ring.map((p) => p.s) };
+  const drawnAt = (id: string) => pathDrawLevels(map.paths).get(id)?.lift ?? 0;
+  const { plan, y } = joinedPlan(race, lineOf(race), pathJoins(map.paths), drawnAt, endAtTunnels(rows, pathTunnels(ring, map.terrain), g.width), ring.map((p) => p.y), from, to, part);
+  return { ...plan, rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, roadSurfaceY(map.terrain, x, row[i + 1]!, y[r]!) + lift + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
+}
 
 /** A path's points as its ribbons have them (pathTunnels wants them). */
 export const drawnLine = (p: MapPath, joins: PathJoins): readonly LinePoint[] => drawnPoints(lineIn(p, joins));
@@ -699,8 +737,9 @@ function asOne(line: Line, joins: PathJoins, lift: (id: string) => number, { pla
 
 /** A ribbon's rows (`plan`, and `y`: how high its line is at each) with its path's mouths and openings in them. */
 function joinedPlan(p: MapPath, line: Line, joins: PathJoins, lift: (id: string) => number, plan: RibbonPlan, y: number[], from: number, to: number, part: RibbonPart): { plan: RibbonPlan; y: number[] } {
-  const [mouths, opens] = [joins.mouths.get(p.id), part === 'edge' && joins.opens.get(p.id)?.filter((o) => o.side === Math.sign(from + to))];
-  if (!mouths && !(opens && opens.length)) return { plan, y };
+  const mouths = joins.mouths.get(p.id);
+  const opens = part === 'edge' || part === 'kerb' ? (joins.opens.get(p.id) ?? []).filter((o) => o.side === Math.sign(from + to) && (o.lines || part === 'kerb')) : [];
+  if (!mouths && !opens.length) return { plan, y };
   const cols = plan.rows[0]!.length / 2 - 1;
   const own = lift(p.id);
   // Stretches along the path taken out of the ribbon, and the rows that come in their place before the gap and after it.
@@ -713,19 +752,23 @@ function joinedPlan(p: MapPath, line: Line, joins: PathJoins, lift: (id: string)
     else if (one.way > 0) cuts.push({ from: a.s, to: Infinity, before: a.rows, after: [] });
     else cuts.push({ from: -Infinity, to: a.s, before: [], after: a.rows.reverse() });
   }
-  for (const o of opens || []) {
-    // The line goes round both corners into the other road's own.
+  for (const o of opens) {
+    // The line goes round both corners into the other road's own; a kerb stops.
     const rise = lift(o.of) - own;
-    const round = (corner: Corner): Row[] =>
-      Array.from({ length: o.pieces }, (_, k) => {
+    const inset = (off: number, u: number) => {
+      const mine = line.half - Math.abs(off);
+      return mine + (EDGE_LINE[Math.abs(off) < Math.max(Math.abs(from), Math.abs(to)) ? 1 : 0] - mine) * (1 - eased(u));
+    };
+    const round = (corner: Corner, s: number): Row[] =>
+      Array.from({ length: part === 'kerb' ? 0 : o.pieces }, (_, k) => {
         const u = k / o.pieces;
-        const at = [from, to].flatMap((off) => Object.values(corner.at(u, line.half - Math.abs(off))));
-        return { at, s: corner.to, y: line.at(corner.to).y, along: [0, 0], col: [0, 1], up: rise * (1 - eased(u)) };
+        const at = [from, to].flatMap((off) => Object.values(corner.at(u, inset(off, u))));
+        return { at, s, y: line.at(s).y, along: [0, 0], col: [0, 1], up: rise * (1 - eased(u)) };
       });
-    const before = [straight(line, o.first.to, from, to, cols), ...round(o.first).reverse()];
-    const after = [...round(o.last), straight(line, o.last.to, from, to, cols)];
     const [a, b] = [o.first.to, o.last.to].map((s) => (line.loop ? ((s % line.long) + line.long) % line.long : s)) as [number, number];
-    if (a < b) cuts.push({ from: a, to: b, before, after, open: true });
+    const before = [straight(line, a, from, to, cols), ...round(o.first, a).reverse()];
+    const after = [...round(o.last, b), straight(line, b, from, to, cols)];
+    if (a <= b) cuts.push({ from: a, to: b, before, after, open: true });
     // (On a closed path, past its first point and round to its last.)
     else cuts.push({ from: a, to: Infinity, before, after: [], open: true }, { from: -Infinity, to: b, before: [], after, open: true });
   }
@@ -744,8 +787,15 @@ function joinedPlan(p: MapPath, line: Line, joins: PathJoins, lift: (id: string)
   // (What lies on the path that goes on from this one's end is that one's to draw.)
   const mine = (r: Row) => line.seams.every((m) => (r.s - m.s) * m.way < 1e-6);
   if (line.seams.length) for (const c of cuts) [c.before, c.after] = [c.before.filter(mine), c.after.filter(mine)];
-  // Two mouths so near one another that none of the path's own rows lies between them (a short way from one road to the next).
   cuts.sort((a, b) => a.from - b.from);
+  // Two openings that share a stretch are one: in by the first one's corner, out by the last one's.
+  for (let i = 1; i < cuts.length; i++) {
+    const [was, c] = [cuts[i - 1]!, cuts[i]!];
+    if (!was.open || !c.open || c.from >= was.to) continue;
+    if (c.to > was.to) [was.to, was.after] = [c.to, c.after];
+    cuts.splice(i--, 1);
+  }
+  // Two mouths so near one another that none of the path's own rows lies between them (a short way from one road to the next).
   for (const [i, c] of cuts.entries()) {
     const was = cuts[i - 1];
     if (!was || c.open || was.open || c.from >= was.to) continue;

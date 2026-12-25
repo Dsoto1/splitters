@@ -5,7 +5,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { PATH_LOOKS, coreMaterials, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type TerrainData } from '@tiletrigger/shared';
+import { EDGE_LINE, PATH_LOOKS, coreMaterials, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
 import { endsAt, flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
@@ -51,7 +51,9 @@ interface Laid {
   made: readonly unknown[];
 }
 const laid = new WeakMap<Mesh, Laid>();
-const madeFrom = (p: MapPath, joins: PathJoins, levels: ReturnType<typeof pathDrawLevels>): readonly unknown[] => [levels.get(p.id)?.rank, ...ribbonInputs(p, joins, (id) => levels.get(id)?.lift ?? 0)];
+/** All that a path's ribbons, or the race road's strips, are made from but the ground: the very same things (sameMade), the same meshes. */
+export const madeFrom = (p: MapPath, joins: PathJoins, levels: ReturnType<typeof pathDrawLevels>): readonly unknown[] => [levels.get(p.id)?.rank, ...ribbonInputs(p, joins, (id) => levels.get(id)?.lift ?? 0)];
+export const sameMade = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
  * MapMaker after an edit that moved the ground under these ribbons (`inside`: where it did): laid on it again where they
@@ -100,7 +102,7 @@ export function redrawPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrai
   for (const m of was) {
     const [id, made] = [pathOf.get(m)!, laid.get(m)!.made];
     const now = again.get(id);
-    if (now && now.length === made.length && now.every((v, i) => v === made[i])) stay.add(id);
+    if (now && sameMade(now, made)) stay.add(id);
   }
   for (const id of stay) again.delete(id);
   const fresh = buildPathMeshes(scene, doc, terrain, styler, name, new Set(again.keys()), undefined, was);
@@ -160,8 +162,8 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     if (look.lines && p.width >= 5) {
       const paint = pathDepthBias(rank, 1);
       const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
-      lay(`${name}_${p.id}_edge_l`, 'edge', -half + 0.3, -half + 0.5, 1, lift + 0.02, white);
-      lay(`${name}_${p.id}_edge_r`, 'edge', half - 0.5, half - 0.3, 1, lift + 0.02, white);
+      lay(`${name}_${p.id}_edge_l`, 'edge', -half + EDGE_LINE[0], -half + EDGE_LINE[1], 1, lift + 0.02, white);
+      lay(`${name}_${p.id}_edge_r`, 'edge', half - EDGE_LINE[1], half - EDGE_LINE[0], 1, lift + 0.02, white);
       lay(`${name}_${p.id}_centre`, 'middle', -0.1, 0.1, 1, lift + 0.02, white, undefined, (s) => Math.floor(s / 3) % 2 === 0);
     }
   }

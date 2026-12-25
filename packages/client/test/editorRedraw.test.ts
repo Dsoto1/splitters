@@ -298,7 +298,7 @@ describe('the view after edits is what a fresh view draws', () => {
       ['undo the delete', (h) => void h.undo()],
     ]), 120_000);
 
-  it('paths put on the road and by one another, an end moved, the road bent under them, one wider, one gone; undone and done again', () =>
+  it('paths put on the road and by one another, an end moved, the road bent under them, one wider, one gone; undone and done again; the road a race track, whose kerbs stop where they come in', () =>
     run([
       ['three more', (h) => h.execute('Paths', editPaths(h.doc, morePaths))],
       ["the trail's end along the road", (h) => h.execute('Move', pathPoint(h.doc, 'trail', -1, 36, 79))],
@@ -308,6 +308,8 @@ describe('the view after edits is what a fresh view draws', () => {
       ['the street wider', (h) => h.execute('Width', editPaths(h.doc, (l) => l.map((p) => (p.id === 'street' ? { ...p, width: 9 } : p))))],
       ['the street gone', (h) => h.execute('Delete', editPaths(h.doc, (l) => l.filter((p) => p.id !== 'street')))],
       ['back again', (h) => void h.undo()],
+      ['the road a race track', (h) => h.execute('Race', editPaths(h.doc, (l) => l.map((p) => (p.id === 'road' ? { ...p, uses: ['road', 'race'] } : p))))],
+      ["the trail's end along it", (h) => h.execute('Move', pathPoint(h.doc, 'trail', -1, 30, 74))],
     ]), 180_000);
 
   it('from the level below: a long house over it turned about its middle; the wash on the floor being edited turns with it', () => {
