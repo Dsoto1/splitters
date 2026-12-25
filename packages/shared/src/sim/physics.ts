@@ -639,7 +639,7 @@ export class PhysicsWorld {
     const startY = feet.y + START_LIFT;
     collider.setTranslation({ x: feet.x, y: startY + centerY, z: feet.z });
     this.controller.computeColliderMovement(collider, { x: delta.x, y: delta.y - START_LIFT, z: delta.z }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, query);
-    const m = this.controller.computedMovement();
+    let m = this.controller.computedMovement();
     let next = { x: feet.x + m.x, y: startY + m.y, z: feet.z + m.z };
     // The controller can let a capsule creep into a gap a little smaller than it (a standing
     // player through a window): refuse a move that ends inside the level when it didn't start there.
@@ -647,7 +647,10 @@ export class PhysicsWorld {
     // under a slope or a low edge lay a hair inside it, counted as having started inside from then on, and crept through
     // the block, a centimetre a tick.
     const fits = (at: Vec3) => this.headroom({ x: quantize(at.x), y: quantize(at.y), z: quantize(at.z) }, height, radius, query);
-    if (!fits(next) && fits(feet)) {
+    // Between a sloped ceiling and the floor the controller gives up: twenty tries, no step, and the lift stays in the height.
+    const caught = this.controller.numComputedCollisions() >= 10 && hypot(m.x, m.z) < 0.5 * hypot(delta.x, delta.z);
+    const inside = !fits(next);
+    if ((inside || caught) && fits(feet)) {
       // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
       // finds nothing and puts the capsule 1 to 30 cm into the floor. Back where it was, the same keys gave the same
       // answer every tick, and the player stood still on open, flat floor. So a move that ends inside the level by
@@ -657,8 +660,11 @@ export class PhysicsWorld {
       const level = { x: next.x, y: feet.y, z: next.z };
       const lifted = { x: next.x, y: startY, z: next.z };
       const sank = feet.y - quantize(next.y);
-      const ways = sank <= 0 ? [upright] : sank > SUNK ? [upright, level, lifted] : [lifted, level, upright];
-      next = ways.find(fits) ?? { ...feet };
+      const ways = sank <= 0 ? [] : sank > SUNK ? [upright, level, lifted] : [lifted, level];
+      const way = inside ? ways.find(fits) : undefined;
+      const along = way ? null : this.alongFoot(collider, feet, delta, next, height, radius, query, fits);
+      next = way ?? along?.next ?? (!inside ? next : fits(upright) ? upright : { ...feet });
+      if (along) m = along.m;
     }
     let grounded = this.controller.computedGrounded();
     let movedY = m.y + START_LIFT;
@@ -681,6 +687,54 @@ export class PhysicsWorld {
     }
     collider.setTranslation({ x: next.x, y: next.y + centerY, z: next.z });
     return { feet: next, grounded, movedY };
+  }
+
+  /**
+   * What is left of a refused step along what the body leans against. Pressed into the wedge between the floor and a sloped
+   * ceiling, the controller takes each step a little deeper under the slope than the guard lets it, or gives up between the
+   * two; with the whole step refused, the body stuck there. So the push is turned along the slope's foot, as the guard's own
+   * capsule finds it, and the controller is asked once more. Null if the body leans against nothing with a side to it.
+   */
+  private alongFoot(collider: RAPIER.Collider, feet: Vec3, delta: Vec3, next: Vec3, height: number, radius: number, query: number, fits: (at: Vec3) => boolean): { next: Vec3; m: RAPIER.Vector } | null {
+    let n: RAPIER.Vector | undefined;
+    for (let i = 0; !n && i < Math.min(4, this.controller.numComputedCollisions()); i++) {
+      const met = this.controller.computedCollision(i)?.normal1;
+      if (met && met.y < -0.05 && hypot(met.x, met.z) > 0.05) n = met;
+    }
+    if (!n) {
+      const r = radius - 0.03;
+      const shape = new RAPIER.Capsule(Math.max(0.01, height / 2 - r), r);
+      const upright = { x: 0, y: 0, z: 0, w: 1 };
+      const centre = (p: Vec3) => ({ x: quantize(p.x), y: quantize(p.y) + height / 2 + 0.03, z: quantize(p.z) });
+      const hit = this.world.intersectionWithShape(centre(next), upright, shape, undefined, query);
+      // At a bare touch the engine sometimes finds no contact: then as seen from where the body stands.
+      n = (hit?.contactShape(shape, centre(next), upright, 0.02) ?? hit?.contactShape(shape, centre(feet), upright, 0.1))?.normal1;
+    }
+    const l = n ? hypot(n.x, n.z) : 0;
+    if (!n || l < 0.05) return null;
+    const nx = n.x / l;
+    const nz = n.z / l;
+    const into = Math.min(0, delta.x * nx + delta.z * nz);
+    const along = { x: delta.x - into * nx, z: delta.z - into * nz };
+    const want = hypot(along.x, along.z);
+    if (want < 1e-4) return null;
+    // Asked along; and where that is caught too (the capsule within the controller's skin of the floor and of the slope at
+    // once, nudged from one into the other), along and a centimetre out of the wedge, with no weight on the floor.
+    for (const out of [0, 0.01]) {
+      this.controller.computeColliderMovement(collider, { x: along.x + nx * out, y: out ? 0 : delta.y - START_LIFT, z: along.z + nz * out }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, query);
+      const m = this.controller.computedMovement();
+      if (m.x * along.x + m.z * along.z < 0.5 * want * want) continue;
+      const y = feet.y + START_LIFT + m.y;
+      // The controller keeps CONTROLLER_OFFSET off the floor, the lift the move began with is half of it: without that half
+      // the body still stands clear of the floor, and under a slope it is the height that decides. The guard's test blurs near
+      // touching, by some 0.1 mm for every metre a block is long: a few millimetres aside, it answers plainly.
+      for (const lift of y > feet.y ? [Math.max(feet.y, y - START_LIFT), y] : [y])
+        for (const aside of [0, 0.001, 0.003, 0.006]) {
+          const to = { x: feet.x + m.x + nx * aside, y: lift, z: feet.z + m.z + nz * aside };
+          if (fits(to)) return { next: to, m };
+        }
+    }
+    return null;
   }
 
   /** Whether a player body `height` tall fits standing at `feet` (room to stand or crouch up). */
