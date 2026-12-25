@@ -3,7 +3,7 @@
 // are drawn over their floor alone, shown and hidden by turns (the rest of the scene is most of a frame and all of its noise), and set against the whole frame's time.
 // Between the moments the page draws at a tenth of its size, so that the machine gets on. The pieces are the ring, the stones, the light and a lift's column.
 // IC_TRIMS="skip,cut,low,foot,held": besides, the light trimmed (see __trim), each photographed and timed the same way on the same frame.
-// IC_LEVELS="1,1.5,2": pictures only, no timing: that one standing moment without the pieces, with the light as it is, and with the leaner one (skip) drawn that many times as strong.
+// IC_LEVELS="1,1.5,2": pictures only, no timing: one standing moment with the light as it is, and with the leaner one (skip) drawn that many times as strong (inverter-people.py measures them).
 // IC_DIST IC_OUT IC_JOBS="quality:seats[:floor],…" [IC_TURNS=40] [IC_BUDGET=16 (seconds a moment, at least 6 turns)] [IC_CASES="look,trigger:phase-count+phase-count …"] [IC_DIAG=1: the raw times]
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -83,7 +83,7 @@ for (const job of E.IC_JOBS.split(',')) {
       if (E.IC_LEVELS) {
         const shot = async (tag) => writeFileSync(`${E.IC_OUT}/level-${quality}-${n}-${floor}-${tag}.png`, Buffer.from((await page.evaluate(() => window.__shot())).split(',')[1], 'base64'));
         if (look.startsWith('today')) { await shot('today'); continue; }
-        await page.evaluate(() => window.__count(false)); await shot('none'); await page.evaluate(() => window.__count(true)); await shot('full');
+        await shot('full');
         const m = await page.evaluate(() => window.__trim('skip')); for (const s of E.IC_LEVELS.split(',')) { await page.evaluate((s) => window.__level(+s), s); await shot(`lean-${s}`); }
         console.log('LEVELS', job, `${names.length} pieces, ${m} without the inner curtains; strength ${await page.evaluate(() => [...new Set(window.__list.filter((x) => /^gv_/.test(x.name)).map((x) => x.__l))].join(' '))}`);
         await page.evaluate(() => { window.__level(1); window.__trim(null); window.__time(1, true); }); continue;
