@@ -25,16 +25,20 @@ const tower = (roof: number): MapDocument => {
 };
 
 /** Seconds a person needs from the ladder's foot onto the floor, holding forward; null: not in 6 s. */
-const climb = (roof: number, size: keyof typeof BODY_SIZES): number | null => {
+const climb = (roof: number, size: keyof typeof BODY_SIZES, ways?: number[]): number | null => {
   const m = new Match(tower(roof), { ...DEFAULT_RULES['core.tdm'], scoreLimit: 0, timeLimitSeconds: 0 }, 1);
   const me = m.addHuman('p')!;
   m.step();
   Object.assign(me, { size: BODY_SIZES[size].scale });
   me.move = { pos: { x: 15.4, y: 0.02, z: 12 }, velY: 0, grounded: true };
   let up: number | null = null;
+  let was = 0.02;
   for (let i = 1; i <= 360 && up === null; i++) {
     m.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: -Math.PI / 2, pitch: 0, buttons: 0 }]);
     m.step();
+    const dy = me.move.pos.y - was;
+    was = me.move.pos.y;
+    if (Math.abs(dy) > 5e-4) ways?.push(Math.sign(dy));
     if (me.move.pos.x < 14.1 && me.move.grounded && me.move.pos.y > 3.5) up = i / 60;
   }
   m.destroy();
@@ -47,6 +51,20 @@ describe('the top of a ladder under a low roof', () => {
     expect(t).not.toBeNull();
     expect(t!).toBeLessThan(3);
   });
+
+  // (Up against the edge, down from it, up again, every tick: 19 turns of 5 cm in a third of a second.)
+  it('and doesn\'t shake on the way over the edge, under any roof it fits under', () => {
+    const shakes: string[] = [];
+    for (const size of ['small', 'standard', 'large'] as const) {
+      for (let roof = 1.8 * BODY_SIZES[size].scale + 0.12; roof < 3; roof += 0.06) {
+        const ways: number[] = [];
+        const t = climb(roof, size, ways);
+        const turns = ways.filter((w, i) => i > 0 && w !== ways[i - 1]).length;
+        if (t === null || turns > 3) shakes.push(`${size} under ${roof.toFixed(2)}: ${t === null ? 'not up' : `${turns} turns`}`);
+      }
+    }
+    expect(shakes).toEqual([]);
+  }, 60000);
 
   it('and as before with no roof near', () => {
     expect((['small', 'standard', 'large'] as const).map((s) => climb(6, s) !== null)).toEqual([true, true, true]);
