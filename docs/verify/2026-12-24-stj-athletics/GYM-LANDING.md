@@ -39,6 +39,7 @@ OWNER_YES="<where and when the owner said it>" MAPLES=yes bash …/scripts/landi
 | | *lists 1, 2, 3 and 5 (`FLAG=no MAPLES=yes`)* | | | | `71cccebc7599` | `ce3f6134d4d8` |
 
 The script checks the first and the last number and writes nothing if one is wrong. "After DeVarne's" means after your list 71 and Architecture's 72 to 74.
+If DeVarne's rooms land after the gym instead, those four lists end at `722970416f50` (from `109cb06a6b35`): the same things as `8aa41c6e9f1e`, only listed in another order.
 
 | | Blocks | Props | Kinds | Lights | Draws, estimate |
 |---|---|---|---|---|---|
@@ -64,7 +65,7 @@ every number as announced. "Before" is the map after Harlan Pryce's landing.
 | | Before | After |
 |---|---|---|
 | Every test file that reads the map, 54 of them, the stricter flicker audit with them | | running as this is written |
-| Bots' 1,888 ways | all there, 356.3 km | all there, 342.8 km; the six moved starts save most of it |
+| Bots' 1,888 ways | all there, 356.3 km | all there, 342.8 km; the building alone 356.1, the six moved starts save the rest |
 | Places a bot or player can't leave | none | none |
 | Three bodies, both ways, walking and running, between 12 places in and around the building | | 264 of 264 arrive, for each body |
 | the same between 28 places | | 1,404 of 1,404 |
@@ -93,7 +94,8 @@ thing: that slab is the only difference, and it is no part of this building.
 
 Fourteen places before and after, at 15:00, on High and on Low, on this chain's own map. Software pictures from this container; I looked at every one.
 [Outside](pictures/30-landing-outside.jpg), [inside](pictures/31-landing-inside.jpg), [the trees](pictures/32-landing-maples.jpg) and
-[eight of them on Low](pictures/33-landing-low.jpg). I looked at the views from the six starts too.
+[eight of them on Low](pictures/33-landing-low.jpg). I looked at the views from the six starts too, and at the moved trees on Low: the portal
+stands free there as well.
 
 What I don't like in them:
 
@@ -101,14 +103,15 @@ What I don't like in them:
 - In the south lockers a thin dark line runs under the ceiling: the underside of the course of brick that covers the old lintel, 9 cm deep.
 - From the far end of the deck a thin dark line stands beside the street door: the wall round that door is 8 cm thicker than the hall's, and that is its side. I went
   close to look: nothing is open there.
-- The portal's cap stone covers half of the sills of the two windows above it.
+- The portal's cap stone lies over the sills of the two windows above it; about 30 cm of each sill stick out beside it.
 - The pool's ladder is the game's wooden one, as today. On the west side one sees it more.
 - Along the foot of the gym's south wall a strip of paler brick shows over the grass, as today.
 
 ## Not in it; I'd add
 
-**Four things on today's map hang over the ground,** none of them from this work. They could go with any landing, moved straight down: the starts `spawn_2913` at (109.7, 52.5)
-by 0.89 m, `spawn_2914` at (171.6, 1.4) by 1.0 m, right beside the new street door, `spawn_2925` at (−37.7, −33.2) by 1.19 m, and the pickup `pickup_2893` at (189.8, 0.8) by 0.81 m.
+**Three starts and a pickup hang about a metre over the ground on today's map,** none of them from this work. `steps-down-to-the-ground.json`, four steps, moves them straight
+down onto it, with any landing: `spawn_2913` at (109.7, 52.5) by 0.89 m, `spawn_2914` at (171.6, 1.4) by 1.0 m, right beside the new street door, `spawn_2925` at (−37.7, −33.2)
+by 1.19 m, and the small health pack `pickup_2893` at (189.8, 0.8) by 0.81 m. All 1,888 ways are there with it as well.
 
 ## Not proven
 
