@@ -9,7 +9,8 @@ import { hypot } from '../math.ts';
 /**
  * Where drawn paths run into one another, and where one bends tighter than it is wide
  * (docs/design/2026-12-24-path-junctions). All of it is worked out from the paths each time they change; nothing of it is
- * in a map's file, and a path that meets nothing and bends gently has the very ribbon it always had.
+ * in a map's file, and a path that meets nothing and bends gently has the very ribbon it always had. An edit moves one
+ * path: the others' lines and mouths stay the very same objects, which is quick and says whose ribbons stay (ribbonInputs).
  *
  * A path that ends on another's side opens into it in a mouth: its ribbon comes level with the other's along that one's
  * edge and stops there (never out at its far side), its two corners are rounded, and the other's edge line goes round them
@@ -334,8 +335,21 @@ function joinOf(line: Line, on: Line, made: Join['made']): Join {
 /** Whether two stretches of a path share something (on a closed one, round past its first point too). */
 const meet = (a: Join['cut'], b: Join['cut'], on: Line): boolean => (on.loop ? [-on.long, 0, on.long] : [0]).some((by) => a[0] < b[1] + by && b[0] + by < a[1]);
 
+/** A path's mouth in another's side, the very same one as long as the two lines are (findMouth). */
+function mouthOf(line: Line, way: 1 | -1, at: Within, most = Infinity): ReturnType<typeof findMouth> {
+  let on = mouths.get(line);
+  if (!on) mouths.set(line, (on = new WeakMap()));
+  let list = on.get(at.on);
+  if (!list) on.set(at.on, (list = new Map()));
+  const key = `${way} ${at.s} ${at.i} ${most}`;
+  let m = list.get(key);
+  if (m === undefined) list.set(key, (m = findMouth(line, way, at, most)));
+  return m;
+}
+const mouths = new WeakMap<Line, WeakMap<Line, Map<string, ReturnType<typeof findMouth>>>>();
+
 /** The mouth of a path in another's side, back along its line from a place within that one's ribbon. Null where it has none: it lies all within the other, or comes out past its end. `most`: how long (m) its corners may be along it. */
-function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity): { mouth: Mouth; open: Opening } | null {
+function findMouth(line: Line, way: 1 | -1, { on, s, i }: Within, most: number): { mouth: Mouth; open: Opening } | null {
   // (A long path's far parts are no nearer.)
   const place = (x: number, z: number) => on.near(x, z, i - 45, i + 45);
   // Back along the path's line until it is out of the other's ribbon.
@@ -491,6 +505,9 @@ interface Spot {
 }
 const RUN = 12;
 const laidOuts = new WeakMap<PathJoins, Map<MapPath, LaidOut>>();
+/** What a line was last laid out as, and which of those lie over which: the same again while its mouths are the same ones. */
+const lastLaid = new WeakMap<Line, LaidOut>();
+const overs = new WeakMap<LaidOut, WeakMap<LaidOut, boolean>>();
 
 function boundsOf(pts: readonly Spot[]): Line['box'] {
   let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -507,6 +524,11 @@ function laidOut(p: MapPath, joins: PathJoins): LaidOut {
     const list = joins.mouths.get(p.id) ?? [];
     const mouths = list.flat();
     const line = joins.lines.get(p.id);
+    const was = lastLaid.get(lineIn(p, joins));
+    if (was && was.mouths.length === mouths.length && was.mouths.every((m, i) => m === mouths[i])) {
+      of.set(p, was);
+      return was;
+    }
     const end = (m: Mouth, off: number) => m.s + ((m.meets(off < 0 ? -half : half) - m.s) * Math.abs(off)) / half;
     const hidden = (s: number, off: number) => list.some(([one, two]) => (two ? s > end(one, off) && s < end(two, off) : (s - end(one, off)) * one.way > 0)) || (!!line && (s < line.from || s > line.to));
     const pts: Spot[] = (line?.pts ?? pathGeometry(p).samples).filter((q) => !hidden(q.s, 0)).map((q: LinePoint) => ({ x: q.x, z: q.z, s: q.s, half: q.half ?? half }));
@@ -514,6 +536,7 @@ function laidOut(p: MapPath, joins: PathJoins): LaidOut {
     for (const m of mouths) for (const c of m.corners) for (const u of [0.5, 0.8, 1]) pts.push({ ...c.at(u, 0), s: m.s, half: 0 });
     const runs = Array.from({ length: Math.ceil(pts.length / RUN) }, (_, k) => pts.slice(k * RUN, (k + 1) * RUN)).map((run) => ({ box: boundsOf(run), pts: run }));
     of.set(p, (out = { box: boundsOf(pts), mouths, hidden, runs }));
+    lastLaid.set(lineIn(p, joins), out);
   }
   return out;
 }
@@ -525,6 +548,14 @@ function laidOut(p: MapPath, joins: PathJoins): LaidOut {
 export function pathsOverlap(a: MapPath, b: MapPath, joins: PathJoins): boolean {
   const [p, q] = [laidOut(a, joins), laidOut(b, joins)];
   if (apart(p.box, q.box, 0)) return false;
+  let known = overs.get(p);
+  if (!known) overs.set(p, (known = new WeakMap()));
+  let lies = known.get(q);
+  if (lies === undefined) known.set(q, (lies = overlap(a, p, b, q, joins)));
+  return lies;
+}
+
+function overlap(a: MapPath, p: LaidOut, b: MapPath, q: LaidOut, joins: PathJoins): boolean {
   // On its way to its mouth in the other's side a path only comes near it (unless it runs over another part of it there).
   const [mine, theirs] = [p.mouths.filter((m) => m.on === b || m.also === b), q.mouths.filter((m) => m.on === a || m.also === a)];
   const over = (low: MapPath, from: LaidOut, ways: readonly Mouth[], high: MapPath, to: LaidOut): boolean => {
@@ -593,6 +624,28 @@ export function pathRibbon(p: MapPath, joins: PathJoins, lift: (id: string) => n
   return line.seams.length ? asOne(line, joins, lift, joined, part) : joined;
 }
 
+/**
+ * All that a path's ribbons are made from (pathRibbon; not the tunnels it runs through, nor the ground they are laid on):
+ * where two of these lists hold the very same things, they come out the same. MapMaker keeps those of every path an
+ * edit doesn't change so.
+ */
+export function ribbonInputs(p: MapPath, joins: PathJoins, lift: (id: string) => number): readonly unknown[] {
+  const line = lineIn(p, joins);
+  const phase = joins.phases.get(p.id);
+  const mouths = joins.mouths.get(p.id) ?? [];
+  const opens = joins.opens.get(p.id) ?? [];
+  return [
+    line, lift(p.id), phase?.way, phase?.by, phase?.half,
+    ...line.seams.map((m) => lift(m.with.id)),
+    mouths.length, ...mouths.flatMap((l) => [l.length, ...l.flatMap((m) => [m, riseOf(m, p, lift), dipOf(m, p, joins, lift)])]),
+    opens.length, ...opens.flatMap((o) => [o.side, o.pieces, lift(o.of), ...[o.first, o.last].flatMap((c) => [c.at, c.to])]),
+  ];
+}
+/** How much higher than a path the one is drawn that its mouth lies in (of two that go on into one another the lower). */
+const riseOf = (m: Mouth, p: MapPath, lift: (id: string) => number): number => Math.min(...[m.on, ...(m.also ? [m.also] : [])].map((o) => lift(o.id))) - lift(p.id);
+/** How far (m) under that one's edge its paving comes to it. */
+const dipOf = (m: Mouth, p: MapPath, joins: PathJoins, lift: (id: string) => number): number => Math.min(UNDER_DIP, EDGE_DIP + CROWD_DIP * (joins.crowds.get(m) ?? []).filter((id) => lift(id) > lift(p.id)).length);
+
 /** A path's points as its ribbons have them (pathTunnels wants them). */
 export const drawnLine = (p: MapPath, joins: PathJoins): readonly LinePoint[] => drawnPoints(lineIn(p, joins));
 
@@ -642,10 +695,9 @@ function joinedPlan(p: MapPath, line: Line, joins: PathJoins, lift: (id: string)
   // Stretches along the path taken out of the ribbon, and the rows that come in their place before the gap and after it.
   const cuts: { from: number; to: number; before: Row[]; after: Row[]; open?: true }[] = [];
   for (const [one, two] of mouths ?? []) {
-    const rise = Math.min(...[one.on, ...(one.also ? [one.also] : [])].map((o) => lift(o.id))) - own;
-    const dip = (m: Mouth) => Math.min(UNDER_DIP, EDGE_DIP + CROWD_DIP * (joins.crowds.get(m) ?? []).filter((id) => lift(id) > own).length);
-    const a = mouthRows(line, one, from, to, cols, part, rise, dip(one));
-    const b = two && mouthRows(line, two, from, to, cols, part, rise, dip(two));
+    const rise = riseOf(one, p, lift);
+    const a = mouthRows(line, one, from, to, cols, part, rise, dipOf(one, p, joins, lift));
+    const b = two && mouthRows(line, two, from, to, cols, part, rise, dipOf(two, p, joins, lift));
     if (b) cuts.push({ from: a.s, to: b.s, before: a.rows, after: b.rows.reverse() });
     else if (one.way > 0) cuts.push({ from: a.s, to: Infinity, before: a.rows, after: [] });
     else cuts.push({ from: -Infinity, to: a.s, before: [], after: a.rows.reverse() });

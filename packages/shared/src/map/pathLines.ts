@@ -221,6 +221,17 @@ export function lineOf(p: MapPath): Line {
   return line;
 }
 
+/** The line a path was last drawn along with others: the very same one again as long as it comes out the same, so what was made from it is kept from one edit of a map to the next (pathJoins.ts). */
+const lastLines = new WeakMap<MapPath, Line>();
+function lineAgain(path: MapPath, pts: readonly LinePoint[], seams: readonly Seam[]): Line {
+  const was = lastLines.get(path);
+  const like = <T extends object>(a: readonly T[], b: readonly T[], keys: readonly (keyof T)[]) => a.length === b.length && a.every((q, i) => keys.every((k) => q[k] === b[i]![k]));
+  if (was && like(was.pts, pts, ['s', 'x', 'z', 'half', 'y', 'dx', 'dz']) && like(was.seams, seams, ['way', 's', 'with', 'at', 'turn', 'under', 'key', 'beside'])) return was;
+  const line = new Line(path, pts, false, seams);
+  lastLines.set(path, line);
+  return line;
+}
+
 /** How far along a line that goes on into another's its ribbon ends: a hand's breadth on under that one's end (at the outside of a bend; along its middle that is less). */
 function endOver(line: Line, m: Seam): number {
   const wide = Math.max(...[-line.half, line.half].map((off) => {
@@ -491,7 +502,7 @@ export function endsTogether(lines: readonly Line[], held: (line: Line, way: 1 |
     const [p, q] = [bends.get(a), bends.get(b)];
     const before = p ? beyond(line, -1, far).reverse().map((v) => ({ ...v, dx: -v.dx, dz: -v.dz, s: p.bend.cuts[p.k]! - v.s })) : [];
     const after = q ? beyond(line, 1, far).map((v) => ({ ...v, s: q.bend.cuts[q.k]! + v.s })) : [];
-    return new Line(line.path, [...before, ...coreOf(line), ...after], false, seams);
+    return lineAgain(line.path, [...before, ...coreOf(line), ...after], seams);
   };
   const onto = new Map([...comes].map(([e, to]) => {
     const at = bends.get(to);

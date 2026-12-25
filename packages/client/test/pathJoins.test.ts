@@ -83,7 +83,7 @@ describe('paths that run into one another, on uneven ground', () => {
     // (Right by the row they share the two are at one height, each up to a centimetre off the rough ground.)
     let [step, over] = [0, -Infinity];
     for (let off = -line.half + 0.02; off < line.half; off += 0.05) {
-      const [before, after] = [-0.02, 0.02].map((by) => line.at(seam.s + seam.way * by, off)) as [{ x: number; z: number }, { x: number; z: number }];
+      const [before, after] = [line.at(seam.s - seam.way * 0.02, off), line.at(seam.s + seam.way * 0.02, off)];
       const up = (id: string, q: { x: number; z: number }) => top.get(id)!(q.x, q.z)! - terrainHeightAt(d.terrain!, q.x, q.z)!;
       step = Math.max(step, Math.abs(up(low, before) - up(high, after)));
       for (let by = 0.06; by < 0.2; by += 0.02) {

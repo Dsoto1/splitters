@@ -2,7 +2,7 @@
 // a path that ended on another's side lay over it up to its middle, cut off square, its edge line across the other's
 // lanes; the inside of a tight bend was drawn twice (docs/design/2026-12-24-path-junctions).
 import { describe, expect, it, vi } from 'vitest';
-import { onDrawnPath, pathDrawLevels, pathGeometry, pathJoins, pathRibbon, pathRing, type MapPath, type RibbonPart, type RibbonPlan } from '../src/index.ts';
+import { onDrawnPath, pathDrawLevels, pathGeometry, pathJoins, pathRibbon, pathRing, ribbonInputs, type MapPath, type RibbonPart, type RibbonPlan } from '../src/index.ts';
 
 const path = (id: string, points: [number, number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points, closed: false, uses: ['road'], width, style, lay: true }) as unknown as MapPath;
 
@@ -362,10 +362,11 @@ function together(paths: readonly MapPath[]): { any: Uint8Array; more: number; f
 const other = (a: Uint8Array, b: Uint8Array) => a.reduce((n, v, i) => n + (v > 0 !== b[i]! > 0 ? 1 : 0), 0);
 /** The last row of a line or a ribbon by where the paths meet: its middle, its two ends, and how far along it is. */
 const inner = (plan: RibbonPlan) => {
-  const [a, b] = [0, plan.rows.length - 1].map((r) => {
+  const of = (r: number) => {
     const row = plan.rows[r]!;
     return { at: [(row[0]! + row.at(-2)!) / 2, (row[1]! + row.at(-1)!) / 2] as const, ends: [[row[0]!, row[1]!], [row.at(-2)!, row.at(-1)!]] as const, s: plan.s[r]! };
-  }) as [{ at: readonly [number, number]; ends: readonly (readonly number[])[]; s: number }, { at: readonly [number, number]; ends: readonly (readonly number[])[]; s: number }];
+  };
+  const [a, b] = [of(0), of(plan.rows.length - 1)];
   return Math.hypot(...a.at) < Math.hypot(...b.at) ? a : b;
 };
 const between = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
@@ -560,6 +561,62 @@ describe('two paths that end by one another', () => {
     // (The two lines' corner lies at the paving's outer edge: a round of bare ground 4 m out from there was kept free.)
     const out = [Math.cos((-35 * Math.PI) / 180), Math.sin((-35 * Math.PI) / 180)] as const;
     expect([1, 3].map((d) => on(out[0] * d, out[1] * d))).toEqual([false, false]);
+  });
+});
+
+describe('what is kept of a map’s joins from one edit to the next', () => {
+  /** Every path's ribbons, and what they are made from (ribbonInputs), by its id. */
+  const all = (paths: readonly MapPath[]) => {
+    const [joins, levels] = [pathJoins(paths), pathDrawLevels(paths)];
+    const lift = (id: string) => levels.get(id)!.lift;
+    const parts = (p: MapPath): [RibbonPart, number, number, number][] => [['paving', -p.width / 2, p.width / 2, 3], ['edge', p.width / 2 - 0.5, p.width / 2 - 0.3, 1], ['edge', 0.3 - p.width / 2, 0.5 - p.width / 2, 1], ['middle', -0.1, 0.1, 1]];
+    return new Map(paths.map((p) => [p.id, { from: ribbonInputs(p, joins, lift), drawn: parts(p).map(([part, from, to, cols]) => pathRibbon(p, joins, lift, [], from, to, cols, part)) }]));
+  };
+
+  it('is never out of date: after any edits every ribbon is as it is worked out from nothing, and one made from the same things as before the edit is the same', () => {
+    // (The same numbers each time.)
+    let last = 22;
+    const some = (n: number) => ((last = (last * 48271) % 2147483647) / 2147483647) * n;
+    const pick = <T>(l: readonly T[]): T => l[Math.floor(some(l.length))]!;
+    let paths: readonly MapPath[] = [
+      path('street', [[-40, 0, 0], [0, 0, 3], [40, 0, 0]], 'asphalt', 8),
+      path('side', [[10, 0, 5], [12, 0, 30]], 'asphalt', 6),
+      path('walk', [[-20, 0, 30], [-20, 0, 4]], 'cobble', 3),
+      path('across', [[-30, 0, 20], [0, 0, 18], [30, 0, 22]], 'cobble', 2),
+      path('one', [[-40, 0, -20], [0, 0, -18]], 'dirt', 3),
+      path('two', [[0, 0, -18], [24, 0, -36]], 'dirt', 5),
+      path('three', [[-40, 0, -20], [-46, 0, -36]], 'dirt', 3),
+      path('by', [[42, 0, 2], [44, 0, 20]], 'cobble', 3),
+      path('planks', [[-30, 0, -30], [-10, 0, -30]], 'planks', 3),
+    ];
+    const lists = [paths];
+    let was = all(paths);
+    let kept = 0;
+    for (let k = 0; k < 90; k++) {
+      const p = pick(paths);
+      const how = some(1);
+      const put = (q: Partial<MapPath>) => paths.map((o) => (o === p ? { ...o, ...q } : o));
+      const near = pick([pick(paths).points[0]!, pick(paths).points.at(-1)!, pick(p.points)]);
+      const next =
+        !k ? [...paths].reverse()
+        : how < 0.6 ? put({ points: p.points.map((q, i) => (i === (how < 0.3 ? 0 : p.points.length - 1) ? [near[0] + some(8) - 4, q[1], near[2] + some(8) - 4] : q)) })
+        : how < 0.7 ? put({ width: pick([2, 4, 7]) })
+        : how < 0.8 ? put({ style: pick(['asphalt', 'planks', 'dirt'] as const) })
+        : how < 0.9 ? [p, ...paths.filter((o) => o !== p)]
+        : pick(lists);
+      const now = all(next);
+      expect(now, `edit ${k}`).toEqual(new Map([...all(structuredClone([...next]))].map(([id, o]) => [id, { from: now.get(id)!.from, drawn: o.drawn }])));
+      for (const [id, { from, drawn }] of now) {
+        const before = was.get(id)!;
+        if (from.length !== before.from.length || from.some((v, i) => v !== before.from[i])) continue;
+        kept++;
+        expect(drawn, `edit ${k}: ${id}`).toEqual(before.drawn);
+      }
+      [paths, was] = [next, now];
+      lists.push(next);
+    }
+    // (Of nine paths, most of them each time.)
+    expect(kept).toBeGreaterThan(90 * 5);
   });
 });
 
