@@ -801,6 +801,11 @@ export class BreakthroughMode implements ModeLogic {
     this.spend();
   }
 
+  /** Sent back by a Rewind Mine: their planting or defusing is over, wherever they end up. A set charge stays set. */
+  rewound(c: Combatant): void {
+    for (const o of this.objectives) if (o.action?.slot === c.slot) o.action = null;
+  }
+
   onLeave(c: Combatant): void {
     this.behind.delete(c.slot);
     this.unarmed.delete(c.slot);

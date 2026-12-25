@@ -354,6 +354,10 @@ export class FortsMode implements ModeLogic {
     void killer;
   }
 
+  rewound(c: Combatant, at: Vec3): void {
+    this.ctf.rewound(c, at);
+  }
+
   /** Kills count for the tie-break, over every cycle. */
   creditKill(c: Combatant): void {
     this.ctf.creditKill(c);
