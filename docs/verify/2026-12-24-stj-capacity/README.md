@@ -260,14 +260,17 @@ missing walls put back for the test (96 of 96, nothing failed, 0).
   fills its doorway, and nobody gets in or out by door or window. My script had set bodies down inside. Now they start only on a floor with a way
   home; floors without one are named and are no fault.
 
-`BUILDINGS="gym pool" check.sh …` (names out of `buildings.mts`, or `all`) lets bodies of each size loose in whole buildings too.
+`BUILDINGS="gym pool" check.sh …` (names out of `buildings.mts`, or `all`) lets bodies of each size loose in whole buildings too, and names the narrow gaps that today's
+map hasn't.
 
 **The floors without a way for the bots** are part of it since 21:45 UTC (`closed.mts`): a room a player gets into and the bots don't is a safe spot nobody
 meant. The bots keep 0.8 m from everything: leave about 1.9 m between two solid pieces, or a second way round. One such place more than on the common copy is a fault.
 
-**A gap of 0.80 to 0.84 m is a trap** (25 December): a standing player is 0.80 m wide and the game keeps 2 cm to either side, so in such a gap he fits and can't take a
-step. For a small body it is 0.63 to 0.67 m, for a large one 0.95 to 0.99 m. Leave 0.05 m more, or so little that nobody gets in. Found behind the open front door of the
-old cottage at (59.3, 1.0, 125.8): 0.826 m between the leaf and the wall; 5 of 144 bodies let loose there stayed for good. With the door 5 cm further west: none.
+**A gap of 0.80 to 0.84 m can hold a player fast** (25 December): a standing player is 0.80 m wide and the game keeps 2 cm to either side. In such a gap most walk in and out
+again, but at some places across it nobody can take a step any more, in no direction. For a small body it is 0.63 to 0.67 m, for a large one 0.95 to 0.99 m. Leave 0.05 m
+more, or so little that nobody gets in. Found behind the open front door of the old cottage at (59.3, 1.0, 125.8): 0.826 m between the leaf and the wall. Of 432 bodies let loose
+in and round it, in three runs, 6 stayed for good; of 57 who walked in from the room and moved about for ten seconds, none did. With the door 5 cm further west nobody stays. `narrow.mts` names all
+such gaps of a map; `walks.ts` with a small box round one says whether bodies stay in it.
 
 `headroom.mts` began as Athletics' own. A trunk beside a way read as a low ceiling; that is named apart now and is no fault. A 1.95 m doorway still
 fails for the large body.
@@ -305,6 +308,7 @@ fails for the large body.
 | `ticks.ts` | the time of a tick of the match on two copies, in turns |
 | `page.mjs` | what the page itself pays: opened to playing, script memory, bytes on the graphics card |
 | `walks.ts`, `headroom.mts`, `controls.ts` | bodies walking inside a match, the room over them, and a map on which both must fail |
+| `narrow.mts` | every gap indoors as wide as a body and hardly wider: the suspects, and which of them another map hasn't |
 | `spot.mts` | one spot where `walks.ts` calls a body caught, looked at closely: every way of moving in 48 directions, then at random, and what stands round it |
 | `buildings.mts` | a places file for every building, to let bodies loose in all of them |
 | `closed.mts` | the floors indoors the bots have no way to, and whether a player has one |

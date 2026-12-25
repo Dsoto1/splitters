@@ -5,7 +5,8 @@
 # limits, the model files (kinds.ts), no new piece of the two old packs (old-packs.mts), the 96 partitions (93 with Harlan Pryce's wide offices), all ways against the common copy, the map check,
 # the bots' traps, the floors indoors without a way for the bots (closed.mts; one more than on the common copy is a fault), and with a places
 # file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. BUILDINGS="gym pool" (names out of
-# buildings.mts, all, or touched: those where the lists change anything, touched.mts) lets bodies of each size loose in those buildings too, half a minute each. ALONE="<seed>:<steps.json> …" checks those
+# buildings.mts, all, or touched: those where the lists change anything, touched.mts) lets bodies of each size loose in those buildings too, half a minute each,
+# and names the gaps a body could be held fast in that today's map hasn't (narrow.mts). ALONE="<seed>:<steps.json> …" checks those
 # lists straight on today's map instead, for what lands before the rest: its ways are then compared with today's. The scripts are this folder's,
 # not the branch's. Prints a page, what was checked and what failed first; the details stay in the folder. Ends with 1 if a check failed, or if
 # the lists gave no map. Draws and pictures: draws.sh.
@@ -17,7 +18,7 @@ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); T=$OUT/tree
 SHA=$(git -C "$REPO" rev-parse --verify "$WHAT^{commit}")
 if [ -d "$T" ]; then git -C "$T" checkout -q --force --detach "$SHA"; else git -C "$REPO" worktree add --detach "$T" "$SHA" > /dev/null 2>&1; fi
 # (Used before: that run's own files go first, so nothing of it is read again.)
-rm -f "$OUT"/maps/[0-5]-*.json "$OUT"/ways/*.ways.json "$OUT"/{stages,counts,kinds,old-packs,pairs,ways,map-check,traps,headroom,closed,touched}.txt "$OUT"/{walks,loose}-*.txt "$OUT"/*.failed
+rm -f "$OUT"/maps/[0-5]-*.json "$OUT"/ways/*.ways.json "$OUT"/{stages,counts,kinds,old-packs,pairs,ways,map-check,traps,headroom,closed,touched,narrow}.txt "$OUT"/{walks,loose}-*.txt "$OUT"/*.failed
 # The installed packages, shared by links (never install or delete through them).
 [ -e "$T/node_modules" ] || ln -s "$REPO/node_modules" "$T/node_modules"
 for p in shared host client server; do
@@ -58,6 +59,7 @@ SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
 { # the long ones first
   [ -z "$PLACES" ] || for z in large small; do echo "loose-$z|$R $V/walks.ts $B $PLACES $z loose"; done
   for n in $BUILDINGS; do for z in large standard small; do echo "loose-$z-$n|$R $V/walks.ts $B $OUT/buildings/$n.json $z loose"; done; done
+  [ -z "$BUILDINGS" ] || echo "narrow|$R $V/narrow.mts $B $OUT/buildings $OUT/maps/0-today.json"
   echo "ways|$R $V/ways.ts $OUT/ways $AB$([ "$A" = "$B" ] || echo " && $R $V/ways.ts compare $OUT/ways/$(basename "$A" .json).ways.json $OUT/ways/$(basename "$B" .json).ways.json")"
   echo "closed|$R $V/closed.mts $B $OUT/buildings $OUT/maps/0-today.json$([ "$A" = "$B" ] || echo " $A")"
   echo "traps|$SERVER/nav-audit.ts $B | grep -v '^$' | tee /dev/stderr | tail -1 | grep -q ': 0 traps, 0 errors\|^1 maps: 0 traps, 0 errors'"
@@ -77,6 +79,7 @@ echo "== content $(awk -F' \\| ' -v f="$NAME5" '$1 == f { print $2; exit }' "$OU
 [ -n "$PLACES" ] || echo "== no places file: no body walked and no headroom was measured"
 for n in touched counts kinds old-packs pairs ways map-check traps headroom walks-small walks-standard walks-large loose-small loose-large; do [ -f "$OUT/$n.txt" ] && { echo "-- $n$([ -f "$OUT/$n.failed" ] && echo ': FAILED')"; head -10 "$OUT/$n.txt" | cut -c1-330; }; done
 echo "-- closed$([ -f "$OUT/closed.failed" ] && echo ': FAILED')"; grep -h "a player gets in\|without a way for the bots\|Error" "$OUT/closed.txt" | cut -c1-260
+[ -z "$BUILDINGS" ] || { echo "-- narrow$([ -f "$OUT/narrow.failed" ] && echo ': FAILED')"; grep "could hold\|^NEW\|Error" "$OUT/narrow.txt" | cut -c1-260; }
 for n in $BUILDINGS; do for z in small standard large; do echo "-- loose-$z-$n$([ -f "$OUT/loose-$z-$n.failed" ] && echo ': FAILED')"; grep -h "loose:\|caught at\|shut in at\|send a player\|nobody" "$OUT/loose-$z-$n.txt" | cut -c1-260; done; done
 [ -z "$FAILED" ]
 exit
