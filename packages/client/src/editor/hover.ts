@@ -844,7 +844,7 @@ export class Hover {
       $('ed-target').textContent = this.app.paint.label();
     } else if (this.app.tool.kind === 'path') {
       const over = this.app.paths.hovering;
-      $('ed-target').textContent = this.app.paths.dragging ? 'Moving the point' : over === 'point' ? (this.app.paths.joining ? 'Click to join the ends (a loop) · drag to move this point' : 'Drag to move this point · right-click removes it') : over === 'path' ? 'Click to edit this path · Shift-click puts a point here' : '';
+      $('ed-target').textContent = this.app.paths.joinNote ?? (this.app.paths.dragging ? 'Moving the point' : over === 'point' ? (this.app.paths.joining ? 'Click to join the ends (a loop) · drag to move this point' : 'Drag to move this point · right-click removes it') : over === 'path' ? 'Click to edit this path · Shift-click puts a point here' : '');
     } else if (this.app.tool.kind === 'setpiece' && this.app.pieceHover) {
       const g = this.app.pieceHover;
       $('ed-target').textContent = `${g.def.displayName}: ${g.card && g.ok ? g.card : g.ok ? (g.blocked ? `fits; ${g.blocked} port${g.blocked === 1 ? '' : 's'} face${g.blocked === 1 ? 's' : ''} a wall` : 'fits here') : `can't go here: ${g.reason}`}`;
