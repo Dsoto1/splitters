@@ -31,6 +31,7 @@ three steps mend it (`steps-front.json`). A second, smaller list gives the hall'
 **All six houses:** the back doorway is a dark frame without a door in it. Closing them takes seven props (the garage has one too);
 mine are two and the map has nine left. A wish for later, not a fault. The list and pictures are there (`steps-front-back-doors.json`,
 [the walk](WALK-FRONT.md#what-has-a-price-worst-first)), but not as props: all lists together would pass the limit (the lead, 25 December).
+Now there is [a leaf that is no prop](WALK-FRONT.md#an-open-leaf-without-a-prop) (`steps-front-back-doors-board.json`): seven solid blocks, a proposal.
 
 ## The two lists
 

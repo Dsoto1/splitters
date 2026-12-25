@@ -77,16 +77,21 @@ All looked at, High and Low, near and far.
 | [103](103-arches-campus.jpg) | St. Jasper's: Aldergrove, DeVarne, Wexcombe and Brennock, near, from close below, across the yard, from 58 and 60 m, and from inside through the glass |
 | [104](104-arches-coverage.jpg) | The coverage map: a hall's door, the stair at a hall's end, a library's window upstairs, a chapel's three windows |
 | [105](105-arches-every-front.jpg) | All 29 fronts, Low, today and with the patch |
+| [106](106-arch-joints.jpg) | The joints between the stones, open and closed |
 
 **One look changes by itself:** a front took an arched window for a doorway until now, because no step of its arch had a sill. It is a window now
 and gets what the straight ones beside it have. So Wexcombe's arched windows (and the library's on the coverage map) have red brick with quoins
 in place of the limestone steps; on fronts none of our maps shows with an arch they get shutters (clapboard, suburban brick, the two village
 fronts) or the lattice (the two desert ones).
 
+**The joints between the stones stay open,** as the arch's inner ring has them: closed, the ring reads as one moulded band and no longer as
+stones ([106](106-arch-joints.jpg)). Whoever prefers that adds `closed: true` to `of` in `ARCH_STONES`; the brick rings have it
+already, and the new test passes with either.
+
 **Flaws I see:**
 
 - On Low, which draws no shadows, the ends of the stones that face the sun shine on a wall that lies in the shade (Brennock's entry, on the
-  right). Ledges, buttresses and the arch's inner ring do the same today. On High they are dark.
+  right). Ledges, buttresses and the arch's inner ring do the same today. On High they are dark. Closed joints would hide them.
 - Under the arch two seams run round, where the front's stones, its cladding and the wall meet. Straight doorways have them too.
 - Below the springing a strip of the wall's own dark stone shows in the doorway's side, between the front and the plaster. As today.
 - From inside, a flat roof's ceiling cuts off the top of the 3 m door's arch: the ceiling hangs at about 3.5 m and the arch goes higher. As today.

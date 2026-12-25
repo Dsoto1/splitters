@@ -12,8 +12,11 @@ to look through.
   hall's tower (free, but a new look).
 - **Thirteen short walks** to doors that have none are written as a list and wait for lane A's step that draws a path.
 
-**Decided by the lead, 25 December, 12:20 UTC:** the free list, the garage's head and the clean paint go into the campus session's `mends`. The walks wait for PATH-STEP. The back doors'
-leaves not as props: all lists together would pass the limit of 1,500. The tower's windows are still open.
+**Decided by the lead, 25 December, 12:20 and 13:21 UTC:** the free list, the garage's head and the clean paint go on the map in a small landing
+of their own, `walk`. The campus session has built it (steps 1 to 39 of its `draft-front-walk.json`, SEED=159, with a sash window at the garage's
+back). The walks follow once PATH-STEP is on main; on that train's own commit (2160f24416) all 13 apply without a refusal (14:07 UTC). The back
+doors' leaves not as props, all lists together would pass the limit of 1,500: [here they are without one](#an-open-leaf-without-a-prop). The
+tower's windows are still open.
 
 ## What I did
 
@@ -61,7 +64,7 @@ shorter, no trap, the map check with the same four remarks as without the list.
 
 | | Place | What a player notices | What would mend it | Price |
 |---|---|---|---|---|
-| 1 | **Seven back doors:** one at each house, two at the long one | A dark frame with nothing in it; one looks right through the house | The open leaf that stands at the same house's front door, in the same colour: `steps-front-back-doors.json`, SEED=212. This is place 10 of [the second walk](WALK-2.md), and it no longer has to wait for a narrower door | 7 props: 1,451 of 1,500 after Harlan Pryce, 1,453 with my outdoor lists |
+| 1 | **Seven back doors:** one at each house, two at the long one | A dark frame with nothing in it; one looks right through the house | The open leaf that stands at the same house's front door, in the same colour: `steps-front-back-doors.json`, SEED=212. This is place 10 of [the second walk](WALK-2.md), and it no longer has to wait for a narrower door | 7 props: 1,451 of 1,500 after Harlan Pryce, 1,453 with my outdoor lists. [Or 7 solid blocks](#an-open-leaf-without-a-prop) |
 | 2 | **The houses' painted doors,** on High only | They look like scratched velvet: old, flaking paint lies over the colour. On Low they are clean | The kit's own gloss paint: `patches/painted-door.patch` | No block, no prop; eight small model files. One such door is on today's map already, at the small gable annex near (−20, −15), and one on the test map: it would change there too |
 | 3 | **Twelve doors without a walk:** at all six houses, the church by its belfry, the health centre's north door, four of the hall's five | One crosses the lawn to the front door of every house, and four metres of grass between the belfry and the church | Thirteen short walks, brick at the houses, the campus' cobbles at the rest: `steps-front-walks.json`, SEED=214 ([more](#the-thirteen-walks)) | Nothing: no block, no prop, the estimate stays. But the step that draws a path is only on lane A's `wip/path-junctions` (PATH-STEP): the list waits until that is on main |
 | 4 | **The long house's garage** | The way in is 5 m wide and goes right up to the ceiling, as if the wall were missing | One white board across the top: `steps-front-garage-head.json`, SEED=213 | 1 block |
@@ -73,6 +76,25 @@ shorter, no trap, the map check with the same four remarks as without the list.
 longer and the rest as they were (`455436b10a35`: 2,783 blocks, 1,451 props). 1 and 4 also crouched, and 3,024 bodies at random in the
 seven buildings they touch: nobody shut in, nobody caught. All proposals together, on top of my seven outdoor lists: 2,870 blocks, 1,453 props, 120 kinds, 223 lights, estimate 133.
 
+## An open leaf without a prop
+
+**A proposal, not applied:** `steps-front-back-doors-board.json`, 7 steps, SEED=226, any time after the first buildings.
+
+![Today, with the leaf as a prop, and as a panelled board](107-back-doors-board.jpg)
+
+Each leaf is one solid block, a panelled board in dark wood, close to the colour of the door frames. It stands to the centimetre where the painted leaf collides,
+and it is wood of the same 7 cm, so a body and a shot meet the same thing. (The painted leaf's scratches go with `patches/painted-door.patch`.)
+
+- **Price: 7 blocks,** 2,789 of 3,000 after Harlan Pryce, and no prop, light or kind; the estimate stays at 131. With everything all four sessions have ready it would be 2,932 blocks
+  and still 1,499 props (2,925 and 1,499 by the campus session's count of 14:12 UTC).
+- **The garage's leaf hangs on the other side,** away from the car. On the first side it left the bots too little floor between door and car: 4 of the 980 walks fell away.
+- **Checked** on Harlan Pryce's stage with my mends (`73e44cff0803`): the team's check passes, 980 of 980 walks in each size, crouched too; one of the bots' 1,888 ways is 60 cm longer,
+  the rest as they were. On top of the campus session's `walk` it goes on without a refusal, and all 980 walks arrive there as well.
+- **Flaws:** no handle and no hinges. The panels are only in the picture on the wood, and their cross rail sits at another height in each house. The same houses' front doors are blue or
+  red, the back doors brown.
+
+I tried four coats: plain blue or red paint looks like a sheet of plastic, and the same colours on dark wood or on oak planks turn very dark, blue almost black. The bare dark wood is the best.
+
 ## The thirteen walks
 
 The list is written with lane A's new step and tried on lane A's branch (`35b377278`), on the first buildings' stage, on Harlan Pryce's and on the ground with my seven outdoor lists. It
@@ -83,6 +105,7 @@ fits all three: no walk crosses a bed, a tree, a prop or another drive, and at t
 - **The hall** gets four: two from its north doors to the walk along the road, one from the south door round the corner to the drive, and a short one that joins it from the door in the
   inner corner. The small side door in the west stays on the lawn.
 - **Walked** from inside each door along the new walk and back, every 5 m: 328 of 328 on either ground, in each of the three sizes. All counts stay as they are.
+- **On the joined paths** nothing hangs or sinks because of them, with everything else on the map as well (the campus session, 14:12 UTC).
 - **Their flaw:** the bricks are as large as on every brick path today (about 60 cm long); lane A has that (PATH-BRICKS).
 
 ## Others have it already

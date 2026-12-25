@@ -1,0 +1,12 @@
+{
+ "$comment": "PROPOSAL, NOT APPLIED: the seven back doors of the six houses get an open leaf as one panelled board each: a solid block of Dark Wood Panels where the leaf of steps-front-back-doors.json (the Painted Door as a prop) collides, to the centimetre. Seven solid blocks more, no prop, light or kind. Any time after the first buildings. SEED=226.",
+ "steps": [
+  {"op": "place", "what": "Back door of the farmhouse: its open leaf, one panelled board", "pick": "scenario:block:solid", "x": -150.889, "z": 122.791, "pos": [-150.889, -0.29, 122.791], "fields": {"Width": 0.07, "Thickness": 2.5, "Depth": 1.848}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "Back door of the brick house: its open leaf, one panelled board", "pick": "scenario:block:solid", "x": -22.889, "z": 130.791, "pos": [-22.889, 0.66, 130.791], "fields": {"Width": 0.07, "Thickness": 2.5, "Depth": 1.848}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "Back door of the cottage: its open leaf, one panelled board", "pick": "scenario:block:solid", "x": 61.111, "z": 130.791, "pos": [61.111, 1.01, 130.791], "fields": {"Width": 0.07, "Thickness": 2.5, "Depth": 1.848}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "Back door of the gable house: its open leaf, one panelled board", "pick": "scenario:block:solid", "x": 101.209, "z": 105.111, "pos": [101.209, 0.31, 105.111], "fields": {"Width": 1.848, "Thickness": 2.5, "Depth": 0.07}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "Back door of the long house, kitchen: its open leaf, one panelled board", "pick": "scenario:block:solid", "x": 153.111, "z": 126.791, "pos": [153.111, 2.36, 126.791], "fields": {"Width": 0.07, "Thickness": 2.5, "Depth": 1.848}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "Back door of the long house, garage: its open leaf, one panelled board, hinged on the side away from the car", "pick": "scenario:block:solid", "x": 170.889, "z": 126.791, "pos": [170.889, 2.36, 126.791], "fields": {"Width": 0.07, "Thickness": 2.5, "Depth": 1.848}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "Back door of the rectory: its open leaf, one panelled board", "pick": "scenario:block:solid", "x": 189.111, "z": -77.209, "pos": [189.111, -6.84, -77.209], "fields": {"Width": 0.07, "Thickness": 2.5, "Depth": 1.848}, "selects": {"Material": "core.dark_wood"}}
+ ]
+}
