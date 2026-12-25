@@ -14,6 +14,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in third person you could see through a wall you walked beside; the camera now comes in until its whole picture is on your side.
 - Third person: turning past the end of a wall, the camera glides back out behind you instead of jumping there in one frame.
 - Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.
+- Fixed: lying under a parked truck or behind a market stall you are no longer told that you left the play area, and moved away after six seconds. Whoever can crawl out is left alone.
+- Fixed: a player pressed into a very tight spot, under a sloped block or a wall hanging too low, could creep into it and come out on the other side. Solid blocks hold now, at any size and in every stance.
+- Fixed: running, crawling or sprinting exactly from corner to corner of a very large floor could still stand still for up to a second.
 - You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
