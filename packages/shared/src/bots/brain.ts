@@ -2,6 +2,8 @@ import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
 import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
+import { crossable } from '../nav/crossable.ts';
+import type { Disc } from '../nav/clearWay.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
 import { parkourAlong, parkourInput, stillOver, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
@@ -23,7 +25,7 @@ import type { ViewGrid } from './grid.ts';
 import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
 import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
-import { HULL_TOUCH, hullDetour, insideHull, type HullPass } from './hulls.ts';
+import { HULL_TOUCH, hullDetour, hullDiscs, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
@@ -325,6 +327,8 @@ export interface BotWorldView {
   /** Every mount's hull (turrets, vehicles, wrecks), on foot only, also for a focused bot whose `mounts` is left out: the ones
    * standing still are walked round (hulls.ts). */
   hulls?: readonly MountView[] | undefined;
+  /** Whether a body standing at `p` would be out of its depth (water, lava); left out on a map without liquids. */
+  deepAt?: ((p: Vec3) => boolean) | undefined;
   /** Routes and roads a bot driving a vehicle follows when one runs its way (guides.ts). */
   guides?: readonly Guide[];
   /** The seat the bot is in, if any. */
@@ -459,6 +463,9 @@ const CONCEAL_SPOT = 4;
 const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
+/** How long a place where a bot jammed again and again is closed to it (s), and how wide when nothing it knows of stands there (m). */
+const JAM_SHUT = 30;
+const JAM_R = 1.1;
 /** Moved less than this (m) over a stuck check's window while pushing: held where it stands, not only slow (planUnwedge). */
 const UNWEDGE_STILL_M = 0.05;
 /** Stuck checks in a row (a second each) held like that before it backs off the way it can move. */
@@ -1110,7 +1117,9 @@ export class BotBrain {
   /** A corridor picked with its roaming goal (toward the enemy's side), for that goal only. */
   private roamRoute: { c: Corridor; goal: Vec3 } | null = null;
   /** A few steps aside after getting stuck on the same spot again and again (planSidestep). */
-  private sidestep: { pos: Vec3; until: number; mine?: boolean } | null = null;
+  private sidestep: { pos: Vec3; until: number; mine?: boolean; down?: boolean } | null = null;
+  /** Places where it jammed again and again, closed to it alone for JAM_SHUT s (closePlace). */
+  private jams: (Disc & { until: number })[] = [];
   /** Waiting for a lift since (-1: not waiting), and until when routes keep off lifts after waiting too long. */
   private liftWaitSince = -1;
   private offLiftsUntil = -Infinity;
@@ -1275,6 +1284,8 @@ export class BotBrain {
   private lastPathTick = -Infinity;
   /** The last goal no path led to, from where, and until when not to ask again (doubling with each failure in a row). */
   private noPath: { goal: Vec3; from: Vec3; until: number } | null = null;
+  /** Shut in: no way to `goal` from `from` but through a shut door (shutInFor). Good till `until`, while the doors stay as they are (`doors`). */
+  private shutIn: { goal: Vec3; from: Vec3; until: number; doors: string } | null = null;
   private pathFails = 0;
   private strafeDir = 1;
   private nextStrafeFlip = 0;
@@ -1733,6 +1744,7 @@ export class BotBrain {
     this.heard = null;
     this.unreachable = null;
     this.noPath = null;
+    this.shutIn = null;
     this.pathFails = 0;
     this.headway = null;
     this.path = [];
@@ -1790,6 +1802,7 @@ export class BotBrain {
     this.escape = null;
     this.lane = null;
     this.sidestep = null;
+    this.jams.length = 0;
     this.route = null;
     this.roamRoute = null;
     this.pickCand = null;
@@ -7319,6 +7332,10 @@ export class BotBrain {
       const c = this.path[this.pathIndex];
       return c ? Math.atan2(c.x - me.pos.x, c.z - me.pos.z) : null;
     }
+    // Down off a thing (planStepDown): straight there until it is on the floor (no route starts on top of it, so a button's comes after).
+    if (this.sidestep?.down && view.tick < this.sidestep.until && me.pos.y - this.sidestep.pos.y > 0.5) {
+      return Math.atan2(this.sidestep.pos.x - me.pos.x, this.sidestep.pos.z - me.pos.z);
+    }
     // A door in the way that a button opens: the button first (by the place that keeps clear of an enemy's mine, if one is
     // on the way there: Iron Compound's North gate, two walks in twelve stood before the mine for good).
     if (this.pressPlan && !this.sidestep?.mine) {
@@ -7332,9 +7349,10 @@ export class BotBrain {
         movingGoal = false;
       }
     }
-    // Made it across off a cut-off patch: ask for the route again straight away.
+    // Made it across off a cut-off patch: ask for the route again straight away. (Once it stands there: in mid-hop over a
+    // sill it planned from the patch behind it again, and turned back, time after time.)
     const esc = this.escape;
-    if (esc && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
+    if (esc && me.grounded !== false && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
       this.escape = null;
       this.noPath = null;
       this.pathFails = 0;
@@ -7366,16 +7384,23 @@ export class BotBrain {
     }
     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
-    if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH) {
+    if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH && !this.shutInFor(view, goal)) {
       if (exhausted || !this.path.length || this.pathIndex >= this.path.length || this.goneSeen !== view.nav.goneVersion) view.nav.spendLongSearch();
       else if (!view.nav.takeLongSearch()) replan = false;
     }
     // (On a ladder off the navmesh likewise: it carries on along it and plans again off it. Fernwood Moon's vine ladder
     // made hundreds of failed searches a match from bots on it whose goal changed.)
-    if (replan && (me.grounded === false || me.climbing) && !view.nav.closestPoint(me.pos)) {
+    if (replan && (me.grounded === false || me.climbing) && !this.landsOnMap(view)) {
       // (Still where it is going: a canopy steers for it.)
       this.goal = { ...goal };
       if (!this.path.length) this.pathMiss = true;
+    } else if (replan && this.shutInFor(view, goal)) {
+      this.goal = { ...goal };
+      this.goneSeen = view.nav.goneVersion;
+      this.path = [];
+      this.pathIndex = 0;
+      this.standIn = null;
+      this.lastPathTick = view.tick;
     } else if (replan) {
       this.goal = { ...goal };
       this.goneSeen = view.nav.goneVersion;
@@ -7388,11 +7413,13 @@ export class BotBrain {
       const offLifts = view.tick < this.offLiftsUntil ? LIFT_FLAG : 0;
       // Off the navmesh (knocked or fallen onto ground it doesn't cover, a narrow ledge, spawned badly): no route starts
       // there. The nearest place on it first, level or below, straight there (before, it asked for routes that couldn't
-      // start, and stood).
-      const onto = backedOff || me.grounded === false || me.climbing ? null : view.nav.wayOnto(me.pos, this.walkClear(view));
+      // start, and stood). Not off a lift's platform on its way: its ground comes to it.
+      const off = !backedOff && me.grounded !== false && !me.climbing && !this.onLift(view);
+      const walk = this.walkClear(view);
+      const onto = off ? view.nav.wayOnto(me.pos, walk) : null;
       // Off it with something in the straight way to every place on it (a trench behind a ladder's backing plate, Iron
       // Maw's pit slope: the bot stood there for the rest of the match): round in two legs.
-      const round = !onto && !backedOff && me.grounded !== false && !me.climbing && !view.nav.nearestPoly(me.pos) ? this.wayRound(view) : null;
+      const round = off && !onto && !view.nav.stands(me.pos, walk) ? this.wayRound(view) : null;
       // A goal no route reaches from here (a flag on a ledge or a roof, a pickup on a crate, a carrier in the air): as
       // near it as a route does get instead, no search for the goal itself. Known per component of routes and goal for
       // the match (NavWorld.standIn: a lookup, the second time).
@@ -7422,6 +7449,7 @@ export class BotBrain {
           this.lowRoute = tall && !!found && view.nav.lastLow;
         }
       }
+      if (found && this.jams.length && !this.sidestep && !onto && !round) found = this.pastJams(view, to, found);
       if (!backedOff && !onto && !round) {
         this.pathFails = found ? 0 : Math.min(this.pathFails + 1, 6);
         this.pathSearches++;
@@ -7437,6 +7465,9 @@ export class BotBrain {
       // On a ladder's rungs, planned from the floor just over (or under) it: up to that floor first. (Its first corner counts
       // as where the bot stands: it pushed sideways after the second one and hung there under the floor.)
       if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
+      // In mid-hop past the navmesh's edge: a route starts at its first corner, not under the bot. There first, or a bot
+      // that hopped onto a stair from beside it runs along the stair and falls off its side again.
+      if (found?.length && me.grounded === false && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       // No route to the goal: cut off on a patch of navmesh players walk off (a step or a hop from the goal's part)?
       // Then off it first. Else as near the goal as a route gets (the stand-in), rather than standing.
@@ -7485,6 +7516,7 @@ export class BotBrain {
               this.standIn = end;
             }
           }
+          if (!this.path.length) this.shutIn = { goal: { ...goal }, from: { ...me.pos }, until: view.tick + TICK_RATE, doors: doorsNow(view) };
         }
       }
       this.pathIndex = this.path.length > 1 ? 1 : 0;
@@ -7739,14 +7771,27 @@ export class BotBrain {
 
   /**
    * Whether a body walks straight from `a` toward `b` (a point on the navmesh near it) with nothing in the way at a
-   * knee's and a chest's height over the higher of the two (going down: off the edge, then falling to it).
+   * knee's and a chest's height over the higher of the two (going down: off the edge, then falling to it: nothing there
+   * either).
    */
   private walkClear(view: BotWorldView): (a: Vec3, b: Vec3) => boolean {
-    return (a, b) => {
-      const top = Math.max(a.y, b.y);
-      for (const h of [0.5, 1.2]) if (!view.physics.lineOfSight({ x: a.x, y: top + h, z: a.z }, { x: b.x, y: top + h, z: b.z })) return false;
-      return true;
-    };
+    return (a, b) => crossable((c, d) => view.physics.lineOfSight(c, d), a, b, [0.5, 1.2]);
+  }
+
+  /**
+   * In the air or on a ladder, whether a route may start here: the navmesh is near, and (in the air) not over the body or
+   * behind something. Hopping in a gap beside a wall, a bot planned its routes from behind that wall, or from the roof.
+   */
+  private landsOnMap(view: BotWorldView): boolean {
+    const me = view.self;
+    const near = view.nav.closestPoint(me.pos);
+    return !!near && (me.climbing || (near.y < me.pos.y + 0.6 && this.walkClear(view)(me.pos, near)));
+  }
+
+  /** Standing on a lift's platform, wherever that is on its run. */
+  private onLift(view: BotWorldView): boolean {
+    const me = view.self.pos;
+    return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
   }
 
   /**
@@ -7899,12 +7944,8 @@ export class BotBrain {
       if (failed.length > 6) failed.shift();
       esc = this.escape = null;
     }
-    const physics = view.physics;
-    // Straight across, nothing in the way at knee or head height.
-    const clear = (a: Vec3, b: Vec3) => {
-      const y = Math.max(a.y, b.y);
-      return physics.lineOfSight({ x: a.x, y: y + 0.5, z: a.z }, { x: b.x, y: y + 0.5, z: b.z }) && physics.lineOfSight({ x: a.x, y: y + 1.6, z: a.z }, { x: b.x, y: y + 1.6, z: b.z });
-    };
+    // Straight across, nothing in the way at knee or head height, nor on the way down.
+    const clear = (a: Vec3, b: Vec3) => crossable((c, d) => view.physics.lineOfSight(c, d), a, b, [0.5, 1.6]);
     const pick = view.nav.escapes(me, goal, clear).find((o) => !failed.some((f) => horizontalDistance(f.at, o.across) < 1));
     if (!pick) {
       this.escape = null;
@@ -7939,6 +7980,96 @@ export class BotBrain {
         return;
       }
     }
+  }
+
+  /**
+   * Stuck on top of a thing the navmesh doesn't know of (a generator, a crate), its route on the floor beneath: that
+   * route starts under its feet, and it pushes against whatever is over it (Undergate Transit's lintel). A spot on that
+   * floor beside the thing first, nearest its way: one where a body of its size fits, not in deep water, a hole or a
+   * fall that hurts, with a way on from there. A few shape and nav lookups, only when stuck up there.
+   */
+  private planStepDown(view: BotWorldView, corner: Vec3 | undefined, goal: Vec3 | null): boolean {
+    const me = view.self;
+    if (!corner || !goal || me.climbing || me.riding || me.grounded === false) return false;
+    const floor = view.nav.closestPoint(me.pos, { x: 0.6, y: 3, z: 0.6 });
+    const up = floor ? me.pos.y - floor.y : 0;
+    const hurts = view.fall?.damage ? FALL_HURTS / Math.max(0.05, view.fall.gravity) : Infinity;
+    if (!floor || up < 0.7 || up > hurts) return false;
+    const k = me.size ?? 1;
+    const fits = (x: number, y: number, z: number) => view.physics.headroom({ x, y, z }, STANCES[0].height * k, PLAYER.radius * k);
+    const spots: { p: Vec3; d: number }[] = [];
+    for (const r of [1.2, 1.7, 2.2]) {
+      for (let i = 0; i < 12; i++) {
+        const x = Math.sin((i * Math.PI) / 6) * r;
+        const z = Math.cos((i * Math.PI) / 6) * r;
+        const p = view.nav.closestPoint({ x: me.pos.x + x, y: floor.y + 0.2, z: me.pos.z + z }, { x: 0.3, y: 0.7, z: 0.3 });
+        if (!p || Math.hypot(p.x - me.pos.x - x, p.z - me.pos.z - z) > 0.3 || !fits(p.x, p.y, p.z)) continue;
+        if (![0.35, 0.7, 1].every((f) => fits(me.pos.x + x * f, me.pos.y + 0.05, me.pos.z + z * f))) continue;
+        if (view.deepAt?.(p) || this.holeAt(view, p.x, p.z, p.y)) continue;
+        spots.push({ p, d: r + horizontalDistance(p, corner) });
+      }
+      if (spots.length) break;
+    }
+    spots.sort((a, b) => a.d - b.d);
+    const to = spots.slice(0, 3).find((s) => view.nav.findPath(s.p, goal));
+    if (!to) return false;
+    this.sidestep = { pos: to.p, until: view.tick + TICK_RATE * 2, down: true };
+    return true;
+  }
+
+  /**
+   * Jammed again and again on the way to `corner`: that place is closed to this bot for JAM_SHUT s, so its next route
+   * goes another way if there is one (pastJams). A still hull ahead (a tank filling a passage: hullDetour finds no way
+   * round it): its ground (hullDiscs); else a body's width just ahead. Never where it is going (the hill, a flag,
+   * a bomb). Everybody else's routes stay as they are.
+   */
+  private closePlace(view: BotWorldView, corner: Vec3, goal: Vec3): void {
+    const me = view.self.pos;
+    const d = horizontalDistance(me, corner);
+    if (d < 0.3) return;
+    const x = (corner.x - me.x) / d;
+    const z = (corner.z - me.z) / d;
+    const boarding = this.mountPlan?.index ?? -1;
+    let jam: Disc[] = [{ pos: { x: me.x + x * JAM_R * 1.1, y: me.y, z: me.z + z * JAM_R * 1.1 }, r: JAM_R }];
+    const hull = view.hulls?.find((h) => h.index !== boarding && [0.5, 1, 1.5, 2].some((a) => insideHull([h], { x: me.x + x * a, y: me.y, z: me.z + z * a })));
+    if (hull) jam = hullDiscs(hull);
+    if (jam.some((j) => this.atJam(j, goal))) return;
+    const until = view.tick + TICK_RATE * JAM_SHUT;
+    this.jams = [...this.jams.filter((j) => !jam.some((n) => horizontalDistance(j.pos, n.pos) < n.r)), ...jam.map((n) => ({ ...n, until }))].slice(-12);
+  }
+
+  /** `p` lies in the closed place, or a body's width off it: no reason to keep away from where it is going. */
+  private atJam(j: Disc, p: Vec3): boolean {
+    return horizontalDistance(j.pos, p) < j.r + 1 && Math.abs(j.pos.y - p.y) < 3;
+  }
+
+  /** `route` to `to`, or, when it leads through a place closed to this bot (closePlace), one that doesn't. None: the old way, and the places are open again. */
+  private pastJams(view: BotWorldView, to: Vec3, route: Vec3[]): Vec3[] {
+    this.jams = this.jams.filter((j) => view.tick < j.until);
+    const shut = this.jams.filter((j) => !this.atJam(j, to));
+    if (!shut.length || !route.some((b, i) => i > 0 && shut.some((j) => crosses(route[i - 1]!, b, j)))) return route;
+    const round = view.nav.findPathClear(view.self.pos, to, shut, view.shut ?? 0, this.coverRoutes, this.agile(view), this.tall(view));
+    if (round && round.length > 1) {
+      this.lowRoute = this.tall(view) && view.nav.lastLow;
+      return round;
+    }
+    this.jams.length = 0;
+    return route;
+  }
+
+  /**
+   * It found itself shut in a moment ago (a locked cell): no way to about there from about here. That answer holds for a
+   * second, or until any door or button changes. Without it, it asked again every other tick, in turn for its goal and for
+   * a place to keep watch from (docs/bots/2026-12-24-failed-searches.md). A goal close by is always asked for: it may be
+   * on this side of the door.
+   */
+  private shutInFor(view: BotWorldView, goal: Vec3): boolean {
+    const s = this.shutIn;
+    if (!s) return false;
+    const about = (a: Vec3, b: Vec3, r: number) => horizontalDistance(a, b) < r && Math.abs(a.y - b.y) < 1.5;
+    if (view.tick < s.until && !this.pressPlan && about(s.from, view.self.pos, 2) && s.doors === doorsNow(view)) return about(s.goal, goal, 6) && !about(goal, view.self.pos, 6);
+    this.shutIn = null;
+    return false;
   }
 
   /** The portal surface to walk into when the path's next leg is a portal link (from in front of one portal to out of the other). */
@@ -8449,10 +8580,14 @@ export class BotBrain {
     this.stuckCheck = { tick: view.tick, pos: { ...pos } };
     if (progressed) return false;
     this.stuckCount++;
+    const corner = this.path[this.pathIndex];
+    const heading = this.goal;
     this.path = [];
     this.goal = null;
     this.lastPathTick = -Infinity;
     this.cover = null;
+    // On top of a thing with its way on the floor beneath it: down first.
+    const down = this.planStepDown(view, corner, heading);
     // Stuck three times in ten seconds in the same spot: whatever it is after can't be had from here. Give it up.
     const log = this.stuckLog;
     log.push({ tick: view.tick, x: pos.x, z: pos.z });
@@ -8460,10 +8595,11 @@ export class BotBrain {
     if (log.length >= 3 && log.every((l) => hypot(l.x - pos.x, l.z - pos.z) < 4)) {
       log.length = 0;
       this.stuckLoops++;
+      if (corner && heading && this.state !== 'engage') this.closePlace(view, corner, heading);
       // Sent somewhere (a mode goal: nothing to give up), or after anything else: a few steps aside first, round
       // what's in the way that the navmesh doesn't know of (a vehicle parked on the route, a crowd in a doorway).
       // Before, a bot walking into a parked dropship on Fernwood Moon jumped and walked into it again for minutes.
-      this.planSidestep(view);
+      if (!down) this.planSidestep(view);
       if (this.roamGoal) this.avoid = { pos: { ...this.roamGoal }, until: view.tick + TICK_RATE * 20 };
       // A pickup it was after: off its list for a good while (the 2 s pickup check would send it straight back).
       if (this.roamGoal) this.losePickup(view, this.roamGoal);
@@ -8975,4 +9111,17 @@ function trimRouteEnd(path: readonly Vec3[], d: number): Vec3[] {
     out.pop();
   }
   return out;
+}
+
+/** Whether the straight way from `a` to `b` leads through the disc `j`, at about its height. */
+function crosses(a: Vec3, b: Vec3, j: Disc): boolean {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const t = clamp(((j.pos.x - a.x) * dx + (j.pos.z - a.z) * dz) / (dx * dx + dz * dz || 1e-9), 0, 1);
+  return Math.hypot(a.x + dx * t - j.pos.x, a.z + dz * t - j.pos.z) < j.r && Math.abs(a.y + (b.y - a.y) * t - j.pos.y) < 2;
+}
+
+/** Which doors are shut to the bot now, and how many buttons would open one. */
+function doorsNow(view: BotWorldView): string {
+  return `${view.shut ?? 0}:${view.blockers?.length ?? 0}:${view.doorButtons?.length ?? 0}`;
 }
