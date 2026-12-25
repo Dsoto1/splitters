@@ -109,8 +109,8 @@ ordinary step of a metre changes 5 to 19 % of them.
 - **Every side**, close by and from above, and three walls in a row with a fourth round the corner: their courses run
   through, with one straight upright joint between two walls.
 - **In the game**, on High, Medium and Low: every picture, one by one and enlarged.
-- **Tests**: `tools/content/test/kitprops.test.mjs` (18), `packages/shared/test/kitProps.test.ts` (104) and
-  `packages/client/test/retiredProps.test.ts` (9) pass; so do `pnpm content:check` and `pnpm typecheck`.
+- **Tests**: the 556 tests in the 20 files that read the kit or every piece (`kitprops`, `kitProps`, `palette`,
+  `coverageMap`, `surfaceTypes`, `zfight` and others) pass; so do `pnpm content:check` and `pnpm typecheck`.
 
 ## What was not checked
 
@@ -119,7 +119,8 @@ ordinary step of a metre changes 5 to 19 % of them.
 - **The change on a moving screen**: it was judged from still frames, a metre apart and held half way.
 - **A real map** with its own sky and neighbours, other players and bots; and a split screen, where the game swaps the
   models at three quarters or half of those distances.
-- **MapMaker's own screen**: the pieces have their pictures in the palette, but nobody opened it there.
+- **MapMaker's own screen**: the pieces have their pictures in the palette, under "Gothic" beside our other stone walls,
+  but nobody opened it there.
 
 ## What still doesn't look right
 
