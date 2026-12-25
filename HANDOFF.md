@@ -40,6 +40,8 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Blockers: none of ours.** No check run, no prepush, no helpers running.
 
 ## Claim (2026-12-25 17:40 UTC, lane B's lead for the Architecture session): SKYFIGHTER, a model of our own, proposal only
+
+**18:55 UTC 12-25:** the sheets of both designs stand and are with the owner (A recommended). No content table, map or vehicle number is changed. Nothing is finished before the owner has chosen.
 - **What:** two designs beside today's (`models/vehicles/skyfighter.glb`, one of the old pack's files), made in code, same vehicle id, hit box, seat and guns; final look is the owner's. Nothing switched on, no content table touched.
 - **Branch:** `wip/stj-architecture`, `docs/verify/2026-12-25-skyfighter/`. **Files:** a new script under `tools/content/`; the model as a trial only. **Format:** none. **Depends on:** the owner's word; the street fronts (SKYLINE-FRONTS) go first when they choose.
 
