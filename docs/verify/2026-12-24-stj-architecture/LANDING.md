@@ -131,7 +131,7 @@ The map with all seven on (`773efbf1f535`), against the gym's landing without th
 | Vehicles, a bot at the wheel of each of the five, to 14 places | 31 of 70 arrive within 30 seconds, 28 before ([above](#two-vehicle-routes)). 24 never start, because the bot finds its way too narrow for the car; 28 before |
 | Bodies let loose for 20 seconds, at twelve places in three sizes | 5,184, none shut in or caught |
 | Map check, traps | As before; no trap. Its note of floating props counts 28 for 13: the drill field's hurdle bars and the post office's clock |
-| Unit tests | Running on this map now. On the map with the first six all 100 files that read it ran: 1,910 tests pass, 5 are skipped, none fails |
+| Unit tests | All 100 files that read this map ran on it: 97 pass, 3 skip themselves; 1,910 tests pass, 5 are skipped, none fails |
 
 **Each of the 95 choices, on Harlan Pryce's landing and on the gym's:** all 190 maps load and pass the map check. The three faults my first run had found are gone in every
 one: the buggy west of the old parish church drives its 78 m, no shrub stands off its ground, and the roof under the post office's cupola has room for the tallest player.
