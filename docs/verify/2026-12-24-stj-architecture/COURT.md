@@ -3,6 +3,8 @@
 25 December 2026, Architecture session, for lane B's lead. **The lead is putting the piece and its list on the map's next candidate, together with the
 chapel. It is checked on the chapel's stage with the court (content `fd3b1b76d7c4`), but for the draws, which Capacity is counting.**
 
+**[Before and after, High and Low](88-court-fence.jpg)** · **[From near: gateway, mesh, net, cloth](89-court-near.jpg)**
+
 | What | Where |
 |---|---|
 | The piece: "Tennis Court Fence and Net", one prop for the whole court, for any map | `patches/tennis-court.patch`, sources only; applies on `wip/campus-pieces-2` (abf130824e) and on `wip/chapel-map-2` (d0940cc2e) |
