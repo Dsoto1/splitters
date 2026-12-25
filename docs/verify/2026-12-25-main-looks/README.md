@@ -2,7 +2,8 @@
 
 A helper of lane A's lead, 25 Dec 2026. GitHub's own builds of main, software drawing. Every picture named here was looked at by the
 helper. Three builds: **A** = 2f69401580 (points 1 on Low and 2, cards), **B** = 38c288c1b3 (everything else, unless a line says so),
-**C** = c986655dce (St. Jasper's and the newest campus pieces). **In work:** points without a line below aren't looked at yet.
+**C** = c986655dce (St. Jasper's and the newest campus pieces). Stand of 11:00 UTC, when the time was up: what nobody has looked at has a
+list of its own below.
 
 | Point | Build | What was done | Result |
 |---|---|---|---|
@@ -11,6 +12,7 @@ helper. Three builds: **A** = 2f69401580 (points 1 on Low and 2, cards), **B** =
 | 2 The newest campus pieces | C | the cards of 17 new or changed pieces, their names, words and choices; 16 of them put down by a click, 24 in all (Stair End Bay with each of its four fronts, Round Corner Turret with each top, three Wall Banners hung on a house's wall), then looked at in a Test, from outside, from inside and from above; the seventeenth, the Great Chapel Rear Roof, only from the ground on St. Jasper's: its rounds of battlements, not its tiles | **right** (`2-new-pieces.jpg`): every choice does what it says, nothing in the console; but for find 5 (hung banners "float"). Two cards tell little: the tennis court's is dark green lines on dark blue, and Lean-to Roof and Lean-to Roof Corner look the same. The **Roof Lookout** isn't on main yet (QUEUE: it waits for DeVarne's rooms), so there is no card to look at |
 | 3 Words with the Use key | B | six texts in MapMaker and the prompts in a Test (buggy, zipline, button) with F, with P after changing it in Options, with K without a reload; the old key does nothing, the new one works | **right** (`3-use-key.jpg`), but for one line that is only written when the page opens (find 2) |
 | 4 An ordinary round on St. Jasper's | B, C | so far without a browser, with MapMaker's own commands and history: 24 edits of different kinds (a house with door, window, storey, stair, gable roof, cellar; props moved, turned, deleted, mirrored as a copy, grouped, pasted; the house flipped, doubled, deleted; roads bent and drawn; the ground fitted and raised; a spawn, a note, the time of day) | **right as far as this goes**: all undone gives the very same file, all redone too, saved and opened again it is the same map. The round in the browser waits |
+| 5 Walks and roads seen from high above in MapMaker | B | so far only worked out, without a browser: how deep the walks, as drawn, lie under a floor | **not judged**: nobody has looked. Where a floor lies less than 5 cm over a walk it can shine through from about 50 m up, less than 2 cm from about 20 m: 7.7 m² of St. Jasper's 16,441 (near (16, -69), (47, -21), (-44, -133), (-49, 53), (-112, -60)), 7.4 m² on Backwoods (near (10, 23)), 6.4 m² on Iron Maw (near (7, -119), 3 cm); Sandsweep and Apex Ring have none. In a match the walks are cut at a floor's edge |
 | 6 A map with a cellar, host and guest | B | a house over a cellar and a cellar alone, built in MapMaker, hosted by File → Play with friends…, a guest joined by its code; the same seven views on both pages; the guest walked in and down | **right** (`6-host-and-guest.jpg`): the same 3 cuts, the same ground, the same 7,331 plants, none over a cut; host and guest agree on the guest's place to the centimetre all the way down |
 | 7 Walls along flat roofs | B | Riot Junction in the browser; it and eleven more maps without one, by the game's own movement: 168 walls, 2,607 m, walked at, crept at and shot at every 80 cm (Halcyon Station 30 cm), every opening, every ladder up and off again, both planks | **solid where drawn, open where not** (`7-walls-riot-junction.jpg`); pictures of the other maps wait |
 | 9 Match Setup and Change Mode against the approved pictures | B | the project's own comparison (`tools/dev/menuCompare.mjs`), all seven screens, looked at side by side | **right** (`9-setup-beside-approved.jpg`): to the number what docs/design/match-setup-2026-12-24 says, no new difference; using the page (mouse, keys, pad, fingers, other sizes) waits |
@@ -20,7 +22,25 @@ helper. Three builds: **A** = 2f69401580 (points 1 on Low and 2, cards), **B** =
 Point 6, by the way: my script led the guest past the stair on the way back up, so the way up and out was walked without a browser, on the
 same map: right. Point 7: a flat blue shape over some of my raw pictures was the known SKY-CUT, gone a hand's breadth further.
 
-## Finds so far, worst first
+## Not looked at
+
+- **Walls along flat roofs on ten maps** (Neon Spire, Halcyon Station, Serene City, Glasswork Office, Hollowmere Manor, Mercy Ward,
+  Underdrain, Shingle Point, Diamond Park, St. Jasper's): walked and shot at without a browser, no picture.
+- **Match Setup, Change Mode and Character Select in use:** by mouse, by keys alone, by a controller, by fingers; at 1920 x 1080, 1280 x 720,
+  700 x 900 and on a phone on its side; Start in several modes. The project's own browser checks go through a good part of it on GitHub
+  (`padsetup`, `setupscreens`, `offline`, `oneplay`), but no person has looked.
+- **The ordinary round on St. Jasper's in the browser:** a mirrored selection by its keys, the Level views, Save, Export, Test and back,
+  leaving without a leftover, the console.
+- **Walks from high above in MapMaker, Iron Maw's tunnel,** and a road drawn into it by a click in the 3D view.
+- **The first new campus pieces put down** (build A showed their cards only).
+- **Phase 0:** the wheel is right in the browser (`looks.mjs` part `drum`, build B); the parts `one`, `one-play`, `palette`, `old`, `dress`,
+  `train` and `ride` were only checked without one: the 544 old props known but not offered, one of each loads, Dress brings none, 90 map
+  files fine, the ride goes from one end to the other and back.
+- The words at a hostage with the Use key (none was shown where my script stood), and the ground after a refused picture
+  (PICTURE-REFUSED).
+- Anything on a real graphics card, a real phone or a real controller.
+
+## Finds, worst first
 
 1. **A hip roof from the Build tool has saw teeth along its four edges** (build A; the code is the same in C; picture: "A changed to hip" in
    `1-roofs-low.jpg`). Each sloped side is made of 4 straight strips, and each strip is as wide as the side is at the strip's *lower* edge, so
