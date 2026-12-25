@@ -898,8 +898,8 @@ interface Placed {
 }
 const apart = (alo: Vec3, ahi: Vec3, b: Placed): boolean => b.lo[0] > ahi[0] + EPS || b.hi[0] < alo[0] - EPS || b.lo[1] > ahi[1] + EPS || b.hi[1] < alo[1] - EPS || b.lo[2] > ahi[2] + EPS || b.hi[2] < alo[2] - EPS;
 
-/** The boxes near each box (their bounds in the world touch), in the list's order: those of other frames, or (`same`) of its own. */
-function placedNear(groups: readonly Group[], count: number): (box: number, same?: boolean) => readonly Placed[] {
+/** The boxes near each box (their bounds in the world touch), in the list's order: those of other frames, and those of its own. */
+function placedNear(groups: readonly Group[], count: number): (box: number) => { others: Placed[]; own: Placed[] } {
   const at: (Placed | undefined)[] = new Array(count);
   groups.forEach((g, frame) => {
     const axes = axesOf(g.q);
@@ -920,17 +920,21 @@ function placedNear(groups: readonly Group[], count: number): (box: number, same
       at[m.i] = { m, frame, lo, hi };
     }
   });
-  const from = (p: Placed): Rect => [p.lo[0], p.lo[2], p.hi[0], p.hi[2]];
-  const squares = new Squares(at.map((p) => p && from(p)));
-  return (box, same = false) => {
-    const own = at[box];
-    if (!own) return [];
-    const out: Placed[] = [];
-    for (const i of squares.near(from(own))) {
-      const o = at[i]!;
-      if ((o.frame === own.frame) === same && !apart(own.lo, own.hi, o)) out.push(o);
+  const placed = at.filter((p) => p !== undefined);
+  const grid = new Grid(placed.map((p) => ({ i: p.m.i, min: p.lo, max: p.hi })));
+  return (box) => {
+    const others: Placed[] = [];
+    const own: Placed[] = [];
+    const me = at[box];
+    if (me) {
+      const found: number[] = [];
+      grid.near(me.lo, me.hi, (j) => {
+        if (!apart(me.lo, me.hi, placed[j]!)) found.push(j);
+      });
+      // (`placed` is in the list's order.)
+      for (const j of found.sort((a, b) => a - b)) (placed[j]!.frame === me.frame ? own : others).push(placed[j]!);
     }
-    return out;
+    return { others, own };
   };
 }
 
@@ -950,10 +954,10 @@ function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], face
   const near = placedNear(groups, boxes.length);
   const out: RenderFace[] = [];
   let of = -1;
-  let others: ReturnType<typeof near> = [];
+  let { others, own } = near(of);
   for (const f of faces) {
-    if (f.box !== of) others = near((of = f.box));
-    const cut = others.length ? cutInOthers(f, others, () => near(f.box, true), axes) : null;
+    if (f.box !== of) ({ others, own } = near((of = f.box)));
+    const cut = others.length ? cutInOthers(f, others, own, axes) : null;
     if (!cut) {
       out.push(f);
       continue;
@@ -965,7 +969,7 @@ function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], face
 }
 
 /** What is left of a face among the boxes of other frames near it: its pieces (none: it is hidden whole), or null where it stays as it is. `own`: the boxes of its own frame near it. */
-function cutInOthers(f: RenderFace, others: readonly Placed[], own: () => readonly Placed[], axes: readonly (readonly Vec3[])[]): Vec3[][] | null {
+function cutInOthers(f: RenderFace, others: readonly Placed[], own: readonly Placed[], axes: readonly (readonly Vec3[])[]): Vec3[][] | null {
   const lo: Vec3 = [Infinity, Infinity, Infinity];
   const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (const p of f.corners) {
@@ -989,7 +993,7 @@ function cutInOthers(f: RenderFace, others: readonly Placed[], own: () => readon
   for (const sides of cutters) pieces = pieces.flatMap((p) => outsideOf(p, sides, SEAM, SEAM - JOIN));
   // What two boxes that meet both leave of it along their joint lies in them all the same (one of them may stand in the
   // face's own frame).
-  const all = [...into, ...hiders(f.normal, pl, face, own().filter((o) => !apart(lo, hi, o)), axes)];
+  const all = [...into, ...hiders(f.normal, pl, face, own.filter((o) => !apart(lo, hi, o)), axes)];
   return pieces.filter((p) => !hidden(p, all)).map((p) => p.map((q) => to3(pl, q)));
 }
 
