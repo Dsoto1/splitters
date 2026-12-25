@@ -1,8 +1,8 @@
 import type { GraphicsQuality } from './graphicsSettings.ts';
 
 /**
- * RAIL-LIGHT, a prototype (owner, 2026-12-24: an isolated visual prototype; nothing lands before they have seen it): what
- * a weapon's Rail Light lights, and what stops it, apart from Babylon (game/railLight.ts draws it).
+ * RAIL-LIGHT (owner, 2026-12-25; docs/LOOK.md, "The Rail Light"): what a weapon's Rail Light lights, and what stops it,
+ * apart from Babylon (game/railLight.ts draws it).
  *
  * A light without a shadow map shines through walls. So each frame a coarse net of rays goes out from the gun over the
  * beam, against what blocks sight (walls, closed doors, floors, furniture; not glass or bars). What a ray meets is kept as
@@ -14,7 +14,7 @@ import type { GraphicsQuality } from './graphicsSettings.ts';
  * shader reads it from the lamps' own table (no texture, no draw and no shadow pass more), and `seenAt` is the same sum in
  * TypeScript for the tests.
  */
-const LOOK = {
+export const RAIL = {
   /** Beams that light the world at once, by graphics tier; the page's own come first. */
   pool: { low: 2, medium: 2, high: 4 } as Record<GraphicsQuality, number>,
   /** Frames between a beam's rays: while its gun moves or turns, and while it is still (a door may open in front of it). */
@@ -45,28 +45,24 @@ const LOOK = {
    * the open (fitted so that the same walls come up as bright on the screen as in High's real light).
    */
   strong: { roof: [47, 3.5], open: [22, 1.5] } as { roof: [number, number]; open: [number, number] },
-  /** Seconds for a beam to come up or go out when it gets or loses its place. */
+  /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one such change to the next. */
   ease: 0.25,
+  hold: 0.34,
+  /** Reduce flashing: how bright, how slowly it follows the gun and the wall it falls on, and the same two times. */
+  calm: { gain: 0.6, turn: 0.14, near: 0.35, ease: 0.5, hold: 1 },
   /**
-   * Reduce flashing: how bright, and how slowly it follows the gun and the wall it falls on; and how fast a gun may keep
-   * turning (radians a second, over a third of a second) before its light goes down: shaken at a wall it would flash there.
+   * A light shaken at a wall flashes there, for whoever stands beside it. One that turns back on itself this many `times`
+   * `within` so many seconds (each time by at least `turn` radians) goes down to `floor` of its strength, too little for a
+   * flash on a white wall, in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`.
    */
-  calm: { gain: 0.6, turn: 0.14, near: 0.35, steady: 2.5 },
-  /** How fast the light follows somebody else's gun (s), and its own on your screen. */
+  sway: { turn: 0.04, times: 3, within: 0.9, rest: 0.6, floor: 0.2, down: 0.1, up: 0.5 },
+  /** Other people's lenses drawn, the nearest, and how far off (m). */
+  lens: { most: 8, range: 90 },
+  /** How fast the light follows somebody else's gun (s). */
   turn: 0.05,
   /** Facing a wall this near it turns itself down to `dim`; from `far` on it is at full strength (m). */
   near: { from: 1, to: 8, dim: 0.4 },
 };
-/** The prototype's numbers; `?railtune={"intensity":3}` tries others without a build. */
-export const RAIL = (() => {
-  try {
-    const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location?.search ?? '').get('railtune');
-    return q ? { ...LOOK, ...(JSON.parse(q) as Partial<typeof LOOK>) } : LOOK;
-  } catch {
-    return LOOK;
-  }
-})();
-
 export const RAIL_TAN = Math.tan(RAIL.half);
 const N = RAIL.grid;
 export const RAIL_CELLS = N * N;
@@ -833,44 +829,94 @@ export interface RailAsk {
   distance: number;
 }
 
-/** A place: whose light it is, and how far it has come up (0 to 1). */
+/** A place: whose light it is, whether it is coming up or going out, and how far it has come up (0 to 1). */
 export interface RailPlace {
   key: unknown;
+  on: boolean;
   level: number;
 }
 
 /**
  * Which guns' lights get the page's few places: its own players' first, then the nearest. One that has a place keeps it
  * until another is clearly nearer, and a place changes hands only once its old light has gone out, so no light jumps.
+ * However often lights are switched, put away or swapped, all of a page's together change over at most once in `hold`
+ * seconds (what is asked for meanwhile waits for the next time, all of it at once): a switch pressed as fast as one can
+ * doesn't flash.
  */
 export class RailPlaces {
   readonly places: RailPlace[] = [];
+  private since = Infinity;
 
-  update(asks: readonly RailAsk[], count: number, dt: number): void {
-    while (this.places.length < count) this.places.push({ key: null, level: 0 });
+  update(asks: readonly RailAsk[], count: number, dt: number, ease = RAIL.ease, hold = RAIL.hold): void {
+    while (this.places.length < count) this.places.push({ key: null, on: false, level: 0 });
     const held = new Set(this.places.map((p) => p.key));
     const near = (a: RailAsk) => (a.own ? -1000 : 0) + a.distance * (held.has(a.key) ? 0.8 : 1);
     const wanted = asks.filter((a) => a.own || a.distance <= RAIL.range).sort((a, b) => near(a) - near(b)).slice(0, count);
     const want = new Set(wanted.map((a) => a.key));
-    const step = dt / RAIL.ease;
+    this.since += dt;
+    const may = this.since >= hold;
+    let changed = false;
     this.places.forEach((p, i) => {
-      if (p.key !== null && want.has(p.key) && i < count) {
-        p.level = Math.min(1, p.level + step);
-        return;
+      const on = p.key !== null && want.has(p.key) && i < count;
+      if (on !== p.on && may) {
+        p.on = on;
+        changed = true;
       }
-      p.level = Math.max(0, p.level - step);
-      if (p.level === 0) p.key = null;
+      p.level = p.on ? Math.min(1, p.level + dt / ease) : Math.max(0, p.level - dt / ease);
+      if (!p.on && p.level === 0) p.key = null;
     });
-    for (const a of wanted) {
-      if (this.places.some((p) => p.key === a.key)) continue;
-      const free = this.places.find((p, i) => p.key === null && i < count);
-      if (free) free.key = a.key;
-    }
+    if (may)
+      for (const a of wanted) {
+        if (this.places.some((p) => p.key === a.key)) continue;
+        const free = this.places.find((p, i) => p.key === null && i < count);
+        if (!free) continue;
+        free.key = a.key;
+        free.on = changed = true;
+      }
+    if (changed) this.since = 0;
   }
 }
 
-/** With Reduce flashing: how much of its strength a light keeps whose gun has been turning at `spin` radians a second. */
-export const steadyGain = (spin: number): number => Math.min(1, RAIL.calm.steady / Math.max(1e-3, spin));
+const apart = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/** How often a light has turned back on itself lately (its way, or its carrier's steps from side to side), and how much of its strength it keeps (RAIL.sway). */
+export class RailSway {
+  /** 1 steady, `floor` shaken. */
+  gain = 1;
+  /** Where it is now, where it turned back last, and the furthest it has been from there. */
+  private readonly at: V3 = { x: 0, y: 0, z: 0 };
+  private readonly from: V3 = { x: 0, y: 0, z: 0 };
+  private readonly far: V3 = { x: 0, y: 0, z: 0 };
+  private readonly turns: number[] = [];
+  private begun = false;
+
+  /** One frame of `f`, `now` in seconds. (A step aside of 30 cm moves the light on a wall 3 m off as a tenth of a radian does.) */
+  step(f: BeamFrame, now: number, dt: number): number {
+    const { sway } = RAIL;
+    const { at, from, far, turns } = this;
+    at.x = f.d.x + f.o.x / 3;
+    at.y = f.d.y + f.o.y / 3;
+    at.z = f.d.z + f.o.z / 3;
+    if (!this.begun) {
+      this.begun = true;
+      Object.assign(from, at);
+      Object.assign(far, at);
+    }
+    const gone = apart(far, from);
+    if (apart(at, from) >= gone) Object.assign(far, at);
+    else if (gone >= sway.turn && apart(at, far) >= sway.turn) {
+      Object.assign(from, far);
+      Object.assign(far, at);
+      turns.push(now);
+      if (turns.length > sway.times) turns.shift();
+    }
+    const last = turns[turns.length - 1] ?? -Infinity;
+    const shaken = turns.length === sway.times && last - turns[0]! < sway.within && now - last < sway.rest;
+    const all = 1 - sway.floor;
+    this.gain = shaken ? Math.max(sway.floor, this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
+    return this.gain;
+  }
+}
 
 /** How strong a beam is that falls on something `distance` metres off in its middle: it turns itself down at a wall. */
 export function nearGain(distance: number, calm: boolean): number {

@@ -7,10 +7,29 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
 import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
-import { RailLights, patchLamps, railFunctions, railLamps, railLightOn, railSources } from '../src/game/railLight.ts';
+import { RAIL_DEFINE, RailLights, patchLamps, railFunctions, railLamps } from '../src/game/railLight.ts';
+import { railLightAt, railSources, type RailOwner } from '../src/game/railSources.ts';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import { LAMP_INCLUDES, lampsPerView } from '../src/game/clusteredLights.ts';
+import { loadGraphicsQuality } from '../src/game/graphicsSettings.ts';
 import { RAIL, RAIL_CELLS, RAIL_ROWS, RAIL_TEXELS } from '../src/game/railLightPlan.ts';
+
+/** Fighter `slot`'s. */
+const of = (slot: number, more: Partial<RailOwner> = {}): RailOwner => ({ slot: () => slot, ...more });
+/** `source` as GLSL reads it with `defined` set: the other branches gone. */
+const read = (source: string, defined: string[]): string => {
+  const on: boolean[] = [true];
+  return source
+    .split('\n')
+    .filter((l) => {
+      const m = /^#(ifdef|else|endif)\s*(\w*)/.exec(l);
+      if (m?.[1] === 'ifdef' && m[2] === RAIL_DEFINE) return (on.push(defined.includes(RAIL_DEFINE)), false);
+      if (on.length > 1 && m?.[1] === 'else') return ((on[on.length - 1] = !on[on.length - 1]), false);
+      if (on.length > 1 && m?.[1] === 'endif') return (on.pop(), false);
+      return on.every(Boolean);
+    })
+    .join('');
+};
 
 describe('RAIL-LIGHT in the lamps\' shaders', () => {
   it('both lamp functions ask for the rail light of every lamp they read, once, and keep the views\' own tiles', () => {
@@ -28,6 +47,11 @@ describe('RAIL-LIGHT in the lamps\' shaders', () => {
     // PBR's own falloff is left out for them, and their mark off before the roughness reads it.
     expect(pbr).toContain('if(light.vLightSpecular.a<0.){preInfo.attenuation=1.;light.vLightSpecular.a=0.;}');
     expect(pbr.indexOf('preInfo.attenuation=1.;light')).toBeGreaterThan(pbr.lastIndexOf('computeDirectionalLightFalloff('));
+    // Nobody in the match carries one: letter for letter the shaders there were. With one, every lamp read goes through it.
+    for (const [was, now] of [[store.clusteredLightingFunctions, fns], [store.lightsFragmentFunctions, std], [store.pbrClusteredLightingFunctions, pbr]] as const) {
+      expect(read(now, [])).toBe(was!.split('\n').join(''));
+      expect(read(now, [RAIL_DEFINE])).toContain('railLit(');
+    }
     lampsPerView(store);
     expect(railLamps(store.lightsFragmentFunctions!, 'vPositionW')).toContain('railLit(');
     patchLamps();
@@ -44,14 +68,23 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
     const lights = new RailLights(scene);
     const lamps = new ClusteredLightContainer('lamps', [], scene);
-    const table = lamps as unknown as { _lightDataBuffer: Float32Array; railBuffer?: Float32Array; railBase?: number };
-    expect(table._lightDataBuffer).toBe(table.railBuffer);
-    expect(table._lightDataBuffer.length).toBe(20 * (8 + RAIL_ROWS));
+    const table = lamps as unknown as { _lightDataBuffer: Float32Array; railBuffer?: Float32Array; railBase?: number; prepareLightSpecificDefines(d: Record<string, unknown>, i: number): void };
+    const defined = () => {
+      const d: Record<string, unknown> = {};
+      table.prepareLightSpecificDefines(d, 0);
+      return d[RAIL_DEFINE];
+    };
     const gun = new TransformNode('gun', scene);
     gun.position.set(0, 1.4, 0);
-    railLightOn(gun, 0.05, true);
+    railLightAt(gun, 0.05, true, of(0));
     lights.host = () => lamps;
     lights.room = () => 4;
+    // Nobody in the match carries one: the table and the shaders are as ever, no lamp more.
+    expect([table._lightDataBuffer.length, table.railBuffer, defined(), lamps.lights.length, lights.reserved]).toEqual([20 * 8, undefined, false, 0, 0]);
+    lights.join();
+    expect(table._lightDataBuffer).toBe(table.railBuffer);
+    expect(table._lightDataBuffer.length).toBe(20 * (8 + RAIL_ROWS));
+    expect([defined(), lamps.lights.length, lights.reserved]).toEqual([true, 4, 4]);
     lights.cast = (o, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
     for (let k = 0; k < 40; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
     expect(lights.stats.lit).toBe(1);
@@ -78,6 +111,9 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     gun.dispose();
     for (const end = k + 40; k < end; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
     expect(lamps.lights.every((l) => l.intensity === 0 && l.radius === 0)).toBe(true);
+    // The next map, which nobody brings one to: as if none had been.
+    lights.leave();
+    expect([defined(), lamps.lights.length, lights.reserved]).toEqual([false, 0, 0]);
     lights.dispose();
     engine.dispose();
   });
@@ -91,7 +127,7 @@ describe('RAIL-LIGHT: rays in turns', () => {
     const guns = [0, 1, 2, 3].map((x) => {
       const gun = new TransformNode(`gun${x}`, scene);
       gun.position.set(x, 1.4, 0);
-      railLightOn(gun, 0.05, true);
+      railLightAt(gun, 0.05, true, of(x));
       return gun;
     });
     const lights = new RailLights(scene);
@@ -125,13 +161,13 @@ describe('RAIL-LIGHT: rays in turns', () => {
 });
 
 describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light falls on', () => {
-  const setUp = () => {
+  const setUp = (owner = of(1)) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
     const gun = new TransformNode('gun', scene);
     gun.position.set(0, 1.4, 0);
-    railLightOn(gun, 0.05, false);
+    railLightAt(gun, 0.05, false, owner);
     const lights = new RailLights(scene);
     // A wall 5 m ahead, the ground at 0.
     lights.cast = (o, d, max, n) => {
@@ -165,7 +201,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     gun.setEnabled(false);
     lights.update([{ x: 0, y: 1.6, z: 0 }], 41 / 60);
     expect(sheet.isEnabled()).toBe(true);
-    for (let k = 42; k < 80; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+    for (let k = 42; k < 120; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
     expect(sheet.isEnabled()).toBe(false);
     lights.dispose();
     gun.dispose();
@@ -176,15 +212,131 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
   it('in clear air no beam is seen, in smoke a cone, no longer than to the wall; somebody else\'s lens is a steady point', () => {
     const { engine, scene, gun, lights } = setUp();
     for (let k = 0; k < 60; k++) lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);
-    const cone = scene.meshes.find((m) => m.name === 'rail_cone')!;
     const lens = scene.meshes.find((m) => m.name === 'rail_lens')!;
-    expect([cone.isEnabled(), lens.isEnabled()]).toEqual([false, true]);
+    expect([scene.meshes.some((m) => m.name === 'rail_cone'), lens.isEnabled()]).toEqual([false, true]);
+    const clear = lens.visibility;
     lights.haze = () => 1;
     lights.update([{ x: 0.5, y: 1.6, z: 4 }], 61 / 60);
+    const cone = scene.meshes.find((m) => m.name === 'rail_cone')!;
     expect(cone.isEnabled()).toBe(true);
+    expect(lens.visibility).toBeLessThan(clear);
     expect(cone.scaling.z).toBeLessThanOrEqual(5);
     lights.dispose();
     gun.dispose();
     engine.dispose();
+  });
+
+  it('switched off it goes out for everybody, light and lens, over a moment; and on again', () => {
+    const { engine, scene, gun, lights } = setUp(of(7));
+    let k = 0;
+    const run = (seconds: number) => {
+      for (const end = k + seconds * 60; k < end; k++) lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);
+      return [scene.meshes.find((m) => m.name === 'rail_sheet')!.isEnabled(), scene.meshes.find((m) => m.name === 'rail_lens')!.isEnabled()];
+    };
+    const asked: number[] = [];
+    let on = true;
+    lights.on = (slot) => (asked.push(slot), on);
+    expect(run(1)).toEqual([true, true]);
+    on = false;
+    expect(run(0.1)).toEqual([true, true]);
+    expect(run(0.6)).toEqual([false, false]);
+    on = true;
+    expect(run(1)).toEqual([true, true]);
+    expect(new Set(asked)).toEqual(new Set([7]));
+    lights.dispose();
+    gun.dispose();
+    engine.dispose();
+  });
+
+  it('nobody has a light any more: the last lens goes with the last gun', () => {
+    const { engine, scene, gun, lights } = setUp();
+    for (let k = 0; k < 60; k++) lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);
+    gun.dispose();
+    for (let k = 60; k < 130; k++) lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);
+    expect(scene.meshes.filter((m) => m.name.startsWith('rail_') && m.isEnabled())).toEqual([]);
+    lights.dispose();
+    engine.dispose();
+  });
+});
+
+describe('RAIL-LIGHT: whose light it is', () => {
+  const setUp = () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
+    const lights = new RailLights(scene);
+    lights.cast = (o, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
+    const gun = (x: number, own: boolean, owner: RailOwner, at = scene) => {
+      const g = new TransformNode('gun', at);
+      g.position.set(x, 1.4, 0);
+      railLightAt(g, 0.05, own, owner);
+      return g;
+    };
+    let k = 0;
+    const run = (seconds: number, eyes = [{ x: 0, y: 1.6, z: 0 }]) => {
+      for (const end = k + seconds * 60; k < end; k++) lights.update(eyes, k / 60);
+      return { asked: lights.stats.asked, lit: lights.stats.lit, lenses: lights.stats.lenses };
+    };
+    const done = () => {
+      lights.dispose();
+      for (const s of [...railSources]) s.node.parent!.dispose();
+      engine.dispose();
+    };
+    return { engine, scene, lights, gun, run, done };
+  };
+
+  it('on a shared screen a gun is drawn in its player\'s hands and again for the others: one light, and its lens where the others see it, not in its player\'s own view', () => {
+    const { scene, lights, gun, run, done } = setUp();
+    const masks = new Map([[0, 0x1], [1, 0x2]]);
+    lights.layers = (slot) => masks.get(slot) ?? 0;
+    for (const slot of [0, 1]) for (const own of [false, true]) gun(slot * 3 + (own ? 0 : 0.2), own, of(slot));
+    // (Each stands before the other's lamp.)
+    expect(run(1, [{ x: 0, y: 1.6, z: 3 }, { x: 3, y: 1.6, z: 3 }])).toEqual({ asked: 2, lit: 2, lenses: 2 });
+    expect(new Set(scene.meshes.filter((m) => m.name === 'rail_lens' && m.isEnabled()).map((m) => m.layerMask))).toEqual(new Set([1, 2]));
+    done();
+  });
+
+  it('goes on as a gun is built anew in the same hands', () => {
+    const { lights, gun, run, done } = setUp();
+    const first = gun(0, true, of(0));
+    run(1);
+    const light = (lights as unknown as { places: { places: { level: number }[] } }).places.places[0]!;
+    first.dispose();
+    gun(0, true, of(0));
+    for (let i = 0; i < 6; i++) {
+      run(1 / 60);
+      expect(light.level).toBe(1);
+    }
+    done();
+  });
+
+  it('at a scope, where the gun isn\'t drawn, it goes from the eye; a fallen fighter\'s is out; one in another scene (the Armory) is not ours', () => {
+    const { engine, lights, gun, run, done } = setUp();
+    let scoped: ReturnType<NonNullable<RailOwner['stand']>> = null;
+    let stands = true;
+    const mine = gun(0, true, of(0, { stand: () => scoped }));
+    const his = gun(2, false, of(1, { lit: () => stands }));
+    const armory = new Scene(engine);
+    gun(1, false, of(-1), armory);
+    expect(run(1).lit).toBe(2);
+    mine.setEnabled(false);
+    expect(run(1).lit).toBe(1);
+    scoped = { at: { x: 0, y: 1.6, z: 0.4 }, way: { x: 0, y: 0, z: 1 } };
+    expect(run(1).lit).toBe(2);
+    stands = false;
+    expect(run(1).lit).toBe(1);
+    expect(his.isEnabled()).toBe(true);
+    expect(lights.stats.asked).toBe(1);
+    armory.dispose();
+    done();
+  });
+
+  it('more lights than places: the nearest light the world, the others show their lens', () => {
+    const { gun, run, done } = setUp();
+    for (let i = 0; i < 7; i++) gun(i * 2, false, of(i));
+    const at = run(1, [{ x: 0, y: 1.6, z: 4 }]);
+    expect(at.lit).toBe(RAIL.pool[loadGraphicsQuality()]);
+    expect(at.lenses).toBe(7);
+    done();
   });
 });

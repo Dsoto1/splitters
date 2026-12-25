@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, steadyGain, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+// @ts-expect-error (the browser flows' own measure, plain JavaScript)
+import { fieldPerSecond } from '../../../e2e/flicker.mjs';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -404,7 +406,7 @@ describe('RAIL-LIGHT: whose light gets a place', () => {
     expect(p.places[0]!.level).toBeGreaterThan(0);
     expect(p.places[0]!.level).toBeLessThan(0.1);
     run(p, [{ key: 'a', distance: 5 }], 1, 1);
-    expect(p.places[0]).toEqual({ key: 'a', level: 1 });
+    expect(p.places[0]).toEqual({ key: 'a', on: true, level: 1 });
     p.update([{ key: 'a', own: false, distance: 5 }, { key: 'b', own: false, distance: 2 }], 1, 0.1);
     expect(p.places[0]!.key).toBe('a');
     expect(p.places[0]!.level).toBeLessThan(1);
@@ -415,16 +417,120 @@ describe('RAIL-LIGHT: whose light gets a place', () => {
     const p = new RailPlaces();
     run(p, [{ key: 'a', distance: 5 }, { key: 'b', distance: 5.2 }], 1, 1);
     for (let k = 0; k < 40; k++) p.update([{ key: 'a', own: false, distance: 5 + (k % 2) * 0.6 }, { key: 'b', own: false, distance: 5.2 }], 1, 1 / 60);
-    expect(p.places[0]).toEqual({ key: 'a', level: 1 });
+    expect(p.places[0]).toEqual({ key: 'a', on: true, level: 1 });
   });
 
   it('turns itself down at a wall in your face, further with Reduce flashing', () => {
     expect(nearGain(0.5, false)).toBe(RAIL.near.dim);
     expect(nearGain(20, false)).toBe(1);
     expect(nearGain(0.5, true)).toBeLessThan(nearGain(0.5, false));
-    // Reduce flashing: looking round it keeps its strength, shaken four times a second it goes down to a quarter.
-    expect(steadyGain(0)).toBe(1);
-    expect(steadyGain(2)).toBe(1);
-    expect(steadyGain(4 * 0.6 * 4)).toBeLessThan(0.27);
+  });
+
+  it('a switch pressed as fast as one can does not flash: the lights together change over at most three times a second, once with Reduce flashing', () => {
+    for (const [ease, hold, most] of [[RAIL.ease, RAIL.hold, 3], [RAIL.calm.ease, RAIL.calm.hold, 1]] as const) {
+      const p = new RailPlaces();
+      const turned: number[] = [];
+      let was = [0, 0];
+      let way = [1, 1];
+      for (let k = 0; k < 600; k++) {
+        // Two players at their switches, ten and seven times a second, and a third who walks up and away again.
+        const asks = [{ key: 'a', on: Math.floor(k / 3) % 2 === 0, distance: 3 }, { key: 'b', on: Math.floor(k / 4.3) % 2 === 0, distance: 4 }, { key: 'c', on: true, distance: 2 + 3 * Math.sin(k / 9) ** 2 }];
+        p.update(asks.filter((x) => x.on).map(({ key, distance }) => ({ key, own: false, distance })), 2, 1 / 60, ease, hold);
+        let now = false;
+        p.places.forEach((x, i) => {
+          const d = Math.sign(x.level - was[i]!);
+          if (d && d !== way[i]) {
+            way[i] = d;
+            now = true;
+          }
+        });
+        was = p.places.map((x) => x.level);
+        way = [...way];
+        if (now) turned.push(k / 60);
+      }
+      expect(turned.length).toBeGreaterThan(4);
+      for (const t of turned) expect(turned.filter((u) => u >= t && u < t + 1).length).toBeLessThanOrEqual(most);
+    }
+  });
+});
+
+describe('RAIL-LIGHT: a light shaken at a wall', () => {
+  /** What a light's gain comes to over `seconds` as its gun moves: `at(t)` where it is, `yaw(t)` where it looks. */
+  const swayed = (yaw: (t: number) => number, seconds = 2, x: (t: number) => number = () => 0, fps = 60) => {
+    const s = new RailSway();
+    const out: number[] = [];
+    for (let k = 0; k < seconds * fps; k++) {
+      const t = k / fps;
+      out.push(s.step(beamFrame({ x: x(t), y: 1.4, z: 0 }, { x: Math.sin(yaw(t)), y: 0, z: Math.cos(yaw(t)) }), 10 + t, 1 / fps));
+    }
+    return { gain: out, at: (t: number) => out[Math.min(out.length - 1, Math.round(t * fps))]! };
+  };
+
+  it('aimed, turned round or swept once or twice a second it keeps all its strength', () => {
+    const calm: [string, (t: number) => number][] = [
+      ['a hand that trembles', (t) => 0.012 * Math.sin(t * 2 * Math.PI * 8)],
+      ['a quick turn round', (t) => Math.min(1, t / 0.15) * Math.PI],
+      ['a corner cleared', (t) => 0.6 * Math.sin(t * 2 * Math.PI)],
+      ['an automatic gun', (t) => 0.02 * (Math.floor(t * 12) % 2)],
+    ];
+    for (const [name, yaw] of calm) expect(Math.min(...swayed(yaw).gain), name).toBe(1);
+  });
+
+  it('shaken it goes down within a third turn, and comes back once it is steady', () => {
+    const { at, gain } = swayed((t) => (t < 2 ? 0.6 * Math.sin(t * 2 * Math.PI * 4) : 0), 4);
+    expect(at(0.3)).toBe(1);
+    expect(at(0.6)).toBeCloseTo(RAIL.sway.floor, 5);
+    expect(Math.max(...gain.slice(36, 120))).toBeCloseTo(RAIL.sway.floor, 5);
+    expect(at(2.4)).toBeLessThan(0.3);
+    expect(at(3.6)).toBe(1);
+    // Someone who steps from side to side four times a second moves it over the wall as much.
+    expect(swayed(() => 0, 2, (t) => 0.3 * Math.sin(t * 2 * Math.PI * 4)).at(1)).toBeCloseTo(RAIL.sway.floor, 5);
+  });
+
+  it('on a white wall: never more than six changes a second in any ten degrees of the view, however it is moved or switched', () => {
+    const W = 48;
+    const H = 27;
+    // You stand 3 m from a white wall that fills your view; the light is beside you. How bright its middle comes out on the screen was measured on High (0.33 at 0.91).
+    const eye = { x: 0, y: 1.6, z: 0 };
+    const bright = (x: number) => Math.min(1, 0.006 + 0.37 * x ** 1.35);
+    const dir = Array.from({ length: W * H }, (_, i) => ({ x: ((i % W) / (W - 1) - 0.5) * 1.6, y: (0.5 - Math.floor(i / W) / (H - 1)) * 0.9, z: 1 }));
+    const seen = (yaw: (t: number) => number, o: { wall?: number; on?: (t: number) => boolean; sway?: boolean; seconds?: number } = {}) => {
+      const { wall = 3, on = () => true, sway = true, seconds = 3 } = o;
+      const s = new RailSway();
+      const p = new RailPlaces();
+      let d = { x: 0, y: 0, z: 1 };
+      const frames = [];
+      for (let k = 0; k < seconds * 60; k++) {
+        const t = k / 60;
+        const e = 1 - Math.exp(-1 / 60 / RAIL.turn);
+        d = { x: d.x + (Math.sin(yaw(t)) - d.x) * e, y: 0, z: d.z + (Math.cos(yaw(t)) - d.z) * e };
+        const f = beamFrame({ x: 0.7, y: 1.4, z: 0.3 }, d);
+        p.update(on(t) ? [{ key: 1, own: false, distance: 1 }] : [], 1, 1 / 60);
+        const up = p.places[0]?.level ?? 0;
+        const level = up * up * (3 - 2 * up) * nearGain(wall / Math.max(0.2, f.d.z), false) * (sway ? s.step(f, t, 1 / 60) : 1) * RAIL.intensity;
+        if (k % 2) continue;
+        const L = Float32Array.from(dir, (v) => {
+          const q = { x: eye.x + v.x * wall - f.o.x, y: eye.y + v.y * wall - f.o.y, z: wall - f.o.z };
+          const z = q.x * f.d.x + q.y * f.d.y + q.z * f.d.z;
+          if (z < 0.05) return bright(0);
+          const r = Math.hypot(q.x * f.r.x + q.z * f.r.z, q.x * f.u.x + q.y * f.u.y + q.z * f.u.z) / (z * Math.tan(RAIL.half));
+          return bright(level * beamAcross(r) * beamAlong(z) * (q.z / Math.hypot(q.x, q.y, q.z)));
+        });
+        frames.push({ L, red: new Float32Array(W * H), w: W, h: H, meanL: 0, redArea: 0 });
+      }
+      return fieldPerSecond(frames, 30) as number;
+    };
+    // Without the brake it flashes there (so the picture stands for the one the browser draws: 15 a second).
+    expect(seen((t) => 0.6 * Math.sin(t * 2 * Math.PI * 4), { sway: false })).toBeGreaterThan(10);
+    for (const wall of [1.2, 3, 6])
+      for (const [far, often] of [[0.6, 4], [0.6, 2.2], [0.35, 3], [0.2, 6], [0.12, 5], [0.08, 8], [1.2, 1.5], [0.6, 1]] as const) expect(seen((t) => far * Math.sin(t * 2 * Math.PI * often), { wall }), `${far} rad ${often} times a second at ${wall} m`).toBeLessThanOrEqual(6);
+    // Round and round, one to four times a second.
+    for (const often of [1, 2, 3, 4]) expect(seen((t) => t * 2 * Math.PI * often), `round ${often} times a second`).toBeLessThanOrEqual(6);
+    // The switch, by itself and with the gun shaken.
+    for (const press of [2, 3, 5, 9]) {
+      const on = (t: number) => Math.floor(t * press) % 2 === 0;
+      expect(seen(() => 0, { on }), `switched ${press} times a second`).toBeLessThanOrEqual(6);
+      expect(seen((t) => 0.6 * Math.sin(t * 2 * Math.PI * 4), { on }), `switched ${press} times a second and shaken`).toBeLessThanOrEqual(6);
+    }
   });
 });

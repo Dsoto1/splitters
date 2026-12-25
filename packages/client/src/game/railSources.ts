@@ -1,0 +1,33 @@
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { V3 } from './railLightPlan.ts';
+
+/** Whose gun a light is on. */
+export interface RailOwner {
+  /** Their slot in the match (-1: nobody's yet). */
+  slot(): number;
+  /** Whether they stand (a fallen fighter's light is out). */
+  lit?(): boolean;
+  /** Where the light is and which way it looks while its gun isn't drawn (their eye at a scope, a body left out of the picture in a crowd); null: it is out. */
+  stand?(): { at: V3; way: V3 } | null;
+}
+
+/** A gun's light as built on it (attachments.ts): a node at its front, looking along +z. */
+export interface RailSource {
+  node: TransformNode;
+  /** On a first-person gun. */
+  own: boolean;
+  owner: RailOwner;
+  /** How far its lens has come up (0 to 1). */
+  glow: number;
+}
+export const railSources = new Set<RailSource>();
+
+/** A light at the front of `holder` (its attachment), `z` m along it in the holder's own scale. */
+export function railLightAt(holder: TransformNode, z: number, own: boolean, owner: RailOwner): void {
+  const node = new TransformNode('rail_light', holder.getScene());
+  node.parent = holder;
+  node.position.z = z;
+  const source: RailSource = { node, own, owner, glow: 0 };
+  railSources.add(source);
+  node.onDisposeObservable.add(() => railSources.delete(source));
+}
