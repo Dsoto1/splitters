@@ -214,7 +214,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       const words = sizeWords(p);
       const mode = MODE_LABELS[p.s.mode];
       const dot = () => el('span', { textContent: '·', ariaHidden: 'true' });
-      facts.replaceChildren(...[botsWords(p.players - 1), p.bots.skillLabel, `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
+      facts.replaceChildren(...[botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
       size.textContent = words;
       place.textContent = `${f.online ? 'Online' : 'Offline'} · ${mode}`;
       fit.hidden = p.fit.level === 'fits';

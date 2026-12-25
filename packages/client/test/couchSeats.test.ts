@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { couchMaxHere, couchSeats, setCouchSeats, seatsAfterMenuMove } from '../src/couchSeats.ts';
+import { couchMaxHere, couchOthers, couchSeats, couchSide, couchTeams, setCouchSeats, setCouchSide, seatsAfterMenuMove } from '../src/couchSeats.ts';
 import { BROWSER_MAX_PLAYERS } from '@tiletrigger/shared';
+import { who } from '../src/frontend/design/teams.ts';
 import { COUCH_FOUR_MAX_PLAYERS, deviceMaxPlayers } from '../src/touchDevice.ts';
 
 describe('players on this screen as the menu moves (split screen)', () => {
@@ -33,5 +34,48 @@ describe('three and four on one screen (split screen, step 3)', () => {
     expect(couchSeats()).toBe(4);
     expect(deviceMaxPlayers()).toBe(16);
     setCouchSeats(1);
+  });
+});
+
+describe('the players of one screen on different sides (COUCH-SIDES)', () => {
+  it('together unless chosen; the choice goes with the seat into the match', () => {
+    setCouchSeats(3);
+    expect(couchTeams(3, [8, 8], 1)).toEqual([1, 1, 1]);
+    expect(couchOthers().some((o) => 'side' in o)).toBe(false);
+    setCouchSide(2, 1);
+    expect(couchTeams(3, [8, 8], 0)).toEqual([0, 0, 1]);
+    expect(couchOthers().map((o) => o.side)).toEqual([undefined, 1]);
+  });
+
+  it('counted from player 1\'s side: it holds as they change theirs, and goes round on a map with fewer teams', () => {
+    expect(couchTeams(3, [8, 8], 1)).toEqual([1, 1, 0]);
+    setCouchSide(2, 2);
+    expect(couchTeams(3, [4, 4, 4], 0)).toEqual([0, 0, 2]);
+    expect(couchTeams(3, [8, 8], 0)).toEqual([0, 0, 0]);
+  });
+
+  it('a side without room, and a mode without teams', () => {
+    setCouchSide(2, 0);
+    expect(couchTeams(3, [2, 6], 0)).toEqual([0, 0, 1]);
+    expect(couchTeams(3, [], 0)).toEqual([]);
+  });
+
+  it('lasts as long as they sit here', () => {
+    setCouchSide(1, 1);
+    setCouchSide(2, 1);
+    setCouchSeats(2);
+    setCouchSeats(3);
+    expect([couchSide(1), couchSide(2)]).toEqual([1, 0]);
+    setCouchSeats(1);
+    setCouchSeats(2);
+    expect(couchSide(1)).toBe(0);
+    setCouchSeats(1);
+  });
+
+  it('the setup\'s cards say who is on each side, the bots without the people', () => {
+    // (A side of this screen's players alone names no bots.)
+    expect([who(4, true, 3), who(1, false, 1), who(2, true, 1)]).toEqual(['you + 3', '1 player', 'you + 1']);
+    expect([who(4, true), who(1, true), who(4, false), who(2, true)]).toEqual(['3 bots + you', '0 bots + you', '4 bots', '1 bot + you']);
+    expect([who(4, true, 1), who(4, false, 1), who(4, true, 2), who(4, false, 2)]).toEqual(['2 bots + you + 1', '3 bots + 1 player', '1 bot + you + 2', '2 bots + 2 players']);
   });
 });

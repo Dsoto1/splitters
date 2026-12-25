@@ -29,6 +29,38 @@ export function couchSeats(): number {
 
 export function setCouchSeats(n: number): void {
   chosen = Math.max(1, Math.min(COUCH_MAX, Math.round(n)));
+  sides.length = Math.min(sides.length, chosen);
+}
+
+/**
+ * Which side each other player of this screen starts on (the owner, 2026-12-10: one team by default, player 1 can split
+ * it up in the setup): by seat, how many teams on from player 1's, round past the last. Kept so, not as a team, it holds
+ * when player 1 changes side, with random sides and over a change of map. It lasts as long as the players sit here.
+ */
+const sides: number[] = [];
+
+export const couchSide = (i: number): number => sides[i] ?? 0;
+
+export function setCouchSide(i: number, on: number): void {
+  for (let k = sides.length; k < i; k++) sides[k] = 0;
+  if (i > 0 && i < COUCH_MAX) sides[i] = Math.max(0, Math.round(on));
+}
+
+/**
+ * The team each of this screen's `n` players starts on, player 1 first, on team `first`: the side chosen for each while it
+ * has room (`sizes`), else the one with the fewest people for its size (as the match does: Match.takeOverBot).
+ */
+export function couchTeams(n: number, sizes: readonly number[], first: number): number[] {
+  const people = sizes.map(() => 0);
+  return Array.from({ length: sizes.length ? n : 0 }, (_, i) => {
+    let t = (first + (i ? couchSide(i) : 0)) % sizes.length;
+    if (people[t]! >= sizes[t]!) {
+      const open = sizes.flatMap((size, k) => (people[k]! < size ? [k] : []));
+      t = open.sort((a, b) => people[a]! / sizes[a]! - people[b]! / sizes[b]!)[0] ?? t;
+    }
+    people[t]!++;
+    return t;
+  });
 }
 
 /**
@@ -70,10 +102,11 @@ export function couchLineup(): readonly CouchSeat[] | null {
 }
 
 /** This screen's players besides its first, for a match about to start here (game/matchHost.ts `seats`); none: one player. */
-export function couchOthers(): { i: number; name: string; look?: string }[] {
+export function couchOthers(): { i: number; name: string; look?: string; side?: number }[] {
   return Array.from({ length: couchSeats() - 1 }, (_, k) => {
     const look = lineup?.[k + 1]?.look;
-    return { i: k + 1, name: seatName(k + 1), ...(look ? { look } : {}) };
+    const side = couchSide(k + 1);
+    return { i: k + 1, name: seatName(k + 1), ...(look ? { look } : {}), ...(side ? { side } : {}) };
   });
 }
 
