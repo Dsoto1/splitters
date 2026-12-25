@@ -1,5 +1,5 @@
 {
- "$comment": "NOT APPLIED: Tide's flag on the gym's court and SIX of its starts, for the finished building (STJ-ACCESS): core-feel's list (docs/bots/2026-12-24-st-jaspers-flags/gym-starts.steps.json) with two changes, decided by lane B's lead on 24 December 2026, 21:00 UTC. (163, -1) instead of (157, -4.4): that one was chosen for the bathroom's doorway, which is walled up now. The start near (110, 52) stays where it is today: from there it is 56.5 m to the flag, from (148, -4) it would be 63.7. After steps-ways.json, SEED 202: the cobbled walk brings the ground at (163, -1) 16 cm down.",
+ "$comment": "NOT APPLIED: Tide's flag on the gym's court and SIX of its starts, for the finished building (STJ-ACCESS): core-feel's list (docs/bots/2026-12-24-st-jaspers-flags/gym-starts.steps.json) with two changes, decided by lane B's lead on 24 December 2026, 21:00 UTC. (163, -1) instead of (157, -4.4): that one was chosen for the bathroom's doorway, which is walled up now. The start near (110, 52) stays where it is today: from there it is 56.5 m to the flag, from (148, -4) it would be 63.7. After steps-ways.json, SEED 202: the cobbled walk brings the ground at (163, -1) 16 cm down. That start is turned by 20 degrees to the left (25 December): where the grounds move the small maple to, it would stand 4 m straight ahead.",
  "steps": [
   {"op": "move", "id": "flag_2937", "what": "Tide's flag onto the gym's court (today 134.0, -7.9)", "to": [128, 0.05, 16]},
   {"op": "move", "id": "spawn_2916", "what": "A Tide start from the farthest north to the gym's west door, north of it (today 129.6, -113.7)", "to": [100, 0.11, 2], "facing": 270},
@@ -7,6 +7,6 @@
   {"op": "move", "id": "spawn_2915", "what": "A Tide start from the far north-east to the gym's north-east door, east of it (today 189.3, -71.3)", "to": [166, -0.16, -4], "facing": 270},
   {"op": "move", "id": "spawn_2911", "what": "A Tide start from the east side to the gym's west door, straight in front of it (today 190.2, 0.9)", "to": [96, -0.05, 14], "facing": 270},
   {"op": "move", "id": "spawn_2910", "what": "A Tide start from the east side to the gym's north-west corner (today 182.4, -15.7)", "to": [108, -0.2, -6], "facing": 270},
-  {"op": "move", "id": "spawn_2918", "what": "A Tide start from the east side to the lawn before the pool's street door, west of it (today 191.7, -20.4)", "to": [163, 0.08, -1], "facing": 270}
+  {"op": "move", "id": "spawn_2918", "what": "A Tide start from the east side to the lawn before the pool's street door, west of it (today 191.7, -20.4); it looks past the maple in front of it, towards the road", "to": [163, 0.08, -1], "facing": 250}
  ]
 }

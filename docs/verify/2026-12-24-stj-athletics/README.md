@@ -7,6 +7,9 @@ piece: the gym's roof now stops shots (its own section below), and the corner at
 
 **The washrooms of the four other halls** are four more step lists with a section of their own, near the end.
 
+**[Ready to land in one go](GYM-LANDING.md):** the gym and the pool on top of the chain that really lands, as one command for the campus session's script.
+It waits for the owner's yes.
+
 **[A walk through the halls](WALK-INSIDE.md):** the ten weakest places indoors, with an idea and its cost for each. What you chose from it is built on
 a copy, one list for each building: **[seven lists for the halls, indoors](INDOORS.md).** And, finished as a patch: **[the cadet
 rooms' washstands, two rooms' as one prop](SINKS.md),** 50 props back.
@@ -102,7 +105,8 @@ seventh, which stays near (110, 52), 56.5 m from the flag. I need none of their 
 | (166, −4) | 50.7 m | 50.2 m | 0.24 down to 0.16 up; my cobbled walk runs under it, level with the lawn |
 | (163, −1) | 46.6 m | 49.0 m | 0.26 down to 0.18 up; the walk brings the ground 16 cm down there, so this list goes on after mine |
 
-Who can see (163, −1) nobody has checked yet; core-feel will.
+Who can see (163, −1) nobody has checked yet; core-feel will. Since 25 December it looks 20° further left, towards the road:
+straight ahead the small maple would stand 4 m before its eyes once the grounds move it.
 
 ### Twelve matches of Capture the Flag there
 
