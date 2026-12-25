@@ -1663,10 +1663,10 @@ function farColumn(m, near, { drums, radius, foot, neck, p2, c1, h, H }, g, leve
   plainBlock(m, see, c1, H, half, g.half);
   plainLid(m, see, H, g.half);
   plainLid(m, see, c1, half, true);
-  // Drawn in few sides, a round stands as far out in the middle of a side as the stone does: further in, the near model,
-  // which casts the shadows for every level, would lay its own on it. (Eight sides stand with their corners where the
-  // stone's round is widest.)
-  const out = (n) => (1 - g.eight * (n === 8 ? 1 : 0.5)) / Math.cos(Math.PI / n);
+  // Drawn in few sides, a round is as wide as the stone on average: its corners stand a little further out, the middles of
+  // its sides a little further in (a few centimetres: less than the shadows, which the near model casts for every level,
+  // leave between a face and what may shade it).
+  const out = (n) => ((1 - g.eight / 2) * Math.PI) / (n * Math.sin(Math.PI / n));
   if (level > 1) {
     plainRound(m, see, p2, c1, radius(foot) * out(6), radius(neck) * out(6), 6);
     return m;
