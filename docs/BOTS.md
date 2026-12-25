@@ -681,6 +681,9 @@ the causes, each fixed where it starts:
   polygons under each), and such a route is asked for again keeping out of the shut ones (`findPath(…, shut)`).
   Fernwood's reactor core was moved 0.5 m (MapMaker) so the strip behind it, in front of the rear door, is 1.9 m
   wide, not 1.4: wider than the 1.6 m the navmesh needs.
+- **Shut in** (2026-12-24, `shutInFor`): with no way anywhere but through a shut door (Ironhold Prison locks its cells for the
+  first 8 s), a bot keeps that answer for a second instead of asking every other tick, or until any door or button
+  changes; it is off as soon as the door opens. `botShutIn.test.ts`.
 - **Doors that flap.** Several bots heading for one shut door each set off to press its button, and kept the plan
   after the first opened it: a toggle button shut it again. A press plan is dropped once its door no longer blocks.
   (Iron Compound's gate was also broken for players: its two rules on one press, "open if shut" and "shut if open",
