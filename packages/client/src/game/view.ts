@@ -6861,7 +6861,7 @@ export class GameView {
       flame.parent = node;
       // The owner's PG-7V round (0.7 m, centred, its nose along +z) replaces the coded body once it loads; the flame
       // moves back behind its fins.
-      void this.models.instantiate(PG7_ROCKET_MODEL, `rocketModel_${id}`, true).then((m) => {
+      void this.models.instantiateWhole(PG7_ROCKET_MODEL, `rocketModel_${id}`).then((m) => {
         if (node.isDisposed()) return m.dispose();
         m.parent = node;
         body.setEnabled(false);
@@ -6902,7 +6902,8 @@ export class GameView {
   }
 
   /**
-   * A thrown grenade, in flight and where it lies: its throwable's model (instanced: a bot match throws dozens), the
+   * A thrown grenade, in flight and where it lies: its throwable's model (instanced: a bot match throws dozens; whole, as
+   * hands and pickups have it, so it catches shadows and its shaders are built by then), the
    * shapes drawn in code until it loads (and if it can't). The sticky grenade keeps its blinking light on top.
    */
   private thrownProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], model: string): TransformNode {
@@ -6935,7 +6936,7 @@ export class GameView {
       chunks.setEnabled(false);
       chunks.parent = node;
     }
-    void this.models.instantiate(model, `thrown_${id}`, true).then(
+    void this.models.instantiateWhole(model, `thrown_${id}`).then(
       (m) => {
         if (node.isDisposed()) return m.dispose();
         // A model drawn at a size no throwable has (a rig whose units were read wrong: the sheep once drew 7 mm tall)
@@ -6992,7 +6993,7 @@ export class GameView {
   private spearProjectile(id: number): TransformNode {
     const node = createArsenalProjectile(this.scene, id, 'spear');
     const shapes = node.getChildMeshes();
-    void this.models.instantiate(getWeapon('core.spear').view.model, `spearModel_${id}`, true).then((model) => {
+    void this.models.instantiateWhole(getWeapon('core.spear').view.model, `spearModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       // (At its size in a hand, view.modelScale3p, the tip measured as drawn.)
       scaleWeaponModel(model, getWeapon('core.spear'));
@@ -7011,7 +7012,7 @@ export class GameView {
   private slimeProjectile(id: number): TransformNode {
     const node = createArsenalProjectile(this.scene, id, 'slime');
     const shapes = node.getChildMeshes();
-    void this.models.instantiate('guns/slime.glb', `slimeModel_${id}`, true).then((model) => {
+    void this.models.instantiateWhole('guns/slime.glb', `slimeModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;
       for (const m of shapes) m.setEnabled(false);
@@ -7026,7 +7027,7 @@ export class GameView {
   private swarmProjectile(id: number): TransformNode {
     const node = createArsenalProjectile(this.scene, id, 'swarm');
     const body = node.getChildMeshes().filter((m) => !m.name.startsWith('swarmFlame_'));
-    void this.models.instantiate(MICRO_ROCKET_MODEL, `swarmModel_${id}`, true).then((model) => {
+    void this.models.instantiateWhole(MICRO_ROCKET_MODEL, `swarmModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;
       for (const m of body) m.setEnabled(false);

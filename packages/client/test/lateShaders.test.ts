@@ -4,7 +4,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import { AssetContainer } from '@babylonjs/core/assetContainer';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -12,9 +14,10 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { CHUTE_GLIDER, CHUTE_PARACHUTE, CORE_WEAPONS, NPC_LOOKS, NPC_ROLE_SPECS, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, armsLookFor } from '@tiletrigger/shared';
+import { CHUTE_GLIDER, CHUTE_PARACHUTE, CORE_WEAPONS, NPC_LOOKS, NPC_ROLE_SPECS, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, THROWABLE_DEFS, armsLookFor, getWeapon, throwableModel, type ProjectileVisual } from '@tiletrigger/shared';
 import { GameView } from '../src/game/view.ts';
 import { FirstPersonBodyRig } from '../src/game/firstPersonBody.ts';
 import type { CharacterAnimator } from '../src/game/characterAnimator.ts';
@@ -23,6 +26,8 @@ import { ImpactVisuals } from '../src/game/impactVisuals.ts';
 import { Splats } from '../src/game/splatDecals.ts';
 import { createCanopy, placeCanopy } from '../src/game/canopyVisuals.ts';
 import { createAura, setAura, warmAuras } from '../src/game/arsenalVisuals.ts';
+import { Atmosphere } from '../src/game/atmosphere.ts';
+import { ModelLibrary } from '../src/content/models.ts';
 
 // (A match keeps every shader it has built: GameView's constructor.)
 beforeAll(() => void (Effect.PersistentMode = true));
@@ -268,5 +273,63 @@ describe('what a fight draws first is what the loading screen drew', () => {
     await frames(s, 3, always);
     expect(late(warmed, programs(s))).toEqual([]);
     expect((s.meshes.find((m) => m.name.startsWith('splat_')) as Mesh).material).toBeTruthy();
+  });
+
+  // (docs/perf/2026-12-25-shaders-late: on High the first grenade anybody threw built a shader for each of its materials.)
+  describe('what flies is drawn as the same thing is in a hand or on the ground', () => {
+    /** Each model as its file brings it: two parts, each with a material of its own. */
+    function library(s: Scene): ModelLibrary {
+      const models = new ModelLibrary(s);
+      const files = new Map<string, AssetContainer>();
+      models.load = async (path) => {
+        let c = files.get(path);
+        if (!c) {
+          files.set(path, (c = new AssetContainer(s)));
+          // (As the loader does it: what a file holds isn't in the scene, only its copies are.)
+          const held = s as unknown as { _blockEntityCollection: boolean };
+          held._blockEntityCollection = true;
+          for (const [i, part] of ['body', 'cap'].entries()) {
+            const m = CreateBox(`${path}_${part}`, { size: 0.2 }, s);
+            const mat = new StandardMaterial(`${path}_${part}Mat`, s);
+            // (A shader of its own, so one part's can't pass for the other's.)
+            if (i) mat.useSpecularOverAlpha = true;
+            m.material = mat;
+            c.meshes.push(m);
+            c.materials.push(mat);
+          }
+          held._blockEntityCollection = false;
+        }
+        return c;
+      };
+      return models;
+    }
+    const thrown = Object.values(THROWABLE_DEFS).filter((t) => t.view && !t.view.handOnly && t.kind !== 'mine');
+    const flying: [ProjectileVisual, string][] = [...thrown.map((t): [ProjectileVisual, string] => [t.projectile.visual, throwableModel(t.kind)!]), ['spear', getWeapon('core.spear').view.model]];
+    it.each(flying)('%s (%s)', async (look, path) => {
+      const s = scene();
+      const cam = s.activeCamera as FreeCamera;
+      const viewRoot = new TransformNode('view', s);
+      const atmosphere = new Atmosphere(s, cam, new DirectionalLight('sun', new Vector3(-0.3, -1, 0.2), s), viewRoot, 'medium');
+      const v = Object.defineProperties(Object.create(GameView.prototype), { scene: { value: s }, models: { value: library(s) }, viewRoot: { value: viewRoot }, projMats: { value: new Map() } }) as {
+        warmGuns(guns: readonly string[], stage: TransformNode, spot: () => void): Promise<TransformNode | undefined>[];
+        createProjectile(id: number, look: ProjectileVisual): TransformNode;
+      };
+      const always = () => {
+        for (const m of s.meshes) if (m.isEnabled() && !m.name.startsWith('static_') && !m.name.startsWith('whole_')) m.alwaysSelectAsActiveMesh = true;
+      };
+      // As the loading screen has it, one of the match's guns and grenades.
+      const stage = new TransformNode('stage', s);
+      const copies = await Promise.all(v.warmGuns([path], stage, () => undefined));
+      await frames(s, 4, always);
+      for (const c of copies) c?.dispose();
+      const warmed = programs(s);
+      expect(warmed.some((k) => k.includes('#define INSTANCES\n'))).toBe(true);
+      const node = v.createProjectile(7, look);
+      await frames(s, 4, always);
+      const drawn = node.getChildMeshes().filter((m) => m.isAnInstance && m.isEnabled());
+      expect(drawn.length).toBeGreaterThan(0);
+      expect(late(warmed, programs(s)).filter((l) => l.includes('INSTANCES'))).toEqual([]);
+      atmosphere.dispose();
+    });
   });
 });
