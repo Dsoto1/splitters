@@ -17,7 +17,8 @@ import { perfOn } from '../game/perfSwitches.ts';
  * - **Never far ahead of the graphics card** (docs/perf/2026-12-24-test-start.md): a card that takes half a second a
  *   picture was asked for the next long before, so its queue was always full, and whatever came next (an edit, a Test)
  *   waited behind pictures nobody needed. A fence after each picture tells when it is done: at rest the card is left
- *   free half of the time (REST_SHARE), and while something changes a slow one (SLOW_MS) gets one picture at a time.
+ *   free half of the time (REST_SHARE), and while something changes a slow one (SLOW_MS) gets one picture at a time;
+ *   what changed meanwhile is the next picture, drawn as soon as the last is done (`owes`).
  *
  * `?perfoff=editoridle` draws every frame and never freezes, as before; `editorpace` never waits for the card
  * (game/perfSwitches.ts).
@@ -121,6 +122,11 @@ export class RenderGate {
   private readonly off: (() => void)[] = [];
   /** For the checks and the probe: frames drawn of each kind. */
   readonly counts = { full: 0, idle: 0, skip: 0 };
+  /**
+   * Something changed and is not in a picture yet, as the card was still at the last one: it goes first, however long ago
+   * it was once the card is free. (The browser checks wait for it too: clicks are aimed by the last picture.)
+   */
+  owes = false;
 
   constructor(private readonly scene: Scene, canvas: HTMLCanvasElement | null) {
     this.clock = new PictureClock(perfOn('editorpace') ? fences(scene) : null);
@@ -157,8 +163,10 @@ export class RenderGate {
     if (busy || !sameSignature(sig, this.last) || this.scene.getWaitingItemsCount() > 0) this.activeUntil = Math.max(this.activeUntil, now + ACTIVE_MS);
     this.last = sig;
     const drawing = this.clock.drawing(now);
-    const kind = frameKind(now, { activeUntil: this.activeUntil, lastRender: this.lastRender, took: this.clock.took, drawing }, typeof document === 'undefined' || document.hasFocus());
+    const activeUntil = this.owes ? Infinity : this.activeUntil;
+    const kind = frameKind(now, { activeUntil, lastRender: this.lastRender, took: this.clock.took, drawing }, typeof document === 'undefined' || document.hasFocus());
     this.counts[kind]++;
+    this.owes = kind === 'skip' && now < activeUntil;
     if (kind === 'skip') return false;
     this.lastRender = now;
     if (kind === 'full') {

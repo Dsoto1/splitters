@@ -139,7 +139,7 @@ describe('MapMaker and a slow graphics card', () => {
       }
       return asked;
     };
-    return { rest: (forMs: number) => run(forMs, false), busy: (forMs: number) => run(forMs, true), pause: (forMs: number) => void (now += forMs) };
+    return { gate, rest: (forMs: number) => run(forMs, false), busy: (forMs: number) => run(forMs, true), pause: (forMs: number) => void (now += forMs) };
   };
   const most = (asked: { ahead: number }[]): number => Math.max(...asked.map((a) => a.ahead));
   const gaps = (asked: { at: number }[]): number[] => asked.slice(1).map((a, i) => a.at - asked[i]!.at);
@@ -161,6 +161,24 @@ describe('MapMaker and a slow graphics card', () => {
     const asked = view.busy(6000);
     expect(most(asked)).toBe(0);
     expect(asked.length).toBeGreaterThan(17);
+  });
+
+  it('what changes while it is still at a picture is the very next one, however long that takes', () => {
+    const view = card(800);
+    view.busy(3000);
+    view.rest(4000);
+    // The next picture at rest, and a change (one frame of it) while the card is at it.
+    let last: { at: number }[] = [];
+    while (!last.length) last = view.rest(16);
+    expect(view.rest(48)).toEqual([]);
+    expect(view.gate.owes).toBe(false);
+    expect(view.busy(16)).toEqual([]);
+    expect(view.gate.owes).toBe(true);
+    // The change is older than ACTIVE_MS once the card is free. It used to wait for the next picture at rest.
+    const [next] = view.rest(3000);
+    expect(next!.at - last[0]!.at).toBeGreaterThan(ACTIVE_MS);
+    expect(next!.at - last[0]!.at).toBeLessThanOrEqual(800 + 32);
+    expect(view.gate.owes).toBe(false);
   });
 
   it('a quick card is kept as busy as before', () => {
