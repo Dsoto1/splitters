@@ -52,3 +52,17 @@ taken apart.
 
 Scripts: `2026-12-24-failed-searches.mts` (who asks, from where to where), `-shutin.mts` (where they stand every 5 s; its
 bot names are wrong once a brain has been replaced, the places are right), `-cost.mts`.
+
+## What fills Ironhold's 10 ms tick (25 December): mostly a cold start
+Bomb, seed 1, 20 bots, version E of the jam-spots page (the shut-in search in it), one process, the machine partly busy.
+
+| | Fresh process | Code warmed by 30 s of another match first |
+|---|---|---|
+| First 8 s | 7.8 ms | 5.5 ms |
+| 30 to 60 s | 3.5 ms | 3.5 ms |
+
+The first 2 s of a fresh process take 9.6 ms. So the 10 ms measured before was mostly the engine still compiling the code, not the locked cells. Seconds 6 to 12, warm: 3.4 ms.
+
+**Of those 3.4 ms, about 0.7 is one lookup:** `BombMode.sites()` goes through every entity of the map (1,012 here) and builds a new list, and `botGoal` calls it
+for each bot. It stays that way all match: 0.7 of 3.5 ms at 30 to 60 s, about a fifth. The sites never change in a match, so the list could be made once.
+Bomb is on maps with 290 to 1,800 entities; `HostageMode.zones()` is written the same way (not measured). **Not changed here.** The rest is spread out: movement 0.9 ms, the bots' thinking 0.9, vehicles 0.3.
