@@ -248,7 +248,7 @@ All three are allowed. **This replaces "a body of that size, standing" and R13 t
 | **O1** | A remembered place inside a wall (a test had put the player there): never offered. The out-of-play watch counts whoever is stuck in a wall as outside and frees them after 6 s |
 | **B5** | A bot sent back under a low ceiling: stays down, and finds its way out |
 
-## Read again on main 7d4212bc6 (25 December, 10:00 UTC)
+## Read again on main 7d4212bc6 (25 December, 09:56 UTC)
 Read only, no code, nothing run. Third person, DARTS-STRIKE and PICKUP-VARIETY are on that main. **Not on it yet:** SITES-ONCE, OUT-OF-PLAY-LOW and PROJ-OWN-KICK.
 
 ### What still stands
@@ -299,7 +299,7 @@ The spear is a weapon with a magazine of one; thrown, it lies or sticks as a `re
 | **Z5** Your spear is in the air when you are sent back | Flies on, hits and credits as always | None |
 | **Z6** A spear lies at the feet of somebody it struck, who lived (armour, a giant) and is sent back | It stays there; it lay on the ground, not in them | None |
 
-Arena discs go by the same lines as Z1 to Z5 (`retrievable` once they lie). Z1 and S1 follow from settled rules, but nobody has said them out loud: **for the lead to confirm,** and Z1 is worth a line in the item's description.
+Arena discs go by the same lines as Z1 to Z5 (`retrievable` once they lie). **Confirmed by the lead, 25 December 10:02 UTC:** S1 (as with a portal today), Z1 for spears and discs (ammunition stays unchanged), with a line in the item's description, and moving everybody after the whole list.
 
 ### Tests this adds
 S1 (grenade and flare), S3 in both orders of throwing, S4, S6 both ways with the event; Z1, Z2, Z3; two mines in one tick; killed by a blast in the tick the mine goes off; third person as above; a jump of 4 m cut on another player's screen; the pickup in no `all` set's deck; the memory on after `repool()`.
