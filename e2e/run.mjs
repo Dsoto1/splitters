@@ -2528,10 +2528,8 @@ async function editorSelectionSyncChecks(browser) {
   const far = 'e2e_c287';
   await page.evaluate((id) => window.__editor.view.focus({ x: [...window.__editor.doc.entities].find((e) => e.id === id).position[0], y: 0, z: 40 }), far);
   await frames(page, 5);
-  const p = await page.evaluate((id) => {
-    const e = window.__editor.doc.entities.find((x) => x.id === id);
-    return window.__editor.view.project({ x: e.position[0], y: 0.4, z: e.position[2] });
-  }, far);
+  const [farX, , farZ] = await page.evaluate((id) => window.__editor.doc.entities.find((x) => x.id === id).position, far);
+  const p = await drawnPlace(page, farX, 0.4, farZ);
   await page.mouse.move(p.x, p.y);
   await frames(page, 3);
   await page.mouse.click(p.x, p.y);
@@ -2600,7 +2598,7 @@ async function editorTourChecks(browser) {
   page.on('pageerror', (e) => errors.push(e.message));
   const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorux-${name}.png` }).catch(() => {}) : Promise.resolve());
   const tour = () => page.evaluate(() => ({ shown: !document.getElementById('ed-tour').hidden, step: document.getElementById('ed-tour').dataset.step, count: document.getElementById('ed-tour-count').textContent, title: document.getElementById('ed-tour-title').textContent, lit: [...document.querySelectorAll('.ed-tour-spot')].map((e) => e.id || e.dataset.tool || e.dataset.ws || e.dataset.pane || e.className), stored: localStorage.getItem('tiletrigger.editor.tour') }));
-  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  const at = (x, y, z) => drawnPlace(page, x, y, z);
   const clickAt = async (x, y, z) => {
     const p = await at(x, y, z);
     await page.mouse.move(p.x, p.y);
