@@ -1064,7 +1064,7 @@ function course(m, { y0, y1, h0, h1, cuts = [[], [], [], []], tones, below, abov
   });
   for (const list of [...corners, ...crest]) list.sort((a, b) => a.s - b.s);
   // (tread() draws a course's top whole when it is one or two stones, and its underside always.)
-  const [over, under] = [above.arris && cuts.some((c) => !c.length), below.arris].map((q) => (q ? { cover: true } : {}));
+  const [over, under] = [above.arris && !o.split && cuts.some((c) => !c.length), below.arris].map((q) => (q ? { cover: true } : {}));
   for (let k = 0; k < 4; k++) {
     const at = [-1, ...cuts[k], 1];
     const n = at.length - 1;
@@ -1157,6 +1157,31 @@ function lid(m, y, h, crest, T, g, inks, rand) {
     return [{ u, v, e: A, bite: crest.off[(k + 3) % 4] }, ...crest[k].map((q) => ({ u: u + ((a - u) * q.s) / (h * 2), v: v + ((b - v) * q.s) / (h * 2), e: A, bite: q.bite }))];
   });
   stone(m, plane([0, y, 0], [1, 0, 0], [0, 0, -1]), cell, { mid: [rand.jitter(h * 0.15), rand.jitter(h * 0.15)], belly: -g.lean, soft: g.soft, grain: grain(rand, g) }, inks.ink(T));
+}
+
+/**
+ * The same top in two stones, side by side, their joint in one line with those in the front and the back (`cuts` and `tones`:
+ * stones()'s for two parts).
+ */
+function pairLid(m, y, h, { cuts, tones }, crest, g, inks, rand) {
+  const [A, J, S] = [arris(g.arris), joint(g.edge, g.deep), plane([0, y, 0], [1, 0, 0], [0, 0, -1])];
+  const at = cuts[0][0] * h;
+  const ends = [[-h, -h], [h, -h], [h, h], [-h, h]];
+  // The whole outline, corner by corner, each side with its knocks; then each stone's half of it.
+  const line = ends.flatMap(([u, v], k) => {
+    const [a, b] = ends[(k + 1) % 4];
+    return [{ u, v, e: A, bite: crest.off[(k + 3) % 4] }, ...crest[k].map((q) => ({ u: u + ((a - u) * q.s) / (h * 2), v: v + ((b - v) * q.s) / (h * 2), e: A, bite: q.bite }))];
+  });
+  for (const [way, T] of [[-1, tones[0][0]], [1, tones[0][1]]]) {
+    const mine = line.filter((c) => (c.u - at) * way > 0);
+    // (Counter-clockwise: the left stone's joint runs from front to back, the right one's from back to front.)
+    const front = mine.filter((c) => c.v < -h + 1e-6);
+    const rest = mine.filter((c) => c.v >= -h + 1e-6);
+    const cell = way < 0
+      ? [...front, { u: at, v: -h, e: J }, { u: at, v: h, e: A }, ...rest]
+      : [{ u: at, v: -h, e: A }, ...front, ...rest, { u: at, v: h, e: J }];
+    stone(m, S, cell, { mid: [rand.jitter(h * 0.08), rand.jitter(h * 0.15)], belly: -g.lean * rand.next(), soft: g.soft, grain: grain(rand, g) }, inks.ink(T));
+  }
 }
 
 // ---------------------------------------------------------------- round courses
@@ -1395,8 +1420,8 @@ export function ruinColumnMesh(seed, size, g, look, level) {
   const K = { ...L, meet: [Math.cos(lean), Math.sin(lean)] };
   const low = square(p1, p2, g.half, narrow, mix3(plinth, tone(), 0.6), K, arris(g.arris, lean), 1, { whole: true });
   const high = square(c1, c2, narrow, g.half, mix3(slab, tone(), 0.6), arris(g.arris, lean), K, 1, { whole: true });
-  const top = square(c2, H, g.half, g.half, slab, L, A, 0, { flush: true });
-  if (g.parts) tread(m, H, g.half, 0, top, top.crest, g, inks, rand);
+  const top = square(c2, H, g.half, g.half, slab, L, A, 0, { flush: true, split: true });
+  if (g.parts) pairLid(m, H, g.half, top, top.crest, g, inks, rand);
   else lid(m, H, g.half, top.crest, slab, g, inks, rand);
   // (What stands on them is round: the square left open in the middle lies inside it.)
   tread(m, p2, narrow, (g.base ? narrow : r1) * 0.6, low, low.crest, g, inks, rand, false, lean);
@@ -1644,7 +1669,7 @@ export function ruinObeliskMesh(seed, size, g, look, level) {
   dark(die.y0 - 0.1, collar.y1 - back - shy, die.h1, die.h1);
   dark(collar.y0 + back, collar.y1 - back - shy, collar.h0 - shy, collar.h1 - shy);
   dark(collar.y1 - 0.06, head, s0, s1, g.bite);
-  dark(head, head + (point.y1 - head) * 0.8, s1, s1 * 0.2 + back * 0.8);
+  dark(head, head + 0.1, s1, s1 + ((point.h1 - s1) * 0.1) / (H - head), g.bite);
   lay.forEach((c, i) => {
     const shows = c.kind === 'step' || c.kind === 'collar';
     // (The point leans in far more than the shaft under it: their joint goes in level, one line on both.)
