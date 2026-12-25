@@ -128,6 +128,8 @@ uniform sampler2D skySampler;
 uniform sampler2D mirrorSampler;
 // 1 while the mirror is drawn, down to 0 where walls hide the water (WaterVisuals.mirrorShown).
 uniform float mirrorShown;
+// 1 for a water walls hide, 0 for every other: it reflects the dark (WaterVisuals.hidden).
+uniform float hidden;
 #endif
 #ifdef SCENE_DEPTH
 uniform sampler2D depthSampler;
@@ -206,7 +208,7 @@ void main(void) {
   // Where the mirror drew nothing (alpha 0) the sky picture shows.
   if (oneEye > 0.5) {
     vec4 m = texture2D(mirrorSampler, screen + n.xz * 0.035);
-    refl = mix(refl, m.rgb, m.a * mirrorShown);
+    refl = mix(refl * (1.0 - hidden), m.rgb, m.a * mirrorShown);
   }
 #endif
   // Colour and opacity by depth: clear in the shallows, dark and opaque in the deep.
@@ -307,8 +309,14 @@ export class WaterVisuals {
   map: MapDocument | null = null;
   /** The walls that may hide water (waterSight.ts), or null: nothing is asked. */
   private walls: SightWorld | null = null;
-  /** How much of its mirror the water shows: 1, and 0 while walls hide all of it (the sky's picture, should a slit show some after all). */
+  /** How much of its mirror the water shows: 1, and 0 while walls hide all of it. */
   private mirrorShown = 1;
+  /**
+   * The waters within the mirror's reach. While walls hide them they reflect the dark, not the sky: what shows of them
+   * then shows through a hairline gap between two floor pieces, and was a bright dot there. (Water out of reach reflects
+   * the sky as ever, whatever `mirrorShown` last was.)
+   */
+  private readonly inReach = new Set<unknown>();
 
   constructor(
     private readonly scene: Scene,
@@ -552,7 +560,7 @@ export class WaterVisuals {
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
       attributes: ['position', 'depth', 'shore', ...(river?.falls ? ['uv', 'fall'] : [])],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : []), ...(mirror ? ['mirrorShown'] : [])],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : []), ...(mirror ? ['mirrorShown', 'hidden'] : [])],
       samplers,
       defines,
       needAlphaBlending: look.alpha < 1 || !emissive,
@@ -608,7 +616,10 @@ export class WaterVisuals {
     if (streaks !== undefined) effect.setFloat3('falls', streaks, reduceFlashing() ? 0.09 : 0.18, reduceFlashing() ? 0.25 : 0.6);
     const cam = scene.activeCamera;
     if (cam) effect.setVector3('eye', cam.globalPosition);
-    if (this.mirrorMaterials.has(m)) effect.setFloat('mirrorShown', this.mirrorShown);
+    if (this.mirrorMaterials.has(m)) {
+      effect.setFloat('mirrorShown', this.mirrorShown);
+      effect.setFloat('hidden', this.inReach.has(m) ? 1 - this.mirrorShown : 0);
+    }
     effect.setFloat('time', (performance.now() - this.start) / 1000);
     const sun = scene.getLightByName('sun') as DirectionalLight | null;
     const hemi = scene.getLightByName('hemi') as HemisphericLight | null;
@@ -718,6 +729,7 @@ export class WaterVisuals {
     const near: Mesh[] = [];
     const seen: Mesh[] = [];
     let ahead = false;
+    this.inReach.clear();
     for (const b of this.bodies) {
       if (!b.sight || !b.sheet || !this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)) continue;
       if (!b.mesh.isEnabled() || !inMirrorReach(b.mesh, eye)) {
@@ -725,6 +737,7 @@ export class WaterVisuals {
         continue;
       }
       near.push(b.mesh);
+      this.inReach.add(b.mesh.material);
       const { minimumWorld: lo, maximumWorld: hi } = b.mesh.getBoundingInfo().boundingBox;
       const s = b.sheet;
       s.x0 = lo.x;

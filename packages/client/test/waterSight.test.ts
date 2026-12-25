@@ -321,7 +321,8 @@ function pool(physics: PhysicsWorld | null) {
   if (walls) own.walls = { ...walls, lineOfSight: (a, b) => (rays++, walls.lineOfSight(a, b)) };
   const entity = { id: 'pool', kind: 'water', position: [0, -1.4, 20], size: [10, 1.53, 12], liquid: 'water' } as unknown as MapEntity;
   // (Its surface hangs from the entity's node, as ScenarioVisuals has it.)
-  water.surface('pool', entity as WaterEntity, '#2e5a66').mesh.position.fromArray(entity.position);
+  const surface = water.surface('pool', entity as WaterEntity, '#2e5a66');
+  surface.mesh.position.fromArray(entity.position);
   const look = (x: number, y: number, z: number, tx: number, tz: number, frames = 1, cameras: Camera[] = [cam]) => {
     scene.activeCameras = cameras.length > 1 ? cameras : [];
     scene.activeCamera = cameras[0]!;
@@ -333,7 +334,18 @@ function pool(physics: PhysicsWorld | null) {
     return scene.customRenderTargets.find((t) => t.name === 'waterMirror')!.refreshRate;
   };
   const shown = () => (water as unknown as { mirrorShown: number }).mirrorShown;
-  return { water, look, shown, two, cam, rays: () => rays };
+  /** What the shader of a surface is told in this frame: how dark it reflects. */
+  const dark = (material: unknown): number => {
+    const told: Record<string, number> = {};
+    const effect = new Proxy({}, { get: (_, k) => (name: string, v: number) => void (k === 'setFloat' && (told[name] = v)) });
+const own = material as { getEffect?: unknown };
+    const before = own.getEffect;
+    own.getEffect = () => effect;
+    (water as unknown as { bind(m: unknown): void }).bind(own);
+    own.getEffect = before;
+    return told.hidden!;
+  };
+  return { water, scene, look, shown, dark, two, cam, rays: () => rays };
 }
 
 describe("the mirror of High's water behind walls (WaterVisuals)", () => {
@@ -384,6 +396,22 @@ describe("the mirror of High's water behind walls (WaterVisuals)", () => {
     }
     expect(went.at(-1)).toBe(0);
     expect(Math.max(...went.slice(1).map((v, k) => went[k]! - v))).toBeLessThanOrEqual(1 / MIRROR_EASE + 1e-9);
+  });
+
+  it('reflects the dark while walls hide it (a hairline gap in a floor would show the bright sky), a lake out of reach the sky as ever', () => {
+    const { water, look, shown, dark, scene } = pool(hall({ doorway: true }));
+    const far = { id: 'lake', kind: 'water', position: [0, -1.4, 400], size: [12, 1.53, 12], liquid: 'water' } as unknown as MapEntity;
+    const lake = water.surface('lake', far as WaterEntity, '#2e5a66').mesh;
+    lake.position.fromArray(far.position!);
+    const own = scene.meshes.find((m) => m !== lake && m.material?.name.startsWith('liquid_'))!;
+    look(-20, 1.7, 0, 0, 20, HIDDEN_AFTER + MIRROR_EASE + 1);
+    expect([shown(), dark(own.material), dark(lake.material)]).toEqual([0, 1, 0]);
+    // In the doorway the pool has its mirror and nothing is darkened; gone out of the pool's reach neither.
+    look(0, 1.7, 4, 0, 20, 2);
+    expect([dark(own.material), dark(lake.material)]).toEqual([0, 0]);
+    look(-20, 1.7, 0, 0, 20, HIDDEN_AFTER + MIRROR_EASE + 1);
+    look(0, 1.7, -300, 0, 20);
+    expect([dark(own.material), dark(lake.material)]).toEqual([0, 0]);
   });
 
   it('is drawn as before where there is no collision world to ask (MapMaker, the menu)', () => {

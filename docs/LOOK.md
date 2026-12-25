@@ -1166,7 +1166,8 @@ none gets through, the mirror isn't drawn. Only what is drawn whole and stays st
 blocks, and its ground (`drawnWorld`). The map's unseen edge, bars, fences, railings, glass, doors, breakable walls,
 props, trees and rocks never do, open or shut, so nothing that opens or breaks can show water without its mirror. The
 mirror goes out half a second after the last line of sight did, is there again before the water comes into view, and
-where that is too sudden (a slit no line had met) the reflection eases in over a fifth of a second. Its programs are
+where that is too sudden (a slit no line had met) the reflection eases in over a fifth of a second. While hidden the
+water reflects the dark, not the sky: a hairline gap between two floor pieces over a pool would show it as a bright dot. Its programs are
 still built as the map loads. MapMaker and two or more views are as they were. Test: `client/test/waterSight.test.ts`.
 Whether the mirror keeps up with people walking, over any map's water: `tools/perf/waterWalks.ts` (after a change to the
 rule, hold its counts against the ones it was built with).
