@@ -3,7 +3,7 @@
 //
 //   LIGHTS.before();              before the game starts: your rifle has the light on it
 //   …the match has loaded, by itself in the worker (address: gamemode=core.deathmatch&bots=3&test=1&god=1, `views` rows also &seats=4)…
-//   await LIGHTS.stage(word);     the row's scene (below); hands out the rifles and holds everybody in place
+//   await LIGHTS.stage(word);     the row's scene (below): hands out the rifles, holds everybody in place, waits for the lights
 //
 // | word        | who is there                                        | lights | camera             |
 // | dark        | nobody else in sight                                | off    | the place's        |
@@ -13,10 +13,7 @@
 // | views       | four players on one screen, each in a place of their own | off | the players' own |
 // | views-lit   | the same                                            | all 4  | the players' own   |
 //
-// Rows that belong together: own against dark, four against people, views-lit against views. The first of each pair carries the
-// lamps' shaders with the light's half as well: a match that somebody brings a light to pays for them, lit or not. `rail=off` in the
-// address is a match nobody brings one to: `dark` against that says what bringing one costs.
-// (`people` and `four` need the others alive and drawn; `views` rows draw each player's own camera, not a place's.)
+// The rows, with their addresses: rows.json; which to compare, and what the page has to do for them: README.md.
 (() => {
   const GUN = 'core.rifle';
   const PICK = { [`${GUN}-sr`]: 'raillight' };
@@ -66,6 +63,13 @@
       cs.transport.sendOptics({ ...PICK, 'core.burst_rifle-sr': 'raillight' });
       const bots = new Set([...cs.view.avatars.keys()].filter((s) => !(s in at)));
       cs.view.railLightOn = (slot) => lit && (!bots.has(slot) || spots === ROOM);
+      // (They come on one after the other, up to a second apart: until none has for a second and a half.)
+      for (let still = 0, was = -1; still < 15; ) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        const n = cs.view.railLights.stats.lit;
+        still = n === was ? still + 1 : 0;
+        was = n;
+      }
     },
   };
 })();
