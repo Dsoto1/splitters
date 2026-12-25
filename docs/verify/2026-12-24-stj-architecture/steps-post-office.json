@@ -629,7 +629,7 @@
   "fields": {
    "Width": 1.0,
    "Thickness": 1.0,
-   "Depth": 1.62,
+   "Depth": 1.18,
    "Roll": 45
   },
   "rowSelects": {
@@ -761,7 +761,7 @@
    "Depth": 5.8
   },
   "rowSelects": {
-   "Material": "core.dark_wood"
+   "Material": "core.cedar"
   }
  },
  {
@@ -817,7 +817,7 @@
    "Depth": 0.6
   },
   "rowSelects": {
-   "Material": "core.dark_wood"
+   "Material": "core.cedar"
   }
  },
  {
@@ -919,7 +919,7 @@
    "Depth": 0.4
   },
   "rowSelects": {
-   "Material": "core.dark_wood"
+   "Material": "core.cedar"
   }
  },
  {
@@ -940,7 +940,7 @@
    "Depth": 0.58
   },
   "rowSelects": {
-   "Material": "core.dark_wood"
+   "Material": "core.cedar"
   }
  },
  {
@@ -966,7 +966,7 @@
  },
  {
   "op": "place",
-  "what": "the drawers in it",
+  "what": "the holes in it",
   "pick": "scenario:block:solid",
   "x": 144.6,
   "z": -135.215,
@@ -982,7 +982,7 @@
    "Depth": 0.17
   },
   "rowSelects": {
-   "Material": "core.white_tiles"
+   "Material": "core.steel_grating"
   }
  },
  {
@@ -997,8 +997,8 @@
    -5.8,
    -135.13
   ],
-  "material": "core.white_tiles",
-  "tint": "#9a6b3c"
+  "material": "core.steel_grating",
+  "tint": "#f6cf96"
  },
  {
   "op": "place",
@@ -1057,7 +1057,7 @@
    "Depth": 0.12
   },
   "rowSelects": {
-   "Material": "core.dark_wood"
+   "Material": "core.cedar"
   }
  },
  {
@@ -1098,20 +1098,20 @@
  },
  {
   "op": "place",
-  "what": "the sorting table",
+  "what": "the sorting table, free in the room",
   "pick": "scenario:block:solid",
   "x": 136.2,
-  "z": -127.6,
+  "z": -128.8,
   "pos": [
    136.2,
    -6.67,
-   -127.6
+   -128.8
   ],
   "facing": 0,
   "fields": {
-   "Width": 3.2,
+   "Width": 1.2,
    "Thickness": 0.1,
-   "Depth": 1.4
+   "Depth": 3.2
   },
   "rowSelects": {
    "Material": "core.oak_planks"
@@ -1121,38 +1121,38 @@
   "op": "place",
   "pick": "scenario:block:solid",
   "x": 136.2,
-  "z": -127.6,
+  "z": -128.8,
   "pos": [
    136.2,
    -7.5,
-   -127.6
+   -128.8
   ],
   "facing": 0,
   "fields": {
-   "Width": 2.7,
+   "Width": 0.8,
    "Thickness": 0.86,
-   "Depth": 0.9
+   "Depth": 2.7
   },
   "rowSelects": {
-   "Material": "core.dark_wood"
+   "Material": "core.cedar"
   }
  },
  {
   "op": "place",
   "what": "parcels on it",
   "pick": "scenario:block:solid",
-  "x": 135.1,
-  "z": -127.75,
+  "x": 136.025,
+  "z": -129.9,
   "pos": [
-   135.1,
+   136.025,
    -6.57,
-   -127.75
+   -129.9
   ],
   "facing": 0,
   "fields": {
-   "Width": 0.6,
+   "Width": 0.55,
    "Thickness": 0.35,
-   "Depth": 0.5
+   "Depth": 0.6
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -1161,14 +1161,14 @@
  {
   "op": "paint",
   "from": [
-   135.1,
+   136.025,
    -5.62,
-   -127.75
+   -129.9
   ],
   "at": [
-   135.1,
+   136.025,
    -6.22,
-   -127.75
+   -129.9
   ],
   "material": "core.paint_matte",
   "tint": "#b48f62"
@@ -1176,12 +1176,12 @@
  {
   "op": "place",
   "pick": "scenario:block:solid",
-  "x": 135.7,
-  "z": -127.5,
+  "x": 136.3,
+  "z": -129.05,
   "pos": [
-   135.7,
+   136.3,
    -6.57,
-   -127.5
+   -129.05
   ],
   "facing": 0,
   "fields": {
@@ -1196,14 +1196,14 @@
  {
   "op": "paint",
   "from": [
-   135.7,
+   136.3,
    -5.75,
-   -127.5
+   -129.05
   ],
   "at": [
-   135.7,
+   136.3,
    -6.35,
-   -127.5
+   -129.05
   ],
   "material": "core.paint_matte",
   "tint": "#d6cdb8"
@@ -1211,18 +1211,18 @@
  {
   "op": "place",
   "pick": "scenario:block:solid",
-  "x": 137.225,
-  "z": -127.625,
+  "x": 136.225,
+  "z": -127.875,
   "pos": [
-   137.225,
+   136.225,
    -6.57,
-   -127.625
+   -127.875
   ],
   "facing": 0,
   "fields": {
    "Width": 0.65,
    "Thickness": 0.4,
-   "Depth": 0.55
+   "Depth": 0.65
   },
   "rowSelects": {
    "Material": "core.paint_matte"
@@ -1231,14 +1231,14 @@
  {
   "op": "paint",
   "from": [
-   137.225,
+   136.225,
    -5.57,
-   -127.625
+   -127.875
   ],
   "at": [
-   137.225,
+   136.225,
    -6.17,
-   -127.625
+   -127.875
   ],
   "material": "core.paint_matte",
   "tint": "#a27b4e"
@@ -1281,7 +1281,7 @@
    "Depth": 4.66
   },
   "rowSelects": {
-   "Material": "core.white_tiles"
+   "Material": "core.steel_grating"
   }
  },
  {
@@ -1296,8 +1296,8 @@
    -5.9,
    -129.2
   ],
-  "material": "core.white_tiles",
-  "tint": "#9a6b3c"
+  "material": "core.steel_grating",
+  "tint": "#f6cf96"
  },
  {
   "op": "place",
@@ -1405,27 +1405,6 @@
   ],
   "material": "core.paint_matte",
   "tint": "#a27b4e"
- },
- {
-  "op": "place",
-  "what": "mail sacks",
-  "pick": "scenario:block:solid",
-  "x": 138.975,
-  "z": -132.15,
-  "pos": [
-   138.975,
-   -7.5,
-   -132.15
-  ],
-  "facing": 0,
-  "fields": {
-   "Width": 1.35,
-   "Thickness": 0.62,
-   "Depth": 0.8
-  },
-  "rowSelects": {
-   "Material": "core.sandbags"
-  }
  },
  {
   "op": "move",
