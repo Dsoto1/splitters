@@ -54,17 +54,12 @@ function open() {
     await border.ready;
     return trees;
   };
-  /** The dark band behind the trees: its points, five from the front row to the back for each step along the side. */
-  const band = () => {
-    const p = s.getMeshByName('border_canopy')!.getVerticesData('position')!;
-    return Array.from({ length: p.length / 3 }, (_, i) => [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!] as const);
-  };
-  return { s, show, band };
+  return { s, show };
 }
 
 describe('a forest border', () => {
   it('stands on the land outside as it is drawn, on every side', async () => {
-    const { s, show, band } = open();
+    const { s, show } = open();
     const trees = await show(wooded({ border: 'forest' }));
     const ground = drawnGround(s);
     const off = trees.map((c) => c.y - ground(c.x, c.z)).filter((y) => !Number.isNaN(y));
@@ -72,12 +67,21 @@ describe('a forest border', () => {
     // (A bush 5 cm in, a tree 15 cm, the far rows 30 cm, as ever.)
     expect(Math.max(...off)).toBeLessThan(-0.049);
     expect(Math.min(...off)).toBeGreaterThan(-0.301);
-    // The band behind them starts on that land too, and stands over it all the way out.
-    const over = band().map(([x, y, z], i) => [i % 5, y - ground(x, z)] as const).filter(([, y]) => !Number.isNaN(y));
-    const front = over.filter(([row]) => row === 0).map(([, y]) => Math.abs(y));
-    expect(front.length).toBeGreaterThan(100);
-    expect(Math.max(...front)).toBeLessThan(0.001);
-    expect(Math.min(...over.filter(([row]) => row > 0).map(([, y]) => y))).toBeGreaterThan(6);
+  });
+
+  // (A dark band 9 to 15 m high stood among the trees against daylight. They need no such help, and where the land rises it
+  // showed between the crowns as black patches: Norman Shores, 2026-12-25.)
+  it.each(['grass', 'snow', 'sand'] as const)('closes the view out by its trees alone, on %s', async (ground) => {
+    const { s, show } = open();
+    const trees = (await show(wooded({ border: 'forest', ground }, () => 0))).filter((c) => !/shrub|fern|rock|grass/.test(c.model));
+    expect(s.meshes.filter((m) => /^border/.test(m.name)).map((m) => m.name)).toEqual([]);
+    // From 15 m inside the north side, looking out: how many trees stand within half a crown's width of the line of sight.
+    const met: number[] = [];
+    for (const x of [-60, -30, 0, 30, 60]) for (let a = -60; a <= 60; a++) {
+      const [dx, dz] = [Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)];
+      met.push(trees.filter((c) => (c.x - x) * dx + (c.z - 65) * dz > 0 && Math.abs((c.x - x) * dz - (c.z - 65) * dx) < 2.5).length);
+    }
+    expect(Math.min(...met)).toBeGreaterThanOrEqual(5);
   });
 
   it('beside a shore: nothing stands in the water', async () => {

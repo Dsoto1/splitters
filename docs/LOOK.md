@@ -282,8 +282,7 @@ their old heights. Only the edge
 itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
 triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
 A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
-same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
-trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
+same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles). Test:
 `packages/client/test/coastEdge.test.ts`.
 
 What stands out there (trees, rocks, props, city blocks: `buildBelt`) stands on the ground as it is drawn (`drawnAt`: on the
@@ -304,13 +303,14 @@ going round from one corner until the number ran out, and the last side stayed b
 8 things in the west and 456 in the south (252 to 336 a side now), Flavius Rule 1 and 143. Where the number suffices,
 nothing moved, and the far scenery stands as it did on every map. Test: `beltGround.test.ts`, "past a long border".
 
-A forest border stands on that land as it is drawn too, trees, undergrowth and the dark band behind them
-(`BackdropVisuals.landAt`); over the map's own ground, and where no land is drawn, it keeps to the ground at the line, and a
-coast side's forest to the coast's own land. Until 2026-12-25 it stood at the height of the map's edge however the land went
-on: up to 5 m in the air (Apex Ring, Backwoods, Norman Shores), and on all seven maps with a forest on land 27 to 70 of 100
-things were more than 2 m deep in a hillside. The same trees in the same places; the back rows now show whole, up the hills.
-Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
-`packages/client/test/borderForest.test.ts`.
+A forest border stands on that land as it is drawn too (`BackdropVisuals.landAt`); over the map's own ground, and where
+no land is drawn, it keeps to the ground at the line, and a coast side's forest to the coast's own land. Until
+2026-12-25 it stood at the height of the map's edge however the land went on: up to 5 m in the air (Apex Ring,
+Backwoods, Norman Shores), and on all seven maps with a forest on land 27 to 70 of 100 things were more than 2 m deep in
+a hillside. The same trees in the same places; the back rows now show whole, up the hills. A dark band 9 to 15 m high
+stood among the rows until then, against daylight. The trees close the view without it, and on a slope it showed between
+their crowns as black patches: it is gone. Beside a shore nothing stands in the water (27 things fewer at Norman
+Shores). Test: `packages/client/test/borderForest.test.ts`.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far

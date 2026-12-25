@@ -89,7 +89,10 @@ describe("sculpting a map's edge in MapMaker", () => {
     const doc = flat('forest', true);
     const { show, places } = await open(doc);
     const before = places();
-    await show(edited(doc, raise((t) => Math.round((-60 - t.origin[0]) / t.spacing))));
+    // (From the line to 8 m past it: the front trees stand there.)
+    await show(edited(doc, (t) => {
+      for (let past = 0; past <= 8; past += t.spacing) raise(() => Math.round((-60 - past - t.origin[0]) / t.spacing))(t);
+    }));
     expect(places()).not.toEqual(before);
   });
 

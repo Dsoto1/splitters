@@ -160,7 +160,7 @@ export class BorderVisuals {
     const waits: Promise<unknown>[] = [];
     if (of('cliffs').length) this.cliffs(of('cliffs'), ctx);
     if (of('skyline').length) waits.push(this.skyline(of('skyline'), ctx, build));
-    if (of('forest').length) waits.push(this.forest(of('forest'), onLand ? { ...ctx, ground: (x, z) => onLand.landAt(x, z) ?? ctx.ground(x, z), groundOut: true } : ctx, build));
+    if (of('forest').length) waits.push(this.forest(of('forest'), onLand ? { ...ctx, ground: (x, z) => onLand.landAt(x, z) ?? ctx.ground(x, z) } : ctx, build));
     if (of('fence').length) this.fence(of('fence'), ctx);
     if (of('water').length) this.water(of('water'), ctx);
     if (of('coast').length) waits.push(this.coast(ctx, build));
@@ -409,11 +409,13 @@ export class BorderVisuals {
   /**
    * A dense wall of trees: undergrowth along the line, three or four rows of
    * our generated species (Environment Phase 2: they were Quaternius nature
-   * models), then more of them thinning out behind (the far rows) in front of
-   * a dark canopy band, so you never see daylight through it. The species
-   * draw through an EnvScatter: levels of detail and far stand-ins, batched by
-   * square, as the map's own trees are. Without a model library (a bare
-   * scene) the rows are low-poly cones as before.
+   * models), then more of them thinning out behind (the far rows), so many
+   * that you see no daylight through them. (Until 2026-12-25 a dark band 9 to
+   * 15 m high stood in their midst for that. The trees need no such help, and
+   * where the land rises it showed between the crowns as black patches.) The
+   * species draw through an EnvScatter: levels of detail and far stand-ins,
+   * batched by square, as the map's own trees are. Without a model library (a
+   * bare scene) the rows are low-poly cones as before.
    */
   private async forest(edges: BorderEdge[], ctx: Ctx, build: number): Promise<void> {
     let r = 0;
@@ -421,9 +423,6 @@ export class BorderVisuals {
     const kit = ctx.snowy ? FOREST_KITS.snow : ctx.sandy ? FOREST_KITS.sand : FOREST_KITS.green;
     const copies: EnvCopy[] = [];
     const far: Matrix[] = [];
-    const canopy = new Geo();
-    const dark = Color3.FromHexString(ctx.snowy ? '#3a4a44' : ctx.sandy ? '#4f5a2e' : '#24361f');
-    const darker = dark.scale(0.7);
     const species = !!this.models;
     // (Round the corner from a shore the land goes down under the sea: nothing grows there.)
     const shores = borderEdges(ctx.doc).flatMap((e) => (e.style === 'water' ? [{ e, sea: shoreSeaLevel(ctx.doc, e, ctx.floorY) }] : []));
@@ -463,33 +462,7 @@ export class BorderVisuals {
           else far.push(Matrix.Compose(new Vector3(s * 1.3, s * (0.85 + rand() * 0.5), s * 1.3), Quaternion.Identity(), new Vector3(x, ctx.ground(x, z) - 0.3, z)));
         }
       }
-      // Canopy band behind the near rows.
-      const n = Math.max(2, Math.ceil((u1 - u0 + 80) / 6));
-      const bandRows: [number, number][] = [[13, 0], [16, 9], [24, 13], [48, 15], [90, 12]];
-      const g = new Geo();
-      for (let i = 0; i <= n; i++) {
-        const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
-        const ground = ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0));
-        // Where a coast's forest ends at the shore, the band comes down to the ground over its last 40 m: left open, its
-        // end and underside show from the beach as a dark slab over the trees. (A little into it: the ground falls away
-        // outwards, and the band's long pieces run straight over it.)
-        const down = ctx.groundOut ? Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0) : 0;
-        const high = 1 - down * down * (3 - 2 * down);
-        bandRows.forEach(([v, k], b) => {
-          const [x, z] = f.at(u, v);
-          // On a coast the ground falls away outwards: the band follows it there, and past a free end of the stretch
-          // too (the band runs on 40 m towards the shore, where the headland eases down; held at the end's height
-          // it floated over the headland).
-          const under = ctx.groundOut ? ctx.ground(...f.at(u, v)) : ground;
-          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b === 0 ? darker : dark);
-        });
-      }
-      g.grid(n + 1, bandRows.length);
-      g.orient(new Vector3(-e.out[0], 1, -e.out[1]));
-      canopy.append(g);
     }
-    const band = this.material('canopy', { color: '#ffffff', spec: 0 });
-    this.add(canopy.mesh('border_canopy', this.scene, band));
     if (far.length) {
       const cone = coneMesh(this.scene, 'border_trees_far', ctx.snowy);
       const coneMat = this.material('cones', { spec: 0 });
@@ -579,7 +552,7 @@ export class BorderVisuals {
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
-    if (ends.size) await this.forest([...ends.keys()], { ...ctx, ground: made.ground, groundOut: true, neighbours: (e) => ends.get(e) ?? ctx.neighbours(e) }, build);
+    if (ends.size) await this.forest([...ends.keys()], { ...ctx, ground: made.ground, neighbours: (e) => ends.get(e) ?? ctx.neighbours(e) }, build);
   }
 
   // ---------------------------------------------------------------- water
@@ -706,8 +679,6 @@ interface Ctx {
   sandy: boolean;
   /** Desert country: cliffs in red sandstone. */
   redRock: boolean;
-  /** `ground` is the land out there (as drawn, or a coast's), not the line's own height: the forest's canopy band follows it. */
-  groundOut?: boolean;
   /** Styles of the sides before and after this edge (round the corners at its a and b ends). */
   neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle];
 }
