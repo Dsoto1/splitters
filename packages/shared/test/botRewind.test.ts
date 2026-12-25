@@ -5,7 +5,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, getItem, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
 import { pickupNeed } from '../src/bots/brain.ts';
-import { Match, initNavigation } from '../src/match.ts';
+import { Match, OUT_OF_BOUNDS, initNavigation } from '../src/match.ts';
+import { TICK_RATE } from '../src/sim/constants.ts';
 import { Past, REWIND_TICKS } from '../src/sim/rewind.ts';
 import { THROWABLE_DEFS, type ThrowableKind } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
@@ -107,6 +108,19 @@ describe('sent back by a Rewind Mine, a bot thinks anew', () => {
     expect(r.lowest).toBeGreaterThan(-0.5);
     // (It comes back as tired as it was, so it jogs at first: 1.6 s of this.)
     expect(r.again).toBeLessThan(r.plain + 2.5);
+  });
+  it('B2: the same for one put back into play from outside the play area (stepOutOfBounds)', () => {
+    const [from, goal] = [{ x: 4, y: 0, z: 0 }, { x: 32, y: 0, z: 32 }];
+    let at = -1;
+    const r = walk(tiles(ELL), from, goal, 40, ({ m, bot, k }) => {
+      const out = bot.move.pos.z > 14 && at < 0;
+      m.standsInPlay = () => !out;
+      m.returnSpot = () => ({ ...from });
+      if (out && !bot.outsideTicks) bot.outsideTicks = OUT_OF_BOUNDS.back * TICK_RATE - 1;
+      if (at < 0 && k > 120 && bot.move.pos.x < 6) at = k;
+    });
+    expect(at).toBeGreaterThan(0);
+    expect(r.there - at / 60).toBeLessThan(walk(tiles(ELL), from, goal, 40).there + 2.5);
   });
   it('B3: sent back by one mine it had not seen, it goes round the next on the same way', () => {
     let second = 0;

@@ -10571,6 +10571,7 @@ export class Match {
       const spot = this.returnSpot(c);
       if (spot) {
         c.move = { pos: spot, velY: 0, grounded: false };
+        c.bot?.moved();
         if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: 'Returned to the play area', secs: 2, s: c.slot });
       } else this.spawn(c);
     }

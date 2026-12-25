@@ -1085,7 +1085,7 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   way, however long; shot only if there is none, from outside its reach, no teammate on it), its own side's after the 4 s
   wait. It has no blast, so its reach (1.5 m) is the ground kept clear. The 2 m look ahead stops at the route's next
   corner: with the route this close, straight on past a corner ran into the mine, and the bot stood there for good.
-  Sent back, a bot thinks anew (`BotBrain.moved`, from `Match.rewind`): route, steps under way, ladder, door button,
+  Sent back, a bot thinks anew (`BotBrain.moved`, from `Match.rewind`, and from `stepOutOfBounds` when it is put back into play): route, steps under way, ladder, door button,
   cover and throw go; its goal, whom it knows of, mines seen and places shut to it stay. A bot doesn't lay this mine
   yet, throws none as a grenade and goes for no pickup of it.
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,

@@ -1815,7 +1815,7 @@ export class BotBrain {
   }
 
   /**
-   * It has been put somewhere else at one stroke (Match.rewind): it thinks anew from there on its next tick. All that hung
+   * It has been put somewhere else at one stroke (Match.rewind, stepOutOfBounds): it thinks anew from there on its next tick. All that hung
    * on where it stood goes: its route and whatever it was doing along it, what it had found out about ways from there,
    * its cover, a throw, a door's button. What it is after, whom it knows of and what it knows of the map (mines seen,
    * places shut to it) stays.
