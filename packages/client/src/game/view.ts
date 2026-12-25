@@ -22,6 +22,7 @@ import '@babylonjs/core/Rendering/outlineRenderer';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
@@ -218,7 +219,7 @@ import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
-import { cloudReady } from './cloudShadows.ts';
+import { cloudReady, dressNewMaterials } from './cloudShadows.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
@@ -1521,7 +1522,13 @@ export class GameView {
     installMaterialWalk();
     this.scene = new Scene(engine);
     // While a match loads, each mesh is asked for the shader play draws it with (askedAsDrawn.ts; `?perfoff=askdrawn`).
-    if (perfOn('askdrawn')) askAsDrawn(this.scene, () => this.atmosphere?.sortNew());
+    if (perfOn('askdrawn')) {
+      const dress = () => {
+        dressNewMaterials(this.scene);
+        this.atmosphere?.sortNew();
+      };
+      askAsDrawn(this.scene, { dress, batched: this.pickupsToBe });
+    }
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
     trackAnimatedTargets(this.scene);
@@ -2714,6 +2721,9 @@ export class GameView {
           m.renderOverlay = i % 2 === 1 || i === 2;
         }
       }
+    // Each gun as the pickup it becomes when somebody drops it, one of a batch (pickupBatch.ts): asked for that shader too
+    // (the first molotov on the ground built three).
+    for (const g of held) for (const m of g?.getChildMeshes() ?? []) if (m instanceof InstancedMesh) this.pickupsToBe.add(m.sourceMesh);
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
     filesIn();
     if (this.scene.isDisposed) return 0;
@@ -2739,6 +2749,7 @@ export class GameView {
       for (const m of c.node.getChildMeshes()) m.alwaysSelectAsActiveMesh = false;
       releaseCanopy(this.scene, c.node, c.kind);
     }
+    this.pickupsToBe.clear();
     for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
@@ -2753,6 +2764,9 @@ export class GameView {
     this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
     return this.prewarmed.shaders;
   }
+
+  /** The guns' shared meshes while the warm-up runs: asked for the shader of a pickup's batch too (askedAsDrawn.ts). */
+  private readonly pickupsToBe = new Set<Mesh>();
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
   prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;

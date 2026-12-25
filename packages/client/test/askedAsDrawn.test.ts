@@ -177,11 +177,13 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     const casters = (shadows.getShadowMap()!.renderList = [] as Mesh[]);
     const fresh: Mesh[] = [];
     // (What Atmosphere.sortNew does with a mesh it hasn't seen: it catches shadows, and casts one.)
-    askAsDrawn(s, () => {
-      for (const m of fresh.splice(0)) {
-        m.receiveShadows = true;
-        casters.push(m);
-      }
+    askAsDrawn(s, {
+      dress: () => {
+        for (const m of fresh.splice(0)) {
+          m.receiveShadows = true;
+          casters.push(m);
+        }
+      },
     });
     const body = CreateBox('meshy_dale', { size: 1 }, s);
     body.material = new StandardMaterial('dale', s);
@@ -191,6 +193,24 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     const bodies = Object.keys(made).filter((k) => k.startsWith('default+'));
     expect(bodies.length).toBe(1);
     expect(bodies[0]).toContain('#define SHADOWS\n');
+  });
+
+  it('a gun held in hands now, one of a batch once it lies there as a pickup: both shaders, the gun as it was', async () => {
+    const s = scene(false);
+    const batched = new Set<Mesh>();
+    askAsDrawn(s, { batched });
+    const molotov = CreateBox('whole_guns/molotov.glb', { size: 1 }, s);
+    molotov.material = new StandardMaterial('Bottle', s);
+    molotov.createInstance('held');
+    await wait(s);
+    expect(programs(s)).toEqual(['default']);
+    batched.add(molotov);
+    await wait(s);
+    expect(programs(s)).toEqual(['default', 'default instanced']);
+    expect([molotov.hasThinInstances, molotov.instances.length]).toEqual([false, 1]);
+    // (Gone meanwhile: not asked any more.)
+    molotov.dispose();
+    await wait(s);
   });
 
   it('everything else is asked as it stands, a hidden plain mesh too (it may be shown any moment)', async () => {

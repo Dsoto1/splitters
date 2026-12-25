@@ -581,6 +581,7 @@ export class ImpactVisuals {
     h.next = (h.next + 1) % MAX_BLOCK_HOLES;
     h.count = Math.min(MAX_BLOCK_HOLES, h.count + 1);
     h.mesh.thinInstanceCount = h.count;
+    h.mesh.isVisible = true;
     h.mesh.thinInstanceBufferUpdated('matrix');
     return { mesh: h.mesh, buf: h.buf, stamps: h.stamps, slot, stamp, level: false, normal: { x: n.x, y: n.y, z: n.z } };
   }
@@ -592,7 +593,10 @@ export class ImpactVisuals {
     h.count = 0;
     h.next = 0;
     h.stamps.fill(0);
-    if (!h.mesh.isDisposed()) h.mesh.thinInstanceCount = 0;
+    if (h.mesh.isDisposed()) return;
+    h.mesh.thinInstanceCount = 0;
+    // (At a count of 0 Babylon draws the disc itself.)
+    h.mesh.isVisible = false;
   }
 
   /** Bullet holes on a block the scenario drives (for tests). */

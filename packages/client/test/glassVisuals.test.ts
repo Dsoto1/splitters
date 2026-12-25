@@ -74,6 +74,25 @@ describe('glass visuals', () => {
     expect(g.counts.cracks).toBe(0);
   });
 
+  it("the sheet of cracks is off while there is none: Babylon would draw the sheet itself, a crack in the air at the map's middle", () => {
+    const s = scene();
+    const g = new GlassVisuals(s);
+    const map = glassMap();
+    g.build(map);
+    const end = g.warmDraw();
+    const sheet = s.getMeshByName('glass_cracks') as Mesh;
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([1, true]);
+    end();
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([0, false]);
+    g.strike({ x: 0, y: 1.6, z: 0.3 }, { x: 3.72, y: 1.6, z: 0.3 });
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([1, true]);
+    // The pane whole again: no crack left.
+    const window = map.entities.length;
+    g.apply(new Map([[window, [40, 0]]]));
+    g.apply(new Map([[window, [100, 0]]]));
+    expect([sheet.thinInstanceCount, sheet.isVisible]).toEqual([0, false]);
+  });
+
   it('drops broken panes out of their instances', () => {
     const s = scene();
     const g = new GlassVisuals(s);

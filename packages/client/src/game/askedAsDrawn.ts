@@ -12,13 +12,12 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
  * From here on this scene asks each mesh as play draws it:
  * - one drawn by thin instances, or a template such ones are copied from, with none out: as if one were;
  * - a shape no camera draws, there for a light's shadows: for its shadow's shader alone.
- * Everything else as before, hidden plain meshes too (a muzzle flash is shown from one frame to the next). `dress` does
- * first what the next frame would do with meshes that have only just come in (a body catches shadows: another shader).
+ * Everything else as before, hidden plain meshes too (a muzzle flash is shown from one frame to the next).
  */
-export function askAsDrawn(scene: Scene, dress: () => void = () => undefined): void {
+export function askAsDrawn(scene: Scene, o: Asking = {}): void {
   const ask = scene.isReady.bind(scene);
   scene.isReady = (checkRenderTargets?: boolean): boolean => {
-    dress();
+    o.dress?.();
     const all = scene.meshes;
     const asked: AbstractMesh[] = [];
     const lent: Mesh[] = [];
@@ -37,13 +36,36 @@ export function askAsDrawn(scene: Scene, dress: () => void = () => undefined): v
       }
       before = asked.slice();
       scene.meshes = asked;
-      return ask(checkRenderTargets) && shadows;
+      const ready = ask(checkRenderTargets) && shadows;
+      return batchedReady(o.batched) && ready;
     } finally {
       for (const mesh of lent) mesh.forcedInstanceCount = 0;
       scene.meshes = all;
       cameAndWent(all, before, asked);
     }
   };
+}
+
+/** What the scene's owner adds to the asking. */
+export interface Asking {
+  /** First, what the next frame would do with meshes that have only just come in (a body catches shadows: another shader). */
+  dress?: () => void;
+  /** Meshes drawn as they stand now, and one of a batch later (a gun in a hand lies there as a pickup): asked for both. */
+  batched?: ReadonlySet<Mesh>;
+}
+
+function batchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
+  let ready = true;
+  for (const mesh of meshes ?? []) {
+    if (mesh.isDisposed() || mesh.hasThinInstances) continue;
+    mesh.forcedInstanceCount = 1;
+    try {
+      ready = mesh.isReady(true) && ready;
+    } finally {
+      mesh.forcedInstanceCount = 0;
+    }
+  }
+  return ready;
 }
 
 /**

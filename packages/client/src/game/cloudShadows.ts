@@ -5,13 +5,13 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
-import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { Light } from '@babylonjs/core/Lights/light';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
 import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
 import { onEnteringMaterials } from '../content/loadedMaterials.ts';
+import { onMaterialMade } from './newInScene.ts';
 import { perfOn, type PerfSwitch } from './perfSwitches.ts';
 
 /**
@@ -39,7 +39,8 @@ interface SceneState {
   sky: Light | null;
   shade: BaseTexture | null;
   on: boolean;
-  added: Observer<Material> | null;
+  /** The materials made since the last frame, while they are watched (null: not watched). */
+  fresh: Material[] | null;
 }
 
 const states = new WeakMap<Scene, SceneState>();
@@ -185,7 +186,7 @@ function remark(scene: Scene): void {
 
 function stateOf(scene: Scene): SceneState {
   let s = states.get(scene);
-  if (!s) states.set(scene, (s = { sun: null, sky: null, shade: null, on: false, added: null }));
+  if (!s) states.set(scene, (s = { sun: null, sky: null, shade: null, on: false, fresh: null }));
   return s;
 }
 
@@ -202,15 +203,28 @@ function stateOf(scene: Scene): SceneState {
  * gate. Not watched (Low, menus, tools) or unlit: nothing. test/cloudReadyLint.test.ts lists every construction site.
  */
 export function cloudReady(material: Material): void {
-  if (states.get(material.getScene())?.added) attach(material);
+  if (states.get(material.getScene())?.fresh) attach(material);
 }
 
 export function watchCloudShadows(scene: Scene): void {
   const s = stateOf(scene);
   for (const m of scene.materials) attach(m);
-  s.added ??= scene.onNewMaterialAddedObservable.add((m) => attach(m));
+  if (!s.fresh) {
+    const fresh: Material[] = (s.fresh = []);
+    onMaterialMade(scene, (m) => fresh.push(m));
+    scene.onBeforeRenderObservable.add(() => dressNewMaterials(scene));
+  }
   // A loaded model's: before its first copy, which Babylon announces only a task after it can be drawn.
   onEnteringMaterials(scene, attach);
+}
+
+/**
+ * The materials made since take the plugin: before every frame, and before the loading screen asks what shaders they
+ * need (askedAsDrawn.ts).
+ */
+export function dressNewMaterials(scene: Scene): void {
+  const fresh = states.get(scene)?.fresh;
+  if (fresh?.length) for (const m of fresh.splice(0)) attach(m);
 }
 
 /**
