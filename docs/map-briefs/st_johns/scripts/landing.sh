@@ -17,7 +17,7 @@
 # The order: front, pryce, mends (small mends of the chapel, of Harlan Pryce and of the tennis court's lines, straight after it; lane B's lead, 25 December, 10:17 UTC),
 # walk (what a walk through the first buildings found, after the mends; the same, 12:34 UTC), then gym, yard and starts as they come (yard and starts any time after the front). The other halls after Harlan Pryce; devarne before brennock (it gives
 # back the kind of prop brennock needs), brennock before aldergrove (the props); wexcombe is the clock tower as well.
-# lamp is one step for PATH-JUNCTIONS, in its landing or right after it: a lamp post that would hang 20 cm over the street's new ground.
+# lamp was one step for PATH-JUNCTIONS (step 35, in the same train): a lamp post that would hang 20 cm over the street's new ground. A landing that is on the map already stops at once.
 # front, pryce, mends, walk and lamp may land. All others wait for the owner's yes: they ask for OWNER_YES, where and when they gave it (the words go into
 # the steps' comments); OWNER_YES=rehearsal tries it and writes "a rehearsal" there.
 # Choices have to be said, yes or no. For the gym, FLAG (Tide's flag on the court, with six of its starts) and MAPLES (two steps of the
@@ -107,6 +107,7 @@ case $WHAT in
   *) echo "front, pryce, mends, walk, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp"; exit 1;;
 esac
 [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
+for n in $(lists "$WITH"); do OLD=$(ls $B | grep -xE "steps-[0-9]+-${n#*:}\.json" || true); [ -z "$OLD" ] || { echo "STOPPED: $WHAT is on this map already ($OLD)"; exit 1; }; done
 echo "The map before: $(content $M)"
 if [ $WHAT = yard ] && [ ! -f tools/content/kit/graves.mjs ]; then
   git apply "$HERE/patches/headstones.patch" && node tools/content/kitprops.mjs > "$D/kit.log" 2>&1 || { echo "STOPPED at patches/headstones.patch"; tail -4 "$D/kit.log"; exit 1; }

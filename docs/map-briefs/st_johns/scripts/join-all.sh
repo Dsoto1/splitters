@@ -27,6 +27,7 @@ stage front 31:own/old-buildings 61:own/capacity 101:own/room-pair 91:own/front-
 stage pryce 11:own/pryce-hall 121:own/old-showers 122:own/old-showers-pool
 stage mends 157:own/small-mends
 [ ! -f packages/shared/src/map/pathJoins.ts ] || stage lamp 158:own/lamp-down # where the paths join (PATH-JUNCTIONS)
+stage walk 159:own/front-walk
 # Ready or drafted, each waiting for the owner's yes.
 stage gym 123:own/old-showers-pool-off 131:own/gym-ways 132:own/gym-stone 133:own/gym-flag 134:own/gym-maples
 stage yard 34:own/churchyard 228:own/north-east-gate
@@ -42,6 +43,7 @@ stage post-office 203:arch/post-office 206:arch/post-office-drives
 stage planting 204:arch/planting 148:arch/gym-portal
 stage drill 205:arch/drill
 stage places 207:arch/places 208:arch/places-planting 209:arch/places-field-walls
+[ ! -f packages/shared/src/map/pathJoins.ts ] || stage front-walks 214:arch/front-walks # with the path step of the same branch (PATH-STEP)
 # Proposals.
 stage colours 135:own/hall-colours
 stage corridors 136:own/corridor-colours

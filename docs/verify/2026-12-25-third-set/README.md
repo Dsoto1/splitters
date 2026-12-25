@@ -26,21 +26,25 @@ and are for lane A to read.
 | 3 | the three records the tests compare with: `UPDATE_TILE_FIXTURE=1` with `tilesData.test.ts`, `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`, `tools/maps/paint-looks.ts --write` | 20 s |
 | 4 | the changelog's lines | |
 
-**Tried twice, whole** (25 December, 11:16 to 11:32 UTC), the second time on lane A's repairs as they stand (`14ff66896`, main `7d4212bc6` in it): 7 min 27 s each, the content check green both times. The nine palette pictures are looked at: the headstones and
-the obelisk are new, seven set pieces look as before.
+**Tried whole three times, the content check green each time** (25 December): twice with the first five patches (11:16 to 11:32 UTC, 7 min 27 s each, the second time on lane A's repairs), then with all eight on the next train's commit joined with those repairs (`2160f2441` and
+`f8427a06c`, 13:37 to 13:45 UTC, 8 min 34 s beside another long run). The nine palette pictures are looked at: the headstones and the obelisk are new, seven set pieces look as before.
 
-**34 files change.** By hand: `kitprops.json`, `kitprops/monument.json`, `setpieces/academy.json` and `campus.json`, `tiles/core.json`, `tools/content/kitprops.mjs`, `tiles.mjs` and `kit/graves.mjs`, `catalog.ts`, `CONTENT_PIPELINE.md`, five test files, the changelog.
-Written by the tools: four generated tables, the lock and the provenance, five models, the palette's two sheets and its list, the two records. **No map changes.** Of these, lane A's repairs touch `core.json`, `catalog.ts`, `tiles.mjs` and `CONTENT_PIPELINE.md` as well; the patches apply
+**46 files change** where `stall-gaps` and `chapel-bulbs` are in already. By hand: `kitprops.json`, `kitprops/monument.json` and `door.json`, `setpieces/academy.json` and `campus.json`, `tiles/core.json`, `tools/content/kitprops.mjs`, `tiles.mjs` and `kit/graves.mjs`, `catalog.ts`, `CONTENT_PIPELINE.md`, five test files, the changelog.
+Written by the tools: four generated tables, the lock and the provenance, thirteen models (five new, the eight painted doors), the palette's sheets and its list, the records. **No map changes.** Of these, lane A's repairs touch `core.json`, `catalog.ts`, `tiles.mjs` and `CONTENT_PIPELINE.md` as well; the patches apply
 on them. PATH-JUNCTIONS touches none.
 
-**If Harlan Pryce or the small mends land before it,** they bring their own patch along (`landing.sh` says so) and then need the content rebuild themselves, seven minutes each. Quicker: `pieces.sh <checkout> stall-gaps chapel-bulbs` first, commit, then both landings as steps only; the other three
-patches follow with the same command later.
+**Lane A's two branches meet here.** Its small repairs and the joined paths change the same three places: `packages/shared/src/index.ts` (one export line each), `packages/client/src/editor/paletteCatalog.ts` (one import line) and the palette's list, `palette.json`. Both lines stay in the first two; the list is written anew by `pnpm content:rebuild`, which then draws 152 pictures
+in place of nine and takes no longer for it.
 
-**The tests that read what it changes are green** on that second state: 46 files, 1,398 tests passed, none failed (3 skipped and 2 expected to fail, as on main; 11:38 to 12:00 UTC). They are the ones for tiles, set pieces, kit pieces, paint, doors, face hiding, flicker, the part index, the
-coverage map, the budgets, MapMaker's palette and redraw, and the content tools' own; among them the new `headstones.test.ts`. The longest are `facesUpdate`, `zfight` and `setPiecesAcademy`, 2 to 8 minutes each on this machine beside a browser. Which files CI needs, `tools/ci/testChanged.mjs` works out.
+**What is in a checkout already is left out:** `stall-gaps` and `chapel-bulbs` go on the map with Harlan Pryce and the small mends, `painted-door` with the second small landing. The same command then brings the other five.
+
+**The tests that read what it changes are green** with all eight patches, on the next train's commit joined with lane A's repairs: 49 files, 1,457 tests passed, none failed (3 skipped and 2 expected to fail, as on main; 13:52 to 14:12 UTC); before that 46 files with the first five. They are the ones for tiles, set pieces,
+kit pieces, paint, doors, face hiding, flicker, the part index, the coverage map, the budgets, MapMaker's palette and redraw, and the content tools' own; among them the new `headstones.test.ts`. The longest are `facesUpdate`, `zfight` and `setPiecesAcademy`, 2 to 6 minutes each on this machine. Which files CI
+needs, `tools/ci/testChanged.mjs` works out.
 
 **All eleven landings on top of it, in a row, as steps only** (11:32 to 11:38 UTC): the first buildings, Harlan Pryce, the small mends, the gym with both choices, the churchyard with the gate, the five other halls and the lowered starts, 21 to 46 seconds each. No patch had to come along,
 every landing changes exactly what it was checked to change, and none goes over a limit (at the end 2,807 of 3,000 blocks, 1,492 of 1,500 props, 118 of 120 kinds, 129 of 136 draws).
+**Once more with all eight patches on the next train's own map** (13:52 to 13:56 UTC): the nine that are left then, each exact again.
 
 ## The first two, as they were built
 

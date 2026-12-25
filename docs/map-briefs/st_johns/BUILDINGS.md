@@ -124,9 +124,12 @@ apart, and the nearest two carry the lawn in front of the wall. A stone base 8 c
 | `scripts/pieces.sh <checkout>` | the third set of pieces: eight patches, the content rebuild, the tests' records, the changelog; no map ([its page](../../verify/2026-12-25-third-set/README.md)) | after lane A's small MapMaker repairs, ahead of the churchyard |
 | `scripts/landing.sh <checkout> mends` | the small mends: 52 steps that change looks only, in the chapel, on Harlan Pryce's west wing and on the tennis court ([page](../../verify/2026-12-25-small-mends/README.md)) | straight after Harlan Pryce, in the same check |
 | `scripts/landing.sh <checkout> walk` | what a walk through the first buildings found: 54 steps and the houses' doors in gloss paint, two solid blocks more ([page](../../verify/2026-12-25-front-walk/README.md)) | after the mends, a landing of its own |
-| `scripts/landing.sh <checkout> lamp` | the lamp post at (63.5, −12.5) moves a metre, onto the lawn beside the joined walks | only with or after PATH-JUNCTIONS, which lays the ground 16 to 21 cm lower where it stands ([why](../../verify/2026-12-25-path-junctions/README.md)) |
+| `scripts/landing.sh <checkout> lamp` | the lamp post at (63.5, −12.5) moves a metre, onto the lawn beside the joined walks | **done:** step 35, in the train that brings PATH-JUNCTIONS, which lays the ground 16 to 21 cm lower where it stood ([why](../../verify/2026-12-25-path-junctions/README.md)). It is left out of every later run |
 
 **On top of the third set the landings are steps only.** All eleven were tried there in a row (lane A's repairs `14ff66896`, main `7d4212bc6` in it, 11:32 to 11:38 UTC): every one changes exactly what it was checked to change, with the counts of the table above.
+
+**And on the joined paths** (the next train's commit `623eda7dc`, with lane A's repairs and the third set with all eight patches; 13:52 to 13:56 UTC): the nine landings that are left, each by its own command, 25 to 36 seconds; each changes exactly what it was checked to change, nothing hangs or
+sinks because of the new ground, none goes over a limit. With everything all four sessions have ready the copy stands at 2,925 of 3,000 blocks, 1,499 of 1,500 props, 116 of 120 kinds and 129 of 136 draws ([the ground and the corners](../../verify/2026-12-25-path-junctions/README.md)).
 
 **MapMaker with the finished map** (a computer without a graphics card, a finished build, one run each, 11:11 and 11:16 UTC; the limits are the nightly run's):
 
