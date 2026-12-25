@@ -6,9 +6,10 @@ Two looks to choose from. Nothing is switched on and nothing lands before the ow
 - [110-skyline-fronts.jpg](110-skyline-fronts.jpg): today beside A and B, by day and night, High and Low (first version, before the mending below).
 - [111-fronts-mended.jpg](111-fronts-mended.jpg): both looks before and after the mending.
 - [112-fronts-dim-panes.jpg](112-fronts-dim-panes.jpg): a trial with some panes dimly lit.
+- [113-fronts-night-switch.jpg](113-fronts-night-switch.jpg): the same panes with the night switch, B by day and night.
 
 **Code:** [skyline-fronts.patch](skyline-fronts.patch), against main 75f2e3057. The model is made by
-`node tools/content/prepare-fronts.mjs <a|b> packages/client/public/city/fronts.glb`; it is not in the patch, and the patch's test needs it. A third word, `glow`, adds the dim panes.
+`node tools/content/prepare-fronts.mjs <a|b> packages/client/public/city/fronts.glb`; it is not in the patch, and the patch's test needs it. The dim panes are always in the model; the game turns them on.
 
 ## What stands there today
 `city/facades.glb` is Quaternius' "Downtown City MegaKit" (CC0, content/provenance.json). All six maps with a skyline draw it.
@@ -26,15 +27,15 @@ Whole front row, counted with the engine's test renderer.
 
 | Map | Draws today / ours | Triangles today | of them never dropped at distance | A | B |
 |---|---|---|---|---|---|
-| Apex Ring | 36 / 15 | 128,098 | 107,146 | 23,550 | 40,762 |
-| Capitol Mall | 37 / 15 | 167,226 | 138,902 | 30,794 | 53,516 |
-| Diamond Park | 33 / 15 | 136,014 | 116,614 | 25,000 | 45,262 |
-| Express Lobby | 33 / 15 | 59,110 | 44,754 | 10,880 | 16,868 |
-| Mercy Ward | 33 / 15 | 60,052 | 53,068 | 11,048 | 20,252 |
-| Serene City | 32 / 15 | 85,720 | 77,572 | 15,766 | 29,210 |
+| Apex Ring | 36 / 15 | 128,098 | 107,146 | 22,876 | 40,718 |
+| Capitol Mall | 37 / 15 | 167,226 | 138,902 | 30,442 | 53,480 |
+| Diamond Park | 33 / 15 | 136,014 | 116,614 | 23,852 | 45,238 |
+| Express Lobby | 33 / 15 | 59,110 | 44,754 | 10,538 | 16,864 |
+| Mercy Ward | 33 / 15 | 60,052 | 53,068 | 11,040 | 20,240 |
+| Serene City | 32 / 15 | 85,720 | 77,572 | 15,594 | 29,202 |
 
-- Materials: 8 today, 1 of ours. Texture memory, calculated: 16.8 MB today, 11.2 MB of ours.
-- File: 296,012 bytes today, 369,640 for A, 332,996 for B. Rooms still use today's file, so until they change too a map with both loads both.
+- Materials: 8 today, 1 of ours. Texture memory, calculated: 16.8 MB today, 14.0 MB of ours with the dim panes.
+- File: 296,012 bytes today, 377,672 for A, 343,556 for B. Rooms still use today's file, so until they change too a map with both loads both.
 - On Low and Medium today's most detailed part drops out far away. Ours are too light for that split and are always drawn whole, still fewer than today's undropped part.
 
 ## How it was looked at
@@ -56,10 +57,13 @@ Whole front row, counted with the engine's test renderer.
 Some shop windows and a few upper windows get a steady, dim, warm glow in the same material. No lamp, nothing that changes over time.
 It costs a second picture of half the size (2.8 MB of texture memory, calculated), no draw and no triangle.
 - It makes the street look lived in at night, on High and Low.
-- It is on by day too. If it is wanted, it has to follow the same night value as the towers' windows: a small change in `skyline`, not made yet.
-- The lit panes are plain, without goods in them, and sit in the same bay each time, so the row looks regular.
+- **The night switch is in the patch now** (sheet 113): off by day, on by night, and under a day cycle it follows the same value as the towers' windows.
+  The border uses its own copy of the material, so a room that shows the same model stays dark.
+- Which bay stands where is now thrown by dice of its own, per building for shops and doors, per bay upstairs. The blocks behind stay where they were.
+  On A this leaves uneven gaps between upstairs windows, because one of its two bays is blank; if A is chosen, its windows take turns again.
+- The lit panes are plain, without goods in them.
 
-**Recommended:** take it for B, with the night switch, and keep the dark version until then.
+**Recommended:** take it for B, with the switch.
 
 ## Flaws that stay
 - The glass is painted, so its shine doesn't move as one walks by.
@@ -67,8 +71,8 @@ It costs a second picture of half the size (2.8 MB of texture memory, calculated
 - Both: the soft tones are still faintly mottled on A's plaster and B's ochre.
 
 ## Tests
-- `facadeSides.test.ts` has a test piece of its own with 320 triangles, made in the test. It keeps every claim: 18 of 18 pass in the three files run
-  (`facadeSides`, `skylineSides`, `city`). Without the distance split it fails, and also when the split loses a copy.
+- `facadeSides.test.ts` has a test piece of its own with 320 triangles, made in the test. It keeps every claim: and one new test follows the panes through day, night and the day cycle: 19 of 19 pass in
+  `facadeSides`, `skylineSides` and `city`. Without the distance split it fails, and also when the split loses a copy.
 - The first version of this page said one of the 18 failed. A second one passed emptily: it asked the new file for the old pieces' names and so
   looked at no skyline front at all. It now loads the new file and must find 15.
 

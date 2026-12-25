@@ -1,8 +1,101 @@
 diff --git a/packages/client/src/borderVisuals.ts b/packages/client/src/borderVisuals.ts
-index 957940f8d..1326e7bbb 100644
+index 957940f8d..904a98dd5 100644
 --- a/packages/client/src/borderVisuals.ts
 +++ b/packages/client/src/borderVisuals.ts
-@@ -1050,10 +1050,12 @@ const BAY = 8 / 3;
+@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
+ import { Mesh } from '@babylonjs/core/Meshes/mesh';
+ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
++import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+ import { Color3 } from '@babylonjs/core/Maths/math.color';
+ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+@@ -62,7 +63,7 @@ const LATE: readonly (readonly [LatePart, (s: BorderStyle) => boolean])[] = [
+  */
+ export class BorderVisuals {
+   private meshes: Mesh[] = [];
+-  private materials: StandardMaterial[] = [];
++  private materials: (StandardMaterial | PBRMaterial)[] = [];
+   private textures: BaseTexture[] = [];
+   private nodes: TransformNode[] = [];
+   private key = '';
+@@ -90,6 +91,8 @@ export class BorderVisuals {
+    */
+   cycling = false;
+   private glowMats: StandardMaterial[] = [];
++  /** The front row's own copies of its material: its lit panes follow the same night value as the blocks' windows. */
++  private paneMats: PBRMaterial[] = [];
+   private glow = 0;
+ 
+   /** Day cycle: how lit the skyline's windows are (0 by day, 1 at night; eased by the caller). */
+@@ -97,6 +100,11 @@ export class BorderVisuals {
+     this.glow = k;
+     // By day the blocks keep their faint lift (0.08 grey, as built by day); by night the lit windows.
+     for (const m of this.glowMats) m.emissiveColor.set(0.08 + (1 - 0.08) * k, 0.08 + (0.85 - 0.08) * k, 0.08 + (0.6 - 0.08) * k);
++    this.setPanes(k);
++  }
++
++  private setPanes(k: number): void {
++    for (const m of this.paneMats) m.emissiveColor.set(k, k, k);
+   }
+ 
+   /** What the last build made: meshes (draw calls before materials split them) and instances. */
+@@ -191,6 +199,7 @@ export class BorderVisuals {
+     this.leaving = [];
+     this.standing = false;
+     this.glowMats = [];
++    this.paneMats = [];
+     this.textures = [];
+     this.meshes = [];
+     this.nodes = [];
+@@ -337,6 +346,9 @@ export class BorderVisuals {
+     const tints = ['#8b8f96', '#9a8f84', '#7a838e', '#a7a29a', '#6e7680', '#b0a594', '#8d7a6c'].map((c) => Color3.FromHexString(c));
+     let r = 0;
+     const rand = () => borderNoise(ctx.seed, 5000 + r++);
++    // Which of a storey's two bays stands where (one of them has the lit panes): dice of their own, so the blocks stay where they are.
++    let q = 0;
++    const either = () => borderNoise(ctx.seed, 7000 + q++) < 0.5;
+     // Rows: [front, depth range, height range, width range]
+     const ROWS: [number, [number, number], [number, number], [number, number]][] = [
+       [1.2, [12, 18], [12, 30], [10, 22]],
+@@ -368,12 +380,14 @@ export class BorderVisuals {
+             const set = FACADE_KIT[Math.floor(rand() * FACADE_KIT.length)]!;
+             const bays = Math.max(1, Math.round(w / BAY));
+             const bw = w / bays;
++            // Shops and doors take turns along the street, starting with either; upstairs each bay is one or the other.
++            const first = either() ? 0 : 1;
+             for (let b = 0; b < bays; b++) {
+               const [px, pz] = f.at(u + (b + 0.5) * bw, v0 - FACADE_OUT);
+               // The kit's pieces on the storeys you see up close; the window texture above (its LOD, at a fraction of the triangles).
+               for (let s = 0; s < FACADE_STOREYS; s++) {
+                 const kinds = s === 0 ? set.ground : set.upper;
+-                pieces.push({ piece: b % 2 === 0 ? kinds[0]! : kinds[kinds.length - 1]!, at: [px, base + s * 4, pz], yaw: f.facing, sx: bw / BAY, sy: 1 });
++                pieces.push({ piece: kinds[s === 0 ? (b + first) % 2 : either() ? 0 : 1]!, at: [px, base + s * 4, pz], yaw: f.facing, sx: bw / BAY, sy: 1 });
+               }
+               pieces.push({ piece: set.cornice, at: [px, base + FACADE_STOREYS * 4, pz], yaw: f.facing, sx: bw / BAY, sy: 1 });
+             }
+@@ -401,6 +415,20 @@ export class BorderVisuals {
+     if (!this.models || !pieces.length) return this.stand('fronts', []);
+     const meshes = await thinFacades(this.models, pieces, 'border_facade').catch(() => [] as Mesh[]);
+     if (build !== this.build) return meshes.forEach((m) => m.dispose());
++    // The panes glow by the night value, so the border has the material to itself: rooms may show the same model by day.
++    const own = new Map<unknown, PBRMaterial>();
++    for (const m of meshes) {
++      if (!(m.material instanceof PBRMaterial)) continue;
++      let mine = own.get(m.material);
++      if (!mine) {
++        own.set(m.material, (mine = m.material.clone('border_fronts')));
++        cloudReady(mine);
++        this.materials.push(mine);
++        this.paneMats.push(mine);
++      }
++      m.material = mine;
++    }
++    this.setPanes(this.cycling ? this.glow : ctx.night ? 1 : 0);
+     this.stand('fronts', meshes);
+   }
+ 
+@@ -1050,10 +1078,12 @@ const BAY = 8 / 3;
  /** Storeys of a front-row block dressed in city-kit facades (the rest of its front is the window texture). */
  const FACADE_STOREYS = 2;
  const FACADE_OUT = 0.32;
@@ -18,7 +111,7 @@ index 957940f8d..1326e7bbb 100644
  ] as const;
  
  interface Piece {
-@@ -1150,7 +1152,7 @@ export async function thinModel(models: ModelLibrary, file: string, name: string
+@@ -1150,7 +1180,7 @@ export async function thinModel(models: ModelLibrary, file: string, name: string
  
  /** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). Exported for its test. */
  export async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
@@ -28,18 +121,23 @@ index 957940f8d..1326e7bbb 100644
    const byPiece = new Map<string, Piece[]>();
    for (const p of pieces) (byPiece.get(p.piece) ?? byPiece.set(p.piece, []).get(p.piece)!).push(p);
 diff --git a/packages/client/test/facadeSides.test.ts b/packages/client/test/facadeSides.test.ts
-index 7fb0ebb89..68bc5af9c 100644
+index 7fb0ebb89..6a223dc91 100644
 --- a/packages/client/test/facadeSides.test.ts
 +++ b/packages/client/test/facadeSides.test.ts
-@@ -9,6 +9,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+@@ -7,9 +7,11 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
  import type { Mesh } from '@babylonjs/core/Meshes/mesh';
++import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
  import type { Material } from '@babylonjs/core/Materials/material';
  import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+-import { getProp, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
 +import { Document, NodeIO } from '@gltf-transform/core';
- import { getProp, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
++import { getProp, newMapDocument, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
  
  /**
-@@ -17,14 +18,29 @@ import { getProp, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
+  * City-kit fronts show their outside (FACADE-SIDES). A model file's transform mirrors its meshes; drawn as thin copies
+@@ -17,14 +19,29 @@ import { getProp, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
   * no sun on it, black under the ambient shading on High, one-sided pieces seen from within (since October 2026).
   */
  
@@ -71,7 +169,16 @@ index 7fb0ebb89..68bc5af9c 100644
    };
  });
  // The map's fronts are the test's: every piece a file has, turned and stretched a few ways.
-@@ -144,8 +160,9 @@ describe('outside the map', () => {
+@@ -38,7 +55,7 @@ const { ModelLibrary } = await import('../src/content/models.ts');
+ const { CityVisuals } = await import('../src/game/cityVisuals.ts');
+ const { sortIntoCells, shadowProxyMaterial } = await import('../src/game/shadowProxy.ts');
+ const { thinCopies } = await import('../src/content/thinCopies.ts');
+-const { splitThin, thinFacades, thinModel } = await import('../src/borderVisuals.ts');
++const { BorderVisuals, splitThin, thinFacades, thinModel } = await import('../src/borderVisuals.ts');
+ 
+ const engines: NullEngine[] = [];
+ afterEach(() => {
+@@ -144,8 +161,9 @@ describe('outside the map', () => {
    it("the skyline's fronts and a border's wall panels show their outside", async () => {
      const { scene, models } = setup();
      const winding = winds(scene);
@@ -82,7 +189,58 @@ index 7fb0ebb89..68bc5af9c 100644
      // Every wall and fence a border can be made of (PROP_FENCES).
      const files = Object.values(PROP_FENCES).flatMap((f) => [f.panel, ...(f.post ? [f.post] : [])]).map((id) => getProp(`prop.${id}`)!.file);
      const walls = await Promise.all(files.map((file) => thinModel(models, file, 'wall', [place(0, 0), place(4, 1.2, 1.1)])));
-@@ -162,9 +179,13 @@ describe('thin copies of a model file', () => {
+@@ -158,13 +176,64 @@ describe('outside the map', () => {
+   });
+ });
+ 
++describe("the skyline's lit panes", () => {
++  const ctx2d = new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : k === 'measureText' ? () => ({ width: 1 }) : () => {}), set: () => true });
++  const town = (sky: string) => {
++    const map = newMapDocument('Town');
++    return { ...map, bounds: { ...map.bounds, min: [-40, -30], max: [40, 30] }, backdrop: { ...map.backdrop, sky, border: 'none', borderSides: { north: 'skyline' } } } as unknown as MapDocument;
++  };
++  afterEach(() => vi.unstubAllGlobals());
++
++  it('are dark by day, lit by night, and follow the day cycle with the windows above, steadily', async () => {
++    vi.stubGlobal('document', { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => ctx2d }), addEventListener: () => {}, removeEventListener: () => {} });
++    const { scene, models } = setup();
++    const file = (await models.load('city/fronts.glb')).materials[0] as PBRMaterial;
++    const asFile = file.emissiveColor.toHexString();
++    const border = new BorderVisuals(scene, {} as never, models);
++    const fronts = () => scene.meshes.filter((m) => m.name.startsWith('border_facade') && (m as Mesh).hasThinInstances);
++    const glow = () => {
++      const mats = new Set(fronts().map((m) => m.material as PBRMaterial));
++      expect(mats.size).toBe(1);
++      const [m] = [...mats];
++      expect(m).not.toBe(file);
++      expect(m!.emissiveTexture).toBeTruthy();
++      return m!.emissiveColor.r;
++    };
++    border.update(town('clear'), []);
++    await border.ready;
++    expect(fronts().length).toBeGreaterThan(5);
++    expect(glow()).toBe(0);
++    border.update(town('night'), []);
++    await border.ready;
++    expect(glow()).toBe(1);
++    // Under a day cycle: whatever it says, also what it said before the models were in, and nothing by itself.
++    border.dispose();
++    border.cycling = true;
++    border.setNightGlow(0.25);
++    border.update(town('night'), []);
++    await border.ready;
++    expect(glow()).toBe(0.25);
++    border.setNightGlow(0.75);
++    for (let i = 0; i < 3; i++) scene.onBeforeRenderObservable.notifyObservers(scene);
++    expect(glow()).toBe(0.75);
++    // The model file's own material, which a room may show, stays as it was.
++    expect(file.emissiveColor.toHexString()).toBe(asFile);
++    border.dispose();
++    expect(file.getActiveTextures().length).toBeGreaterThan(0);
++  });
++});
++
+ describe('thin copies of a model file', () => {
    it('still show their outside split into squares, every copy in one of them', async () => {
      const { scene, models } = setup();
      const winding = winds(scene);
@@ -100,31 +258,31 @@ index 7fb0ebb89..68bc5af9c 100644
        const places = (parts: Mesh[]) => parts.flatMap(copiesOf).map((w) => Array.from(w.m).map((v) => v.toFixed(3)).join()).sort();
 diff --git a/tools/content/prepare-fronts.mjs b/tools/content/prepare-fronts.mjs
 new file mode 100644
-index 000000000..13b3bfc2b
+index 000000000..95aab190a
 --- /dev/null
 +++ b/tools/content/prepare-fronts.mjs
 @@ -0,0 +1,190 @@
 +// The skyline's own fronts (docs/CONTENT_PIPELINE.md): three kinds of building, each a ground storey (two bays that take
 +// turns), an upper storey (two bays) and a cornice, modelled and painted here in code; nothing is downloaded.
 +//
-+//   node tools/content/prepare-fronts.mjs <a|b> <out.glb> [glow]
++//   node tools/content/prepare-fronts.mjs <a|b> <out.glb>
 +//
 +// One node a piece: a bay 2.667 m wide and a storey of 4 m, its origin at the bottom middle of the street face, facing
 +// +Z; openings go back at most 0.25 m, dressings stand out at most 0.6 m. All pieces share one painted sheet and one
 +// material, so a piece is one draw however many bays use it. The paint lies flat on each piece (90 pixels a metre).
-+// Nothing glows: at night the windows above them light up, as they did over the fronts before.
++// Some panes have a steady, dim glow; the game shows it by the same night value as the windows above.
 +import { writeFileSync } from 'node:fs';
 +import { Document, NodeIO } from '@gltf-transform/core';
 +import sharp from 'sharp';
 +
-+const [look = 'a', out, glow] = process.argv.slice(2);
++const [look = 'a', out] = process.argv.slice(2);
 +const HALF = 4 / 3;
 +/** How far a wall laps over its neighbours (m). */
 +const LAP = 0.01;
 +const lap = (x0, x1) => [x0 === -HALF ? x0 - LAP : x0, x1 === HALF ? x1 + LAP : x1];
 +const [W, H, CW, CH, PX, GX, GY] = [2048, 1024, 256, 384, 90, 8, 12];
 +const sheet = Buffer.alloc(W * H * 3);
-+/** The trial of lit panes (third argument `glow`): a second, half-size picture of what gives a steady, dim light. */
++/** The lit panes: a second, half-size picture of what gives a steady, dim light. The game turns it on by night (BorderVisuals). */
 +const light = Buffer.alloc((W / 2) * (H / 2) * 3);
 +const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 +const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -221,7 +379,7 @@ index 000000000..13b3bfc2b
 +    if (lintel) this.fill(s, x0 - over, x1 + over, y1, y1 + lintel);
 +    this.open(x0, x1, y0, y1, deep); this.band(x0 - over, x1 + over, y0 - sill, y0, 0.09); if (lintel) this.band(x0 - over, x1 + over, y1, y1 + lintel, 0.04, { under: false }); return this; }
 +  /** A door in its opening: panels, a light over it, a step. */
-+  door(x0, x1, y1, colour, frame) { const m = (x0 + x1) / 2; this.fill(plain(colour), x0, x1, 0, y1); this.glass(x0, x1, y1 - 0.6, y1, frame, 2, 1); 
++  door(x0, x1, y1, colour, frame) { const m = (x0 + x1) / 2; this.fill(plain(colour), x0, x1, 0, y1); this.glass(x0, x1, y1 - 0.6, y1, frame, 2, 1);
 +    for (const [a, b] of [[x0 + 0.1, m - 0.05], [m + 0.05, x1 - 0.1]]) { this.fill(mul(colour, 0.7), a, b, 0.2, 0.95); this.fill(plain(mul(colour, 1.12)), a + 0.03, b - 0.03, 0.23, 0.92); this.glass(a, b, 1.1, y1 - 0.75, mul(colour, 0.8), 1, 1, { t: 0.04 }); }
 +    this.fill([12, 12, 12], m - 0.012, m + 0.012, 0, y1 - 0.6); this.fill(hex('#c9a552'), m + 0.05, m + 0.1, 0.98, 1.08); return this.open(x0, x1, 0, y1, 0.25); }
 +}
@@ -286,7 +444,7 @@ index 000000000..13b3bfc2b
 +const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene('pieces');
 +const image = await sharp(sheet, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer();
 +const mat = doc.createMaterial('fronts').setBaseColorTexture(doc.createTexture('fronts').setImage(image).setMimeType('image/jpeg')).setMetallicFactor(0).setRoughnessFactor(0.85);
-+if (glow) mat.setEmissiveTexture(doc.createTexture('panes').setImage(await sharp(light, { raw: { width: W / 2, height: H / 2, channels: 3 } }).jpeg({ quality: 88 }).toBuffer()).setMimeType('image/jpeg')).setEmissiveFactor([1, 1, 1]);
++mat.setEmissiveTexture(doc.createTexture('panes').setImage(await sharp(light, { raw: { width: W / 2, height: H / 2, channels: 3 } }).jpeg({ quality: 88 }).toBuffer()).setMimeType('image/jpeg')).setEmissiveFactor([1, 1, 1]);
 +const acc = (type, a) => doc.createAccessor().setType(type).setArray(a).setBuffer(buffer);
 +let total = 0;
 +for (const b of bays) { total += b.idx.length / 3; if (process.env.LIST) console.log(b.name.padEnd(18), b.idx.length / 3);
