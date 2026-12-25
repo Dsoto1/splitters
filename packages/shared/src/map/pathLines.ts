@@ -43,7 +43,11 @@ export interface LinePoint extends TrackSample {
   half?: number;
 }
 
-/** Where a place lies beside a path: how far along it, how far to its right (its edges at half its width, however wide it is there), how far from its middle, which way it runs there, whether past an open end, and by which piece of its line. */
+/**
+ * Where a place lies beside a path: how far along it, how far to its right (its edges at half its width, however wide
+ * it is there), how far from its middle, which way it runs there, whether past an open end, and by which piece of its
+ * line.
+ */
 export interface Beside {
   s: number;
   off: number;
@@ -70,7 +74,10 @@ export interface Seam {
   beside: number;
 }
 
-/** How far out a place `off` from the middle of a ribbon lies where that is `wide` to either side instead of `half`: as far from its edge as it was, and what lies along its middle where it was. */
+/**
+ * How far out a place `off` from the middle of a ribbon lies where that is `wide` to either side instead of `half`: as
+ * far from its edge as it was, and what lies along its middle where it was.
+ */
 function spread(off: number, half: number, wide: number): number {
   const by = Math.abs(off);
   const share = Math.min(1, half > 1 && wide > 1 ? Math.max(0, by - 0.1) / (half - 0.6) : by / half);
@@ -84,7 +91,10 @@ function unspread(off: number, half: number, wide: number): number {
   return fixed ? (by <= 0.1 ? off : way * (0.1 + ((by - 0.1) * (half - 0.6)) / (wide - 0.6))) : (off * half) / wide;
 }
 
-/** A path's line as its joins measure it: its points, and straight on past an open end. Where it goes on into another path's (`seams`) that one's points follow; its own go from `from` to `to`. */
+/**
+ * A path's line as its joins measure it: its points, and straight on past an open end. Where it goes on into another
+ * path's (`seams`) that one's points follow; its own go from `from` to `to`.
+ */
 export class Line {
   readonly long: number;
   readonly half: number;
@@ -221,7 +231,10 @@ export function lineOf(p: MapPath): Line {
   return line;
 }
 
-/** The line a path was last drawn along with others: the very same one again as long as it comes out the same, so what was made from it is kept from one edit of a map to the next (pathJoins.ts). */
+/**
+ * The line a path was last drawn along with others: the very same one again as long as it comes out the same, so what
+ * was made from it is kept from one edit of a map to the next (pathJoins.ts).
+ */
 const lastLines = new WeakMap<MapPath, Line>();
 function lineAgain(path: MapPath, pts: readonly LinePoint[], seams: readonly Seam[]): Line {
   const was = lastLines.get(path);
@@ -283,7 +296,10 @@ interface Bend {
   beside: number;
 }
 
-/** The bend two ends make: round where their lines cross, or, all but straight on, from the one line over to the other (null: their paths are too short for one, or bend away themselves). */
+/**
+ * The bend two ends make: round where their lines cross, or, all but straight on, from the one line over to the other
+ * (null: their paths are too short for one, or bend away themselves).
+ */
 function bendOf(a: End, b: End): Bend | null {
   // (Cosine of the turn, tangent and secant of half of it.)
   const cos = -(a.dx * b.dx + a.dz * b.dz);
@@ -465,7 +481,11 @@ export function endsTogether(lines: readonly Line[], held: (line: Line, way: 1 |
     cores.set(line, pts);
     return pts;
   };
-  /** What a path's line goes on into at one of its ends, for so far (m): the bend, the other path, and on where that bends into a third; each point with how far it is from where the path leaves its own line, and the way on from there. */
+  /**
+   * What a path's line goes on into at one of its ends, for so far (m): the bend, the other path, and on where that
+   * bends into a third; each point with how far it is from where the path leaves its own line, and the way on from
+   * there.
+   */
   const beyond = (line: Line, way: 1 | -1, far: number): LinePoint[] => {
     const out: LinePoint[] = [];
     let d = 0;
@@ -634,7 +654,10 @@ function bentLine(line: Line, s: readonly number[], off: number): { x: number; z
   return edge;
 }
 
-/** Where a line crosses itself about its points `a` to `b`: a piece before them and one after (the nearest pair that does, at most `most` off; null: none), and which of its points lie between. */
+/**
+ * Where a line crosses itself about its points `a` to `b`: a piece before them and one after (the nearest pair that
+ * does, at most `most` off; null: none), and which of its points lie between.
+ */
 function crossing(line: (i: number) => { x: number; z: number } | undefined, a: number, b: number, most: number): { at: { x: number; z: number }; a: number; b: number } | null {
   const steps = Array.from({ length: 2 * most + 1 }, (_, k) => (k % 2 ? (k + 1) / 2 : -k / 2));
   for (const i of steps)

@@ -270,7 +270,10 @@ function layPlan(t: TerrainData, p: MapPath): LayPlan {
   return plan;
 }
 
-/** Where a path's ribbon leaves its own line at an end (pathLines.ts, endsTogether): the points of the one that aren't points of the other as well, and how far (m) from them it may reach. */
+/**
+ * Where a path's ribbon leaves its own line at an end (pathLines.ts, endsTogether): the points of the one that aren't
+ * points of the other as well, and how far (m) from them it may reach.
+ */
 function bendOf(line: Line): Bend {
   let bend = bends.get(line);
   if (!bend) {

@@ -42,7 +42,10 @@ export function pathStretchAt(path: MapPath, x: number, z: number): number | nul
   return index < 0 ? path.points.length : index;
 }
 
-/** Where an open end of a path is joined to another (`on`) as the map is drawn: at that one's own `end`, or where the path's middle comes to that one's edge. `path`: the path with its end put right `at` it. */
+/**
+ * Where an open end of a path is joined to another (`on`) as the map is drawn: at that one's own `end`, or where the
+ * path's middle comes to that one's edge. `path`: the path with its end put right `at` it.
+ */
 export interface PathEndJoin {
   on: MapPath;
   at: PathPoint;

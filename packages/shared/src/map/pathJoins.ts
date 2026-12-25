@@ -57,7 +57,10 @@ function* gaps(reach: number): Generator<number> {
   yield -reach;
 }
 
-/** What an open end runs into the side of, its line run straight on or cut back a little: of several the street before the road before the walk, then the nearest. `onto`: paths by whose ends it is (endsTogether). */
+/**
+ * What an open end runs into the side of, its line run straight on or cut back a little: of several the street before
+ * the road before the walk, then the nearest. `onto`: paths by whose ends it is (endsTogether).
+ */
 function endOn(a: Line, way: 1 | -1, lines: readonly Line[], onto?: Onto): Within | null {
   const end = way > 0 ? a.to : a.from;
   const e = a.at(end);
@@ -355,7 +358,10 @@ function mouthOf(line: Line, way: 1 | -1, at: Within, most = Infinity): ReturnTy
 }
 const mouths = new WeakMap<Line, WeakMap<Line, Map<string, ReturnType<typeof findMouth>>>>();
 
-/** The mouth of a path in another's side, back along its line from a place within that one's ribbon. Null where it has none: it lies all within the other, or comes out past its end. `most`: how long (m) its corners may be along it. */
+/**
+ * The mouth of a path in another's side, back along its line from a place within that one's ribbon. Null where it has
+ * none: it lies all within the other, or comes out past its end. `most`: how long (m) its corners may be along it.
+ */
 function findMouth(line: Line, way: 1 | -1, { on, s, i }: Within, most: number): { mouth: Mouth; open: Opening } | null {
   // (A long path's far parts are no nearer.)
   const place = (x: number, z: number) => on.near(x, z, i - 45, i + 45);
@@ -496,7 +502,10 @@ function findMouth(line: Line, way: 1 | -1, { on, s, i }: Within, most: number):
   return { mouth, open: { of: line.path.id, side, first: one, last: two, pieces } };
 }
 
-/** The path one of a path's open ends is joined to (`way` 1: its last), and the place: that one's own `end` where the two go on into one another, else where its middle comes to that one's edge. Null: it is joined to none. */
+/**
+ * The path one of a path's open ends is joined to (`way` 1: its last), and the place: that one's own `end` where the
+ * two go on into one another, else where its middle comes to that one's edge. Null: it is joined to none.
+ */
 export function endJoin(p: MapPath, way: 1 | -1, joins: PathJoins): { on: MapPath; at: MapPath['points'][number]; end: boolean } | null {
   const line = lineIn(p, joins);
   const seam = line.seams.find((m) => m.way === way);
@@ -507,7 +516,10 @@ export function endJoin(p: MapPath, way: 1 | -1, joins: PathJoins): { on: MapPat
   return { on: m.on, at: [x, y, z], end: false };
 }
 
-/** A path's paving at its mouths, beyond its own last rows: the outline of each (round its two corners, and between them the other's edge), how high its line runs there, and which path it opens into. */
+/**
+ * A path's paving at its mouths, beyond its own last rows: the outline of each (round its two corners, and between them
+ * the other's edge), how high its line runs there, and which path it opens into.
+ */
 export function mouthGrounds(p: MapPath, joins: PathJoins): { on: string; y: number; ring: { x: number; z: number }[] }[] {
   const line = lineIn(p, joins);
   return (joins.mouths.get(p.id) ?? []).flat().map((m) => {
@@ -698,7 +710,10 @@ export function roadStrip(map: MapDocument, from: number, to: number, cols: numb
 /** A path's points as its ribbons have them (pathTunnels wants them). */
 export const drawnLine = (p: MapPath, joins: PathJoins): readonly LinePoint[] => drawnPoints(lineIn(p, joins));
 
-/** A ribbon where its path goes on into others: up to the row the two share, at one height there, and one of them on under the other; its paving and its dashes as on the path they go on from. */
+/**
+ * A ribbon where its path goes on into others: up to the row the two share, at one height there, and one of them on
+ * under the other; its paving and its dashes as on the path they go on from.
+ */
 function asOne(line: Line, joins: PathJoins, lift: (id: string) => number, { plan, y }: { plan: RibbonPlan; y: number[] }, part: RibbonPart): { plan: RibbonPlan; y: number[] } {
   const cols = plan.rows[0]!.length / 2 - 1;
   const up = plan.rows.map((_, r) => plan.up?.[r] ?? 0);
