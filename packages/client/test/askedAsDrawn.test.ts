@@ -102,22 +102,22 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     expect(programs(s)).toEqual(['asked instanced']);
   });
 
-  it('a hidden template of the woods, only ever copied: nothing; a batch copied from it: its instanced shader', async () => {
+  it('a hidden template of the woods, only ever copied: the shader its copies are drawn with, also those made in play', async () => {
     const s = scene();
     const template = CreateBox('env_tpl_oak', { size: 1 }, s);
     template.material = new StandardMaterial('bark', s);
     template.metadata = { castsNoShadow: true, envTemplate: true };
     template.setEnabled(false);
     await wait(s);
-    expect(programs(s)).toEqual([]);
-    // (The ground's plants keep their template's metadata, foliage.ts: a batch is drawn all the same.)
-    const copy = template.clone('foliage_oak_0:0', null, true)!;
+    expect(programs(s)).toEqual(['default instanced']);
+    expect(template.hasThinInstances).toBe(false);
+    // A batch of it, made when the first tree is that far away (EnvironmentVisuals.batch), and drawn: nothing new.
+    const copy = template.clone('env_oak_l2_p0_0:0', null, true)!;
     copy.makeGeometryUnique();
     copy.setEnabled(true);
     copy.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
-    copy.thinInstanceCount = 0;
-    expect((copy.metadata as { envTemplate?: boolean }).envTemplate).toBe(true);
-    await wait(s);
+    copy.alwaysSelectAsActiveMesh = true;
+    s.render();
     expect(programs(s)).toEqual(['default instanced']);
   });
 
@@ -136,7 +136,7 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     const [template] = await f.bakeOnce(prop);
     expect(template!.metadata).toEqual({ gltf: 'its own', envTemplate: true });
     await wait(s);
-    expect(programs(s)).toEqual([]);
+    expect(programs(s)).toEqual(['default instanced']);
   });
 
   it('a shape that only casts a shadow: the shadow\'s shader and no other; one that casts none is asked as ever', async () => {
@@ -171,6 +171,28 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     expect(s.isReady(false)).toBe(false);
   });
 
+  it('what has only just come in is dressed first, as the next frame would: a body waited for its shadows in between', async () => {
+    const s = scene(false);
+    const shadows = new ShadowGenerator(64, new DirectionalLight('sun', new Vector3(0, -1, 0), s));
+    const casters = (shadows.getShadowMap()!.renderList = [] as Mesh[]);
+    const fresh: Mesh[] = [];
+    // (What Atmosphere.sortNew does with a mesh it hasn't seen: it catches shadows, and casts one.)
+    askAsDrawn(s, () => {
+      for (const m of fresh.splice(0)) {
+        m.receiveShadows = true;
+        casters.push(m);
+      }
+    });
+    const body = CreateBox('meshy_dale', { size: 1 }, s);
+    body.material = new StandardMaterial('dale', s);
+    fresh.push(body);
+    await wait(s);
+    const made = (s.getEngine() as unknown as { _compiledEffects: Record<string, unknown> })._compiledEffects;
+    const bodies = Object.keys(made).filter((k) => k.startsWith('default+'));
+    expect(bodies.length).toBe(1);
+    expect(bodies[0]).toContain('#define SHADOWS\n');
+  });
+
   it('everything else is asked as it stands, a hidden plain mesh too (it may be shown any moment)', async () => {
     const s = scene();
     const flash = CreateBox('muzzleFlash', { size: 1 }, s);
@@ -186,9 +208,10 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
 
   it("the scene's list of meshes is its own again, with what came and went meanwhile", () => {
     const s = scene();
-    const template = CreateBox('env_tpl_oak', { size: 1 }, s);
-    template.metadata = { envTemplate: true };
-    template.setEnabled(false);
+    const shadows = new ShadowGenerator(64, new DirectionalLight('sun', new Vector3(0, -1, 0), s));
+    const caster = batch(s, 'props_shadow', 2);
+    caster.layerMask = 0;
+    shadows.getShadowMap()!.renderList = [caster];
     const going = CreateBox('going', { size: 1 }, s);
     const list = s.meshes;
     const mat = new StandardMaterial('bark', s);
@@ -206,7 +229,7 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     tree.material = mat;
     s.isReady(false);
     expect(s.meshes).toBe(list);
-    expect(s.meshes.map((m) => m.name).sort()).toEqual(['come', 'env_tpl_oak', 'tree']);
+    expect(s.meshes.map((m) => m.name).sort()).toEqual(['come', 'props_shadow', 'tree']);
   });
 
   it('a mistake while asking leaves the scene as it was', () => {

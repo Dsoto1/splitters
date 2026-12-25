@@ -5,19 +5,20 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 /**
  * While a match loads, the scene asks every mesh whether its shaders are built (scene.isReady), and being asked is what
  * builds them. Babylon asks each mesh as it stands at that moment. An effect with no particle out yet, a batch of trees
- * with none at that distance, a hidden template and a shape that only casts a shadow then got a shader nobody ever sees,
- * a quarter of all the loading screen built, and the one play needs came when it was first drawn, in the fight
- * (docs/perf/2026-12-25-shaders-late).
+ * with none at that distance, the hidden template it is copied from and a shape that only casts a shadow then got a
+ * shader nobody ever sees, a quarter of all the loading screen built, and the one play needs came when it was first
+ * drawn, in the fight (docs/perf/2026-12-25-shaders-late).
  *
  * From here on this scene asks each mesh as play draws it:
- * - one drawn by thin instances, with none out: as if one were;
- * - a template of the woods or the ground's plants, never drawn, only copied: not at all;
+ * - one drawn by thin instances, or a template such ones are copied from, with none out: as if one were;
  * - a shape no camera draws, there for a light's shadows: for its shadow's shader alone.
- * Everything else as before, hidden plain meshes too (a muzzle flash is shown from one frame to the next).
+ * Everything else as before, hidden plain meshes too (a muzzle flash is shown from one frame to the next). `dress` does
+ * first what the next frame would do with meshes that have only just come in (a body catches shadows: another shader).
  */
-export function askAsDrawn(scene: Scene): void {
+export function askAsDrawn(scene: Scene, dress: () => void = () => undefined): void {
   const ask = scene.isReady.bind(scene);
   scene.isReady = (checkRenderTargets?: boolean): boolean => {
+    dress();
     const all = scene.meshes;
     const asked: AbstractMesh[] = [];
     const lent: Mesh[] = [];
@@ -29,7 +30,7 @@ export function askAsDrawn(scene: Scene): void {
         if (waitsForInstances(mesh)) {
           mesh.forcedInstanceCount = 1;
           lent.push(mesh);
-        } else if (neverDrawn(mesh)) continue;
+        }
         const cast = mesh.layerMask === 0 && mesh instanceof Mesh ? shadowReady(mesh) : null;
         if (cast === null) asked.push(mesh);
         else shadows &&= cast;
@@ -45,14 +46,13 @@ export function askAsDrawn(scene: Scene): void {
   };
 }
 
-/** Drawn by thin instances (their matrices are among its vertex buffers), none of them out at the moment. */
+/**
+ * Drawn by thin instances, none of them out at the moment: their matrices are among its buffers, or it is a template of
+ * the woods or the ground's plants, whose batches are made as they are needed (environment/envModels.ts, foliage.ts).
+ */
 function waitsForInstances(mesh: AbstractMesh): mesh is Mesh {
-  return mesh instanceof Mesh && !mesh.hasThinInstances && !mesh.instances.length && !!mesh.getVertexBuffer('world0');
-}
-
-/** A hidden template, only ever copied (environment/envModels.ts partMesh, foliage.ts bake). */
-function neverDrawn(mesh: AbstractMesh): boolean {
-  return !!(mesh.metadata as { envTemplate?: boolean } | null)?.envTemplate && !mesh.isEnabled(false);
+  if (!(mesh instanceof Mesh) || mesh.hasThinInstances || mesh.instances.length) return false;
+  return !!mesh.getVertexBuffer('world0') || !!(mesh.metadata as { envTemplate?: boolean } | null)?.envTemplate;
 }
 
 /** Whether the shadow's shaders of a mesh are built, as Mesh.isReady asks it; null if no light has it in its shadows. */

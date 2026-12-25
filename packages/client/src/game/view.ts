@@ -99,6 +99,8 @@ import {
   DEFAULT_BLOOD,
   lookBlood,
   NPC_LOOK_PREFIX,
+  NPC_ROLE_SPECS,
+  npcLookRole,
   type BloodKind,
   EffectsWorld,
   buildMapDecor,
@@ -249,7 +251,7 @@ import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
-import { fitFirstPersonArms } from './firstPersonArms.ts';
+import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
@@ -1519,7 +1521,7 @@ export class GameView {
     installMaterialWalk();
     this.scene = new Scene(engine);
     // While a match loads, each mesh is asked for the shader play draws it with (askedAsDrawn.ts; `?perfoff=askdrawn`).
-    if (perfOn('askdrawn')) askAsDrawn(this.scene);
+    if (perfOn('askdrawn')) askAsDrawn(this.scene, () => this.atmosphere?.sortNew());
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
     trackAnimatedTargets(this.scene);
@@ -2563,12 +2565,14 @@ export class GameView {
   }
 
   /**
-   * Your own arms as arms-only first person draws them (a phone's way), on the warm-up's stage: over the world and in
-   * nobody's shadow (buildFpArms). Their shader was built seconds into the match, for the first thing you see. None with
-   * your whole body in first person: the arms' file isn't loaded before a seat or a shield wants them.
+   * Your own arms as first person draws them where it shows the arms alone (firstPersonArms.ts armsAlone), on the warm-up's
+   * stage: over the world and in nobody's shadow (buildFpArms). Their shader was built in play, for the first thing you
+   * see. None with your whole body in first person: the arms' file isn't fetched before a seat or a shield wants them.
    */
   private async warmArms(look: string | undefined, stage: TransformNode): Promise<CharacterInstance | undefined> {
-    if (!look || this.fpMode !== 'arms') return undefined;
+    if (!look) return undefined;
+    const role = npcLookRole(look);
+    if (!armsAlone(this.fpMode, { body: getLook(look).whole?.body !== false, creature: !!role && !!NPC_ROLE_SPECS[role].creature })) return undefined;
     const ch = await this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'prewarm_arms').catch(() => undefined);
     if (!ch) return undefined;
     if (stage.isDisposed()) return void ch.dispose();
@@ -5139,8 +5143,9 @@ export class GameView {
           continue;
         }
         if (this.fpBody) this.dropFpBody();
-        // Arms only, or before your character has loaded.
-        if (this.fpMode === 'arms' || !bodyOk || !this.firstPersonEye || seated.has(p.slot)) this.buildFpArms();
+        // Arms only, or what has no body to look down on, or a character still on its way.
+        const waited = a.anim instanceof CharacterAnimator ? 0 : now - (a.standAt ?? now);
+        if (armsAlone(this.fpMode, { body: bodyOk, seated: seated.has(p.slot), creature: !!want.creature, waited })) this.buildFpArms();
         // Not drawn, but its shadow is: your body in the shadow map only, moving with you (shadowSelf.ts).
         if (wantsShadowSelf({ shadows: this.atmosphere.castsShadows, switchOn: perfOn('selfshadow') })) {
           this.showShadowSelf(a, p, now, seated.has(p.slot), sitting.get(p.slot));

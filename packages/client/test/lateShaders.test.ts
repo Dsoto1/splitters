@@ -14,8 +14,11 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { CHUTE_GLIDER, CHUTE_PARACHUTE, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, armsLookFor } from '@tiletrigger/shared';
+import { CHUTE_GLIDER, CHUTE_PARACHUTE, NPC_LOOKS, NPC_ROLE_SPECS, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, armsLookFor } from '@tiletrigger/shared';
 import { GameView } from '../src/game/view.ts';
+import { FirstPersonBodyRig } from '../src/game/firstPersonBody.ts';
+import type { CharacterAnimator } from '../src/game/characterAnimator.ts';
+import type { CharacterInstance } from '../src/content/characters.ts';
 import { ImpactVisuals } from '../src/game/impactVisuals.ts';
 import { Splats } from '../src/game/splatDecals.ts';
 import { createCanopy, placeCanopy } from '../src/game/canopyVisuals.ts';
@@ -143,7 +146,7 @@ describe('what a fight draws first is what the loading screen drew', () => {
     expect(rig.scaling.x).not.toBe(rig.scaling.y);
   });
 
-  it('your own arms, for arms-only first person: over the world and in no shadow, as they are built for you', async () => {
+  it('your own arms, where first person shows the arms alone: over the world and in no shadow, as they are built for you', async () => {
     const s = scene();
     const made: { spec: unknown; name: string; ch: { root: TransformNode; meshes: Mesh[]; gone: boolean; dispose(): void } }[] = [];
     const create = async (spec: unknown, name: string) => {
@@ -158,10 +161,13 @@ describe('what a fight draws first is what the loading screen drew', () => {
     const stage = new TransformNode('stage', s);
     const warm = (fpMode: 'arms' | 'body', look?: string) => (GameView.prototype as unknown as { warmArms(look: string | undefined, stage: TransformNode): Promise<unknown> }).warmArms.call({ fpMode, characters: { create } }, look, stage);
     // Your whole body in first person: their file isn't loaded for nothing. Nobody's look (a spectator's): none either.
-    expect(await warm('body', 'dale')).toBeUndefined();
+    const look = PICKABLE_LOOKS.find((l) => l.whole?.body !== false)!.id;
+    expect(await warm('body', look)).toBeUndefined();
     expect(await warm('arms')).toBeUndefined();
     expect(made.length).toBe(0);
-    const look = PICKABLE_LOOKS[0]!.id;
+    // A creature's skin has no body to look down on: its arms, whatever you chose.
+    const creature = NPC_LOOKS.find((l) => NPC_ROLE_SPECS[l.role].creature)!.id;
+    expect(await warm('body', creature)).toBe(made.pop()!.ch);
     expect(await warm('arms', look)).toBe(made[0]!.ch);
     // The same arms the game makes for that look.
     expect(made[0]!.spec).toEqual({ look: armsLookFor(look), armsOnly: true });
@@ -172,6 +178,19 @@ describe('what a fight draws first is what the loading screen drew', () => {
     stage.dispose();
     expect(await warm('arms', look)).toBeUndefined();
     expect(made[1]!.ch.gone).toBe(true);
+  });
+
+  it("the ball that casts your own head's shadow: no camera draws it, so it has no shader but the shadow's", async () => {
+    const s = scene();
+    const ch = { root: new TransformNode('char_0', s), joints: new Map(), meshes: [] } as unknown as CharacterInstance;
+    const rig = new FirstPersonBodyRig(s, ch, { setFirstPerson: () => undefined } as unknown as CharacterAnimator, new TransformNode('avatar_0', s));
+    const ball = s.getMeshByName('char_0_fpHead')!;
+    ball.alwaysSelectAsActiveMesh = true;
+    await frames(s, 3);
+    expect(ball.isEnabled()).toBe(true);
+    expect(programs(s)).toEqual([]);
+    rig.dispose();
+    expect(s.getMeshByName('char_0_fpHead')).toBeNull();
   });
 
   it('an oil patch that has burnt out lies there as a scorch', async () => {

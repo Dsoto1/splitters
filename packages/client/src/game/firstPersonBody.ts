@@ -73,12 +73,11 @@ export class FirstPersonBodyRig {
     this.forearms = forearmMeshes(ch);
     this.headless = this.neck ? cutHead(ch, this.neck) : { hidden: [], cuts: [], shrink: true };
     for (const m of this.headless.hidden) m.setEnabled(false);
-    // The head's shadow: a ball drawn into the shadow map only (no colour, no depth on screen).
+    // The head's shadow: a ball drawn into the shadow map only (no camera draws layer mask 0, shadowSelf.ts; writing no
+    // colour and no depth it was still drawn every frame, with shaders of its own).
     const ball = CreateSphere(`${ch.root.name}_fpHead`, { diameter: 1, segments: 6 }, scene);
-    const mat = new StandardMaterial(`${ch.root.name}_fpHeadMat`, scene);
-    mat.disableColorWrite = true;
-    mat.disableDepthWrite = true;
-    ball.material = mat;
+    ball.material = new StandardMaterial(`${ch.root.name}_fpHeadMat`, scene);
+    ball.layerMask = 0;
     ball.isPickable = false;
     keepSplatsOff(ball);
     // It follows your head every frame: never a still caster (shadowCache.ts markNeverStill).
