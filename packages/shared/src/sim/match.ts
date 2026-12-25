@@ -5851,6 +5851,8 @@ export class Match {
       const from = { ...c.move.pos };
       out.push({ c, from, to: p && { x: p.x, y: p.y, z: p.z } });
       if (!p) continue;
+      // (The mode first, while they still stand on the mine: a short-carried flag stays there.)
+      if (this.phase === 'playing') this.mode?.rewound?.(c, on.get(c)!);
       const was = c.move;
       // Back in the pose of then (low places: down until there is room to rise, stepMovement), still, as tired as now.
       // On the ground it is set as grounded: getting up in the air lowers the feet.
