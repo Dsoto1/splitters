@@ -1,5 +1,5 @@
 diff --git a/packages/client/src/game/perfSwitches.ts b/packages/client/src/game/perfSwitches.ts
-index 235f45246..14efbb876 100644
+index 235f45246..5fd9e9a52 100644
 --- a/packages/client/src/game/perfSwitches.ts
 +++ b/packages/client/src/game/perfSwitches.ts
 @@ -109,7 +109,7 @@
@@ -7,7 +7,7 @@ index 235f45246..14efbb876 100644
   * Players never set it; everything is on by default.
   */
 -export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
-+export type PerfSwitch = 'roomsun' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
++export type PerfSwitch = 'roomsun' | 'roomceil' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
  
  let off: Set<string> | null = null;
  
@@ -194,10 +194,10 @@ index 000000000..c60ec7965
 +}
 diff --git a/packages/client/src/game/roomSun.ts b/packages/client/src/game/roomSun.ts
 new file mode 100644
-index 000000000..6c1722ac8
+index 000000000..e3b3d9917
 --- /dev/null
 +++ b/packages/client/src/game/roomSun.ts
-@@ -0,0 +1,333 @@
+@@ -0,0 +1,343 @@
 +import type { Scene } from '@babylonjs/core/scene';
 +import type { Nullable } from '@babylonjs/core/types';
 +import type { Material } from '@babylonjs/core/Materials/material';
@@ -225,7 +225,8 @@ index 000000000..6c1722ac8
 + * loads, each point of the level and each prop learns whether it is indoors (roomGrid.ts: under a roof and in from the
 + * open, no rays); there the sun is left out and the sky's light raised by `fill`
 + * instead, by the place and no longer by the camera (indoorFill.ts). People and what you hold ask a few times a second
-+ * and ease over at indoorFill's own rate. Low only: Medium and High never get the plugin. `?perfoff=roomsun`: off.
++ * and ease over at indoorFill's own rate. Low only: Medium and High never get the plugin. `?perfoff=roomsun`: off;
++ * `?perfoff=roomceil`: ceilings keep the ground's colour as their fill.
 + */
 +
 +/** The vertex attribute (level, merged props) or per-copy one (prop batches): 0 in the open, 1 in a room. */
@@ -283,7 +284,7 @@ index 000000000..6c1722ac8
 +  override prepareDefines(defines: MaterialDefines, _scene: Scene, mesh: AbstractMesh): void {
 +    const s = this.state;
 +    const sun = s && lit(this._material) ? slotOf(mesh, this._material, s.sun) : -1;
-+    defines['ROOMSUN'] = sun < 0 ? 0 : mesh.isVerticesDataPresent(KIND) ? 1 : 2;
++    defines['ROOMSUN'] = sun < 0 || !s!.on ? 0 : mesh.isVerticesDataPresent(KIND) ? 1 : 2;
 +    defines['ROOMSUNSLOT'] = sun;
 +    defines['ROOMSKYSLOT'] = sun < 0 ? -1 : slotOf(mesh, this._material, s!.sky);
 +  }
@@ -304,12 +305,18 @@ index 000000000..6c1722ac8
 +      };
 +    }
 +    if (type !== 'fragment') return null;
-+    const fill = (this.state?.fill ?? 0).toFixed(3);
++    const s = this.state;
++    const fill = (s?.fill ?? 0).toFixed(3);
++    // A face that looks down in a room gets the sky's light a wall gets (half sky, half ground), not the ground's colour alone.
++    const ceiling = s?.ceilings
++      ? `float roomDown$1 = clamp(dot(normalW, normalize(light$1.vLightData.xyz)) * 0.5 + 0.5, 0.0, 1.0);\nif (roomDown$1 < 0.5) roomGround$1 = mix(roomGround$1, ((roomGround$1 + diffuse$1.rgb) * 0.5 - diffuse$1.rgb * roomDown$1) / (1.0 - roomDown$1), roomIn);\n`
++      : '';
 +    return {
 +      CUSTOM_FRAGMENT_DEFINITIONS: '#if ROOMSUN == 1\nvarying float vRoomIn;\n#endif\n',
 +      CUSTOM_FRAGMENT_BEFORE_LIGHTS: '#if ROOMSUN == 1\nfloat roomIn = clamp(vRoomIn, 0.0, 1.0);\n#elif ROOMSUN == 2\nfloat roomIn = roomSunU;\n#endif\n#if ROOMSUN > 0\nfloat roomShade = 1.0;\n#endif\n',
 +      // The sun goes out through its shadow term, so its highlights go too.
-+      '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if ROOMSUN > 0\nroomShade = 1.0;\n#if ROOMSUNSLOT == $1\nroomShade = 1.0 - roomIn;\n#elif ROOMSKYSLOT == $1\ndiffuse$1.rgb *= 1.0 + ${fill} * roomIn;\n#endif\n#endif\n`,
++      '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#ifdef HEMILIGHT$1\nvec3 roomGround$1 = light$1.vLightGround;\n#endif\n#if ROOMSUN > 0\nroomShade = 1.0;\n#if ROOMSUNSLOT == $1\nroomShade = 1.0 - ${s?.sunless ? 'roomIn' : '0.0'};\n#elif ROOMSKYSLOT == $1\ndiffuse$1.rgb *= 1.0 + ${fill} * roomIn;\nroomGround$1 *= 1.0 + ${fill} * roomIn;\n${ceiling}#endif\n#endif\n`,
++      '!,light(\\d+)\\.vLightGround': ',roomGround$1',
 +      '!aggShadow\\+=shadow;': '#if ROOMSUN > 0\nshadow *= roomShade;\n#endif\naggShadow+=shadow;',
 +    };
 +  }
@@ -324,6 +331,7 @@ index 000000000..6c1722ac8
 +
 +export class RoomSun {
 +  readonly fill: number;
++  readonly on: boolean;
 +  private grid: RoomGrid | null = null;
 +  private readonly holders = new Map<Node, Eased>();
 +  private lastAsk = -Infinity;
@@ -331,9 +339,11 @@ index 000000000..6c1722ac8
 +  /** For the page's numbers (measuring only). */
 +  readonly stats = { gridMs: 0, gridBytes: 0, levelMs: 0, levelWaitMs: 0, propMs: 0, before: 0, after: 0, cut: 0, meshes: [] as string[] };
 +
-+  constructor(scene: Scene, readonly sun: Light, readonly sky: Light) {
++  /** `sunless`: rooms leave the sun out; `ceilings`: what looks down in a room gets a wall's share of the sky, not the ground's colour. */
++  constructor(scene: Scene, readonly sun: Light, readonly sky: Light, readonly sunless = true, readonly ceilings = true) {
++    this.on = sunless || ceilings;
 +    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location?.search ?? '').get('roomfill') : null;
-+    this.fill = q !== null ? Number(q) : phoneMask(scene) ? ROOM_FILL.phone : ROOM_FILL.lamps;
++    this.fill = !sunless ? 0 : q !== null ? Number(q) : phoneMask(scene) ? ROOM_FILL.phone : ROOM_FILL.lamps;
 +    states.set(scene, this);
 +    const attach = (m: Material) => {
 +      if (withPlugin.has(m) || !lit(m)) return;
@@ -532,7 +542,7 @@ index 000000000..6c1722ac8
 +  }
 +}
 diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
-index 686455c7c..c63bb4f0f 100644
+index 686455c7c..ae92ea710 100644
 --- a/packages/client/src/game/view.ts
 +++ b/packages/client/src/game/view.ts
 @@ -5,6 +5,7 @@ import { isSwing } from './eventClip.ts';
@@ -549,7 +559,7 @@ index 686455c7c..c63bb4f0f 100644
      sun.intensity = 0.6;
 +    // Low has no sun shadows: rooms leave the sun out by the place instead (roomSun.ts; before any material compiles).
 +    const gl = this.scene.getEngine() as { isWebGPU?: boolean; webGLVersion?: number };
-+    if (loadGraphicsQuality() === 'low' && perfOn('roomsun') && !gl.isWebGPU && (gl.webGLVersion ?? 1) >= 2) this.roomSun = new RoomSun(this.scene, sun, hemi);
++    if (loadGraphicsQuality() === 'low' && (perfOn('roomsun') || perfOn('roomceil')) && !gl.isWebGPU && (gl.webGLVersion ?? 1) >= 2) this.roomSun = new RoomSun(this.scene, sun, hemi, perfOn('roomsun'), perfOn('roomceil'));
  
      // Splats aren't laid on what you hold.
      this.splats.exclude = [this.viewRoot];
@@ -590,7 +600,7 @@ index 686455c7c..c63bb4f0f 100644
      // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
 -    if (this.scenario.lampsDropped && this.hemi && cam) {
 +    if (this.roomSun && cam) this.roomSun.update(now, this.roomMovers(cam.globalPosition));
-+    if (this.scenario.lampsDropped && this.hemi && cam && !this.roomSun) {
++    if (this.scenario.lampsDropped && this.hemi && cam && !this.roomSun?.sunless) {
        this.indoorFill ??= new IndoorFill(this.hemi, () => {
          const at = cam.globalPosition;
          return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);

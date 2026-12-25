@@ -46,6 +46,8 @@ just as wide as a body. [Pictures, High](pictures/41-pryce-stair-halls.jpg); I l
 
 ### The three lamps with a shorter reach (25 December, evening)
 
+**Decided by the lead, 20:09 UTC: list 232 stays out, 231 lands alone.** The brown of the ceilings is looked at where it comes from, in [LOW-SUN-INDOORS.md](LOW-SUN-INDOORS.md).
+
 Capacity measured the three lamps at 8 m: too dear on Low. The list now has them at **5.5 m**, same places, same strength. They end 0.6 m above the upper floor's boards. Pictures from this container (software), hour 15:00, on main `811eeb23c` with list 231.
 Mean brightness (0 to 255) of the picture's top quarter, mostly ceiling:
 
