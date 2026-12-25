@@ -1,13 +1,14 @@
 import type { MapPath } from './schema.ts';
 import { PATH_LOOKS, ROAD_MIN_WIDTH, pathDrawn, pathRoadTier } from './paths.ts';
-import type { RibbonPlan } from './pathTunnels.ts';
+import { JOIN_REACH, JOIN_STEP, UNDER, bentRows, drawnPoints, endKey, endsTogether, heldRows, lineOf, type Line, type LinePoint, type Place, type Seam } from './pathLines.ts';
+import { endAtTunnels, type PathTunnel, type RibbonPlan } from './pathTunnels.ts';
 import { racePath } from './racePath.ts';
-import { pathGeometry, pathRing, type TrackSample } from './track.ts';
+import { pathGeometry } from './track.ts';
 import { hypot } from '../math.ts';
 
 /**
- * Where drawn paths run into one another, and where one bends tighter than it is wide (a trial:
- * docs/design/2026-12-24-path-junctions). All of it is worked out from the paths each time they change; nothing of it is
+ * Where drawn paths run into one another, and where one bends tighter than it is wide
+ * (docs/design/2026-12-24-path-junctions). All of it is worked out from the paths each time they change; nothing of it is
  * in a map's file, and a path that meets nothing and bends gently has the very ribbon it always had.
  *
  * A path that ends on another's side opens into it in a mouth: its ribbon comes level with the other's along that one's
@@ -16,14 +17,6 @@ import { hypot } from '../math.ts';
  * road, else the walk, and of a kind the later one in the map's list.
  */
 
-/** An open end this near (m) to another path's ribbon, straight on from it or back, is joined to it; or half its own width, where that is more. */
-export const JOIN_REACH = 1;
-/**
- * Lines further apart in height (m) than this where they meet have nothing to do with one another: a road over a tunnel's
- * hill, the one in the tunnel (pathTunnels.ts has a line buried from there on). Less says nothing: a path lies on the ground
- * wherever its line runs, and the ground may have been moved since that was drawn.
- */
-export const JOIN_STEP = 2;
 /** Paths that meet at a finer angle than this run beside one another: the sine of 12° (written out: every browser reckons with the same number). */
 const BESIDE = 0.20791169081775934;
 /**
@@ -31,145 +24,18 @@ const BESIDE = 0.20791169081775934;
  * same uneven ground may differ (ribbonTriangles.ts, FOLD_BEND); it runs on so far under it, and is this far down there.
  */
 const EDGE_DIP = 0.015;
-const UNDER = 0.2;
 const UNDER_DIP = 0.03;
 /** … and so much (m) deeper at the edge for each other path that comes in over it there: that one would lie at its very height. */
 const CROWD_DIP = 0.012;
 /** A rounded corner's pieces: so many, or one for so much (m) of it along the path, at most twice as many. */
 const PIECES = 6;
 const PIECE = 0.35;
-/** Where a path bends tighter than it is wide, no two of its rows differ by more than 12°: the cosine of that. */
-const TURN = 0.9781476007338057;
 /** A road's line along its middle ends this far (m) before the other road's edge. */
 const MIDDLE_STOP = 0.3;
 
-interface Place {
-  x: number;
-  y: number;
-  z: number;
-  dx: number;
-  dz: number;
-}
-
-/** Where a place lies beside a path: how far along it, how far to its right, which way it runs there, whether past an open end, and by which piece of its line. */
-interface Beside {
-  s: number;
-  off: number;
-  dx: number;
-  dz: number;
-  past: boolean;
-  i: number;
-}
-
-/** A path's line as its joins measure it: its points, and straight on past an open end. */
-class Line {
-  readonly pts: readonly TrackSample[];
-  readonly long: number;
-  readonly loop: boolean;
-  readonly half: number;
-  readonly box: readonly [number, number, number, number];
-  private readonly xz: Float64Array;
-
-  constructor(readonly path: MapPath) {
-    const g = pathGeometry(path);
-    this.pts = pathRing(g);
-    this.xz = Float64Array.from(this.pts.flatMap((q) => [q.x, q.z]));
-    this.long = g.length;
-    this.loop = g.loop;
-    this.half = path.width / 2;
-    let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const q of this.pts) [x0, z0, x1, z1] = [Math.min(x0, q.x), Math.min(z0, q.z), Math.max(x1, q.x), Math.max(z1, q.z)];
-    this.box = [x0 - this.half, z0 - this.half, x1 + this.half, z1 + this.half];
-  }
-
-  private bends?: number[];
-  /** How far along it its ribbon would run back over itself: where it turns tighter than it is wide to its inside. */
-  tight(): readonly number[] {
-    const back = (a: TrackSample, b: TrackSample, off: number) => (b.x + b.dz * off - a.x - a.dz * off) * b.dx + (b.z - b.dx * off - a.z + a.dx * off) * b.dz < 0;
-    return (this.bends ??= this.pts.flatMap((b, i) => (i && (back(this.pts[i - 1]!, b, -this.half) || back(this.pts[i - 1]!, b, this.half)) ? [b.s] : [])));
-  }
-
-  /** The last of its points at or before `s` along it (never its very last). */
-  index(s: number): number {
-    let [lo, hi] = [0, this.pts.length - 2];
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (this.pts[mid]!.s <= s) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
-  }
-
-  /** Its pieces within `by` of `s` along it (near). */
-  about(s: number, by: number): [number, number] {
-    const n = this.pts.length - 1;
-    if (this.loop && 2 * by >= this.long) return [0, n];
-    const [i, a, b] = [s, s - by, s + by].map((v) => this.index(this.loop ? ((v % this.long) + this.long) % this.long : v)) as [number, number, number];
-    return [a > i ? a - n : a, b < i ? b + n : b];
-  }
-
-  /** A stretch along it, on a closed one the shorter way round. */
-  round(by: number): number {
-    return this.loop ? by - Math.round(by / this.long) * this.long : by;
-  }
-
-  /** The place `s` along it and `off` to its right. */
-  at(s: number, off = 0): Place {
-    if (this.loop) s = ((s % this.long) + this.long) % this.long;
-    const i = this.index(s);
-    const [a, b] = [this.pts[i]!, this.pts[i + 1]!];
-    const t = Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s || 1)));
-    let [dx, dz] = [a.dx + (b.dx - a.dx) * t, a.dz + (b.dz - a.dz) * t];
-    const l = hypot(dx, dz) || 1;
-    [dx, dz] = [dx / l, dz / l];
-    const on = s < 0 ? s : Math.max(0, s - this.long);
-    return { x: a.x + (b.x - a.x) * t + dx * on + dz * off, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t + dz * on - dx * off, dx, dz };
-  }
-
-  /** What lies nearest to a place, of its pieces `from` to `to` (a closed path's go on round past its last). */
-  near(x: number, z: number, from = 0, to = this.pts.length - 2): Beside {
-    const { pts, loop } = this;
-    const n = pts.length - 1;
-    if (!loop || to - from >= n) [from, to] = [Math.max(0, from), Math.min(n - 1, to)];
-    // (Asked thousands of times for a map: plain numbers.)
-    const xz = this.xz;
-    let least = Infinity;
-    let i = 0;
-    let t = 0;
-    for (let k = from; k <= to; k++) {
-      const c = loop ? (k + n) % n : k;
-      const ax = xz[c * 2]!;
-      const az = xz[c * 2 + 1]!;
-      const vx = xz[c * 2 + 2]! - ax;
-      const vz = xz[c * 2 + 3]! - az;
-      const f = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)));
-      const ex = x - ax - vx * f;
-      const ez = z - az - vz * f;
-      const d = ex * ex + ez * ez;
-      if (d < least) {
-        least = d;
-        i = c;
-        t = f;
-      }
-    }
-    const [a, b] = [pts[i]!, pts[i + 1]!];
-    const long = hypot(b.x - a.x, b.z - a.z) || 1e-9;
-    const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
-    const [px, pz] = [x - a.x, z - a.z];
-    const along = px * dx + pz * dz;
-    const right = px * dz - pz * dx;
-    const past = !loop && ((i === 0 && along < 0) || (i === n - 1 && along > long));
-    return { s: a.s + (past ? along : t * long), off: past ? right : Math.sign(right) * Math.sqrt(least), dx, dz, past, i };
-  }
-}
-const lines = new WeakMap<MapPath, Line>();
-function lineOf(p: MapPath): Line {
-  let line = lines.get(p);
-  if (!line) lines.set(p, (line = new Line(p)));
-  return line;
-}
-
 const apart = (a: Line['box'], b: Line['box'], by: number): boolean => a[0] > b[2] + by || b[0] > a[2] + by || a[1] > b[3] + by || b[1] > a[3] + by;
+
+type Onto = { on: ReadonlySet<MapPath>; reach: number };
 
 /** A place on a path's line that lies within another's ribbon: how far along it, and the piece of the other's line nearest to it. */
 interface Within {
@@ -178,26 +44,36 @@ interface Within {
   i: number;
 }
 
-/** What an open end runs into the side of, its line run straight on or cut back a little: of several the street before the road before the walk, then the nearest. */
-function endOn(a: Line, way: 1 | -1, lines: readonly Line[]): Within | null {
-  const end = way > 0 ? a.long : 0;
+/** How far (m) on from its end or back a path's line is looked at, one after another. */
+function* gaps(reach: number): Generator<number> {
+  for (let by = 0; by < reach; by += by < 1 ? 0.25 : by < 2 ? 0.5 : 1) {
+    yield by;
+    if (by) yield -by;
+  }
+  yield reach;
+  yield -reach;
+}
+
+/** What an open end runs into the side of, its line run straight on or cut back a little: of several the street before the road before the walk, then the nearest. `onto`: paths by whose ends it is (endsTogether). */
+function endOn(a: Line, way: 1 | -1, lines: readonly Line[], onto?: Onto): Within | null {
+  const end = way > 0 ? a.to : a.from;
   const e = a.at(end);
-  const reach = Math.max(JOIN_REACH, a.half);
   let best: (Within & { tier: number; gap: number }) | null = null;
   for (const on of lines) {
+    const comes = !!onto?.on.has(on.path);
+    const reach = comes ? onto!.reach : Math.max(JOIN_REACH, a.half);
     if (on === a || apart([e.x, e.z, e.x, e.z], on.box, reach)) continue;
     const least = on.near(e.x, e.z);
     if (Math.abs(least.off) > on.half + reach) continue;
-    for (const gap of [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1, 1.5, -1.5, 2, -2, 3, -3, 4, -4, 5, -5]) {
-      if (Math.abs(gap) > reach) break;
+    for (const gap of gaps(reach)) {
       const s = end + way * gap;
       const p = a.at(s);
       const near = on.near(p.x, p.z, least.i - 20, least.i + 20);
-      if (near.past || Math.abs(near.off) > on.half || Math.abs(p.y - on.at(near.s).y) > JOIN_STEP) continue;
+      if (near.past || Math.abs(near.off) > on.half || near.s < on.from || near.s > on.to || Math.abs(p.y - on.at(near.s).y) > JOIN_STEP) continue;
       const fine = Math.abs(p.dx * near.dz - p.dz * near.dx);
       // (Beside it, or at its very end: two ends that make a corner, not a mouth.)
       const wide = a.half / Math.max(fine, 1e-6);
-      if (fine < BESIDE || (!on.loop && (near.s < wide || on.long - near.s < wide))) break;
+      if (fine < BESIDE || (!on.loop && !comes && (near.s - on.first < wide || on.last - near.s < wide))) break;
       const tier = pathRoadTier(on.path);
       if (!best || tier > best.tier || (tier === best.tier && Math.abs(gap) < best.gap)) best = { on, s, i: near.i, tier, gap: Math.abs(gap) };
       break;
@@ -214,9 +90,9 @@ function crossings(lines: readonly Line[]): { a: Line; s: number; i: number; b: 
   const out: ReturnType<typeof crossings> = [];
   const cells = new Map<number, [Line, number][]>();
   const cell = (v: number) => Math.floor(v / CELL);
-  const inside = (l: Line, s: number, wide: number) => l.loop || (s > wide && l.long - s > wide);
+  const inside = (l: Line, s: number, wide: number) => l.loop || (s - l.first > wide && l.last - s > wide);
   for (const b of lines)
-    for (let k = 0; k + 1 < b.pts.length; k++) {
+    for (let k = b.own[0]; k <= b.own[1]; k++) {
       const [p, q] = [b.pts[k]!, b.pts[k + 1]!];
       const [vx, vz] = [q.x - p.x, q.z - p.z];
       for (let x = cell(Math.min(p.x, q.x)); x <= cell(Math.max(p.x, q.x)); x++)
@@ -262,6 +138,8 @@ interface Mouth {
   /** Which way along the path the other lies: 1 towards its last point. */
   way: 1 | -1;
   on: MapPath;
+  /** The path that goes on from the other's end by there (pathLines.ts, Seam). */
+  also?: MapPath;
   /** The corners at its left edge and at its right. */
   corners: readonly [Corner, Corner];
   /** Where along the path its middle comes to the other's edge. */
@@ -294,9 +172,17 @@ export interface PathJoins {
   opens: ReadonlyMap<string, readonly Opening[]>;
   /** The other paths (their ids) that come in at the same stretch of the same edge as a mouth. */
   crowds: ReadonlyMap<Mouth, readonly string[]>;
+  /** The lines of those paths, by id, that are drawn as one with another at an end, or run on for one that ends by theirs (pathLines.ts, endsTogether). */
+  lines: ReadonlyMap<string, Line>;
+  /**
+   * How the paving and the dashes of those of one style go on from one to the next, by id: a place `s` along the path is
+   * `way` × s + `by` along the first of them, whose half width is `half`.
+   */
+  phases: ReadonlyMap<string, { way: 1 | -1; by: number; half: number }>;
 }
 
-const NONE: PathJoins = { mouths: new Map(), opens: new Map(), crowds: new Map() };
+const NONE: PathJoins = { mouths: new Map(), opens: new Map(), crowds: new Map(), lines: new Map(), phases: new Map() };
+const lineIn = (p: MapPath, joins: PathJoins): Line => joins.lines.get(p.id) ?? lineOf(p);
 const joinsOf = new WeakMap<readonly MapPath[], PathJoins>();
 
 /** An asphalt road wide enough for its lines (pathMeshes.ts). */
@@ -312,28 +198,12 @@ export function pathJoins(paths: readonly MapPath[] | null | undefined): PathJoi
 
 function findJoins(paths: readonly MapPath[]): PathJoins {
   const race = racePath({ paths });
-  const lines = paths.filter((p) => p.points.length >= 2 && pathDrawn(p) && p !== race).map(lineOf);
+  const alone = paths.filter((p) => p.points.length >= 2 && pathDrawn(p) && p !== race).map(lineOf);
+  const { lines, ends } = together(alone);
   const mouths = new Map<string, (readonly [Mouth] | readonly [Mouth, Mouth])[]>();
   const opens = new Map<string, Opening[]>();
   const found: Join[] = [];
-  for (const line of lines) {
-    if (line.loop) continue;
-    const ends = ([-1, 1] as const).map((way) => {
-      const at = endOn(line, way, lines);
-      const m = at && mouthOf(line, way, at);
-      return m && { at, m };
-    });
-    // (A short way from one road to the next: its corners share what lies between the two.)
-    const [a, b] = ends.map((e) => e && [-1, 0, 1].map((k) => e.m.mouth.meets(k * line.half)));
-    if (a && b && Math.max(...ends[0]!.m.mouth.corners.map((c) => c.from)) >= Math.min(...ends[1]!.m.mouth.corners.map((c) => c.from))) {
-      const room = (Math.min(...b) - Math.max(...a)) * 0.49;
-      for (const [k, way] of [[0, -1], [1, 1]] as const) {
-        const m = mouthOf(line, way, ends[k]!.at, room);
-        ends[k] = m && { at: ends[k]!.at, m };
-      }
-    }
-    for (const e of ends) if (e) found.push(joinOf(line, e.at.on, [e.m]));
-  }
+  for (const line of lines) for (const e of ends.get(line) ?? []) if (e) found.push(joinOf(line, e.at.on, [e.m]));
   // Two that cross: one opens into the other on both of its sides.
   for (const { a, s, i, b, t, k } of crossings(lines)) {
     const [low, at]: [Line, Within] = pathRoadTier(a.path) > pathRoadTier(b.path) ? [b, { on: a, s: t, i }] : [a, { on: b, s, i: k }];
@@ -345,24 +215,104 @@ function findJoins(paths: readonly MapPath[]): PathJoins {
     // (Nor across a bend tighter than it is wide, which has only one side there.)
     if (!at.on.tight().some((t) => meet([t - at.on.half, t + at.on.half], j.side, at.on))) found.push(j);
   }
+  // What of a path's side a join takes up, and of the one's that goes on from its end.
+  const views = new Map(lines.map((line) => [line.path, line]));
+  const onto = (on: Line, side: Join['side']): [Line, Join['side']][] => [[on, side], ...on.seams.filter((m) => side[m.way > 0 ? 1 : 0] * m.way > m.s * m.way).map((m): [Line, Join['side']] => [views.get(m.with)!, [m.at + m.turn * (side[m.turn > 0 ? 0 : 1] - m.s), m.at + m.turn * (side[m.turn > 0 ? 1 : 0] - m.s)]])];
   // A path is cut only where the one it meets is whole, and once at a place: of joins in one another's way the greater
   // road's stands, else the first in the map's list, and the other two paths lie one over the other.
   const kept: Join[] = [];
+  const inWay = (k: Join, j: Join) => onto(j.on, j.side).some(([on, side]) => on === k.line && meet(k.cut, side, on));
   for (const j of found.sort((a, b) => pathRoadTier(b.line.path) - pathRoadTier(a.line.path))) {
-    if (kept.some((k) => (k.line === j.line && meet(k.cut, j.cut, k.line)) || (k.line === j.on && meet(k.cut, j.side, k.line)) || (k.on === j.line && meet(k.side, j.cut, k.on)))) continue;
+    if (kept.some((k) => (k.line === j.line && meet(k.cut, j.cut, k.line)) || inWay(k, j) || inWay(j, k))) continue;
     kept.push(j);
     const { id } = j.line.path;
     mouths.set(id, [...(mouths.get(id) ?? []), j.made.map((m) => m.mouth) as unknown as readonly [Mouth]]);
-    if (lined(j.line.path) && lined(j.on.path)) opens.set(j.on.path.id, [...(opens.get(j.on.path.id) ?? []), ...j.made.map((m) => m.open)]);
+    if (!lined(j.line.path)) continue;
+    for (const { open } of j.made)
+      for (const [on, o] of [[j.on, open] as const, ...j.on.seams.filter((m) => Math.max((open.first.to - m.s) * m.way, (open.last.to - m.s) * m.way) > 0).map((m) => [views.get(m.with)!, beyond(open, m)] as const)])
+        if (lined(on.path)) opens.set(on.path.id, [...(opens.get(on.path.id) ?? []), o]);
   }
   const crowds = new Map<Mouth, string[]>();
-  const along = ({ on, open: { first, last } }: { on: Line; open: Opening }): Join['cut'] => [first.to, first.to + on.round(last.to - first.to)];
+  const edges = ({ on }: Join, { side, first, last }: Opening) => onto(on, [first.to, first.to + on.round(last.to - first.to)]).map(([l, by], k) => ({ l, by, side: k && on.seams.find((m) => views.get(m.with) === l)!.turn < 0 ? -side : side }));
   for (const j of kept)
     for (const { mouth, open } of j.made) {
-      const others = kept.filter((k) => k.on === j.on && k.line !== j.line && k.made.some((m) => m.open.side === open.side && meet(along({ on: j.on, open }), along({ on: j.on, open: m.open }), j.on)));
+      const mine = edges(j, open);
+      const others = kept.filter((k) => k.line !== j.line && k.made.some((m) => edges(k, m.open).some((o) => mine.some((e) => e.l === o.l && e.side === o.side && meet(e.by, o.by, e.l)))));
       if (others.length) crowds.set(mouth, others.map((k) => k.line.path.id));
     }
-  return { mouths, opens, crowds };
+  return { mouths, opens, crowds, lines: new Map(lines.filter((line, i) => line !== alone[i]).map((line) => [line.path.id, line])), phases: phasesOf(lines, views) };
+}
+
+function phasesOf(lines: readonly Line[], views: ReadonlyMap<MapPath, Line>): PathJoins['phases'] {
+  const out = new Map<string, { way: 1 | -1; by: number; half: number }>();
+  for (const first of lines) {
+    if (!first.seams.length || out.has(first.path.id)) continue;
+    out.set(first.path.id, { way: 1, by: 0, half: first.half });
+    for (const todo = [first]; todo.length; ) {
+      const line = todo.pop()!;
+      const { way, by, half } = out.get(line.path.id)!;
+      for (const m of line.seams) {
+        if (m.with.style !== line.path.style || out.has(m.with.id)) continue;
+        out.set(m.with.id, { way: (way * m.turn) as 1 | -1, by: way * (m.s - m.turn * m.at) + by, half });
+        todo.push(views.get(m.with)!);
+      }
+    }
+  }
+  return out;
+}
+
+/** An opening as the path beyond a seam has it. */
+function beyond(open: Opening, m: Seam): Opening {
+  const [first, last] = [open.first, open.last].map((c): Corner => ({ ...c, to: m.at + m.turn * (c.to - m.s) })) as [Corner, Corner];
+  return { ...open, side: (open.side * m.turn) as 1 | -1, first: m.turn > 0 ? first : last, last: m.turn > 0 ? last : first };
+}
+
+/** What each open end of a path runs into: the place, and its mouth there. */
+type EndMouth = { at: Within; m: { mouth: Mouth; open: Opening } } | null;
+function endMouths(line: Line, lines: readonly Line[], onto?: ReadonlyMap<string, Onto>): readonly [EndMouth, EndMouth] {
+  if (line.loop) return [null, null];
+  const ends = ([-1, 1] as const).map((way): EndMouth => {
+    const at = line.seams.some((m) => m.way === way) ? null : endOn(line, way, lines, onto?.get(endKey(line.path, way)));
+    const m = at && mouthOf(line, way, at);
+    return m && { at, m };
+  }) as [EndMouth, EndMouth];
+  // (A short way from one road to the next: its corners share what lies between the two.)
+  const [a, b] = ends.map((e) => e && [-1, 0, 1].map((k) => e.m.mouth.meets(k * line.half)));
+  if (a && b && Math.max(...ends[0]!.m.mouth.corners.map((c) => c.from)) >= Math.min(...ends[1]!.m.mouth.corners.map((c) => c.from))) {
+    const room = (Math.min(...b) - Math.max(...a)) * 0.49;
+    for (const [k, way] of [[0, -1], [1, 1]] as const) {
+      const m = mouthOf(line, way, ends[k]!.at, room);
+      ends[k] = m && { at: ends[k]!.at, m };
+    }
+  }
+  return ends;
+}
+
+/** The paths' lines as they are drawn (endsTogether), and what their ends run into. */
+function together(alone: readonly Line[]): { lines: readonly Line[]; ends: ReadonlyMap<Line, readonly EndMouth[]> } {
+  const ends = new Map(alone.map((line) => [line, endMouths(line, alone)]));
+  const but = new Set<string>();
+  for (let tries = 0; tries < 5; tries++) {
+    const as = endsTogether(alone, (line, way) => ends.get(line)![way > 0 ? 1 : 0]?.at.on.path ?? null, but);
+    if (!as) break;
+    // (An end on the side of a path that now leaves its line a little earlier: it follows that.)
+    const onto = new Map(as.onto);
+    for (const [line, two] of ends)
+      two.forEach((e, k) => {
+        const seams = e ? as.lines[alone.indexOf(e.at.on)]!.seams : [];
+        const key = endKey(line.path, k ? 1 : -1);
+        if (seams.length && !onto.has(key)) onto.set(key, { on: new Set([e!.at.on.path, ...seams.map((m) => m.with)]), reach: Math.max(JOIN_REACH, line.half) + e!.at.on.half });
+      });
+    const now = new Map(as.lines.map((line) => [line, endMouths(line, as.lines, onto)]));
+    // Those that come to nothing stay as they are: arms that never meet along a line, an end that finds no side to come in at.
+    const bad = as.pairs.filter(({ key, less }) => {
+      if (less) return !now.get(as.lines[alone.indexOf(less.line)]!)![less.way > 0 ? 1 : 0];
+      return as.lines.some((line) => line.seams.some((m) => m.key === key && line.tight().some((t) => Math.abs(t - m.s) < m.beside) && !bentRows(line, -line.half, line.half, 2)));
+    });
+    if (!bad.length) return { lines: as.lines, ends: now };
+    for (const { key } of bad) but.add(key);
+  }
+  return { lines: alone, ends };
 }
 
 /** Two paths joined: the stretch of the one that is taken out of it, and the stretch of the other's line it comes to. */
@@ -393,7 +343,7 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
   let n = place(line.at(s).x, line.at(s).z);
   while (Math.abs(n.off) <= on.half) {
     s -= way * 0.25;
-    if (Math.abs(back - s) > 8 * on.half + 4 || (!line.loop && (way > 0 ? s < 0 : s > line.long))) return null;
+    if (Math.abs(back - s) > 8 * on.half + 4 || (!line.loop && (way > 0 ? s < line.from : s > line.to))) return null;
     n = place(line.at(s).x, line.at(s).z);
   }
   const side: 1 | -1 = n.off > 0 ? 1 : -1;
@@ -438,7 +388,7 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     const off = 2 * line.half * (c / cols - 0.5);
     const t = meets(off);
     // (Nor far on past its own end: a wide path at a flat angle on a narrow one.)
-    if (Number.isNaN(t) || (!line.loop && (way > 0 ? t - line.long : -t) > on.half + 2 * line.half)) return null;
+    if (Number.isNaN(t) || (!line.loop && (way > 0 ? t - line.to : line.from - t) > on.half + 2 * line.half)) return null;
     const p = line.at(t, off);
     const q = place(p.x, p.z);
     if (q.past) return null;
@@ -460,7 +410,7 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     // Along the other's edge away from the path, and the angle of the ground between the two edges (the sine of half of it).
     const e = (q.dx * t.dz - q.dz * t.dx) * j > 0 ? 1 : -1;
     const angle = Math.sqrt(Math.max(0, 1 + way * e * (t.dx * q.dx + t.dz * q.dz)) / 2);
-    const room = Math.min((way > 0 ? sT : line.long - sT) / 2, on.loop ? Infinity : e > 0 ? on.long - q.s : q.s);
+    const room = Math.min((way > 0 ? sT - line.from : line.to - sT) / 2, on.loop ? Infinity : e > 0 ? on.last - q.s : q.s - on.first);
     // (Nothing of the path left on this side of the edge: a short end that comes out beside the other.)
     if (room < 0) return null;
     let long = Math.min(corner, room, most);
@@ -505,13 +455,16 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
   const e = place(m.x, m.z);
   const long = Math.max(Math.abs(left.from - meets(-line.half)), Math.abs(right.from - meets(line.half)));
   const pieces = Math.min(2 * PIECES, Math.max(PIECES, Math.ceil(long / PIECE)));
+  const beside = (line.half + on.half + 2 * corner + 1) / Math.max(BESIDE, Math.abs(m.dx * e.dz - m.dz * e.dx)) + 1;
+  const [one, two] = on.round(right.to - left.to) > 0 ? [left, right] : [right, left];
   const mouth: Mouth = {
     way,
     pieces,
     on: on.path,
+    also: on.seams.find((m) => one.to - beside < m.s && two.to + beside > m.s)?.with,
     corners: [left, right],
     s: middle,
-    beside: (line.half + on.half + 2 * corner + 1) / Math.max(BESIDE, Math.abs(m.dx * e.dz - m.dz * e.dx)) + 1,
+    beside,
     meets,
     edge: (f) => on.at(left.to + on.round(right.to - left.to) * f, side * on.half),
     inward: (x, z) => {
@@ -519,7 +472,6 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
       return { dx: -q.dz * side, dz: q.dx * side };
     },
   };
-  const [one, two] = on.round(right.to - left.to) > 0 ? [left, right] : [right, left];
   return { mouth, open: { of: line.path.id, side, first: one, last: two, pieces } };
 }
 
@@ -527,8 +479,8 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
 interface LaidOut {
   box: Line['box'];
   mouths: readonly Mouth[];
-  /** Whether nothing of it is drawn there: past its mouth. */
-  hidden(s: number): boolean;
+  /** Whether nothing of it is drawn there, `off` to its right: past its mouth, or where it goes on into another path. */
+  hidden(s: number, off: number): boolean;
   runs: { box: Line['box']; pts: Spot[] }[];
 }
 interface Spot {
@@ -554,8 +506,10 @@ function laidOut(p: MapPath, joins: PathJoins): LaidOut {
     const half = p.width / 2;
     const list = joins.mouths.get(p.id) ?? [];
     const mouths = list.flat();
-    const hidden = (s: number) => list.some(([one, two]) => (two ? s > one.s && s < two.s : (s - one.s) * one.way > 0));
-    const pts: Spot[] = pathGeometry(p).samples.filter((q) => !hidden(q.s)).map((q) => ({ x: q.x, z: q.z, s: q.s, half }));
+    const line = joins.lines.get(p.id);
+    const end = (m: Mouth, off: number) => m.s + ((m.meets(off < 0 ? -half : half) - m.s) * Math.abs(off)) / half;
+    const hidden = (s: number, off: number) => list.some(([one, two]) => (two ? s > end(one, off) && s < end(two, off) : (s - end(one, off)) * one.way > 0)) || (!!line && (s < line.from || s > line.to));
+    const pts: Spot[] = (line?.pts ?? pathGeometry(p).samples).filter((q) => !hidden(q.s, 0)).map((q: LinePoint) => ({ x: q.x, z: q.z, s: q.s, half: q.half ?? half }));
     // The rounded corners reach out beside it.
     for (const m of mouths) for (const c of m.corners) for (const u of [0.5, 0.8, 1]) pts.push({ ...c.at(u, 0), s: m.s, half: 0 });
     const runs = Array.from({ length: Math.ceil(pts.length / RUN) }, (_, k) => pts.slice(k * RUN, (k + 1) * RUN)).map((run) => ({ box: boundsOf(run), pts: run }));
@@ -566,24 +520,24 @@ function laidOut(p: MapPath, joins: PathJoins): LaidOut {
 
 /**
  * Whether two drawn paths' ribbons lie over one another (or so near that they might) anywhere but where one has its mouth
- * in the other's side: then one is drawn a step over the other all along (pathDrawLevels).
+ * in the other's side or goes on into it: then one is drawn a step over the other all along (pathDrawLevels).
  */
 export function pathsOverlap(a: MapPath, b: MapPath, joins: PathJoins): boolean {
   const [p, q] = [laidOut(a, joins), laidOut(b, joins)];
   if (apart(p.box, q.box, 0)) return false;
   // On its way to its mouth in the other's side a path only comes near it (unless it runs over another part of it there).
-  const [mine, theirs] = [p.mouths.filter((m) => m.on === b), q.mouths.filter((m) => m.on === a)];
+  const [mine, theirs] = [p.mouths.filter((m) => m.on === b || m.also === b), q.mouths.filter((m) => m.on === a || m.also === a)];
   const over = (low: MapPath, from: LaidOut, ways: readonly Mouth[], high: MapPath, to: LaidOut): boolean => {
-    const [line, on] = [lineOf(low), lineOf(high)];
+    const [line, on] = [lineIn(low, joins), lineIn(high, joins)];
     return ways.some((m) =>
-      [-0.9, 0, 0.9].some((f) => {
+      [-0.97, 0, 0.97].some((f) => {
         const end = m.meets(f * line.half) - m.way * 0.3;
         return from.runs.some((r) =>
           r.pts.some((v) => {
             if (!v.half || Math.abs(v.s - m.s) >= m.beside || (end - v.s) * m.way < 0) return false;
             const at = line.at(v.s, f * line.half);
             const n = on.near(at.x, at.z);
-            return !n.past && Math.abs(n.off) < on.half - 0.1 && !to.hidden(n.s);
+            return !n.past && Math.abs(n.off) < on.half - 0.1 && !to.hidden(n.s, n.off);
           }),
         );
       }),
@@ -591,13 +545,16 @@ export function pathsOverlap(a: MapPath, b: MapPath, joins: PathJoins): boolean 
   };
   if (over(a, p, mine, b, q) || over(b, q, theirs, a, p)) return true;
   const there = (v: Spot, ways: readonly Mouth[]) => ways.some((m) => Math.abs(v.s - m.s) < m.beside);
+  // (Nor do the two arms of the bend they make.)
+  const seams = lineIn(a, joins).seams.filter((m) => m.with === b);
+  const arms = (v: Spot, w: Spot) => seams.some((m) => Math.abs(v.s - m.s) + Math.abs(w.s - m.at) < 2 * m.beside);
   for (const r of p.runs)
     for (const o of q.runs) {
       if (apart(r.box, o.box, 1)) continue;
       for (const v of r.pts) {
         if (there(v, mine)) continue;
         // Points are up to 2 m apart: a metre of slack so ribbons that just touch count.
-        for (const w of o.pts) if ((v.x - w.x) ** 2 + (v.z - w.z) ** 2 < (v.half + w.half + 1) ** 2 && !there(w, theirs)) return true;
+        for (const w of o.pts) if ((v.x - w.x) ** 2 + (v.z - w.z) ** 2 < (v.half + w.half + 1) ** 2 && !there(w, theirs) && !arms(v, w)) return true;
       }
     }
   return false;
@@ -620,22 +577,72 @@ interface Row {
   way?: true;
 }
 
+/** Over how much (m) of its length a path comes to the height of the one it goes on into. */
+const EASE = 1.5;
+
 /**
- * A ribbon between `from` and `to` (m to the right of its path's line) with its path's mouths and openings in it; `plan`:
- * as it is without them, a row for each point of the path's line (pathRing) or more of them where it bends (bentRows; `s`
- * and `y`: how far along that line each is, and its own height there); `lift`: how high over the ground each path is
- * drawn (pathDrawLevels), so that it comes level with the one it meets.
+ * A path's ribbon between `from` and `to` (m to the right of its line) as it is drawn: a row for each point of the line,
+ * or more of them where it bends tighter than it is wide (pathLines.ts), ended at the mouths of the `tunnels` it runs through, with its
+ * mouths in other paths and theirs in it, and gone on into the path it is drawn as one with. `lift`: how high over the
+ * ground each path is drawn (pathDrawLevels), so that it comes level with those; `y`: its line's own height at each row.
  */
-export function joinedPlan(p: MapPath, joins: PathJoins, lift: (id: string) => number, plan: RibbonPlan, from: number, to: number, part: RibbonPart, y = pathRing(pathGeometry(p)).map((q) => q.y)): { plan: RibbonPlan; y: number[] } {
+export function pathRibbon(p: MapPath, joins: PathJoins, lift: (id: string) => number, tunnels: readonly PathTunnel[], from: number, to: number, cols: number, part: RibbonPart): { plan: RibbonPlan; y: number[] } {
+  const line = lineIn(p, joins);
+  const rows = (tunnels.length ? null : bentRows(line, from, to, cols)) ?? heldRows(line, from, to, cols);
+  const joined = joinedPlan(p, line, joins, lift, endAtTunnels(rows, tunnels, p.width), rows.y, from, to, part);
+  return line.seams.length ? asOne(line, joins, lift, joined, part) : joined;
+}
+
+/** A path's points as its ribbons have them (pathTunnels wants them). */
+export const drawnLine = (p: MapPath, joins: PathJoins): readonly LinePoint[] => drawnPoints(lineIn(p, joins));
+
+/** A ribbon where its path goes on into others: up to the row the two share, at one height there, and one of them on under the other; its paving and its dashes as on the path they go on from. */
+function asOne(line: Line, joins: PathJoins, lift: (id: string) => number, { plan, y }: { plan: RibbonPlan; y: number[] }, part: RibbonPart): { plan: RibbonPlan; y: number[] } {
+  const cols = plan.rows[0]!.length / 2 - 1;
+  const up = plan.rows.map((_, r) => plan.up?.[r] ?? 0);
+  let [a, b] = [0, plan.rows.length];
+  for (const m of line.seams) {
+    const rise = lift(m.with.id) - lift(line.path.id);
+    const under = rise > 1e-9 || (rise > -1e-9 && m.under);
+    const long = Math.min(EASE, (line.to - line.from) / 2);
+    plan.s.forEach((s, r) => {
+      const back = (m.s - s) * m.way;
+      if (back < -1e-6) {
+        // (Its last row lies under the other's end; none of its lines goes there, nor the paving of the one over it.)
+        if (under && part === 'paving') up[r] = rise - UNDER_DIP;
+        else if (m.way > 0) b = Math.min(b, r);
+        else a = Math.max(a, r + 1);
+      } else if (under && back < long) up[r]! += rise * eased(1 - back / long);
+    });
+  }
+  const as = joins.phases.get(line.path.id) ?? { way: 1, by: 0, half: line.half };
+  const along = (s: number) => as.way * s + as.by;
+  const shift = ((as.half - line.half) * cols) / line.path.width;
+  const all = Array.from({ length: cols + 1 }, (_, c) => c);
+  const pick = <T>(list: readonly T[]) => list.slice(a, b);
+  return {
+    plan: {
+      rows: pick(plan.rows),
+      s: pick(plan.s).map(along),
+      along: pick(plan.rows).map((_, r) => (plan.along?.[a + r] ?? all.map(() => plan.s[a + r]!)).map(along)),
+      col: pick(plan.rows).map((_, r) => (plan.col?.[a + r] ?? all).map((c) => (as.way > 0 ? c : cols - c) + shift)),
+      up: pick(up),
+      gaps: new Set([...(plan.gaps ?? [])].map((r) => r - a).filter((r) => r >= 0 && r < b - a - 1)),
+    },
+    y: pick(y),
+  };
+}
+
+/** A ribbon's rows (`plan`, and `y`: how high its line is at each) with its path's mouths and openings in them. */
+function joinedPlan(p: MapPath, line: Line, joins: PathJoins, lift: (id: string) => number, plan: RibbonPlan, y: number[], from: number, to: number, part: RibbonPart): { plan: RibbonPlan; y: number[] } {
   const [mouths, opens] = [joins.mouths.get(p.id), part === 'edge' && joins.opens.get(p.id)?.filter((o) => o.side === Math.sign(from + to))];
   if (!mouths && !(opens && opens.length)) return { plan, y };
-  const line = lineOf(p);
   const cols = plan.rows[0]!.length / 2 - 1;
   const own = lift(p.id);
   // Stretches along the path taken out of the ribbon, and the rows that come in their place before the gap and after it.
   const cuts: { from: number; to: number; before: Row[]; after: Row[]; open?: true }[] = [];
   for (const [one, two] of mouths ?? []) {
-    const rise = lift(one.on.id) - own;
+    const rise = Math.min(...[one.on, ...(one.also ? [one.also] : [])].map((o) => lift(o.id))) - own;
     const dip = (m: Mouth) => Math.min(UNDER_DIP, EDGE_DIP + CROWD_DIP * (joins.crowds.get(m) ?? []).filter((id) => lift(id) > own).length);
     const a = mouthRows(line, one, from, to, cols, part, rise, dip(one));
     const b = two && mouthRows(line, two, from, to, cols, part, rise, dip(two));
@@ -671,14 +678,20 @@ export function joinedPlan(p: MapPath, joins: PathJoins, lift: (id: string) => n
     out.up.push(r.up);
     ys.push(r.y);
   };
+  // (What lies on the path that goes on from this one's end is that one's to draw.)
+  const mine = (r: Row) => line.seams.every((m) => (r.s - m.s) * m.way < 1e-6);
+  if (line.seams.length) for (const c of cuts) [c.before, c.after] = [c.before.filter(mine), c.after.filter(mine)];
   // Two mouths so near one another that none of the path's own rows lies between them (a short way from one road to the next).
   cuts.sort((a, b) => a.from - b.from);
   for (const [i, c] of cuts.entries()) {
     const was = cuts[i - 1];
     if (!was || c.open || was.open || c.from >= was.to) continue;
     [was.after, c.before] = [was.after, c.before].map((rows) => rows.filter((r) => !r.way)) as [Row[], Row[]];
-    // (Between two of its rows.)
+    // (Between two of its rows. Where its one side runs on longer than the other, as round a lay-by, rows from the one mouth's slant to the other's.)
     was.to = c.from += 1e-4;
+    const [a, b] = [was.after.at(-1)!, c.before[0]!];
+    const n = Math.ceil(Math.max(...a.along.map((s, k) => b.along[k]! - s)));
+    for (let k = 1; k < n; k++) was.after.push({ ...across(line, a.along.map((s, i) => s + ((b.along[i]! - s) * k) / n), from, to), up: a.up + ((b.up - a.up) * k) / n });
   }
   let next = 0;
   let done = -Infinity;
@@ -687,7 +700,7 @@ export function joinedPlan(p: MapPath, joins: PathJoins, lift: (id: string) => n
     if (c && c.from < done) continue;
     for (; next < plan.rows.length && (!c || plan.s[next]! <= c.from + 1e-9); next++) {
       if (plan.gaps?.has(next)) out.gaps.add(out.rows.length);
-      put({ at: plan.rows[next]!, s: plan.s[next]!, y: y[next]!, along: plan.along?.[next] ?? all.map(() => plan.s[next]!), col: all, up: 0 });
+      put({ at: plan.rows[next]!, s: plan.s[next]!, y: y[next]!, along: plan.along?.[next] ?? all.map(() => plan.s[next]!), col: plan.col?.[next] ?? all, up: 0 });
     }
     if (!c) break;
     c.before.forEach(put);
@@ -701,17 +714,19 @@ export function joinedPlan(p: MapPath, joins: PathJoins, lift: (id: string) => n
 
 const eased = (t: number): number => t * t * (3 - 2 * t);
 
-/** A row straight across a ribbon. */
-function straight(line: Line, s: number, from: number, to: number, cols: number): Row {
-  const at: number[] = [];
-  const col: number[] = [];
-  for (let c = 0; c <= cols; c++) {
+/** A row across a ribbon, each of its points so far `along` the path. */
+function across(line: Line, along: number[], from: number, to: number): Row {
+  const cols = along.length - 1;
+  const at = along.flatMap((s, c) => {
     const p = line.at(s, from + ((to - from) * c) / cols);
-    at.push(p.x, p.z);
-    col.push(c);
-  }
-  return { at, s, y: line.at(s).y, along: col.map(() => s), col, up: 0 };
+    return [p.x, p.z];
+  });
+  const s = middle(along);
+  return { at, s, y: line.at(s).y, along, col: along.map((_, c) => c), up: 0 };
 }
+const straight = (line: Line, s: number, from: number, to: number, cols: number): Row => across(line, Array.from({ length: cols + 1 }, () => s), from, to);
+/** How far along a path the middle of a row is. */
+const middle = (along: readonly number[]): number => (along[(along.length - 1) >> 1]! + along[along.length >> 1]!) / 2;
 
 /**
  * A ribbon's rows at a mouth, from the path's own last row before it (`s` along it, not among them) to the other path's
@@ -736,7 +751,6 @@ function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number,
   const s0 = before(first(l.from, r.from, ...level));
   const rows: Row[] = [];
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(l.from - s0), Math.abs(r.from - s0))));
-  const middle = (s: readonly number[]) => (s[cols >> 1]! + s[(cols + 1) >> 1]!) / 2;
   for (let k = 1; k <= steps + pieces; k++) {
     const u = (k - steps) / pieces;
     // Each line between goes with the two corners, more with the nearer: so a row runs straight from one to the other.
@@ -783,95 +797,4 @@ function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number,
   });
   rows.push({ at, s: middle(along), y: last.y, along, col, up: rise - UNDER_DIP });
   return { s: s0, rows };
-}
-
-/**
- * The rows of a ribbon whose path somewhere turns tighter than it is wide to its inside (null: it doesn't, or its arms
- * run on so near to one another that their edges never cross). There the lines along its inside would run back over
- * themselves: each is cut where it crosses itself, so the two arms meet along the line between them and nothing is drawn
- * twice, and the outside goes round in enough rows to be round.
- */
-export function bentRows(p: MapPath, from: number, to: number, cols: number): { rows: number[][]; s: number[]; y: number[] } | null {
-  const line = lineOf(p);
-  // (All of a path's ribbons one way, its lines as its paving.)
-  let bend = bends.get(line);
-  if (bend === undefined) {
-    const s = bendRows(line);
-    bends.set(line, (bend = s && [-line.half, line.half].every((off) => bentLine(line, s, off)) ? s : null));
-  }
-  if (!bend) return null;
-  const s = bend;
-  const across = Array.from({ length: cols + 1 }, (_, c) => bentLine(line, s, from + ((to - from) * c) / cols) ?? s.map((v) => line.at(v, from + ((to - from) * c) / cols)));
-  return { rows: s.map((_, r) => across.flatMap((edge) => [edge[r]!.x, edge[r]!.z])), s, y: s.map((v) => line.at(v).y) };
-}
-const bends = new WeakMap<Line, number[] | null>();
-
-/** How far (m) from a tight bend along its path the arms' edges may meet. */
-const armsOf = (line: Line): number => 4 * line.half + 3;
-const nearBend = (line: Line, s: number): boolean => line.tight().some((t) => Math.abs(line.round(t - s)) < armsOf(line));
-
-/** How far along a path that bends too tightly each of its rows is: its line's points, and more of them round the bend (null: it doesn't bend so). */
-function bendRows(line: Line): number[] | null {
-  if (!line.tight().length) return null;
-  const s: number[] = [];
-  line.pts.forEach((b, i) => {
-    const a = line.pts[i - 1];
-    if (a && nearBend(line, b.s)) {
-      const n = pieces(a.dx * b.dx + a.dz * b.dz);
-      for (let k = 1; k < n; k++) s.push(a.s + ((b.s - a.s) * k) / n);
-    }
-    s.push(b.s);
-  });
-  return s;
-}
-
-/** In how many pieces of 12° at most a turn goes round, by its cosine. */
-function pieces(turn: number): number {
-  let [n, was, is] = [1, 1, TURN];
-  while (is > turn && n < 15) [n, was, is] = [n + 1, is, 2 * TURN * is - was];
-  return n;
-}
-
-/** A path's line `off` (m) to its right at each of its rows, cut where it crosses itself at a bend; null where it should and doesn't. */
-function bentLine(line: Line, s: readonly number[], off: number): { x: number; z: number }[] | null {
-  const edge: { x: number; z: number }[] = s.map((v) => line.at(v, off));
-  if (Math.abs(off) < 1e-6) return edge;
-  // Nearer to another part of the path than it should be to its own: within the bend.
-  const lost = edge.map((q, r) => nearBend(line, s[r]!) && Math.abs(line.near(q.x, q.z, ...line.about(s[r]!, 2 * armsOf(line))).off) < Math.abs(off) * 0.98 - 0.005);
-  // (A closed path's last row is its first: round past it, from one that isn't within a bend.)
-  const n = line.loop ? s.length - 1 : s.length;
-  const start = line.loop ? Math.max(0, lost.indexOf(false)) : 0;
-  const row = (r: number) => (line.loop ? ((r % n) + n) % n : r);
-  for (let a = start; a < start + n; a++) {
-    if (!lost[row(a)]) continue;
-    let b = a;
-    while (b + 1 < start + n && lost[row(b + 1)]) b++;
-    // (A bend at an open end of the path has only one arm.)
-    const one = !line.loop && (!a || b + 1 === n) ? edge[a ? a - 1 : Math.min(b + 1, n - 1)]! : null;
-    const cross = one ? { at: one, a, b } : crossing((r) => edge[row(r)], a, b);
-    if (!cross) return null;
-    // (One a hand's breadth past the crossing isn't lost by the measure above, but lies past it.)
-    b = Math.max(b, cross.b);
-    for (let r = Math.min(a, cross.a); r <= b; r++) edge[row(r)] = cross.at;
-    a = b;
-  }
-  if (line.loop) edge[n] = edge[0]!;
-  return edge;
-}
-
-/** Where a line crosses itself about its points `a` to `b`: a piece before them and one after (the nearest pair that does; null: none), and which of its points lie between. */
-function crossing(line: (i: number) => { x: number; z: number } | undefined, a: number, b: number): { at: { x: number; z: number }; a: number; b: number } | null {
-  const steps = [0, 1, -1, 2, -2];
-  for (const i of steps)
-    for (const j of steps) {
-      const [p, q, u, v] = [line(a - 1 + i), line(a + i), line(b + j), line(b + 1 + j)];
-      if (!p || !q || !u || !v || a + i >= b + 1 + j) continue;
-      const [ax, az, bx, bz] = [q.x - p.x, q.z - p.z, v.x - u.x, v.z - u.z];
-      const w = ax * bz - az * bx;
-      if (Math.abs(w) < 1e-9) continue;
-      const t = ((u.x - p.x) * bz - (u.z - p.z) * bx) / w;
-      const f = ((u.x - p.x) * az - (u.z - p.z) * ax) / w;
-      if (t >= 0 && t <= 1 && f >= 0 && f <= 1) return { at: { x: p.x + ax * t, z: p.z + az * t }, a: a + i, b: b + j };
-    }
-  return null;
 }

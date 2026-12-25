@@ -2,7 +2,8 @@ import { pathGeometry, pathUses } from './track.ts';
 import { MAX_GROUNDS, TERRAIN_SURFACES, groundIndex, terrainHeightAt, type TerrainData, type TerrainMaterial } from './terrain.ts';
 import type { MapDocument, MapPath, PathStyle } from './schema.ts';
 import { groundCutAt, type GroundCut } from './terrainCuts.ts';
-import { pathJoins, pathsOverlap, type PathJoins } from './pathJoins.ts';
+import { drawnLine, pathJoins, pathsOverlap, type PathJoins } from './pathJoins.ts';
+import { drawnPoints, type Line } from './pathLines.ts';
 
 /**
  * Paths: roads, streets, trails and walkways, the race track and AI routes,
@@ -110,8 +111,8 @@ export const PATH_PLANT_MARGIN = 0.5;
 /**
  * Where the ground's own plants may not grow (owner, 2026-12-14: "bushes, trees, grass and any other foliage should
  * not appear where paths, roads, rivers … are drawn"): on every drawn path (a road, trail, walk or race road, laid or
- * not), its width plus `margin` either side, ends included, and on the rounded corners where one opens into another
- * (pathJoins.ts). Null when the map draws none. Plants placed by hand (props)
+ * not), its width plus `margin` either side, ends included, round the bend where two are drawn as one, and on the
+ * rounded corners where one opens into another (pathJoins.ts). Null when the map draws none. Plants placed by hand (props)
  * are the author's and stay where they are. Fast for every plant of a big map: each segment of each path's centre line
  * is filed in the 4 m squares it reaches, and a point looks only at its own square's.
  */
@@ -130,18 +131,15 @@ export function onDrawnPath(paths: readonly MapPath[] | undefined, margin = PATH
         else squares.set(kk, [id]);
       }
   };
+  const joins = pathJoins(paths);
   for (const p of paths ?? []) {
     if (!pathDrawn(p) || p.points.length < 2) continue;
-    const g = pathGeometry(p);
-    const r = p.width / 2 + margin;
-    const n = g.samples.length;
-    const last = g.loop ? n : n - 1;
-    for (let k = 0; k < Math.max(1, last); k++) {
-      const a = g.samples[k]!;
-      file(a, g.samples[(k + 1) % n] ?? a, r);
-    }
+    drawnLine(p, joins).forEach((b, k, pts) => {
+      const a = pts[k - 1];
+      if (a) file(a, b, Math.max(a.half ?? p.width / 2, b.half ?? p.width / 2) + margin);
+    });
     // (A corner's paving, from its edge as far in as the two paths' own edges may be.)
-    for (const m of (pathJoins(paths).mouths.get(p.id) ?? []).flat())
+    for (const m of (joins.mouths.get(p.id) ?? []).flat())
       for (const c of m.corners) for (let u = 1; u < 8; u++) file(c.at(u / 8, 0), c.at(u / 8, Math.min(p.width, m.on.width) / 4), margin);
   }
   if (!segs.length) return null;
@@ -273,6 +271,30 @@ function layPlan(t: TerrainData, p: MapPath): LayPlan {
 }
 
 /**
+ * The painted and the bared cells (LayPlan) of a path whose ribbon leaves its own line at an end (pathLines.ts,
+ * endsTogether): those under the ribbon. Its own ground showed as a square beside the bend, and the plants grew through
+ * the road where it runs on past its end.
+ */
+function cellsUnder(t: TerrainData, line: Line): Pick<LayPlan, 'paint' | 'bare'> {
+  const [paint, bare] = [new Set<number>(), new Set<number>()];
+  const wide = Math.max(...drawnPoints(line).map((q) => q.half ?? line.half)) + t.spacing;
+  const cell = (v: number, o: number, n: number) => Math.max(0, Math.min(n - 2, Math.floor((v - o) / t.spacing)));
+  for (const q of drawnPoints(line))
+    for (let c = cell(q.x - wide, t.origin[0], t.cols); c <= cell(q.x + wide, t.origin[0], t.cols); c++)
+      for (let r = cell(q.z - wide, t.origin[1], t.rows); r <= cell(q.z + wide, t.origin[1], t.rows); r++) {
+        const i = r * (t.cols - 1) + c;
+        if (paint.has(i) || bare.has(i)) continue;
+        const near = line.near(t.origin[0] + (c + 0.5) * t.spacing, t.origin[1] + (r + 0.5) * t.spacing);
+        // (Past its edge, and past its end; where it goes on into another path that one's cells begin.)
+        const past = (s: number, way: 1 | -1) => (line.seams.some((m) => m.way === way) ? (s > 0 ? Infinity : -Infinity) : s);
+        const out = Math.max(near.by - line.at(near.s, line.half).by, past(near.s - line.to, 1), past(line.from - near.s, -1));
+        if (out <= -t.spacing * 0.71) paint.add(i);
+        if (out <= t.spacing * 0.35) bare.add(i);
+      }
+  return { paint: Int32Array.from(paint), bare: Int32Array.from(bare) };
+}
+
+/**
  * The order roads are laid in. The last one at a place has its own height there, so that is the one that goes on where
  * another joins it: walks first, then roads, then streets (pathRoadTier), each kind in the map's order, but one that ends
  * on another of its kind, or opens into it as it crosses it, before that one (pathJoins.ts). A drive drawn after the street
@@ -282,7 +304,7 @@ function layOrder(roads: readonly MapPath[], joins: PathJoins): MapPath[] {
   const before = new Map<string, MapPath[]>();
   for (const p of roads)
     for (const m of (joins.mouths.get(p.id) ?? []).flat())
-      if (pathRoadTier(m.on) === pathRoadTier(p)) before.set(m.on.id, [...(before.get(m.on.id) ?? []), p]);
+      for (const on of [m.on, ...(m.also ? [m.also] : [])]) if (pathRoadTier(on) === pathRoadTier(p)) before.set(on.id, [...(before.get(on.id) ?? []), p]);
   const out: MapPath[] = [];
   const seen = new Set<MapPath>();
   const put = (p: MapPath): void => {
@@ -328,6 +350,8 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
   const lay = (p: MapPath, by: 0 | 1): void => {
     const g = pathGeometry(p);
     const plan = layPlan(t, p);
+    const line = laid.length > 1 && pathJoins(paths).lines.get(p.id);
+    const { paint, bare } = line ? cellsUnder(t, line) : plan;
     // The path's height along it (pathTargets); a river's bed lies its depth under that.
     const river = pathRiver(p);
     const buried = g.samples.map((q) => (terrainHeightAt(t, q.x, q.z) ?? q.y) - q.y > 2 && groundCutAt(cuts, q.x, q.y + 0.5, q.z));
@@ -346,9 +370,9 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
     if (slot) {
       materials = slot.terrain.materials;
       grounds = slot.terrain.grounds;
-      if (slot.value >= 0) for (const i of plan.paint) if ((wetCells[i] ?? 0) === by) materials[i] = slot.value;
+      if (slot.value >= 0) for (const i of paint) if ((wetCells[i] ?? 0) === by) materials[i] = slot.value;
     }
-    if (foliage.length) for (const i of plan.bare) foliage[i] = 0;
+    if (foliage.length) for (const i of bare) foliage[i] = 0;
   };
   const inOrder = (roads: MapPath[]) => (roads.length < 2 ? roads : layOrder(roads, pathJoins(paths)));
   if (rivers.length) {

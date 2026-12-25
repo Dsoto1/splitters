@@ -116,7 +116,7 @@ export function endAtTunnels(plan: RibbonPlan, tunnels: readonly PathTunnel[], w
   const { rows, s } = plan;
   const n = rows.length;
   const lines = Array.from({ length: rows[0]!.length / 2 }, (_, c) => c);
-  const ended = { rows: rows.map((row) => row.slice()), s, along: s.map((v) => lines.map(() => v)), gaps: new Set<number>() };
+  const ended = { ...plan, rows: rows.map((row) => row.slice()), along: s.map((v) => lines.map(() => v)), gaps: new Set<number>() };
   // How far past a mouth, into the tunnel, a line's point is.
   const past = (m: TunnelMouth, r: number, c: number) => (rows[r]![c * 2]! - m.x) * m.dx + (rows[r]![c * 2 + 1]! - m.z) * m.dz;
   /** The rows (going into the tunnel: `way`) where each line's first point past the mouth is; `at`: where the path's own line has it, `end`: as far in as it may be. */

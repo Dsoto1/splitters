@@ -33,6 +33,9 @@ const paths = [
   path('road', [[-30, 0, 0], [30, 0, 0]], 'asphalt', 8),
   path('walk', [[0, 0, -30], [0, 0, 30]], 'concrete', 2),
   path('boards', [[-20, 0, 12], [-20, 0, 28]], 'planks', 3),
+  // Two streets whose ends meet at (34, -30): one that bends there.
+  path('west', [[8, 0, -30], [34, 0, -30]], 'asphalt', 8),
+  path('north', [[34, 0, -30], [27, 0, -12]], 'asphalt', 8),
 ];
 /** A race track: its road, its paint and its kerbs are roadMeshes.ts's. */
 const track = { ...path('track', [[-30, 0, 60], [30, 0, 60]], 'asphalt', 12), uses: ['road', 'race'], race: { curbs: true, ambient: 0, ambientVehicle: 'hover_bike', pit: null } } as MapPath;
@@ -79,6 +82,8 @@ describe.each([['on hills', hills()], ['on a flat floor', null]] as const)('a bu
     ["a road's edge line", 9.1, 3.6],
     ['a walk', 0.3, 17.4],
     ['a road over a walk', 0.4, -1.8],
+    ['the inside of the bend two roads make', 27.85, -25.75],
+    ["that bend's edge line", 33.67, -29.77],
     ['a boardwalk', -20.6, 20.3],
     ['a race track', 11.3, 62.1],
     ["a race track's kerb", 11.3, 66.6],
@@ -106,6 +111,7 @@ describe.each([['on hills', hills()], ['on a flat floor', null]] as const)('a bu
     ['the grass beside a road', 11, 4.6],
     ['the grass past the end of a walk', 0, 30.6],
     ['open ground', 14, -22],
+    ['the ground at the outside of that bend', 33.3, -32.6],
   ])('in %s lies on the ground, as ever', (_what, x, z) => {
     expect(drawnTop(drawn, x, z)).toBeNull();
     expect(hole(x, z)).toBeCloseTo(ground(x, z) + 0.01, 5);

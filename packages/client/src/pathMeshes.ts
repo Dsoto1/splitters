@@ -5,7 +5,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { PATH_LOOKS, bentRows, coreMaterials, joinedPlan, pathBaseLift, endAtTunnels, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRing, pathTunnels, racePath, terrainHeightAt, type MapDocument, type MapPath, type PathTunnel, type RibbonPart, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
+import { PATH_LOOKS, coreMaterials, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, terrainHeightAt, type MapDocument, type MapPath, type PathTunnel, type RibbonPart, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
 import { endsAt, flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
@@ -19,43 +19,6 @@ export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: num
 /** How far a path's surface stands above the ground: a boardwalk a little proud of it, everything else just on it. */
 export function pathLift(p: MapPath): number {
   return pathBaseLift(p);
-}
-
-/**
- * Rows of points across a path (left edge to right) following the ground,
- * like roadStrip for the race track. Where the path turns tighter than half
- * its width, the inside of the bend would run backwards and fold the ribbon
- * over itself: there each line along the path is cut where it crosses itself
- * (bentRows). Where it runs into another path it opens into that one's side
- * (`joined`: joinedPlan). In the `tunnels` it runs through there is none of it
- * (pathTunnels.ts).
- */
-function pathStrip(terrain: TerrainData | null, p: MapPath, tunnels: readonly PathTunnel[], from: number, to: number, cols: number, lift: number, joined: (plan: RibbonPlan, y?: number[]) => { plan: RibbonPlan; y: number[] }): RibbonRows {
-  const bent = tunnels.length ? null : bentRows(p, from, to, cols);
-  const { plan, y } = joined(endAtTunnels(bent ?? heldRows(p, from, to, cols), tunnels, p.width), bent?.y);
-  const lay = (row: readonly number[], r: number): number[] => {
-    const out: number[] = [];
-    for (let i = 0; i < row.length; i += 2) out.push(row[i]!, pathSurfaceY(terrain, y[r]!, row[i]!, row[i + 1]!) + lift + (plan.up?.[r] ?? 0), row[i + 1]!);
-    return out;
-  };
-  return { ...plan, rows: plan.rows.map(lay) };
-}
-
-/** A row for each point of a path's line, each line along it held at its last point where it would run back (a bend in a tunnel). */
-function heldRows(p: MapPath, from: number, to: number, cols: number): RibbonPlan {
-  const ring = pathRing(pathGeometry(p));
-  const last: ([number, number] | null)[] = Array.from({ length: cols + 1 }, () => null);
-  const plan = ring.map((q) =>
-    last.flatMap((prev, c) => {
-      const off = from + ((to - from) * c) / cols;
-      let x = q.x + q.dz * off;
-      let z = q.z - q.dx * off;
-      if (prev && (x - prev[0]) * q.dx + (z - prev[1]) * q.dz < 0) [x, z] = prev;
-      last[c] = [x, z];
-      return [x, z];
-    }),
-  );
-  return { rows: plan, s: ring.map((q) => q.s) };
 }
 
 /**
@@ -74,11 +37,11 @@ export function pathOfMesh(m: Mesh): string | undefined {
   return pathOf.get(m);
 }
 
-/** What each of those was laid from: its rows, and how they come to be (its path's line, the tunnels that runs through). */
+/** What each of those was laid from: its rows, and how they come to be (its path's line as it is drawn, the tunnels that runs through). */
 interface Laid {
   road: RibbonRows;
   rows: (ground: TerrainData | null, through: readonly PathTunnel[]) => RibbonRows;
-  path: MapPath;
+  line: ReturnType<typeof drawnLine>;
   tunnels: readonly PathTunnel[];
   mat: StandardMaterial;
   lift: number;
@@ -98,7 +61,7 @@ export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, in
   for (const m of meshes) {
     const was = laid.get(m);
     if (!was) continue;
-    const tunnels = tunnelsOf(was.path, terrain);
+    const tunnels = pathTunnels(was.line, terrain);
     let road: RibbonRows;
     if (JSON.stringify(tunnels) !== JSON.stringify(was.tunnels)) road = was.rows(terrain, tunnels);
     else {
@@ -120,8 +83,6 @@ export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, in
     else m.geometry?.releaseForMesh(m, true);
   }
 }
-
-const tunnelsOf = (p: MapPath, terrain: TerrainData | null) => pathTunnels(pathRing(pathGeometry(p)), terrain);
 
 /**
  * The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id);
@@ -153,13 +114,18 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const cols = Math.max(2, Math.ceil(p.width));
     const scale = coreMaterials.get(look.surface)?.scale ?? 4;
     const lift = level.lift;
-    const tunnels = tunnelsOf(p, terrain);
+    const line = drawnLine(p, joins);
+    const tunnels = pathTunnels(line, terrain);
     const lay = (id: string, part: RibbonPart, from: number, to: number, cols: number, up: number, mat: StandardMaterial, uv?: Laid['uv'], keep?: Laid['keep']): void => {
-      const rows: Laid['rows'] = (ground, through) => pathStrip(ground, p, through, from, to, cols, up, (plan, y) => joinedPlan(p, joins, drawnAt, plan, from, to, part, y));
+      // The ribbon's points across the path (pathRibbon) laid on the ground, `up` over it.
+      const rows: Laid['rows'] = (ground, through) => {
+        const { plan, y } = pathRibbon(p, joins, drawnAt, through, from, to, cols, part);
+        return { ...plan, rows: plan.rows.map((row, r) => row.flatMap((x, i) => (i % 2 ? [] : [x, pathSurfaceY(ground, y[r]!, x, row[i + 1]!) + up + (plan.up?.[r] ?? 0), row[i + 1]!]))) };
+      };
       const road = rows(terrain, tunnels);
       const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift));
       pathOf.set(mesh, p.id);
-      laid.set(mesh, { road, rows, path: p, tunnels, mat, lift: up, uv, keep });
+      laid.set(mesh, { road, rows, line, tunnels, mat, lift: up, uv, keep });
       out.push(mesh);
     };
     lay(`${name}_${p.id}`, 'paving', -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);

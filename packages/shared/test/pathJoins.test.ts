@@ -1,8 +1,8 @@
 // Where drawn paths run into one another, and where one bends tighter than it is wide (pathJoins.ts), seen from above:
 // a path that ended on another's side lay over it up to its middle, cut off square, its edge line across the other's
-// lanes; the inside of a tight bend was drawn twice. (The trial of docs/design/2026-12-24-path-junctions.)
+// lanes; the inside of a tight bend was drawn twice (docs/design/2026-12-24-path-junctions).
 import { describe, expect, it, vi } from 'vitest';
-import { bentRows, joinedPlan, onDrawnPath, pathDrawLevels, pathGeometry, pathJoins, pathRing, type MapPath, type RibbonPart, type RibbonPlan } from '../src/index.ts';
+import { onDrawnPath, pathDrawLevels, pathGeometry, pathJoins, pathRibbon, pathRing, type MapPath, type RibbonPart, type RibbonPlan } from '../src/index.ts';
 
 const path = (id: string, points: [number, number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points, closed: false, uses: ['road'], width, style, lay: true }) as unknown as MapPath;
 
@@ -87,9 +87,8 @@ function plain(p: MapPath, from: number, to: number, cols: number): RibbonPlan {
 function drawn(paths: readonly MapPath[], p: MapPath, part: RibbonPart = 'paving', side: 1 | -1 = 1): RibbonPlan {
   const half = p.width / 2;
   const [from, to, cols] = part === 'paving' ? [-half, half, Math.max(2, Math.ceil(p.width))] : part === 'middle' ? [-0.1, 0.1, 1] : side > 0 ? [half - 0.5, half - 0.3, 1] : [0.3 - half, 0.5 - half, 1];
-  const bent = bentRows(p, from, to, cols);
   const levels = pathDrawLevels(paths);
-  return joinedPlan(p, pathJoins(paths), (id) => levels.get(id)!.lift, bent ?? plain(p, from, to, cols), from, to, part, bent?.y).plan;
+  return pathRibbon(p, pathJoins(paths), (id) => levels.get(id)!.lift, [], from, to, cols, part).plan;
 }
 /** How much (degrees) a line of points turns at each of them; `then`: the way it goes on after the last. */
 function turns(line: readonly (readonly [number, number])[], then?: number): number[] {
@@ -291,7 +290,7 @@ describe('a path that bends tighter than it is wide', () => {
   it.each([[100, 10], [120, 8], [140, 5], [155, 3]] as const)('at %i degrees, %i m wide: its arms meet along a line, nothing is drawn twice and the outside is round', (degrees, width) => {
     const p = bend(degrees, width);
     const [half, cols] = [width / 2, Math.ceil(width)];
-    const [now, was] = [bentRows(p, -half, half, cols)!, plain(p, -half, half, cols)];
+    const [now, was] = [drawn([p], p), plain(p, -half, half, cols)];
     expect(twice(triangles(now))).toBe(0);
     expect(twice(triangles(was))).toBeGreaterThan(0);
     // All of it within half its width of its line, and nothing further off (its outside goes round in straight pieces, a little within the true round).
@@ -313,7 +312,7 @@ describe('a path that bends tighter than it is wide', () => {
 
   it('a closed one with its first point in such a bend: the same there', () => {
     const p = { ...path('closed', [[-20, 0, 0], [16, 0, 12], [20, 0, -12]], 'dirt', 7), closed: true };
-    const now = bentRows(p, -3.5, 3.5, 7)!;
+    const now = drawn([p], p);
     const seen = over(triangles(now));
     // (A hair's breadth along the line its arms meet at, as that isn't quite straight.)
     expect(twice(triangles(now))).toBeLessThan(0.1);
@@ -324,10 +323,243 @@ describe('a path that bends tighter than it is wide', () => {
   });
 
   it('is the very ribbon it was where it bends gently', () => {
-    for (const p of [bend(30, 6), bend(60, 3), path('straight', [[0, 0, 0], [30, 0, 0]], 'dirt', 9)]) expect(bentRows(p, -p.width / 2, p.width / 2, 4)).toBeNull();
-    const p = bend(60, 3);
-    const rows = plain(p, -1.5, 1.5, 3);
-    expect(joinedPlan(p, pathJoins([p]), () => 0.04, rows, -1.5, 1.5, 'paving').plan).toBe(rows);
+    for (const p of [bend(30, 6), bend(60, 3), path('straight', [[0, 0, 0], [30, 0, 0]], 'dirt', 9)]) {
+      const { rows, s, col, along, up, gaps } = drawn([p], p);
+      expect({ rows, s }).toEqual(plain(p, -p.width / 2, p.width / 2, p.width));
+      expect([col, along, up, gaps]).toEqual([undefined, undefined, undefined, undefined]);
+    }
+  });
+});
+
+/** A path `wide` m wide from a place out at an angle (degrees), its first point there. */
+const ray = (id: string, degrees: number, style: MapPath['style'], wide: number, from: readonly [number, number] = [0, 0]): MapPath => {
+  const [dx, dz] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  return path(id, [0, 11, 24].map((by) => [from[0] + dx * by, 0, from[1] + dz * by]), style, wide);
+};
+const backwards = (p: MapPath): MapPath => ({ ...p, points: p.points.slice().reverse() });
+/** The rows two paths drawn as one share, each from its left edge to its right. */
+const seams = (paths: readonly MapPath[]) => [...pathJoins(paths).lines.values()].flatMap((l) => l.seams.map((m) => [l.at(m.s, -l.half), l.at(m.s, l.half)] as const));
+/** How far a place is from the line between two others. */
+function off([a, b]: readonly [{ x: number; z: number }, { x: number; z: number }], x: number, z: number): number {
+  const [vx, vz] = [b.x - a.x, b.z - a.z];
+  const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz || 1)));
+  return Math.hypot(a.x + vx * t - x, a.z + vz * t - z);
+}
+/** The ground these paths' ribbons lie on, how much of it (m²) under more than one, and where two lie at all but one height (they would flicker): not by the row two share, where the one goes down under the other. */
+function together(paths: readonly MapPath[]): { any: Uint8Array; more: number; flicker: string[] } {
+  const levels = pathDrawLevels(paths);
+  const all = paths.map((p) => heights(drawn(paths, p), levels.get(p.id)!.lift));
+  const any = Uint8Array.from({ length: SIZE * SIZE }, (_, i) => all.reduce((n, h) => n + (Number.isNaN(h[i]!) ? 0 : 1), 0));
+  // (Of those seen: the two highest.)
+  const close = Uint8Array.from(any, (n, i) => {
+    const [a, b] = n > 1 ? all.map((h) => h[i]!).filter((y) => !Number.isNaN(y)).sort((a, b) => b - a) : [];
+    return a !== undefined && a - b! < 0.011 ? 1 : 0;
+  });
+  const rows = seams(paths);
+  return { any, more: any.reduce((sum, n) => sum + (n > 1 ? STEP * STEP : 0), 0), flicker: where(close, (n, x, z) => n > 0 && !rows.some((r) => off(r, x, z) < 0.1)) };
+}
+/** Squares of ground covered with the one list of paths and not with the other. */
+const other = (a: Uint8Array, b: Uint8Array) => a.reduce((n, v, i) => n + (v > 0 !== b[i]! > 0 ? 1 : 0), 0);
+/** The last row of a line or a ribbon by where the paths meet: its middle, its two ends, and how far along it is. */
+const inner = (plan: RibbonPlan) => {
+  const [a, b] = [0, plan.rows.length - 1].map((r) => {
+    const row = plan.rows[r]!;
+    return { at: [(row[0]! + row.at(-2)!) / 2, (row[1]! + row.at(-1)!) / 2] as const, ends: [[row[0]!, row[1]!], [row.at(-2)!, row.at(-1)!]] as const, s: plan.s[r]! };
+  }) as [{ at: readonly [number, number]; ends: readonly (readonly number[])[]; s: number }, { at: readonly [number, number]; ends: readonly (readonly number[])[]; s: number }];
+  return Math.hypot(...a.at) < Math.hypot(...b.at) ? a : b;
+};
+const between = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+
+describe('a path that comes near another beside its own mouth in it', () => {
+  it.each([
+    [[[-8, 0, 1], [-3.5, 0, 5], [3.5, 0, 5], [8, 0, 1]]],
+    [[[-7, 0, 3], [-1.5, 0, 5.5], [1.5, 0, 5.5], [7, 0, 3]]],
+  ] as [number, number, number][][][])('a lay-by: one that leaves a road’s side and comes back to it a few metres on goes round on its far side', (points) => {
+    const paths = [path('road', [[-40, 0, 0], [40, 0, 0]], 'asphalt', 7), path('bay', points, 'concrete', 4)];
+    expect(pathJoins(paths).mouths.get('bay')!.length).toBe(2);
+    const { any, flicker } = together(paths);
+    const line = pathGeometry(paths[1]!).samples;
+    expect([flicker, where(any, (n, x, z) => !n && z > 3.5 && line.some((q) => Math.hypot(q.x - x, q.z - z) < 1.9))]).toEqual([[], []]);
+  });
+
+  it.each([
+    ['a wide one’s side lies a little over the road’s on its way there', [path('road', [[-40, 0, 0], [40, 0, 0]], 'asphalt', 6), path('wide', [[-22.5, 0, 17.5], [-14.5, 0, 9.2], [-4, 0, 9.2], [9, 0, 0]], 'dirt', 13)]],
+    ['one comes in at a flat angle, its long side under one that ends beside it', [path('on', [[2, 0, -5], [-6, 0, -3], [-25, 0, -4]], 'cobble', 5), path('flat', [[-5, 0, 21], [-8, 0, 7], [2, 0, -6]], 'dirt', 4), path('beside', [[-2, 0, 18], [2, 0, -5]], 'brick', 4), path('by', [[5, 0, 3], [-5, 0, 20]], 'gravel', 3)]],
+  ])('%s: never at one height (they would flicker)', (_, paths) => {
+    // (A few of those squares of 10 cm, where one goes down through the other to the road's edge.)
+    for (const list of [paths, paths.slice().reverse(), paths.map(backwards)]) expect(together(list).flicker.length).toBeLessThan(8);
+  });
+});
+
+describe('two paths that end by one another', () => {
+  // Straight on, a bend, a corner, nearly back: the turn from the one to the other.
+  const turned = [0, 20, 45, 90, 110, 130, 148] as const;
+  const streets = (turn: number) => [ray('a', 180, 'asphalt', 7), ray('b', turn, 'asphalt', 7)] as const;
+
+  it.each(turned)('two streets that turn by %i degrees are one street that bends there: no hole in it, nothing of it twice, its outside round', (turn) => {
+    const paths = streets(turn);
+    const { any, more, flicker } = together(paths);
+    expect(paths.map((p) => pathDrawLevels(paths).get(p.id)!.rank)).toEqual([0, 0]);
+    expect(flicker).toEqual([]);
+    // (The one goes on 20 cm under the other's end.)
+    expect(more).toBeLessThan(0.21 * Math.hypot(seams(paths)[0]![0].x - seams(paths)[0]![1].x, seams(paths)[0]![0].z - seams(paths)[0]![1].z));
+    const [a, b] = paths.map((p) => drawn(paths, p)) as [RibbonPlan, RibbonPlan];
+    // From far along the one to far along the other: what was the left of a is the right of b.
+    const rows = [...a.rows.slice(1).reverse(), ...b.rows.slice(1).map((r) => [r.at(-2)!, r.at(-1)!, ...r.slice(2, -2), r[0]!, r[1]!])];
+    const line = rows.map((r) => [(r[0]! + r.at(-2)!) / 2, (r[1]! + r.at(-1)!) / 2] as const);
+    const by = (x: number, z: number) => Math.min(...line.slice(1).map((q, i) => { const p = line[i]!; const [vx, vz] = [q[0] - p[0], q[1] - p[1]]; const t = Math.max(0, Math.min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(p[0] + vx * t - x, p[1] + vz * t - z); }));
+    if (turn < 120) expect(where(any, (n, x, z) => Math.hypot(x, z) < 12 && (n > 0) !== by(x, z) < 3.5 && Math.abs(by(x, z) - 3.5) > 0.06)).toEqual([]);
+    const [one, two] = [rows.map((r) => [r[0]!, r[1]!] as const), rows.map((r) => [r.at(-2)!, r.at(-1)!] as const)];
+    expect(Math.max(...turns(turn ? (Math.max(...turns(one)) < Math.max(...turns(two)) ? one : two) : one))).toBeLessThan(13);
+  });
+
+  it.each(turned)('… its edge lines and the line along its middle go round (%i degrees), the dashes and the paving in step', (turn) => {
+    for (const paths of [streets(turn), [backwards(streets(turn)[0]), streets(turn)[1]] as const, [streets(turn)[0], backwards(streets(turn)[1])] as const]) {
+      const [a, b] = paths;
+      const [p, q] = [a, b].map((o) => inner(drawn(paths, o, 'middle'))) as [ReturnType<typeof inner>, ReturnType<typeof inner>];
+      expect(between(p.at, q.at)).toBeLessThan(0.001);
+      expect(Math.abs(p.s - q.s)).toBeLessThan(1e-6);
+      // An edge line of the one ends right where one of the other's begins, 40 cm in from the paving's edge.
+      const ends = [a, b].map((o) => ([1, -1] as const).map((side) => inner(drawn(paths, o, 'edge', side)).at)) as [(readonly [number, number])[], (readonly [number, number])[]];
+      for (const e of ends[0]) expect(Math.min(...ends[1].map((o) => between(e, o)))).toBeLessThan(0.001);
+      // (Round a corner tighter than it is wide the inside ones end further out, where they meet one another.)
+      for (const e of ends.flat()) expect(turn < 120 ? Math.abs(between(e, p.at) - 3.1) : 3.1 - between(e, p.at)).toBeLessThan(0.01);
+      // The paving's pattern: as far along and as far across on both, at each point of the row they share.
+      const [f, g] = [a, b].map((o) => { const plan = drawn(paths, o); const r = plan.s.findIndex((s) => Math.abs(s - p.s) < 1e-6); return plan.rows[r]!.flatMap((x, i, row) => (i % 2 ? [] : [{ x, z: row[i + 1]!, along: plan.along?.[r]?.[i / 2] ?? plan.s[r]!, col: plan.col?.[r]?.[i / 2] ?? i / 2 }])); }) as { x: number; z: number; along: number; col: number }[][];
+      for (const c of f!) {
+        const same = g!.reduce((m, o) => (Math.hypot(o.x - c.x, o.z - c.z) < Math.hypot(m.x - c.x, m.z - c.z) ? o : m));
+        expect([same.x - c.x, same.z - c.z, same.along - c.along, same.col - c.col].map((v) => Math.abs(v) < 1e-6)).toEqual([true, true, true, true]);
+      }
+    }
+  });
+
+  it('the same whichever is first in the list and whichever way each was drawn', () => {
+    for (const turn of [30, 90, 140]) {
+      const [a, b] = streets(turn);
+      const was = together([a, b]).any;
+      for (const paths of [[b, a], [backwards(a), b], [a, backwards(b)], [backwards(b), backwards(a)]]) {
+        const now = together(paths);
+        expect([other(was, now.any), now.flicker]).toEqual([0, []]);
+      }
+    }
+  });
+
+  it('a narrower one of its kind widens to the wider on the way into the bend, its paving not stretched', () => {
+    for (const turn of [0, 60, 90]) {
+      const paths = [ray('wide', 180, 'asphalt', 7), ray('narrow', turn, 'asphalt', 5)] as const;
+      const { flicker, more } = together(paths);
+      expect(flicker).toEqual([]);
+      expect(more).toBeLessThan(1.7);
+      const [wide, narrow] = paths.map((p) => inner(drawn(paths, p, 'paving'))) as [ReturnType<typeof inner>, ReturnType<typeof inner>];
+      for (const e of [wide, narrow]) expect(between(e.ends[0]!, e.ends[1]!)).toBeCloseTo(7, 1);
+      const { rows, col } = drawn(paths, paths[1]);
+      rows.forEach((row, r) => {
+        const wide = between([row[0]!, row[1]!], [row.at(-2)!, row.at(-1)!]);
+        // (A column is a metre of it.)
+        if (turn < 90) expect(Math.abs((col?.[r]?.at(-1) ?? 5) - (col?.[r]?.[0] ?? 0))).toBeCloseTo(wide, 5);
+      });
+      // Little by little: no step in its side.
+      const side = rows.map((r) => [r[0]!, r[1]!] as const);
+      expect(Math.max(...turns(side))).toBeLessThan(25);
+      expect(between([rows.at(-1)![0]!, rows.at(-1)![1]!], [rows.at(-1)!.at(-2)!, rows.at(-1)!.at(-1)!])).toBeCloseTo(5, 5);
+    }
+  });
+
+  it('a walk that ends by a street’s end ends on its side: the street runs straight on as far as the walk is wide, no corner of the ground open between them', () => {
+    const paths = [ray('street', 180, 'asphalt', 7), ray('walk', 90, 'cobble', 3)];
+    for (const list of [paths, paths.slice().reverse(), paths.map(backwards)]) {
+      const [street, walk] = ['street', 'walk'].map((id) => list.find((p) => p.id === id)!) as [MapPath, MapPath];
+      expect(together(list).flicker).toEqual([]);
+      const [road, side] = [over(triangles(drawn(list, street))), over(triangles(drawn(list, walk)))];
+      expect(where(road, (n, x, z) => (x < 1.5 && x > -10 && Math.abs(z) < 3.49 ? !n : n > 0 && x > 1.6))).toEqual([]);
+      expect(where(side, (n, x, z) => (z > 3.5 && z < 12 && Math.abs(x) < 1.49 ? !n : n > 0 && z < 3.29))).toEqual([]);
+    }
+  });
+
+  it('one of another kind that goes straight on from a street’s end begins at it, all across', () => {
+    const paths = [ray('street', 180, 'asphalt', 7), ray('drive', 12, 'concrete', 5)];
+    const { any, more, flicker } = together(paths);
+    expect([flicker, more < 1.7]).toEqual([[], true]);
+    const [street, drive] = paths.map((p) => inner(drawn(paths, p, 'paving'))) as [ReturnType<typeof inner>, ReturnType<typeof inner>];
+    for (const e of street.ends) expect(Math.min(...drive.ends.map((o) => between(e, o)))).toBeLessThan(0.35);
+    expect(where(any, (n, x, z) => !n && Math.abs(z) < 3.2 && Math.abs(x) < 1)).toEqual([]);
+  });
+
+  it('three and four streets that end at one point: the two that run most nearly straight on are one, the others open into its side', () => {
+    const all = [ray('a', 180, 'asphalt', 7), ray('b', 85, 'asphalt', 7), ray('c', 3, 'asphalt', 7), ray('d', -100, 'asphalt', 7)];
+    for (const paths of [all.slice(0, 3), [all[1]!, all[2]!, all[0]!], [backwards(all[2]!), all[1]!, backwards(all[0]!)], all, all.slice().reverse()]) {
+      const { mouths } = pathJoins(paths);
+      expect(paths.map((p) => `${p.id}${mouths.get(p.id)?.flat().length ?? 0}`).sort().join(' ')).toBe(paths.length > 3 ? 'a0 b1 c0 d1' : 'a0 b1 c0');
+      const { any, flicker } = together(paths);
+      expect(flicker).toEqual([]);
+      expect(paths.map((p) => pathDrawLevels(paths).get(p.id)!.rank)).toEqual(paths.map(() => 0));
+      const lines = paths.map((p) => pathGeometry(p).samples);
+      expect(where(any, (n, x, z) => !n && Math.hypot(x, z) < 14 && lines.some((l) => l.some((q) => Math.hypot(q.x - x, q.z - z) < 3.3)))).toEqual([]);
+      // Their edge lines open on both sides, and each other's lines never run over them.
+      const lined = paths.flatMap((p) => ([1, -1] as const).map((side) => triangles(drawn(paths, p, 'edge', side))));
+      expect(where(over(lined.flat()), (n, x, z) => n > 0 && Math.abs(z) < 2.4 && Math.abs(x) < 2.4)).toEqual([]);
+    }
+    // Which two are one where all turn alike goes by the list; there is no hole and no flicker with any.
+    const three = [180, 60, -60].map((turn, i) => ray(`${i}`, turn, 'cobble', 4));
+    for (const paths of [three, [three[1]!, three[2]!, three[0]!], [three[2]!, three[0]!, three[1]!]]) {
+      const { any, flicker } = together(paths);
+      expect(flicker).toEqual([]);
+      const lines = paths.map((p) => pathGeometry(p).samples);
+      expect(where(any, (n, x, z) => !n && Math.hypot(x, z) < 10 && lines.some((l) => l.some((q) => Math.hypot(q.x - x, q.z - z) < 1.5)))).toEqual([]);
+    }
+  });
+
+  it('an end a hair further off than its reach stays as it was: half its own width, at least a metre, from the other’s end or its side', () => {
+    const far = (paths: readonly MapPath[]) => {
+      for (const p of paths) expect(drawn(paths, p)).toEqual(drawn([p], p));
+      expect(pathJoins(paths).mouths.size + pathJoins(paths).lines.size).toBe(0);
+    };
+    for (const [wide, reach] of [[7, 3.5], [3, 1.5], [1.5, 1]] as const) {
+      const facing = (gap: number) => [ray('a', 180, 'dirt', wide), ray('b', 0, 'dirt', wide, [gap, 0])];
+      expect(pathJoins(facing(reach - 0.001)).lines.size).toBe(2);
+      far(facing(reach + 0.01));
+      const beside = (gap: number) => [path('road', [[-20, 0, 0], [20, 0, 0]], 'concrete', 6), ray('b', 90, 'dirt', wide, [0, 3 + gap])];
+      expect(pathJoins(beside(reach - 0.001)).mouths.size).toBe(1);
+      far(beside(reach + 0.01));
+    }
+    // And one well over the other (a bridge's road and the one under it).
+    const [a, b] = [ray('a', 180, 'dirt', 7), ray('b', 0, 'dirt', 7)];
+    const over = { ...b, points: b.points.map(([x, , z]) => [x, 2.1, z]) } as MapPath;
+    expect(pathJoins([a, over]).lines.size).toBe(0);
+    expect(pathJoins([a, { ...b, points: b.points.map(([x, , z]) => [x, 1.9, z]) } as MapPath]).lines.size).toBe(2);
+  });
+
+  it('one that goes on into another at its one end still runs on to the road it ends a little short of at its other', () => {
+    const paths = [path('a', [[-28, 0, 4], [0, 0, 0]], 'dirt', 5), path('b', [[0, 0, 0], [12, 0, 1], [24, 0, 0]], 'dirt', 5), path('across', [[29, 0, -20], [29, 0, 20]], 'concrete', 6)];
+    for (const list of [paths, paths.map(backwards)]) {
+      expect([pathJoins(list).lines.size, pathJoins(list).mouths.size]).toEqual([2, 1]);
+      const { any, flicker } = together(list);
+      expect([flicker, where(any, (n, x, z) => !n && x > 20 && x < 32 && Math.abs(z) < 2)]).toEqual([[], []]);
+    }
+  });
+
+  it('two that are too short for a bend as wide as they are stay as they were', () => {
+    const paths = [path('a', [[-10, 0, 0], [0, 0, 0]], 'dirt', 12), path('b', [[3, 0, 4], [-6, 0, 5]], 'dirt', 10)];
+    for (const p of paths) expect(drawn(paths, p)).toEqual(drawn([p], p));
+  });
+
+  it('its own two ends: a path that comes back to where it began goes round there', () => {
+    const p = path('round', [[0, 0, 0], [14, 0, 8], [18, 0, -8], [2, 0, -16], [-10, 0, -9], [-1, 0, 1]], 'dirt', 3);
+    const { any, more, flicker } = together([p]);
+    expect([more < 0.8, flicker]).toEqual([true, []]);
+    // (Between its two ends.)
+    expect(where(any, (n, x, z) => !n && Math.hypot(x + 0.5, z - 0.5) < 1)).toEqual([]);
+    expect(twice(triangles(drawn([p], p)))).toBeLessThan(0.9);
+  });
+
+  it('the ground’s own plants keep off the bend, and grow up to it on its outside', () => {
+    const paths = streets(110);
+    const on = onDrawnPath(paths)!;
+    const { any } = together(paths);
+    expect(where(any, (n, x, z) => n > 0 && !on(x, z))).toEqual([]);
+    // (The two lines' corner lies at the paving's outer edge: a round of bare ground 4 m out from there was kept free.)
+    const out = [Math.cos((-35 * Math.PI) / 180), Math.sin((-35 * Math.PI) / 180)] as const;
+    expect([1, 3].map((d) => on(out[0] * d, out[1] * d))).toEqual([false, false]);
   });
 });
 

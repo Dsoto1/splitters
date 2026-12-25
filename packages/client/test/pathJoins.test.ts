@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { newMapDocument, newTerrain, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
+import { newMapDocument, newTerrain, pathJoins, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { buildPathMeshes, mergePathMeshes, movePathMeshes } from '../src/pathMeshes.ts';
 
 const path = (id: string, points: [number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points: points.map(([x, z]) => [x, 0, z]), closed: false, uses: ['road'], width, style, lay: false }) as unknown as MapPath;
 
-/** A street with a second one, a drive and a walk that end on it, a drive across it, a walk ending on the drive, and one walk far from all of them. */
+/** A street with a second one, a drive and a walk that end on it, a drive across it, a walk ending on the drive, one walk far from all of them; and two streets that end by one another with a lane that goes on from the second. */
 const PATHS = [
   path('street', [[-50, 0], [0, 3], [50, 0]], 'asphalt', 7),
   path('second', [[-20, 45], [-18, 2]], 'asphalt', 7),
@@ -20,6 +20,9 @@ const PATHS = [
   path('across', [[30, -40], [36, 0], [34, 40]], 'concrete', 5),
   path('side', [[-10, -30], [7, -28]], 'brick', 3),
   path('alone', [[-50, -45], [-30, -40], [-50, -30]], 'cobble', 3),
+  path('first', [[-56, 16], [-36, 14]], 'asphalt', 7),
+  path('then', [[-35.5, 14.5], [-40, 42]], 'asphalt', 7),
+  path('lane', [[-40.2, 43], [-39, 56]], 'concrete', 5),
 ];
 const doc = (paths = PATHS): MapDocument => {
   const t = newTerrain(120, 2.5);
@@ -74,6 +77,34 @@ describe('paths that run into one another, on uneven ground', () => {
     expect(most).toBeLessThan(0.04);
   });
 
+  it.each([['first', 'then'], ['lane', 'then']])('the %s and the %s go on into one another at one height, the one hidden under the end of the other', (low, high) => {
+    const line = pathJoins(d.paths).lines.get(low)!;
+    const seam = line.seams.find((m) => m.with.id === high)!;
+    // (Right by the row they share the two are at one height, each up to a centimetre off the rough ground.)
+    let [step, over] = [0, -Infinity];
+    for (let off = -line.half + 0.02; off < line.half; off += 0.05) {
+      const [before, after] = [-0.02, 0.02].map((by) => line.at(seam.s + seam.way * by, off)) as [{ x: number; z: number }, { x: number; z: number }];
+      const up = (id: string, q: { x: number; z: number }) => top.get(id)!(q.x, q.z)! - terrainHeightAt(d.terrain!, q.x, q.z)!;
+      step = Math.max(step, Math.abs(up(low, before) - up(high, after)));
+      for (let by = 0.06; by < 0.2; by += 0.02) {
+        const q = line.at(seam.s + seam.way * by, off);
+        const [a, b] = [top.get(low)!(q.x, q.z), top.get(high)!(q.x, q.z)];
+        if (a !== undefined && b !== undefined) over = Math.max(over, a - b);
+      }
+    }
+    expect(step).toBeLessThan(0.012);
+    expect(over).toBeLessThan(0);
+    // Their paving goes on: the same place of it at the corners they share.
+    const corners = [low, high].map((id) => {
+      const m = ribbons.find((r) => r.name === `p_${id}`)!;
+      const [p, uv] = [m.getVerticesData('position')!, m.getVerticesData('uv')!];
+      return Array.from({ length: p.length / 3 }, (_, i) => ({ x: p[i * 3]!, z: p[i * 3 + 2]!, uv: [uv[i * 2]!, uv[i * 2 + 1]!] }));
+    });
+    const shared = corners[0]!.flatMap((a) => corners[1]!.filter((b) => Math.hypot(a.x - b.x, a.z - b.z) < 1e-4).map((b) => [a.uv, b.uv] as const));
+    expect(shared.length).toBeGreaterThan(5);
+    if (low === 'first') for (const [a, b] of shared) expect(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!)).toBeLessThan(1e-4);
+  });
+
   it('the ground comes through none of them', () => {
     for (const [id, y] of top) {
       if (/_(edge|centre)/.test(id)) continue;
@@ -91,10 +122,10 @@ describe('paths that run into one another, on uneven ground', () => {
   it('are moved with the ground where they are: the same meshes as building them on it', () => {
     const t = d.terrain!;
     const moved = { ...t, heights: t.heights.slice() };
-    // The ground raised about the drive's end and the second street's.
-    for (const [x, z] of [[5, -2], [-18, 6]]) for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) if (Math.hypot(t.origin[0] + c * t.spacing - x!, t.origin[1] + r * t.spacing - z!) < 7) moved.heights[r * t.cols + c] = moved.heights[r * t.cols + c]! + 40;
+    // The ground raised about the drive's end, the second street's, and where the two streets make a bend.
+    for (const [x, z] of [[5, -2], [-18, 6], [-37, 16]]) for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) if (Math.hypot(t.origin[0] + c * t.spacing - x!, t.origin[1] + r * t.spacing - z!) < 7) moved.heights[r * t.cols + c] = moved.heights[r * t.cols + c]! + 40;
     const again = build(d);
-    movePathMeshes(again, moved, (x, z) => Math.hypot(x - 5, z + 2) < 11 || Math.hypot(x + 18, z - 6) < 11);
+    movePathMeshes(again, moved, (x, z) => Math.hypot(x - 5, z + 2) < 11 || Math.hypot(x + 18, z - 6) < 11 || Math.hypot(x + 37, z - 16) < 11);
     expect(full(again)).toEqual(full(build(d, moved)));
     expect(full(again)).not.toEqual(full(ribbons));
   });

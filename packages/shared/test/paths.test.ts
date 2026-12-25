@@ -226,6 +226,23 @@ describe('where laid paths meet, the one that goes on keeps its own height', () 
     expect([cell(5, 0.5), cell(5, -19.5)]).toEqual([1, 2]);
   });
 
+  it('two that are drawn as one street, and a street that runs on past its end for a walk: painted and cleared of plants under what is drawn, not beside it', () => {
+    const bare = { ...ground, foliage: Array.from({ length: ground.materials.length }, () => 1) };
+    const turned = [path('a', [[-34, 0], [0, 0]], 'asphalt', 9), path('b', [[0, 0], [-11, 30]], 'asphalt', 9)];
+    const ended = [path('street', [[-34, 0], [0, 0]], 'asphalt', 7), path('walk', [[1, 0], [1, 30]], 'cobble', 4)];
+    // (Round the bend, and as far as the street runs on: onDrawnPath goes round its end.)
+    for (const [list, to] of [[turned, 24], [ended, 4]] as const) {
+      const t = layPathsIntoTerrain(bare, list);
+      const [on, by] = [onDrawnPath(list, 0)!, onDrawnPath(list, t.spacing * 0.75)!];
+      const cells = t.foliage.map((_, i) => ({ i, x: t.origin[0] + ((i % (t.cols - 1)) + 0.5) * t.spacing, z: t.origin[1] + (Math.floor(i / (t.cols - 1)) + 0.5) * t.spacing })).filter((c) => Math.hypot(c.x, c.z) < 24 && c.x < to);
+      const where = (wrong: (c: (typeof cells)[number]) => boolean) => cells.filter(wrong).map((c) => `${c.x}, ${c.z}`);
+      expect(cells.filter((c) => t.materials[c.i]).length).toBeGreaterThan(30);
+      expect(where((c) => t.materials[c.i] !== 0 && !on(c.x, c.z)), 'painted beside it').toEqual([]);
+      expect(where((c) => t.foliage[c.i] !== 0 && on(c.x, c.z)), 'plants through it').toEqual([]);
+      expect(where((c) => t.foliage[c.i] === 0 && !by(c.x, c.z)), 'plants gone beside it').toEqual([]);
+    }
+  });
+
   it('laid again after the ground moved away from them, it is the ground as laid for the first time', () => {
     const list = [street, drive, walk];
     const laid = layPathsIntoTerrain(ground, list);
