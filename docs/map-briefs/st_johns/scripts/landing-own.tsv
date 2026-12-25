@@ -14,11 +14,11 @@ gym+maples	ac0f5af9028b	2	one point of a walk lies 6 cm otherwise (PATH-JUNCTION
 gym+maples	fb5853811706	2	
 lamp	797437aa0a33	3	only on a main with PATH-JUNCTIONS
 lantern	af275a769285	4
-mends	430ecd0ce020	3	the chapel's stair down ends exactly at its bay's line (POST-OUTSIDE)
-mends	b948007d48f3	3	
+mends	3bf294d76f8f	3	the chapel's stair down ends exactly at its bay's line (POST-OUTSIDE)
+mends	703044e128e5	3	
 pryce	08649dcaf490	2	
 pryce	173145e995aa	2	two ends of its walks lie 1 and 4 cm otherwise (PATH-JUNCTIONS)
 starts	3d0c296c411f	3	
-wexcombe	bef6f842b834	4
+wexcombe	02a5df82a8dc	4	
 yard	01c66cba3f83	4	
 yard+gate	8a8e3e58fd46	4	

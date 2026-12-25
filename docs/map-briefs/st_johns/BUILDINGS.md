@@ -122,7 +122,7 @@ apart, and the nearest two carry the lawn in front of the wall. A stone base 8 c
 | Command | What | When |
 |---|---|---|
 | `scripts/pieces.sh <checkout>` | the third set of pieces: five patches, the content rebuild, the tests' records, the changelog; no map ([its page](../../verify/2026-12-25-third-set/README.md)) | after lane A's small MapMaker repairs, ahead of the churchyard |
-| `scripts/landing.sh <checkout> mends` | the small mends: 46 steps that change looks only, in the chapel, on Harlan Pryce's west wing and on the tennis court | straight after Harlan Pryce, in the same check |
+| `scripts/landing.sh <checkout> mends` | the small mends: 52 steps that change looks only, in the chapel, on Harlan Pryce's west wing and on the tennis court ([page](../../verify/2026-12-25-small-mends/README.md)) | straight after Harlan Pryce, in the same check |
 | `scripts/landing.sh <checkout> lamp` | the lamp post at (63.5, −12.5) moves a metre, onto the lawn beside the joined walks | only with or after PATH-JUNCTIONS, which lays the ground 16 to 21 cm lower where it stands ([why](../../verify/2026-12-25-path-junctions/README.md)) |
 
 **On top of the third set the landings are steps only.** All eleven were tried there in a row (lane A's repairs `14ff66896`, main `7d4212bc6` in it, 11:32 to 11:38 UTC): every one changes exactly what it was checked to change, with the counts of the table above.
@@ -144,11 +144,7 @@ The last line is one sample each and worth a second look on a quiet machine; eve
 
 Nothing here is urgent, and nothing of it goes on the map by itself; each waits for the next step that touches the building.
 
-- **Six wall lamps of the chapel hang too deep.** A lamp's place belongs 3 to 7 cm in front of the wall's face, as the chapel's other
-  lamps have it. These stand 15 cm inside it (the first two 18), so their back plates are hidden; the shades and the light are right:
-  `light_adjz168zx4` (19.68, 2.35, 48), `light_3o4tqa2f4k` (19.68, −1.6, 72), `light_ln4k1fs0d6` (15.6, 2.35, 36.35), `light_9b9rf2r8p4`
-  (12, 2.35, 75.65), `light_08gygv9tqi` (4.35, −1.6, 63.6). The sixth, `light_qs2rllc2bo` (12, −1.6, 75.65) in the rooms below, hangs just
-  where the wall between two rooms meets the outer wall: both rooms are lit and neither shows a lamp. It belongs in one of the two rooms.
+- **Six wall lamps of the chapel hung too deep** (15 to 18 cm inside the stone; still so on main). They go with the small mends (steps 47 to 52). Of the finished campus' 29 wall lamps none is buried then.
 - **King of the Hill's first hill has the tall flagpole in its middle** (47, −13.5), on its stone base. Bots want to stand just there and
   have to free themselves at the base: 72 of 148 times in two matches, never in the other modes (seen by the weapons session; the bots'
   side is theirs, QUEUE "HILL-ON-A-POLE"). On the map, only if the hill or that lawn is touched anyway: move the hill's middle a few metres

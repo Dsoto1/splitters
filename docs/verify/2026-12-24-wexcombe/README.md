@@ -8,7 +8,7 @@
 | Where | Today | The draft |
 |---|---|---|
 | Wexcombe's east end | bare stone but for the door and one window | sash windows in pairs on every floor, over the door too, all with the same bars; the stair behind them is lit by day |
-| The clock tower's stair, inside | pale bare plaster, its landing beside the hall in dark setts | dressed stone, the stone of the frame its new street door gets; the landings in the hall's own speckled floor, so that hall and tower meet without a line |
+| The clock tower's stair, inside | pale bare plaster, its landing beside the hall in dark setts | dressed stone, the stone of the frame its new street door gets; the landings, and the paving before its door, in limestone slabs (sheets 1 and 3 still show the speckled floor of the first draft) |
 | Its landing on the third floor, beside Wexcombe's corridor | empty | the duty desk: a desk and a walnut bench, the key board on the wall, a case of ledgers |
 | Its belfry | empty | a bronze bell on an oak beam; one can stand under it |
 | Lantern Hall's annex, its west wall | blank (the dark shape on it at 15:00 is the roof's shadow) | a round arch of pale stone on it, closed behind; indoors nothing changes |
@@ -18,6 +18,9 @@ The stone, the battlements, the clock, every doorway's place and every wall stay
 **Changed after a second look with lane B's lead (24 December, 21:00 and 23:45 UTC):** the window over the door was one wide blank sheet, so the end now has its
 pairs of sashes everywhere; the desk had a black office chair, now a wooden seat; the tower's stair was drafted in the hall's speckled stone, which read as one loud
 blank panel through the new door; dressed stone is calmer, and the Architecture session's list for that door paints it the same, so either order gives one finish.
+
+**Changed on 25 December:** the tower's floors, for one paint covers the landings inside and the paving before the door. The hall's speckled floor, right upstairs, lay as bright speckle in
+the open before the door. Limestone slabs suit both ([the door and the duty desk](../2026-12-25-five-halls/wexcombe.jpg)); near-black flagstones were tried and looked like a hole.
 
 | Sheet | What it shows |
 |---|---|

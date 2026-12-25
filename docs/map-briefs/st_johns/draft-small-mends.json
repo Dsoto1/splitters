@@ -1,5 +1,5 @@
 {
- "$comment": "DRAFT, NOT APPLIED: small mends, looks only: colours, and the width of six painted lines (lane B's lead, 25 December 2026, 10:17 UTC). Harlan Pryce's low west wing: the back corner's pier in the walls' stone. The chapel: every sloping stone on its buttresses in the stair's quieter shade (they were the brightest things outside), and the wall under the stair's top step in the step's stone. Straight after Harlan Pryce's landing, SEED=157. The two bare bulbs in the side aisles go with patches/chapel-bulbs.patch. The tennis court's white lines at 16 cm in place of 8, so that they hold from 35 m away: the last six steps, the Architecture session's (steps-court-lines.json, 8e959e870).",
+ "$comment": "DRAFT, NOT APPLIED: small mends, looks only: colours, the width of six painted lines, and six lamps out of their walls (lane B's lead, 25 December 2026, 10:17 UTC). Harlan Pryce's low west wing: the back corner's pier in the walls' stone. The chapel: every sloping stone on its buttresses in the stair's quieter shade (they were the brightest things outside), and the wall under the stair's top step in the step's stone. Straight after Harlan Pryce's landing, SEED=157. The two bare bulbs in the side aisles go with patches/chapel-bulbs.patch. The tennis court's white lines at 16 cm in place of 8, so that they hold from 35 m away: steps 41 to 46, the Architecture session's (steps-court-lines.json, 8e959e870). Steps 47 to 52: the chapel's six wall lamps that hung 15 to 18 cm inside the stone.",
  "steps": [
   {"op": "paint", "what": "Harlan Pryce's low west wing: the corner pier in the walls' rough stone", "find": {"piece": "local.building_12", "at": [-18, -9, 0]}, "part": 18, "scope": "part", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"},
   {"op": "paint", "what": "the chapel's stair down: the wall under its top step in the step's own stone, so no strip of rubble shows before it", "find": {"piece": "local.building_1", "at": [1, 7, -1]}, "part": 11, "scope": "part", "material": "core.stone_trim", "tint": "#b9b5aa"},
@@ -46,6 +46,12 @@
   {"op": "set", "what": "the tennis court: the service line, south", "id": "block_2sicyt76f3", "fields": {"Depth": 0.16}},
   {"op": "set", "what": "the tennis court: the service line, north", "id": "block_b7vnu791vl", "fields": {"Depth": 0.16}},
   {"op": "set", "what": "the tennis court: the centre line", "id": "block_o3p4p5w31y", "fields": {"Width": 0.16}},
-  {"op": "set", "what": "the tennis court: the green court inside the white border, so that 18 cm of the white plate under it show all round", "id": "block_e8hrnkrnjd", "fields": {"Width": 10.61, "Depth": 23.41}}
+  {"op": "set", "what": "the tennis court: the green court inside the white border, so that 18 cm of the white plate under it show all round", "id": "block_e8hrnkrnjd", "fields": {"Width": 10.61, "Depth": 23.41}},
+  {"op": "move", "what": "the chapel's rear hall: the lamp by the rear door hangs on the wall, 2 cm before its face like the other lamps, instead of 18 cm inside it", "id": "light_adjz168zx4", "to": [11.48, 2.35, 59.9]},
+  {"op": "move", "what": "the same for the lamp over the stair down", "id": "light_clb206epkj", "to": [11.48, 2.35, 68]},
+  {"op": "move", "what": "the same for the office's lamp between its windows", "id": "light_ln4k1fs0d6", "to": [9.15, 2.35, 36.52]},
+  {"op": "move", "what": "the same for the lamp on the stair's side wall", "id": "light_9b9rf2r8p4", "to": [9.15, 2.35, 75.48]},
+  {"op": "move", "what": "the same in the room below, north", "id": "light_08gygv9tqi", "to": [4.52, -1.6, 60]},
+  {"op": "move", "what": "the same in the room below, south", "id": "light_3o4tqa2f4k", "to": [11.48, -1.6, 48]}
  ]
 }

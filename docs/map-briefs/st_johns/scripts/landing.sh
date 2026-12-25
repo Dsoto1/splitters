@@ -78,7 +78,7 @@ case $WHAT in
   pryce) TITLE="Harlan Pryce's landing"
     LOG="- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.";;
   mends) TITLE="a landing of small mends"; YES="lane B's lead, 25 December 2026, 10:17 UTC"
-    LOG="- St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.";;
+    LOG="- St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.";;
   lamp) TITLE="the landing of the paths that join"; YES="lane B's lead, 25 December 2026, 10:38 UTC"; LOG=
     [ -f packages/shared/src/map/pathJoins.ts ] || { echo "STOPPED: this checkout lays its paths as before; the lamp post stands right on that ground"; exit 1; };;
   gym) TITLE="the landing of the gym and the pool"; asked "the gym and the pool"
