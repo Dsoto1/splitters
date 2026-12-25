@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { buildMapGeometry, newTerrain, type Backdrop, type MapDocument } from '@tiletrigger/shared';
+import { BackdropVisuals } from '../src/backdrop.ts';
+import { BorderVisuals } from '../src/borderVisuals.ts';
+import type { ModelLibrary } from '../src/content/models.ts';
+import { EnvScatter, type EnvCopy } from '../src/environment/envScatter.ts';
+import type { MapStyler } from '../src/mapMeshes.ts';
+import { makeMap } from '../../shared/test/helpers.ts';
+import { drawnGround } from './drawnGround.ts';
+
+// A forest border stands on the land outside as it is drawn there. It used to stand at the height of the map's edge,
+// however the land went on: up to 5 m in the air (Apex Ring), or in a hillside with only its crowns out (up to 70 of
+// 100 things on seven shipped maps). docs/LOOK.md, "Where the map's ground ends".
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+/** A map 160 m across; `edge` gives its ground's heights (cm) by column and row. */
+function wooded(border: Partial<Backdrop>, edge = (c: number, r: number) => 450 * Math.sin(c * 0.21) * Math.cos(r * 0.19)): MapDocument {
+  const doc = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+  const t = { ...newTerrain(160, 2, [0, 0], 'grass'), boundary: true };
+  for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) t.heights[r * t.cols + c] = Math.round(edge(c, r));
+  doc.terrain = t;
+  doc.backdrop = { sky: 'plain', scenery: 'forest', ground: 'grass', haze: 0, ...border } as MapDocument['backdrop'];
+  return doc;
+}
+
+function open() {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const s = new Scene(engine);
+  const styler = { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler;
+  const backdrop = new BackdropVisuals(s, styler);
+  const border = new BorderVisuals(s, styler, {} as ModelLibrary);
+  let trees: EnvCopy[] = [];
+  vi.spyOn(EnvScatter.prototype, 'set').mockImplementation(function (copies) {
+    trees = [...copies];
+    return Promise.resolve();
+  });
+  /** As play and MapMaker do it: the land first, then the border. */
+  const show = async (doc: MapDocument) => {
+    trees = [];
+    const boxes = buildMapGeometry(doc);
+    backdrop.build(doc, boxes);
+    // (The far forest's trees are the backdrop's own.)
+    trees = [];
+    border.update(doc, boxes, backdrop);
+    await border.ready;
+    return trees;
+  };
+  /** The dark band behind the trees: its points, five from the front row to the back for each step along the side. */
+  const band = () => {
+    const p = s.getMeshByName('border_canopy')!.getVerticesData('position')!;
+    return Array.from({ length: p.length / 3 }, (_, i) => [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!] as const);
+  };
+  return { s, show, band };
+}
+
+describe('a forest border', () => {
+  it('stands on the land outside as it is drawn, on every side', async () => {
+    const { s, show, band } = open();
+    const trees = await show(wooded({ border: 'forest' }));
+    const ground = drawnGround(s);
+    const off = trees.map((c) => c.y - ground(c.x, c.z)).filter((y) => !Number.isNaN(y));
+    expect(off.length).toBeGreaterThan(1000);
+    // (A bush 5 cm in, a tree 15 cm, the far rows 30 cm, as ever.)
+    expect(Math.max(...off)).toBeLessThan(-0.049);
+    expect(Math.min(...off)).toBeGreaterThan(-0.301);
+    // The band behind them starts on that land too, and stands over it all the way out.
+    const over = band().map(([x, y, z], i) => [i % 5, y - ground(x, z)] as const).filter(([, y]) => !Number.isNaN(y));
+    const front = over.filter(([row]) => row === 0).map(([, y]) => Math.abs(y));
+    expect(front.length).toBeGreaterThan(100);
+    expect(Math.max(...front)).toBeLessThan(0.001);
+    expect(Math.min(...over.filter(([row]) => row > 0).map(([, y]) => y))).toBeGreaterThan(6);
+  });
+
+  it('beside a shore: nothing stands in the water', async () => {
+    const { s, show } = open();
+    const trees = await show(wooded({ border: 'forest', borderSides: { south: 'water' } }, () => 0));
+    const [, sea] = s.getMeshByName('border_sea')!.getVerticesData('position')!;
+    expect(sea).toBeCloseTo(-1.1, 3);
+    const outside = trees.filter((c) => c.z < -80);
+    expect(Math.min(...outside.map((c) => c.y))).toBeGreaterThan(sea!);
+    // (There are some round the corner, where the land is still dry, and as many as ever elsewhere.)
+    expect(trees.length).toBeGreaterThan(800);
+  });
+
+  it('is made again in MapMaker when the land it stands on takes another shape, though its own line did not move', async () => {
+    const flat = wooded({ borderSides: { west: 'forest' } }, () => 0);
+    // The other three edges dug: the plain outside, which every side settles to, lies lower.
+    const dug = wooded({ borderSides: { west: 'forest' } }, (c, r) => (c > 4 && (c > 76 || r < 4 || r > 76) ? -600 : 0));
+    const maker = open();
+    const before = await maker.show(flat);
+    const after = await maker.show(dug);
+    expect(after.length).toBeGreaterThan(200);
+    expect(after).not.toEqual(before);
+    expect(after).toEqual(await open().show(dug));
+    // Nothing changed: nothing made again.
+    expect(await maker.show(dug)).toEqual([]);
+  });
+
+  it('keeps to the line where no land is drawn outside', async () => {
+    const trees = await open().show(wooded({ border: 'forest', ground: 'none' } as Partial<Backdrop>, () => 0));
+    expect(new Set(trees.map((c) => c.y.toFixed(2)))).toEqual(new Set(['-0.05', '-0.15', '-0.30']));
+  });
+});
