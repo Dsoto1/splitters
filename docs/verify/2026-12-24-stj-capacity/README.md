@@ -17,7 +17,7 @@ map. Times and pictures are this container's (4 cores, drawn in software): they 
 | **Handover 5, Harlan Pryce as it will land** | holds: no dearer than the front, 607 of 650 at the dearest of 18 starts at night (three others are over it), one small flaw in the west wing | [page](handover-5-harlan-pryce.md) |
 | **Handover 6, the gym and the pool as they would land** | holds, not yet approved by the owner: nothing more to draw, flags taken almost three times as often, three starts off the dear east rim; one bare step to mend | [page](handover-6-gym.md) |
 | **Every start at night** | with Harlan Pryce five of 41, all at the east rim, are over the limit of 650 draws, three of them on today's map already; CI's gate can't see them | [page](night-starts.md) |
-| **Proposal: one material for our own furniture** | nine draws a square become one: the front would draw 198 on a phone, today's map draws 205; nothing built yet | [page](one-kit-material.md) |
+| **One material for our own furniture** (KIT-ONE-MATERIAL) | built for Low, and it holds: the front draws 198 instead of 225 on a phone, main's map 189 instead of 205; no picture takes longer, and they look the same. A patch, not on main yet | [page](one-kit-material.md), [every map](kit-one/by-map.md) |
 | Flowers and tufts in squares of 256 m instead of 64 | fewer draws; on main since 24 December | [wide-squares.md](wide-squares.md) |
 | The first count, 24 December: where the extra draws come from, and the wash basin that saved nothing | closed | [first-count.md](first-count.md) |
 

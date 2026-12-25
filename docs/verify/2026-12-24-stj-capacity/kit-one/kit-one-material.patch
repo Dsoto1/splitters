@@ -1,32 +1,163 @@
-From 478eea183da91e763e053583186c5eb0b91f82e2 Mon Sep 17 00:00:00 2001
+From dd88930a4c3e2fbd4567d494de7e1521da40089f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Fri, 25 Dec 2026 10:22:52 +0000
-Subject: [PATCH 1/2] Our own furniture in one material on Low
- (KIT-ONE-MATERIAL, ?perfoff=kitone)
+Date: Fri, 25 Dec 2026 12:09:38 +0000
+Subject: [PATCH] Our own furniture in one material on Low (KIT-ONE-MATERIAL,
+ ?perfoff=kitone)
 
-A square's merged kit furniture was a mesh for each of its surfaces (nine in a furnished house). On Low they differ by
-roughness and metalness alone, so they share one material that reads both from a small table by the second texture
-coordinates. Medium and High, MapMaker and copies that aren't merged are as they were.
+A piece of our own kit is one material, named after its surface, so the merged furniture of a square was a mesh and a draw
+for each of nine surfaces. On Low only two numbers tell those apart, roughness and metalness (the grain is Medium's and
+High's), so there a square's furniture is one mesh in one material now, which reads the two from a small table with each
+vertex's second texture coordinate (game/kitOne.ts). Everything else a material carries stays in the key; the models keep
+their materials, so a fading copy, MapMaker and its palette's pictures are drawn as before. Medium and High are as they were.
+
+St. Jasper's at the phone test's 34 places, Low: 205 -> 189 draws, with the nine front buildings 225 -> 198. The picture is
+the same (at most 3 steps of 255 at 64 places on seven maps), a walk past the two fullest squares takes no longer a picture
+(10.3 -> 9.3 ms and 11.2 -> 10.5 in the mean, 17.1 -> 16.1 and 18.2 -> 16.1 at the longest, software, the draw calls left
+out), memory is the same. docs/PERF_PROPS_2026-11-23.md, "Our own furniture in one material".
+
+Tests: packages/client/test/kitOne.test.ts (nine surfaces in one square: one mesh on Low, nine on Medium).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
 ---
- packages/client/src/game/kitOne.ts       | 114 +++++++++++
+ CHANGELOG.md                             |   1 +
+ docs/PERF_PROPS_2026-11-23.md            |  74 +++++++
+ e2e/flowMap.mjs                          |   4 +-
+ packages/client/src/game/kitOne.ts       | 122 +++++++++++
  packages/client/src/game/perfSwitches.ts |   4 +-
- packages/client/src/game/propBatches.ts  |  34 +++-
+ packages/client/src/game/propBatches.ts  |  37 +++-
  packages/client/src/game/propMerge.ts    |   9 +-
  packages/client/src/game/view.ts         |   6 +-
- packages/client/test/kitOne.test.ts      | 240 +++++++++++++++++++++++
- 6 files changed, 392 insertions(+), 15 deletions(-)
+ packages/client/test/kitOne.test.ts      | 257 +++++++++++++++++++++++
+ 9 files changed, 497 insertions(+), 17 deletions(-)
  create mode 100644 packages/client/src/game/kitOne.ts
  create mode 100644 packages/client/test/kitOne.test.ts
 
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 976dbe580..7208fcb33 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
+ - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
+ - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
+ - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
++- On Low graphics (every phone) furnished places take less work to draw: our own furniture that stands near each other is drawn in one go, whatever it is made of. It looks the same.
+ - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
+ - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
+ - Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
+diff --git a/docs/PERF_PROPS_2026-11-23.md b/docs/PERF_PROPS_2026-11-23.md
+index 1961164fe..4c49a58ff 100644
+--- a/docs/PERF_PROPS_2026-11-23.md
++++ b/docs/PERF_PROPS_2026-11-23.md
+@@ -211,6 +211,80 @@ in one after it.) Two differences, both the merged look's:
+ has vertices of its own), 317 → 320 MB of arrays in the page, the script heap the same (390, 388 MB), the time to play
+ the same (65.4, 63.9 s on this machine).
+ 
++## Our own furniture in one material (KIT-ONE-MATERIAL, 25 December 2026)
++
++A piece of our own kit is one material, named after its surface (`content/surfaces.json`: wood, metal, fabric …), with
++its colours in its vertices. So a furnished square was a merged mesh, and a draw, for each of nine surfaces: 36 of the
++225 draws a picture with St. Jasper's nine front buildings furnished, on Low (the Capacity session's count at 34 places,
++`docs/verify/2026-12-24-stj-capacity/one-kit-material.md`).
++
++**On Low nothing but two numbers tells the surfaces apart**, how rough and how metallic they are: their grain is left
++off there (`content/propSurfaces.ts`). Now a square's furniture is **one mesh in one material** (`game/kitOne.ts`;
++`?perfoff=kitone`: a mesh a surface, as before). The material reads both numbers from a table of 16 × 1 texels, one a
++surface, as the characters' gear does. Where in the table a vertex reads is its second texture coordinate, the grain's,
++which nothing uses on Low. Medium and High are as they were.
++
++- **Only what may share it does.** Everything else a material carries stays in the key: colour, transparency, glow,
++back   faces, whatever is set on it one day. See-through glass stays a draw of its own (and isn't merged at all). -
++**Only the merged squares draw with it.** The models keep their materials: a copy dithering between levels, a model
++too   heavy to merge, MapMaker and its palette's pictures are drawn as before. - **Changing the level in Options**
++counts from the next match, as Options says: that match makes its squares by the   new level, nine meshes or one
++(`docs/verify/2026-12-24-stj-capacity/kit-level.mjs`). The pause menu has no such setting. - **After a lost graphics
++context, a late model or a round's reset** a square is made again in the same material. What a   running match changes
++on a material (the scene's exposure, a settled material frozen) is no difference of look.
++
++**Draw calls on Low**, one build with the switch off and on, 844 × 390, nobody else on the map. At none of these places
++does it draw more; triangles rise by half a percent, since a square is drawn whole:
++
++| St. Jasper's, Low | The phone test's 34 places, mean | of it our merged furniture | The dearest of them | All 47 places, mean | Triangles, mean of the 34 |
++|---|---|---|---|---|---|
++| Main's map now | 205 → **189** | 23 → 7 | 378 → **345** | 204 → 188 | 868,684 → 874,030 |
++| With the nine front buildings | 225 → **198** | 36 → 9 | 412 → **358** | 223 → 197 | 939,638 → 944,013 |
++
++| Map, Low | Places | Kit meshes in its squares | Draws, mean | Places with more | Points that differ, at the worst place |
++|---|---|---|---|---|---|
++| `st_johns` with the front | 12 | 69 → 12 | 224 → **198** | 0 | 0.68 % by at most 3 of 255 |
++| the same, two views | 6 | 69 → 12 | 342 → **302** | 0 | 0.55 % by at most 2 of 255 |
++| `iron_maw` | 8 | 37 → 13 | 271 → **253** | 0 | 1.54 % by at most 1 of 255 |
++| `runway_nine` | 8 | 22 → 4 | 214 → **204** | 0 | 5.17 % by at most 1 of 255 |
++| `breakyard` | 6 | 21 → 4 | 87 → **77** | 0 | 2.43 % by at most 1 of 255 |
++| `riot_junction` | 8 | 18 → 4 | 197 → **190** | 0 | 1.47 % by at most 1 of 255 |
++| `capitol_mall` | 8 | 18 → 6 | 183 → **177** | 0 | 0.33 % by at most 1 of 255 |
++| `test_coverage` | 8 | 66 → 17 | 328 → **304** | 0 | 0.96 % by at most 1 of 255 |
++
++Over the 69 maps with such furniture that were counted, the squares' kit meshes fall from 645 to 234; on none do they
++rise, on nine they stay (one surface a square): `docs/verify/2026-12-24-stj-capacity/kit-one/by-map.md`.
++
++**What it costs** is a longer index list. When a copy changes its level of detail, or breaks, its square's list is
++made again: that was its surface's list, now it is all the furniture of the square. Measured past the two fullest
++squares there are, St. Jasper's dormitories and school with the front furnished (148,000 and 134,000 triangles drawn
++at once), at a sprint, three rounds each way in turns, the middle one taken. Only the page's own work is in the times
++(the draw calls themselves were left out, there is no graphics card here), so a phone's are other ones:
++
++| Past the fullest squares | Draws | A picture, mean | The longest picture | of it the furniture's own update | Lists sent in a picture that sends any |
++|---|---|---|---|---|---|
++| The dormitory's middle floor, 174 m | 249 → **220** | 10.3 → **9.3 ms** | 17.1 → **16.1 ms** | 0.63 → 0.67 ms, longest 3.4 → 4.5 | 1.4 → 1.9 MB, at most 2.2 → 2.8 |
++| The school's rooms, 122 m | 314 → **277** | 11.2 → **10.5 ms** | 18.2 → **16.1 ms** | 0.63 → 0.70 ms, longest 3.2 → 3.4 | 1.2 → 1.8 MB, at most 2.1 → 2.5 |
++
++| The square with the most furniture that can break | One piece | Ten at once |
++|---|---|---|
++| `st_johns`: 53 pieces | 1.0 ms, 1 list, 1,260 KB → 1.2 ms, 1 list, 1,662 KB | 1.0 ms, 2 lists, 1,363 KB → 1.2 ms, 1 list, 1,662 KB |
++| `breakyard`: 16 pieces | 0.2 ms, 1 list, 30 KB → 0.2 ms, 1 list, 75 KB | 0.3 ms, 4 lists, 75 KB → 0.2 ms, 1 list, 75 KB |
++
++Whatever breaks in one frame is one list now, the whole square's.
++
++**Memory** is the same: the same vertices and as many indices, in fewer buffers. On that stage: 12 squares in 12
++meshes instead of 69, 68.7 MB of vertices and 2.7 MB of lists on the graphics card, 8.7 MB in the page (before: 68.7,
++2.7 and 8.7). The fullest square: 521,290 vertices, 25.0 + 0.7 MB in 1 mesh, before 25.0 + 0.7 MB in 9. One more
++shader is compiled on Low, and a pixel of furniture looks once into the table.
++
++**The picture is the same:** 12 places on the front's stage, 6 with two views and 46 on six other maps, near and far,
++indoors and out, the game's clock held so that only the change can differ. At the worst place 17,013 of 329,160 points
++differ, by one step of 255 at most; the largest difference anywhere is 3 steps, and never more than 11 points of a
++picture are over two. (The table's numbers are 8-bit, off by 0.002 at most.) Pieces that break are gone from the
++picture at once and back in the next round, the same to the point. After a lost graphics context the squares are made
++again in the same material, the same to the point.
++
+ ## What's left
+ 
+ - **Textured props with several pictures** stay a draw per picture (a car: paint and glass; the cannon). Repacking
+diff --git a/e2e/flowMap.mjs b/e2e/flowMap.mjs
+index eab408a3a..17942bdce 100644
+--- a/e2e/flowMap.mjs
++++ b/e2e/flowMap.mjs
+@@ -352,7 +352,7 @@ const RULES = [
+   [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
+   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
+   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
+-  [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
++  [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
+   [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+   // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)
+   [/^packages\/client\/src\/game\/sessionAudio\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'splitscreen8'], ['client']],
+@@ -411,7 +411,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
+     // MapMaker's edit and Test times on St. Jasper's (`pnpm perf:mapmaker`: 100 ms an edit, Test ready in 5 s).
+     if (MAPMAKER_PERF_PATHS.test(p)) mapmaker = true;
+     // Render-side changes get the draw-call budget check.
+-    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|levelDrawing\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
++    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|kitOne|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|levelDrawing\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
+     const map = /^maps\/([^/]+)\.json$/.exec(p);
+     if (map) {
+       const id = map[1];
 diff --git a/packages/client/src/game/kitOne.ts b/packages/client/src/game/kitOne.ts
 new file mode 100644
-index 000000000..bed49eeba
+index 000000000..45cb18ebf
 --- /dev/null
 +++ b/packages/client/src/game/kitOne.ts
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,122 @@
 +import type { Scene } from '@babylonjs/core/scene';
 +import type { Material } from '@babylonjs/core/Materials/material';
 +import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
@@ -70,10 +201,17 @@ index 000000000..bed49eeba
 +}
 +
 +/**
-+ * What a material of our furniture may not differ in to be drawn as one with others: everything it carries (its colour,
-+ * transparency, glow, back faces, and whatever is set on it one day) but its name, its roughness and its metalness, and
-+ * the notes Low doesn't read. Null: not one of ours, or with a picture of its own (the grain, once it is on): drawn in
-+ * its own material, as before.
++ * What a material's record holds beside its look: its names and notes, the two numbers the table takes, and what a running
++ * match changes: the scene's brightness and colours of the moment, and whether the material has settled (frozen:
++ * game/meshSelection.ts). Read as differences, they gave a square made again later (a late model, a lost graphics context)
++ * a second material.
++ */
++const NOT_ITS_LOOK = new Set(['id', 'uniqueId', 'name', 'metadata', 'roughness', 'metallic', '_imageProcessingConfiguration', 'checkReadyOnlyOnce', 'checkReadyOnEveryCall', 'state', 'plugins']);
++
++/**
++ * What a material of our furniture may not differ in to be drawn as one with others: everything its look is made of (its
++ * colour, transparency, glow, back faces, and whatever is set on it one day) but its roughness and its metalness. Null:
++ * not one of ours, or with a picture of its own (the grain, once it is on): drawn in its own material, as before.
 + */
 +export function kitOneKind(mat: Material | null): string | null {
 +  if (!(mat instanceof PBRMaterial) || typeof mat.roughness !== 'number' || typeof mat.metallic !== 'number') return null;
@@ -81,10 +219,11 @@ index 000000000..bed49eeba
 +  // (An atlas pack's surfaces already share the pack's material: content/models.ts, atlasMaterial.)
 +  if (!extras?.surface || extras.atlas || mat.getActiveTextures().length) return null;
 +  const { surface: _s, tile: _t, uv: _u, detail: _d, wear: _w, ...rest } = extras;
-+  const { id: _i, uniqueId: _q, name: _n, roughness: _r, metallic: _m, metadata: _g, plugins, ...carried } = mat.serialize() as Record<string, unknown>;
++  const record = mat.serialize() as Record<string, unknown>;
++  const look = Object.entries(record).filter(([k]) => !NOT_ITS_LOOK.has(k));
 +  // (The dither of a prop changing its level of detail is off on every mesh but its own: game/propFade.ts.)
-+  const { PropFadePlugin: _f, ...parts } = (plugins ?? {}) as Record<string, unknown>;
-+  return JSON.stringify([carried, parts, rest]);
++  const parts = Object.entries((record.plugins ?? {}) as Record<string, unknown>).filter(([k]) => k !== 'PropFadePlugin');
++  return JSON.stringify([look, parts, rest, mat.imageProcessingConfiguration === mat.getScene().imageProcessingConfiguration]);
 +}
 +
 +/** Where a surface's two numbers are in its kind's table, and the material the kind is drawn in. */
@@ -160,7 +299,7 @@ index 794cca4b9..2fc9c0edf 100644
  let off: Set<string> | null = null;
  
 diff --git a/packages/client/src/game/propBatches.ts b/packages/client/src/game/propBatches.ts
-index efe7677ab..1bf993a04 100644
+index efe7677ab..c1f8843d5 100644
 --- a/packages/client/src/game/propBatches.ts
 +++ b/packages/client/src/game/propBatches.ts
 @@ -10,6 +10,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
@@ -190,24 +329,38 @@ index efe7677ab..1bf993a04 100644
      // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
      // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
      const engine = scene.getEngine();
-@@ -391,6 +394,7 @@ export class PropBatches {
+@@ -387,10 +390,14 @@ export class PropBatches {
+   restored(): void {
+     if (this.disposed || this.keepMergedData) return;
+     for (const cell of this.cells.values()) if (!cell.stale && cell.meshes.length) this.buildCell(cell);
++    this.finishes.clear();
+   }
  
    private readonly instanceLod: boolean;
    private readonly mergeBreakable: boolean;
 +  private readonly kitOne: boolean;
++  /** What `kitOneFinish` said of each material, while the squares of one update are made (`buildCell`). */
++  private readonly finishes = new Map<Material | null, KitFinish | null>();
  
    private readonly receive: boolean;
  
-@@ -592,22 +596,32 @@ export class PropBatches {
+@@ -554,6 +561,7 @@ export class PropBatches {
+       if (cell.stale && (this.joining === 0 || this.live)) this.buildCell(cell, now);
+       else if (cell.levels && !cell.stale) this.showLevels(cell);
+     }
++    this.finishes.clear();
+     for (const g of this.fadingGroups) for (const f of g.fades!) this.fillFade(f, g, now);
+     this.eyes = many ? many.map((e) => e.clone()) : null;
+     for (const n of this.near.values()) this.fillNear(n, camera);
+@@ -592,22 +600,31 @@ export class PropBatches {
      for (const m of cell.meshes) m.mesh.dispose(false, false);
      cell.meshes = [];
      type Part = Level['parts'][number];
 -    const byPart = new Map<string, { part: Part; items: { copy: Copy; level: number; part: Part }[] }>();
-+    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once a square.
-+    const finishes = new Map<Material | null, KitFinish | null>();
++    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now.
 +    const finishOf = (m: Material | null): KitFinish | null => {
-+      let f = finishes.get(m);
-+      if (f === undefined) finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
++      let f = this.finishes.get(m);
++      if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
 +      return f;
 +    };
 +    const byPart = new Map<string, { part: Part; material: Material | null; items: { copy: Copy; level: number; part: Part; finish: KitFinish | null }[] }>();
@@ -238,7 +391,7 @@ index efe7677ab..1bf993a04 100644
          }),
        );
        const data = new VertexData();
-@@ -618,7 +632,7 @@ export class PropBatches {
+@@ -618,7 +635,7 @@ export class PropBatches {
        data.uvs2 = merged.uvs2;
        data.colors = merged.colors;
        data.indices = merged.indices;
@@ -247,7 +400,7 @@ index efe7677ab..1bf993a04 100644
        data.applyToMesh(mesh, false);
        // Its vertices are on the graphics card now and nothing reads them back (a rebuild starts again from the models'
        // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. Jasper's: 1.1
-@@ -629,7 +643,7 @@ export class PropBatches {
+@@ -629,7 +646,7 @@ export class PropBatches {
          // mesh's index list changes with its copies' levels: the count follows the list again.
          (mesh.geometry as unknown as { _totalIndices?: number })._totalIndices = undefined;
        }
@@ -319,10 +472,10 @@ index fa3da4a4e..5a2f39e7a 100644
      const copies = new Map<string, number>();
 diff --git a/packages/client/test/kitOne.test.ts b/packages/client/test/kitOne.test.ts
 new file mode 100644
-index 000000000..9613f55f1
+index 000000000..121f44261
 --- /dev/null
 +++ b/packages/client/test/kitOne.test.ts
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,257 @@
 +import { afterEach, describe, expect, it } from 'vitest';
 +import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 +import { Scene } from '@babylonjs/core/scene';
@@ -335,9 +488,11 @@ index 000000000..9613f55f1
 +import { Mesh } from '@babylonjs/core/Meshes/mesh';
 +import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 +import '@babylonjs/core/Meshes/meshLODLevel';
++import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 +import surfaces from '../../../content/surfaces.json';
 +import { PropBatches } from '../src/game/propBatches.ts';
 +import { KIT_ONE_SLOTS, kitOneFinish, kitOneKind, kitOneOn } from '../src/game/kitOne.ts';
++import { withPropFade } from '../src/game/propFade.ts';
 +
 +/**
 + * KIT-ONE-MATERIAL (docs/verify/2026-12-24-stj-capacity/one-kit-material.md): our own furniture is a material a surface,
@@ -494,6 +649,21 @@ index 000000000..9613f55f1
 +    expect(kitOneFinish(list[7]!)!.material).not.toBe(merged(s)[0]!.material);
 +  });
 +
++  it('what changes while a match runs keeps no material apart: the scene\'s exposure, a settled material frozen, a fade given', () => {
++    const s = scene();
++    const [a, b, c] = [material(s, 'wood'), material(s, 'metal'), material(s, 'stone')];
++    const first = kitOneFinish(a)!;
++    s.imageProcessingConfiguration.exposure = 1.7;
++    s.imageProcessingConfiguration.contrast = 0.9;
++    b.freeze();
++    withPropFade(c);
++    for (const m of [a, b, c]) expect(kitOneFinish(m)!.material).toBe(first.material);
++    expect(kitOneFinish(a)!.uv2).toEqual(first.uv2);
++    // A look of its own (not the scene's) does.
++    b.imageProcessingConfiguration = new ImageProcessingConfiguration();
++    expect(kitOneFinish(b)!.material).not.toBe(first.material);
++  });
++
 +  it('a surface with a picture (the grain Medium and High put on), an atlas pack\'s and any other material keep their own', () => {
 +    const s = scene();
 +    const grained = material(s, 'wood');
@@ -563,148 +733,6 @@ index 000000000..9613f55f1
 +    expect([after.length, before.isDisposed(), after[0]!.material === shared, after[0]!.getTotalIndices()]).toEqual([1, true, true, 9 * 36]);
 +  });
 +});
--- 
-2.43.0
-
-
-From 3cce5e47cd45a44a8b3600b1e48dff3a3e9c8c29 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Fri, 25 Dec 2026 10:35:05 +0000
-Subject: [PATCH 2/2] Our own furniture in one material: a square made again
- keeps the material it had
-
-What a running match changes on a material (the scene's exposure, a settled material frozen) counted as a difference of
-look, so a square made again after a lost graphics context or a late model got a second shared material.
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
----
- packages/client/src/game/kitOne.ts      | 22 +++++++++++++++-------
- packages/client/src/game/propBatches.ts | 11 +++++++----
- packages/client/test/kitOne.test.ts     | 17 +++++++++++++++++
- 3 files changed, 39 insertions(+), 11 deletions(-)
-
-diff --git a/packages/client/src/game/kitOne.ts b/packages/client/src/game/kitOne.ts
-index bed49eeba..45cb18ebf 100644
---- a/packages/client/src/game/kitOne.ts
-+++ b/packages/client/src/game/kitOne.ts
-@@ -41,10 +41,17 @@ interface SurfaceNotes {
- }
- 
- /**
-- * What a material of our furniture may not differ in to be drawn as one with others: everything it carries (its colour,
-- * transparency, glow, back faces, and whatever is set on it one day) but its name, its roughness and its metalness, and
-- * the notes Low doesn't read. Null: not one of ours, or with a picture of its own (the grain, once it is on): drawn in
-- * its own material, as before.
-+ * What a material's record holds beside its look: its names and notes, the two numbers the table takes, and what a running
-+ * match changes: the scene's brightness and colours of the moment, and whether the material has settled (frozen:
-+ * game/meshSelection.ts). Read as differences, they gave a square made again later (a late model, a lost graphics context)
-+ * a second material.
-+ */
-+const NOT_ITS_LOOK = new Set(['id', 'uniqueId', 'name', 'metadata', 'roughness', 'metallic', '_imageProcessingConfiguration', 'checkReadyOnlyOnce', 'checkReadyOnEveryCall', 'state', 'plugins']);
-+
-+/**
-+ * What a material of our furniture may not differ in to be drawn as one with others: everything its look is made of (its
-+ * colour, transparency, glow, back faces, and whatever is set on it one day) but its roughness and its metalness. Null:
-+ * not one of ours, or with a picture of its own (the grain, once it is on): drawn in its own material, as before.
-  */
- export function kitOneKind(mat: Material | null): string | null {
-   if (!(mat instanceof PBRMaterial) || typeof mat.roughness !== 'number' || typeof mat.metallic !== 'number') return null;
-@@ -52,10 +59,11 @@ export function kitOneKind(mat: Material | null): string | null {
-   // (An atlas pack's surfaces already share the pack's material: content/models.ts, atlasMaterial.)
-   if (!extras?.surface || extras.atlas || mat.getActiveTextures().length) return null;
-   const { surface: _s, tile: _t, uv: _u, detail: _d, wear: _w, ...rest } = extras;
--  const { id: _i, uniqueId: _q, name: _n, roughness: _r, metallic: _m, metadata: _g, plugins, ...carried } = mat.serialize() as Record<string, unknown>;
-+  const record = mat.serialize() as Record<string, unknown>;
-+  const look = Object.entries(record).filter(([k]) => !NOT_ITS_LOOK.has(k));
-   // (The dither of a prop changing its level of detail is off on every mesh but its own: game/propFade.ts.)
--  const { PropFadePlugin: _f, ...parts } = (plugins ?? {}) as Record<string, unknown>;
--  return JSON.stringify([carried, parts, rest]);
-+  const parts = Object.entries((record.plugins ?? {}) as Record<string, unknown>).filter(([k]) => k !== 'PropFadePlugin');
-+  return JSON.stringify([look, parts, rest, mat.imageProcessingConfiguration === mat.getScene().imageProcessingConfiguration]);
- }
- 
- /** Where a surface's two numbers are in its kind's table, and the material the kind is drawn in. */
-diff --git a/packages/client/src/game/propBatches.ts b/packages/client/src/game/propBatches.ts
-index 1bf993a04..c1f8843d5 100644
---- a/packages/client/src/game/propBatches.ts
-+++ b/packages/client/src/game/propBatches.ts
-@@ -390,11 +390,14 @@ export class PropBatches {
-   restored(): void {
-     if (this.disposed || this.keepMergedData) return;
-     for (const cell of this.cells.values()) if (!cell.stale && cell.meshes.length) this.buildCell(cell);
-+    this.finishes.clear();
-   }
- 
-   private readonly instanceLod: boolean;
-   private readonly mergeBreakable: boolean;
-   private readonly kitOne: boolean;
-+  /** What `kitOneFinish` said of each material, while the squares of one update are made (`buildCell`). */
-+  private readonly finishes = new Map<Material | null, KitFinish | null>();
- 
-   private readonly receive: boolean;
- 
-@@ -558,6 +561,7 @@ export class PropBatches {
-       if (cell.stale && (this.joining === 0 || this.live)) this.buildCell(cell, now);
-       else if (cell.levels && !cell.stale) this.showLevels(cell);
-     }
-+    this.finishes.clear();
-     for (const g of this.fadingGroups) for (const f of g.fades!) this.fillFade(f, g, now);
-     this.eyes = many ? many.map((e) => e.clone()) : null;
-     for (const n of this.near.values()) this.fillNear(n, camera);
-@@ -596,11 +600,10 @@ export class PropBatches {
-     for (const m of cell.meshes) m.mesh.dispose(false, false);
-     cell.meshes = [];
-     type Part = Level['parts'][number];
--    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once a square.
--    const finishes = new Map<Material | null, KitFinish | null>();
-+    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now.
-     const finishOf = (m: Material | null): KitFinish | null => {
--      let f = finishes.get(m);
--      if (f === undefined) finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
-+      let f = this.finishes.get(m);
-+      if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
-       return f;
-     };
-     const byPart = new Map<string, { part: Part; material: Material | null; items: { copy: Copy; level: number; part: Part; finish: KitFinish | null }[] }>();
-diff --git a/packages/client/test/kitOne.test.ts b/packages/client/test/kitOne.test.ts
-index 9613f55f1..121f44261 100644
---- a/packages/client/test/kitOne.test.ts
-+++ b/packages/client/test/kitOne.test.ts
-@@ -10,9 +10,11 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
- import { Mesh } from '@babylonjs/core/Meshes/mesh';
- import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
- import '@babylonjs/core/Meshes/meshLODLevel';
-+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
- import surfaces from '../../../content/surfaces.json';
- import { PropBatches } from '../src/game/propBatches.ts';
- import { KIT_ONE_SLOTS, kitOneFinish, kitOneKind, kitOneOn } from '../src/game/kitOne.ts';
-+import { withPropFade } from '../src/game/propFade.ts';
- 
- /**
-  * KIT-ONE-MATERIAL (docs/verify/2026-12-24-stj-capacity/one-kit-material.md): our own furniture is a material a surface,
-@@ -169,6 +171,21 @@ describe('our own furniture in one material on Low (KIT-ONE-MATERIAL)', () => {
-     expect(kitOneFinish(list[7]!)!.material).not.toBe(merged(s)[0]!.material);
-   });
- 
-+  it('what changes while a match runs keeps no material apart: the scene\'s exposure, a settled material frozen, a fade given', () => {
-+    const s = scene();
-+    const [a, b, c] = [material(s, 'wood'), material(s, 'metal'), material(s, 'stone')];
-+    const first = kitOneFinish(a)!;
-+    s.imageProcessingConfiguration.exposure = 1.7;
-+    s.imageProcessingConfiguration.contrast = 0.9;
-+    b.freeze();
-+    withPropFade(c);
-+    for (const m of [a, b, c]) expect(kitOneFinish(m)!.material).toBe(first.material);
-+    expect(kitOneFinish(a)!.uv2).toEqual(first.uv2);
-+    // A look of its own (not the scene's) does.
-+    b.imageProcessingConfiguration = new ImageProcessingConfiguration();
-+    expect(kitOneFinish(b)!.material).not.toBe(first.material);
-+  });
-+
-   it('a surface with a picture (the grain Medium and High put on), an atlas pack\'s and any other material keep their own', () => {
-     const s = scene();
-     const grained = material(s, 'wood');
 -- 
 2.43.0
 
