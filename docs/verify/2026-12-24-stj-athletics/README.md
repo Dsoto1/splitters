@@ -20,6 +20,8 @@ will be after the gym's landing, and [one command that lands them](INDOORS.md#ho
 
 **[The chapel and the nine front buildings from the small body's height](WALK-FRONT-SMALL.md):** only what the two walks before didn't have. Nothing comes off the map; three small finds, one mended by a list that costs nothing.
 
+**[The sun indoors on Low](LOW-SUN-INDOORS.md):** on Low half the indoor walls and nearly every indoor floor are lit through the building. How much on six maps, who draws it, and what a cure would have to do; nothing built yet.
+
 **A slow test of lane A's, with a patch as a proposal** ([`patches/stair-floor-test.patch`](patches/stair-floor-test.patch), only `setPiecesShells.test.ts`). `setpiece.stair_end_bay_3` has nine variants. For each, the test looks straight down from
 about 7,450 spots, and every look tries every drawn face of the piece: the test leaves out faces that turn their back only as long as the spot stays the same. With the same trick for the direction it takes 3.1 s instead of 10.3 s,
 `stair_end_bay_roof` 3.1 instead of 8.0 s, the whole file 61 instead of 75 s (25 December, 11:56 UTC, both side by side on a busy machine). All 65 tests stay green, and with the floor of one room taken out both versions name the same 6,085 spots.
