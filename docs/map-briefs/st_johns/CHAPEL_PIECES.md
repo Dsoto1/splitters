@@ -52,7 +52,7 @@ What the owner sees and why: [inside](../../verify/2026-12-24-chapel-layout/READ
 
 **First of all** lane B's second set of campus pieces (`wip/campus-pieces-2`) has to be on main. The outside uses its rounded corners, lean-to roofs, rear building and rose window. It also brings the
 Capacity session's mend of the content check, without which `pnpm content:check` refuses this map ("names edge style corner, which isn't in content/tiles/edges.json"): one arched door of the new
-layout stands at the corner of its bay, MapMaker writes that as an anchor, and the check took the anchor for a style. Tried here: with the mend it passes.
+layout stands at the corner of its bay, MapMaker writes that as an anchor, and the check took the anchor for a style. Tried here: with the mend this map passes, and a style that doesn't exist is still refused, beside an anchor too.
 
 Then three lists, each run on the result of the one before, with the seeds of the team's common copy:
 
@@ -62,7 +62,8 @@ Then three lists, each run on the result of the one before, with the seeds of th
 | 2 | `draft-chapel-layout.json`: the inside | 162 | 8 |
 | 3 | `draft-chapel-outside.json`: the outside | 41 | 9 |
 
-`SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`, on main's map as it is (`77f6b46fb5`). The result holds 2,919 solid blocks,
+`SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`, on main's map as it is (`77f6b46fb5`). **Keep these seeds:** the third list names 25 things
+the second one makes, by the names that `SEED=8` gives them; with another seed its steps 16 and 20 are refused. The result holds 2,919 solid blocks,
 1,493 props, 119 kinds of prop, 191 lights, 263 tiles, 130 draws of 136; the content number the Capacity session's counter gives it is `1f66898ac13c`. All 96 double partitions stand. The first buildings' lists on top give the
 same map as in the other order (`CAPACITY.md`).
 

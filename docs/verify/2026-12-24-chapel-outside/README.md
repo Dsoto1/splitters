@@ -122,7 +122,7 @@ The scripts are in [scripts/](../../map-briefs/st_johns/scripts/README.md).
 | **The map with it and the new layout,** as they land, before everything else | 2,919 | 1,493 | 119 | 191 | 263 |
 | The same after the first buildings | 2,762 | 1,414 | **120** | 210 | 263 |
 | The same after Harlan Pryce | 2,779 | 1,443 | 120 | 221 | 258 |
-| The same after DeVarne | 2,721 | 1,490 | 117 | 221 | 258 |
+| The same after DeVarne, with its north porch | 2,740 | 1,490 | 117 | 223 | 258 |
 
 A tile's own boxes don't show in the block counter: counted as physics joins them, the outside adds 189 solid boxes to 13,547. One
 kind of prop stays free after it; from the first buildings on the map stands exactly at the limit, until DeVarne's rooms land.

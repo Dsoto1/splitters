@@ -140,7 +140,7 @@ and is still right where it isn't corrected here; the start near the windows was
 | Every lamp and every pickup: does it stand free? (24 December) | the hall's middle lamp and the explosive ammunition sat inside the new inner wall. Mended, all free |
 | Every square metre of the new floors: can one leave it? | yes, but for a few narrow squares beside beds, sofas and the front desk, which are too narrow for a bot and open to a player |
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |
-| The steps in MapMaker itself, in a browser, on main's own code (`5b25bd824b`, 24 December, 20:01 to 23:38 UTC) | **the five lists of this landing and the rectory's repair, 895 steps one after the other, every room furnished: the same map as the step tool gives.** Only six stored heights along two paths differ, by 1 to 11 cm, a rounding known from before. The church's taller tower (2 steps, a choice of its own) was taken after them: the same |
+| The steps in MapMaker itself, in a browser, on main's own code (`5b25bd824b`, 24 December, 20:01 to 23:38 UTC) | **the five lists of this landing and the rectory's repair, 895 steps one after the other, every room furnished: the same map as the step tool gives.** Only the stored heights of six new points on two roads differ, by 1 to 11 cm: what a click gives them. **Nothing one sees or walks on depends on them** (25 December, 00:42 UTC): these roads don't shape the ground, they are drawn on it wherever there is some, and the ground as played is the same at all 20,387 of its points. The church's taller tower (2 steps, a choice of its own) was taken after them: the same |
 | Does anything cut through anything else? (24 December, the lead's find at the sign) | a walk round all nine, from the street and from the garden, 40 pictures. The health centre's cross stood in the cornice, half of it behind the moulding: it hangs in the gable now, clear of it. An oak grew through the end of the farmhouse's new porch roof, and two more reached over the eaves of the cottage and the long house: they stand 2 to 4 m further off. Nothing else |
 | Pictures | 27 places, today beside the draft, by day; every one looked at |
 
@@ -186,7 +186,7 @@ time** (with nobody at a window 17 to 29 of 400). The game's own rule does it: a
 nobody sees. Whoever arrives anywhere also has three seconds in which nobody can hurt them, until they shoot. So the windows need no shutters. If that
 start should be as quiet as before, it would want something to stand behind; that belongs to the map's cover (C3), which waits for the owner.
 
-## How it lands
+## How it lands: the second landing, on top of the chapel
 
 **Done.** The look of all nine is approved (23 December, 23:49 UTC). The chapel's own map step is on main, and so are the step kinds these lists use, the
 closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UTC). The matches at the brick house's start are played (above).
@@ -210,6 +210,11 @@ Should these buildings go first after all, the old pieces' list runs between 3 a
 
 `SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
+
+**The result, on top of the chapel's landing** (25 December, 00:34 UTC): 2,762 solid blocks, 1,414 props, 120 kinds of prop, 210 lights, 263 tiles, 131 draws of 136; the content number the Capacity session's
+counter gives it is `5d29b1c8080f`. All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing 0.24 m shorter in the
+mean, 55 more than 5 m longer and 109 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
+together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m. The largest changes are ways to one pickup, the explosive ammunition that now lies in the hall.
 
 **On main before it:** the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
 

@@ -241,6 +241,26 @@ landing begins with `draft-old-showers-pool-off.json` (one step, 123), which tak
 
 Then `draft-old-showers.json` and `draft-old-showers-pool.json`: the old showers hidden, our stalls and their partitions in their place.
 
+### How it lands: the third landing, after the chapel and the first buildings
+
+Nothing is placed yet; lane B's lead asks the owner. On main before it: the second set of pieces with the three patches named at the top.
+
+| | List | Steps | `SEED` |
+|---|---|---|---|
+| 1 | `draft-pryce-hall.json` | 32 | 11 |
+| 2 | `draft-old-showers.json` | 19 | 121 |
+| 3 | `draft-old-showers-pool.json`; out again with the gym (`draft-old-showers-pool-off.json`, one step, 123) | 10 | 122 |
+
+The result holds 2,779 solid blocks, 1,443 props, 120 kinds of prop, 221 lights, 258 tiles, 131 draws of 136; the content number the Capacity session's counter gives it is `18a0d7423fa8`. 93 of the 96
+double partitions stand, as the owner decided. MapMaker's audit finds no trap (25 December, 00:33 UTC).
+
+**In the same commit:** the two records every map step rewrites (`paint-looks.ts --write`; `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`) and a line in `CHANGELOG.md`, for example: "St. Jasper's
+Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms." The stairs' test
+that walked the old middle is mended in the second set already (`patches/bot-stairs-test.patch`). The menu's picture doesn't show this hall. Browser flows that follow this map: `ipad`, `warmvariants2`.
+
+**In MapMaker's own page:** all three lists were taken there step by step, on the browser's own result of the chapel and the first buildings (25 December, 00:28 to 00:55 UTC). Nothing was refused and the
+map is the same, but for the generated names and the six stored path heights of the first buildings' new walks, which change nothing one sees or walks on (`OLD_BUILDINGS.md`).
+
 The shut rooms upstairs keep their furniture and their walls (an earlier list took them out for room; it isn't needed any more).
 
 **Rooms outside this hall that change** (by `draft-old-pieces-out.json`, which lands first): Aldergrove's entry (a rug and two pot plants), its corner lounges on two floors (a sofa, two armchairs

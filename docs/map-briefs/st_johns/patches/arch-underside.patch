@@ -96,26 +96,3 @@ index 0000000000..66bd2d6134
 +    expect(joints).toBeGreaterThanOrEqual(8);
 +  });
 +});
-diff --git a/packages/shared/test/zfight.test.ts b/packages/shared/test/zfight.test.ts
-index 9dd869478b..a53094388e 100644
---- a/packages/shared/test/zfight.test.ts
-+++ b/packages/shared/test/zfight.test.ts
-@@ -199,3 +199,4 @@
-     const lf = flatOf(b, w);
--    const covered = (byBox.get(i) ?? []).filter((f) => {
-+    // The pieces of the face that hold the point, `by` metres or more inside their edges.
-+    const holding = (by: number) => (byBox.get(i) ?? []).filter((f) => {
-       const fl = f.flat;
-@@ -206,6 +207,10 @@
-         const q = fl[(j + 1) % fl.length]!;
--        return (q[ua]! - p[ua]!) * (lf[va]! - p[va]!) - (q[va]! - p[va]!) * (lf[ua]! - p[ua]!);
-+        const [du, dv] = [q[ua]! - p[ua]!, q[va]! - p[va]!];
-+        return { side: du * (lf[va]! - p[va]!) - dv * (lf[ua]! - p[ua]!), least: by * Math.hypot(du, dv) };
-       });
--      return sides.every((x) => x >= -1e-9) || sides.every((x) => x <= 1e-9);
-+      return sides.every(({ side, least }) => side >= least - 1e-9) || sides.every(({ side, least }) => side <= 1e-9 - least);
-     }).length;
-+    // Where two pieces of one face meet they reach past each other by a hair, on purpose (JOIN and SEAM in map/faces.ts,
-+    // under a millimetre together): a point in there is in both, and still drawn once.
-+    const covered = Math.min(holding(0), Math.max(1, holding(1e-3)));
-     if (near.every((d) => d > 0.01)) {
