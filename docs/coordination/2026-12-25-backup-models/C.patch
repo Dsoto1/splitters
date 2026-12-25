@@ -1,0 +1,1648 @@
+diff --git a/content/weapons/amarillo.json b/content/weapons/amarillo.json
+index d8382e89d..781004f41 100644
+--- a/content/weapons/amarillo.json
++++ b/content/weapons/amarillo.json
+@@ -26,3 +26,2 @@
+     "held": { "medium": "guns/amarillo.medium.glb", "high": "guns/amarillo.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.2, 0.5],
+diff --git a/content/weapons/anti_materiel.json b/content/weapons/anti_materiel.json
+index a2c822b04..e18c1ca21 100644
+--- a/content/weapons/anti_materiel.json
++++ b/content/weapons/anti_materiel.json
+@@ -28,3 +28,2 @@
+     "held": { "medium": "guns/antimateriel_50.medium.glb", "high": "guns/antimateriel_50.high.glb" },
+-    "fallback": "weapons/sniper.glb",
+     "viewOffset": [0.2, -0.2, 0.72],
+diff --git a/content/weapons/apc9.json b/content/weapons/apc9.json
+index 9a3853157..dc07f6f6f 100644
+--- a/content/weapons/apc9.json
++++ b/content/weapons/apc9.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/apc9.medium.glb", "high": "guns/apc9.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.22, 0.5],
+diff --git a/content/weapons/arc_caster.json b/content/weapons/arc_caster.json
+index 7f444443d..83ef86e0f 100644
+--- a/content/weapons/arc_caster.json
++++ b/content/weapons/arc_caster.json
+@@ -22,3 +22,2 @@
+     "held": { "medium": "guns/arcstorm.medium.glb", "high": "guns/arcstorm.high.glb" },
+-    "fallback": "weapons/arc_caster.glb",
+     "viewOffset": [0.22, -0.23, 0.56],
+diff --git a/content/weapons/arena_disc.json b/content/weapons/arena_disc.json
+index 8e1fd8e0a..af75b2913 100644
+--- a/content/weapons/arena_disc.json
++++ b/content/weapons/arena_disc.json
+@@ -31,3 +31,2 @@
+     "model": "guns/disc_crossbow.glb",
+-    "fallback": "weapons/disc_launcher.glb",
+     "muzzleAt": [0, 0.075, 0.45],
+diff --git a/content/weapons/auto_shotgun.json b/content/weapons/auto_shotgun.json
+index 9b5765632..348f841a5 100644
+--- a/content/weapons/auto_shotgun.json
++++ b/content/weapons/auto_shotgun.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/obsidian_pump.medium.glb", "high": "guns/obsidian_pump.high.glb" },
+-    "fallback": "weapons/auto_shotgun.glb",
+     "viewOffset": [0.21, -0.21, 0.56],
+diff --git a/content/weapons/bamboo_rockets.json b/content/weapons/bamboo_rockets.json
+index 5273c5ac2..2dfda5607 100644
+--- a/content/weapons/bamboo_rockets.json
++++ b/content/weapons/bamboo_rockets.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/bamboo_rockets.medium.glb", "high": "guns/bamboo_rockets.high.glb" },
+-    "fallback": "weapons/launcher.glb",
+     "viewOffset": [0.21, -0.21, 0.58],
+diff --git a/content/weapons/baseball_bat.json b/content/weapons/baseball_bat.json
+index 965d2d82c..58ca70bcd 100644
+--- a/content/weapons/baseball_bat.json
++++ b/content/weapons/baseball_bat.json
+@@ -22,3 +22,2 @@
+     "held": { "medium": "guns/baseball_bat.medium.glb", "high": "guns/baseball_bat.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.26, -0.3, 0.42],
+diff --git a/content/weapons/battle_axe.json b/content/weapons/battle_axe.json
+index 4f0823529..83a25ff55 100644
+--- a/content/weapons/battle_axe.json
++++ b/content/weapons/battle_axe.json
+@@ -49,3 +49,2 @@
+     "held": { "medium": "guns/viking_battleaxe.medium.glb", "high": "guns/viking_battleaxe.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.24, -0.26, 0.42],
+diff --git a/content/weapons/battle_rifle.json b/content/weapons/battle_rifle.json
+index 99405f21c..4ab053211 100644
+--- a/content/weapons/battle_rifle.json
++++ b/content/weapons/battle_rifle.json
+@@ -38,3 +38,2 @@
+     "model": "guns/scar_modular.glb",
+-    "fallback": "weapons/rifle.glb",
+     "held": { "medium": "guns/scar_modular.medium.glb", "high": "guns/scar_modular.high.glb" },
+diff --git a/content/weapons/blast_rockets.json b/content/weapons/blast_rockets.json
+index 100bdae38..7979d8df1 100644
+--- a/content/weapons/blast_rockets.json
++++ b/content/weapons/blast_rockets.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/rpg7.medium.glb", "high": "guns/rpg7.high.glb" },
+-    "fallback": "weapons/rockets.glb",
+     "muzzleAt": [0, 0.04, 0.47],
+diff --git a/content/weapons/blaster_x42.json b/content/weapons/blaster_x42.json
+index a7dd1c811..a1553f7a3 100644
+--- a/content/weapons/blaster_x42.json
++++ b/content/weapons/blaster_x42.json
+@@ -41,3 +41,2 @@
+     "held": { "medium": "guns/blaster_x42.medium.glb", "high": "guns/blaster_x42.high.glb" },
+-    "fallback": "weapons/plasma.glb",
+     "viewOffset": [0.2, -0.2, 0.52],
+diff --git a/content/weapons/blunderbuss.json b/content/weapons/blunderbuss.json
+index 80dffcd88..57a3461ee 100644
+--- a/content/weapons/blunderbuss.json
++++ b/content/weapons/blunderbuss.json
+@@ -29,3 +29,2 @@
+     "held": { "medium": "guns/pirate_blunderbuss.medium.glb", "high": "guns/pirate_blunderbuss.high.glb" },
+-    "fallback": "weapons/sawed_off.glb",
+     "viewOffset": [0.21, -0.21, 0.5],
+diff --git a/content/weapons/bubble_blaster.json b/content/weapons/bubble_blaster.json
+index 6125e8921..f103cea7b 100644
+--- a/content/weapons/bubble_blaster.json
++++ b/content/weapons/bubble_blaster.json
+@@ -30,3 +30,2 @@
+     "model": "guns/biohazard_goo_gun.glb",
+-    "fallback": "weapons/bubble_blaster.glb",
+     "muzzleAt": [0, 0.04, 0.42],
+diff --git a/content/weapons/burst_rifle.json b/content/weapons/burst_rifle.json
+index e78c8c6f5..2adc10a23 100644
+--- a/content/weapons/burst_rifle.json
++++ b/content/weapons/burst_rifle.json
+@@ -29,3 +29,2 @@
+     "muzzleAt": [0, 0.1, 0.43],
+-    "fallback": "weapons/burst_rifle.glb",
+     "sound": "fire.rifle.9"
+diff --git a/content/weapons/compact_carbine.json b/content/weapons/compact_carbine.json
+index 0ada2bc86..2de60b7f3 100644
+--- a/content/weapons/compact_carbine.json
++++ b/content/weapons/compact_carbine.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/compact_carbine.medium.glb", "high": "guns/compact_carbine.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.2, 0.5],
+diff --git a/content/weapons/covert_pistol.json b/content/weapons/covert_pistol.json
+index 463066188..3cbdc5079 100644
+--- a/content/weapons/covert_pistol.json
++++ b/content/weapons/covert_pistol.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/ppk.medium.glb", "high": "guns/ppk.high.glb" },
+-    "fallback": "weapons/pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/crossbow.json b/content/weapons/crossbow.json
+index 371b10ac1..752d1f3fa 100644
+--- a/content/weapons/crossbow.json
++++ b/content/weapons/crossbow.json
+@@ -36,3 +36,2 @@
+     "held": { "medium": "guns/repeating_arbalest.medium.glb", "high": "guns/repeating_arbalest.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.2, -0.2, 0.55],
+diff --git a/content/weapons/desert_carbine.json b/content/weapons/desert_carbine.json
+index 48006f107..d6deb7a9a 100644
+--- a/content/weapons/desert_carbine.json
++++ b/content/weapons/desert_carbine.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/desert_m4.medium.glb", "high": "guns/desert_m4.high.glb" },
+-    "fallback": "weapons/rifle.glb",
+     "viewOffset": [0.2, -0.2, 0.53],
+diff --git a/content/weapons/disc_launcher.json b/content/weapons/disc_launcher.json
+index 3579575c9..ec3adcd48 100644
+--- a/content/weapons/disc_launcher.json
++++ b/content/weapons/disc_launcher.json
+@@ -30,3 +30,2 @@
+     "model": "guns/ricochet_launcher.glb",
+-    "fallback": "weapons/disc_launcher.glb",
+     "muzzleAt": [0, 0.06, 0.425],
+diff --git a/content/weapons/dragon_pistol.json b/content/weapons/dragon_pistol.json
+index 848b3d697..916d82b5e 100644
+--- a/content/weapons/dragon_pistol.json
++++ b/content/weapons/dragon_pistol.json
+@@ -26,3 +26,2 @@
+     "held": { "medium": "guns/dragon_pistol.medium.glb", "high": "guns/dragon_pistol.high.glb" },
+-    "fallback": "weapons/pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.46],
+diff --git a/content/weapons/duty_pistol.json b/content/weapons/duty_pistol.json
+index 5696614a5..bbc49ac7c 100644
+--- a/content/weapons/duty_pistol.json
++++ b/content/weapons/duty_pistol.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/p229.medium.glb", "high": "guns/p229.high.glb" },
+-    "fallback": "weapons/pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/flak.json b/content/weapons/flak.json
+index 0b4e71e88..058a712bc 100644
+--- a/content/weapons/flak.json
++++ b/content/weapons/flak.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/heavy_flak.medium.glb", "high": "guns/heavy_flak.high.glb" },
+-    "fallback": "weapons/flak.glb",
+     "viewOffset": [0.23, -0.25, 0.6],
+diff --git a/content/weapons/flare_gun.json b/content/weapons/flare_gun.json
+index 54eeb4435..5c61fe549 100644
+--- a/content/weapons/flare_gun.json
++++ b/content/weapons/flare_gun.json
+@@ -35,3 +35,2 @@
+     "held": { "medium": "guns/flare_pistol.medium.glb", "high": "guns/flare_pistol.high.glb" },
+-    "fallback": "weapons/flare_gun.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/flechette_launcher.json b/content/weapons/flechette_launcher.json
+index 36f5d8d04..2025288e7 100644
+--- a/content/weapons/flechette_launcher.json
++++ b/content/weapons/flechette_launcher.json
+@@ -33,3 +33,2 @@
+     "held": { "medium": "guns/flechette_launcher.medium.glb", "high": "guns/flechette_launcher.high.glb" },
+-    "fallback": "weapons/nailgun.glb",
+     "viewOffset": [0.22, -0.26, 0.62],
+diff --git a/content/weapons/flintlock_pistol.json b/content/weapons/flintlock_pistol.json
+index 2fd1077e2..b7ac0e862 100644
+--- a/content/weapons/flintlock_pistol.json
++++ b/content/weapons/flintlock_pistol.json
+@@ -29,3 +29,2 @@
+     "held": { "medium": "guns/flintlock_pistol.medium.glb", "high": "guns/flintlock_pistol.high.glb" },
+-    "fallback": "weapons/gilded_pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.46],
+diff --git a/content/weapons/freeze_ray.json b/content/weapons/freeze_ray.json
+index b0306e563..3b465b2b6 100644
+--- a/content/weapons/freeze_ray.json
++++ b/content/weapons/freeze_ray.json
+@@ -43,3 +43,2 @@
+     "hold": { "style": "pistol", "grip": [0, -0.025, -0.135], "support": [-0.02, -0.035, -0.125], "rake": 22, "trigger": [0, 0, -0.061], "strap": [0, -0.019, -0.108], "web": [0, 0.026, -0.152] },
+-    "fallback": "weapons/freeze_ray.glb",
+     "sound": "fire.freeze.b",
+diff --git a/content/weapons/frost_bore.json b/content/weapons/frost_bore.json
+index 4262b54c9..a69ba8cb4 100644
+--- a/content/weapons/frost_bore.json
++++ b/content/weapons/frost_bore.json
+@@ -35,3 +35,2 @@
+     "held": { "medium": "guns/frost_bore.medium.glb", "high": "guns/frost_bore.high.glb" },
+-    "fallback": "weapons/flak.glb",
+     "viewOffset": [0.23, -0.24, 0.6],
+diff --git a/content/weapons/gilded_pistol.json b/content/weapons/gilded_pistol.json
+index 1a95d454a..9e39e8af7 100644
+--- a/content/weapons/gilded_pistol.json
++++ b/content/weapons/gilded_pistol.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/gold_ppk.medium.glb", "high": "guns/gold_ppk.high.glb" },
+-    "fallback": "weapons/gilded_pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/gladiator_shield.json b/content/weapons/gladiator_shield.json
+index 2e03e8860..4fc1bb5d0 100644
+--- a/content/weapons/gladiator_shield.json
++++ b/content/weapons/gladiator_shield.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/gladiator_shield.medium.glb", "high": "guns/gladiator_shield.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.75, -0.49, 0.72],
+diff --git a/content/weapons/gladius.json b/content/weapons/gladius.json
+index 089d85b70..6033e2d07 100644
+--- a/content/weapons/gladius.json
++++ b/content/weapons/gladius.json
+@@ -22,3 +22,2 @@
+     "held": { "medium": "guns/gladius.medium.glb", "high": "guns/gladius.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.22, -0.24, 0.42],
+diff --git a/content/weapons/goo_gun.json b/content/weapons/goo_gun.json
+index 960e0ead7..dd61bd71b 100644
+--- a/content/weapons/goo_gun.json
++++ b/content/weapons/goo_gun.json
+@@ -36,3 +36,2 @@
+     "hold": { "style": "long", "grip": [0, -0.04, -0.05], "support": [0, 0.03, 0.2], "shoulder": [0, 0.03, -0.38] },
+-    "fallback": "weapons/goo_gun.glb",
+     "sound": "fire.goo.b",
+diff --git a/content/weapons/grapple.json b/content/weapons/grapple.json
+index a622de6d0..90dabb12d 100644
+--- a/content/weapons/grapple.json
++++ b/content/weapons/grapple.json
+@@ -22,3 +22,2 @@
+     "hookModel": "guns/grapple_hook.glb",
+-    "fallback": "weapons/flare_gun.glb",
+     "viewOffset": [0.2, -0.2, 0.46],
+diff --git a/content/weapons/guided.json b/content/weapons/guided.json
+index 258cdfb46..d65e5fc1a 100644
+--- a/content/weapons/guided.json
++++ b/content/weapons/guided.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/rpg7.medium.glb", "high": "guns/rpg7.high.glb" },
+-    "fallback": "weapons/rockets.glb",
+     "muzzleAt": [0, 0.04, 0.47],
+diff --git a/content/weapons/hand_cannon.json b/content/weapons/hand_cannon.json
+index a1df76d7c..a5c94cd8f 100644
+--- a/content/weapons/hand_cannon.json
++++ b/content/weapons/hand_cannon.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/desert_eagle.medium.glb", "high": "guns/desert_eagle.high.glb" },
+-    "fallback": "weapons/hand_cannon.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/harpoon_bolter.json b/content/weapons/harpoon_bolter.json
+index 0f1bd8dc0..735aa83fa 100644
+--- a/content/weapons/harpoon_bolter.json
++++ b/content/weapons/harpoon_bolter.json
+@@ -47,3 +47,2 @@
+     "held": { "medium": "guns/harpoon_bolter.medium.glb", "high": "guns/harpoon_bolter.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.2, -0.2, 0.6],
+diff --git a/content/weapons/heart_taser.json b/content/weapons/heart_taser.json
+index 3394b0983..b44645d37 100644
+--- a/content/weapons/heart_taser.json
++++ b/content/weapons/heart_taser.json
+@@ -43,3 +43,2 @@
+     "held": { "medium": "guns/heart_seeker.medium.glb", "high": "guns/heart_seeker.high.glb" },
+-    "fallback": "weapons/pulse_pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/heat_rpg.json b/content/weapons/heat_rpg.json
+index 4135943e5..c2c338bac 100644
+--- a/content/weapons/heat_rpg.json
++++ b/content/weapons/heat_rpg.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/rpg7.medium.glb", "high": "guns/rpg7.high.glb" },
+-    "fallback": "weapons/rockets.glb",
+     "muzzleAt": [0, 0.04, 0.47],
+diff --git a/content/weapons/hornet.json b/content/weapons/hornet.json
+index 0b86e399a..ff2208db1 100644
+--- a/content/weapons/hornet.json
++++ b/content/weapons/hornet.json
+@@ -44,3 +44,2 @@
+     "held": { "medium": "guns/hornet_needler.medium.glb", "high": "guns/hornet_needler.high.glb" },
+-    "fallback": "weapons/pulse_pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.44],
+diff --git a/content/weapons/hunting_rifle.json b/content/weapons/hunting_rifle.json
+index f95339302..5c049e3da 100644
+--- a/content/weapons/hunting_rifle.json
++++ b/content/weapons/hunting_rifle.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/hunting_rifle.medium.glb", "high": "guns/hunting_rifle.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.2, -0.2, 0.62],
+diff --git a/content/weapons/jungle_carbine.json b/content/weapons/jungle_carbine.json
+index 14bf6e882..3cdfba9bb 100644
+--- a/content/weapons/jungle_carbine.json
++++ b/content/weapons/jungle_carbine.json
+@@ -23,3 +23,2 @@
+     "held": { "medium": "guns/jungle_carbine.medium.glb", "high": "guns/jungle_carbine.high.glb" },
+-    "fallback": "weapons/rifle.glb",
+     "viewOffset": [0.2, -0.2, 0.57],
+diff --git a/content/weapons/katana.json b/content/weapons/katana.json
+index 7891efa11..f588d3032 100644
+--- a/content/weapons/katana.json
++++ b/content/weapons/katana.json
+@@ -21,3 +21,2 @@
+     "held": { "medium": "guns/katana.medium.glb", "high": "guns/katana.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.26, -0.28, 0.42],
+diff --git a/content/weapons/knife.json b/content/weapons/knife.json
+index 08de9488b..1fae6c42d 100644
+--- a/content/weapons/knife.json
++++ b/content/weapons/knife.json
+@@ -20,3 +20,2 @@
+     "model": "guns/combat_knife.glb",
+-    "fallback": "weapons/knife.glb",
+     "held": { "medium": "guns/combat_knife.medium.glb", "high": "guns/combat_knife.high.glb" },
+diff --git a/content/weapons/laser_blaster.json b/content/weapons/laser_blaster.json
+index 7aa25cbb6..af2f9bd9d 100644
+--- a/content/weapons/laser_blaster.json
++++ b/content/weapons/laser_blaster.json
+@@ -33,3 +33,2 @@
+     "held": { "medium": "guns/laser_blaster_pistol.medium.glb", "high": "guns/laser_blaster_pistol.high.glb" },
+-    "fallback": "weapons/pulse_pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/laser_cutter.json b/content/weapons/laser_cutter.json
+index 0596ea22f..b5f9854f8 100644
+--- a/content/weapons/laser_cutter.json
++++ b/content/weapons/laser_cutter.json
+@@ -20,3 +20,2 @@
+     "held": { "medium": "guns/laser_cutter.medium.glb", "high": "guns/laser_cutter.high.glb" },
+-    "fallback": "weapons/laser_rifle.glb",
+     "viewOffset": [0.21, -0.21, 0.55],
+diff --git a/content/weapons/laser_rifle.json b/content/weapons/laser_rifle.json
+index e37ba9813..3a2dd9d52 100644
+--- a/content/weapons/laser_rifle.json
++++ b/content/weapons/laser_rifle.json
+@@ -20,3 +20,2 @@
+     "held": { "medium": "guns/neon_pulse.medium.glb", "high": "guns/neon_pulse.high.glb" },
+-    "fallback": "weapons/laser_rifle.glb",
+     "viewOffset": [0.21, -0.21, 0.55],
+diff --git a/content/weapons/launcher.json b/content/weapons/launcher.json
+index 30e36692f..22166da04 100644
+--- a/content/weapons/launcher.json
++++ b/content/weapons/launcher.json
+@@ -32,3 +32,2 @@
+     "held": { "medium": "guns/revolving_launcher.medium.glb", "high": "guns/revolving_launcher.high.glb" },
+-    "fallback": "weapons/launcher.glb",
+     "viewOffset": [0.22, -0.23, 0.55],
+diff --git a/content/weapons/lever_action.json b/content/weapons/lever_action.json
+index 0fbeb58da..e5f7a9b7c 100644
+--- a/content/weapons/lever_action.json
++++ b/content/weapons/lever_action.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/lever_repeater.medium.glb", "high": "guns/lever_repeater.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.2, -0.2, 0.62],
+diff --git a/content/weapons/lmg.json b/content/weapons/lmg.json
+index b1480577c..35a3912ce 100644
+--- a/content/weapons/lmg.json
++++ b/content/weapons/lmg.json
+@@ -30,3 +30,2 @@
+     "muzzleAt": [0, 0.075, 0.5],
+-    "fallback": "weapons/lmg.glb",
+     "sound": "fire.heavy.5.fast",
+diff --git a/content/weapons/lumen.json b/content/weapons/lumen.json
+index 1b3fda8bd..aaf8c8448 100644
+--- a/content/weapons/lumen.json
++++ b/content/weapons/lumen.json
+@@ -28,3 +28,2 @@
+     "held": { "medium": "guns/lumen.medium.glb", "high": "guns/lumen.high.glb" },
+-    "fallback": "weapons/railgun.glb",
+     "viewOffset": [0.21, -0.21, 0.55],
+diff --git a/content/weapons/m1_garand.json b/content/weapons/m1_garand.json
+index 43b4745c1..46db3480c 100644
+--- a/content/weapons/m1_garand.json
++++ b/content/weapons/m1_garand.json
+@@ -34,3 +34,2 @@
+     "model": "guns/m1_garand.glb",
+-    "fallback": "weapons/rifle.glb",
+     "held": { "medium": "guns/m1_garand.medium.glb", "high": "guns/m1_garand.high.glb" },
+diff --git a/content/weapons/machine_pistol.json b/content/weapons/machine_pistol.json
+index 8ba2f030c..c115dd988 100644
+--- a/content/weapons/machine_pistol.json
++++ b/content/weapons/machine_pistol.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/machine_pistol_mod.medium.glb", "high": "guns/machine_pistol_mod.high.glb" },
+-    "fallback": "weapons/machine_pistol.glb",
+     "viewOffset": [0.2, -0.2, 0.42],
+diff --git a/content/weapons/marksman.json b/content/weapons/marksman.json
+index a17870890..164174922 100644
+--- a/content/weapons/marksman.json
++++ b/content/weapons/marksman.json
+@@ -26,3 +26,2 @@
+     "muzzleAt": [0, 0.072, 0.525],
+-    "fallback": "weapons/marksman.glb",
+     "zoomFov": 0.7,
+diff --git a/content/weapons/micro_uzi.json b/content/weapons/micro_uzi.json
+index 5b890c3c2..256b67086 100644
+--- a/content/weapons/micro_uzi.json
++++ b/content/weapons/micro_uzi.json
+@@ -23,3 +23,2 @@
+     "held": { "medium": "guns/micro_uzi.medium.glb", "high": "guns/micro_uzi.high.glb" },
+-    "fallback": "weapons/machine_pistol.glb",
+     "viewOffset": [0.2, -0.21, 0.45],
+diff --git a/content/weapons/mount_mg.json b/content/weapons/mount_mg.json
+index 2d65d495c..89fefe45e 100644
+--- a/content/weapons/mount_mg.json
++++ b/content/weapons/mount_mg.json
+@@ -20,3 +20,2 @@
+     "model": "guns/tripod_mg.glb",
+-    "fallback": "turrets/mg.glb",
+     "viewOffset": [0, -0.35, 0.7],
+diff --git a/content/weapons/mount_rockets.json b/content/weapons/mount_rockets.json
+index d0db5e665..d9580a496 100644
+--- a/content/weapons/mount_rockets.json
++++ b/content/weapons/mount_rockets.json
+@@ -30,3 +30,2 @@
+     "model": "guns/arc_cannon_turret.glb",
+-    "fallback": "turrets/rocket.glb",
+     "viewOffset": [0, -0.35, 0.7],
+diff --git a/content/weapons/nailgun.json b/content/weapons/nailgun.json
+index 97486824f..3b64dc4fd 100644
+--- a/content/weapons/nailgun.json
++++ b/content/weapons/nailgun.json
+@@ -32,3 +32,2 @@
+     "held": { "medium": "guns/scrapfire.medium.glb", "high": "guns/scrapfire.high.glb" },
+-    "fallback": "weapons/nailgun.glb",
+     "viewOffset": [0.21, -0.21, 0.52],
+diff --git a/content/weapons/net_scattergun.json b/content/weapons/net_scattergun.json
+index 0b8e07361..72ff98f08 100644
+--- a/content/weapons/net_scattergun.json
++++ b/content/weapons/net_scattergun.json
+@@ -26,3 +26,2 @@
+     "held": { "medium": "guns/net_scattergun.medium.glb", "high": "guns/net_scattergun.high.glb" },
+-    "fallback": "weapons/shotgun.glb",
+     "viewOffset": [0.2, -0.2, 0.6],
+diff --git a/content/weapons/nova6.json b/content/weapons/nova6.json
+index f7a9bc3d3..979bb6409 100644
+--- a/content/weapons/nova6.json
++++ b/content/weapons/nova6.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/nova6.medium.glb", "high": "guns/nova6.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.21, -0.21, 0.55],
+diff --git a/content/weapons/obsidian_rifle.json b/content/weapons/obsidian_rifle.json
+index 2d8a2dbd4..e81438d33 100644
+--- a/content/weapons/obsidian_rifle.json
++++ b/content/weapons/obsidian_rifle.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/obsidian_rifle.medium.glb", "high": "guns/obsidian_rifle.high.glb" },
+-    "fallback": "weapons/rifle.glb",
+     "viewOffset": [0.21, -0.21, 0.6],
+diff --git a/content/weapons/oil_slicker.json b/content/weapons/oil_slicker.json
+index 191a15b48..e3ca09361 100644
+--- a/content/weapons/oil_slicker.json
++++ b/content/weapons/oil_slicker.json
+@@ -48,3 +48,2 @@
+     "model": "guns/cryo_slick_sprayer.glb",
+-    "fallback": "weapons/oil_slicker.glb",
+     "muzzleAt": [0, 0.075, 0.425],
+diff --git a/content/weapons/p90.json b/content/weapons/p90.json
+index d5229170c..ea58f6909 100644
+--- a/content/weapons/p90.json
++++ b/content/weapons/p90.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/p90.medium.glb", "high": "guns/p90.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.2, 0.48],
+diff --git a/content/weapons/pistol.json b/content/weapons/pistol.json
+index c7e13a733..f4ae7168f 100644
+--- a/content/weapons/pistol.json
++++ b/content/weapons/pistol.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/glock19.medium.glb", "high": "guns/glock19.high.glb" },
+-    "fallback": "weapons/pistol.glb",
+     "viewOffset": [0.2, -0.18, 0.42],
+diff --git a/content/weapons/plasma.json b/content/weapons/plasma.json
+index ddab986f1..fd47f70ea 100644
+--- a/content/weapons/plasma.json
++++ b/content/weapons/plasma.json
+@@ -52,3 +52,2 @@
+     "held": { "medium": "guns/plasma_rifle_orange.medium.glb", "high": "guns/plasma_rifle_orange.high.glb" },
+-    "fallback": "weapons/plasma.glb",
+     "viewOffset": [0.21, -0.21, 0.52],
+diff --git a/content/weapons/pulse_pistol.json b/content/weapons/pulse_pistol.json
+index 59d05c365..295e4b787 100644
+--- a/content/weapons/pulse_pistol.json
++++ b/content/weapons/pulse_pistol.json
+@@ -32,3 +32,2 @@
+     "muzzleAt": [0, 0.05, 0.13],
+-    "fallback": "weapons/pulse_pistol.glb",
+     "sound": "fire.pulse.c",
+diff --git a/content/weapons/railgun.json b/content/weapons/railgun.json
+index e8cd6c821..8b1ee6a26 100644
+--- a/content/weapons/railgun.json
++++ b/content/weapons/railgun.json
+@@ -28,3 +28,2 @@
+     "held": { "medium": "guns/plasma_sniper_cyan.medium.glb", "high": "guns/plasma_sniper_cyan.high.glb" },
+-    "fallback": "weapons/railgun.glb",
+     "viewOffset": [0.21, -0.21, 0.55],
+diff --git a/content/weapons/repulsion.json b/content/weapons/repulsion.json
+index ed557b765..c60612639 100644
+--- a/content/weapons/repulsion.json
++++ b/content/weapons/repulsion.json
+@@ -29,3 +29,2 @@
+     "held": { "medium": "guns/repulsion.medium.glb", "high": "guns/repulsion.high.glb" },
+-    "fallback": "weapons/plasma.glb",
+     "viewOffset": [0.21, -0.29, 0.62],
+diff --git a/content/weapons/revolver.json b/content/weapons/revolver.json
+index b50e2e9d4..bc81d877d 100644
+--- a/content/weapons/revolver.json
++++ b/content/weapons/revolver.json
+@@ -32,3 +32,2 @@
+     "muzzleAt": [0, 0.053, 0.17],
+-    "fallback": "weapons/revolver.glb",
+     "sound": "fire.revolver"
+diff --git a/content/weapons/revolving_rifle.json b/content/weapons/revolving_rifle.json
+index fd836d4bc..1c9684548 100644
+--- a/content/weapons/revolving_rifle.json
++++ b/content/weapons/revolving_rifle.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/revolving_rifle.medium.glb", "high": "guns/revolving_rifle.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.2, -0.2, 0.62],
+diff --git a/content/weapons/rifle.json b/content/weapons/rifle.json
+index 6ebde210b..7ee5608b8 100644
+--- a/content/weapons/rifle.json
++++ b/content/weapons/rifle.json
+@@ -42,3 +42,2 @@
+     "held": { "medium": "guns/ak47_modular.medium.glb", "high": "guns/ak47_modular.high.glb" },
+-    "fallback": "weapons/rifle.glb",
+     "viewOffset": [0.2, -0.2, 0.55],
+diff --git a/content/weapons/riot_shield.json b/content/weapons/riot_shield.json
+index e3a35bd10..cbcb1b111 100644
+--- a/content/weapons/riot_shield.json
++++ b/content/weapons/riot_shield.json
+@@ -34,3 +34,2 @@
+     "held": { "medium": "guns/riot_shield.medium.glb", "high": "guns/riot_shield.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.74, -0.78, 0.78],
+diff --git a/content/weapons/rockets.json b/content/weapons/rockets.json
+index 131e177b4..06f205b08 100644
+--- a/content/weapons/rockets.json
++++ b/content/weapons/rockets.json
+@@ -33,3 +33,2 @@
+     "held": { "medium": "guns/heavy_rocket_launcher.medium.glb", "high": "guns/heavy_rocket_launcher.high.glb" },
+-    "fallback": "weapons/rockets.glb",
+     "viewOffset": [0.24, -0.24, 0.5],
+diff --git a/content/weapons/runebreaker.json b/content/weapons/runebreaker.json
+index d5565b986..98bb0468a 100644
+--- a/content/weapons/runebreaker.json
++++ b/content/weapons/runebreaker.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/runebreaker.medium.glb", "high": "guns/runebreaker.high.glb" },
+-    "fallback": "weapons/shotgun.glb",
+     "viewOffset": [0.2, -0.2, 0.6],
+diff --git a/content/weapons/sawed_off.json b/content/weapons/sawed_off.json
+index cdb3932fa..4b3193c33 100644
+--- a/content/weapons/sawed_off.json
++++ b/content/weapons/sawed_off.json
+@@ -29,3 +29,2 @@
+     "held": { "medium": "guns/buffalo_cannon.medium.glb", "high": "guns/buffalo_cannon.high.glb" },
+-    "fallback": "weapons/sawed_off.glb",
+     "viewOffset": [0.21, -0.21, 0.52],
+diff --git a/content/weapons/scimitar.json b/content/weapons/scimitar.json
+index 2ef499b46..bf5f5d1ff 100644
+--- a/content/weapons/scimitar.json
++++ b/content/weapons/scimitar.json
+@@ -23,3 +23,2 @@
+     "held": { "medium": "guns/scimitar.medium.glb", "high": "guns/scimitar.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.26, -0.28, 0.42],
+diff --git a/content/weapons/scorpio_carbine.json b/content/weapons/scorpio_carbine.json
+index 1d490da3b..93107d890 100644
+--- a/content/weapons/scorpio_carbine.json
++++ b/content/weapons/scorpio_carbine.json
+@@ -44,3 +44,2 @@
+     "held": { "medium": "guns/scorpio_carbine.medium.glb", "high": "guns/scorpio_carbine.high.glb" },
+-    "fallback": "weapons/marksman.glb",
+     "viewOffset": [0.2, -0.2, 0.6],
+diff --git a/content/weapons/scorpion_evo.json b/content/weapons/scorpion_evo.json
+index 72c2a7378..25ef19519 100644
+--- a/content/weapons/scorpion_evo.json
++++ b/content/weapons/scorpion_evo.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/scorpion_evo.medium.glb", "high": "guns/scorpion_evo.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.22, 0.5],
+diff --git a/content/weapons/sentry_arc.json b/content/weapons/sentry_arc.json
+index e8e339762..3c08bf17a 100644
+--- a/content/weapons/sentry_arc.json
++++ b/content/weapons/sentry_arc.json
+@@ -19,3 +19,2 @@
+     "model": "guns/arc_cannon_turret.glb",
+-    "fallback": "turrets/rocket.glb",
+     "viewOffset": [0, 0, 0],
+diff --git a/content/weapons/sentry_gun.json b/content/weapons/sentry_gun.json
+index d12339a84..d5f2e6446 100644
+--- a/content/weapons/sentry_gun.json
++++ b/content/weapons/sentry_gun.json
+@@ -19,3 +19,2 @@
+     "model": "guns/sentry_turret.glb",
+-    "fallback": "turrets/sentry.glb",
+     "viewOffset": [0, 0, 0],
+diff --git a/content/weapons/shotgun.json b/content/weapons/shotgun.json
+index 5f21135aa..8c82ddbb5 100644
+--- a/content/weapons/shotgun.json
++++ b/content/weapons/shotgun.json
+@@ -35,3 +35,2 @@
+     "held": { "medium": "guns/vietnam_shotgun.medium.glb", "high": "guns/vietnam_shotgun.high.glb" },
+-    "fallback": "weapons/shotgun.glb",
+     "viewOffset": [0.2, -0.2, 0.6],
+diff --git a/content/weapons/siege_culverin.json b/content/weapons/siege_culverin.json
+index b3cbcf7d6..58d4ae039 100644
+--- a/content/weapons/siege_culverin.json
++++ b/content/weapons/siege_culverin.json
+@@ -28,3 +28,2 @@
+     "held": { "medium": "guns/siege_culverin.medium.glb", "high": "guns/siege_culverin.high.glb" },
+-    "fallback": "weapons/revolver.glb",
+     "viewOffset": [0.21, -0.21, 0.55],
+diff --git a/content/weapons/singularity.json b/content/weapons/singularity.json
+index 0433f47e2..4d9b53018 100644
+--- a/content/weapons/singularity.json
++++ b/content/weapons/singularity.json
+@@ -35,3 +35,2 @@
+     "hold": { "style": "long", "grip": [0, -0.1, -0.24], "support": [0, -0.085, 0.14], "shoulder": [0, 0.04, -0.43] },
+-    "fallback": "weapons/singularity.glb",
+     "explosionSound": "fire.vortex.d",
+diff --git a/content/weapons/smg.json b/content/weapons/smg.json
+index 90a6df0f9..4ae620ad3 100644
+--- a/content/weapons/smg.json
++++ b/content/weapons/smg.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/mp5k_pdw.medium.glb", "high": "guns/mp5k_pdw.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.2, 0.5],
+diff --git a/content/weapons/sniper.json b/content/weapons/sniper.json
+index bcce21058..f89283557 100644
+--- a/content/weapons/sniper.json
++++ b/content/weapons/sniper.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/steyr_ssg69.medium.glb", "high": "guns/steyr_ssg69.high.glb" },
+-    "fallback": "weapons/sniper.glb",
+     "viewOffset": [0.2, -0.2, 0.65],
+diff --git a/content/weapons/space_shield.json b/content/weapons/space_shield.json
+index 2686ca3b7..6ef93ad02 100644
+--- a/content/weapons/space_shield.json
++++ b/content/weapons/space_shield.json
+@@ -26,3 +26,2 @@
+     "held": { "medium": "guns/space_shield.medium.glb", "high": "guns/space_shield.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.76, -0.47, 0.74],
+diff --git a/content/weapons/squad_rifle.json b/content/weapons/squad_rifle.json
+index 84a9d3b1c..91140af5c 100644
+--- a/content/weapons/squad_rifle.json
++++ b/content/weapons/squad_rifle.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/squad_rifle.medium.glb", "high": "guns/squad_rifle.high.glb" },
+-    "fallback": "weapons/rifle.glb",
+     "viewOffset": [0.22, -0.24, 0.66],
+diff --git a/content/weapons/stormvolt.json b/content/weapons/stormvolt.json
+index 173fe4bcc..b7e38bacc 100644
+--- a/content/weapons/stormvolt.json
++++ b/content/weapons/stormvolt.json
+@@ -44,3 +44,2 @@
+     "held": { "medium": "guns/stormvolt.medium.glb", "high": "guns/stormvolt.high.glb" },
+-    "fallback": "weapons/arc_caster.glb",
+     "viewOffset": [0.21, -0.21, 0.54],
+diff --git a/content/weapons/swarm.json b/content/weapons/swarm.json
+index 07b5bd649..b1d020182 100644
+--- a/content/weapons/swarm.json
++++ b/content/weapons/swarm.json
+@@ -35,3 +35,2 @@
+     "held": { "medium": "guns/swarm_launcher.medium.glb", "high": "guns/swarm_launcher.high.glb" },
+-    "fallback": "weapons/swarm.glb",
+     "viewOffset": [0.22, -0.26, 0.62],
+diff --git a/content/weapons/twin_rifle.json b/content/weapons/twin_rifle.json
+index d25977684..5aa4cc5b0 100644
+--- a/content/weapons/twin_rifle.json
++++ b/content/weapons/twin_rifle.json
+@@ -27,3 +27,2 @@
+     "held": { "medium": "guns/scoped_tactical.medium.glb", "high": "guns/scoped_tactical.high.glb" },
+-    "fallback": "weapons/burst_rifle.glb",
+     "viewOffset": [0.2, -0.2, 0.52],
+diff --git a/content/weapons/vector_ssg.json b/content/weapons/vector_ssg.json
+index 9a007f1a4..698aa7065 100644
+--- a/content/weapons/vector_ssg.json
++++ b/content/weapons/vector_ssg.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/future_ssg69.medium.glb", "high": "guns/future_ssg69.high.glb" },
+-    "fallback": "weapons/sniper.glb",
+     "viewOffset": [0.2, -0.2, 0.65],
+diff --git a/content/weapons/volley_carbine.json b/content/weapons/volley_carbine.json
+index 520fdf776..0ac426dff 100644
+--- a/content/weapons/volley_carbine.json
++++ b/content/weapons/volley_carbine.json
+@@ -36,3 +36,2 @@
+     "held": { "medium": "guns/volley_carbine.medium.glb", "high": "guns/volley_carbine.high.glb" },
+-    "fallback": "weapons/shotgun.glb",
+     "viewOffset": [0.2, -0.2, 0.58],
+diff --git a/content/weapons/woodland_smg.json b/content/weapons/woodland_smg.json
+index 37f6208fa..5836755c6 100644
+--- a/content/weapons/woodland_smg.json
++++ b/content/weapons/woodland_smg.json
+@@ -24,3 +24,2 @@
+     "held": { "medium": "guns/wooden_smg.medium.glb", "high": "guns/wooden_smg.high.glb" },
+-    "fallback": "weapons/smg.glb",
+     "viewOffset": [0.2, -0.2, 0.5],
+diff --git a/content/weapons/zulu_shield.json b/content/weapons/zulu_shield.json
+index 964018bf1..48657b3cb 100644
+--- a/content/weapons/zulu_shield.json
++++ b/content/weapons/zulu_shield.json
+@@ -25,3 +25,2 @@
+     "held": { "medium": "guns/zulu_shield.medium.glb", "high": "guns/zulu_shield.high.glb" },
+-    "fallback": "weapons/knife.glb",
+     "viewOffset": [0.68, -0.76, 0.72],
+diff --git a/packages/client/src/content/models.ts b/packages/client/src/content/models.ts
+index ae8bbeea0..b5a19f7ea 100644
+--- a/packages/client/src/content/models.ts
++++ b/packages/client/src/content/models.ts
+@@ -21,2 +21,3 @@ import { THROWABLE_DEFS } from '@tiletrigger/shared';
+ import { loadWeaponTable } from '../weaponTableLoader.ts';
++import { SHAPE_TONES, weaponShape, type ShapeBox } from './standInShapes.ts';
+ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
+@@ -30,2 +31,5 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+ 
++/** A weapon's stand-in made from its own points (standInShapes.ts), by its id. */
++const SHAPE = 'procedural/shape/';
++
+ /**
+@@ -113,2 +117,3 @@ export class ModelLibrary {
+     const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
++    if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, weaponShape(getWeapon(path.slice(SHAPE.length))))));
+     if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
+@@ -662,3 +667,3 @@ export function asNode(mesh: Mesh): TransformNode {
+  */
+-function proceduralModel(scene: Scene, path: string): AssetContainer {
++function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[] = []): AssetContainer {
+   const c = new AssetContainer(scene);
+@@ -676,5 +681,6 @@ function proceduralModel(scene: Scene, path: string): AssetContainer {
+   c.transformNodes.push(root);
+-  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial) => {
++  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial, turn: { tilt?: number; roll?: number } = {}) => {
+     const b = CreateBox(`${path}_${name}`, { width: size[0], height: size[1], depth: size[2] }, scene);
+     b.position.set(...at);
++    b.rotation.set(turn.tilt ?? 0, 0, turn.roll ?? 0);
+     b.material = m;
+@@ -684,2 +690,14 @@ function proceduralModel(scene: Scene, path: string): AssetContainer {
+   };
++  const tones = Object.fromEntries([...new Set(shape.map((b) => b.tone))].map((t) => [t, material(t, SHAPE_TONES[t])]));
++  for (const b of shape) box(b.name, b.size, b.at, tones[b.tone]!, b);
++  if (path === 'procedural/frag') {
++    // The frag's stand-in: a dark round body with a light lever on top (guns/frag.glb).
++    const body = material('body', '#3f4a38');
++    const steel = material('steel', '#8b9198');
++    box('body', [0.07, 0.066, 0.05], [0, -0.012, 0], body);
++    box('body2', [0.05, 0.066, 0.07], [0, -0.012, 0], body);
++    box('body3', [0.056, 0.086, 0.056], [0, -0.012, 0], body);
++    box('fuse', [0.026, 0.03, 0.026], [0, 0.04, 0], steel);
++    box('lever', [0.014, 0.075, 0.006], [0, 0.016, 0.04], steel);
++  }
+   if (path === 'procedural/spear') {
+diff --git a/packages/client/test/pieceRefused.test.ts b/packages/client/test/pieceRefused.test.ts
+index f96a9a358..67c7d53d3 100644
+--- a/packages/client/test/pieceRefused.test.ts
++++ b/packages/client/test/pieceRefused.test.ts
+@@ -229,3 +229,3 @@ describe('a model that is refused comes later', () => {
+       const at = (name: string) => new TransformNode(name, scene);
+-      const seat = { gone: false, index: 0, viewLoad: 0, viewmodels: new Map(), viewmodelPaths: new Map(), fpHolds: new Map(), throwModels: new Map(), throwHold: null, throwRoot: null, viewRoot: at('viewRoot'), camera: at('eye') };
++      const seat = { gone: false, index: 0, viewLoad: 0, viewmodels: new Map(), viewmodelPaths: new Map(), viewmodels2: new Map(), fpHolds: new Map(), throwModels: new Map(), throwHold: null, throwRoot: null, viewRoot: at('viewRoot'), camera: at('eye') };
+       view = Object.create(GameView.prototype) as View;
+@@ -236,3 +236,6 @@ describe('a model that is refused comes later', () => {
+       const { CharacterAnimator } = await import('../src/game/characterAnimator.ts');
+-      const anim = Object.assign(Object.create(CharacterAnimator.prototype) as object, { hold: vi.fn(), holdPair: vi.fn(), pairPose: vi.fn(), holdShield: vi.fn() });
++      const anim = Object.assign(Object.create(CharacterAnimator.prototype) as object, { hold: vi.fn(function (this: { held?: TransformNode | null }, node: TransformNode | null) {
++        this.held?.dispose();
++        this.held = node;
++      }), holdPair: vi.fn(), pairPose: vi.fn(), holdShield: vi.fn() });
+       return { slot: 3, root: new TransformNode('avatar', scene), placeholder: new TransformNode('cap', scene), weaponSlot: -1, anim };
+@@ -271,4 +274,7 @@ describe('a model that is refused comes later', () => {
+       expect(a.muzzle).toBeTruthy();
+-      expect(hold.mock.calls.filter(([node]) => node).length).toBe(1);
+-      expect(scene.transformNodes.filter((t) => t.name.startsWith('held_')).length).toBe(1);
++      // Its shape made in code at once, then the gun itself (standInBack.test.ts): one at a time.
++      const held = () => scene.transformNodes.filter((t) => t.name.startsWith('held_') && !t.parent?.name.startsWith('held_'));
++      await settle(() => held().some((t) => !models.drawnAs(t)));
++      expect(hold.mock.calls.filter(([node]) => node).length).toBe(2);
++      expect(held().map((t) => models.drawnAs(t))).toEqual([null]);
+       expect(unhandled).toEqual([]);
+@@ -276,3 +282,3 @@ describe('a model that is refused comes later', () => {
+ 
+-    it('your own, unless you hold another by then: drawn again, it is asked for again', async () => {
++    it('your own; one whose file never comes is its shape, whichever you hold by then', async () => {
+       without(RIFLE);
+@@ -280,6 +286,5 @@ describe('a model that is refused comes later', () => {
+       await settle(() => !!v.viewmodel);
+-      expect(v.viewmodel?.name).toBe(`view_${RIFLE}`);
++      expect(v.viewmodel?.name.replace('_held', '')).toBe(`view_${RIFLE}`);
+       expect(waits.filter((w) => w >= 10_000)).toEqual([10_000]);
+       refuse.set(getWeapon(SHOTGUN).view.model, Infinity);
+-      without(SHOTGUN);
+       asked.length = waits.length = 0;
+@@ -287,8 +292,7 @@ describe('a model that is refused comes later', () => {
+       v.setViewmodel(getWeapon(RIFLE));
+-      expect(v.viewmodel?.name).toBe(`view_${RIFLE}`);
+-      await settle(() => waits.includes(10_000));
+-      expect(waits).not.toContain(10_000);
++      expect(v.viewmodel?.name.replace('_held', '')).toBe(`view_${RIFLE}`);
+       v.setViewmodel(getWeapon(SHOTGUN));
+-      await settle(() => v.viewmodel?.name === `view_${SHOTGUN}`);
+-      expect(v.viewmodel?.name).toBe(`view_${SHOTGUN}`);
++      await settle(() => !!v.viewmodel?.name.startsWith(`view_${SHOTGUN}`));
++      expect(v.viewmodel?.name.replace('_held', '')).toBe(`view_${SHOTGUN}`);
++      expect(models.drawnAs(v.viewmodel!)).toBe(`procedural/shape/${SHOTGUN}`);
+       expect(unhandled).toEqual([]);
+diff --git a/packages/client/test/standInBack.test.ts b/packages/client/test/standInBack.test.ts
+index 2639a1e17..9f40d27e6 100644
+--- a/packages/client/test/standInBack.test.ts
++++ b/packages/client/test/standInBack.test.ts
+@@ -107,4 +107,11 @@ describe('a stand-in goes once the right model is in', () => {
+   let standIn: (file: string) => string;
+-  /** The files drawn under `node` (each file is one box by its name). */
+-  const files = (node: TransformNode | undefined) => (node?.getChildMeshes(false) ?? []).filter((c) => c.getTotalVertices() > 0).map((c) => /(?:guns|weapons|vehicles|turrets)\/[\w.]+glb/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '').filter(Boolean);
++  /** The files drawn under `node`, each once (a file is one box by its name; a weapon's stand-in, several made in code). */
++  const files = (node: TransformNode | undefined) => [
++    ...new Set(
++      (node?.getChildMeshes(false) ?? [])
++        .filter((c) => c.getTotalVertices() > 0)
++        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|medkit|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
++        .filter(Boolean),
++    ),
++  ];
+   const nodes = (start: string) => scene.transformNodes.filter((t) => t.name.startsWith(start) && !t.parent?.name.startsWith(start)).length;
+diff --git a/packages/shared/src/content/weapons.generated.ts b/packages/shared/src/content/weapons.generated.ts
+index 2181a3647..96eb8f747 100644
+--- a/packages/shared/src/content/weapons.generated.ts
++++ b/packages/shared/src/content/weapons.generated.ts
+@@ -33,3 +33,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/combat_knife.glb',
+-      fallback: 'weapons/knife.glb',
+       held: { medium: 'guns/combat_knife.medium.glb', high: 'guns/combat_knife.high.glb' },
+@@ -72,3 +71,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/glock19.medium.glb', high: 'guns/glock19.high.glb' },
+-      fallback: 'weapons/pistol.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -134,3 +132,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/ak47_modular.medium.glb', high: 'guns/ak47_modular.high.glb' },
+-      fallback: 'weapons/rifle.glb',
+       viewOffset: [0.2, -0.2, 0.55],
+@@ -182,3 +179,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/vietnam_shotgun.medium.glb', high: 'guns/vietnam_shotgun.high.glb' },
+-      fallback: 'weapons/shotgun.glb',
+       viewOffset: [0.2, -0.2, 0.6],
+@@ -222,3 +218,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/steyr_ssg69.medium.glb', high: 'guns/steyr_ssg69.high.glb' },
+-      fallback: 'weapons/sniper.glb',
+       viewOffset: [0.2, -0.2, 0.65],
+@@ -265,3 +260,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/revolving_launcher.medium.glb', high: 'guns/revolving_launcher.high.glb' },
+-      fallback: 'weapons/launcher.glb',
+       viewOffset: [0.22, -0.23, 0.55],
+@@ -299,3 +293,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/mp5k_pdw.medium.glb', high: 'guns/mp5k_pdw.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.2, 0.5],
+@@ -346,3 +339,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/heavy_rocket_launcher.medium.glb', high: 'guns/heavy_rocket_launcher.high.glb' },
+-      fallback: 'weapons/rockets.glb',
+       viewOffset: [0.24, -0.24, 0.5],
+@@ -410,3 +402,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/plasma_rifle_orange.medium.glb', high: 'guns/plasma_rifle_orange.high.glb' },
+-      fallback: 'weapons/plasma.glb',
+       viewOffset: [0.21, -0.21, 0.52],
+@@ -470,3 +461,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       muzzleAt: [0, 0.05, 0.13],
+-      fallback: 'weapons/pulse_pistol.glb',
+       sound: 'fire.pulse.c',
+@@ -506,3 +496,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/desert_eagle.medium.glb', high: 'guns/desert_eagle.high.glb' },
+-      fallback: 'weapons/hand_cannon.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -558,3 +547,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/gold_ppk.medium.glb', high: 'guns/gold_ppk.high.glb' },
+-      fallback: 'weapons/gilded_pistol.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -615,3 +603,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/flare_pistol.medium.glb', high: 'guns/flare_pistol.high.glb' },
+-      fallback: 'weapons/flare_gun.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -662,3 +649,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/machine_pistol_mod.medium.glb', high: 'guns/machine_pistol_mod.high.glb' },
+-      fallback: 'weapons/machine_pistol.glb',
+       viewOffset: [0.2, -0.2, 0.42],
+@@ -705,3 +691,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       muzzleAt: [0, 0.1, 0.43],
+-      fallback: 'weapons/burst_rifle.glb',
+       sound: 'fire.rifle.9',
+@@ -734,3 +719,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/neon_pulse.medium.glb', high: 'guns/neon_pulse.high.glb' },
+-      fallback: 'weapons/laser_rifle.glb',
+       viewOffset: [0.21, -0.21, 0.55],
+@@ -778,3 +762,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       muzzleAt: [0, 0.072, 0.525],
+-      fallback: 'weapons/marksman.glb',
+       zoomFov: 0.7,
+@@ -815,3 +798,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/buffalo_cannon.medium.glb', high: 'guns/buffalo_cannon.high.glb' },
+-      fallback: 'weapons/sawed_off.glb',
+       viewOffset: [0.21, -0.21, 0.52],
+@@ -851,3 +833,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/obsidian_pump.medium.glb', high: 'guns/obsidian_pump.high.glb' },
+-      fallback: 'weapons/auto_shotgun.glb',
+       viewOffset: [0.21, -0.21, 0.56],
+@@ -898,3 +879,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/heavy_flak.medium.glb', high: 'guns/heavy_flak.high.glb' },
+-      fallback: 'weapons/flak.glb',
+       viewOffset: [0.23, -0.25, 0.6],
+@@ -941,3 +921,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/plasma_sniper_cyan.medium.glb', high: 'guns/plasma_sniper_cyan.high.glb' },
+-      fallback: 'weapons/railgun.glb',
+       viewOffset: [0.21, -0.21, 0.55],
+@@ -988,3 +967,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/ricochet_launcher.glb',
+-      fallback: 'weapons/disc_launcher.glb',
+       muzzleAt: [0, 0.06, 0.425],
+@@ -1039,3 +1017,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/biohazard_goo_gun.glb',
+-      fallback: 'weapons/bubble_blaster.glb',
+       muzzleAt: [0, 0.04, 0.42],
+@@ -1094,3 +1071,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
+-      fallback: 'weapons/goo_gun.glb',
+       sound: 'fire.goo.b',
+@@ -1155,3 +1131,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/cryo_slick_sprayer.glb',
+-      fallback: 'weapons/oil_slicker.glb',
+       muzzleAt: [0, 0.075, 0.425],
+@@ -1203,3 +1178,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       muzzleAt: [0, 0.075, 0.5],
+-      fallback: 'weapons/lmg.glb',
+       sound: 'fire.heavy.5.fast',
+@@ -1246,3 +1220,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/scrapfire.medium.glb', high: 'guns/scrapfire.high.glb' },
+-      fallback: 'weapons/nailgun.glb',
+       viewOffset: [0.21, -0.21, 0.52],
+@@ -1295,3 +1268,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/swarm_launcher.medium.glb', high: 'guns/swarm_launcher.high.glb' },
+-      fallback: 'weapons/swarm.glb',
+       viewOffset: [0.22, -0.26, 0.62],
+@@ -1345,3 +1317,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
+-      fallback: 'weapons/rockets.glb',
+       muzzleAt: [0, 0.04, 0.47],
+@@ -1394,3 +1365,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       hold: { style: 'long', grip: [0, -0.1, -0.24], support: [0, -0.085, 0.14], shoulder: [0, 0.04, -0.43] },
+-      fallback: 'weapons/singularity.glb',
+       explosionSound: 'fire.vortex.d',
+@@ -1428,3 +1398,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/arcstorm.medium.glb', high: 'guns/arcstorm.high.glb' },
+-      fallback: 'weapons/arc_caster.glb',
+       viewOffset: [0.22, -0.23, 0.56],
+@@ -1496,3 +1465,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       },
+-      fallback: 'weapons/freeze_ray.glb',
+       sound: 'fire.freeze.b',
+@@ -1524,3 +1492,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/tripod_mg.glb',
+-      fallback: 'turrets/mg.glb',
+       viewOffset: [0, -0.35, 0.7],
+@@ -1566,3 +1533,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/arc_cannon_turret.glb',
+-      fallback: 'turrets/rocket.glb',
+       viewOffset: [0, -0.35, 0.7],
+@@ -1672,3 +1638,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/sentry_turret.glb',
+-      fallback: 'turrets/sentry.glb',
+       viewOffset: [0, 0, 0],
+@@ -1700,3 +1665,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/arc_cannon_turret.glb',
+-      fallback: 'turrets/rocket.glb',
+       viewOffset: [0, 0, 0],
+@@ -1768,3 +1732,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       hookModel: 'guns/grapple_hook.glb',
+-      fallback: 'weapons/flare_gun.glb',
+       viewOffset: [0.2, -0.2, 0.46],
+@@ -1906,3 +1869,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/disc_crossbow.glb',
+-      fallback: 'weapons/disc_launcher.glb',
+       muzzleAt: [0, 0.075, 0.45],
+@@ -1957,3 +1919,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
+-      fallback: 'weapons/rockets.glb',
+       muzzleAt: [0, 0.04, 0.47],
+@@ -2039,3 +2000,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       muzzleAt: [0, 0.053, 0.17],
+-      fallback: 'weapons/revolver.glb',
+       sound: 'fire.revolver',
+@@ -2090,3 +2050,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/viking_battleaxe.medium.glb', high: 'guns/viking_battleaxe.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.24, -0.26, 0.42],
+@@ -2144,3 +2103,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/scar_modular.glb',
+-      fallback: 'weapons/rifle.glb',
+       held: { medium: 'guns/scar_modular.medium.glb', high: 'guns/scar_modular.high.glb' },
+@@ -2185,3 +2143,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/desert_m4.medium.glb', high: 'guns/desert_m4.high.glb' },
+-      fallback: 'weapons/rifle.glb',
+       viewOffset: [0.2, -0.2, 0.53],
+@@ -2225,3 +2182,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/scoped_tactical.medium.glb', high: 'guns/scoped_tactical.high.glb' },
+-      fallback: 'weapons/burst_rifle.glb',
+       viewOffset: [0.2, -0.2, 0.52],
+@@ -2263,3 +2219,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/compact_carbine.medium.glb', high: 'guns/compact_carbine.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.2, 0.5],
+@@ -2300,3 +2255,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/wooden_smg.medium.glb', high: 'guns/wooden_smg.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.2, 0.5],
+@@ -2338,3 +2292,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/amarillo.medium.glb', high: 'guns/amarillo.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.2, 0.5],
+@@ -2378,3 +2331,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/nova6.medium.glb', high: 'guns/nova6.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.21, -0.21, 0.55],
+@@ -2418,3 +2370,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/lever_repeater.medium.glb', high: 'guns/lever_repeater.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.2, -0.2, 0.62],
+@@ -2456,3 +2407,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/runebreaker.medium.glb', high: 'guns/runebreaker.high.glb' },
+-      fallback: 'weapons/shotgun.glb',
+       viewOffset: [0.2, -0.2, 0.6],
+@@ -2498,3 +2448,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/flintlock_pistol.medium.glb', high: 'guns/flintlock_pistol.high.glb' },
+-      fallback: 'weapons/gilded_pistol.glb',
+       viewOffset: [0.2, -0.18, 0.46],
+@@ -2555,3 +2504,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/repeating_arbalest.medium.glb', high: 'guns/repeating_arbalest.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.2, -0.2, 0.55],
+@@ -2605,3 +2553,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/blaster_x42.medium.glb', high: 'guns/blaster_x42.high.glb' },
+-      fallback: 'weapons/plasma.glb',
+       viewOffset: [0.2, -0.2, 0.52],
+@@ -2645,3 +2592,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/laser_blaster_pistol.medium.glb', high: 'guns/laser_blaster_pistol.high.glb' },
+-      fallback: 'weapons/pulse_pistol.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -2705,3 +2651,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/hornet_needler.medium.glb', high: 'guns/hornet_needler.high.glb' },
+-      fallback: 'weapons/pulse_pistol.glb',
+       viewOffset: [0.2, -0.18, 0.44],
+@@ -2747,3 +2692,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/katana.medium.glb', high: 'guns/katana.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.26, -0.28, 0.42],
+@@ -2782,3 +2726,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/scimitar.medium.glb', high: 'guns/scimitar.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.26, -0.28, 0.42],
+@@ -2816,3 +2759,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/baseball_bat.medium.glb', high: 'guns/baseball_bat.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.26, -0.3, 0.42],
+@@ -2853,3 +2795,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/space_shield.medium.glb', high: 'guns/space_shield.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.76, -0.47, 0.74],
+@@ -2900,3 +2841,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/heart_seeker.medium.glb', high: 'guns/heart_seeker.high.glb' },
+-      fallback: 'weapons/pulse_pistol.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -2947,3 +2887,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.75, -0.49, 0.72],
+@@ -2989,3 +2928,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/riot_shield.medium.glb', high: 'guns/riot_shield.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.74, -0.78, 0.78],
+@@ -3026,3 +2964,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/zulu_shield.medium.glb', high: 'guns/zulu_shield.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.68, -0.76, 0.72],
+@@ -3061,3 +2998,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/gladius.medium.glb', high: 'guns/gladius.high.glb' },
+-      fallback: 'weapons/knife.glb',
+       viewOffset: [0.22, -0.24, 0.42],
+@@ -3108,3 +3044,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
+-      fallback: 'weapons/rockets.glb',
+       muzzleAt: [0, 0.04, 0.47],
+@@ -3144,3 +3079,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/ppk.medium.glb', high: 'guns/ppk.high.glb' },
+-      fallback: 'weapons/pistol.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -3188,3 +3122,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/p229.medium.glb', high: 'guns/p229.high.glb' },
+-      fallback: 'weapons/pistol.glb',
+       viewOffset: [0.2, -0.18, 0.42],
+@@ -3231,3 +3164,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/scorpion_evo.medium.glb', high: 'guns/scorpion_evo.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.22, 0.5],
+@@ -3266,3 +3198,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/micro_uzi.medium.glb', high: 'guns/micro_uzi.high.glb' },
+-      fallback: 'weapons/machine_pistol.glb',
+       viewOffset: [0.2, -0.21, 0.45],
+@@ -3301,3 +3232,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/p90.medium.glb', high: 'guns/p90.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.2, 0.48],
+@@ -3338,3 +3268,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/apc9.medium.glb', high: 'guns/apc9.high.glb' },
+-      fallback: 'weapons/smg.glb',
+       viewOffset: [0.2, -0.22, 0.5],
+@@ -3373,3 +3302,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/jungle_carbine.medium.glb', high: 'guns/jungle_carbine.high.glb' },
+-      fallback: 'weapons/rifle.glb',
+       viewOffset: [0.2, -0.2, 0.57],
+@@ -3418,3 +3346,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       model: 'guns/m1_garand.glb',
+-      fallback: 'weapons/rifle.glb',
+       held: { medium: 'guns/m1_garand.medium.glb', high: 'guns/m1_garand.high.glb' },
+@@ -3456,3 +3383,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/squad_rifle.medium.glb', high: 'guns/squad_rifle.high.glb' },
+-      fallback: 'weapons/rifle.glb',
+       viewOffset: [0.22, -0.24, 0.66],
+@@ -3489,3 +3415,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/laser_cutter.medium.glb', high: 'guns/laser_cutter.high.glb' },
+-      fallback: 'weapons/laser_rifle.glb',
+       viewOffset: [0.21, -0.21, 0.55],
+@@ -3536,3 +3461,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/flechette_launcher.medium.glb', high: 'guns/flechette_launcher.high.glb' },
+-      fallback: 'weapons/nailgun.glb',
+       viewOffset: [0.22, -0.26, 0.62],
+@@ -3576,3 +3500,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/hunting_rifle.medium.glb', high: 'guns/hunting_rifle.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.2, -0.2, 0.62],
+@@ -3613,3 +3536,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/future_ssg69.medium.glb', high: 'guns/future_ssg69.high.glb' },
+-      fallback: 'weapons/sniper.glb',
+       viewOffset: [0.2, -0.2, 0.65],
+@@ -3654,3 +3576,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/antimateriel_50.medium.glb', high: 'guns/antimateriel_50.high.glb' },
+-      fallback: 'weapons/sniper.glb',
+       viewOffset: [0.2, -0.2, 0.72],
+@@ -3693,3 +3614,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/revolving_rifle.medium.glb', high: 'guns/revolving_rifle.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.2, -0.2, 0.62],
+@@ -3733,3 +3653,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/pirate_blunderbuss.medium.glb', high: 'guns/pirate_blunderbuss.high.glb' },
+-      fallback: 'weapons/sawed_off.glb',
+       viewOffset: [0.21, -0.21, 0.5],
+@@ -3770,3 +3689,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/net_scattergun.medium.glb', high: 'guns/net_scattergun.high.glb' },
+-      fallback: 'weapons/shotgun.glb',
+       viewOffset: [0.2, -0.2, 0.6],
+@@ -3808,3 +3726,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/dragon_pistol.medium.glb', high: 'guns/dragon_pistol.high.glb' },
+-      fallback: 'weapons/pistol.glb',
+       viewOffset: [0.2, -0.18, 0.46],
+@@ -3855,3 +3772,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/siege_culverin.medium.glb', high: 'guns/siege_culverin.high.glb' },
+-      fallback: 'weapons/revolver.glb',
+       viewOffset: [0.21, -0.21, 0.55],
+@@ -3904,3 +3820,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/scorpio_carbine.medium.glb', high: 'guns/scorpio_carbine.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.2, -0.2, 0.6],
+@@ -3958,3 +3873,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/harpoon_bolter.medium.glb', high: 'guns/harpoon_bolter.high.glb' },
+-      fallback: 'weapons/marksman.glb',
+       viewOffset: [0.2, -0.2, 0.6],
+@@ -4007,3 +3921,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/volley_carbine.medium.glb', high: 'guns/volley_carbine.high.glb' },
+-      fallback: 'weapons/shotgun.glb',
+       viewOffset: [0.2, -0.2, 0.58],
+@@ -4045,3 +3958,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/obsidian_rifle.medium.glb', high: 'guns/obsidian_rifle.high.glb' },
+-      fallback: 'weapons/rifle.glb',
+       viewOffset: [0.21, -0.21, 0.6],
+@@ -4090,3 +4002,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/bamboo_rockets.medium.glb', high: 'guns/bamboo_rockets.high.glb' },
+-      fallback: 'weapons/launcher.glb',
+       viewOffset: [0.21, -0.21, 0.58],
+@@ -4138,3 +4049,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/frost_bore.medium.glb', high: 'guns/frost_bore.high.glb' },
+-      fallback: 'weapons/flak.glb',
+       viewOffset: [0.23, -0.24, 0.6],
+@@ -4197,3 +4107,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/stormvolt.medium.glb', high: 'guns/stormvolt.high.glb' },
+-      fallback: 'weapons/arc_caster.glb',
+       viewOffset: [0.21, -0.21, 0.54],
+@@ -4237,3 +4146,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/lumen.medium.glb', high: 'guns/lumen.high.glb' },
+-      fallback: 'weapons/railgun.glb',
+       viewOffset: [0.21, -0.21, 0.55],
+@@ -4280,3 +4188,2 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+       held: { medium: 'guns/repulsion.medium.glb', high: 'guns/repulsion.high.glb' },
+-      fallback: 'weapons/plasma.glb',
+       viewOffset: [0.21, -0.29, 0.62],
+diff --git a/packages/shared/src/sim/weaponTable.ts b/packages/shared/src/sim/weaponTable.ts
+index 887af8b6c..6f99eb393 100644
+--- a/packages/shared/src/sim/weaponTable.ts
++++ b/packages/shared/src/sim/weaponTable.ts
+@@ -77,3 +77,4 @@ export const weaponByCode = (code: number): WeaponDefinition | undefined => (byC
+ export const MODEL_FALLBACKS: Readonly<Record<string, string>> = {
+-  ...Object.fromEntries(Object.values(CORE_WEAPONS).flatMap((w) => (w.view.fallback ? [[w.view.model, w.view.fallback]] : []))),
++  // Its own stand-in if it names one, else the shape made from its grip and muzzle (the client's content/standInShapes.ts).
++  ...Object.fromEntries(Object.values(CORE_WEAPONS).flatMap((w) => (w.view.fallback || w.view.model.startsWith('guns/') ? [[w.view.model, w.view.fallback ?? `procedural/shape/${w.id}`]] : []))),
+   // A held copy that fails falls back to everyone's copy of the same model (and that to the weapon's fallback).
+@@ -81,3 +82,3 @@ export const MODEL_FALLBACKS: Readonly<Record<string, string>> = {
+   ...Object.fromEntries(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view?.fallback ? [[t.view.model, t.view.fallback]] : []))),
+-  'guns/frag.glb': 'projectiles/frag.glb',
++  'guns/frag.glb': 'procedural/frag',
+ };
+diff --git a/packages/shared/test/fixtures/weapons-resolved.json b/packages/shared/test/fixtures/weapons-resolved.json
+index 7c11a0162..a19c80d5a 100644
+--- a/packages/shared/test/fixtures/weapons-resolved.json
++++ b/packages/shared/test/fixtures/weapons-resolved.json
+@@ -29,3 +29,2 @@
+      "model": "guns/combat_knife.glb",
+-     "fallback": "weapons/knife.glb",
+      "held": {
+@@ -114,3 +113,2 @@
+      },
+-     "fallback": "weapons/pistol.glb",
+      "viewOffset": [
+@@ -272,3 +270,2 @@
+      },
+-     "fallback": "weapons/rifle.glb",
+      "viewOffset": [
+@@ -428,3 +425,2 @@
+      },
+-     "fallback": "weapons/shotgun.glb",
+      "viewOffset": [
+@@ -560,3 +556,2 @@
+      },
+-     "fallback": "weapons/sniper.glb",
+      "viewOffset": [
+@@ -694,3 +689,2 @@
+      },
+-     "fallback": "weapons/launcher.glb",
+      "viewOffset": [
+@@ -782,3 +776,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -935,3 +928,2 @@
+      },
+-     "fallback": "weapons/rockets.glb",
+      "viewOffset": [
+@@ -1057,3 +1049,2 @@
+      },
+-     "fallback": "weapons/plasma.glb",
+      "viewOffset": [
+@@ -1208,3 +1199,2 @@
+      ],
+-     "fallback": "weapons/pulse_pistol.glb",
+      "sound": "fire.pulse.c",
+@@ -1298,3 +1288,2 @@
+      },
+-     "fallback": "weapons/hand_cannon.glb",
+      "viewOffset": [
+@@ -1449,3 +1438,2 @@
+      },
+-     "fallback": "weapons/gilded_pistol.glb",
+      "viewOffset": [
+@@ -1582,3 +1570,2 @@
+      },
+-     "fallback": "weapons/flare_gun.glb",
+      "viewOffset": [
+@@ -1687,3 +1674,2 @@
+      },
+-     "fallback": "weapons/machine_pistol.glb",
+      "viewOffset": [
+@@ -1849,3 +1835,2 @@
+      ],
+-     "fallback": "weapons/burst_rifle.glb",
+      "sound": "fire.rifle.9"
+@@ -1961,3 +1946,2 @@
+      },
+-     "fallback": "weapons/laser_rifle.glb",
+      "viewOffset": [
+@@ -2085,3 +2069,2 @@
+      ],
+-     "fallback": "weapons/marksman.glb",
+      "zoomFov": 0.7,
+@@ -2191,3 +2174,2 @@
+      },
+-     "fallback": "weapons/sawed_off.glb",
+      "viewOffset": [
+@@ -2307,3 +2289,2 @@
+      },
+-     "fallback": "weapons/auto_shotgun.glb",
+      "viewOffset": [
+@@ -2435,3 +2416,2 @@
+      },
+-     "fallback": "weapons/flak.glb",
+      "viewOffset": [
+@@ -2549,3 +2529,2 @@
+      },
+-     "fallback": "weapons/railgun.glb",
+      "viewOffset": [
+@@ -2659,3 +2638,2 @@
+      "model": "guns/ricochet_launcher.glb",
+-     "fallback": "weapons/disc_launcher.glb",
+      "muzzleAt": [
+@@ -2770,3 +2748,2 @@
+      "model": "guns/biohazard_goo_gun.glb",
+-     "fallback": "weapons/bubble_blaster.glb",
+      "muzzleAt": [
+@@ -2913,3 +2890,2 @@
+      },
+-     "fallback": "weapons/goo_gun.glb",
+      "sound": "fire.goo.b",
+@@ -3009,3 +2985,2 @@
+      "model": "guns/cryo_slick_sprayer.glb",
+-     "fallback": "weapons/oil_slicker.glb",
+      "muzzleAt": [
+@@ -3137,3 +3112,2 @@
+      ],
+-     "fallback": "weapons/lmg.glb",
+      "sound": "fire.heavy.5.fast",
+@@ -3244,3 +3218,2 @@
+      },
+-     "fallback": "weapons/nailgun.glb",
+      "viewOffset": [
+@@ -3351,3 +3324,2 @@
+      },
+-     "fallback": "weapons/swarm.glb",
+      "viewOffset": [
+@@ -3457,3 +3429,2 @@
+      },
+-     "fallback": "weapons/rockets.glb",
+      "muzzleAt": [
+@@ -3587,3 +3558,2 @@
+      },
+-     "fallback": "weapons/singularity.glb",
+      "explosionSound": "fire.vortex.d",
+@@ -3660,3 +3630,2 @@
+      },
+-     "fallback": "weapons/arc_caster.glb",
+      "viewOffset": [
+@@ -3818,3 +3787,2 @@
+      },
+-     "fallback": "weapons/freeze_ray.glb",
+      "sound": "fire.freeze.b",
+@@ -3875,3 +3843,2 @@
+      "model": "guns/tripod_mg.glb",
+-     "fallback": "turrets/mg.glb",
+      "viewOffset": [
+@@ -3957,3 +3924,2 @@
+      "model": "guns/arc_cannon_turret.glb",
+-     "fallback": "turrets/rocket.glb",
+      "viewOffset": [
+@@ -4182,3 +4148,2 @@
+      "model": "guns/sentry_turret.glb",
+-     "fallback": "turrets/sentry.glb",
+      "viewOffset": [
+@@ -4252,3 +4217,2 @@
+      "model": "guns/arc_cannon_turret.glb",
+-     "fallback": "turrets/rocket.glb",
+      "viewOffset": [
+@@ -4405,3 +4369,2 @@
+      "hookModel": "guns/grapple_hook.glb",
+-     "fallback": "weapons/flare_gun.glb",
+      "viewOffset": [
+@@ -4697,3 +4660,2 @@
+      "model": "guns/disc_crossbow.glb",
+-     "fallback": "weapons/disc_launcher.glb",
+      "muzzleAt": [
+@@ -4806,3 +4768,2 @@
+      },
+-     "fallback": "weapons/rockets.glb",
+      "muzzleAt": [
+@@ -5018,3 +4979,2 @@
+      ],
+-     "fallback": "weapons/revolver.glb",
+      "sound": "fire.revolver"
+@@ -5150,3 +5110,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -5307,3 +5266,2 @@
+      "model": "guns/scar_modular.glb",
+-     "fallback": "weapons/rifle.glb",
+      "held": {
+@@ -5481,3 +5439,2 @@
+      },
+-     "fallback": "weapons/rifle.glb",
+      "viewOffset": [
+@@ -5640,3 +5597,2 @@
+      },
+-     "fallback": "weapons/burst_rifle.glb",
+      "viewOffset": [
+@@ -5800,3 +5756,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -5960,3 +5915,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -6119,3 +6073,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -6270,3 +6223,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -6410,3 +6362,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -6547,3 +6498,2 @@
+      },
+-     "fallback": "weapons/shotgun.glb",
+      "viewOffset": [
+@@ -6689,3 +6639,2 @@
+      },
+-     "fallback": "weapons/gilded_pistol.glb",
+      "viewOffset": [
+@@ -6856,3 +6805,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -6991,3 +6939,2 @@
+      },
+-     "fallback": "weapons/plasma.glb",
+      "viewOffset": [
+@@ -7121,3 +7068,2 @@
+      },
+-     "fallback": "weapons/pulse_pistol.glb",
+      "viewOffset": [
+@@ -7278,3 +7224,2 @@
+      },
+-     "fallback": "weapons/pulse_pistol.glb",
+      "viewOffset": [
+@@ -7389,3 +7334,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -7465,3 +7409,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -7538,3 +7481,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -7626,3 +7568,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -7732,3 +7673,2 @@
+      },
+-     "fallback": "weapons/pulse_pistol.glb",
+      "viewOffset": [
+@@ -7861,3 +7801,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -7991,3 +7930,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -8082,3 +8020,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -8160,3 +8097,2 @@
+      },
+-     "fallback": "weapons/knife.glb",
+      "viewOffset": [
+@@ -8251,3 +8187,2 @@
+      },
+-     "fallback": "weapons/rockets.glb",
+      "muzzleAt": [
+@@ -8346,3 +8281,2 @@
+      },
+-     "fallback": "weapons/pistol.glb",
+      "viewOffset": [
+@@ -8487,3 +8421,2 @@
+      },
+-     "fallback": "weapons/pistol.glb",
+      "viewOffset": [
+@@ -8627,3 +8560,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -8770,3 +8702,2 @@
+      },
+-     "fallback": "weapons/machine_pistol.glb",
+      "viewOffset": [
+@@ -8900,3 +8831,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -9063,3 +8993,2 @@
+      },
+-     "fallback": "weapons/smg.glb",
+      "viewOffset": [
+@@ -9212,3 +9141,2 @@
+      },
+-     "fallback": "weapons/rifle.glb",
+      "viewOffset": [
+@@ -9379,3 +9307,2 @@
+      "model": "guns/m1_garand.glb",
+-     "fallback": "weapons/rifle.glb",
+      "held": {
+@@ -9521,3 +9448,2 @@
+      },
+-     "fallback": "weapons/rifle.glb",
+      "viewOffset": [
+@@ -9654,3 +9580,2 @@
+      },
+-     "fallback": "weapons/laser_rifle.glb",
+      "viewOffset": [
+@@ -9754,3 +9679,2 @@
+      },
+-     "fallback": "weapons/nailgun.glb",
+      "viewOffset": [
+@@ -9867,3 +9791,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -10005,3 +9928,2 @@
+      },
+-     "fallback": "weapons/sniper.glb",
+      "viewOffset": [
+@@ -10154,3 +10076,2 @@
+      },
+-     "fallback": "weapons/sniper.glb",
+      "viewOffset": [
+@@ -10299,3 +10220,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -10439,3 +10359,2 @@
+      },
+-     "fallback": "weapons/sawed_off.glb",
+      "viewOffset": [
+@@ -10567,3 +10486,2 @@
+      },
+-     "fallback": "weapons/shotgun.glb",
+      "viewOffset": [
+@@ -10696,3 +10614,2 @@
+      },
+-     "fallback": "weapons/pistol.glb",
+      "viewOffset": [
+@@ -10847,3 +10764,2 @@
+      },
+-     "fallback": "weapons/revolver.glb",
+      "viewOffset": [
+@@ -11000,3 +10916,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -11142,3 +11057,2 @@
+      },
+-     "fallback": "weapons/marksman.glb",
+      "viewOffset": [
+@@ -11265,3 +11179,2 @@
+      },
+-     "fallback": "weapons/shotgun.glb",
+      "viewOffset": [
+@@ -11400,3 +11313,2 @@
+      },
+-     "fallback": "weapons/rifle.glb",
+      "viewOffset": [
+@@ -11545,3 +11457,2 @@
+      },
+-     "fallback": "weapons/launcher.glb",
+      "viewOffset": [
+@@ -11651,3 +11562,2 @@
+      },
+-     "fallback": "weapons/flak.glb",
+      "viewOffset": [
+@@ -11783,3 +11693,2 @@
+      },
+-     "fallback": "weapons/arc_caster.glb",
+      "viewOffset": [
+@@ -11916,3 +11825,2 @@
+      },
+-     "fallback": "weapons/railgun.glb",
+      "viewOffset": [
+@@ -12059,3 +11967,2 @@
+      },
+-     "fallback": "weapons/plasma.glb",
+      "viewOffset": [
+diff --git a/packages/shared/test/mechanics.test.ts b/packages/shared/test/mechanics.test.ts
+index 63e63569c..fb4492a9e 100644
+--- a/packages/shared/test/mechanics.test.ts
++++ b/packages/shared/test/mechanics.test.ts
+@@ -14,3 +14,3 @@ import {
+   THROWABLE_DEFS,
+-  WEAPONS_BY_SLOT,
++  MODEL_FALLBACKS, WEAPONS_BY_SLOT,
+   getWeapon,
+@@ -169,3 +169,3 @@ describe('extended arsenal', () => {
+     const repoModels = new Set(read('models.json'));
+-    // Models built from pack downloads (content/guns.json) keep a fallback built from the repo.
++    // Models built from downloads (content/guns.json) keep a stand-in that needs no file: made in code (MODEL_FALLBACKS).
+     const models = new Set([...repoModels, ...read('guns.json')]);
+@@ -173,4 +173,3 @@ describe('extended arsenal', () => {
+       expect(models.has(w.view.model) || w.view.model.startsWith('procedural/'), `${w.id} model`).toBe(true);
+-      // (or one built in code: the medkit's boxes).
+-      if (!repoModels.has(w.view.model) && !w.view.model.startsWith('procedural/')) expect(repoModels.has(w.view.fallback ?? '') || !!w.view.fallback?.startsWith('procedural/'), `${w.id} fallback`).toBe(true);
++      if (!repoModels.has(w.view.model) && !w.view.model.startsWith('procedural/')) expect(MODEL_FALLBACKS[w.view.model]?.startsWith('procedural/'), `${w.id} fallback`).toBe(true);
+       expect(weaponByCode(weaponCode(w))).toBe(w);

@@ -1,0 +1,1219 @@
+diff --git a/packages/client/src/content/models.ts b/packages/client/src/content/models.ts
+index 51fae9483..ae8bbeea0 100644
+--- a/packages/client/src/content/models.ts
++++ b/packages/client/src/content/models.ts
+@@ -16,3 +16,3 @@ import type { LoadOrder } from './loadOrder.ts';
+ import { freeIfSceneGone } from './sceneGone.ts';
+-import { retrying } from './retryLoad.ts';
++import { madeLater, retrying } from './retryLoad.ts';
+ // Side-effect import: registers the glTF 2.0 loader plugin.
+@@ -55,2 +55,14 @@ export class ModelLibrary {
+ 
++  /**
++   * Files that failed every try and what is drawn for them instead (`load`): the stand-in is kept under its own name,
++   * never under the right one's, so the right file can still come in (`whenRight`). `error`: how it failed.
++   */
++  private readonly standing = new Map<string, { as: string; error: unknown }>();
++  /** The path each loaded container was built from: a copy of a stand-in knows it is one. */
++  private readonly fileOf = new WeakMap<AssetContainer, string>();
++  /** Copies drawn from a stand-in: the file asked for, and the one they were made from. */
++  private readonly standIns = new WeakMap<TransformNode, { path: string; as: string }>();
++  /** Who swaps their stand-in once the right file is in, by that file; `asking` while it is asked for. */
++  private readonly swaps = new Map<string, { list: { wanted: () => boolean; again: () => void }[]; asking: boolean }>();
++
+   /** Files tried again (retryLoad.ts), those that came in on a retry, and those that failed every try (tests, reports). */
+@@ -75,32 +87,7 @@ export class ModelLibrary {
+     let p = this.containers.get(path);
+-    if (!p && path.startsWith('procedural/')) {
+-      p = Promise.resolve(proceduralModel(this.scene, path));
+-      this.containers.set(path, p);
+-    }
+     if (!p) {
+-      // Behind a match's characters while they load first (loadOrder.ts).
+-      const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
+-      const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
+-      // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
+-      // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
+-      const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
+-      // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
+-      // (it has had its turn; queued again, it waited behind every character still loading).
+-      let tries = 0;
+-      const stats = this.loadStats;
+-      p = retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+-        if (tries > 1) stats.recovered.push(path);
+-        // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
+-        if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
+-        this.lods.set(path, takeLods(c));
+-        // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
+-        // the same material extras): shared detail maps on their materials.
+-        if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
+-        // Environment species drawn as props (MapMaker, and the game without ?env=1) take the environment's
+-        // materials: the shared bark, rock and leaf pictures. Loaded on demand, so the menu never carries them.
+-        if (path.startsWith('env/')) (await import('../environment/envMaterials.ts')).applyEnvMaterials(c, this.scene);
+-        // Weapons with their own metal and roughness reflect a soft gradient in the map's light (bare metal drew black).
+-        if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, this.scene);
+-        return c;
+-      });
++      // Its stand-in is up: that one, until the right file has come in (whenRight).
++      const standing = this.standing.get(path);
++      if (standing) return this.load(standing.as, soon);
++      p = this.own(path, soon);
+       // Models from pack downloads (content/guns.json) fall back to the ones they replaced (a weapon's: from the
+@@ -110,3 +97,6 @@ export class ModelLibrary {
+         if (!fallback) throw e;
+-        return this.load(fallback);
++        const c = await this.load(fallback);
++        this.standing.set(path, { as: fallback, error: e });
++        if (this.containers.get(path) === mine) this.containers.delete(path);
++        return c;
+       });
+@@ -114,3 +104,3 @@ export class ModelLibrary {
+       const mine = p;
+-      p.catch(() => (stats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
++      p.catch(() => (this.loadStats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
+       this.containers.set(path, p);
+@@ -120,2 +110,91 @@ export class ModelLibrary {
+ 
++  /** The file itself, with its own tries (retryLoad.ts); no stand-in. */
++  private own(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
++    const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
++    if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
++    // Behind a match's characters while they load first (loadOrder.ts).
++    const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
++    const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
++    // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
++    // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
++    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
++    // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
++    // (it has had its turn; queued again, it waited behind every character still loading).
++    let tries = 0;
++    const stats = this.loadStats;
++    return retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
++      if (tries > 1) stats.recovered.push(path);
++      // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
++      if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
++      this.lods.set(path, takeLods(c));
++      // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
++      // the same material extras): shared detail maps on their materials.
++      if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
++      // Environment species drawn as props (MapMaker, and the game without ?env=1) take the environment's
++      // materials: the shared bark, rock and leaf pictures. Loaded on demand, so the menu never carries them.
++      if (path.startsWith('env/')) (await import('../environment/envMaterials.ts')).applyEnvMaterials(c, this.scene);
++      // Weapons with their own metal and roughness reflect a soft gradient in the map's light (bare metal drew black).
++      if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, this.scene);
++      return known(c);
++    });
++  }
++
++  /**
++   * `copy` was drawn from a stand-in: `again` is called once the file it stands for is in (at once if it is by now),
++   * so whoever drew it draws it anew. The file is asked for at madeLater's times, once for everybody, as long as somebody
++   * still wants it (`wanted`: false once the copy has gone) and the scene is up. Does nothing for a copy of the right file.
++   */
++  whenRight(copy: TransformNode, wanted: () => boolean, again: () => void): void {
++    const path = this.standIns.get(copy)?.path;
++    if (!path) return;
++    let s = this.swaps.get(path);
++    if (!s) this.swaps.set(path, (s = { list: [], asking: false }));
++    s.list.push({ wanted, again });
++    if (!s.asking) void this.askAgain(path, s);
++  }
++
++  private async askAgain(path: string, s: { list: { wanted: () => boolean; again: () => void }[]; asking: boolean }): Promise<void> {
++    s.asking = true;
++    const wanted = () => !this.scene.isDisposed && (s.list = s.list.filter((x) => x.wanted())).length > 0;
++    const standing = this.standing.get(path);
++    // (The first of madeLater's tries is the one that failed already: the stand-in is up since.)
++    const c = standing ? await madeLater((n) => (n ? this.own(path) : Promise.reject(standing.error)), wanted).catch(() => null) : null;
++    s.asking = false;
++    if (this.scene.isDisposed) return;
++    // (Nobody wants it any more: let go, with the memory of a sharper copy's maps.)
++    if (c && !wanted()) c.dispose();
++    else if (c) {
++      this.standing.delete(path);
++      this.containers.set(path, Promise.resolve(c));
++      if (!this.loadStats.recovered.includes(path)) this.loadStats.recovered.push(path);
++    }
++    // Still missing: the stand-in stays, and the next copy made from it has the file asked for once more, for all.
++    if (this.standing.has(path)) return void (s.list.length || this.swaps.delete(path));
++    this.swaps.delete(path);
++    for (const x of s.list) if (x.wanted()) x.again();
++  }
++
++  /** The stand-in `copy` was made from, or null for a copy of the file that was asked for. */
++  drawnAs(copy: TransformNode): string | null {
++    return this.standIns.get(copy)?.as ?? null;
++  }
++
++  /** The file drawn for `path` now: its stand-in (or that one's own), or itself. */
++  private standingAs(path: string): string {
++    let as = path;
++    for (let s = this.standing.get(as); s; s = this.standing.get(as)) as = s.as;
++    return as;
++  }
++
++  /** The file `path` is drawn from now, for the container that came for it (its stand-in's, or its own). */
++  private drawnFrom(path: string, c: AssetContainer): string {
++    return this.fileOf.get(c) ?? path;
++  }
++
++  /** `node` is a copy asked for as `path` and made from `as` (whenRight, attachLods). */
++  private noteStandIn(node: TransformNode, path: string, as: string): TransformNode {
++    if (as !== path) this.standIns.set(node, { path, as });
++    return node;
++  }
++
+   /**
+@@ -175,2 +254,3 @@ export class ModelLibrary {
+   staticSources(path: string): Promise<Mesh[] | null> {
++    if (this.standing.has(path)) return this.staticSources(this.standingAs(path));
+     let p = this.merged.get(path);
+@@ -179,3 +259,11 @@ export class ModelLibrary {
+       // a model that can't be merged: copied unmerged, it would only be loaded again and fail again.
+-      p = this.load(path).then((c) => (this.scene.isDisposed ? null : this.mergeModel(path, c).catch(() => null)));
++      p = this.load(path).then((c) => {
++        if (this.scene.isDisposed) return null;
++        // Its stand-in came: merged under that one's name, and nothing kept under this one.
++        if (this.standing.has(path)) {
++          if (this.merged.get(path) === mine) this.merged.delete(path);
++          return this.staticSources(this.standingAs(path));
++        }
++        return this.mergeModel(path, c).catch(() => null);
++      });
+       const mine = p;
+@@ -197,2 +285,9 @@ export class ModelLibrary {
+   async instantiateWhole(path: string, name: string): Promise<TransformNode> {
++    // (A file that didn't load fails here. A stand-in is merged and kept under its own name.)
++    await this.staticSources(path);
++    const as = this.standingAs(path);
++    return this.noteStandIn(await this.wholeCopy(as, name), path, as);
++  }
++
++  private async wholeCopy(path: string, name: string): Promise<TransformNode> {
+     let p = this.whole.get(path);
+@@ -411,3 +506,3 @@ export class ModelLibrary {
+   attachLods(path: string, name: string, root: TransformNode, distanceScale = 1): number {
+-    const levels = (this.lods.get(path) ?? []).filter((l) => !l.billboard && l.owner);
++    const levels = (this.lods.get(this.standIns.get(root)?.as ?? path) ?? []).filter((l) => !l.billboard && l.owner);
+     let n = 0;
+@@ -450,5 +545,6 @@ export class ModelLibrary {
+     if (this.scene.isDisposed) return this.gone(name);
++    const as = this.drawnFrom(path, container);
+     // A skinned model is its own copy (a skeleton to move), never a GPU instance.
+     const skinned = container.skeletons.length > 0;
+-    if (instanced && !skinned) this.instanceLods(path, container);
++    if (instanced && !skinned) this.instanceLods(as, container);
+     enterMaterials(this.scene, container.materials);
+@@ -456,3 +552,4 @@ export class ModelLibrary {
+     const root = new TransformNode(name, this.scene);
+-    const fit = FIT_HEIGHTS.get(path);
++    this.noteStandIn(root, path, as);
++    const fit = FIT_HEIGHTS.get(as);
+     const holder = skinned && fit ? new TransformNode(`${name}_fit`, this.scene) : null;
+diff --git a/packages/client/src/content/standInShapes.ts b/packages/client/src/content/standInShapes.ts
+new file mode 100644
+index 000000000..a20043112
+--- /dev/null
++++ b/packages/client/src/content/standInShapes.ts
+@@ -0,0 +1,127 @@
++import type { WeaponDefinition } from '@tiletrigger/shared';
++
++/**
++ * What a gun, a blade or a shield is drawn as while its own model can't be had (models.ts, `procedural/shape/<weapon>`):
++ * a few plain boxes laid out by the weapon's own points (its grip, support, shoulder and muzzle), so the hands fit, the
++ * flash leaves the barrel's end and the sights sit where the eye looks. Dark and neutral, and no bigger than the model
++ * it stands for. Made in code: there is no second file that could fail as well.
++ */
++export interface ShapeBox {
++  name: string;
++  /** Width, height and length (x, y, z), and the middle, in the weapon's model space (+z the barrel, +y up). */
++  size: [number, number, number];
++  at: [number, number, number];
++  tone: 'body' | 'metal' | 'grip';
++  /** Turned about x (a raked grip, a stock's slope) and about z (a second box turned an eighth: a round tube). */
++  tilt?: number;
++  roll?: number;
++}
++
++export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c' };
++
++/** How far above the muzzle's line the sights reach. */
++const SIGHT = 0.022;
++
++type P3 = readonly [number, number, number];
++type Shaped = Pick<WeaponDefinition, 'category' | 'kind' | 'guard'> & { view: Pick<WeaponDefinition['view'], 'hold' | 'muzzleAt' | 'modelScale'> };
++
++export function weaponShape(def: Shaped): ShapeBox[] {
++  const { hold, muzzleAt, modelScale } = def.view;
++  const out: ShapeBox[] = [];
++  const add = (name: string, tone: ShapeBox['tone'], size: [number, number, number], at: [number, number, number], turn: { tilt?: number; roll?: number } = {}) => void out.push({ name, tone, size, at, ...turn });
++  /** From one end to the other along the barrel, round enough from two boxes. */
++  const tube = (name: string, tone: ShapeBox['tone'], width: number, y: number, from: number, to: number) => {
++    const side = width * 0.92;
++    for (const roll of [0, Math.PI / 4]) add(`${name}${roll ? '2' : ''}`, tone, [side, side * 0.72, to - from], [0, y, (from + to) / 2], { roll });
++    add(`${name}3`, tone, [side * 0.72, side, to - from], [0, y, (from + to) / 2]);
++  };
++  const grip = hold.grip as P3;
++
++  if (def.guard) {
++    // A shield: its guard's own width and height (drawn scaled), its corners cut, a boss and a bar to hold it by.
++    const [w, h] = [def.guard.size[0] / (modelScale?.[0] ?? 1), def.guard.size[1] / (modelScale?.[1] ?? 1)];
++    add('face', 'body', [w * 0.98, h * 0.72, 0.022], [0, 0, 0.01]);
++    add('faceTall', 'body', [w * 0.72, h * 0.98, 0.02], [0, 0, 0.01]);
++    add('boss', 'metal', [w * 0.3, h * 0.2, 0.02], [0, 0, 0.025]);
++    add('bar', 'grip', [0.12, 0.03, 0.025], [0, 0, grip[2] + 0.02]);
++    return out;
++  }
++  if (hold.style === 'melee') {
++    // Every blade is about as long before its middle as its handle is behind it.
++    const end = Math.abs(grip[2]) + 0.07;
++    const guard = Math.min(grip[2] + 0.09, end - 0.1);
++    add('handle', 'grip', [0.024, 0.03, guard + end], [0, grip[1], (guard - end) / 2]);
++    add('guard', 'metal', [0.03, 0.055, 0.014], [0, grip[1], guard]);
++    add('blade', 'metal', [0.008, 0.042, end - guard - 0.03], [0, grip[1], (guard + end - 0.03) / 2]);
++    add('tip', 'metal', [0.008, 0.022, 0.03], [0, grip[1], end - 0.015]);
++    return out;
++  }
++  if (!muzzleAt) {
++    // A gun on a stand (turrets, sentries).
++    add('body', 'body', [0.16, 0.17, 0.36], [0, 0.04, -0.12]);
++    tube('barrel', 'metal', 0.05, 0.05, 0.05, 0.54);
++    add('post', 'metal', [0.06, 0.26, 0.06], [0, -0.17, -0.1]);
++    add('foot', 'grip', [0.3, 0.03, 0.3], [0, -0.29, -0.1]);
++    return out;
++  }
++  const muzzle = muzzleAt as P3;
++  const [, y, front] = muzzle;
++  const handle = (height: number, width: number) => add('grip', 'grip', [width, height, 0.036], [0, grip[1] - 0.012, grip[2]], { tilt: 0.3 });
++  const sights = (rear: number) => {
++    add('sightFront', 'grip', [0.005, SIGHT, 0.008], [0, y + SIGHT / 2, front - 0.02]);
++    for (const x of [-0.008, 0.008]) add(`sightRear${x < 0 ? 'L' : 'R'}`, 'grip', [0.005, SIGHT, 0.01], [x, y + SIGHT / 2, rear]);
++  };
++
++  if (hold.style === 'pistol') {
++    const rear = Math.max(-front, grip[2] - 0.04);
++    add('slide', 'metal', [0.022, 0.03, front - rear], [0, y - 0.005, (front + rear) / 2]);
++    add('frame', 'body', [0.02, 0.018, (front - rear) * 0.8], [0, y - 0.028, rear + (front - rear) * 0.42]);
++    const top = y - 0.02;
++    const low = grip[1] - 0.018;
++    add('grip', 'grip', [0.022, top - low, 0.036], [0, (top + low) / 2, grip[2]], { tilt: 0.16 });
++    add('guard', 'body', [0.008, 0.006, 0.045], [0, y - 0.06, grip[2] + 0.05]);
++    sights(rear + 0.015);
++    return out;
++  }
++
++  const support = (hold.support ?? [0, 0, front / 2]) as P3;
++  const shoulder = (hold.shoulder ?? [0, 0, -front]) as P3;
++  if (def.category === 'explosive' && shoulder[2] > -front * 0.7) {
++    // Carried on the shoulder: an open tube, wider at both ends.
++    tube('tube', 'body', 0.07, y, -front + 0.05, front - 0.09);
++    tube('mouth', 'metal', 0.09, y, front - 0.1, front);
++    tube('vent', 'metal', 0.085, y, -front, -front + 0.07);
++    handle(0.066, 0.03);
++    add('foregrip', 'grip', [0.034, Math.max(0.04, y - support[1]), 0.05], [0, (y + support[1]) / 2 - 0.015, support[2]]);
++    sights(grip[2]);
++    return out;
++  }
++  const rear = Math.max(shoulder[2], -front) + 0.006;
++  // The body between the hands, the forestock under the front one, and the barrel out of it.
++  const back = Math.max(grip[2] - 0.05, rear + 0.03);
++  const fore = Math.max(support[2] - 0.05, back + 0.08);
++  const nose = Math.min(support[2] + 0.09, front - 0.04);
++  const wide = def.category === 'explosive' || def.category === 'special';
++  const bottom = Math.min(y - 0.05, grip[1] + 0.012);
++  add('body', 'body', [wide ? 0.06 : 0.038, y + 0.008 - bottom, fore - back], [0, (y + 0.008 + bottom) / 2, (fore + back) / 2]);
++  const under = Math.min(support[1], y - 0.03);
++  add('fore', 'grip', [wide ? 0.054 : 0.04, y + 0.004 - under, Math.max(0.05, nose - fore)], [0, (y + 0.004 + under) / 2, (nose + fore) / 2]);
++  tube('barrel', 'metal', wide ? 0.065 : def.category === 'shotgun' ? 0.034 : 0.022, y, nose - 0.01, front);
++  if (def.category === 'shotgun') tube('tubeUnder', 'metal', 0.026, y - 0.032, nose - 0.01, front - 0.06);
++  // The stock slopes from the body down to the shoulder.
++  const high = y - 0.02;
++  const reach = Math.max(0.02, back - rear);
++  const drop = Math.atan2(high - shoulder[1], reach);
++  add('stock', 'body', [0.03, 0.045, reach / Math.max(0.5, Math.cos(drop)) - 0.01], [0, (high + shoulder[1]) / 2, (back + rear) / 2], { tilt: -drop });
++  add('butt', 'grip', [0.034, 0.09, 0.022], [0, shoulder[1], rear + 0.011]);
++  handle(0.08, 0.03);
++  if (def.category === 'rifle' || def.category === 'smg') {
++    const low = Math.max(-0.095, grip[1] - 0.1);
++    const z = Math.min(grip[2] + 0.11, fore - 0.02);
++    add('magazine', 'metal', [0.024, bottom - low, 0.045], [0, (bottom + low) / 2, z], { tilt: -0.14 });
++  }
++  if (def.category === 'sniper') {
++    tube('scope', 'grip', 0.028, y + 0.024, grip[2] + 0.04, grip[2] + 0.22);
++  } else sights(back + 0.02);
++  return out;
++}
+diff --git a/packages/client/src/game/characterAnimator.ts b/packages/client/src/game/characterAnimator.ts
+index bc492b27d..97e118fa2 100644
+--- a/packages/client/src/game/characterAnimator.ts
++++ b/packages/client/src/game/characterAnimator.ts
+@@ -871,2 +871,23 @@ export class CharacterAnimator {
+ 
++  /**
++   * The same weapon from another file (the right model, in after its stand-in: ModelLibrary.whenRight), in place of
++   * `old` in whichever hand has it: put exactly where `old` is, shown or hidden as it is, the pose of the hands kept.
++   * False, and nothing done, when neither hand nor the shield arm has `old`.
++   */
++  swapHeld(old: TransformNode, copy: TransformNode): boolean {
++    const held = old === this.weapon, second = old === this.weapon2, worn = old === this.shield?.node;
++    if (!held && !second && !worn) return false;
++    copy.parent = old.parent;
++    copy.position.copyFrom(old.position);
++    copy.rotationQuaternion = (old.rotationQuaternion ?? Quaternion.Identity()).clone();
++    if (!worn) growHeld(copy, this.grip);
++    copy.setEnabled(old.isEnabled(false));
++    if (held) this.weapon = copy;
++    else if (second) this.weapon2 = copy;
++    else this.shield = { node: copy, hold: this.shield!.hold };
++    for (const g of [this.gunPose, this.gunPose2]) if (g.node === old) g.node = copy;
++    old.dispose();
++    return true;
++  }
++
+   /**
+diff --git a/packages/client/src/game/cockpitInterior.ts b/packages/client/src/game/cockpitInterior.ts
+index 7c5dec0ad..11ca5faba 100644
+--- a/packages/client/src/game/cockpitInterior.ts
++++ b/packages/client/src/game/cockpitInterior.ts
+@@ -135,3 +135,4 @@ export class CockpitInterior {
+     }
+-    // The body model loads in the background: cut it once it is there.
++    // The body model loads in the background: cut it once it is there (and the right one, in after its stand-in).
++    if (this.shown.cut.some((c) => c.mesh.isDisposed())) Object.assign(this.shown, { cut: [], cutDone: false });
+     if (!this.shown.cutDone) this.cutBody(this.shown, cockpit);
+diff --git a/packages/client/src/game/mountVisuals.ts b/packages/client/src/game/mountVisuals.ts
+index f22994928..c8adba086 100644
+--- a/packages/client/src/game/mountVisuals.ts
++++ b/packages/client/src/game/mountVisuals.ts
+@@ -1 +1,2 @@
++import type { Material } from '@babylonjs/core/Materials/material';
+ import type { Scene } from '@babylonjs/core/scene';
+@@ -27,6 +28,7 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
+   const wanted = () => !root.isDisposed();
+-  void madeLater(() => models.instantiate(def.model, `${name}_model`), wanted).then((node) => {
+-    if (!node) return;
++  // The paint made for this mount's model (its own copies), let go with a stand-in.
++  const painted: Material[] = [];
++  const make = () => models.instantiate(def.model, `${name}_model`);
++  const put = (node: TransformNode) => {
+     if (!wanted()) return node.dispose();
+-    node.parent = body;
+     // Drawn larger or smaller than it was built (MountDef.scale), before it is stood on the ground below.
+@@ -37,8 +39,14 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
+     models.attachLods(def.model, `${name}_model`, node, scale);
++    // (Measured before it goes on the body: one that comes in while the vehicle is driven up a slope stands on its
++    // wheels, not on the lowest corner of a tilted box.)
+     const { min } = node.getHierarchyBoundingVectors(true);
+     const ride = def.rideHeight ?? (def.vehicle?.hover ? 0.35 : 0);
+-    node.position.y -= min.y - root.position.y - ride;
++    node.position.y -= min.y - ride;
++    node.parent = body;
+     for (const m of node.getChildMeshes()) {
+       m.isPickable = false;
+-      if (tint) paint(m, tint, def.paint);
++      if (tint) {
++        const mat = paint(m, tint, def.paint);
++        if (mat) painted.push(mat);
++      }
+       else if (def.glow) glowsOf(root).push(...energise(m, def.glow));
+@@ -62,5 +70,18 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
+         wheelsOf(root).push({ pivot, rest: c.y, front: c.z > 0, slot: nearestWheel(def, c.x, c.z) });
++        node.onDisposeObservable.addOnce(() => pivot.dispose());
+       }
+     }
+-  });
++    // A stand-in goes once the right model is in (ModelLibrary.whenRight), with what was made for it: the wheels taken
++    // off it, its paint.
++    models.whenRight(node, wanted, () => {
++      void make().then((right) => {
++        if (!wanted()) return right.dispose();
++        node.dispose();
++        if (!def.wheels) wheelsOf(root).length = 0;
++        for (const mat of [...painted.splice(0), ...glowsOf(root).splice(0)]) mat.dispose();
++        put(right);
++      }, () => undefined);
++    });
++  };
++  void madeLater(make, wanted).then((node) => node && put(node));
+   // Wheels on a body without its own: placed in the mount's frame, the axle across the body (the tire's model is
+@@ -146,8 +167,8 @@ export function paintColor(tint: string, strength = 1): Color3 {
+ /** Give a mesh its own copy of its material, tinted (pale skins also glow a little, so snow paint reads white). */
+-function paint(mesh: { material: PBRMaterial | StandardMaterial | null | unknown }, tint: string, strength = 1): void {
++function paint(mesh: { material: PBRMaterial | StandardMaterial | null | unknown }, tint: string, strength = 1): Material | null {
+   const src = mesh.material as PBRMaterial | StandardMaterial | null;
+-  if (!src) return;
++  if (!src) return null;
+   const c = paintColor(tint, strength);
+   const mat = src.clone(`${src.name}_${tint}`) as PBRMaterial | StandardMaterial | null;
+-  if (!mat) return;
++  if (!mat) return null;
+   if ('albedoColor' in mat) mat.albedoColor = (mat.albedoColor ?? Color3.White()).multiply(c);
+@@ -156,2 +177,3 @@ function paint(mesh: { material: PBRMaterial | StandardMaterial | null | unknown
+   mesh.material = mat;
++  return mat;
+ }
+diff --git a/packages/client/src/game/pickupVisuals.ts b/packages/client/src/game/pickupVisuals.ts
+index 87958a446..ec38b0e90 100644
+--- a/packages/client/src/game/pickupVisuals.ts
++++ b/packages/client/src/game/pickupVisuals.ts
+@@ -163,2 +163,5 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
+     });
++  // A stand-in goes once the right model is in (ModelLibrary.whenRight), which is put as the stand-in was.
++  const again = (old: TransformNode, make: () => Promise<TransformNode>, put: (m: TransformNode) => void) =>
++    models.whenRight(old, () => !root.isDisposed(), () => void make().then((m) => (old.dispose(), put(m)), () => undefined));
+   const fx = item?.effect;
+@@ -168,4 +171,4 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
+     // (A file that didn't come is asked for again later: retryLoad.ts. The other kinds have a shape drawn in code.)
+-    void madeLater(() => copy(getWeapon(fx.weapon).view.model, 'gun'), () => !root.isDisposed()).then((model) => {
+-      if (!model) return;
++    const gun = () => copy(getWeapon(fx.weapon).view.model, 'gun');
++    const put = (model: TransformNode) => {
+       if (root.isDisposed()) return model.dispose();
+@@ -181,3 +184,5 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
+       scaleWeaponModel(model, getWeapon(fx.weapon));
+-    });
++      again(model, gun, put);
++    };
++    void madeLater(gun, () => !root.isDisposed()).then((model) => model && put(model));
+     if (lying) {
+@@ -191,2 +196,3 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
+     const large = fx.amount >= 50;
++    const kit = () => copy(HEALTH_MODEL, 'hp');
+     const attach = (s: number) => (model: TransformNode) => {
+@@ -195,5 +201,6 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
+       model.scaling.setAll(s);
++      again(model, kit, attach(s));
+     };
+-    if (large) void copy(HEALTH_LARGE_MODEL, 'hp').then(attach(1), () => copy(HEALTH_MODEL, 'hp').then(attach(1.6)));
+-    else void copy(HEALTH_MODEL, 'hp').then(attach(1.25));
++    if (large) void copy(HEALTH_LARGE_MODEL, 'hp').then(attach(1), () => kit().then(attach(1.6)));
++    else void kit().then(attach(1.25));
+     part(CreateCylinder(`${name}_ring`, { diameter: 0.7, height: 0.03, tessellation: 24 }, scene), mat(scene, '#3fbf5a', 0.5)).position.y = -0.4;
+@@ -229,10 +236,13 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
+       for (const [i, [x, z, yaw]] of ((kit ? [[0, 0, 0.3]] : [[-0.09, 0, 0.5], [0.09, 0.03, -0.7]]) as readonly (readonly [number, number, number])[]).entries()) {
+-        void copy(model, `nade${i}`).then(
+-          (m) => {
+-            if (root.isDisposed()) return m.dispose();
+-            m.parent = root;
+-            m.position.set(x, 0, z);
+-            m.rotation.y = yaw;
+-            m.scaling.setAll(scale);
+-          },
++        const nade = () => copy(model, `nade${i}`);
++        const put = (m: TransformNode) => {
++          if (root.isDisposed()) return m.dispose();
++          m.parent = root;
++          m.position.set(x, 0, z);
++          m.rotation.y = yaw;
++          m.scaling.setAll(scale);
++          again(m, nade, put);
++        };
++        void nade().then(
++          put,
+           () => {
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index 686455c7c..19a9e0da9 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -727,2 +727,23 @@ interface PickupVisual {
+ 
++/** Where a first-person gun's muzzle, sights and ends are, in its own model (setViewmodel). */
++interface ViewmodelSize {
++  muzzleX: number;
++  muzzleZ: number;
++  muzzleY: number;
++  sightTop: number;
++  stockZ: number;
++  tipZ: number;
++  rearZ: number;
++  edgeY: boolean;
++  /** Measured on a stand-in (ModelLibrary.whenRight): measured anew on the right model. */
++  standIn: boolean;
++}
++
++/** A first-person gun kept for switching back to. */
++interface KeptViewmodel extends ViewmodelSize {
++  node: TransformNode;
++  optic: CarriedOptic | null;
++  att?: string;
++}
++
+ /**
+@@ -803,3 +824,3 @@ class SeatView {
+   /** First-person guns built so far, by weapon ID, with their measurements (see setViewmodel). */
+-  readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null; att?: string }>();
++  readonly viewmodels = new Map<string, KeptViewmodel>();
+   /** The optic the shown first-person gun carries (your loadout's pick: optics.ts opticFor). */
+@@ -4075,5 +4096,6 @@ export class GameView {
+       if (!node) return;
+-      if (this.seat.gone) return node.dispose();
++      // (An earlier copy that comes in after a later one is of no use: it took the gun out of your hands.)
++      if (this.seat.gone || (load !== this.viewLoad && this.viewmodels.has(def.id))) return node.dispose();
+       // Measure before parenting, in the model's own space.
+-      const bounds = node.getHierarchyBoundingVectors(true);
++      const size = this.measureViewmodel(def, node);
+       node.parent = this.viewRoot;
+@@ -4081,4 +4103,2 @@ export class GameView {
+       for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+-      // The muzzle as drawn (muzzlePoint.ts): the weapon's `muzzleAt`, else the middle of the model's front-most geometry.
+-      const at = muzzlePoint(node, def.view.muzzleAt, def.view.model);
+       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
+@@ -4087,3 +4107,3 @@ export class GameView {
+       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
++      const v: KeptViewmodel = { node, ...size, optic: carried, att };
+       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
+@@ -4098,2 +4118,4 @@ export class GameView {
+       if (held) this.sharpenViewmodel(def, v, held);
++      // Drawn from a stand-in: the right model comes the same way once its file is in, unless a sharper copy has by then.
++      this.models.whenRight(node, () => !seat.gone && v.node === node && seat.viewmodels.get(def.id) === v, this.forSeat(() => this.sharpenViewmodel(def, v, def.view.model)));
+     }));
+@@ -4101,2 +4123,10 @@ export class GameView {
+ 
++  /** A first-person gun's muzzle, sights and ends as its model has them (`node`: not placed yet). */
++  private measureViewmodel(def: WeaponDefinition, node: TransformNode): ViewmodelSize {
++    const { min, max } = node.getHierarchyBoundingVectors(true);
++    // The muzzle as drawn (muzzlePoint.ts): the weapon's `muzzleAt`, else the middle of the model's front-most geometry.
++    const at = muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model);
++    return { muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: max.y, stockZ: min.z, tipZ: max.z, rearZ: min.z, edgeY: edgeAlongY(max.subtract(min)), standIn: !!this.models.drawnAs(node) };
++  }
++
+   /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
+@@ -4277,2 +4307,9 @@ export class GameView {
+           node.setEnabled(false);
++          // A stand-in is let go once the right model is in: the next one lined up is that (the one in your hands is
++          // thrown as it is).
++          this.models.whenRight(node, () => !node.isDisposed(), () => {
++            if (kept.get(path) !== p) return;
++            kept.delete(path);
++            if (this.seats.every((s) => s.throwHold?.node !== node)) node.dispose();
++          });
+           return node;
+@@ -4299,5 +4336,6 @@ export class GameView {
+    * "Texture tiers"): fetched only for the guns you hold, drawn the moment it is in; until then (or if it fails) the
+-   * copy everyone else sees stays in your hands. Same mesh, so the muzzle, sight and hold numbers carry over.
++   * copy everyone else sees stays in your hands. Same mesh, so the muzzle, sight and hold numbers carry over, but for a
++   * gun drawn from a stand-in until now: its right model (`path`: that, or the sharper copy) is measured anew.
+    */
+-  private sharpenViewmodel(def: WeaponDefinition, v: { node: TransformNode }, path: string): void {
++  private sharpenViewmodel(def: WeaponDefinition, v: KeptViewmodel, path: string): void {
+     void this.models.instantiate(path, `view_${def.id}_held`).then(
+@@ -4305,4 +4343,14 @@ export class GameView {
+         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
++        // The sharper file didn't come (what did is everyone's copy, or its stand-in): the gun in hand stays, and that
++        // file is asked for again later.
++        const { seat } = this;
++        if (this.models.drawnAs(node)) {
++          this.models.whenRight(node, () => !seat.gone && seat.viewmodels.get(def.id) === v, this.forSeat(() => this.sharpenViewmodel(def, v, path)));
++          return node.dispose();
++        }
++        // (The sharper copy was quicker than everyone's: it stays.)
++        if (path === def.view.model && !v.standIn) return node.dispose();
++        if (v.standIn) Object.assign(v, this.measureViewmodel(def, node));
+         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+-        attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
++        attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
+         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+@@ -4316,2 +4364,3 @@ export class GameView {
+           this.viewmodel = node;
++          ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
+           // Its optic's parts are the new copy's: found again with the aim's placement.
+@@ -4747,15 +4796,22 @@ export class GameView {
+       const view = this.shieldView!;
+-      void this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`).then(
+-        this.forSeat((node) => {
+-          if (this.seat.gone || this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
+-          node.parent = view;
+-          scaleShieldModel(node, sdef, true);
+-          // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored);
+-          // a shield turned round (`faceFlip`: the Zulu's stick side toward you) shows its own back instead.
+-          if (!sdef.view.faceFlip) addShieldInside(node, this.scene);
+-          for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+-          made.node = node;
+-          this.shieldStage = -1;
+-          this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
+-        }),
++      const { seat } = this;
++      const wanted = () => !seat.gone && seat.shieldModel === made && !this.scene.isDisposed;
++      const make = () => this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`);
++      const put = this.forSeat((node: TransformNode) => {
++        if (!wanted()) return node.dispose();
++        const old = made.node;
++        node.parent = view;
++        scaleShieldModel(node, sdef, true);
++        // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored);
++        // a shield turned round (`faceFlip`: the Zulu's stick side toward you) shows its own back instead.
++        if (!sdef.view.faceFlip) addShieldInside(node, this.scene);
++        for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
++        made.node = node;
++        this.shieldStage = -1;
++        this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
++        old?.dispose();
++        this.models.whenRight(node, wanted, () => void make().then(put, () => undefined));
++      });
++      void make().then(
++        put,
+         this.forSeat(() => {
+@@ -5938,10 +5994,12 @@ export class GameView {
+       const wanted = () => a.pair === made && !a.root.isDisposed() && a.anim === anim;
+-      void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `held2_${p.weapon}`) : this.models.instantiate(def.view.model, `held2_${p.weapon}`)), wanted).then((node) => {
+-        if (!node) return;
++      const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `held2_${p.weapon}`) : this.models.instantiate(def.view.model, `held2_${p.weapon}`));
++      const put = (node: TransformNode, old?: TransformNode) => {
+         if (!wanted()) return node.dispose();
+         castSmall(node);
+-        made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
++        made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
+         if (!this.crowd) attachOptic(this.scene, node, def, false, opticFor(def, a.slot), this.opticModels);
+-        anim.holdPair(node);
+-      });
++        if (!old || !anim.swapHeld(old, node)) anim.holdPair(node);
++        this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
++      };
++      void madeLater(make, wanted).then((node) => node && put(node));
+     }
+@@ -5982,4 +6040,4 @@ export class GameView {
+     const wanted = () => a.shieldAsk === ask && !a.root.isDisposed() && a.anim === anim;
+-    void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)), wanted).then((node) => {
+-      if (!node) return;
++    const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`));
++    const put = (node: TransformNode, old?: TransformNode) => {
+       if (!wanted()) return node.dispose();
+@@ -5988,7 +6046,11 @@ export class GameView {
+       scaleShieldModel(node, def);
+-      anim.holdShield(node, def.view.hold);
++      if (!old || !anim.swapHeld(old, node)) anim.holdShield(node, def.view.hold);
+       a.shieldNode = node;
+-      a.shieldStage = stage;
+-      if (stage) drawShieldWear(node, stage, a.slot + 1, this.scene, def);
+-    });
++      // (Its wear as it is now: a stand-in may have been worn down meanwhile.)
++      const worn = old ? ((a.shieldStage ?? stage) as typeof stage) : stage;
++      a.shieldStage = worn;
++      if (worn) drawShieldWear(node, worn, a.slot + 1, this.scene, def);
++      this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
++    };
++    void madeLater(make, wanted).then((node) => node && put(node));
+   }
+@@ -6031,5 +6093,7 @@ export class GameView {
+     const wanted = () => a.weaponSlot === slot && a.weaponAsk === ask && !a.root.isDisposed();
+-    void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`)), wanted).then((node) => {
+-      if (!node) return;
++    const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`));
++    const put = (node: TransformNode, old?: TransformNode) => {
+       if (!wanted()) return node.dispose();
++      // Drawn from a stand-in: the right model takes its place once its file is in, in the hands as they are.
++      this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
+       // At its drawn size in others' hands (view.modelScale3p: the Spear's shaft a real spear's), before its muzzle is measured.
+@@ -6039,3 +6103,3 @@ export class GameView {
+       // The muzzle as drawn (muzzlePoint.ts), measured before it's put in a hand: the same point as your own copy's.
+-      a.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
++      a.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
+       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
+@@ -6048,2 +6112,3 @@ export class GameView {
+       if (a.anim) {
++        if (old && a.anim instanceof CharacterAnimator && a.anim.swapHeld(old, node)) return;
+         a.anim.hold(node, this.crowd ? def.view.hold : holdWith(def, def.view.hold, a.slot));
+@@ -6051,2 +6116,3 @@ export class GameView {
+       }
++      old?.dispose();
+       node.parent = a.placeholder;
+@@ -6055,3 +6121,4 @@ export class GameView {
+       a.weaponNode = node;
+-    });
++    };
++    void madeLater(make, wanted).then((node) => node && put(node));
+   }
+@@ -7675,2 +7742,15 @@ export class GameView {
+   private readonly culled = new Map<number, { mesh: AbstractMesh; mat: Material | null }[]>();
++
++  /**
++   * A mount's meshes given other materials (cullCockpit, charMount), or none once its model has been drawn anew (the
++   * right one, in after its stand-in): what is left of the old ones gets its own material back, and it is done again.
++   */
++  private stillDrawn(of: Map<number, { mesh: AbstractMesh; mat: Material | null }[]>, index: number): { mesh: AbstractMesh; mat: Material | null }[] | undefined {
++    const list = of.get(index);
++    if (!list?.some((e) => e.mesh.isDisposed())) return list;
++    for (const { mesh, mat } of list) if (!mesh.isDisposed()) mesh.material = mat;
++    of.delete(index);
++    return undefined;
++  }
++
+   private readonly cullMats = new Map<Material, Material>();
+@@ -7690,3 +7770,3 @@ export class GameView {
+   private cullCockpit(index: number, node: TransformNode, on: boolean): void {
+-    const done = this.culled.get(index);
++    const done = this.stillDrawn(this.culled, index);
+     if (!on) {
+@@ -7739,3 +7819,3 @@ export class GameView {
+   private charMount(index: number, node: TransformNode, on: boolean, visibility: number): void {
+-    const done = this.charred.get(index);
++    const done = this.stillDrawn(this.charred, index);
+     if (!on) {
+diff --git a/packages/client/test/standInBack.test.ts b/packages/client/test/standInBack.test.ts
+new file mode 100644
+index 000000000..2639a1e17
+--- /dev/null
++++ b/packages/client/test/standInBack.test.ts
+@@ -0,0 +1,335 @@
++import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { ErrorCodes, RuntimeError } from '@babylonjs/core/Misc/error';
++import { AssetContainer } from '@babylonjs/core/assetContainer';
++import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
++import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
++import { Scene } from '@babylonjs/core/scene';
++import { AMMO_BOX_MODEL, getMountDef, getProp, getWeapon, throwableModel, weaponCode, type MapDocument, type PhysicsWorld, type PropEntity, type WeaponDefinition } from '@tiletrigger/shared';
++import type { GameView as View } from '../src/game/view.ts';
++
++// Every model comes in as one box. `refuse`: how many more times a file is refused, as Babylon's loader says it;
++// `asked`: every request; `waits`: the pauses asked for (none is waited out, but the later ones while `late.held`).
++const { refuse, asked, waits, late } = vi.hoisted(() => ({ refuse: new Map<string, number>(), asked: [] as string[], waits: [] as number[], late: { held: false, go: [] as (() => void)[] } }));
++vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
++  ...((await orig()) as object),
++  LoadAssetContainerAsync: async (src: string, scene: Scene) => {
++    const file = src.replace(/\?.*$/, '').replace(/^\//, '').replace(/^models\//, '');
++    asked.push(file);
++    await Promise.resolve();
++    const left = refuse.get(file) ?? 0;
++    if (left > 0) {
++      refuse.set(file, left - 1);
++      throw new RuntimeError(`Unable to load from ${file}`, ErrorCodes.SceneLoaderError);
++    }
++    const c = new AssetContainer(scene);
++    const box = CreateBox(file, { size: 1 }, scene);
++    scene.removeMesh(box);
++    c.meshes.push(box);
++    return c;
++  },
++}));
++vi.mock('../src/content/retryLoad.ts', async (orig) => {
++  const real = (await orig()) as typeof import('../src/content/retryLoad.ts');
++  const wait = async (ms: number) => {
++    waits.push(ms);
++    if (ms >= 10_000 && late.held) await new Promise<void>((r) => late.go.push(r));
++  };
++  return {
++    ...real,
++    retrying: <T>(start: () => Promise<T>, alive: () => boolean, delays = real.RETRY_DELAYS_MS) => real.retrying(start, alive, delays, wait),
++    madeLater: <T>(make: (n: number) => Promise<T>, wanted: () => boolean) => real.madeLater(make, wanted, real.LATE_MS, wait),
++  };
++});
++vi.mock('@tiletrigger/shared', async (orig) => ({
++  ...((await orig()) as object),
++  buildFacades: () => [],
++  tileModels: (doc: { tiles: unknown[] }) => doc.tiles,
++}));
++
++/**
++ * A stand-in (a weapon's or a vehicle's `fallback`) is there until the right file is: once drawn, it used to stay for
++ * the whole match, kept under the right file's name, even with the line long back (docs/coordination,
++ * 2026-12-25-backup-models). Now the right file is asked for again at madeLater's times, once for everybody, and each
++ * copy drawn is swapped where it is.
++ */
++describe('a stand-in goes once the right model is in', () => {
++  /** A file's own tries (retryLoad.ts). */
++  const ROUND = 3;
++  let engine: NullEngine;
++  let scene: Scene;
++  let m: typeof import('../src/content/models.ts');
++  let models: InstanceType<typeof import('../src/content/models.ts').ModelLibrary>;
++  const unhandled: unknown[] = [];
++  const onUnhandled = (e: unknown) => void unhandled.push(e);
++  let n = 0;
++
++  /** Let every load, pause and the process's own look for unhandled errors run. */
++  const settle = async (until: () => boolean) => {
++    for (let i = 0; i < 400 && !until(); i++) await new Promise((r) => setTimeout(r, 1));
++    for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
++  };
++  /** The later tries wait from here on; `lineBack`: they go ahead. */
++  const holdLate = () => void (late.held = true);
++  const lineBack = () => {
++    late.held = false;
++    for (const go of late.go.splice(0)) go();
++  };
++  /** How many meshes with a shape hang on it. */
++  const drawn = (node: TransformNode) => node.getChildMeshes(false).filter((c) => c.getTotalVertices() > 0).length;
++  const times = (file: string) => asked.filter((f) => f === file).length;
++
++  beforeAll(async () => {
++    process.on('unhandledRejection', onUnhandled);
++    vi.spyOn(console, 'warn').mockImplementation(() => {});
++    m = await import('../src/content/models.ts');
++  }, 120000);
++  afterAll(() => {
++    process.off('unhandledRejection', onUnhandled);
++    vi.restoreAllMocks();
++  });
++  beforeEach(() => {
++    engine = new NullEngine();
++    scene = new Scene(engine);
++    models = new m.ModelLibrary(scene);
++    asked.length = waits.length = unhandled.length = 0;
++  });
++  afterEach(() => {
++    lineBack();
++    refuse.clear();
++    scene.dispose();
++    engine.dispose();
++  });
++
++
++  const RIFLE = 'core.rifle', SHOTGUN = 'core.shotgun';
++  const right = (id: string) => getWeapon(id).view.model;
++  let standIn: (file: string) => string;
++  /** The files drawn under `node` (each file is one box by its name). */
++  const files = (node: TransformNode | undefined) => (node?.getChildMeshes(false) ?? []).filter((c) => c.getTotalVertices() > 0).map((c) => /(?:guns|weapons|vehicles|turrets)\/[\w.]+glb/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '').filter(Boolean);
++  const nodes = (start: string) => scene.transformNodes.filter((t) => t.name.startsWith(start) && !t.parent?.name.startsWith(start)).length;
++  beforeAll(async () => {
++    const backups = { ...(await m.mountModelFallbacks()), ...(await (await import('../src/weaponTableLoader.ts')).loadWeaponTable()).MODEL_FALLBACKS };
++    standIn = (file) => backups[file]!;
++  });
++
++  it('a vehicle: one body, the right one, in its team paint; nothing of the old one left, its wheels and interior made anew', async () => {
++    const { createMountNode, wheelsOf } = await import('../src/game/mountVisuals.ts');
++    const file = getMountDef('gun_jeep')!.model;
++    refuse.set(file, ROUND);
++    holdLate();
++    const root = createMountNode(scene, models, 'gun_jeep', 'jeep', '#2244cc');
++    await settle(() => files(root).includes(standIn(file)));
++    expect(files(root)).toContain(standIn(file));
++    const wheels = wheelsOf(root).length;
++    lineBack();
++    await settle(() => files(root).includes(file));
++    expect(files(root).filter((f) => f === file || f === standIn(file))).toEqual([file]);
++    expect(waits).toEqual([1500, 5000, 10_000]);
++    expect(wheelsOf(root).length).toBe(wheels);
++    expect(scene.materials.filter((x) => /_#2244cc$/.test(x.name)).length).toBeLessThanOrEqual(1);
++    expect(unhandled).toEqual([]);
++  });
++
++  it('one that comes in on a slope stands where it would have on the flat', async () => {
++    const { createMountNode } = await import('../src/game/mountVisuals.ts');
++    const flat = createMountNode(scene, models, 'gun_jeep', 'flat');
++    await settle(() => files(flat).length > 0);
++    const file = getMountDef('gun_jeep')!.model;
++    models = new m.ModelLibrary(scene);
++    refuse.set(file, ROUND);
++    const root = createMountNode(scene, models, 'gun_jeep', 'hill');
++    root.position.set(40, 7, 3);
++    root.rotation.set(0.4, 1, 0.2);
++    await settle(() => files(root).includes(file));
++    const at = (r: TransformNode) => r.getChildTransformNodes(false).find((t) => t.name.endsWith('_model'))!.position.y;
++    expect(at(root)).toBeCloseTo(at(flat), 6);
++  });
++
++  it('a gun, a medkit and a grenade waiting on the map, instanced as in a match', async () => {
++    const { createPickupVisual } = await import('../src/game/pickupVisuals.ts');
++    const gun = right('core.rockets'), nade = throwableModel('frag')!;
++    refuse.set(gun, ROUND);
++    refuse.set(nade, ROUND);
++    refuse.set('guns/medkit.glb', ROUND);
++    holdLate();
++    const a = createPickupVisual(scene, models, 'core.weapon_rockets', 'pickA', true), b = createPickupVisual(scene, models, 'core.weapon_rockets', 'pickB', true), c = createPickupVisual(scene, models, 'core.frag', 'pickC'), d = createPickupVisual(scene, models, 'core.health_small', 'pickD', true);
++    await settle(() => files(a).includes(standIn(gun)) && files(b).includes(standIn(gun)) && files(c).includes(standIn(nade)));
++    expect([files(a), files(b)]).toEqual([[standIn(gun)], [standIn(gun)]]);
++    lineBack();
++    await settle(() => files(a).includes(gun) && files(b).includes(gun) && files(c).includes(nade) && files(d).includes('guns/medkit.glb'));
++    expect([files(a), files(b)]).toEqual([[gun], [gun]]);
++    expect(files(c).filter((f) => f !== nade)).toEqual([]);
++    expect(files(d)).toEqual(['guns/medkit.glb']);
++    // Once for both.
++    expect(times(gun)).toBe(ROUND + 1);
++    expect(unhandled).toEqual([]);
++  });
++
++  it('nobody asks once it is taken down or the match is left; a set number of times if it never comes', async () => {
++    const { createMountNode } = await import('../src/game/mountVisuals.ts');
++    const file = getMountDef('gun_jeep')!.model;
++    refuse.set(file, Infinity);
++    holdLate();
++    const gone = createMountNode(scene, models, 'gun_jeep', 'gone');
++    await settle(() => files(gone).length > 0 && late.go.length > 0);
++    gone.dispose();
++    lineBack();
++    await settle(() => false);
++    expect(times(file)).toBe(ROUND);
++    // Left for the menu while it waits.
++    holdLate();
++    models = new m.ModelLibrary(scene);
++    const left = createMountNode(scene, models, 'gun_jeep', 'left');
++    await settle(() => files(left).length > 0 && late.go.length > 0);
++    scene.dispose();
++    lineBack();
++    await settle(() => false);
++    expect(times(file)).toBe(2 * ROUND);
++    scene = new Scene(engine);
++    models = new m.ModelLibrary(scene);
++    asked.length = waits.length = 0;
++    const never = createMountNode(scene, models, 'gun_jeep', 'never');
++    await settle(() => times(file) >= 4 * ROUND);
++    await settle(() => false);
++    expect(times(file)).toBe(4 * ROUND);
++    expect(waits.filter((w) => w >= 10_000)).toEqual([10_000, 30_000, 60_000]);
++    expect(files(never)).toContain(standIn(file));
++    // The next one drawn: its stand-in at once, no wait for the file's own tries, and the file asked for again for all.
++    refuse.clear();
++    const next = createMountNode(scene, models, 'gun_jeep', 'next');
++    await settle(() => files(next).includes(file) && files(never).includes(file));
++    expect([files(next), files(never)].map((f) => f.filter((x) => x === standIn(file)))).toEqual([[], []]);
++    expect(unhandled).toEqual([]);
++  });
++
++  it('nothing failed: no pause, each file asked for once, no stand-in', async () => {
++    const { createMountNode } = await import('../src/game/mountVisuals.ts');
++    const file = getMountDef('gun_jeep')!.model;
++    const root = createMountNode(scene, models, 'gun_jeep', 'fine');
++    await settle(() => files(root).includes(file));
++    expect(waits).toEqual([]);
++    expect(times(file)).toBe(1);
++    expect(asked).not.toContain(standIn(file));
++  });
++
++  describe('in a hand', () => {
++    let view: View;
++    type Held = { slot: number; root: TransformNode; placeholder: TransformNode; weaponSlot: number; weaponNode?: TransformNode; muzzle?: unknown; anim?: object; pair?: { muzzle?: unknown }; shieldNode?: unknown; shieldCode?: number };
++    let v: {
++      setAvatarWeapon(a: Held, code: number): void;
++      setAvatarPair(a: Held, p: object, now: number): void;
++      setAvatarShield(a: Held, p: object): void;
++      setViewmodel(def: WeaponDefinition | undefined): void;
++      setThrowHold(kind: string | null): void;
++      throwHoldShown(): string | null;
++      createProjectile(id: number, look: string): TransformNode;
++      viewmodel?: TransformNode;
++    };
++    const code = (id: string) => weaponCode(getWeapon(id));
++
++    beforeEach(async () => {
++      const { GameView } = await import('../src/game/view.ts');
++      const at = (name: string) => new TransformNode(name, scene);
++      const seat = { gone: false, index: 0, viewLoad: 0, viewmodels: new Map(), viewmodelPaths: new Map(), viewmodels2: new Map(), fpHolds: new Map(), throwModels: new Map(), throwHold: null, throwRoot: null, viewRoot: at('viewRoot'), camera: at('eye') };
++      view = Object.create(GameView.prototype) as View;
++      Object.assign(view, { scene, models, atmosphere: { quality: 'low' }, seat, seats: [seat], seatSlots: [0], crowd: false, projMats: new Map(), spentViews: new Map(), spentUntil: new Map(), opticModels: (path: string) => models.instantiate(path, 'opticScope') });
++      v = view as unknown as typeof v;
++    });
++    /** A player with the real hands: what they hold is a node of their own. */
++    const player = async (): Promise<Held & { anim: InstanceType<typeof import('../src/game/characterAnimator.ts').CharacterAnimator> }> => {
++      const { CharacterAnimator } = await import('../src/game/characterAnimator.ts');
++      const root = new TransformNode('avatar', scene);
++      const pose = () => ({ node: null });
++      const anim = Object.assign(Object.create(CharacterAnimator.prototype) as object, { ch: { root }, weapon: null, weapon2: null, shield: null, grip: null, external: null, arms: null, skelRoot: null, spine: [], inHand: {}, inHands: { r: {}, l: {} }, gunPose: pose(), gunPose2: pose(), pair: {} });
++      return { slot: 3, root, placeholder: new TransformNode('cap', scene), weaponSlot: -1, anim } as never;
++    };
++
++    it.each([['alone', false], ['in a crowd', true]] as const)("another player's gun, their second one and their shield, %s: swapped where they are held", async (_, crowd) => {
++      Object.assign(view, { crowd });
++      const a = await player();
++      const held = () => (a.anim as unknown as { weapon: TransformNode | null }).weapon ?? undefined;
++      refuse.set(right(RIFLE), ROUND);
++      holdLate();
++      v.setAvatarWeapon(a, code(RIFLE));
++      await settle(() => files(held()).includes(standIn(right(RIFLE))));
++      expect(files(held())).toEqual([standIn(right(RIFLE))]);
++      // Where the hands have it by then, and shown.
++      held()!.position.set(0.1, 1.3, 0.4);
++      held()!.setEnabled(true);
++      v.setAvatarPair(a, { weapon: code(RIFLE), pair: true, alive: true }, performance.now());
++      await settle(() => !!a.anim.pairWeapon);
++      expect(files(a.anim.pairWeapon ?? undefined)).toEqual([standIn(right(RIFLE))]);
++      lineBack();
++      await settle(() => files(held()).includes(right(RIFLE)) && files(a.anim.pairWeapon ?? undefined).includes(right(RIFLE)));
++      expect(files(held())).toEqual([right(RIFLE)]);
++      expect(files(a.anim.pairWeapon ?? undefined)).toEqual([right(RIFLE)]);
++      expect(held()!.position.asArray()).toEqual([0.1, 1.3, 0.4]);
++      expect(held()!.isEnabled(false)).toBe(true);
++      expect((a.muzzle as { node: TransformNode }).node).toBe(held());
++      expect([nodes('held_'), nodes('held2_')]).toEqual([1, 1]);
++      const guard = await player(), shield = 'core.riot_shield';
++      refuse.set(right(shield), ROUND);
++      v.setAvatarShield(guard, { weapon: code(shield), alive: true });
++      await settle(() => files(guard.anim.shieldNode ?? undefined).includes(right(shield)));
++      expect(files(guard.anim.shieldNode ?? undefined)).toEqual([right(shield)]);
++      expect(guard.shieldNode).toBe(guard.anim.shieldNode);
++      expect(nodes('shield_')).toBe(1);
++      expect(unhandled).toEqual([]);
++    });
++
++    it('your own: measured anew, the kept one too while you hold another; none left behind', async () => {
++      refuse.set(right(RIFLE), ROUND);
++      holdLate();
++      v.setViewmodel(getWeapon(RIFLE));
++      await settle(() => !!v.viewmodel);
++      expect(files(v.viewmodel)).toEqual([standIn(right(RIFLE))]);
++      const first = v.viewmodel!;
++      v.setViewmodel(getWeapon(SHOTGUN));
++      lineBack();
++      await settle(() => first.isDisposed() && files(v.viewmodel).includes(right(SHOTGUN)));
++      expect(files(v.viewmodel)).toEqual([right(SHOTGUN)]);
++      v.setViewmodel(getWeapon(RIFLE));
++      expect(files(v.viewmodel)).toEqual([right(RIFLE)]);
++      expect(nodes(`view_${RIFLE}`)).toBe(1);
++      expect(times(right(RIFLE))).toBe(ROUND + 1);
++      expect(unhandled).toEqual([]);
++    });
++
++    it('two copies of one gun on the way: the one in your hands stays, whichever comes last', async () => {
++      const make = models.instantiate.bind(models);
++      const go: (() => void)[] = [];
++      vi.spyOn(models, 'instantiate').mockImplementation(async (path, name) => (name === `view_${RIFLE}` ? await new Promise<void>((r) => go.push(r)) : undefined, make(path, name)));
++      for (const id of [RIFLE, SHOTGUN, RIFLE]) v.setViewmodel(getWeapon(id));
++      await settle(() => go.length === 2);
++      go[1]!();
++      await settle(() => !!v.viewmodel);
++      go[0]!();
++      await settle(() => false);
++      expect(files(v.viewmodel)).toEqual([right(RIFLE)]);
++      expect(v.viewmodel!.isEnabled(false)).toBe(true);
++      expect(nodes(`view_${RIFLE}`)).toBe(1);
++    });
++
++    it('two views on one screen: each has its own swapped, the file asked for once', async () => {
++      refuse.set(right(RIFLE), ROUND);
++      holdLate();
++      const one = (view as unknown as { seat: object }).seat;
++      const two = { ...one, index: 1, viewmodels: new Map(), viewmodelPaths: new Map(), viewmodels2: new Map(), fpHolds: new Map(), throwModels: new Map(), viewRoot: new TransformNode('viewRoot2p', scene) };
++      Object.assign(view, { seats: [one, two] });
++      v.setViewmodel(getWeapon(RIFLE));
++      Object.assign(view, { seat: two });
++      v.setViewmodel(getWeapon(RIFLE));
++      const gun = (s: object) => (s as { viewmodel?: TransformNode }).viewmodel;
++      await settle(() => !!gun(one) && !!gun(two));
++      expect([files(gun(one)), files(gun(two))]).toEqual([[standIn(right(RIFLE))], [standIn(right(RIFLE))]]);
++      lineBack();
++      await settle(() => files(gun(one)).includes(right(RIFLE)) && files(gun(two)).includes(right(RIFLE)));
++      expect([files(gun(one)), files(gun(two))]).toEqual([[right(RIFLE)], [right(RIFLE)]]);
++      expect(gun(one)!.parent!.name).toBe('viewRoot');
++      expect(gun(two)!.parent!.name).toBe('viewRoot2p');
++      expect(times(right(RIFLE))).toBe(ROUND + 1);
++      expect(unhandled).toEqual([]);
++    });
++  });
++});
+diff --git a/packages/client/test/standInShapes.test.ts b/packages/client/test/standInShapes.test.ts
+new file mode 100644
+index 000000000..93cfe8891
+--- /dev/null
++++ b/packages/client/test/standInShapes.test.ts
+@@ -0,0 +1,120 @@
++import { existsSync, readFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
++import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
++import { CORE_WEAPONS, MODEL_FALLBACKS, THROWABLE_DEFS } from '@tiletrigger/shared';
++import { MOUNT_DEFS } from '@tiletrigger/shared/mountTable';
++import { afterAll, beforeAll, describe, expect, it } from 'vitest';
++import { ModelLibrary } from '../src/content/models.ts';
++import { weaponShape } from '../src/content/standInShapes.ts';
++import { muzzlePoint } from '../src/game/muzzlePoint.ts';
++
++/**
++ * The stand-in of a weapon whose own model can't be had is made in code from its own points (standInShapes.ts): a gun
++ * of its class held right, its muzzle where the weapon's is, no bigger than the model it stands for. Until 2026-12-25
++ * they were files of the two old packs, which could fail as well.
++ */
++const PUBLIC = join(__dirname, '../public/models');
++type Bounds = { min: Vector3; max: Vector3 };
++
++/** A model file's bounds, from its accessors' own (all our guns carry them). */
++function fileBounds(path: string): Bounds {
++  const b = readFileSync(join(PUBLIC, path));
++  const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as {
++    scene?: number;
++    scenes: { nodes: number[] }[];
++    nodes: { mesh?: number; children?: number[]; matrix?: number[]; translation?: number[]; rotation?: number[]; scale?: number[] }[];
++    meshes: { primitives: { attributes: { POSITION: number } }[] }[];
++    accessors: { min: number[]; max: number[]; normalized?: boolean; componentType: number }[];
++  };
++  const out = { min: new Vector3(Infinity, Infinity, Infinity), max: new Vector3(-Infinity, -Infinity, -Infinity) };
++  const walk = (i: number, parent: Matrix) => {
++    const n = g.nodes[i]!;
++    const own = n.matrix ? Matrix.FromArray(n.matrix) : Matrix.Compose(Vector3.FromArray(n.scale ?? [1, 1, 1]), Quaternion.FromArray(n.rotation ?? [0, 0, 0, 1]), Vector3.FromArray(n.translation ?? [0, 0, 0]));
++    const at = own.multiply(parent);
++    for (const p of n.mesh === undefined ? [] : g.meshes[n.mesh]!.primitives) {
++      const a = g.accessors[p.attributes.POSITION]!;
++      const by = a.normalized ? ({ 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 } as Record<number, number>)[a.componentType]! : 1;
++      for (let c = 0; c < 8; c++) {
++        const v = Vector3.TransformCoordinates(new Vector3((c & 1 ? a.max : a.min)[0]! / by, (c & 2 ? a.max : a.min)[1]! / by, (c & 4 ? a.max : a.min)[2]! / by), at);
++        out.min.minimizeInPlace(v);
++        out.max.maximizeInPlace(v);
++      }
++    }
++    for (const c of n.children ?? []) walk(c, at);
++  };
++  for (const i of g.scenes[g.scene ?? 0]!.nodes) walk(i, Matrix.Identity());
++  return out;
++}
++
++const weapons = Object.values(CORE_WEAPONS);
++const shaped = weapons.filter((w) => MODEL_FALLBACKS[w.view.model]?.startsWith('procedural/shape/'));
++
++describe("a weapon's stand-in is made in code", () => {
++  let engine: NullEngine;
++  let scene: Scene;
++  let models: ModelLibrary;
++  beforeAll(() => {
++    engine = new NullEngine();
++    scene = new Scene(engine);
++    models = new ModelLibrary(scene);
++  });
++  afterAll(() => engine.dispose());
++
++  it('every weapon with a model of its own has one, and none is a file of the old packs', () => {
++    expect(weapons.filter((w) => w.view.model.startsWith('guns/') && !MODEL_FALLBACKS[w.view.model]).map((w) => w.id)).toEqual([]);
++    expect(shaped.length).toBeGreaterThan(85);
++    const old = /^(weapons|turrets|projectiles)\//;
++    expect(Object.entries(MODEL_FALLBACKS).filter(([, to]) => old.test(to))).toEqual([]);
++    expect(Object.values(THROWABLE_DEFS).filter((t) => old.test(t.view?.fallback ?? ''))).toEqual([]);
++    // A vehicle's model a weapon names keeps the vehicle's own stand-in.
++    for (const d of Object.values(MOUNT_DEFS)) if (d.model.startsWith('vehicles/')) expect(MODEL_FALLBACKS[d.model], d.model).toBeUndefined();
++  });
++
++  it('is no bigger than the model it stands for, held inside it, and small', async () => {
++    const wrong: string[] = [];
++    for (const w of shaped) {
++      const node = await models.instantiate(`procedural/shape/${w.id}`, `shape_${w.id}`);
++      node.computeWorldMatrix(true);
++      const { min, max } = node.getHierarchyBoundingVectors(true);
++      const own = fileBounds(w.view.model);
++      // (A couple of centimetres: our pistols' grips are leaned, and a flat box is as wide as its widest place.)
++      for (const k of ['x', 'y', 'z'] as const) if (min[k] < own.min[k] - 0.02 || max[k] > own.max[k] + 0.02) wrong.push(`${w.id} ${k}: ${min[k].toFixed(3)}..${max[k].toFixed(3)}, ours ${own.min[k].toFixed(3)}..${own.max[k].toFixed(3)}`);
++      // As long as ours, near enough: it reads as that gun.
++      if (w.view.muzzleAt && w.view.hold.style !== 'melee' && max.z - min.z < (own.max.z - own.min.z) * 0.8) wrong.push(`${w.id}: ${(max.z - min.z).toFixed(2)} m long, ours ${(own.max.z - own.min.z).toFixed(2)}`);
++      const triangles = node.getChildMeshes().reduce((n, m) => n + m.getTotalIndices() / 3, 0);
++      if (triangles > 400) wrong.push(`${w.id}: ${triangles} triangles`);
++      node.dispose();
++    }
++    expect(wrong.join("\n")).toBe("");
++  });
++
++  it("the barrel ends at the weapon's muzzle, the grip is at the hand, the shoulder at the stock", async () => {
++    for (const w of shaped.filter((x) => x.view.muzzleAt && x.view.hold.style !== 'melee')) {
++      const node = await models.instantiate(`procedural/shape/${w.id}`, `points_${w.id}`);
++      const at = muzzlePoint(node, undefined, `shape test ${w.id}`);
++      expect(Vector3.Distance(at, Vector3.FromArray(w.view.muzzleAt!)), w.id).toBeLessThan(0.012);
++      const grip = weaponShape(w).find((b) => b.name === 'grip')!;
++      expect(Math.hypot(grip.at[1] - w.view.hold.grip[1], grip.at[2] - w.view.hold.grip[2]), `${w.id} grip`).toBeLessThan(0.035);
++      node.dispose();
++    }
++  });
++
++  it("a shield is its guard's size as drawn", async () => {
++    const riot = CORE_WEAPONS['core.riot_shield']!;
++    const node = await models.instantiate(`procedural/shape/${riot.id}`, 'riot');
++    node.scaling.fromArray(riot.view.modelScale!);
++    node.computeWorldMatrix(true);
++    const { min, max } = node.getHierarchyBoundingVectors(true);
++    expect(max.x - min.x).toBeCloseTo(riot.guard!.size[0], 1);
++    expect(max.y - min.y).toBeCloseTo(riot.guard!.size[1], 1);
++  });
++
++  it('no stand-in names a file we do not have, and the frag has one made in code', async () => {
++    for (const to of Object.values(MODEL_FALLBACKS)) if (!to.startsWith('procedural/')) expect(existsSync(join(PUBLIC, to)), to).toBe(true);
++    const node = await models.instantiate('procedural/frag', 'frag');
++    for (const m of node.getChildMeshes()) expect(m.getVerticesData(VertexBuffer.NormalKind)?.length ?? 0).toBeGreaterThan(0);
++  });
++});

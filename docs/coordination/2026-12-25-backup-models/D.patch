@@ -1,0 +1,558 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f9c34d7ba..402478dec 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,2 +9,4 @@ made only on a commit that passed CI on a check branch.
+ ## Unreleased
++- On a bad connection, a weapon or vehicle whose model doesn't arrive shows as a plain shape of the right size and changes to the real one as soon as it comes, in your hands too.
++- The Tank's cannon and the Speeder's guns show today's vehicles in the kill feed, not the old ones.
+ - St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.
+diff --git a/content/vehicles/armored_rover.json b/content/vehicles/armored_rover.json
+index 8f2782a9c..f02cc5489 100644
+--- a/content/vehicles/armored_rover.json
++++ b/content/vehicles/armored_rover.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/armored_rover.glb",
+   "rideHeight": 0.373,
+@@ -72,3 +71,3 @@
+   "notes": {
+-    "model": "Dust Runner (Meshy Community, CC0; content/guns.json vehicles/dust_runner.glb, 2026-11-10): a closed two-door off-roader with a roof rack, 5.3 m long, 2.56 m wide and 2.57 m tall, fitted to the box. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires, which were part of its one mesh and never turned, are cut out of it and dropped (guns.json `parts`, `drop`). Hubs and size measured on them: 0.53 m radius, 0.42 m wide, hubs 0.53 m up at x ±1.04, z 1.675 and -1.3; the body's lowest point left is 0.373 m up (`rideHeight`). The Car Kit delivery truck it replaced is the fallback (vehicles/armored_rover.glb).",
++    "model": "Dust Runner (Meshy Community, CC0; content/guns.json vehicles/dust_runner.glb, 2026-11-10): a closed two-door off-roader with a roof rack, 5.3 m long, 2.56 m wide and 2.57 m tall, fitted to the box. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires, which were part of its one mesh and never turned, are cut out of it and dropped (guns.json `parts`, `drop`). Hubs and size measured on them: 0.53 m radius, 0.42 m wide, hubs 0.53 m up at x ±1.04, z 1.675 and -1.3; the body's lowest point left is 0.373 m up (`rideHeight`). The Car Kit delivery truck it replaced is no longer its stand-in (a plain hull made in code is).",
+     "seats": "Measured on the model: the cab floor 0.7 m up from z 0.4 back to the tailgate, the windscreen at z 0.6-0.9, the roof and its rack 2.4-2.5 m up from z 0.6 to -2.2. The driver moves back from the old truck's cab (z 1.5, now the hood) to the front seat (z 0.05); the gunners stand on the rack at its front and back ends. Roles, weapons and arcs unchanged. The three inside sit (2026-11-11: standing on the floor their heads came out through the roof, 2.5 m): cushions 1.02 m up, the driver on the left front seat, the two passengers on a bench against the panel behind the front seats (the in-house cockpit draws the seats and the bench, client content/cockpits.ts). Owner, 2026-11-13: seven places: the driver and a front passenger (the right front seat, the driver's mirrored), the two on the bench behind, the rear gunner (the front gun is gone) and two hanging on the outside, one each side, standing on the sill beside the doors (x ±1.18, just outside the door panels at ±1.06, z 0.2 between the door pillars at z 0.98 and -0.55, feet 0.8 m up) facing out. Owner, 2026-11-13 (the rear gunner stood high on the rack): he stands inside at the rear gun like a hatch gunner (feet 1.35 m up, his shoulders out of the roof at 2.4-2.5 m, as the Gun Buggy's gunner), not on the rack; arc and facing unchanged.",
+diff --git a/content/vehicles/dropship.json b/content/vehicles/dropship.json
+index b97ffdd58..015edc2c6 100644
+--- a/content/vehicles/dropship.json
++++ b/content/vehicles/dropship.json
+@@ -6,3 +6,2 @@
+   "model": "vehicles/hover_carrier.glb",
+-  "fallback": "vehicles/dropship.glb",
+   "paint": 0.5,
+@@ -35,3 +34,3 @@
+   "notes": {
+-    "model": "Hover carrier (Meshy, owned: the owner's own model, owner 2026-11-16: \"I made it on Meshy\"; the owner's Drive, Meshy_AI_hover_carrier_topdown_1116164125_texture.glb; content/guns.json vehicles/hover_carrier.glb, 2026-11-16): an olive and white armoured hover carrier, 9.6 m long (the old box's length), 4.74 m wide and 2.38 m tall, built 10,000 triangles with a 2,479 one from 40 m and a 1024 px colour map. An open cockpit at the nose (one seat on the centre line behind a console), and behind its bulkhead an open sunken deck 6 m long between the hull's sides, a bench along each side of its back two-thirds (three cushions a side) and a rail over each side. The Quaternius Imperial it replaced is the fallback (vehicles/dropship.glb).",
++    "model": "Hover carrier (Meshy, owned: the owner's own model, owner 2026-11-16: \"I made it on Meshy\"; the owner's Drive, Meshy_AI_hover_carrier_topdown_1116164125_texture.glb; content/guns.json vehicles/hover_carrier.glb, 2026-11-16): an olive and white armoured hover carrier, 9.6 m long (the old box's length), 4.74 m wide and 2.38 m tall, built 10,000 triangles with a 2,479 one from 40 m and a 1024 px colour map. An open cockpit at the nose (one seat on the centre line behind a console), and behind its bulkhead an open sunken deck 6 m long between the hull's sides, a bench along each side of its back two-thirds (three cushions a side) and a rail over each side. The Quaternius Imperial it replaced is no longer its stand-in (a plain hull made in code is).",
+     "half": "Fitted to the hull (2026-11-16; measured on the model, slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): 4.7 m wide (the box was 4.0), 9.6 m long (unchanged), and up to the hull's sides, 1.7 m (unchanged). Over the box: the side rails (to 2.4 m, thin bars) and the cockpit's shell and bulkhead (2.2-2.7 m), not solid, like the Hauler's fins. The deck inside is open: its floor is 0.65 m up, so a rider is inside the box, and shots reach riders through the open hull (openHull) as on any open vehicle.",
+diff --git a/content/vehicles/dropship_drop.json b/content/vehicles/dropship_drop.json
+index 3b2f3a5a4..87b9f7689 100644
+--- a/content/vehicles/dropship_drop.json
++++ b/content/vehicles/dropship_drop.json
+@@ -5,3 +5,2 @@
+   "model": "vehicles/hover_carrier.glb",
+-  "fallback": "vehicles/dropship.glb",
+   "paint": 0.5,
+diff --git a/content/vehicles/gun_jeep.json b/content/vehicles/gun_jeep.json
+index b63c49972..8340128a9 100644
+--- a/content/vehicles/gun_jeep.json
++++ b/content/vehicles/gun_jeep.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/gun_jeep.glb",
+   "rideHeight": 0.327,
+@@ -52,3 +51,3 @@
+   "notes": {
+-    "model": "Recon Trike (Meshy Community, CC0; content/guns.json vehicles/recon_jeep.glb, 2026-11-10): a Warthog-style four-wheeler with a pintle machine gun on the roll cage over the cab and an open bed behind. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires are cut out of it and dropped (guns.json `parts`, `drop`), since cut out as parts they took bodywork with them and spun off their axles. Hubs and size measured on the body's old tires: 0.56 m radius, 0.56 m wide, hubs 0.56 m up at x ±1.12, z 1.58 and -1.63; the body's lowest point left is 0.327 m up (`rideHeight`). The Car Kit pickup it replaced is the fallback (vehicles/gun_jeep.glb).",
++    "model": "Recon Trike (Meshy Community, CC0; content/guns.json vehicles/recon_jeep.glb, 2026-11-10): a Warthog-style four-wheeler with a pintle machine gun on the roll cage over the cab and an open bed behind. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires are cut out of it and dropped (guns.json `parts`, `drop`), since cut out as parts they took bodywork with them and spun off their axles. Hubs and size measured on the body's old tires: 0.56 m radius, 0.56 m wide, hubs 0.56 m up at x ±1.12, z 1.58 and -1.63; the body's lowest point left is 0.327 m up (`rideHeight`). The Car Kit pickup it replaced is no longer its stand-in (a plain hull made in code is).",
+     "half": "Fitted across the tires (2026-11-11, as the Troop Truck's): 2.9 m wide, so walls stop the tires where they are drawn and rounds that hit a tire hit the jeep. Length and height unchanged: the model is 4.4 m long and 2.44 m tall at the gun; its body is about 2.2 m wide and its tires stand out to 2.88 m.",
+diff --git a/content/vehicles/gunship.json b/content/vehicles/gunship.json
+index f6a65b727..d523cd0f3 100644
+--- a/content/vehicles/gunship.json
++++ b/content/vehicles/gunship.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/gunship.glb",
+   "health": 950,
+@@ -58,3 +57,3 @@
+   "notes": {
+-    "model": "Sky Cruiser (Meshy Community, CC0; the owner's Drive, Meshy_AI_Sky_Cruiser_1108121108_texture.glb; content/guns.json vehicles/sky_cruiser.glb, 2026-11-12): a red and white hover craft, 8.6 m long, with a blunt nose (a scooped hood over a bumper), a closed cab behind it, a door standing open on each side over a wide step board, and a caged engine deck at the tail. One closed shell: the cab has no inside, and each door opening is an alcove 0.8 m deep with a bench painted on its back wall. It replaced the Space Kit cargo craft (vehicles/gunship.glb), which this vehicle no longer names.",
++    "model": "Sky Cruiser (Meshy Community, CC0; the owner's Drive, Meshy_AI_Sky_Cruiser_1108121108_texture.glb; content/guns.json vehicles/sky_cruiser.glb, 2026-11-12): a red and white hover craft, 8.6 m long, with a blunt nose (a scooped hood over a bumper), a closed cab behind it, a door standing open on each side over a wide step board, and a caged engine deck at the tail. One closed shell: the cab has no inside, and each door opening is an alcove 0.8 m deep with a bench painted on its back wall. It replaced the Space Kit cargo craft, which this vehicle no longer names.",
+     "half": "Fitted to the hull (2026-11-12; measured on the model, slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): the hull is 4.2 m wide at its sills and front pods (the box was 4.8 m), the cab's roof 2.9-3.0 m up (the box was 2.4 m), 8.6 m long (unchanged). The step boards under the doors reach 3.0 m either side and the tail's cage 3.45 m up, outside the box: not solid, like the Hauler's fins. It hovers the class's 0.35 m, like the Speeder and the Hauler. The chase camera's distance and height come from this box (11.6 m back, was 11.3).",
+diff --git a/content/vehicles/hauler.json b/content/vehicles/hauler.json
+index 4702149ef..72700a3c5 100644
+--- a/content/vehicles/hauler.json
++++ b/content/vehicles/hauler.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/hauler.glb",
+   "health": 700,
+@@ -34,3 +33,3 @@
+   "notes": {
+-    "model": "Ironbound Voyager (Meshy Community, CC0; the owner's Drive, Meshy_AI_Ironbound_Voyager_1110213418_texture.glb; content/guns.json vehicles/ironbound_hauler.glb, 2026-11-11; owner: \"ironbound voyager is our new hauler\"): an armoured hover freighter, a closed tube of a hull 1.8 m wide and 2.2 m tall with a tapering nose, a railed deck on its back half and six engine nozzles at the tail; 6.8 m long, fitted to the box's length. The Dispatcher it replaced is the fallback (vehicles/hauler.glb).",
++    "model": "Ironbound Voyager (Meshy Community, CC0; the owner's Drive, Meshy_AI_Ironbound_Voyager_1110213418_texture.glb; content/guns.json vehicles/ironbound_hauler.glb, 2026-11-11; owner: \"ironbound voyager is our new hauler\"): an armoured hover freighter, a closed tube of a hull 1.8 m wide and 2.2 m tall with a tapering nose, a railed deck on its back half and six engine nozzles at the tail; 6.8 m long, fitted to the box's length. The Dispatcher it replaced is no longer its stand-in (a plain hull made in code is).",
+     "half": "Unchanged (the re-skin keeps handling): 3.2 m wide, so the hull and its side pods are inside it. The two thin fins amidships reach 2.76 m either side, outside the box: not solid, like the Tank's barrel.",
+diff --git a/content/vehicles/hover_bike.json b/content/vehicles/hover_bike.json
+index 8ee1cd8bc..50b93efb4 100644
+--- a/content/vehicles/hover_bike.json
++++ b/content/vehicles/hover_bike.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/hover_bike.glb",
+   "health": 170,
+@@ -36,3 +35,3 @@
+   "notes": {
+-    "model": "TNR 1017 (Meshy Community, CC0; content/guns.json vehicles/tnr_hover_bike.glb, 2026-11-10): a one-seat hover bike with handlebars, stub wings and twin thrusters, 3.0 m long. Its wings stand 0.16 m out of the box either side (not solid). The Space Kit speeder it replaced is the fallback (vehicles/hover_bike.glb).",
++    "model": "TNR 1017 (Meshy Community, CC0; content/guns.json vehicles/tnr_hover_bike.glb, 2026-11-10): a one-seat hover bike with handlebars, stub wings and twin thrusters, 3.0 m long. Its wings stand 0.16 m out of the box either side (not solid). The Space Kit speeder it replaced is no longer its stand-in (a plain hull made in code is).",
+     "seats": "In the saddle (measured on the model: the saddle dips to 1.0-1.1 m at z 0.1-0.5, the tank ahead of it 1.4 m): the nose (+Z) leads and the twin thrusters trail. The rider sits astride the saddle (2026-11-11: they stood on it), thighs turned out either side.",
+diff --git a/content/vehicles/speeder.json b/content/vehicles/speeder.json
+index c186841d5..16c097174 100644
+--- a/content/vehicles/speeder.json
++++ b/content/vehicles/speeder.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/speeder.glb",
+   "health": 300,
+@@ -46,3 +45,3 @@
+   "notes": {
+-    "model": "Cyber Fang Mk III (Meshy Community, CC0; content/guns.json vehicles/cyber_fang.glb, 2026-11-10): a heavy hover bike, 4.0 m long, 2.2 m wide and 2.2 m tall over its front fairing. The Quaternius Striker it replaced is the fallback (vehicles/speeder.glb).",
++    "model": "Cyber Fang Mk III (Meshy Community, CC0; content/guns.json vehicles/cyber_fang.glb, 2026-11-10): a heavy hover bike, 4.0 m long, 2.2 m wide and 2.2 m tall over its front fairing. The Quaternius Striker it replaced is no longer its stand-in (a plain hull made in code is).",
+     "seats": "Measured on the model: the saddle at z -0.7 to -0.9, 1.6-1.7 m up, behind the fairing (2.0-2.2 m); the passenger on the tail hump behind it (z -1.3, 1.9 m). Roles, the pilot's blasters and their arc unchanged. Both sit astride (2026-11-11: they stood knee-deep in the saddle): the pilot on the saddle 1.65 m up, the passenger on the tail hump 1.9 m up.",
+diff --git a/content/vehicles/tank.json b/content/vehicles/tank.json
+index 56cd4f4f7..1a3b2385e 100644
+--- a/content/vehicles/tank.json
++++ b/content/vehicles/tank.json
+@@ -7,3 +7,2 @@
+   "paint": 0.5,
+-  "fallback": "vehicles/tank.glb",
+   "health": 1200,
+@@ -52,3 +51,3 @@
+   "notes": {
+-    "model": "The owner's WWII tank (Meshy, owned; content/guns.json vehicles/tank_wwii.glb, 2026-11-05): hull 6.12 m long, 2.93 m wide, deck 2.0 m and turret roof 3.05 m up; the barrel reaches 1.15 m past the box's front (not solid, as before). The box (half [1.47, 1, 3.06], 2026-11-05) is fitted to the hull: 2.94 m wide over the tracks (was 4.2 m, about 0.6 m of it each side beside the tracks, where shots and bodies stopped on air), 6.12 m long (was 6 m) and up to the deck (2 m); the turret (1.84 m wide, inside the hull's footprint) sits on top of it, not solid, as before (one box: raised to the turret roof it would put an invisible roof over the whole deck). The Quaternius tank it replaced is the fallback (vehicles/tank.glb).",
++    "model": "The owner's WWII tank (Meshy, owned; content/guns.json vehicles/tank_wwii.glb, 2026-11-05): hull 6.12 m long, 2.93 m wide, deck 2.0 m and turret roof 3.05 m up; the barrel reaches 1.15 m past the box's front (not solid, as before). The box (half [1.47, 1, 3.06], 2026-11-05) is fitted to the hull: 2.94 m wide over the tracks (was 4.2 m, about 0.6 m of it each side beside the tracks, where shots and bodies stopped on air), 6.12 m long (was 6 m) and up to the deck (2 m); the turret (1.84 m wide, inside the hull's footprint) sits on top of it, not solid, as before (one box: raised to the turret roof it would put an invisible roof over the whole deck). The Quaternius tank it replaced is no longer its stand-in (a plain hull made in code is).",
+     "seats": "Moved onto the new model, roles, weapons and arcs unchanged: the driver from the deck under the new turret to the front left of the deck (feet 1.95 m); both gunners up 0.15 m onto the turret roof, the roof gun from beside the roof (x 0.9) onto it. The crew ride in their hatches (2026-11-11: they stood on the deck and the turret roof, whole): each sits with the hips 0.4-0.45 m under the plate, head and shoulders out.",
+diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
+index ffd728ab1..f3073338c 100644
+--- a/docs/CONTENT_PIPELINE.md
++++ b/docs/CONTENT_PIPELINE.md
+@@ -454,4 +454,6 @@ there are.
+    `heat` for a weapon without ammunition, `alt` for a second trigger.
+-6. **Presentation:** `view.model` and `view.fallback` must exist under `packages/client/public/models` (or be a
+-   `procedural/` model), `view.sound` in `content/sounds.json` (default `fire.<name>`), `view.reloadSound` too
++6. **Presentation:** `view.model` must exist under `packages/client/public/models` (or be a `procedural/` model).
++   Leave `view.fallback` out: while the model can't be had, a shape made from the weapon's own grip, support, shoulder
++   and `muzzleAt` stands for it (standInShapes.ts), and goes once the model is in (ModelLibrary.whenRight). Also
++   `view.sound` in `content/sounds.json` (default `fire.<name>`), `view.reloadSound` too
+    (default `reload.start`, every weapon's). Holds (`view.hold`) are set with the grip tool, not by hand or in the
+@@ -528,4 +530,4 @@ in JSON, the behaviour in code (driving, suspension, flying, sentry aim and the
+ 4. **Model:** `model` (and `wheels.model`) must exist under `packages/client/public/models` (content/models.json or
+-   guns.json builds it). The palette picture comes from `pnpm content:rebuild`. `fallback` names the model drawn if
+-   `model` fails to load (the one it replaced: the Tank's Quaternius model). A guns.json `lod` level is drawn on
++   guns.json builds it). The palette picture comes from `pnpm content:rebuild`. While `model` can't be
++   had, a plain hull made from `half` and the seats stands for it (standInShapes.ts); leave `fallback` out. A guns.json `lod` level is drawn on
+    vehicles too, per part (ModelLibrary.attachLods).
+diff --git a/packages/client/src/content/models.ts b/packages/client/src/content/models.ts
+index b5a19f7ea..0a7347c39 100644
+--- a/packages/client/src/content/models.ts
++++ b/packages/client/src/content/models.ts
+@@ -20,4 +20,5 @@ import './gltf.ts';
+ import { THROWABLE_DEFS } from '@tiletrigger/shared';
++import type { MountDef } from '@tiletrigger/shared';
+ import { loadWeaponTable } from '../weaponTableLoader.ts';
+-import { SHAPE_TONES, weaponShape, type ShapeBox } from './standInShapes.ts';
++import { SHAPE_TONES, mountShape, weaponShape, type HullShape } from './standInShapes.ts';
+ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
+@@ -33,5 +34,14 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+ const SHAPE = 'procedural/shape/';
++/** A vehicle's, made from its own box, by its id. */
++const HULL = 'procedural/hull/';
++
++/** The vehicles' stand-ins, by the model each is for. */
++function mountStandIns(defs: readonly MountDef[]): Record<string, string> {
++  // (Turrets and sentries: a weapon names the same model, and has its shape: MODEL_FALLBACKS.)
++  return Object.fromEntries(defs.filter((d) => d.model.startsWith('vehicles/')).flatMap((d) => [[d.model, d.fallback ?? `${HULL}${d.id}`], ...(d.wheels ? [[d.wheels.model, 'procedural/tire']] : [])]));
++}
+ 
+ /**
+- * Mount models (content/vehicles `fallback`) fall back to the ones they replaced when they fail to load. The vehicle
++ * A vehicle's model that can't be had is drawn as a block hull (standInShapes.ts; its own `fallback` if it names one), its
++ * tires as plain ones. The vehicle
+  * table loads only then (or with the match): it is not in the menu's first JS (docs/LOADING.md, "The budget").
+@@ -40,3 +50,3 @@ let mountFallbacks: Promise<Readonly<Record<string, string>>> | undefined;
+ export const mountModelFallbacks = (): Promise<Readonly<Record<string, string>>> =>
+-  (mountFallbacks ??= import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : []))))).catch((e: unknown) => {
++  (mountFallbacks ??= import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => mountStandIns(Object.values(MOUNT_DEFS)))).catch((e: unknown) => {
+     mountFallbacks = undefined;
+@@ -117,3 +127,4 @@ export class ModelLibrary {
+     const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
+-    if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, weaponShape(getWeapon(path.slice(SHAPE.length))))));
++    if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, { boxes: weaponShape(getWeapon(path.slice(SHAPE.length))) })));
++    if (path.startsWith(HULL)) return import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => known(proceduralModel(this.scene, path, mountShape((MOUNT_DEFS as Readonly<Record<string, MountDef>>)[path.slice(HULL.length)]!))));
+     if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
+@@ -667,3 +678,3 @@ export function asNode(mesh: Mesh): TransformNode {
+  */
+-function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[] = []): AssetContainer {
++function proceduralModel(scene: Scene, path: string, shape: HullShape = { boxes: [] }): AssetContainer {
+   const c = new AssetContainer(scene);
+@@ -681,3 +692,3 @@ function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[]
+   c.transformNodes.push(root);
+-  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial, turn: { tilt?: number; roll?: number } = {}) => {
++  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial, turn: { tilt?: number; roll?: number } = {}, on: TransformNode = root) => {
+     const b = CreateBox(`${path}_${name}`, { width: size[0], height: size[1], depth: size[2] }, scene);
+@@ -686,3 +697,3 @@ function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[]
+     b.material = m;
+-    b.parent = root;
++    b.parent = on;
+     scene.removeMesh(b);
+@@ -690,4 +701,24 @@ function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[]
+   };
+-  const tones = Object.fromEntries([...new Set(shape.map((b) => b.tone))].map((t) => [t, material(t, SHAPE_TONES[t])]));
+-  for (const b of shape) box(b.name, b.size, b.at, tones[b.tone]!, b);
++  // (The turning parts by the names a tank's model has: mountVisuals.ts mountTurret.)
++  const part = (name: string, at: [number, number, number] | undefined, on: TransformNode) => {
++    if (!at) return on;
++    const n = new TransformNode(name, scene);
++    scene.removeTransformNode(n);
++    n.position.set(...at);
++    n.parent = on;
++    c.transformNodes.push(n);
++    return n;
++  };
++  const turret = part('turret', shape.turret, root);
++  const parts = { turret, barrel: part('barrel', shape.barrel, turret) };
++  const tones = Object.fromEntries([...new Set(shape.boxes.map((b) => b.tone))].map((t) => [t, material(t, SHAPE_TONES[t])]));
++  for (const b of shape.boxes) box(b.name, b.size, b.at, tones[b.tone]!, b, b.on ? parts[b.on] : root);
++  if (path === 'procedural/tire') {
++    // Any vehicle's tire (its axle along z, as the tire model's; mountVisuals.ts sizes it), eight-sided.
++    const rubber = material('rubber', '#1d1f22');
++    const hub = material('hub', '#6a7078');
++    for (const roll of [0, Math.PI / 4]) box(`tread${roll ? 2 : 1}`, [0.92, 0.38, 0.4], [0, 0, 0], rubber, { roll });
++    for (const roll of [0, Math.PI / 4]) box(`tread${roll ? 4 : 3}`, [0.38, 0.92, 0.4], [0, 0, 0], rubber, { roll });
++    box('hub', [0.3, 0.3, 0.42], [0, 0, 0], hub);
++  }
+   if (path === 'procedural/frag') {
+diff --git a/packages/client/src/content/standInShapes.ts b/packages/client/src/content/standInShapes.ts
+index a20043112..ec850d11f 100644
+--- a/packages/client/src/content/standInShapes.ts
++++ b/packages/client/src/content/standInShapes.ts
+@@ -1,2 +1,2 @@
+-import type { WeaponDefinition } from '@tiletrigger/shared';
++import type { MountDef, WeaponDefinition } from '@tiletrigger/shared';
+ 
+@@ -13,3 +13,5 @@ export interface ShapeBox {
+   at: [number, number, number];
+-  tone: 'body' | 'metal' | 'grip';
++  tone: 'body' | 'metal' | 'grip' | 'hull' | 'dark';
++  /** The part it turns with (a tank's gun): `at` is then from that part's own point. */
++  on?: 'turret' | 'barrel';
+   /** Turned about x (a raked grip, a stock's slope) and about z (a second box turned an eighth: a round tube). */
+@@ -19,3 +21,3 @@ export interface ShapeBox {
+ 
+-export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c' };
++export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c', hull: '#8f959c', dark: '#30343a' };
+ 
+@@ -127 +129,44 @@ export function weaponShape(def: Shaped): ShapeBox[] {
+ }
++
++/** A vehicle's stand-in: its boxes, and where its turning gun turns (MountDef.turret). */
++export interface HullShape {
++  boxes: ShapeBox[];
++  turret?: [number, number, number];
++  /** From the turret's point. */
++  barrel?: [number, number, number];
++}
++
++/**
++ * What a vehicle is drawn as while its own model can't be had (`procedural/hull/<mount>`): a plain block hull the size
++ * of its own box, its deck under the seats so whoever sits in it is seen and sees out, lighter than its trim so its
++ * team's paint shows. The nose is lower than the rest and has two lamps: which way it faces reads from afar.
++ */
++export function mountShape(def: Pick<MountDef, 'half' | 'seats' | 'rideHeight' | 'vehicle' | 'scale' | 'turret'>): HullShape {
++  const boxes: ShapeBox[] = [];
++  const k = 1 / (def.scale ?? 1);
++  const add = (name: string, tone: ShapeBox['tone'], size: [number, number, number], at: [number, number, number], more: Partial<ShapeBox> = {}) =>
++    void boxes.push({ name, tone, size: size.map((v) => v * k) as [number, number, number], at: at.map((v) => v * k) as [number, number, number], ...more });
++  const [hx, hy, hz] = def.half;
++  // Stood on the ground by its lowest point, lifted by its ride height (mountVisuals.ts).
++  const ride = def.rideHeight ?? (def.vehicle?.hover ? 0.35 : 0);
++  const top = 2 * hy - ride;
++  const seat = Math.min(...def.seats.map((s) => s.offset[1]), 2 * hy) - ride;
++  const deck = Math.max(0.25, Math.min(top * 0.75, Math.max(top * 0.4, seat - 0.05)));
++  const nose = deck * 0.72;
++  const wide = 2 * hx * 0.94;
++  add('hull', 'hull', [wide, deck, hz * 1.5], [0, deck / 2, -hz * 0.25]);
++  add('nose', 'hull', [wide * 0.9, nose, hz * 0.5], [0, nose / 2, hz * 0.75]);
++  add('skirt', 'dark', [2 * hx, deck * 0.3, hz * 1.9], [0, deck * 0.17, 0]);
++  for (const side of [-1, 1]) add(`lamp${side}`, 'metal', [wide * 0.14, 0.1, 0.04], [side * wide * 0.33, nose * 0.8, hz - 0.01]);
++  // A dark sill before the first seat: the front of the cab, below whoever sits there.
++  const first = Math.max(...def.seats.map((s) => s.offset[2]), -hz) + 0.8;
++  if (first < hz - 0.2) add('sill', 'dark', [wide * 0.72, 0.26, 0.16], [0, (first < hz / 2 ? deck : nose) + 0.12, first]);
++  // A block behind the last seat, as high as the vehicle's box, where there is room for one.
++  const last = Math.min(...def.seats.map((s) => s.offset[2]), hz) - 0.55;
++  if (last + hz > 0.3 && !def.turret) add('tail', 'hull', [wide * 0.8, top - deck, last + hz - 0.05], [0, (top + deck) / 2, (last - hz) / 2]);
++  if (def.vehicle?.fly) for (const side of [-1, 1]) add(`fin${side}`, 'dark', [0.08, top - deck + 0.3, hz * 0.4], [side * hx * 0.9, (top + deck + 0.3) / 2, -hz * 0.75]);
++  if (!def.turret) return { boxes };
++  add('turretBody', 'hull', [hx * 1.15, 0.6, hz * 0.75], [0, 0.32, 0], { on: 'turret' });
++  add('gun', 'dark', [0.16, 0.16, hz * 0.95], [0, 0, hz * 0.475], { on: 'barrel' });
++  return { boxes, turret: [0, deck * k, 0], barrel: [0, 0.34 * k, hz * 0.36 * k] };
++}
+diff --git a/packages/client/src/game/mountVisuals.ts b/packages/client/src/game/mountVisuals.ts
+index c8adba086..1c0e654d3 100644
+--- a/packages/client/src/game/mountVisuals.ts
++++ b/packages/client/src/game/mountVisuals.ts
+@@ -96,4 +96,4 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
+       wheelsOf(root).push({ pivot, rest: y, front: z > 0, slot: nearestWheel(def, x, z) });
+-      void madeLater(() => models.instantiate(wheels.model, `${name}_wheel${i}`), wanted).then((wheel) => {
+-        if (!wheel) return;
++      const make = () => models.instantiate(wheels.model, `${name}_wheel${i}`);
++      const put = (wheel: TransformNode) => {
+         if (!wanted()) return wheel.dispose();
+@@ -108,3 +108,5 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
+         for (const m of wheel.getChildMeshes()) m.isPickable = false;
+-      });
++        models.whenRight(wheel, wanted, () => void make().then((right) => (wheel.dispose(), put(right)), () => undefined));
++      };
++      void madeLater(make, wanted).then((wheel) => wheel && put(wheel));
+     });
+diff --git a/packages/client/test/menuFirstLoad.test.ts b/packages/client/test/menuFirstLoad.test.ts
+index 36a68b4ce..79b00bfcc 100644
+--- a/packages/client/test/menuFirstLoad.test.ts
++++ b/packages/client/test/menuFirstLoad.test.ts
+@@ -79,6 +79,6 @@ describe('the vehicle table', () => {
+ 
+-  it('the fallbacks loaded on demand are each mount model and the one it replaced', async () => {
++  it('the stand-ins loaded on demand: each vehicle model a hull made from its box, each tire a plain one', async () => {
+     const { mountModelFallbacks } = await import('../src/content/models.ts');
+     const { MOUNT_DEFS } = await import('@tiletrigger/shared');
+-    const want = Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : [])));
++    const want = Object.fromEntries(Object.values(MOUNT_DEFS).filter((d) => d.model.startsWith('vehicles/')).flatMap((d) => [[d.model, `procedural/hull/${d.id}`], ...(d.wheels ? [[d.wheels.model, 'procedural/tire']] : [])]));
+     expect(await mountModelFallbacks()).toEqual(want);
+diff --git a/packages/client/test/standInBack.test.ts b/packages/client/test/standInBack.test.ts
+index 9f40d27e6..ee81ae9c6 100644
+--- a/packages/client/test/standInBack.test.ts
++++ b/packages/client/test/standInBack.test.ts
+@@ -112,3 +112,3 @@ describe('a stand-in goes once the right model is in', () => {
+         .filter((c) => c.getTotalVertices() > 0)
+-        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|medkit|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
++        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|hull\/\w+?(?=_(?:hull|nose|skirt|lamp|tail|fin|turretBody|gun$))|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
+         .filter(Boolean),
+diff --git a/packages/client/test/standInShapes.test.ts b/packages/client/test/standInShapes.test.ts
+index 93cfe8891..94eaa4d78 100644
+--- a/packages/client/test/standInShapes.test.ts
++++ b/packages/client/test/standInShapes.test.ts
+@@ -6,7 +6,9 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+-import { CORE_WEAPONS, MODEL_FALLBACKS, THROWABLE_DEFS } from '@tiletrigger/shared';
++import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
++import { CORE_WEAPONS, MODEL_FALLBACKS, THROWABLE_DEFS, type MountDef } from '@tiletrigger/shared';
+ import { MOUNT_DEFS } from '@tiletrigger/shared/mountTable';
+ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+-import { ModelLibrary } from '../src/content/models.ts';
+-import { weaponShape } from '../src/content/standInShapes.ts';
++import { ModelLibrary, mountModelFallbacks } from '../src/content/models.ts';
++import { mountShape, weaponShape } from '../src/content/standInShapes.ts';
++import { createMountNode, mountTurret } from '../src/game/mountVisuals.ts';
+ import { muzzlePoint } from '../src/game/muzzlePoint.ts';
+@@ -120 +122,62 @@ describe("a weapon's stand-in is made in code", () => {
+ });
++
++describe("a vehicle's stand-in is a hull made from its own box", () => {
++  let engine: NullEngine;
++  let scene: Scene;
++  let models: ModelLibrary;
++  beforeAll(() => {
++    engine = new NullEngine();
++    scene = new Scene(engine);
++    models = new ModelLibrary(scene);
++  });
++  afterAll(() => engine.dispose());
++  const vehicles = Object.values(MOUNT_DEFS).filter((d) => d.model.startsWith('vehicles/')) as MountDef[];
++
++  it('every vehicle and every tire has one, and none is a file', async () => {
++    const to = await mountModelFallbacks();
++    expect(vehicles.length).toBeGreaterThan(11);
++    for (const d of vehicles) {
++      expect(to[d.model], d.id).toMatch(/^procedural\/hull\//);
++      if (d.wheels) expect(to[d.wheels.model], d.id).toBe('procedural/tire');
++    }
++    // Turrets and sentries have their gun's shape.
++    for (const d of Object.values(MOUNT_DEFS)) if (!d.model.startsWith('vehicles/')) expect(MODEL_FALLBACKS[d.model], d.id).toMatch(/^procedural\/shape\//);
++  });
++
++  it("is its box's size, under its seats, nose to +z", async () => {
++    for (const d of vehicles) {
++      const node = await models.instantiate(`procedural/hull/${d.id}`, `hull_${d.id}`);
++      node.computeWorldMatrix(true);
++      const { min, max } = node.getHierarchyBoundingVectors(true, (m) => !/_(gun|turretBody)$/.test(m.name));
++      const [hx, , hz] = d.half;
++      expect(max.x - min.x, d.id).toBeCloseTo(2 * hx, 1);
++      expect(max.z, d.id).toBeCloseTo(hz, 1);
++      expect(min.z, d.id).toBeCloseTo(-hz, 1);
++      expect(min.y, d.id).toBeGreaterThanOrEqual(-0.001);
++      const ride = d.rideHeight ?? (d.vehicle?.hover ? 0.35 : 0);
++      const top = mountShape(d).boxes.find((b) => b.name === 'hull')!;
++      // Nobody sits up to the neck in it.
++      for (const s of d.seats) expect(top.at[1] + top.size[1] / 2 + ride, `${d.id} ${s.label}`).toBeLessThan(s.offset[1] + 0.45);
++      node.dispose();
++    }
++  });
++
++  it('is painted in its team colour like the model, and the tank turns its gun', async () => {
++    const lib = Object.create(models) as ModelLibrary;
++    lib.instantiate = (_: string, name: string) => models.instantiate('procedural/hull/tank', name);
++    const root = createMountNode(scene, lib, 'tank', 'tank7', '#2244cc');
++    for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 0));
++    const gun = mountTurret(root)!;
++    expect(gun.barrel).toBeTruthy();
++    const at = () => (root.getChildMeshes().find((m) => m.name.endsWith('gun'))!.computeWorldMatrix(true), root.getChildMeshes().find((m) => m.name.endsWith('gun'))!.getBoundingInfo().boundingBox.centerWorld.clone());
++    const before = at();
++    gun.turret.rotation.y = Math.PI / 2;
++    gun.turret.computeWorldMatrix(true);
++    gun.barrel!.computeWorldMatrix(true);
++    const after = at();
++    expect(before.z).toBeGreaterThan(1);
++    expect(after.x).toBeCloseTo(before.z, 1);
++    const hull = root.getChildMeshes().find((m) => m.name.endsWith('hull'))!.material as StandardMaterial;
++    expect(hull.diffuseColor.b).toBeGreaterThan(hull.diffuseColor.r * 1.3);
++  });
++});
+diff --git a/packages/client/test/weaponIcons.test.ts b/packages/client/test/weaponIcons.test.ts
+index a10c4111e..a66bf5c79 100644
+--- a/packages/client/test/weaponIcons.test.ts
++++ b/packages/client/test/weaponIcons.test.ts
+@@ -7,3 +7,3 @@
+  */
+-import { existsSync } from 'node:fs';
++import { existsSync, readFileSync } from 'node:fs';
+ import { dirname, join } from 'node:path';
+@@ -12,3 +12,2 @@ import { describe, expect, it } from 'vitest';
+ import { CORE_WEAPONS, THROWABLES, throwableModel } from '@tiletrigger/shared';
+-import { MOUNT_DEFS } from '@tiletrigger/shared/mountTable';
+ import { SHIPPED_WEAPON_ICONS } from '../src/frontend/weaponIconIndex.ts';
+@@ -37,6 +36,6 @@ describe('weapon icons', () => {
+ 
+-  it("no weapon's model, so no picture in the kill feed, is a model kept only as another's stand-in", () => {
++  it("no weapon's model, so no picture in the kill feed, is one of the old packs' that ours replaced", () => {
+     // (The tank's cannon and the speeder's guns showed the old tank and the old speeder at every kill, 2026-12-25.)
+-    const standIns = new Set([...weapons.map((w) => w.view.fallback), ...Object.values(MOUNT_DEFS).map((d) => d.fallback)]);
+-    expect(weapons.filter((w) => standIns.has(w.view.model)).map((w) => `${w.id} (${w.view.model})`)).toEqual([]);
++    const old = readFileSync(new URL('../../../content/legacy-packs.json', import.meta.url), 'utf8');
++    expect(weapons.filter((w) => old.includes(`"models/${w.view.model}"`)).map((w) => `${w.id} (${w.view.model})`)).toEqual([]);
+   });
+diff --git a/packages/shared/src/content/mounts.generated.ts b/packages/shared/src/content/mounts.generated.ts
+index f56261749..db977e73a 100644
+--- a/packages/shared/src/content/mounts.generated.ts
++++ b/packages/shared/src/content/mounts.generated.ts
+@@ -85,3 +85,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: Cyber Fang Mk III (Meshy Community, CC0; content/guns.json vehicles/cyber_fang.glb, 2026-11-10): a heavy hover bike, 4.0 m long, 2.2 m wide and 2.2 m tall over its front fairing. The Quaternius Striker it replaced is the fallback (vehicles/speeder.glb).
++  // model: Cyber Fang Mk III (Meshy Community, CC0; content/guns.json vehicles/cyber_fang.glb, 2026-11-10): a heavy hover bike, 4.0 m long, 2.2 m wide and 2.2 m tall over its front fairing. The Quaternius Striker it replaced is no longer its stand-in (a plain hull made in code is).
+   // seats: Measured on the model: the saddle at z -0.7 to -0.9, 1.6-1.7 m up, behind the fairing (2.0-2.2 m); the passenger on the tail hump behind it (z -1.3, 1.9 m). Roles, the pilot's blasters and their arc unchanged. Both sit astride (2026-11-11: they stood knee-deep in the saddle): the pilot on the saddle 1.65 m up, the passenger on the tail hump 1.9 m up.
+@@ -95,3 +95,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/speeder.glb',
+     health: 300,
+@@ -193,3 +192,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: Ironbound Voyager (Meshy Community, CC0; the owner's Drive, Meshy_AI_Ironbound_Voyager_1110213418_texture.glb; content/guns.json vehicles/ironbound_hauler.glb, 2026-11-11; owner: "ironbound voyager is our new hauler"): an armoured hover freighter, a closed tube of a hull 1.8 m wide and 2.2 m tall with a tapering nose, a railed deck on its back half and six engine nozzles at the tail; 6.8 m long, fitted to the box's length. The Dispatcher it replaced is the fallback (vehicles/hauler.glb).
++  // model: Ironbound Voyager (Meshy Community, CC0; the owner's Drive, Meshy_AI_Ironbound_Voyager_1110213418_texture.glb; content/guns.json vehicles/ironbound_hauler.glb, 2026-11-11; owner: "ironbound voyager is our new hauler"): an armoured hover freighter, a closed tube of a hull 1.8 m wide and 2.2 m tall with a tapering nose, a railed deck on its back half and six engine nozzles at the tail; 6.8 m long, fitted to the box's length. The Dispatcher it replaced is no longer its stand-in (a plain hull made in code is).
+   // half: Unchanged (the re-skin keeps handling): 3.2 m wide, so the hull and its side pods are inside it. The two thin fins amidships reach 2.76 m either side, outside the box: not solid, like the Tank's barrel.
+@@ -204,3 +203,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/hauler.glb',
+     health: 700,
+@@ -287,3 +285,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: Hover carrier (Meshy, owned: the owner's own model, owner 2026-11-16: "I made it on Meshy"; the owner's Drive, Meshy_AI_hover_carrier_topdown_1116164125_texture.glb; content/guns.json vehicles/hover_carrier.glb, 2026-11-16): an olive and white armoured hover carrier, 9.6 m long (the old box's length), 4.74 m wide and 2.38 m tall, built 10,000 triangles with a 2,479 one from 40 m and a 1024 px colour map. An open cockpit at the nose (one seat on the centre line behind a console), and behind its bulkhead an open sunken deck 6 m long between the hull's sides, a bench along each side of its back two-thirds (three cushions a side) and a rail over each side. The Quaternius Imperial it replaced is the fallback (vehicles/dropship.glb).
++  // model: Hover carrier (Meshy, owned: the owner's own model, owner 2026-11-16: "I made it on Meshy"; the owner's Drive, Meshy_AI_hover_carrier_topdown_1116164125_texture.glb; content/guns.json vehicles/hover_carrier.glb, 2026-11-16): an olive and white armoured hover carrier, 9.6 m long (the old box's length), 4.74 m wide and 2.38 m tall, built 10,000 triangles with a 2,479 one from 40 m and a 1024 px colour map. An open cockpit at the nose (one seat on the centre line behind a console), and behind its bulkhead an open sunken deck 6 m long between the hull's sides, a bench along each side of its back two-thirds (three cushions a side) and a rail over each side. The Quaternius Imperial it replaced is no longer its stand-in (a plain hull made in code is).
+   // half: Fitted to the hull (2026-11-16; measured on the model, slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): 4.7 m wide (the box was 4.0), 9.6 m long (unchanged), and up to the hull's sides, 1.7 m (unchanged). Over the box: the side rails (to 2.4 m, thin bars) and the cockpit's shell and bulkhead (2.2-2.7 m), not solid, like the Hauler's fins. The deck inside is open: its floor is 0.65 m up, so a rider is inside the box, and shots reach riders through the open hull (openHull) as on any open vehicle.
+@@ -298,3 +296,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     model: 'vehicles/hover_carrier.glb',
+-    fallback: 'vehicles/dropship.glb',
+     paint: 0.5,
+@@ -355,3 +352,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: The owner's WWII tank (Meshy, owned; content/guns.json vehicles/tank_wwii.glb, 2026-11-05): hull 6.12 m long, 2.93 m wide, deck 2.0 m and turret roof 3.05 m up; the barrel reaches 1.15 m past the box's front (not solid, as before). The box (half [1.47, 1, 3.06], 2026-11-05) is fitted to the hull: 2.94 m wide over the tracks (was 4.2 m, about 0.6 m of it each side beside the tracks, where shots and bodies stopped on air), 6.12 m long (was 6 m) and up to the deck (2 m); the turret (1.84 m wide, inside the hull's footprint) sits on top of it, not solid, as before (one box: raised to the turret roof it would put an invisible roof over the whole deck). The Quaternius tank it replaced is the fallback (vehicles/tank.glb).
++  // model: The owner's WWII tank (Meshy, owned; content/guns.json vehicles/tank_wwii.glb, 2026-11-05): hull 6.12 m long, 2.93 m wide, deck 2.0 m and turret roof 3.05 m up; the barrel reaches 1.15 m past the box's front (not solid, as before). The box (half [1.47, 1, 3.06], 2026-11-05) is fitted to the hull: 2.94 m wide over the tracks (was 4.2 m, about 0.6 m of it each side beside the tracks, where shots and bodies stopped on air), 6.12 m long (was 6 m) and up to the deck (2 m); the turret (1.84 m wide, inside the hull's footprint) sits on top of it, not solid, as before (one box: raised to the turret roof it would put an invisible roof over the whole deck). The Quaternius tank it replaced is no longer its stand-in (a plain hull made in code is).
+   // seats: Moved onto the new model, roles, weapons and arcs unchanged: the driver from the deck under the new turret to the front left of the deck (feet 1.95 m); both gunners up 0.15 m onto the turret roof, the roof gun from beside the roof (x 0.9) onto it. The crew ride in their hatches (2026-11-11: they stood on the deck and the turret roof, whole): each sits with the hips 0.4-0.45 m under the plate, head and shoulders out.
+@@ -370,3 +367,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/tank.glb',
+     health: 1200,
+@@ -415,3 +411,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: Recon Trike (Meshy Community, CC0; content/guns.json vehicles/recon_jeep.glb, 2026-11-10): a Warthog-style four-wheeler with a pintle machine gun on the roll cage over the cab and an open bed behind. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires are cut out of it and dropped (guns.json `parts`, `drop`), since cut out as parts they took bodywork with them and spun off their axles. Hubs and size measured on the body's old tires: 0.56 m radius, 0.56 m wide, hubs 0.56 m up at x ±1.12, z 1.58 and -1.63; the body's lowest point left is 0.327 m up (`rideHeight`). The Car Kit pickup it replaced is the fallback (vehicles/gun_jeep.glb).
++  // model: Recon Trike (Meshy Community, CC0; content/guns.json vehicles/recon_jeep.glb, 2026-11-10): a Warthog-style four-wheeler with a pintle machine gun on the roll cage over the cab and an open bed behind. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires are cut out of it and dropped (guns.json `parts`, `drop`), since cut out as parts they took bodywork with them and spun off their axles. Hubs and size measured on the body's old tires: 0.56 m radius, 0.56 m wide, hubs 0.56 m up at x ±1.12, z 1.58 and -1.63; the body's lowest point left is 0.327 m up (`rideHeight`). The Car Kit pickup it replaced is no longer its stand-in (a plain hull made in code is).
+   // half: Fitted across the tires (2026-11-11, as the Troop Truck's): 2.9 m wide, so walls stop the tires where they are drawn and rounds that hit a tire hit the jeep. Length and height unchanged: the model is 4.4 m long and 2.44 m tall at the gun; its body is about 2.2 m wide and its tires stand out to 2.88 m.
+@@ -427,3 +423,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/gun_jeep.glb',
+     rideHeight: 0.327,
+@@ -472,3 +467,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: Dust Runner (Meshy Community, CC0; content/guns.json vehicles/dust_runner.glb, 2026-11-10): a closed two-door off-roader with a roof rack, 5.3 m long, 2.56 m wide and 2.57 m tall, fitted to the box. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires, which were part of its one mesh and never turned, are cut out of it and dropped (guns.json `parts`, `drop`). Hubs and size measured on them: 0.53 m radius, 0.42 m wide, hubs 0.53 m up at x ±1.04, z 1.675 and -1.3; the body's lowest point left is 0.373 m up (`rideHeight`). The Car Kit delivery truck it replaced is the fallback (vehicles/armored_rover.glb).
++  // model: Dust Runner (Meshy Community, CC0; content/guns.json vehicles/dust_runner.glb, 2026-11-10): a closed two-door off-roader with a roof rack, 5.3 m long, 2.56 m wide and 2.57 m tall, fitted to the box. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires, which were part of its one mesh and never turned, are cut out of it and dropped (guns.json `parts`, `drop`). Hubs and size measured on them: 0.53 m radius, 0.42 m wide, hubs 0.53 m up at x ±1.04, z 1.675 and -1.3; the body's lowest point left is 0.373 m up (`rideHeight`). The Car Kit delivery truck it replaced is no longer its stand-in (a plain hull made in code is).
+   // seats: Measured on the model: the cab floor 0.7 m up from z 0.4 back to the tailgate, the windscreen at z 0.6-0.9, the roof and its rack 2.4-2.5 m up from z 0.6 to -2.2. The driver moves back from the old truck's cab (z 1.5, now the hood) to the front seat (z 0.05); the gunners stand on the rack at its front and back ends. Roles, weapons and arcs unchanged. The three inside sit (2026-11-11: standing on the floor their heads came out through the roof, 2.5 m): cushions 1.02 m up, the driver on the left front seat, the two passengers on a bench against the panel behind the front seats (the in-house cockpit draws the seats and the bench, client content/cockpits.ts). Owner, 2026-11-13: seven places: the driver and a front passenger (the right front seat, the driver's mirrored), the two on the bench behind, the rear gunner (the front gun is gone) and two hanging on the outside, one each side, standing on the sill beside the doors (x ±1.18, just outside the door panels at ±1.06, z 0.2 between the door pillars at z 0.98 and -0.55, feet 0.8 m up) facing out. Owner, 2026-11-13 (the rear gunner stood high on the rack): he stands inside at the rear gun like a hatch gunner (feet 1.35 m up, his shoulders out of the roof at 2.4-2.5 m, as the Gun Buggy's gunner), not on the rack; arc and facing unchanged.
+@@ -483,3 +478,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/armored_rover.glb',
+     rideHeight: 0.373,
+@@ -538,3 +532,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: TNR 1017 (Meshy Community, CC0; content/guns.json vehicles/tnr_hover_bike.glb, 2026-11-10): a one-seat hover bike with handlebars, stub wings and twin thrusters, 3.0 m long. Its wings stand 0.16 m out of the box either side (not solid). The Space Kit speeder it replaced is the fallback (vehicles/hover_bike.glb).
++  // model: TNR 1017 (Meshy Community, CC0; content/guns.json vehicles/tnr_hover_bike.glb, 2026-11-10): a one-seat hover bike with handlebars, stub wings and twin thrusters, 3.0 m long. Its wings stand 0.16 m out of the box either side (not solid). The Space Kit speeder it replaced is no longer its stand-in (a plain hull made in code is).
+   // seats: In the saddle (measured on the model: the saddle dips to 1.0-1.1 m at z 0.1-0.5, the tank ahead of it 1.4 m): the nose (+Z) leads and the twin thrusters trail. The rider sits astride the saddle (2026-11-11: they stood on it), thighs turned out either side.
+@@ -548,3 +542,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/hover_bike.glb',
+     health: 170,
+@@ -559,3 +552,3 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+   },
+-  // model: Sky Cruiser (Meshy Community, CC0; the owner's Drive, Meshy_AI_Sky_Cruiser_1108121108_texture.glb; content/guns.json vehicles/sky_cruiser.glb, 2026-11-12): a red and white hover craft, 8.6 m long, with a blunt nose (a scooped hood over a bumper), a closed cab behind it, a door standing open on each side over a wide step board, and a caged engine deck at the tail. One closed shell: the cab has no inside, and each door opening is an alcove 0.8 m deep with a bench painted on its back wall. It replaced the Space Kit cargo craft (vehicles/gunship.glb), which this vehicle no longer names.
++  // model: Sky Cruiser (Meshy Community, CC0; the owner's Drive, Meshy_AI_Sky_Cruiser_1108121108_texture.glb; content/guns.json vehicles/sky_cruiser.glb, 2026-11-12): a red and white hover craft, 8.6 m long, with a blunt nose (a scooped hood over a bumper), a closed cab behind it, a door standing open on each side over a wide step board, and a caged engine deck at the tail. One closed shell: the cab has no inside, and each door opening is an alcove 0.8 m deep with a bench painted on its back wall. It replaced the Space Kit cargo craft, which this vehicle no longer names.
+   // half: Fitted to the hull (2026-11-12; measured on the model, slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): the hull is 4.2 m wide at its sills and front pods (the box was 4.8 m), the cab's roof 2.9-3.0 m up (the box was 2.4 m), 8.6 m long (unchanged). The step boards under the doors reach 3.0 m either side and the tail's cage 3.45 m up, outside the box: not solid, like the Hauler's fins. It hovers the class's 0.35 m, like the Speeder and the Hauler. The chase camera's distance and height come from this box (11.6 m back, was 11.3).
+@@ -570,3 +563,2 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
+     paint: 0.5,
+-    fallback: 'vehicles/gunship.glb',
+     health: 950,
+@@ -827,3 +819,2 @@ export const ROUTE_CRAFT_DEFS: Readonly<Record<'airplane' | 'dropship_drop', Mou
+     model: 'vehicles/hover_carrier.glb',
+-    fallback: 'vehicles/dropship.glb',
+     paint: 0.5,
+diff --git a/packages/shared/test/dropshipCarrier.test.ts b/packages/shared/test/dropshipCarrier.test.ts
+index e957a672f..4b7f7b375 100644
+--- a/packages/shared/test/dropshipCarrier.test.ts
++++ b/packages/shared/test/dropshipCarrier.test.ts
+@@ -27,3 +27,3 @@ describe('the Dropship, the hover carrier', () => {
+     expect(ship.model).toBe('vehicles/hover_carrier.glb');
+-    expect(ship.fallback).toBe('vehicles/dropship.glb');
++    expect(ship.fallback).toBeUndefined();
+     for (const def of [ship, DROPSHIP_DROP_DEF]) {
+diff --git a/packages/shared/test/fixtures/vehicles-resolved.json b/packages/shared/test/fixtures/vehicles-resolved.json
+index 19e7e7c30..d7842167b 100644
+--- a/packages/shared/test/fixtures/vehicles-resolved.json
++++ b/packages/shared/test/fixtures/vehicles-resolved.json
+@@ -182,3 +182,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/speeder.glb",
+     "health": 300,
+@@ -475,3 +474,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/hauler.glb",
+     "health": 700,
+@@ -675,3 +673,2 @@
+     "model": "vehicles/hover_carrier.glb",
+-    "fallback": "vehicles/dropship.glb",
+     "paint": 0.5,
+@@ -821,3 +818,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/tank.glb",
+     "health": 1200,
+@@ -940,3 +936,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/gun_jeep.glb",
+     "rideHeight": 0.327,
+@@ -1094,3 +1089,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/armored_rover.glb",
+     "rideHeight": 0.373,
+@@ -1306,3 +1300,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/hover_bike.glb",
+     "health": 170,
+@@ -1366,3 +1359,2 @@
+     "paint": 0.5,
+-    "fallback": "vehicles/gunship.glb",
+     "health": 950,
+@@ -2261,3 +2253,2 @@
+    "model": "vehicles/hover_carrier.glb",
+-   "fallback": "vehicles/dropship.glb",
+    "paint": 0.5,

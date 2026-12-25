@@ -1,0 +1,130 @@
+diff --git a/content/weapons/speeder_guns.json b/content/weapons/speeder_guns.json
+index dc5e6b208..6ea35f8e6 100644
+--- a/content/weapons/speeder_guns.json
++++ b/content/weapons/speeder_guns.json
+@@ -29,3 +29,3 @@
+   "view": {
+-    "model": "vehicles/speeder.glb",
++    "model": "vehicles/cyber_fang.glb",
+     "viewOffset": [0, -0.6, 1.4],
+diff --git a/content/weapons/tank_cannon.json b/content/weapons/tank_cannon.json
+index cd1952a3a..e73c5fb48 100644
+--- a/content/weapons/tank_cannon.json
++++ b/content/weapons/tank_cannon.json
+@@ -28,3 +28,3 @@
+   "view": {
+-    "model": "vehicles/tank.glb",
++    "model": "vehicles/tank_wwii.glb",
+     "viewOffset": [0, -0.9, 1.6],
+diff --git a/packages/client/public/weapon-icons/vehicles_cyber_fang.webp b/packages/client/public/weapon-icons/vehicles_cyber_fang.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e179c8e150a34d9c2be66058f531c853e39e175
+GIT binary patch
+literal 1094
+zcmV-M1iAZCNk&FK1ONb6MM6+kP&il$0000G0001g001`t06|PpNRj{m01*!`{}B<w
+zaco;{^BAS2N}v>4atEk1N?}|9OGQ5iK0!{~i2hFi{>0Ga+=h&aIgT9DX40gQv`K*^
+z5gLh+*$6(OW@a>d&Pb{>l1<i-)x=ymb(Tp&mdZFRGN=Uz=4^+SZV?)Z<iX}f!5!4z
+zVrCQbo{hVtI9lu)LBe&wZs0ix0A>yBNw0HO$nw>utPc%VP&gol0{{T<5dfV5Du4hu
+z06s|~j6|ZMArp&kJSYT&vxe9L+p`U{K6*EZ?$ot+_QMmbfgR@Ki5c<)G_M)IS9=BY
+zj`UqUlwmW{*)LXcrAd7>`!FV7Ued+fE1rlp!y<8?gtpT#FILoS3r<P_Q(p;2o{CGE
+zq!8E8!Al6J_*$ry2`s$ujU7LK#l6*Dj<#R95RHQEP?fgu?TK&z{{DQGGyD#`UtBQf
+zMM)o|Jp773PcsshzlN!=7++!t0swkDTUt?p8l+_1+km!ou;R;<TX)g0rC;JzM#Fk^
+z?IPa|Rr?Qm!CxJaRisHRGk)JSF&LJBC9W;bB)Z@wXQ+@S68>5(D(d0QPG&1d$}W}L
+zrxI~fJ&lZ}Ok*~C)9Q=5j%A+jnz<}>e$D$eKC_d`2=h=<SkyVfvQ7ISohZckE>w#j
+zI=(JUBvJM?Dna?rxM=MoT^YbG(}S0^JpoPba^}hMF%J%i$B1zFAV{l8Z4(Vc`e;=7
+zop!7e>yc9{sx#3Bo&ZXFdlMOjH#$N&PDI<ufED%K$5U71BjCZ9TPhLyCAw8>kx1LH
+zemh?h(%$LjG&c<%{AwOh+NtZ33~aGGO=_ru@tn+hItQGyTkW>(L0*EQ^EUcmES!57
+zN0PwN(s+|{4M1W76_NHuqN&ypx%=PgPKS6`0!J-OXBc^NTN{bhAEZWwQ^B#gAxq+}
+z!{Br3!yk+v!Zp@GM>;2~Y)@n^cwhAg41F=ts2`|PqL%Xv;Quf{13-fexK~z=kykL)
+zzBYs8c&^O{fYaBr<~8V7xK7&_w{e9E<eN<9BvaisPWFUG;YZ8(pno?8T3>dt4B|lx
+zyak{Y?9Q(6-L+O%z)piMS?6_TO1pgYqmH75RbO&9LT?-754g{fU6pnOe6@PHC=}Zi
+zslPYiWv8FaIF~hB8sLLy#;kGa!n*lIsElYMThe?>(1O#M<y04MlWwe-jh1M>jN#Is
+zHxv_&nS)QF#VPO-C5zA6MSt<`IW2>1X*bD6g?}D~8v_BTi0A(!?)v9{WT=Q?T0p*%
+zXMi4P@72i16YF^fL$TMdKibcxLyprqTl_x~Eo&Tqj=Ij~Y=S+0YXhd?LYQ?1(eXb!
+z<7TL6Qw)1PeoKg}ab^o)TL1Xf%qy$qwq&tdazFV8aoj)(1;795K3@zXbH)7uCjb9m
+M6OYNA*^}S^00*Z5Q2+n{
+
+literal 0
+HcmV?d00001
+
+diff --git a/packages/client/public/weapon-icons/vehicles_tank_wwii.webp b/packages/client/public/weapon-icons/vehicles_tank_wwii.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5585684ece7c7e6da403e41f3cc0d104884e323e
+GIT binary patch
+literal 820
+zcmV-41IzqUNk&F20{{S5MM6+kP&il$0000G0001g001`t06|PpNRI#j01*!`{}B<w
+zZMHpbBIokFffjKX&DXI7tC)_G6|Qr89hsjbiA)>O{|TT!zSjB5LWj(h7$Pde2~Ovs
+z^4S7_BL!|*K}5mi0j@huz-^+4cQVE1PNIM%nBvn8_bS2TJ_{sd5A#B0a?;U+XAuuQ
+zu%1;?gC4+?Npa|b^*WJ4&*N$uNQqn4Y}Vs^nQ6W`09H^qAa()(05A>!odGI<05||X
+zNg|F#BBCJ_2?c;C1cbDJDsl&nn)!e0Y2FN`7y+eCnm2fvW-P3Gka70-`PPjRO979n
+z*8v^&6Jxo%%frP8Yz#35I(la)O41UltO`qwoHcJ$dWoFmY^kxnq#6DE<HTd!_?Sws
+zv<50uaO}VU{{9BhZT5r}|3rnYT4}%*S2fXEzVDyXYq`~8cbh-(y-;ONZ)b~m-c3A3
+z`G#pTJ}TUJ>uKjmf?MV%CQd~2bN(%LGT+4HdVIr&=2l_k;okTPDjJbF3b1ZimN0EJ
+z-8rbTvJh1S8yoVH!n6Z&4Jc?x>m~3;8R_y1)`Y)4OgeIv6^Wgr^l@I5@#p->wt=GV
+zGZDv5(ETFusb)^0eNPI9x!p^U5~kH#Nn^q~_Lek#F~N-*>i$!|NdTUl|GD&Ie!tRS
+z2A;bo`L`X#JJ?s*_vU|3bY8e;ub8KiW6<M2!sk9Ksfuw`1hgRWF11W{Ty3XikzLp|
+zf@mb7$5uHf`?(+aT}XjtJbA&{!CTAjwL@Yd#>WaiXAvDto44oL&=7U7K#B0My(-PG
+z^WI9E2GU($oo`amAQO*QkUY&ORbaxf_7VpjQ!+Equ29JtJ%~D24?GQF-z#wO9u~ME
+z`D72T%GC~BHh9~VW^S4T5&lh{<dL0K8(d>j<KYskYEn0ZcYj;#%io7vfe7S1;Yi<@
+z5pv-&)j~Uk#KFp`r{T3H0-dN}qdb{J1s8(ucnDJoTRNo%YR46TjEp2B@t-jD<z$Qh
+y3P2M&vH_jv05W{qo$Na>&Za!3B18-ghar&!nQe-i*g6v(G*=#ZjUWI30001;A9x)A
+
+literal 0
+HcmV?d00001
+
+diff --git a/packages/client/src/frontend/weaponIconIndex.ts b/packages/client/src/frontend/weaponIconIndex.ts
+index 2b347f269..ff53c3a5e 100644
+--- a/packages/client/src/frontend/weaponIconIndex.ts
++++ b/packages/client/src/frontend/weaponIconIndex.ts
+@@ -116,4 +116,4 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
+   'props/weapons_cache.glb': 'props_weapons_cache.webp?v=37cead728b',
+-  'vehicles/speeder.glb': 'vehicles_speeder.webp?v=1d5396734e',
+-  'vehicles/tank.glb': 'vehicles_tank.webp?v=2cdb1ff5e1',
++  'vehicles/cyber_fang.glb': 'vehicles_cyber_fang.webp?v=eec5de326c',
++  'vehicles/tank_wwii.glb': 'vehicles_tank_wwii.webp?v=c71a998112',
+ };
+diff --git a/packages/client/test/weaponIcons.test.ts b/packages/client/test/weaponIcons.test.ts
+index b8560a288..a10c4111e 100644
+--- a/packages/client/test/weaponIcons.test.ts
++++ b/packages/client/test/weaponIcons.test.ts
+@@ -12,2 +12,3 @@ import { describe, expect, it } from 'vitest';
+ import { CORE_WEAPONS, THROWABLES, throwableModel } from '@tiletrigger/shared';
++import { MOUNT_DEFS } from '@tiletrigger/shared/mountTable';
+ import { SHIPPED_WEAPON_ICONS } from '../src/frontend/weaponIconIndex.ts';
+@@ -36,2 +37,8 @@ describe('weapon icons', () => {
+ 
++  it("no weapon's model, so no picture in the kill feed, is a model kept only as another's stand-in", () => {
++    // (The tank's cannon and the speeder's guns showed the old tank and the old speeder at every kill, 2026-12-25.)
++    const standIns = new Set([...weapons.map((w) => w.view.fallback), ...Object.values(MOUNT_DEFS).map((d) => d.fallback)]);
++    expect(weapons.filter((w) => standIns.has(w.view.model)).map((w) => `${w.id} (${w.view.model})`)).toEqual([]);
++  });
++
+   it('the index names no model a weapon or throwable no longer uses', () => {
+diff --git a/packages/shared/src/content/weapons.generated.ts b/packages/shared/src/content/weapons.generated.ts
+index d930c7202..2181a3647 100644
+--- a/packages/shared/src/content/weapons.generated.ts
++++ b/packages/shared/src/content/weapons.generated.ts
+@@ -1605,3 +1605,3 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+     view: {
+-      model: 'vehicles/tank.glb',
++      model: 'vehicles/tank_wwii.glb',
+       viewOffset: [0, -0.9, 1.6],
+@@ -1644,3 +1644,3 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+     view: {
+-      model: 'vehicles/speeder.glb',
++      model: 'vehicles/cyber_fang.glb',
+       viewOffset: [0, -0.6, 1.4],
+diff --git a/packages/shared/test/fixtures/weapons-resolved.json b/packages/shared/test/fixtures/weapons-resolved.json
+index 640c3274f..7c11a0162 100644
+--- a/packages/shared/test/fixtures/weapons-resolved.json
++++ b/packages/shared/test/fixtures/weapons-resolved.json
+@@ -4037,3 +4037,3 @@
+     "view": {
+-     "model": "vehicles/tank.glb",
++     "model": "vehicles/tank_wwii.glb",
+      "viewOffset": [
+@@ -4117,3 +4117,3 @@
+     "view": {
+-     "model": "vehicles/speeder.glb",
++     "model": "vehicles/cyber_fang.glb",
+      "viewOffset": [
