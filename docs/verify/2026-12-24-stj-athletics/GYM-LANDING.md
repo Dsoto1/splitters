@@ -64,7 +64,7 @@ every number as announced. "Before" is the map after Harlan Pryce's landing.
 
 | | Before | After |
 |---|---|---|
-| Every test file that reads the map, 54 of them, the stricter flicker audit with them | | running as this is written |
+| Every test file that reads the map, 54 of them, the stricter flicker audit with them | | all pass, 931 tests (7 files hold only other maps' shares of the all-maps test and skip ours) |
 | Bots' 1,888 ways | all there, 356.3 km | all there, 342.8 km; the building alone 356.1, the six moved starts save the rest |
 | Places a bot or player can't leave | none | none |
 | Three bodies, both ways, walking and running, between 12 places in and around the building | | 264 of 264 arrive, for each body |
