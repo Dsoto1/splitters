@@ -1,0 +1,529 @@
+diff --git a/packages/shared/src/map/edgeShapes.ts b/packages/shared/src/map/edgeShapes.ts
+index a44bae3c6..a24e3cc13 100644
+--- a/packages/shared/src/map/edgeShapes.ts
++++ b/packages/shared/src/map/edgeShapes.ts
+@@ -20,6 +20,9 @@ export type ResolvedEdge = Exclude<EdgeStyle, 'auto' | 'open'> | 'none';
+ /** The shape of a built edge style (content/tiles/edges.json); none for `none`. */
+ export const shapeOf = (style: ResolvedEdge): EdgeShape | undefined => (style === 'none' ? undefined : EDGE_SHAPES[style]);
+ 
++/** The arches of a style: its openings with a curved head, whose collision climbs along the curve in steps. */
++export const edgeArches = (style: ResolvedEdge): EdgeArch[] => (shapeOf(style)?.trim ?? []).flatMap((t) => ('arch' in t ? [t.arch] : []));
++
+ /** The surface a style's segments and trim are drawn in instead of the walls' and trim's: `metal` (bars, gates, railings). */
+ export const edgePaint = (style: ResolvedEdge): 'metal' | undefined => shapeOf(style)?.paint;
+ 
+@@ -104,15 +107,18 @@ const ARCH_JOINT = 0.025;
+ const ARCH_COVER = 0.01;
+ /** How far the plates of an arch's underside reach past their joints, behind the next plate (touching, they left hairlines). */
+ const ARCH_LAP = 0.004;
++/** How much farther back every other stone of a ring without joints stands: they overlap towards the curve. */
++const ARCH_STAGGER = 0.005;
+ 
+ /**
+  * A segmental arch's dressing on one face: its voussoirs (the keystone `key` m taller in the middle of an odd count)
+  * on the circle through the springing points and the crown, each standing off the face from `v0` by its depth (the
+  * keystone `keyDepth` more, 0.04 m unless the style says), and (`soffit`) the arch's underside through the wall's
+  * thickness `t`; the stones' corners a centimetre under the curve (ARCH_COVER), so that no step of the wall shows; all of
+- * `surface`, when the style gives the arch a material of its own.
++ * `surface`, when the style gives the arch a material of its own. `closed`: a ring without joints (brick), each stone
++ * reaching the next at the ring's outer edge.
+  */
+-function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}): SideTrim[] {
++export function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}, closed = false): SideTrim[] {
+   const [u0, u1] = a.u;
+   const [spring, crown] = a.y;
+   const c = (u1 - u0) / 2;
+@@ -136,8 +142,8 @@ function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, sur
+     const at = -sweep + (i + 0.5) * step;
+     const key = a.count % 2 === 1 && i === (a.count - 1) / 2;
+     const band = a.band + (key ? (a.key ?? 0) : 0);
+-    const d = key ? depth + (a.keyDepth ?? 0.04) : depth;
+-    piece(at, inner, halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
++    const d = key ? depth + (a.keyDepth ?? 0.04) : closed && i % 2 ? depth - ARCH_STAGGER : depth;
++    piece(at, inner, closed ? halfLen + a.band * Math.tan(step / 2) : halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
+     if (soffit > 0) piece(at, inner, halfLen + ARCH_LAP, ARCH_SOFFIT, 0, soffit);
+   }
+   return out;
+diff --git a/packages/shared/src/map/geometry.ts b/packages/shared/src/map/geometry.ts
+index f718458b2..ae0f94dee 100644
+--- a/packages/shared/src/map/geometry.ts
++++ b/packages/shared/src/map/geometry.ts
+@@ -1,5 +1,5 @@
+ import { PLAYER } from '../sim/constants.ts';
+-import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
++import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeArch, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
+ import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
+ import type { SurfaceSlot } from './materials.ts';
+ import { BREAK_WALL_HEALTH } from './mapKeys.ts';
+@@ -13,7 +13,7 @@ import { resolveBackdrop } from './backdrop.ts';
+ import { borderBoxes, borderFloor, electricFenceBoxes, hasBorder } from './border.ts';
+ import { pathsExtent } from './paths.ts';
+ import { CORNER_EDGE_STYLES, EDGE_SHAPES, FACADE_EDGE_STYLES, GLASS_EDGE_STYLES, STREET_EDGE_STYLES } from '../content/edgeStyles.generated.ts';
+-import { edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes, shapeOf, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
++import { archTrim, edgeArches, edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes, shapeOf, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
+ import { blockDoorwayPieces, blockTakesDoorways, runPieceBox } from './blockDoorways.ts';
+ import { crownKey, endKey, headKey, parapetsOf, type Crown, type CrownHead, type Parapets, type RoofWalls, type Span } from './parapets.ts';
+ export { edgePaint, edgeSegments, edgeTrimBoxes, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
+@@ -1037,7 +1037,9 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
+         const glazed = !!occ.placement.glass?.[edgeKey(occ.local, localSide(side, occ.placement.rotation))] && GLASS_STYLES.has(style);
+         // A facade frames the openings outside itself (facadeFrames): no second door frame under it.
+         const facade = occ.placement.options?.facade;
+-        for (const p of edgeTrimBoxes(style, half, levelHeight, outer, glazed ? 'without' : 'all', { frames: !facade || facade === 'none' })) {
++        const bare = !facade || facade === 'none';
++        // (Nor an arch's stones under its cladding: they stand on the facade's face, facadeFrames.)
++        for (const p of edgeTrimBoxes(style, half, levelHeight, outer && (bare || !FACADE_WALLS.has(style) || !edgeArches(style).length), glazed ? 'without' : 'all', { frames: bare })) {
+           const b = { ...sideTrimBox(side, cx, cz, half, baseY, p, id), ...tag };
+           boxes.push(metal && !b.surface ? { ...b, paint: metal } : b);
+         }
+@@ -1618,7 +1620,11 @@ const BAY = 8 / 3;
+ const BAND = 4 / 3;
+ /** Facades stand this far out from our walls: the kit's windows sit up to 0.3 m back from their face. */
+ const FACADE_OUT = 0.32;
+-/** Frames round the openings of walls that wear a facade (trim, never collides): the reveal between the facade and our wall. */
++/**
++ * Frames round the openings of walls that wear a facade (trim, never collides): the reveal between the facade and our
++ * wall. An arch's frame goes up to its springing; over that the facade is dressed as our wall is, on the arch's own curve
++ * (its collision climbs along it in steps): the underside goes on through it, and the stones stand on its face.
++ */
+ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): WorldBox[] {
+   const { cellSize, levelHeight } = map.classicStructure;
+   const half = cellSize / 2;
+@@ -1636,12 +1642,28 @@ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): World
+       if (there && !there.def.open) continue;
+       // Open ground next door builds its own wall on this side: the facade stands outside that one.
+       const base = there && resolveEdge(cells, gx + dx, gy + dy, gz, OPPOSITE[side]) !== 'none' ? TILE_DIMENSIONS.wallThickness : 0;
++      const arches = edgeArches(style);
++      // (An arch no facade clads shows its own stones, on our wall.)
++      if (arches.length && !FACADE_WALLS.has(style)) continue;
+       // The style's openings (doorways, windows: content/tiles/edges.json).
+       for (const [u0, u1, y0, y1] of shapeOf(style)?.openings ?? []) {
+-        const top = Math.min(y1, levelHeight);
+-        const pieces: [number, number, number, number][] = [[u0 - f, u0, y0, top + f], [u1, u1 + f, y0, top + f], [u0, u1, top, top + f]];
++        const arch = arches.find((a) => a.u[0] === u0);
++        const top = arch ? arch.y[0] : Math.min(y1, levelHeight);
++        const pieces: [number, number, number, number][] = arch ? [[u0 - f, u0, y0, top], [u1, u1 + f, y0, top]] : [[u0 - f, u0, y0, top + f], [u1, u1 + f, y0, top + f], [u0, u1, top, top + f]];
+         if (y0 > 0) pieces.push([u0, u1, y0 - f, y0]);
+         for (const [a, b, c, d] of pieces) out.push(sideBox(side, gx * cellSize, gy * cellSize, half, a, b, gz * levelHeight + c, gz * levelHeight + d, -base - depth - 0.02, -base, occ.placement.id, 'trim'));
++        // The arch's stones, no taller than the storey leaves room for over its crown.
++        const room = arch ? levelHeight - arch.y[1] : 0;
++        if (!arch || room < 0.05) continue;
++        const cut = ARCH_STONES[facade];
++        const stone = (y0 > 0 && cut?.window) || cut?.door;
++        const [band, key, proud] = [stone?.band ?? arch.band, arch.key ?? 0, stone?.proud ?? arch.depth ?? 0.06];
++        const fit = Math.min(1, room / (band + key));
++        const cutFrom = (s?: { material: string; tint: string | null }) => (s ? { surface: { material: s.material, tint: s.tint } } : {});
++        const put = (p: SideTrim) => out.push(sideTrimBox(side, gx * cellSize, gy * cellSize, half, gz * levelHeight, { ...p, v0: p.v0 - base - depth, v1: p.v1 - base - depth }, occ.placement.id));
++        for (const p of archTrim({ ...arch, band: band * fit, key: key * fit, depth: proud }, 0, true, depth, {}, stone?.closed)) put({ ...p, ...cutFrom(p.tilt || p.v0 >= 0 ? stone : (stone?.key ?? stone)) });
++        // The blocks a doorway's arch springs from.
++        if (y0 <= 0) for (const [a, b] of [[u0 - band * fit, u0], [u1, u1 + band * fit]] as const) put({ u0: a, u1: b, y0: top - 0.15, y1: top, v0: -proud - 0.02, v1: 0, ...cutFrom(stone) });
+       }
+     }
+   }
+@@ -1967,6 +1989,42 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
+ const BRICK_RED = 'core.pbr_brick_red';
+ const BRICK_TINT = '#b8705c';
+ 
++/**
++ * What an arch's stones are cut from on a facade, and how far they stand out of its face; a brick ring: how deep it is
++ * along the wall (else as the arch has it), laid without joints (`closed`), and the stone of its keystone.
++ */
++interface ArchStone {
++  material: string;
++  tint: string | null;
++  proud: number;
++  band?: number;
++  closed?: boolean;
++  key?: { material: string; tint: string | null };
++}
++/** The facades that dress their openings in a stone of their own (packFacadeBoxes: hoods, lintels, brick heads) lay an arch's in it too; on any other they are of the tile's trim, as the frames are. */
++const ARCH_STONES: Partial<Record<Facade, { door: ArchStone; window?: ArchStone }>> = (() => {
++  const of = (material: string, tint: string | null, proud: number) => ({ material, tint, proud });
++  const brick = (key: ArchStone): ArchStone => ({ ...of(BRICK_RED, BRICK_TINT, 0.05), band: 0.24, closed: true, key });
++  const [limestone, sandstone, desert, white] = [of('core.stone_trim', '#d8d3c6', 0.12), of('core.stone_trim', '#b4644f', 0.12), of('core.ashlar', '#b89868', 0.1), of('core.paint_matte', '#f2f0ea', 0.05)];
++  return {
++    gothic_stone: { door: of('core.pbr_flagstone', '#a0a0a8', 0.12) },
++    collegiate_stone: { door: limestone, window: brick(limestone) },
++    collegiate_red: { door: sandstone, window: brick(sandstone) },
++    collegiate_fieldstone: { door: limestone },
++    manor_brick: { door: of('core.pbr_concrete', '#c8c0b4', 0.06) },
++    clapboard: { door: white },
++    suburban_brick: { door: white },
++    timber_frame: { door: of('core.oak_beam', null, 0.08) },
++    village_plaster: { door: of('core.oak_beam', null, 0.08) },
++    prefab: { door: of('core.pbr_steel', '#a8b0b8', 0.12) },
++    snow_bunker: { door: of('core.pbr_steel', '#a8b0b8', 0.12) },
++    harbour_render: { door: of('core.harbour_paint', null, 0.08) },
++    tarred_timber: { door: of('core.paint_matte', null, 0.08) },
++    desert_ashlar: { door: desert },
++    desert_plaster: { door: desert },
++  };
++})();
++
+ /**
+  * A buttress's weathered set-off (St. Jasper's 7c): a dressed slab `rise` m tall sloping down and out across a wall's
+  * side from v1 (the upper stage's face) to v0 (the lower stage's), standing on `y` (world). Built straight across, then
+@@ -1985,16 +2043,36 @@ function weathering(side: Side, cx: number, cz: number, half: number, u0: number
+   return { ...b, ...turn, surface: { material, tint } };
+ }
+ 
+-/** Openings in a dressed wall (from its segments): `top` is the lintel, `sill` the sill (0 for a doorway). */
+-function facadeOpenings(segs: readonly [number, number, number, number, number][]): { u0: number; u1: number; sill: number; top: number }[] {
+-  const out: { u0: number; u1: number; sill: number; top: number }[] = [];
+-  for (const [u0, u1, y0] of segs) {
+-    if (y0 <= 0.01) continue;
+-    const sill = segs.find((g) => Math.abs(g[0] - u0) < 1e-6 && Math.abs(g[1] - u1) < 1e-6 && g[2] <= 0.01 && g[3] < y0);
+-    out.push({ u0, u1, sill: sill ? sill[3] : 0, top: y0 });
+-  }
++/** An opening in a dressed wall: its sides go up from `sill` (0 for a doorway) to `jamb`, and `top` is its head's underside, or its arch's crown over the springing at `jamb`. */
++interface FacadeOpening {
++  u0: number;
++  u1: number;
++  sill: number;
++  jamb: number;
++  top: number;
++  arch?: EdgeArch;
++}
++/** The openings of a dressed wall, from its segments: what stands over one is its lintel. An arch is one opening, though its collision climbs along the curve in steps. */
++function facadeOpenings(style: ResolvedEdge, segs: readonly [number, number, number, number, number][]): FacadeOpening[] {
++  const out: FacadeOpening[] = [];
++  const add = (u0: number, u1: number, jamb: number, top: number, arch?: EdgeArch) => {
++    const sill = segs.find((g) => Math.abs(g[0] - u0) < 1e-6 && Math.abs(g[1] - u1) < 1e-6 && g[2] <= 0.01 && g[3] < jamb);
++    out.push({ u0, u1, sill: sill ? sill[3] : 0, jamb, top, ...(arch ? { arch } : {}) });
++  };
++  const arches = edgeArches(style);
++  for (const [u0, u1, y0] of segs) if (y0 > 0.01 && !arches.some((a) => u0 > a.u[0] - 1e-6 && u1 < a.u[1] + 1e-6)) add(u0, u1, y0, y0);
++  for (const arch of arches) add(arch.u[0], arch.u[1], arch.y[0], arch.y[1], arch);
+   return out;
+ }
++/** Whether a piece `u0` to `u1` along a dressed wall, from `y0` up, would hang into an arch or stand in its stones. */
++const meetsArch = (openings: readonly FacadeOpening[], u0: number, u1: number, y0: number): boolean =>
++  openings.some(({ arch: a }) => {
++    if (!a) return false;
++    const [c, rise] = [(a.u[1] - a.u[0]) / 2, a.y[1] - a.y[0]];
++    const r = (c * c + rise * rise) / (2 * rise);
++    const off = Math.max(0, u0 - (a.u[0] + c), a.u[0] + c - u1);
++    return off < r + a.band && y0 < a.y[1] - r + Math.sqrt((r + a.band) ** 2 - off ** 2);
++  });
+ /** The stretches of a wall that stand on the floor (its segments from the floor up, joined): a doorway breaks them. */
+ function floorRuns(segs: readonly [number, number, number, number, number][]): [number, number][] {
+   const runs: [number, number][] = [];
+@@ -2070,6 +2148,13 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+       skin = false;
+       const top = Math.max(0, ...segs.map((g) => g[3]));
+       const full = top >= levelHeight - 1e-6;
++      // (No hood or lintel over an arch: its stones go round it, facadeFrames.)
++      const openings = facadeOpenings(style, segs);
++      /** A belt along the whole wall. An arch that reaches up into it breaks it: there it goes as far as the wall does, behind the arch's stones. */
++      const belt = (y0: number, y1: number, proud: number, material: string, tint: string | null = null) => {
++        if (!openings.some((o) => o.arch && o.top > y0)) add(side, -half, half, y0, y1, out0 - proud, out0, material, tint);
++        else for (const [u0, u1, from, to] of segs) if (Math.min(to, y1) > Math.max(from, y0)) add(side, u0, u1, Math.max(from, y0), Math.min(to, y1), out0 - proud, out0, material, tint);
++      };
+       switch (facade) {
+         case 'concrete':
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.08, -base, 'core.pbr_concrete_dark');
+@@ -2118,24 +2203,25 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+               out.push(weathering(side, cx, cz, half, u - 0.33, u + 0.33, baseY + setOff, out0 - 0.56, out0 - 0.3, 0.26, id, dressing, courseTint));
+             }
+           }
+-          if (full) add(side, -half, half, levelHeight - 0.62, levelHeight - 0.5, out0 - 0.1, out0, dressing, courseTint);
++          if (full) belt(levelHeight - 0.62, levelHeight - 0.5, 0.1, dressing, courseTint);
+           // Collegiate stone (St. Jasper's 7c, the owner's photo 1: "every window has a red brick surround with brick
+           // quoins"): a window gets red brick jambs with quoins standing out on every other course, a brick head and a
+           // stone sill in place of the hood mould; doorways keep the hood. The fieldstone halls and Gothic stone keep the hood.
++          // (Over an arched window the brick is a ring: ARCH_STONES.)
+           const brick = facade === 'collegiate_stone' || facade === 'collegiate_red';
+-          for (const o of facadeOpenings(segs)) {
++          for (const o of openings) {
+             if (brick && o.sill > 0.3) {
+               const course = 0.42;
+               for (const [a, b, sgn] of [[o.u0 - 0.24, o.u0, -1], [o.u1, o.u1 + 0.24, 1]] as const) {
+-                add(side, a, b, o.sill, o.top, out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
+-                for (let y = o.sill, i = 0; y < o.top - 0.1; y += course, i++) if (i % 2 === 0) {
++                add(side, a, b, o.sill, o.jamb, out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
++                for (let y = o.sill, i = 0; y < o.jamb - 0.1; y += course, i++) if (i % 2 === 0) {
+                   const [qa, qb] = sgn < 0 ? [a - 0.14, a] : [b, b + 0.14];
+-                  add(side, qa, qb, y, Math.min(o.top, y + course), out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
++                  add(side, qa, qb, y, Math.min(o.jamb, y + course), out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
+                 }
+               }
+-              add(side, o.u0 - 0.38, o.u1 + 0.38, o.top, o.top + 0.3, out0 - 0.05, out0, BRICK_RED, BRICK_TINT);
++              if (!o.arch) add(side, o.u0 - 0.38, o.u1 + 0.38, o.top, o.top + 0.3, out0 - 0.05, out0, BRICK_RED, BRICK_TINT);
+               add(side, o.u0 - 0.14, o.u1 + 0.14, o.sill - 0.1, o.sill, out0 - 0.1, out0, dressing, courseTint);
+-            } else if (o.top < levelHeight - 0.4) add(side, o.u0 - 0.2, o.u1 + 0.2, o.top, o.top + 0.16, out0 - 0.12, out0, dressing, courseTint);
++            } else if (!o.arch && o.top < levelHeight - 0.4) add(side, o.u0 - 0.2, o.u1 + 0.2, o.top, o.top + 0.16, out0 - 0.12, out0, dressing, courseTint);
+           }
+           if (!roofed && full) {
+             add(side, -half, half, top, top + 0.3, out0 - 0.08, TILE_DIMENSIONS.wallThickness, look.skin, look.tint);
+@@ -2155,8 +2241,8 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+             const u = sgn * half;
+             add(side, sgn < 0 ? u : u - w, sgn < 0 ? u + w : u, y, y + 0.3, out0 - 0.05, out0, 'core.pbr_concrete', '#c8c0b4');
+           }
+-          for (const o of facadeOpenings(segs)) {
+-            if (o.top < levelHeight - 0.3) add(side, o.u0 - 0.12, o.u1 + 0.12, o.top, o.top + 0.24, out0 - 0.06, out0, 'core.pbr_concrete', '#c8c0b4');
++          for (const o of openings) {
++            if (!o.arch && o.top < levelHeight - 0.3) add(side, o.u0 - 0.12, o.u1 + 0.12, o.top, o.top + 0.24, out0 - 0.06, out0, 'core.pbr_concrete', '#c8c0b4');
+             if (o.sill > 0.3) add(side, o.u0 - 0.1, o.u1 + 0.1, o.sill - 0.08, o.sill, out0 - 0.12, out0, 'core.pbr_concrete', '#c8c0b4');
+           }
+           if (!roofed && full) {
+@@ -2186,7 +2272,6 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           const rnd = seededRandom(`${id}:${key}:${side}`);
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.35, out0 - 0.25, -base, 'core.pbr_moss');
+           if (!roofed && full) add(side, -half, half, top - 0.25, top + 0.2, out0 - 0.2, TILE_DIMENSIONS.wallThickness, 'core.pbr_moss');
+-          const openings = facadeOpenings(segs);
+           for (let i = 0; i < 6; i++) {
+             const u = -half + 0.4 + rnd() * (2 * half - 0.8);
+             const hang = 0.8 + rnd() * (levelHeight - 1.2);
+@@ -2204,12 +2289,12 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.05, -base, facade === 'clapboard' ? 'core.pbr_brick_red' : 'core.pbr_concrete', facade === 'clapboard' ? '#b08070' : '#c8c4bc');
+           if (facade === 'clapboard' && full) for (const u of [-half, half - 0.22]) add(side, u, u + 0.22, 0, levelHeight, out0 - 0.04, out0, white, trimTint);
+           const shutter = facade === 'clapboard' ? '#2e4a6a' : '#3a5a3a';
+-          for (const o of facadeOpenings(segs)) {
++          for (const o of openings) {
+             if (o.sill > 0.3) {
+-              for (const [a, b] of [[o.u0 - 0.6, o.u0 - 0.08], [o.u1 + 0.08, o.u1 + 0.6]] as const) if (a > -half + 0.2 && b < half - 0.2) add(side, a, b, o.sill, o.top, out0 - 0.06, out0, 'core.paint_matte', shutter);
++              for (const [a, b] of [[o.u0 - 0.6, o.u0 - 0.08], [o.u1 + 0.08, o.u1 + 0.6]] as const) if (a > -half + 0.2 && b < half - 0.2) add(side, a, b, o.sill, o.jamb, out0 - 0.06, out0, 'core.paint_matte', shutter);
+               add(side, o.u0 - 0.1, o.u1 + 0.1, o.sill - 0.06, o.sill, out0 - 0.1, out0, white, trimTint);
+             }
+-            if (o.top < levelHeight - 0.2) add(side, o.u0 - 0.1, o.u1 + 0.1, o.top, o.top + 0.14, out0 - 0.05, out0, white, trimTint);
++            if (!o.arch && o.top < levelHeight - 0.2) add(side, o.u0 - 0.1, o.u1 + 0.1, o.top, o.top + 0.14, out0 - 0.05, out0, white, trimTint);
+           }
+           if (!roofed && full) add(side, -half, half, top - 0.3, top, out0 - 0.08, out0, white, trimTint);
+           break;
+@@ -2223,7 +2308,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+         case 'egyptian':
+           // A painted band of hieroglyphs under a gilded roll and a cavetto cornice; a sandstone plinth.
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.4, out0 - 0.08, -base, 'core.pbr_rough_sandstone');
+-          if (full) add(side, -half, half, levelHeight - 1.5, levelHeight - 0.45, out0 - 0.01, out0, 'core.hieroglyphs_painted');
++          if (full) belt(levelHeight - 1.5, levelHeight - 0.45, 0.01, 'core.hieroglyphs_painted');
+           if (!roofed && full) {
+             add(side, -half, half, top - 0.45, top - 0.3, out0 - 0.08, out0, 'core.gold_leaf');
+             add(side, -half, half, top - 0.3, top + 0.45, out0 - 0.35, TILE_DIMENSIONS.wallThickness, 'core.pbr_sandstone_blocks');
+@@ -2234,16 +2319,16 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           // Medieval Village: a stone ground storey under the half-timbering (or whitewash), a jetty beam
+           // at each floor, oak corner posts, shutters beside the windows and an oak eaves board.
+           const oakBeam = 'core.oak_beam';
+-          if (ground && facade === 'timber_frame') add(side, -half, half, 0, Math.min(top, levelHeight), out0 - 0.04, out0, 'core.pbr_castle_stone', '#c8c2b0');
++          if (ground && facade === 'timber_frame') belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0');
+           else if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.08, -base, 'core.pbr_castle_stone', '#a8a090');
+           if (full) add(side, -half, half, levelHeight - 0.2, levelHeight + 0.05, out0 - 0.14, out0, oakBeam);
+           if (facade === 'village_plaster' && full) for (const u of [-half, half - 0.25]) add(side, u, u + 0.25, 0, levelHeight, out0 - 0.06, out0, oakBeam);
+-          for (const o of facadeOpenings(segs)) {
++          for (const o of openings) {
+             if (o.sill > 0.3) {
+-              for (const [a, b] of [[o.u0 - 0.55, o.u0 - 0.05], [o.u1 + 0.05, o.u1 + 0.55]] as const) if (a > -half + 0.2 && b < half - 0.2) add(side, a, b, o.sill, o.top, out0 - 0.06, out0, 'core.oak_beam', '#6a4a30');
++              for (const [a, b] of [[o.u0 - 0.55, o.u0 - 0.05], [o.u1 + 0.05, o.u1 + 0.55]] as const) if (a > -half + 0.2 && b < half - 0.2) add(side, a, b, o.sill, o.jamb, out0 - 0.06, out0, 'core.oak_beam', '#6a4a30');
+               add(side, o.u0 - 0.1, o.u1 + 0.1, o.sill - 0.08, o.sill, out0 - 0.12, out0, oakBeam);
+             }
+-            if (o.top < levelHeight - 0.3) add(side, o.u0 - 0.15, o.u1 + 0.15, o.top, o.top + 0.18, out0 - 0.08, out0, oakBeam);
++            if (!o.arch && o.top < levelHeight - 0.3) add(side, o.u0 - 0.15, o.u1 + 0.15, o.top, o.top + 0.18, out0 - 0.08, out0, oakBeam);
+           }
+           if (!roofed && full) add(side, -half, half, top - 0.05, top + 0.3, out0 - 0.3, TILE_DIMENSIONS.wallThickness, 'core.roof_tiles_red');
+           break;
+@@ -2257,7 +2342,8 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+             if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.35, out0 - 0.06, -base, 'core.pbr_steel', '#8a9098');
+             if (full) for (const u of [-half, half - 0.2]) add(side, u, u + 0.2, 0, levelHeight, out0 - 0.04, out0, 'core.prefab_white');
+           } else if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.6, out0 - 0.3, -base, snow);
+-          for (const o of facadeOpenings(segs)) {
++          for (const o of openings) {
++            if (o.arch) continue;
+             add(side, o.u0 - 0.15, o.u1 + 0.15, o.top, o.top + 0.12, out0 - 0.25, out0, 'core.pbr_steel', '#a8b0b8');
+             add(side, o.u0 - 0.15, o.u1 + 0.15, o.top + 0.12, o.top + 0.2, out0 - 0.25, out0, snow);
+           }
+@@ -2270,10 +2356,10 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           // white on the tarred boards) and a slate drip course under the eaves.
+           const frame = facade === 'harbour_render' ? 'core.harbour_paint' : 'core.paint_matte';
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.5, out0 - 0.08, -base, 'core.quay_granite');
+-          for (const o of facadeOpenings(segs)) {
++          for (const o of openings) {
+             if (o.sill > 0.3) add(side, o.u0 - 0.1, o.u1 + 0.1, o.sill - 0.1, o.sill, out0 - 0.12, out0, frame);
+-            if (o.top < levelHeight - 0.3) add(side, o.u0 - 0.1, o.u1 + 0.1, o.top, o.top + 0.14, out0 - 0.08, out0, frame);
+-            for (const u of [o.u0 - 0.1, o.u1]) add(side, u, u + 0.1, o.sill, o.top, out0 - 0.06, out0, frame);
++            if (!o.arch && o.top < levelHeight - 0.3) add(side, o.u0 - 0.1, o.u1 + 0.1, o.top, o.top + 0.14, out0 - 0.08, out0, frame);
++            for (const u of [o.u0 - 0.1, o.u1]) add(side, u, u + 0.1, o.sill, o.jamb, out0 - 0.06, out0, frame);
+           }
+           if (!roofed && full) add(side, -half, half, top - 0.05, top + 0.2, out0 - 0.25, TILE_DIMENSIONS.wallThickness, 'core.pbr_slate_roof');
+           break;
+@@ -2286,20 +2372,20 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           // and cedar lintels at the windows, a stepped parapet over a cornice (cedar beam ends on plaster).
+           const stone = 'core.ashlar';
+           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.5, out0 - 0.08, -base, stone, '#c8a878');
+-          if (facade === 'desert_ashlar' && full) add(side, -half, half, levelHeight - 0.75, levelHeight - 0.45, out0 - 0.06, out0, 'core.zellige');
++          if (facade === 'desert_ashlar' && full) belt(levelHeight - 0.75, levelHeight - 0.45, 0.06, 'core.zellige');
+           if (facade === 'desert_plaster' && full) for (const u of [-half, half - 0.5]) for (let y = 0; y < levelHeight - 0.2; y += 0.8) add(side, u + (y % 1.6 ? 0.1 : 0), u + 0.5, y, y + 0.4, out0 - 0.04, out0, stone);
+-          for (const o of facadeOpenings(segs)) {
++          for (const o of openings) {
+             if (o.sill > 0.3) {
+               add(side, o.u0, o.u1, o.sill, o.top, out0 + 0.02, out0 + 0.06, 'core.mashrabiya');
+               add(side, o.u0 - 0.1, o.u1 + 0.1, o.sill - 0.1, o.sill, out0 - 0.12, out0, stone, '#b89868');
+             }
+-            if (o.top < levelHeight - 0.3) add(side, o.u0 - 0.2, o.u1 + 0.2, o.top, o.top + 0.2, out0 - 0.1, out0, 'core.cedar');
++            if (!o.arch && o.top < levelHeight - 0.3) add(side, o.u0 - 0.2, o.u1 + 0.2, o.top, o.top + 0.2, out0 - 0.1, out0, 'core.cedar');
+           }
+           if (!roofed && full) {
+             add(side, -half, half, top - 0.1, top + 0.15, out0 - 0.2, TILE_DIMENSIONS.wallThickness, stone, '#c0a070');
+             add(side, -half, half, top + 0.15, top + 0.6, out0 - 0.05, TILE_DIMENSIONS.wallThickness, look.skin, look.tint);
+             for (let u = -half + 0.7; u < half - 0.6; u += 1.4) add(side, u - 0.3, u + 0.3, top + 0.6, top + 0.95, out0 - 0.05, 0.1, look.skin, look.tint);
+-            if (facade === 'desert_plaster') for (let u = -half + 0.9; u < half - 0.5; u += 1.8) add(side, u - 0.1, u + 0.1, top - 0.6, top - 0.4, out0 - 0.45, out0, 'core.cedar');
++            if (facade === 'desert_plaster') for (let u = -half + 0.9; u < half - 0.5; u += 1.8) if (!meetsArch(openings, u - 0.1, u + 0.1, top - 0.6)) add(side, u - 0.1, u + 0.1, top - 0.6, top - 0.4, out0 - 0.45, out0, 'core.cedar');
+           }
+           break;
+         }
+@@ -2307,7 +2393,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
+           if (!roofed && full) {
+             add(side, -half, half, top, top + 0.4, out0, TILE_DIMENSIONS.wallThickness, look.skin);
+             // Vigas: roof beams poking out below the parapet.
+-            for (let u = -half + 0.8; u < half - 0.4; u += 1.6) add(side, u - 0.11, u + 0.11, top - 0.75, top - 0.53, out0 - 0.55, out0, 'core.pbr_walnut', '#8a6a4a');
++            for (let u = -half + 0.8; u < half - 0.4; u += 1.6) if (!meetsArch(openings, u - 0.11, u + 0.11, top - 0.75)) add(side, u - 0.11, u + 0.11, top - 0.75, top - 0.53, out0 - 0.55, out0, 'core.pbr_walnut', '#8a6a4a');
+           }
+           break;
+       }
+diff --git a/packages/shared/test/facadeArches.test.ts b/packages/shared/test/facadeArches.test.ts
+new file mode 100644
+index 000000000..0a3fe2d3f
+--- /dev/null
++++ b/packages/shared/test/facadeArches.test.ts
+@@ -0,0 +1,131 @@
++/**
++ * An arch in a wall that wears a front (content/tiles/edges.json: round arch, arched door, twin arches, arched window).
++ * Its collision climbs along the curve in steps, and a front took every step for an opening of its own: a hood, a lintel
++ * or a pair of jambs each, so the dressing went round the arch in stairs, inside a square frame (St. Jasper's, 2026-12-25;
++ * the harbour's fronts boarded the doorway up). An arch is one opening: it wears one ring of stones on its own curve.
++ * Looked at from the street: at each point of the front, which piece stands foremost there.
++ */
++import { describe, expect, it } from 'vitest';
++import { EDGE_SHAPES, FACADE_EDGE_STYLES } from '../src/content/edgeStyles.generated.ts';
++import { FACADES, SIDES, boxCorners, buildMapDecor, buildMapGeometry, coplanarOverlaps, visibleFaces, type EdgeStyle, type Facade, type MapDocument, type Side, type WorldBox } from '../src/index.ts';
++import { doubled } from './drawnFaces.ts';
++import { makeMap } from './helpers.ts';
++
++const HALF = 4;
++/** The arches of a style: their curves, each a circle through its springing points and its crown. */
++const curves = (style: EdgeStyle) =>
++  (EDGE_SHAPES[style as keyof typeof EDGE_SHAPES]?.trim ?? []).flatMap((t) => {
++    if (!('arch' in t)) return [];
++    const { u: [u0, u1], y: [spring, crown], count } = t.arch;
++    const [c, rise] = [(u1 - u0) / 2, crown - spring];
++    const r = (c * c + rise * rise) / (2 * rise);
++    return [{ u0, u1, spring, crown, count, mid: (u0 + u1) / 2, r, centre: crown - r, sweep: Math.asin(c / r), step: (2 * Math.asin(c / r)) / count }];
++  });
++const STYLES = (FACADE_EDGE_STYLES as readonly EdgeStyle[]).filter((s) => curves(s).length);
++const FRONTS = FACADES.filter((f) => f !== 'none');
++
++const room = (facade: Facade, style: EdgeStyle, side: Side): MapDocument =>
++  makeMap([{ id: 'hall', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, options: { facade, ceiling: 'roof' }, edges: { [`0,0,0:${side}`]: style } }], [[0, 0, 0]]);
++
++/** One piece in front of a side's wall as the street sees it: its outline (u along the side, y up), how far out its face stands, how far it is turned in the wall's plane. */
++interface Piece {
++  outline: [number, number][];
++  out: number;
++  turn: number;
++  box: WorldBox;
++}
++function pieces(boxes: readonly WorldBox[], side: Side): Piece[] {
++  const along = side === 'N' || side === 'S';
++  return boxes.flatMap((box) => {
++    const at = boxCorners(box).map(([x, y, z]) => ({ u: along ? x : z, y, out: (side === 'N' ? z : side === 'S' ? -z : side === 'E' ? x : -x) - HALF }));
++    const out = Math.max(...at.map((p) => p.out));
++    if (out < 0.005) return [];
++    // The four corners of its outer face, in order round it (corner i: bit 0 x, bit 1 y, bit 2 z).
++    const far = side === 'N' ? 4 : side === 'E' ? 1 : 0;
++    const face = (along ? [0, 1, 3, 2] : [0, 4, 6, 2]).map((i) => at[i | far]!);
++    return [{ outline: face.map((p) => [p.u, p.y] as [number, number]), out, turn: (along ? box.roll : box.pitch) ?? 0, box }];
++  });
++}
++/** Whether an outline (convex, corners in order) holds a point. */
++function holds(outline: readonly [number, number][], u: number, y: number): boolean {
++  let sign = 0;
++  for (let i = 0; i < outline.length; i++) {
++    const [a, b] = [outline[i]!, outline[(i + 1) % outline.length]!];
++    const cross = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (u - a[0]);
++    if (Math.abs(cross) < 1e-9) continue;
++    if (sign && Math.sign(cross) !== sign) return false;
++    sign = Math.sign(cross);
++  }
++  return true;
++}
++const foremost = (all: readonly Piece[], u: number, y: number): Piece | undefined => all.filter((p) => holds(p.outline, u, y)).sort((a, b) => b.out - a.out)[0];
++/** Whether a piece is (part of) one that stands before a plain wall of the same front too: its plinth, a buttress, a cornice. */
++const ofTheFront = (p: Piece, plain: readonly Piece[]): boolean =>
++  !p.turn && plain.some((q) => !q.turn && Math.abs(q.out - p.out) < 1e-6 && [0, 1].every((k) => Math.min(...p.outline.map((c) => c[k]!)) > Math.min(...q.outline.map((c) => c[k]!)) - 1e-6 && Math.max(...p.outline.map((c) => c[k]!)) < Math.max(...q.outline.map((c) => c[k]!)) + 1e-6));
++const name = (p: Piece) => `${p.box.surface?.material ?? p.box.kind} ${p.outline.map((c) => c.map((v) => v.toFixed(2)).join('/')).join(' ')}`;
++
++describe('an arch on a dressed front', () => {
++  it('knows the arched styles a front dresses', () => {
++    expect([...STYLES].sort()).toEqual(['arch_round', 'arch_twin', 'door_arched', 'window_arched']);
++  });
++
++  describe.each(STYLES)('%s', (style) => {
++    it.each(FRONTS)('%s: one ring of stones on the curve from springing to springing, no hood a step', (facade) => {
++      for (const side of SIDES) {
++        const [all, plain] = [pieces(buildMapDecor(room(facade, style, side)), side), pieces(buildMapDecor(room(facade, 'wall', side)), side)];
++        const wrong = new Set<string>();
++        for (const a of curves(style)) {
++          // Round the middle of each stone's place, from just over the curve to past the farthest corner of the wall's
++          // steps (14 cm), that stone is foremost, or a piece of the front itself that stands before it (a buttress, a cornice).
++          for (let i = 0; i < a.count; i++) for (const off of [-0.35, 0, 0.35]) for (const over of [0.01, 0.05, 0.09, 0.14]) {
++            const [stone, at] = [-a.sweep + (i + 0.5) * a.step, -a.sweep + (i + 0.5 + off) * a.step];
++            const p = foremost(all, a.mid + (a.r + over) * Math.sin(at), a.centre + (a.r + over) * Math.cos(at));
++            if (!p || (Math.abs(p.turn + stone) > 0.01 && !ofTheFront(p, plain))) wrong.add(`${side}, ${Math.round((at * 180) / Math.PI)} degrees from the crown: ${p ? name(p) : 'nothing'}`);
++          }
++        }
++        expect([...wrong], `${facade} ${style}`).toEqual([]);
++      }
++    });
++
++    it.each(FRONTS)('%s: nothing of the dressing stands in the opening', (facade) => {
++      for (const side of SIDES) {
++        // (A lattice screen fills a desert front's window. The temple's base and frieze run across every doorway, straight ones too, and collide: not the dressing's to break.)
++        const plain = facade === 'temple' ? pieces(buildMapDecor(room(facade, 'wall', side)), side) : [];
++        const all = pieces(buildMapDecor(room(facade, style, side)), side).filter((p) => p.box.surface?.material !== 'core.mashrabiya' && !ofTheFront(p, plain));
++        const wrong = new Set<string>();
++        const opening = EDGE_SHAPES[style as keyof typeof EDGE_SHAPES]!.openings!;
++        curves(style).forEach((a, i) => {
++          // (The stones are straight, so their middles lie up to 3 cm under the curve.)
++          const r = a.r - 0.04;
++          for (let y = opening[i]![2] + 0.04; y < a.centre + r; y += 0.07) {
++            const wide = y <= a.spring ? a.u1 - a.mid - 0.04 : Math.sqrt(r ** 2 - (y - a.centre) ** 2);
++            for (let u = -wide; u <= wide; u += 0.05) {
++              const p = foremost(all, a.mid + u, y);
++              if (p) wrong.add(`${side}: ${name(p)}`);
++            }
++          }
++        });
++        expect([...wrong], `${facade} ${style}`).toEqual([]);
++      }
++    });
++  });
++
++  it.each(FRONTS)('%s: no two drawn faces lie in one plane', (facade) => {
++    // A house of two storeys with every arch on it.
++    const hall = (z: number) => ({ id: `hall${z}`, tile: 'core.room', x: 0, y: 0, z, rotation: 0 as const, options: { facade, ceiling: 'roof' as const }, edges: Object.fromEntries(SIDES.map((side, i) => [`0,0,0:${side}`, STYLES[(i + z) % STYLES.length]!])) });
++    const map = makeMap([hall(0), hall(1)], [[0, 0, 0]]);
++    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
++    const faces = visibleFaces(boxes);
++    const says = (o: { a: number; b: number; area: number }) => `${o.area.toFixed(4)} m2: ${[boxes[o.a]!, boxes[o.b]!].map((b) => `${b.kind} ${b.surface?.material ?? ''} ${[...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ')} ${b.roll ?? b.pitch ?? 0}`).join(' | ')}`;
++    expect(coplanarOverlaps(boxes, { faces }).map(says)).toEqual([]);
++    expect(doubled(boxes, faces).map(says)).toEqual([]);
++  });
++
++  it('nothing of the ring collides: before the wall stands only what stands there without an arch', () => {
++    const solid = (facade: Facade, style: EdgeStyle, side: Side) => pieces(buildMapGeometry(room(facade, style, side)).filter((b) => b.kind !== 'barrier'), side);
++    for (const facade of FRONTS) for (const side of SIDES) {
++      const plain = solid(facade, 'wall', side);
++      for (const style of STYLES) expect(solid(facade, style, side).filter((p) => !ofTheFront(p, plain)).map(name), `${facade} ${style} ${side}`).toEqual([]);
++    }
++  });
++});
+diff --git a/packages/shared/test/fixtures/tiles-resolved.json b/packages/shared/test/fixtures/tiles-resolved.json
+index b9a3b4417..75a0aa43d 100644
+--- a/packages/shared/test/fixtures/tiles-resolved.json
++++ b/packages/shared/test/fixtures/tiles-resolved.json
+@@ -207523,7 +207523,7 @@
+  },
+  "styleMap": {
+   "geometry": "739dacb1250ddab6369d42d2",
+-  "decor": "8197f306cb60efeb8140eda7",
++  "decor": "237e58efc9c2b94dc383d569",
+   "facades": "f8e8b7a4db60fadf3732d3c9",
+   "panes": "30408ff132c5fcd098c101b4",
+   "issues": "b1ff99dc5bc8aea7533c7494",
