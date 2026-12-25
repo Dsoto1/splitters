@@ -127,6 +127,11 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   dark line flashing as you walk past (December 2026). A graphics card rounds to 1/256 of a pixel, which the lap covers
   (simulated at 1080p from 3 to 120 m: a gap in up to 17 % of frames before, in none after); software rendering rounds 16
   times more coarsely, so a picture taken with it can still show a few dark pixels past 8 m.
+- Two boxes at most 1.5 mm apart touch (`overHairs`). A block stands on whole millimetres, so two blocks of a turned wall
+  that are meant to stand side by side miss each other by up to 1.4 mm. Both ends were drawn, and the level's depth bias
+  brought them through the wall's face: a dark line at every joint of St. Jasper's hall (December 2026). Such ends are
+  hidden like any two back to back, and a strip of the surface beside them, as wide as the hair and 0.4 mm more on either
+  side, goes on over it, so nobody sees through. A joint somebody meant (2 mm and more) stays open.
 
 Rendering only: physics, navigation and the server never see it (the collider list of every map is unchanged).
 `packages/shared/test/zfight.test.ts` audits every map in maps/ (coplanar overlaps left: none) and samples that
