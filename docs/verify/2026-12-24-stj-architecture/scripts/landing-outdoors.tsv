@@ -1,0 +1,48 @@
+# before	what	after	on the map then
+06765305f049	walks	c6ba8f6ef8fa	walks
+c6ba8f6ef8fa	beds	71cac45f02c1	walks beds
+71cac45f02c1	roads	80b47a06d6e2	walks beds roads
+80b47a06d6e2	post-office	e3cbefeea894	walks beds roads post-office
+e3cbefeea894	planting	af2fea3161fb	walks beds roads post-office planting
+af2fea3161fb	drill	81b1268385f0	walks beds roads post-office planting drill
+e3cbefeea894	drill	93479a0723c3	walks beds roads post-office drill
+80b47a06d6e2	planting	a17b42f4f8f0	walks beds roads planting
+a17b42f4f8f0	drill	fda86d026aed	walks beds roads planting drill
+80b47a06d6e2	drill	f6d92810b5e7	walks beds roads drill
+71cac45f02c1	post-office	f5e7e91d54d6	walks beds post-office
+f5e7e91d54d6	planting	15ce83c8d442	walks beds post-office planting
+15ce83c8d442	drill	f4019a2e590f	walks beds post-office planting drill
+f5e7e91d54d6	drill	d046ef54ca26	walks beds post-office drill
+71cac45f02c1	planting	0df20e519af2	walks beds planting
+0df20e519af2	drill	27c552573813	walks beds planting drill
+71cac45f02c1	drill	e553fd077429	walks beds drill
+c6ba8f6ef8fa	roads	2cf67b8edd77	walks roads
+2cf67b8edd77	post-office	d9f601a8c7fd	walks roads post-office
+d9f601a8c7fd	planting	d2f2b0dd35cd	walks roads post-office planting
+d2f2b0dd35cd	drill	e89cef1a0867	walks roads post-office planting drill
+d9f601a8c7fd	drill	ef9b7a9a1001	walks roads post-office drill
+2cf67b8edd77	planting	34e8ea4605db	walks roads planting
+34e8ea4605db	drill	d746905822ba	walks roads planting drill
+2cf67b8edd77	drill	17cf4d503b59	walks roads drill
+c6ba8f6ef8fa	post-office	2f4b2de2a428	walks post-office
+2f4b2de2a428	planting	8dcb24ef70e4	walks post-office planting
+8dcb24ef70e4	drill	28cfc9514610	walks post-office planting drill
+2f4b2de2a428	drill	88136f6c4b4a	walks post-office drill
+c6ba8f6ef8fa	planting	cca66b5c6f2e	walks planting
+cca66b5c6f2e	drill	7f463a16fbed	walks planting drill
+c6ba8f6ef8fa	drill	186583bb78e1	walks drill
+06765305f049	beds	94ba1f3c808c	beds
+94ba1f3c808c	roads	8261fb2f342d	beds roads
+8261fb2f342d	post-office	5f68e6a5569d	beds roads post-office
+5f68e6a5569d	drill	6debe2b14c09	beds roads post-office drill
+8261fb2f342d	drill	cd2d1b6f5aa1	beds roads drill
+94ba1f3c808c	post-office	b7547f491e7b	beds post-office
+b7547f491e7b	drill	bf9ecc2f7349	beds post-office drill
+94ba1f3c808c	drill	316697b38dea	beds drill
+06765305f049	roads	f1b37134b8e7	roads
+f1b37134b8e7	post-office	0b7634fb5eff	roads post-office
+0b7634fb5eff	drill	d486eb5bc637	roads post-office drill
+f1b37134b8e7	drill	2454ae32780a	roads drill
+06765305f049	post-office	2ff7f505b1c7	post-office
+2ff7f505b1c7	drill	26796d96ea10	post-office drill
+06765305f049	drill	8e31f29fe6bd	drill

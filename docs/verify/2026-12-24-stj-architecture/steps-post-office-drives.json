@@ -1,0 +1,92 @@
+[
+ {
+  "op": "note",
+  "text": "The new post office's two drives: the west one bends in to its gate, the east one goes, and the front loop runs to the street by itself. Right after steps-post-office.json."
+ },
+ {
+  "op": "pathmove",
+  "what": "the drive west of the post office bends in to its gate",
+  "id": "osm_625326675_12",
+  "point": 2,
+  "to": [
+   121.7,
+   -122.4
+  ]
+ },
+ {
+  "op": "pathmove",
+  "id": "osm_625326675_12",
+  "point": 3,
+  "to": [
+   122.9,
+   -127.2
+  ]
+ },
+ {
+  "op": "pathmove",
+  "id": "osm_625326675_12",
+  "point": 4,
+  "to": [
+   126.0,
+   -130.8
+  ]
+ },
+ {
+  "op": "pathmove",
+  "id": "osm_625326675_12",
+  "point": 5,
+  "to": [
+   131.4,
+   -132
+  ]
+ },
+ {
+  "op": "pathdelete",
+  "id": "osm_625326675_12",
+  "point": "last"
+ },
+ {
+  "op": "pathdelete",
+  "what": "the drive east of the post office goes, and the front loop runs to the street by itself",
+  "id": "osm_625326679_13",
+  "point": "first"
+ },
+ {
+  "op": "pathdelete",
+  "id": "osm_625326679_13",
+  "point": "first"
+ },
+ {
+  "op": "pathdelete",
+  "id": "osm_625326679_13",
+  "point": "first"
+ },
+ {
+  "op": "pathdelete",
+  "id": "osm_625326679_13",
+  "point": "first"
+ },
+ {
+  "op": "pathdelete",
+  "id": "osm_625326679_13",
+  "point": "first"
+ },
+ {
+  "op": "pathadd",
+  "id": "osm_990215779_8",
+  "end": "start",
+  "at": [
+   180.65,
+   -107.4
+  ]
+ },
+ {
+  "op": "pathadd",
+  "id": "osm_990215779_8",
+  "end": "start",
+  "at": [
+   180.78,
+   -102.03
+  ]
+ }
+]

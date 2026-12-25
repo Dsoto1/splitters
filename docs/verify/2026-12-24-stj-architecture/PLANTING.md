@@ -6,9 +6,16 @@
 **[Plan](80-planting-plan.jpg)** · **[gardens](81-gardens.jpg)** · **[street ends and drives](82-ends-and-drives.jpg)** · **[lawns](83-lawns.jpg)** ·
 **[running past the doors](84-past-the-doors.jpg)**
 
-`steps-planting.json`: 181 steps, seed 204, +10 blocks, no prop. All four lists together: 2,837 solid blocks (+14), 1,494 props (+2),
+`steps-planting.json`: 168 steps, seed 204, +10 blocks, no prop. All four lists together: 2,837 solid blocks (+14), 1,494 props (+2),
 118 kinds, 225 lights, 258 tiles, estimate 131; the file grows from 975 to 1,028 KB. Content `ad96fbd44ff7` in Capacity's check.
-Of my 17 blocks 3 are left. The 133 plants (32 trees, 57 shrubs, 44 hedges) are of kinds the map has already and count neither as blocks nor as props.
+Of my 17 blocks 3 are left. The 132 plants (32 trees, 57 shrubs, 43 hedges) are of kinds the map has already and count neither as blocks nor as props.
+
+*Changed on 25 December, after the unit tests had run on the [map as it lands](LANDING.md). The sheets show the new state; the checks below are from before.*
+
+- **One hedge on DeVarne's east lawn is half as long and stands nearer to the trees** (79, −47.6). In its old place the buggy that starts west of the old parish
+  church stood before it for eight seconds. The other hedge there stays as it was.
+- Thirteen shrubs beside a road stand 2 to 5 cm higher or lower, on the ground as the game levels it beside a road.
+- The twelve steps for the post office's two drives are a list of their own, `steps-post-office-drives.json` (seed 206), and go with the post office.
 
 ## What it does
 
@@ -18,7 +25,7 @@ Of my 17 blocks 3 are left. The 133 plants (32 trees, 57 shrubs, 44 hedges) are 
 | 7 Drives | They end somewhere now: the farmhouse's beside its porch, the long house's at its garage (it came from the border to the back wall), the one between the hall and the health centre at two shrubs, the walk beside it at the side door, the post office's west drive at its gate. The south-east loop closes, and the loop before the post office is one path from street to street |
 | 7 Streets | The five that stopped in the grass end at a stone wall, 10 m long and a metre high, with a shrub on either side |
 | 8 North-west lawn | An orchard: twenty small maples in rows |
-| 9 DeVarne's east lawn | Six maples in two rows that lead to the old parish church's bell porch; two hedges of 1.5 m on the open side |
+| 9 DeVarne's east lawn | Six maples in two rows that lead to the old parish church's bell porch; two hedges of 1.5 m on the open side, 12 and 6 m long |
 | 10 The gym's north lawn | Six maples and seven shrubs, clear of both starts; no track |
 
 ## What differs from the order

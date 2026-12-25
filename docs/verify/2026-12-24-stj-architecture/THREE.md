@@ -14,10 +14,14 @@ about the court, its numbers and pictures is about the hedges.
 | `steps-roads.json` | 10 | 201 | 0 | 0 | Middle road and the cairn's loop in brick; six drives as gravelly tracks; the post office's two in cobbles |
 | `steps-court.json` | 38 | 202 | +3 | 0 | Walls out, sixteen clipped hedges with two ways in, green court with white lines, one net across |
 | `steps-post-office.json` | 82 | 203 | +1 | +2 | The old shell out; a brick house with a slate roof, a hall and a sorting room |
+| `steps-post-office-drives.json` | 13 | 206 | 0 | 0 | *Taken out of the planting list on 25 December:* its west drive bends in to the gate, the east one goes |
 
 In this order. All three together: 2,827 solid blocks (+4), 1,494 props (+2: the clock and a cabinet of drawers), 118 kinds, 225 lights,
 258 tiles, estimate 131, all but the first two as before; the file grows from 975 to 992 KB. Content `28de6ce43a6d` in Capacity's check.
 Of my 17 blocks 13 are left, of your reserve no prop. The doors are the building tool's own and cost no prop.
+
+*Changed on 25 December, after the unit tests had run on the [map as it lands](LANDING.md):* the louvres of the post office's cupola are half a metre taller,
+because a player had only 1.91 m of room under its cornice. Sheet 76 shows it.
 
 ## Two things that differ from the order
 

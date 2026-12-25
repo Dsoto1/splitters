@@ -40,92 +40,6 @@
  },
  {
   "op": "pathmove",
-  "what": "the drive west of the post office bends in to its gate",
-  "id": "osm_625326675_12",
-  "point": 2,
-  "to": [
-   121.7,
-   -122.4
-  ]
- },
- {
-  "op": "pathmove",
-  "id": "osm_625326675_12",
-  "point": 3,
-  "to": [
-   122.9,
-   -127.2
-  ]
- },
- {
-  "op": "pathmove",
-  "id": "osm_625326675_12",
-  "point": 4,
-  "to": [
-   126.0,
-   -130.8
-  ]
- },
- {
-  "op": "pathmove",
-  "id": "osm_625326675_12",
-  "point": 5,
-  "to": [
-   131.4,
-   -132
-  ]
- },
- {
-  "op": "pathdelete",
-  "id": "osm_625326675_12",
-  "point": "last"
- },
- {
-  "op": "pathdelete",
-  "what": "the drive east of the post office goes, and the front loop runs to the street by itself",
-  "id": "osm_625326679_13",
-  "point": "first"
- },
- {
-  "op": "pathdelete",
-  "id": "osm_625326679_13",
-  "point": "first"
- },
- {
-  "op": "pathdelete",
-  "id": "osm_625326679_13",
-  "point": "first"
- },
- {
-  "op": "pathdelete",
-  "id": "osm_625326679_13",
-  "point": "first"
- },
- {
-  "op": "pathdelete",
-  "id": "osm_625326679_13",
-  "point": "first"
- },
- {
-  "op": "pathadd",
-  "id": "osm_990215779_8",
-  "end": "start",
-  "at": [
-   180.65,
-   -107.4
-  ]
- },
- {
-  "op": "pathadd",
-  "id": "osm_990215779_8",
-  "end": "start",
-  "at": [
-   180.78,
-   -102.03
-  ]
- },
- {
-  "op": "pathmove",
   "what": "the walk along the health centre ends at its side door",
   "id": "osm_992045167_22",
   "point": "last",
@@ -757,6 +671,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -139.1,
   "z": 119.4,
+  "pos": [
+   -139,
+   -0.39,
+   119.5
+  ],
   "facing": 120,
   "fields": {
    "Scale": 0.597
@@ -767,6 +686,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -138.9,
   "z": 121.6,
+  "pos": [
+   -139,
+   -0.39,
+   121.5
+  ],
   "facing": 285,
   "fields": {
    "Scale": 0.58
@@ -979,6 +903,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -30.3,
   "z": 123.0,
+  "pos": [
+   -30.25,
+   0.56,
+   123
+  ],
   "facing": 135,
   "fields": {
    "Scale": 0.584
@@ -1009,6 +938,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -17.4,
   "z": 123.1,
+  "pos": [
+   -17.5,
+   0.56,
+   123
+  ],
   "facing": 165,
   "fields": {
    "Scale": 0.599
@@ -1289,6 +1223,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 109.0,
   "z": 104.9,
+  "pos": [
+   109,
+   0.21,
+   105
+  ],
   "facing": 315,
   "fields": {
    "Scale": 0.511
@@ -1299,6 +1238,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 109.1,
   "z": 115.2,
+  "pos": [
+   109,
+   0.21,
+   115.25
+  ],
   "facing": 45,
   "fields": {
    "Scale": 0.563
@@ -1309,6 +1253,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 109.0,
   "z": 117.4,
+  "pos": [
+   109,
+   0.21,
+   117.5
+  ],
   "facing": 120,
   "fields": {
    "Scale": 0.573
@@ -1446,6 +1395,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 159.0,
   "z": 119.2,
+  "pos": [
+   159,
+   2.27,
+   119.25
+  ],
   "facing": 0,
   "fields": {
    "Scale": 0.593
@@ -1456,6 +1410,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 161.0,
   "z": 119.1,
+  "pos": [
+   161,
+   2.27,
+   119
+  ],
   "facing": 255,
   "fields": {
    "Scale": 0.578
@@ -1466,6 +1425,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 163.0,
   "z": 119.2,
+  "pos": [
+   163,
+   2.2,
+   119.25
+  ],
   "facing": 285,
   "fields": {
    "Scale": 0.609
@@ -1598,6 +1562,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 183.0,
   "z": -84.9,
+  "pos": [
+   183,
+   -6.95,
+   -85
+  ],
   "facing": 15,
   "fields": {
    "Scale": 0.62
@@ -1628,6 +1597,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 190.2,
   "z": -85.0,
+  "pos": [
+   190.25,
+   -6.95,
+   -85
+  ],
   "facing": 210,
   "fields": {
    "Scale": 0.512
@@ -1638,6 +1612,11 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 193.0,
   "z": -84.9,
+  "pos": [
+   193,
+   -6.96,
+   -85
+  ],
   "facing": 30,
   "fields": {
    "Scale": 0.529
@@ -1850,7 +1829,7 @@
  },
  {
   "op": "note",
-  "text": "DeVarne's east lawn: six trees that lead to the old parish church's bell porch, and two hedges on the open side"
+  "text": "DeVarne's east lawn: six trees that lead to the old parish church's bell porch, and hedges on the open side"
  },
  {
   "op": "place",
@@ -1946,28 +1925,14 @@
  },
  {
   "op": "place",
+  "what": "one hedge beside the trees, clear of the buggy's way out",
   "pick": "prop:env.hedge.privet",
   "x": 79.0,
-  "z": -41.05,
+  "z": -47.6,
   "pos": [
    79.0,
-   0.146,
-   -41.05
-  ],
-  "facing": 0,
-  "fields": {
-   "Scale": 1.25
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.hedge.privet",
-  "x": 79.0,
-  "z": -35.15,
-  "pos": [
-   79.0,
-   0.048,
-   -35.15
+   0.08,
+   -47.6
   ],
   "facing": 0,
   "fields": {
