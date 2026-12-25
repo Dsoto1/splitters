@@ -3,21 +3,19 @@ import { PLAYER } from '@tiletrigger/shared';
 import type { CharacterInstance } from '../content/characters.ts';
 import type { FirstPersonMode } from './graphicsSettings.ts';
 
-/** Your own character may be this long in coming (its file on a slow line) before its arms stand in for it (ms). */
-export const ARMS_STAND_IN_MS = 1000;
 /** The arms a seat or a shield will show are fetched this long after the warm-up (ms; GameView.armsBehind). */
 export const ARMS_BEHIND_MS = 4000;
 
 /**
  * Whether first person shows your arms alone, not your whole character seen from its eyes: you chose Arms only
- * (Options), your look or the shield on your arm keeps the arms (`body` false), you sit in a vehicle, you wear a
- * creature's skin (it has no body to look down on), or your character still isn't in (`waited`, ms). Not because the
- * camera has left your eyes: the frame you die in is one of those, and every match's first death fetched the arms'
- * file, built their shader and showed them for the one frame before the next life's body
- * (docs/perf/2026-12-25-shaders-late).
+ * (Options), your look or the shield on your arm keeps the arms (`body` false), you sit in a vehicle, or you wear a
+ * creature's skin (it has no body to look down on). Not because the camera has left your eyes: the frame you die in is
+ * one of those, and every match's first death fetched the arms' file, built their shader and showed them for the one
+ * frame before the next life's body (docs/perf/2026-12-25-shaders-late). Nor while your character is still on its way:
+ * their file would only take from the line your body is waiting on.
  */
-export function armsAlone(mode: FirstPersonMode, o: { body: boolean; seated?: boolean; creature?: boolean; waited?: number }): boolean {
-  return mode === 'arms' || !o.body || !!o.seated || !!o.creature || (o.waited ?? 0) > ARMS_STAND_IN_MS;
+export function armsAlone(mode: FirstPersonMode, o: { body: boolean; seated?: boolean; creature?: boolean }): boolean {
+  return mode === 'arms' || !o.body || !!o.seated || !!o.creature;
 }
 
 /**

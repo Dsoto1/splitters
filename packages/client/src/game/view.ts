@@ -5188,9 +5188,8 @@ export class GameView {
           continue;
         }
         if (this.fpBody) this.dropFpBody();
-        // Arms only, or what has no body to look down on, or a character still on its way.
-        const waited = a.anim instanceof CharacterAnimator ? 0 : now - (a.standAt ?? now);
-        if (armsAlone(this.fpMode, { body: bodyOk, seated: seated.has(p.slot), creature: !!want.creature, waited })) this.buildFpArms();
+        // Arms only, or what has no body to look down on.
+        if (armsAlone(this.fpMode, { body: bodyOk, seated: seated.has(p.slot), creature: !!want.creature })) this.buildFpArms();
         // Not drawn, but its shadow is: your body in the shadow map only, moving with you (shadowSelf.ts).
         if (wantsShadowSelf({ shadows: this.atmosphere.castsShadows, switchOn: perfOn('selfshadow') })) {
           this.showShadowSelf(a, p, now, seated.has(p.slot), sitting.get(p.slot));
