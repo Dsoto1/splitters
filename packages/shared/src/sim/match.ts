@@ -3208,7 +3208,7 @@ export class Match {
       if (prof) lap('scenario');
     }
     this.recordHistory();
-    if (this.rewinds) this.recordPast();
+    if (this.rewinds ||= this.rewindHeld()) this.recordPast();
     const events = this.pendingEvents;
     this.pendingEvents = [];
     this.noteCombat(events);
@@ -5940,8 +5940,38 @@ export class Match {
     p.in = { handle: down.handle, dir };
   }
 
+  /**
+   * Rewind Mines stepped on in this tick: each used up, and everybody on them sent back at once, only after every other
+   * thing in flight has had its turn (stepProjectiles). So a grenade stuck to somebody goes off where they stood whichever
+   * was thrown first, and whoever it killed isn't brought back. Somebody on two of them goes back once, by the first.
+   */
+  private sendBack(mines: readonly { p: Projectile; on: Combatant[] }[]): void {
+    const by = new Map<Combatant, Vec3>();
+    for (const { p, on } of mines) for (const c of on) if (!by.has(c)) by.set(c, p.pos);
+    const went = new Map(this.rewind(by).map((r) => [r.c, r]));
+    for (const { p, on } of mines) {
+      const mine = on.flatMap((c) => (by.get(c) === p.pos && went.get(c)) || []);
+      const none = mine.filter((r) => !r.to).map((r) => r.c.slot);
+      this.pendingEvents.push({ e: 'rewind', s: this.shotSlot(p), p: tuple(p.pos), t: mine.flatMap((r) => (r.to ? [[r.c.slot, tuple(r.from), tuple(r.to)] as [number, Tuple3, Tuple3]] : [])), ...(none.length ? { none } : {}) });
+    }
+  }
+
+  /** Somebody holds a Rewind Mine that nothing on the map gives (a class, a loadout, a restored match): the memory starts now. */
+  private rewindHeld(): boolean {
+    for (const c of this.actors()) if (c.throwable !== null && THROWABLE_DEFS[c.throwable.kind].projectile.rewind) return true;
+    return false;
+  }
+
+  /** One more Rewind Mine down than its layer may have: their oldest is taken up, quietly. By the person, not the slot. */
+  private takeUpOldest(p: Projectile): void {
+    const own = this.projectiles.filter((q) => q.stuck && q.spec.rewind && q.by === p.by);
+    if (own.length > p.spec.rewind!.each) this.projectiles.splice(this.projectiles.indexOf(own[0]!), 1);
+  }
+
   private stepProjectiles(): void {
     const keep: Projectile[] = [];
+    const tripped: { p: Projectile; on: Combatant[] }[] = [];
+    const laid: Projectile[] = [];
     const went = this.physics.structureVersion !== this.stuckVersion;
     if (went) {
       this.stuckVersion = this.physics.structureVersion;
@@ -5975,8 +6005,9 @@ export class Match {
         continue;
       }
       if (p.stuck && p.popped) {
-        // Shot (popMine): a mine goes off, a Gravity Inverter breaks.
+        // Shot (popMine): a mine goes off, a Gravity Inverter or a Rewind Mine breaks.
         if (spec.float) this.pendingEvents.push({ e: 'float', s: owner ? p.owner : -1, p: tuple(p.pos), t: [], n: 0, h: 0, pop: 1 });
+        else if (spec.rewind) this.pendingEvents.push({ e: 'rewind', s: this.shotSlot(p), p: tuple(p.pos), t: [], pop: 1 });
         else this.explode(p, p.pos);
         continue;
       }
@@ -5992,6 +6023,13 @@ export class Match {
             continue;
           }
           if (--p.ticksLeft > 0) keep.push(p);
+          continue;
+        }
+        if (spec.rewind) {
+          // A Rewind Mine: the same, and not on a zipline (their line would be left behind them).
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && onMine(c.move.pos, p.pos, trigger)) : [];
+          if (on.length) tripped.push({ p, on });
+          else if (--p.ticksLeft > 0) keep.push(p);
           continue;
         }
         // (Its side's: the one who laid it, gone or on another team since, is no exception: BT04-P.)
@@ -6115,6 +6153,7 @@ export class Match {
           p.stuck = true;
           p.armAt = this.tick + Math.round(spec.mine.armSeconds * TICK_RATE);
           keep.push(p);
+          if (spec.rewind) laid.push(p);
           continue;
         }
         if (!victim && wall && spec.bounce !== undefined) {
@@ -6172,6 +6211,8 @@ export class Match {
       keep.push(p);
     }
     this.projectiles = keep;
+    for (const p of laid) this.takeUpOldest(p);
+    if (tripped.length) this.sendBack(tripped);
     if (keep.length > RESOURCE_BUDGETS.activeProjectiles) this.capProjectiles();
   }
 
@@ -6604,12 +6645,12 @@ export class Match {
     return out;
   }
 
-  /** Armed mines that don't lift (the Proximity Mine), with the reach that sets them off as a box (Gravity Inverters: minesFor). */
+  /** Armed mines that hurt (the Proximity Mine; none that lifts or sends back), with the reach that sets them off as a box (Gravity Inverters: minesFor). */
   private armedMines(): ArmedMine[] {
     const out: ArmedMine[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
-      if (!p.stuck || r === undefined || p.popped || p.spec.float || this.tick < (p.armAt ?? 0)) continue;
+      if (!p.stuck || r === undefined || p.popped || p.spec.float || p.spec.rewind || this.tick < (p.armAt ?? 0)) continue;
       out.push({ id: p.id, pos: p.pos, reach: r, blast: p.spec.splashRadius, by: this.firedBy(p), min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
     }
     return out;
@@ -9118,6 +9159,8 @@ export class Match {
       else if (this.varied(p)) guns.push(p);
       else this.reroll(p);
     }
+    const gives = (i: ItemDefinition) => i.effect.kind === 'throwable' && !!THROWABLE_DEFS[i.effect.throwable].projectile.rewind;
+    if (this.pickups.some((p) => gives(p.item) || !!p.pool?.some(gives))) this.rewinds = true;
     if (!guns.length) return;
     const lying = this.pickups.filter((p) => p.item.effect.kind === 'weapon' && !guns.includes(p));
     const items = dealOpening(this.seed, guns.map((p) => ({ id: p.id, pos: p.pos, pool: p.pool!, placed: p.placed })), lying);

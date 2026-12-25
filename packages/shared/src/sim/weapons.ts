@@ -36,7 +36,7 @@ export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter', 'foam',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter', 'foam', 'rewind',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -215,7 +215,13 @@ export interface ProjectileSpec {
    * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop.
    */
   float?: { seconds: number; height: number };
-  /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float mine just breaks). */
+  /**
+   * A Rewind Mine (with `mine`): instead of going off, it sends whoever steps on it, the one who laid it too, back to
+   * where they were `seconds` ago with the health of then (Match.rewind; the memory is REWIND_SECONDS long). `each`: how
+   * many one player may have down; one more takes up their oldest.
+   */
+  rewind?: { seconds: number; each: number };
+  /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float or rewind mine just breaks). */
   shootable?: boolean;
   /** Direct-hit damage to the player it strikes, on top of the splash. */
   impactDamage?: number;

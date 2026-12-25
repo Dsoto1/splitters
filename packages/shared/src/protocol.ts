@@ -485,6 +485,12 @@ export type GameEvent =
    * it broke and lifted no one. Clients draw its pulse and the floaters' glow (older clients ignore it).
    */
   | { e: 'float'; s: number; p: Tuple3; t: number[]; n: number; h: number; pop?: 1 }
+  /**
+   * A Rewind Mine at `p` was stepped on (Match.sendBack): `t`, each one sent back 3 s, from where to where; `none`: those
+   * on it who had no free place to go back to, for whom nothing changed. `pop`: shot, it broke and sent no one back.
+   * Clients draw its trail and cue, and cut to the new place (older clients ignore it).
+   */
+  | { e: 'rewind'; s: number; p: Tuple3; t: [slot: number, from: Tuple3, to: Tuple3][]; none?: number[]; pop?: 1 }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
   // (`s` -1: its shooter has left the match since firing it; the round lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
@@ -494,7 +500,7 @@ export type GameEvent =
    * Drawn as its impact (the Blaster X-42's energy splash and scorch, a nail's sparks, an arrow's splinters) with the
    * weapon's Impact sound.
    */
-  // (`s` -1 on `land`, `bounce`, `float`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
+  // (`s` -1 on `land`, `bounce`, `float`, `rewind`, `knock` and a projectile's `explode`: its shooter has left the match or changed team since; it lands for nobody. docs/GAME_MODES.md, "A round in flight is its shooter's".)
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
   /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
   | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
