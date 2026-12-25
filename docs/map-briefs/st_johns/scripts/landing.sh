@@ -36,7 +36,7 @@ RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_jo
 YES="the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC)"; LEFT="nothing is written"
 lists() { case $1 in # a landing with its choices: its lists as seed:file, in order
   front) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars";;
-  pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";; walk) echo "159:front-walk";; backdoors) echo "226:front-back-doors";; prycewalk*) echo "231:pryce-walk"; case $1 in *+ceilings*) echo "232:pryce-ceilings";; esac;;
+  pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";; walk) echo "159:front-walk";; backdoors) echo "226:front-back-doors";; prycewalk*) echo "231:pryce-walk"; case $1 in *+ceilings*) echo "232:pryce-ceilings";; esac; echo "234:front-belfry";;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
   yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";;
   devarne) echo "71:devarne-rooms 72:devarne-porch 73:devarne-stair-head 74:devarne-after-patches 75:devarne-lawn";; brennock) echo "51:brennock";;
@@ -86,8 +86,8 @@ case $WHAT in
     LOG="- St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.";;
   backdoors) TITLE="a small landing of its own, the houses' back doors"; YES="lane B's lead, 25 December 2026, 15:25 UTC"
     LOG="- St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.";;
-  prycewalk) TITLE="a small landing after a walk through Harlan Pryce"; YES="lane B's lead, 25 December 2026, 17:25 UTC"
-    LOG="- St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing."
+  prycewalk) TITLE="a small landing after a walk through Harlan Pryce and the first buildings"; YES="lane B's lead, 25 December 2026, 17:25 and 18:55 UTC"
+    LOG="- St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth."
     choice CEILINGS ceilings "";;
   lamp) TITLE="the landing of the paths that join"; YES="lane B's lead, 25 December 2026, 10:38 UTC"; LOG=
     [ -f packages/shared/src/map/pathJoins.ts ] || { echo "STOPPED: this checkout lays its paths as before; the lamp post stands right on that ground"; exit 1; };;
