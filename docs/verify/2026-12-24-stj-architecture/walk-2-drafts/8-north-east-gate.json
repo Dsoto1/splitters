@@ -1,0 +1,15 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 8: the north-east gate gets leaves, a length of wall on either side, and pillars in the halls' stone. SEED=228.",
+ "steps": [
+  {"op": "paint", "id": "block_2517", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "Both pillars in the halls' rough stone"},
+  {"op": "paint", "id": "block_2524", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 79.1, "pos": [196, 1.6, 79.1], "facing": 90, "fields": {"Scale": 1.3}, "what": "Four iron panels as two closed leaves between the pillars"},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 81.5, "pos": [196, 1.6, 81.5], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 83.9, "pos": [196, 1.6, 83.9], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 86.3, "pos": [196, 1.6, 86.3], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 195.8, "z": 94.0, "pos": [195.8, 1.3, 94.0], "facing": 0, "fields": {"Width": 0.5, "Thickness": 1.3, "Depth": 9}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}, "what": "A wall of 9 m on the north side"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 195.8, "z": 71.4, "pos": [195.8, 1.3, 71.4], "facing": 0, "fields": {"Width": 0.5, "Thickness": 1.3, "Depth": 9}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}, "what": "and on the south side"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 195.8, "z": 94.0, "pos": [195.8, 2.6, 94.0], "facing": 0, "fields": {"Width": 0.66, "Thickness": 0.14, "Depth": 9.3}, "rowSelects": {"Material": "core.stone_trim"}, "what": "with their copings"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 195.8, "z": 71.4, "pos": [195.8, 2.6, 71.4], "facing": 0, "fields": {"Width": 0.66, "Thickness": 0.14, "Depth": 9.3}, "rowSelects": {"Material": "core.stone_trim"}}
+ ]
+}

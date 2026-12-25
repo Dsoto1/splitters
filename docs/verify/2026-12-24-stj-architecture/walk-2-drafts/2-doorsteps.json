@@ -1,0 +1,9 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 2: a slab of the halls' trim stone before four doors that open on bare grass. A real walk needs MapMaker's headless step that draws a new path. SEED=222.",
+ "steps": [
+  {"op": "place", "pick": "scenario:block:solid", "x": 77.6, "z": -88, "pos": [77.6, -0.4, -88], "facing": 0, "fields": {"Width": 2.6, "Thickness": 0.39, "Depth": 2.8}, "rowSelects": {"Material": "core.stone_trim"}, "what": "Wexcombe Hall, east door"},
+  {"op": "place", "pick": "scenario:block:solid", "x": -45.5, "z": -72, "pos": [-45.5, -0.28, -72], "facing": 0, "fields": {"Width": 2.6, "Thickness": 0.3, "Depth": 2.8}, "rowSelects": {"Material": "core.stone_trim"}, "what": "Brennock Hall, west door"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 98.6, "z": -60, "pos": [98.6, 2.22, -60], "facing": 0, "fields": {"Width": 2.6, "Thickness": 0.16, "Depth": 2.8}, "rowSelects": {"Material": "core.stone_trim"}, "what": "The old parish church, west door"},
+  {"op": "place", "pick": "scenario:block:solid", "x": -54, "z": -138.6, "pos": [-54, -0.03, -138.6], "facing": 0, "fields": {"Width": 2.8, "Thickness": 0.16, "Depth": 2.6}, "rowSelects": {"Material": "core.stone_trim"}, "what": "The health centre, north door"}
+ ]
+}

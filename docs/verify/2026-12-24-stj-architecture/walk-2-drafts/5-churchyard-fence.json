@@ -1,0 +1,25 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 5: the churchyard's iron panels, 1.82 m wide and set 2.80 m apart, drawn together into one line of 37 m with an opening of 2.7 m, where most ways cross (the bots' floor needs more than one panel's width). Five are left over; 8-north-east-gate.json needs four. SEED=225.",
+ "steps": [
+  {"op": "delete", "ids": ["prop_2837", "prop_2853", "prop_2854", "prop_2855", "prop_2856"], "what": "Five of the 24 panels are left over"},
+  {"op": "move", "id": "prop_2833", "to": [133.6, null, -68.22], "what": "The other nineteen, end to end, each on its own ground, with an opening of 2.7 m at x 141"},
+  {"op": "move", "id": "prop_2834", "to": [135.42, null, -68.22]},
+  {"op": "move", "id": "prop_2835", "to": [137.24, null, -68.22]},
+  {"op": "move", "id": "prop_2836", "to": [139.06, null, -68.22]},
+  {"op": "move", "id": "prop_2838", "to": [143.6, null, -68.22]},
+  {"op": "move", "id": "prop_2839", "to": [145.42, null, -68.22]},
+  {"op": "move", "id": "prop_2840", "to": [147.24, null, -68.22]},
+  {"op": "move", "id": "prop_2841", "to": [149.06, null, -68.22]},
+  {"op": "move", "id": "prop_2842", "to": [150.88, null, -68.22]},
+  {"op": "move", "id": "prop_2843", "to": [152.7, null, -68.22]},
+  {"op": "move", "id": "prop_2844", "to": [154.52, null, -68.22]},
+  {"op": "move", "id": "prop_2845", "to": [156.34, null, -68.22]},
+  {"op": "move", "id": "prop_2846", "to": [158.16, null, -68.22]},
+  {"op": "move", "id": "prop_2847", "to": [159.98, null, -68.22]},
+  {"op": "move", "id": "prop_2848", "to": [161.8, null, -68.22]},
+  {"op": "move", "id": "prop_2849", "to": [163.62, null, -68.22]},
+  {"op": "move", "id": "prop_2850", "to": [165.44, null, -68.22]},
+  {"op": "move", "id": "prop_2851", "to": [167.26, null, -68.22]},
+  {"op": "move", "id": "prop_2852", "to": [169.08, null, -68.22]}
+ ]
+}

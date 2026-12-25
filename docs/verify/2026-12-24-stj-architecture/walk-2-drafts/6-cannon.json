@@ -1,0 +1,7 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 6: the empty base by the flagpole goes under the cannon on the chapel's lawn, which stood in the grass. SEED=226.",
+ "steps": [
+  {"op": "move", "id": "block_071", "to": [4.6, -0.2, 29.6], "what": "The plinth, sunk 20 cm so that 15 cm show"},
+  {"op": "move", "id": "prop_072", "to": [4.6, 0.15, 29.6], "what": "The cannon onto it"}
+ ]
+}

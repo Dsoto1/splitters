@@ -1,0 +1,11 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 4: Harlan Pryce's front walk goes on to the flagpole's walk, in the cobbles of the walks there, and four maples stand at the lawn's two sides, clear of the main front. SEED=224.",
+ "steps": [
+  {"op": "pathstyle", "id": "path_sguy17mghr", "style": "cobble", "what": "The seven metres of dark flagstone before the front door in cobbles: a list can only lengthen this walk, not draw a second one"},
+  {"op": "pathadd", "id": "path_sguy17mghr", "end": "end", "at": [-108, -4], "what": "The flagstones before the front door go on over the lawn"},
+  {"op": "place", "pick": "prop:env.broadleaf.maple", "x": -127, "z": -22, "facing": 0, "fields": {"Scale": 1}, "what": "Two maples on either side, 19 m from the walk"},
+  {"op": "place", "pick": "prop:env.broadleaf.maple", "x": -127, "z": -40, "facing": 120, "fields": {"Scale": 0.9}},
+  {"op": "place", "pick": "prop:env.broadleaf.maple", "x": -89, "z": -22, "facing": 240, "fields": {"Scale": 0.95}},
+  {"op": "place", "pick": "prop:env.broadleaf.maple", "x": -89, "z": -40, "facing": 60, "fields": {"Scale": 1.05}}
+ ]
+}

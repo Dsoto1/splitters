@@ -1,0 +1,19 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 10: the seven back doorways of the houses that stand open get MapMaker's own oak doors. They count as no prop, but they are 3 m wide and look like a barn's: better wait for a house door in the tool. SEED=230.",
+ "steps": [
+  {"op": "opening", "edge": [-5, 33, "N"], "level": 0, "style": "door", "what": "Brick house"},
+  {"op": "door", "edge": [-5, 33, "N"], "level": 0, "kind": "oak"},
+  {"op": "opening", "edge": [16, 33, "N"], "level": 0, "style": "door", "what": "Cottage"},
+  {"op": "door", "edge": [16, 33, "N"], "level": 0, "kind": "oak"},
+  {"op": "opening", "edge": [26, 27, "W"], "level": 0, "style": "door", "what": "Gable house"},
+  {"op": "door", "edge": [26, 27, "W"], "level": 0, "kind": "oak"},
+  {"op": "opening", "edge": [39, 32, "N"], "level": 0, "style": "door", "what": "Long house"},
+  {"op": "door", "edge": [39, 32, "N"], "level": 0, "kind": "oak"},
+  {"op": "opening", "edge": [43, 32, "N"], "level": 0, "style": "door", "what": "its garage"},
+  {"op": "door", "edge": [43, 32, "N"], "level": 0, "kind": "oak"},
+  {"op": "opening", "edge": [-37, 31, "N"], "level": -1, "style": "door", "what": "Farmhouse"},
+  {"op": "door", "edge": [-37, 31, "N"], "level": -1, "kind": "oak"},
+  {"op": "opening", "edge": [48, -19, "N"], "level": -2, "style": "door", "what": "Rectory"},
+  {"op": "door", "edge": [48, -19, "N"], "level": -2, "kind": "oak"}
+ ]
+}

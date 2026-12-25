@@ -1,0 +1,10 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 1: the cobbled loop beside Harlan Pryce's east end, which led nowhere, becomes the walk past its east door and over Tamarack Street to the hall's door. SEED=221.",
+ "steps": [
+  {"op": "pathmove", "id": "osm_992045164_25", "point": 1, "to": [-72.6, -71.5], "what": "The loop's bend goes over to the hall's corner"},
+  {"op": "pathmove", "id": "osm_992045164_25", "point": 0, "to": [-73.6, -80], "what": "on past the east door, the busiest outside door of the map"},
+  {"op": "pathadd", "id": "osm_992045164_25", "end": "start", "at": [-74.4, -88.5], "what": "south along the end wall"},
+  {"op": "pathadd", "id": "osm_992045164_25", "end": "start", "at": [-76, -99], "what": "over Tamarack Street"},
+  {"op": "pathadd", "id": "osm_992045164_25", "end": "start", "at": [-76, -111.2], "what": "to the hall's street door"}
+ ]
+}

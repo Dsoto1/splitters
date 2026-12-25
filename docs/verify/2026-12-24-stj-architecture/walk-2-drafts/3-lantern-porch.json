@@ -1,0 +1,12 @@
+{
+ "what": "DRAFT, on no map: St. Jasper's, second walk outside, place 3: the porch before Lantern Hall in the hall's own fieldstone instead of plaster. Paint only. SEED=223.",
+ "steps": [
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 4, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble", "what": "The porch's seven plaster parts in the hall's rough stone"},
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 5, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble"},
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 6, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble"},
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 7, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble"},
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 8, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble"},
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 9, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble"},
+  {"op": "paint", "find": {"piece": "setpiece.gable_annex", "at": [-6, -4, 0]}, "part": 11, "surface": "solids", "scope": "part", "material": "core.pbr_collegiate_rubble"}
+ ]
+}
