@@ -77,12 +77,14 @@ const N = RAIL.grid;
 export const RAIL_CELLS = N * N;
 /**
  * What the sheet needs beside the grid (castGrid's `grid`), for each ray or square: what the ray met, whether furniture;
- * where the far side of an edge begins (LATER, 3), what lies between (STRIP, twice 4); a hole in a wall (HOLE, 5).
+ * where the far side of an edge begins (LATER, 3), what lies between (STRIP, twice 4); a hole in a wall (HOLE, 5); which of
+ * its three surfaces are furniture's (KINDS, a bit each).
  */
-export const RAIL_MET = RAIL_CELLS * 18;
+export const RAIL_MET = RAIL_CELLS * 19;
 const LATER = RAIL_CELLS * 2;
 const STRIP = RAIL_CELLS * 5;
 const HOLE = RAIL_CELLS * 13;
+const KINDS = RAIL_CELLS * 18;
 /** Texels a square of the grid takes, four numbers each: a pixel reads one, where two things meet or part in it all three. */
 export const RAIL_TEXELS = 3;
 /** Texels and numbers a beam takes: its squares, and one for its net. */
@@ -514,8 +516,14 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
     edge4[least] = NO;
     count--;
   }
-  if (count === 0) {
-    pick(15);
+  /** Whose surfaces the square's three are (the corners of the rays that met them), for the sheet. */
+  const kinds = (...of: [number, number, number]): void => {
+    if (exact) g[KINDS + k] = of.reduce((bits, c, i) => bits | (g[RAIL_CELLS + k + (c & 1) + (c >> 1) * N] ? 1 << i : 0), 0);
+  };
+  if (count === 0) pick(15);
+  // (`exact`: more than three things that meet in one square, a cupboard's foot in a room's corner, each ray for itself: one
+  // piece from ray to ray would stand in the air before them.)
+  if (count === 0 && (got.whole || !exact)) {
     if (!got.whole && least >= 0 && !exact) {
       // (The nearer side of that small step goes by the further one's: no dark line.)
       const [p, q] = SIDES[least]!;
@@ -528,6 +536,7 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
       third(out, o, r);
       surface(out, o + 4, p);
       surface(out, o + 8, q);
+      kinds(p, q, r);
     }
     return 0;
   }
@@ -562,6 +571,7 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   const more = first ? one : two;
   out[o] = EDGE - (more[0] === more[1] ? 0 : (first ? 1 : 3) + ((first ? oneWay : twoWay) > 0 ? 0 : 1));
   third(out, o, more[1]);
+  kinds(one[0], two[0], more[1]);
   /** Which side begins further on than at the edge (1 the first ray's, 2 the other), and its own four places. */
   let late = 0;
   if (exact)
@@ -882,7 +892,7 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
   let p = 0;
   let c = 0;
-  /** The part of a square inside `o`, on the surface `w0 + wx x + wy y + wxy x y`; `props`: more than 0 for furniture (else its rays say). */
+  /** The part of a square inside `o`, on the surface `w0 + wx x + wy y + wxy x y`; `props`: far above nought for furniture, far below for a wall (else its rays say). */
   const piece = (o: Outline, x: number, y: number, w0: number, wx: number, wy: number, wxy = 0, props = 0): void => {
     const count = o.count;
     if (count < 3 || p + count > SHEET_POINTS) return;
@@ -960,16 +970,18 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
       const h = HOLE + (y * N + x) * 5;
       /** The part inside `o` of the square's surface `i`, round the hole in it if it has one. */
       const lay = (o: Outline, i: number, w0: number, wx: number, wy: number, wxy = 0): void => {
-        if (grid[h] !== i + 1) return piece(o, x, y, w0, wx, wy, wxy);
+        // (One thing all over it: its four rays say. Else none of the surface's own may be left in the piece.)
+        const props = by(0) >= 0 ? 0 : (grid[KINDS + y * N + x]! >> i) & 1 ? 9 : -9;
+        if (grid[h] !== i + 1) return piece(o, x, y, w0, wx, wy, wxy, props);
         const [a, b, c] = [shapes[4]!, shapes[5]!, shapes[6]!];
         const [from, to, head, foot] = [grid[h + 1]!, grid[h + 2]!, grid[h + 3]!, grid[h + 4]!];
-        piece(clip(o, -1, 0, from, a), x, y, w0, wx, wy, wxy);
-        piece(clip(o, 1, 0, -to, a), x, y, w0, wx, wy, wxy);
+        piece(clip(o, -1, 0, from, a), x, y, w0, wx, wy, wxy, props);
+        piece(clip(o, 1, 0, -to, a), x, y, w0, wx, wy, wxy, props);
         clip(clip(o, 1, 0, -from, a), -1, 0, to, b);
         // (Something `m` metres over the gun is seen on the wall's number times that many rises up.)
         const row = rise + (y - MID) * climb;
-        if (head < FAR) piece(clip(b, (-head * wx) / climb, 1, (row - head * w0) / climb, c), x, y, w0, wx, wy, wxy);
-        if (foot > -FAR) piece(clip(b, (foot * wx) / climb, -1, (foot * w0 - row) / climb, c), x, y, w0, wx, wy, wxy);
+        if (head < FAR) piece(clip(b, (-head * wx) / climb, 1, (row - head * w0) / climb, c), x, y, w0, wx, wy, wxy, props);
+        if (foot > -FAR) piece(clip(b, (foot * wx) / climb, -1, (foot * w0 - row) / climb, c), x, y, w0, wx, wy, wxy, props);
       };
       if (by(0) >= 0) {
         lay(whole, 0, by(0), by(1) - by(0), by(2) - by(0), by(0) - by(1) - by(2) + by(3));
