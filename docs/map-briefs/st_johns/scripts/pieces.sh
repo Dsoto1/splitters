@@ -1,18 +1,23 @@
 #!/bin/bash
 # pieces.sh <checkout> [patch...]: the third set of campus pieces, whole, in a checkout of main (about eight minutes, most of it one build and
 # the whole content check; it takes a browser for the pictures, CHROMIUM). It commits nothing, and no map changes.
-# Without names it takes headstones, corridor-paint, teacher-desk, stall-gaps and chapel-bulbs from patches/, in that order: the pieces the later
-# landings need (landing.sh), so that those are steps only. With names, only those. No patch needs another one; one that is there already
-# (landing.sh takes stall-gaps along with Harlan Pryce and chapel-bulbs with the mends, if they land first) is left out.
+# Without names it takes headstones, corridor-paint, teacher-desk, room-ways, stair-end-window, stall-gaps, chapel-bulbs and painted-door from
+# patches/, in that order: the pieces the later landings need (landing.sh), so that those are steps only. With names, only those. room-ways needs
+# teacher-desk under it, no other patch needs another one; one that is there already (landing.sh takes stall-gaps along with Harlan Pryce,
+# chapel-bulbs with the mends and painted-door with the walk, if they land first) is left out.
 #   headstones      a row of three old headstones and a stone obelisk, in the churchyard's landing
 #   corridor-paint  the corridors between the cadets' rooms take a colour, white until somebody paints them; no map paints them
 #   teacher-desk    the classroom's desk stands across the corner; every classroom on the campus shows it at once
+#   room-ways       the pupils' rows 1.03 m apart, two toilet stalls and the registrar's second desk, so that every body size gets in (the Athletics
+#                   session's; positions only); the classrooms show it at once
+#   stair-end-window  the halls' stair ends: a sash window over the door, in line with the one above, in the place of one wide bare pane; shows at once
 #   stall-gaps      Harlan Pryce's new middle: two gaps beside the washrooms and a sofa that could hold a large body; on no map but the coverage map
 #   chapel-bulbs    the chapel's side aisles keep their light without the bare bulb; shows at once
+#   painted-door    the Painted Doors in smooth gloss paint (the Architecture session's); shows at once on one door of today's map and on the houses'
 # Then pnpm content:rebuild (tables, the new pictures in MapMaker's palette, provenance, the whole content check), the three records the tests
 # compare with (the tiles, the part index, the looks' colours) and the changelog's lines.
 set -eo pipefail
-T=$(cd "${1:?a checkout}" && pwd); shift; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); P=("$@"); [ $# -gt 0 ] || P=(headstones corridor-paint teacher-desk stall-gaps chapel-bulbs)
+T=$(cd "${1:?a checkout}" && pwd); shift; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); P=("$@"); [ $# -gt 0 ] || P=(headstones corridor-paint teacher-desk room-ways stair-end-window stall-gaps chapel-bulbs painted-door)
 cd "$T"; F="content tools/content packages/shared packages/client/public CHANGELOG.md docs/CONTENT_PIPELINE.md"
 [ -z "$(git status --porcelain --untracked-files=no -- $F)" ] || { echo "STOPPED: content, tools/content, packages/shared, the client's public folder or the changelog already differ from the last commit"; exit 1; }
 [ -n "$CHROMIUM" ] || [ ! -x /opt/pw-browsers/chromium ] || export CHROMIUM=/opt/pw-browsers/chromium
@@ -20,6 +25,8 @@ log() { LOG="${LOG:+$LOG
 }- $1"; }
 N=0
 for p in "${P[@]}"; do
+  # (room-ways lies over teacher-desk: with it in, teacher-desk no longer comes off by itself)
+  [ $p != teacher-desk ] || ! git apply --check --reverse "$HERE/patches/room-ways.patch" 2> /dev/null || { echo "In this checkout already: patches/teacher-desk.patch, under room-ways.patch"; continue; }
   if git apply --check --reverse --exclude='*.generated.ts' --exclude=docs/CONTENT_PIPELINE.md "$HERE/patches/$p.patch" 2> /dev/null; then echo "In this checkout already: patches/$p.patch"; continue; fi
   N=$((N+1)); git apply --exclude='*.generated.ts' "$HERE/patches/$p.patch" || { echo "STOPPED at patches/$p.patch; the ones before it are in this checkout"; exit 1; }
   echo "With it: patches/$p.patch"
@@ -27,6 +34,9 @@ for p in "${P[@]}"; do
     headstones) log "MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).";;
     corridor-paint) log "MapMaker: the corridor between an academy hall's cadet rooms takes a colour with one click on its wall, both sides at once.";;
     teacher-desk) log "St. Jasper's Military Academy: the teacher's desks stand across the corner, with room behind them and to the board.";;
+    room-ways) log "St. Jasper's Military Academy: the rows in the classrooms stand far enough apart for every body size.";;
+    stair-end-window) log "MapMaker: the Stair End Bay has a sash window over its door, in line with the one above, instead of one wide bare pane; St. Jasper's halls show it.";;
+    painted-door) log "MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.";;
     chapel-bulbs) log "St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.";;
   esac
 done

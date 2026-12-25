@@ -1,5 +1,5 @@
 #!/bin/bash
-# landing.sh <checkout> <front|pryce|mends|gym|yard|starts|devarne|brennock|aldergrove|wexcombe|lantern|lamp>: one landing of St. Jasper's, whole,
+# landing.sh <checkout> <front|pryce|mends|walk|gym|yard|starts|devarne|brennock|aldergrove|wexcombe|lantern|lamp>: one landing of St. Jasper's, whole,
 # in a checkout of main (half a minute to a minute and a half). It commits nothing.
 # It runs the landing's step lists (MapMaker's own steps, from the folder above this one) with their seeds on that checkout's
 # maps/st_johns.json, and writes the map, the two records every map step rewrites, the lists under the next free step numbers and the
@@ -13,12 +13,12 @@
 # Every landing ends with the counts against the map's limits, and stops over one.
 # Pieces: what a landing needs of new or mended pieces comes from patches/. Are they on main already (the third set of pieces, pieces.sh), it is steps
 # only; if not, it takes them along and says that pnpm content:rebuild has to follow: headstones.patch for the churchyard, stall-gaps.patch
-# for Harlan Pryce, chapel-bulbs.patch for the mends. The gym takes the ladder test's two new points along (pool-ladder-test.patch).
-# The order: front, pryce, mends (small mends of the chapel, of Harlan Pryce and of the tennis court's lines, straight after it; lane B's lead, 25 December, 10:17 UTC), then
-# gym, yard and starts as they come (yard and starts any time after the front). The other halls after Harlan Pryce; devarne before brennock (it gives
+# for Harlan Pryce, chapel-bulbs.patch for the mends, painted-door.patch (the Architecture session's) for the walk. The gym takes the ladder test's two new points along (pool-ladder-test.patch).
+# The order: front, pryce, mends (small mends of the chapel, of Harlan Pryce and of the tennis court's lines, straight after it; lane B's lead, 25 December, 10:17 UTC),
+# walk (what a walk through the first buildings found, after the mends; the same, 12:34 UTC), then gym, yard and starts as they come (yard and starts any time after the front). The other halls after Harlan Pryce; devarne before brennock (it gives
 # back the kind of prop brennock needs), brennock before aldergrove (the props); wexcombe is the clock tower as well.
 # lamp is one step for PATH-JUNCTIONS, in its landing or right after it: a lamp post that would hang 20 cm over the street's new ground.
-# front, pryce, mends and lamp may land. All others wait for the owner's yes: they ask for OWNER_YES, where and when they gave it (the words go into
+# front, pryce, mends, walk and lamp may land. All others wait for the owner's yes: they ask for OWNER_YES, where and when they gave it (the words go into
 # the steps' comments); OWNER_YES=rehearsal tries it and writes "a rehearsal" there.
 # Choices have to be said, yes or no. For the gym, FLAG (Tide's flag on the court, with six of its starts) and MAPLES (two steps of the
 # grounds brought forward: the trees that hide the new street door stand aside). For the churchyard, GATE (the north-east gate gets iron
@@ -28,12 +28,12 @@
 #   landing.sh <checkout> own <landing> <map>...: works the landing's number out on each of those maps, and writes it when all agree. The landing with
 #   its choices, as in the table (gym+flag+maples, yard+gate). ADD=1 keeps the numbers it has; NOTE="..." says when it is this one.
 set -eo pipefail
-T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, mends, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); OWN=$HERE/scripts/landing-own.tsv
+T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, mends, walk, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); OWN=$HERE/scripts/landing-own.tsv
 RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_johns; M=maps/st_johns.json
 YES="the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC)"; LEFT="nothing is written"
 lists() { case $1 in # a landing with its choices: its lists as seed:file, in order
   front) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars";;
-  pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";;
+  pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";; walk) echo "159:front-walk";;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
   yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";;
   devarne) echo "71:devarne-rooms 72:devarne-porch 73:devarne-stair-head 74:devarne-after-patches 75:devarne-lawn";; brennock) echo "51:brennock";;
@@ -79,6 +79,8 @@ case $WHAT in
     LOG="- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.";;
   mends) TITLE="a landing of small mends"; YES="lane B's lead, 25 December 2026, 10:17 UTC"
     LOG="- St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.";;
+  walk) TITLE="the landing after a walk through the first buildings"; YES="lane B's lead, 25 December 2026, 12:34 UTC"
+    LOG="- St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.";;
   lamp) TITLE="the landing of the paths that join"; YES="lane B's lead, 25 December 2026, 10:38 UTC"; LOG=
     [ -f packages/shared/src/map/pathJoins.ts ] || { echo "STOPPED: this checkout lays its paths as before; the lamp post stands right on that ground"; exit 1; };;
   gym) TITLE="the landing of the gym and the pool"; asked "the gym and the pool"
@@ -102,7 +104,7 @@ case $WHAT in
     LOG="- St. Jasper's Military Academy: Wexcombe has windows on its east end; the clock tower has a stair and a door frame in dressed stone, a duty desk at the stair's head and a bell in its belfry.";;
   lantern) TITLE="Lantern Hall's landing"; asked "Lantern Hall's arch and boards"
     LOG="- St. Jasper's Military Academy: Lantern Hall has a round stone arch on its annex's west wall and dark red boards on its upper floor.";;
-  *) echo "front, pryce, mends, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp"; exit 1;;
+  *) echo "front, pryce, mends, walk, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp"; exit 1;;
 esac
 [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
 echo "The map before: $(content $M)"
@@ -125,6 +127,12 @@ if [ $WHAT = mends ] && grep -q '"fixture":"bulb"' content/setpieces/campus.json
   LOG="$LOG
 - St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same."
   echo "With it: patches/chapel-bulbs.patch (campus.json, setPieces.generated.ts). By hand: pnpm content:rebuild, for the piece's picture in MapMaker's palette."
+fi
+if [ $WHAT = walk ] && ! grep -q 'Smooth gloss paint, as the shut Painted Door' content/kitprops/door.json; then
+  git apply "$HERE/patches/painted-door.patch" && node tools/content/kitprops.mjs > "$D/kit.log" 2>&1 || { echo "STOPPED at patches/painted-door.patch"; tail -4 "$D/kit.log"; exit 1; }
+  LOG="$LOG
+- MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet."
+  echo "With it: patches/painted-door.patch (door.json, eight model files, kitprops.lock.json, kitProps.generated.ts). By hand: pnpm content:rebuild, for the doors' pictures in MapMaker's palette."
 fi
 if [ $WHAT = gym ] && ! grep -q '{ x: 169, y: 0.05, z: 29.5 }' packages/shared/test/botPoolLadder.test.ts; then
   git apply "$HERE/patches/pool-ladder-test.patch" || { echo "STOPPED at patches/pool-ladder-test.patch"; exit 1; }
