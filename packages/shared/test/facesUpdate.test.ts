@@ -90,6 +90,27 @@ describe('updateVisibleFaces', () => {
     expect(text(after.faces)).toEqual(text(visibleFaces(b)));
   });
 
+  it('the same where a frame holds turns rounded to either side of it, whichever box is in the part', () => {
+    // (3.1416, 1.570796 and 4.7124 stand for whole quarter turns: one frame with the unturned; 0.3927 and 1.9635 for 22.5° and a quarter more.)
+    const list = [
+      box([200, 0, 150], [204, 3, 150.3], 'wall', { yaw: 3.1416 }),
+      box([150, 0, -90], [151, 3, -86], 'wall', { yaw: 1.9635 }),
+      box([-10, -0.5, -10], [10, 0, 10], 'floor'),
+      box([3.85, 0, -2], [4.15, 2, 2], 'wall', { yaw: 1.570796 }),
+      box([-4.15, 0, -2], [-3.85, 2, 2], 'wall', { yaw: 4.7124 }),
+      box([-1, 0, 5], [2, 2, 5.4], 'wall', { yaw: 0.3927 }),
+      box([-8, 0, -8], [-7, 1, -7], 'solid'),
+    ];
+    const cache = updateVisibleFaces(null, list);
+    for (const [k, by] of [[6, [11, 0, 7.5]], [6, [3.5, 0, 7.5]], [6, [8, 0, 12.8]], [3, [0.002, 0, 0]], [4, [0, 0, 0.3]], [5, [0.4, 0, 0]]] as const) {
+      const b = list.map((x, i) => (i === k ? moved(x, [...by]) : x));
+      const after = updateVisibleFaces(cache, b);
+      expect(after.full).toBe(false);
+      const exact = (faces: readonly RenderFace[]) => faces.map((f) => JSON.stringify(f)).sort();
+      expect(exact(after.faces), `box ${k} moved by ${by.join(', ')}`).toEqual(exact(visibleFaces(b)));
+    }
+  });
+
   it('leaves the faces before as they were unless told to take them over', () => {
     const floor = box([0, 0, 0], [40, 0.5, 4], 'floor');
     const walls = Array.from({ length: 40 }, (_, i) => box([i, 0.5, 0], [i + 0.3, 3, 4], 'wall', { sourceId: `w${i}` }));
