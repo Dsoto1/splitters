@@ -40,6 +40,12 @@ same map: right. Point 7: a flat blue shape over some of my raw pictures was the
   (PICTURE-REFUSED).
 - Anything on a real graphics card, a real phone or a real controller.
 
+**What GitHub's own checks say about these.** On build B's code all 134 of the project's browser checks passed (CI run 51716941235, two of
+them on the second try). Among them: Match Setup opened and used by mouse, by keys and by a controller (search, filter and its F key,
+categories, the "i" sheet, tabs, presets, star, Start, back; Character Select by click and by keys), a phone's touch play, and in MapMaker undo and
+redo, Save and the question on leaving, a reload with a draft, Versions, Test and back with the history. None of them judges how it looks,
+and none looks at the walks from high above.
+
 ## Finds, worst first
 
 1. **A hip roof from the Build tool has saw teeth along its four edges** (build A; the code is the same in C; picture: "A changed to hip" in
@@ -72,4 +78,6 @@ browser on build B: 13,764 such ends on 70 of 87 maps, 388 on Riot Junction (the
 bay's whole width, so at an outside corner they run *through* the other side's wall and end in its outer face, where the drawing cuts them
 out of the wall and paints them in the trim's colour. `edgeTrimBoxes` (`packages/shared/src/map/edgeShapes.ts`: `base` and `cornice` from
 -half to half), laid by `makeTilePart` (`map/geometry.ts`). Houses from the Build tool have no such boards. Smallest repair (not tried): end
-the two boards one wall's thickness short where the next side of the same bay has a wall.
+the two boards one wall's thickness short where the next side of the same bay has a wall: that is enough, for on the six maps I counted by
+piece (Riot Junction, St. Jasper's, Norman Shores, Sandfall Colosseum, Bunker Cross, Iron Coast) 2,821 of 2,822 ends run through a wall of
+their own piece.
