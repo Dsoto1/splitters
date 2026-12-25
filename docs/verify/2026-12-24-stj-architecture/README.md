@@ -28,7 +28,8 @@ three steps mend it (`steps-front.json`). A second, smaller list gives the hall'
 | Hall | sound, **one change offered** | The tower's ground floor had two low slots, 3 m wide and 35 cm high, that read as letterboxes. | [9](9-hall.jpg), [before and after](11-hall-tower.jpg) |
 
 **All six houses:** the back doorway is a dark frame without a door in it. Closing them takes seven props (the garage has one too);
-mine are two and the map has nine left. A wish for later, not a fault. **On the stage that lands there is room for them:** `steps-front-back-doors.json`, [with pictures](WALK-FRONT.md#what-has-a-price-worst-first).
+mine are two and the map has nine left. A wish for later, not a fault. The list and pictures are there (`steps-front-back-doors.json`,
+[the walk](WALK-FRONT.md#what-has-a-price-worst-first)), but not as props: all lists together would pass the limit (the lead, 25 December).
 
 ## The two lists
 

@@ -7,10 +7,13 @@ on the map.**
 **I found nothing that should stop them from landing.** Nobody is caught or shut in, every doorway and both stairs let every size through, no door stays shut, and I saw no hole
 to look through.
 
-- **Six small faults go away for nothing:** one list, `steps-front-mends.json`, 37 steps, SEED=211, for the campus session's `mends`.
-- **Four more are worth taking:** leaves for seven back doors (7 props), a head for the garage (1 block), clean paint on the houses' doors on High (one word in the piece), proper
-  windows in the hall's tower (free, but a new look).
-- **The rest** waits for somebody else's work, or is a matter of taste.
+- **Six small faults go away for nothing:** one list, `steps-front-mends.json`, 37 steps.
+- **Four more are worth taking:** leaves for seven back doors, a head for the garage (1 block), clean paint on the houses' doors on High (one word in the piece), proper windows in the
+  hall's tower (free, but a new look).
+- **Thirteen short walks** to doors that have none are written as a list and wait for lane A's step that draws a path.
+
+**Decided by the lead, 25 December, 12:20 UTC:** the free list, the garage's head and the clean paint go into the campus session's `mends`. The walks wait for PATH-STEP. The back doors'
+leaves not as props: all lists together would pass the limit of 1,500. The tower's windows are still open.
 
 ## What I did
 
@@ -60,7 +63,7 @@ shorter, no trap, the map check with the same four remarks as without the list.
 |---|---|---|---|---|
 | 1 | **Seven back doors:** one at each house, two at the long one | A dark frame with nothing in it; one looks right through the house | The open leaf that stands at the same house's front door, in the same colour: `steps-front-back-doors.json`, SEED=212. This is place 10 of [the second walk](WALK-2.md), and it no longer has to wait for a narrower door | 7 props: 1,451 of 1,500 after Harlan Pryce, 1,453 with my outdoor lists |
 | 2 | **The houses' painted doors,** on High only | They look like scratched velvet: old, flaking paint lies over the colour. On Low they are clean | The kit's own gloss paint: `patches/painted-door.patch` | No block, no prop; eight small model files. One such door is on today's map already, at the small gable annex near (−20, −15), and one on the test map: it would change there too |
-| 3 | **Eleven doors without a walk:** at all six houses, the church by its belfry, the health centre's north door, three of the hall's five | One crosses the lawn to the front door of every house, and four metres of grass between the belfry and the church | Twelve short walks, brick at the houses, the campus' cobbles at the rest: `steps-front-walks.json`, SEED=214 | Nothing: no block, no prop, the estimate stays. But the step that draws a path is only on lane A's `wip/path-junctions` (PATH-STEP): the list waits until that is on main |
+| 3 | **Twelve doors without a walk:** at all six houses, the church by its belfry, the health centre's north door, four of the hall's five | One crosses the lawn to the front door of every house, and four metres of grass between the belfry and the church | Thirteen short walks, brick at the houses, the campus' cobbles at the rest: `steps-front-walks.json`, SEED=214 ([more](#the-thirteen-walks)) | Nothing: no block, no prop, the estimate stays. But the step that draws a path is only on lane A's `wip/path-junctions` (PATH-STEP): the list waits until that is on main |
 | 4 | **The long house's garage** | The way in is 5 m wide and goes right up to the ceiling, as if the wall were missing | One white board across the top: `steps-front-garage-head.json`, SEED=213 | 1 block |
 | 5 | **The hall's tower** | Its ground floor has two low slots, 3 m wide and 35 cm high, that read as letterboxes | Sash windows under the two on the floor above: `steps-front-tower.json`, SEED=201, my list of the 24th, which still fits | Nothing. It changes how the tower looks, so it is a choice and not a mend |
 
@@ -68,8 +71,19 @@ shorter, no trap, the map check with the same four remarks as without the list.
 
 **Checked:** 1, 4 and 5 on Harlan Pryce's stage with `mends`: the team's check passes, 980 of 980 walks in each size, one of the bots' 1,888 ways half a metre
 longer and the rest as they were (`455436b10a35`: 2,783 blocks, 1,451 props). 1 and 4 also crouched, and 3,024 bodies at random in the
-seven buildings they touch: nobody shut in, nobody caught. 3 on lane A's branch: 304 of 304 walks from inside each door along the new walk and back, in each size. All proposals together, on top
-of my seven outdoor lists: 2,870 blocks, 1,453 props, 120 kinds, 223 lights, estimate 133.
+seven buildings they touch: nobody shut in, nobody caught. All proposals together, on top of my seven outdoor lists: 2,870 blocks, 1,453 props, 120 kinds, 223 lights, estimate 133.
+
+## The thirteen walks
+
+The list is written with lane A's new step and tried on lane A's branch (`35b377278`), on the first buildings' stage, on Harlan Pryce's and on the ground with my seven outdoor lists. It
+fits all three: no walk crosses a bed, a tree, a prop or another drive, and at the houses the walks pass through the gaps in the hedges of my `planting`.
+
+- **Joined:** eleven of the thirteen run into the street, drive or walk they lead to, with rounded corners, and the twelfth starts from the campus' cobbled walk. The two that serve the
+  belfry end at its floor, on purpose.
+- **The hall** gets four: two from its north doors to the walk along the road, one from the south door round the corner to the drive, and a short one that joins it from the door in the
+  inner corner. The small side door in the west stays on the lawn.
+- **Walked** from inside each door along the new walk and back, every 5 m: 328 of 328 on either ground, in each of the three sizes. All counts stay as they are.
+- **Their flaw:** the bricks are as large as on every brick path today (about 60 cm long); lane A has that (PATH-BRICKS).
 
 ## Others have it already
 
