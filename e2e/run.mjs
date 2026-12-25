@@ -1223,8 +1223,12 @@ async function ziplineChecks(browser) {
   zip = (await doc()).entities.find((e) => e.kind === 'zipline');
   const far = zip && [zip.position[0] + zip.end[0], zip.position[1] + zip.end[1], zip.position[2] + zip.end[2]];
   check(!!far && Math.hypot(far[0] - 26, far[2] - 12) < 0.05 && Math.abs(far[1]) < 0.05 && Math.hypot(zip.position[0] - 24, zip.position[2] + 12) < 0.05, `"Place ends on the map" puts the far end where you click and drags the start (${JSON.stringify(zip && { at: zip.position, far })})`);
-  // (The level checks run a moment after each change: a line through the starter room is flagged until they catch up.)
-  const valid = await page.waitForFunction(() => !/zipline/i.test(document.getElementById('ed-issues')?.textContent ?? ''), null, { timeout: T(20000) }).then(() => true, () => false);
+  // (The level checks run a moment after each change, the navigation check about a second after it: a line through the
+  // starter room is flagged until they catch up, and Test refused for it. So the check of the map as it is now.)
+  const valid = await page.waitForFunction(() => {
+    const { checks, doc } = window.__editor;
+    return checks.prebuiltDoc === doc && !/zipline/i.test(document.getElementById('ed-issues')?.textContent ?? '');
+  }, null, { timeout: T(20000) }).then(() => true, () => false);
   const issues = await page.textContent('#ed-issues');
   check(valid, `the zipline validates (${(issues ?? '').slice(0, 200)})`);
 
