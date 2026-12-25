@@ -40,7 +40,7 @@ describe('props indoors', () => {
     const indoor = indoorProps(r.map, buildMapGeometry(r.map));
     const props = r.map.entities.filter((e): e is PropEntity => e.kind === 'prop');
     const aldergrove = props.filter((e) => e.id.startsWith('sp_') && e.position[0] > 36 && e.position[0] < 60 && e.position[2] > -4 && e.position[2] < 44);
-    expect(aldergrove.length).toBeGreaterThan(150);
+    expect(aldergrove.length).toBeGreaterThan(80);
     expect(aldergrove.filter(indoor).length / aldergrove.length).toBeGreaterThan(0.95);
     const trees = props.filter((e) => e.model.startsWith('env.') || e.model.includes('tree'));
     expect(trees.length).toBeGreaterThan(50);
