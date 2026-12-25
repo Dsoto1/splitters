@@ -22,7 +22,7 @@ concurrency:
   group: prune-branches
   cancel-in-progress: false
 
-# A stalled download of the code is given up on and tried again (ci.yml says why).
+# A stalled download of the code is given up on and tried again: by git and, in a second step, as a whole (ci.yml says why).
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: 1000
   GIT_HTTP_LOW_SPEED_TIME: 120
@@ -30,12 +30,18 @@ env:
 jobs:
   prune:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
-        with:
+        id: code
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &tree
           ref: main
           fetch-depth: 0
+      - uses: actions/checkout@v4
+        if: steps.code.outcome != 'success'
+        with: *tree
       - name: Delete landed work branches
         env:
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
