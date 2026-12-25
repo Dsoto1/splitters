@@ -36,15 +36,15 @@ const path = (key: string) => `../../../maps/${key}.json`;
 /** Whether maps/<key>.json is shipped. */
 export const isBuiltInMap = (key: string): boolean => path(key) in FILES;
 
+/** The file built into the site, whatever is published in its place (undefined when there is none). */
+export const shippedMapJson = async (key: string): Promise<unknown> => FILES[path(key)]?.();
+
 /**
  * The file of one of our maps: the version the owner published, if there is one
  * (publishedMaps.ts), else the one built into the site (undefined if neither).
  */
 export async function builtInMapJson(key: string): Promise<unknown> {
-  const published = await publishedMapJson(key);
-  if (published !== undefined) return published;
-  const load = FILES[path(key)];
-  return load ? load() : undefined;
+  return (await publishedMapJson(key)) ?? shippedMapJson(key);
 }
 
 /** A built-in map, loaded and checked (null when there is none or it doesn't load). */

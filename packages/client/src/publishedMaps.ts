@@ -43,6 +43,8 @@ const builtInRecords = () =>
     const recs = r.default as Record<string, BuiltInRecord>;
     return new Map((m.default as { key: string }[]).map((e) => [e.key, recs[e.key]]));
   }));
+/** One built-in map's record. */
+export const builtInRecordOf = async (id: string): Promise<BuiltInRecord | undefined> => (await builtInRecords()).get(id);
 
 /** A hub API address (`maps`, `maps/<id>`, `owner`), or null when there is no hub. */
 export function hubApi(path: string): string | null {
@@ -123,7 +125,7 @@ export async function publishedMapJson(id: string): Promise<unknown> {
  */
 export async function builtInNewerThanPublished(id: string): Promise<boolean> {
   const e = (await hubPublishedMaps()).get(id);
-  const record = e ? (await builtInRecords()).get(id) : undefined;
+  const record = e ? await builtInRecordOf(id) : undefined;
   if (!e || !record) return false;
   const choice = choosePublished(record, e);
   return choice.use === 'built-in' && !choice.same;
