@@ -20584,13 +20584,14 @@ async function editorPartBChecks(browser) {
 /**
  * `n` frames of the page. MapMaker may have drawn in none of them: a slow graphics card (software drawing on a busy
  * runner) gets one picture at a time (editor/renderGate.ts). Clicks are aimed by the last picture and colours read from
- * it, so a picture it still owes is waited for too.
+ * it, so a picture it still owes is waited for too, and one frame after it: a frame puts the labels and pins where the
+ * picture before it had their places.
  */
 function frames(page, n = 10) {
   return page.evaluate((n) => new Promise((done) => {
     let left = n;
     const owes = () => !!window.__editor?.view?.gate?.owes && !document.getElementById('editor').hidden;
-    const tick = () => (--left <= 0 && !owes() ? done() : requestAnimationFrame(tick));
+    const tick = () => requestAnimationFrame(--left <= 0 && !owes() ? done : tick);
     requestAnimationFrame(tick);
   }), n);
 }
