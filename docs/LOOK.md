@@ -1045,13 +1045,16 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
 - **On and off:** `GameView.railLightOn(slot)`; off means off for whoever looks. A cloaked fighter's light is out for everybody
   else, as their gun is, and a fallen one's goes out.
 - **Never a flash, with Reduce flashing off too.** A light shaken at a white wall changed it 15 times a second. One that
-  turns back on itself three times within 0.9 s (its way, or its carrier's steps from side to side) goes down to a fifth
-  within a tenth of a second, too little for a change that counts, and comes back once it has been steady for 0.6 s. Your
-  own isn't held back in your own view, where it moves with you and nothing flashes. Off is off at once,
-  but all the lights of a page together come on at most three times in two seconds, however fast somebody presses. At a wall
-  close by it turns itself down to 0.4. **With the setting on** it is 0.6 as strong, follows the gun more slowly (0.14 s, not
-  0.05), comes up and goes out over half a second and comes on at most once a second. Its moment in the flicker check: `raillight`,
-  one view and two, held to six changes a second within any ten degrees with the setting on and off.
+  turns back on itself twice within 0.45 s (its way, or its carrier's steps from side to side), or once while the view of
+  somebody who looks on is shaken, goes down to a tenth of its strength within a sixteenth of a second, too little for a
+  change that counts, and comes back once it has been steady for 0.6 s; lights shaken together share that tenth. Aiming, a
+  corner cleared, a flick put right, recoil and a trembling hand don't set it off. Your own isn't held back in your own
+  view, where it moves with you and nothing flashes. Off is off at once, but all the lights of a page together come on at
+  most three times in two seconds, however fast somebody presses, and a lens as often. At a wall close by a light turns
+  itself down to 0.4. **With the setting on** it is 0.6 as strong, follows the gun more slowly (0.14 s, not 0.05), comes up
+  and goes out over half a second and comes on at most once a second. Its moment in the flicker check: `raillight`, one view
+  and two, held to six changes a second within any ten degrees with the setting on and off. The same wall is a unit test of
+  the brake (client/test/railLight.test.ts).
 - **Known limits:** people throw no shadow; what is narrower than the rays are apart (24 cm at 3 m) throws none; two
   openings one behind the other can cost a corner of the light for a third of a second.
 - `?rail=sheet` draws the flat pieces everywhere, `?rail=off` nothing. Unit tests: client/test/railLight.test.ts,
@@ -1214,7 +1217,7 @@ What flickered, and what the setting does to each:
 | An arc turret's charge | its glow and ball flicker 7 times a second; the pack's crackling ball of lightning | steady glow, the plain ball |
 | Electric fence wires (border and placed) | hum at 2 and 7.5 Hz plus random crackles | a steady glow breathing slowly |
 | Blasts (`blastFx`, the plain fireball, vehicle explosions) | full brightness at once; a white-hot flash ball on vehicles | dimmed the nearer they are to the camera (`blastStrength`: 30 % within 0.6 radii, full beyond 3.6 radii) and drawn smaller there (`blastSize`: half size within 0.6 radii, full beyond 3.6 radii, so the camera is never inside a fireball whose sheets sweep across the whole view: four grenades 3-5 m off read up to 7 transitions a second at full size, none at half), brought up over 0.12 s (`GodotVfx` gain and fade-in: each brightness step a copy of the effect's materials; additive pieces are scaled down, pieces drawn over the scene (smoke, debris, cut-out fireballs) only have their bright parts capped, at 0.3 + 0.7 × gain, so smoke keeps its grey), no white flash ball. Either way (since 2026-11-27) a blast's pieces fade out as they near the camera (`godotVfx.ts` `NEAR_FADE`: gone within 0.6 m, whole from 2.8 m) and are drawn over the scene without writing depth, and its bright parts keep their hue under the cap (scaled down, not clipped per channel, which turned a dimmed fireball olive); from inside one the view hazes a little in a dark grey (`blastHaze.ts`: at most 0.3 of a smoke grenade's haze, eased in, slower with the setting on: 0.8 a second against 1.5) instead of its cards filling the view as solid slabs (owner, 2026-11-27: walls and floor seemed to vanish). Its moment: `inside`; the e2e flow `blastview` checks the room still draws behind it |
-| A Rail Light (`railLight.ts`) | full strength; one shaken at a wall goes down to a fifth, comes on at most 3 times in 2 seconds | 0.6 as strong, slower behind the gun, eased over 0.5 s, comes on at most once a second. Its moment: `raillight` |
+| A Rail Light (`railLight.ts`) | full strength; one shaken at a wall goes down to a tenth, comes on at most 3 times in 2 seconds | 0.6 as strong, slower behind the gun, eased over 0.5 s, comes on at most once a second. Its moment: `raillight` |
 | Muzzle flashes (yours and others') | as the pack draws them | 75 % size, 45 % opacity (`SAFE_MUZZLE`) |
 | A pair's muzzle flashes (dual wielding, your own two guns in first person; `pairView.ts` `PairFlashGate`) | every round of both guns flashes | the two guns share one flash, each at `SAFE_MUZZLE`: never two at once, never more often than one gun's rounds come (a round's flash is left out when either gun flashed within the gun's firing interval; both triggers on one tick take turns). Its moment: `pair` |
 | Someone else's pair's muzzle flashes (dual wielding in third person: another player's two guns, or yours in third person; `view.ts` `remoteFlash`) | every round of both guns flashes at its own gun's muzzle | the same shared flash per character (`PairFlashGate`, one per character): both guns' rounds arriving in one snapshot take turns, never two at once, never more often than one gun's rounds. Its moment: `pairtp` |
