@@ -354,13 +354,22 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
   }
   mesh.thinInstanceBufferUpdated('matrix');
 }
-/** PROTOTYPE (sim/inverterTrial.ts): how many of the clods float along the trigger's edge; the others rise inside it. */
-const INVERTER_EDGE = 16;
+/** PROTOTYPE (sim/inverterTrial.ts): how many of the clods rise inside the trigger; the others float along its edge. */
+const INVERTER_INNER = 6;
+/** PROTOTYPE: how many float along the edge: one every 55 cm, however long the edge is (16 at 1.4 m round). */
+export function edgeStones(r: number, corner = r): number {
+  return Math.round((8 * (r - corner) + 2 * Math.PI * corner) / 0.55);
+}
+/** PROTOTYPE: all the clods of the trial's look. */
+function trialStones(): number {
+  const { triggerRadius, corner } = THROWABLE_DEFS.inverter.projectile.mine! as { triggerRadius: number; corner?: number };
+  return INVERTER_TRIAL.look === 'today' ? INVERTER_CHUNKS : edgeStones(triggerRadius, corner) + INVERTER_INNER;
+}
 /** Pale and dark in turn, so that some stand out on any floor. */
 const INVERTER_PALE = [0.82, 0.74, 0.6] as const;
 const INVERTER_DARK = [0.22, 0.17, 0.12] as const;
 /**
- * PROTOTYPE: the trial's clods: 16 stones hang a hand above the floor along the trigger's edge, evenly spaced, all
+ * PROTOTYPE: the trial's clods: stones hang a hand above the floor along the trigger's edge, evenly spaced, all
  * drifting the same way round it, so that they show it without a line; the other six rise higher inside.
  */
 function inverterEdge(mesh: Mesh, id: number, armed: number, t: number): void {
@@ -370,8 +379,9 @@ function inverterEdge(mesh: Mesh, id: number, armed: number, t: number): void {
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   // (Once round in half a minute at 1.4 m, the same pace on a longer edge.)
   const drift = (t * 0.3) / (8 * (r - corner) + 2 * Math.PI * corner);
-  for (let i = 0; i < INVERTER_CHUNKS; i++) {
-    const edge = i < INVERTER_EDGE;
+  const along = trialStones() - INVERTER_INNER;
+  for (let i = 0; i < along + INVERTER_INNER; i++) {
+    const edge = i < along;
     const size = edge ? 0.032 + rnd() * 0.026 : 0.012 + rnd() ** 2.5 * 0.06;
     const top = edge ? 0.12 + rnd() * 0.16 : 0.35 + rnd() * 0.65;
     const delay = rnd() * 0.3;
@@ -379,9 +389,9 @@ function inverterEdge(mesh: Mesh, id: number, armed: number, t: number): void {
     const spin = (rnd() - 0.5) * 1.6;
     const up = Math.max(0, Math.min(1, (armed - delay) / 0.9));
     const ease = 1 - (1 - up) ** 3;
-    const a = (i / (INVERTER_CHUNKS - INVERTER_EDGE)) * Math.PI * 2 + t * 0.2;
+    const a = (i / INVERTER_INNER) * Math.PI * 2 + t * 0.2;
     const inner = r * (0.25 + rnd() * 0.4);
-    const [x, z] = edge ? reachEdge((i + rnd() * 0.24) / INVERTER_EDGE + drift, r, corner, size) : [Math.cos(a) * inner, Math.sin(a) * inner];
+    const [x, z] = edge ? reachEdge((i + rnd() * 0.24) / along + drift, r, corner, size) : [Math.cos(a) * inner, Math.sin(a) * inner];
     CHUNK_P.set(x, -0.05 + top * ease + Math.sin(t * 1.6 + phase) * 0.035 * ease, z);
     CHUNK_S.set(size * (0.9 + rnd() * 0.5), size * (0.7 + rnd() * 0.4), size * (0.9 + rnd() * 0.5));
     Quaternion.RotationYawPitchRollToRef(phase + t * spin, phase * 0.7 + t * spin * 0.6, phase * 0.3, CHUNK_Q);
@@ -6765,10 +6775,10 @@ export class GameView {
       chunks.material = INVERTER_TRIAL.look === 'today' ? this.projMat('inverterChunkMat', INVERTER_CHUNK) : this.projMat('inverterEdgeMat', '#ffffff');
       chunks.isPickable = false;
       chunks.alwaysSelectAsActiveMesh = true;
-      const matrices = new Float32Array(16 * INVERTER_CHUNKS);
+      const matrices = new Float32Array(16 * trialStones());
       chunks.metadata = { castsNoShadow: true, matrices };
       chunks.thinInstanceSetBuffer('matrix', matrices, 16, false);
-      if (INVERTER_TRIAL.look !== 'today') chunks.thinInstanceSetBuffer('color', new Float32Array(Array.from({ length: INVERTER_CHUNKS }, (_, i) => [...(i % 2 ? INVERTER_DARK : INVERTER_PALE), 1]).flat()), 4, true);
+      if (INVERTER_TRIAL.look !== 'today') chunks.thinInstanceSetBuffer('color', new Float32Array(Array.from({ length: trialStones() }, (_, i) => [...(i % 2 ? INVERTER_DARK : INVERTER_PALE), 1]).flat()), 4, true);
       chunks.setEnabled(false);
       chunks.parent = node;
     }
