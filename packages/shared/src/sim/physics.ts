@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { boxQuat, type Rot, type WorldBox } from '../map/geometry.ts';
 import type { Vec3 } from '../math.ts';
-import { PLAYER } from './constants.ts';
+import { PLAYER, quantize } from './constants.ts';
 import { simProfile } from './profile.ts';
 import { hypot } from '../math.ts';
 import type { EnvWorldShape } from '../map/environment.ts';
@@ -643,17 +643,22 @@ export class PhysicsWorld {
     let next = { x: feet.x + m.x, y: startY + m.y, z: feet.z + m.z };
     // The controller can let a capsule creep into a gap a little smaller than it (a standing
     // player through a window): refuse a move that ends inside the level when it didn't start there.
-    if (!this.headroom(next, height, radius, query) && this.headroom(feet, height, radius, query)) {
+    // Asked of the place as it is kept, to the millimetre (movement.ts): rounded only afterwards, a body that just fitted
+    // under a slope or a low edge lay a hair inside it, counted as having started inside from then on, and crept through
+    // the block, a centimetre a tick.
+    const fits = (at: Vec3) => this.headroom({ x: quantize(at.x), y: quantize(at.y), z: quantize(at.z) }, height, radius, query);
+    if (!fits(next) && fits(feet)) {
+      // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
+      // finds nothing and puts the capsule 1 to 30 cm into the floor. Back where it was, the same keys gave the same
+      // answer every tick, and the player stood still on open, flat floor. So a move that ends inside the level by
+      // sinking keeps its step along the floor, wherever the body fits: at the height it had, or, for one that sank a
+      // little at a time (up to 3 cm still pass for standing on it), first a centimetre up, where its move began.
       const upright = { x: feet.x, y: next.y, z: feet.z };
-      if (this.headroom(upright, height, radius, query)) next = upright;
-      else {
-        // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
-        // finds nothing and puts the capsule 6 to 30 cm into the floor. Back where it was, the same keys gave the same
-        // answer every tick, and the player stood still on open, flat floor. So a move that ends inside the level by
-        // sinking keeps its step along the floor at the height it had, if the body fits there.
-        const level = { x: next.x, y: feet.y, z: next.z };
-        next = next.y < feet.y - SUNK && this.headroom(level, height, radius, query) ? level : { ...feet };
-      }
+      const level = { x: next.x, y: feet.y, z: next.z };
+      const lifted = { x: next.x, y: startY, z: next.z };
+      const sank = feet.y - quantize(next.y);
+      const ways = sank <= 0 ? [upright] : sank > SUNK ? [upright, level, lifted] : [lifted, level, upright];
+      next = ways.find(fits) ?? { ...feet };
     }
     let grounded = this.controller.computedGrounded();
     let movedY = m.y + START_LIFT;
