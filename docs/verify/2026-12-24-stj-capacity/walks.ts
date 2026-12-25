@@ -77,6 +77,12 @@ if (mode === 'walks') {
   // (The bots' floor knows no parked vehicle: a walk that stops at one says nothing about the building. Counted by itself, and no fault.)
   const cars = map.entities.filter((e: any) => e.kind === 'mount'), held = new Map<string, number>();
   const carAt = (p: any) => cars.find((e: any) => Math.hypot(e.position[0] - p.x, e.position[2] - p.z) < 3 && Math.abs(e.position[1] - p.y) < 2);
+  // (Nor does the walker climb: where the way goes up or down a ladder or out of the water, over a metre in one place, it stops. Counted by itself too; whether bots take
+  // ladders and leave the water is asked by the game's own tests, and ways.ts finds their ways.)
+  const ladders = map.entities.filter((e: any) => e.kind === 'ladder'), waters = map.entities.filter((e: any) => e.kind === 'water' && e.size);
+  const climbs = (p: any, to: any) => !!to && Math.abs(to.y - p.y) > 1 && flat(p, to) < 2.5 && (ladders.some((e: any) => Math.hypot(e.position[0] - p.x, e.position[2] - p.z) < 3)
+    || waters.some((e: any) => Math.abs(p.x - e.position[0]) < e.size[0] / 2 + 1 && Math.abs(p.z - e.position[2]) < e.size[2] / 2 + 1 && p.y < e.position[1] + e.size[1]));
+  let climbed = 0;
   const again: any[] = [];
   let ok = 0, none = 0, low = 0, least = 99, leastAt = '';
   for (const [a, b] of pairs as [string, string][]) {
@@ -93,12 +99,12 @@ if (mode === 'walks') {
         if (down && up && down + up < least) { least = down + up; leastAt = `${say(p)}, ${a} to ${b}`; }
       }
     }
-    for (const run of [false, true]) jobs.push({ from: path[0], path, run, done: (there: boolean, at: any, i: number) => { if (there) ok++; else again.push({ from: path[0], path, run: false, low: true, done: (crouched: boolean) => { if (crouched) low++; const car = carAt(at); if (car) held.set(car.id, (held.get(car.id) ?? 0) + 1); else bad.push(`${run ? 'running' : 'walking'}: ${a} to ${b} stops at ${say(at)}, on the way to ${say(path[i] ?? path.at(-1))}; crouched it ${crouched ? 'gets there' : "doesn't get there either"}`); } }); } });
+    for (const run of [false, true]) jobs.push({ from: path[0], path, run, done: (there: boolean, at: any, i: number) => { if (there) ok++; else again.push({ from: path[0], path, run: false, low: true, done: (crouched: boolean) => { if (crouched) low++; const car = carAt(at); if (car) held.set(car.id, (held.get(car.id) ?? 0) + 1); else if (climbs(at, path[i])) climbed++; else bad.push(`${run ? 'running' : 'walking'}: ${a} to ${b} stops at ${say(at)}, on the way to ${say(path[i] ?? path.at(-1))}; crouched it ${crouched ? 'gets there' : "doesn't get there either"}`); } }); } });
   }
   walk(jobs);
   walk(again);
   const off = names.filter((n) => !floor[n]);
-  console.log(`${basename(file!)}, ${size}: ${jobs.length} walks between ${names.length} places, ${ok} arrive, ${jobs.length - ok} don't (${low} of them do crouched)${held.size ? `, stopped by a parked vehicle: ${[...held].map(([id, n]) => `${n} at ${id}`).join(', ')}` : ''}; ${none} pairs without a way; places off the bots' floor: ${off.join(', ') || 'none'}; least room over a way ${least.toFixed(2)} m at ${leastAt} (this body stands ${(s.PLAYER.height * body.scale).toFixed(2)} m); ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`${basename(file!)}, ${size}: ${jobs.length} walks between ${names.length} places, ${ok} arrive, ${jobs.length - ok} don't (${low} of them do crouched)${climbed ? `, ${climbed} stop at a ladder or in the water, where the way climbs and this walker doesn't` : ''}${held.size ? `, stopped by a parked vehicle: ${[...held].map(([id, n]) => `${n} at ${id}`).join(', ')}` : ''}; ${none} pairs without a way; places off the bots' floor: ${off.join(', ') || 'none'}; least room over a way ${least.toFixed(2)} m at ${leastAt} (this body stands ${(s.PLAYER.height * body.scale).toFixed(2)} m); ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   for (const b of bad.slice(0, 25)) console.log(`  ${b}`);
   process.exit(bad.length || off.length ? 1 : 0);
 }

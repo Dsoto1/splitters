@@ -8,7 +8,8 @@
 // TIME=1 takes the time of scene.render() instead, the browser's draw calls left empty (so: the engine's own work on the processor, not the
 // graphics chip's), narrow and wide in turns, ten rounds of 80 pictures a place. Nothing else may run beside it.
 // WHO=1 names what else differs between two readings of a place (things that move come and go by themselves).
-// SHOTS=<folder> takes pictures instead: at each place as it is, with wide squares, and as it is again (what differs by itself), the wind held.
+// SHOTS=<folder> takes pictures instead: at each place as it is, with wide squares, and as it is again (what differs by itself), the wind held. LOOKS=now takes only the
+// first of the three: enough, and three times as quick, where only the map is to be seen.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -224,7 +225,7 @@ for (const arg of maps) {
     await page.evaluate(() => { for (const e of window.__sq.all) Object.defineProperty(e.materials.wind, 'time', { get: () => 0, set: () => {} }); window.__count = false; });
     for (const v of views) {
       await page.evaluate(look, v);
-      for (const [n, wide] of [['now', false], ['wide', true], ['again', false]]) {
+      for (const [n, wide] of [['now', false], ['wide', true], ['again', false]].filter(([n]) => !process.env.LOOKS || process.env.LOOKS.split(',').includes(n))) {
         await page.evaluate((w) => window.__sq.swap(w), wide);
         const r = await read(2);
         await page.screenshot({ path: `${process.env.SHOTS}/${id}-${quality}-${v.name.replace(/[^a-z0-9]+/gi, '_')}-${n}.png`, timeout: 180000 });
