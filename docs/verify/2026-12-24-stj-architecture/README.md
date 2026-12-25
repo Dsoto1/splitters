@@ -4,8 +4,8 @@
 (`docs/coordination/2026-12-24-stj-team/base.sh`); **nothing here is on the map.**
 
 DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsides of the halls](HALLS.md), [the grounds](GROUNDS.md),
-[the places where walks and roads meet badly](JUNCTIONS.md), [DeVarne's roof](ROOF.md), [the ten weakest places outdoors](WALK.md)
-and [the first three of those, built as lists](THREE.md): roads, court and post office.
+[the places where walks and roads meet badly](JUNCTIONS.md), [DeVarne's roof](ROOF.md), [the ten weakest places outdoors](WALK.md),
+[the first three of those, built as lists](THREE.md) (roads, court and post office) and [five more in one planting list](PLANTING.md).
 
 **All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
 three steps mend it (`steps-front.json`). A second, smaller list gives the hall's tower proper windows in place of two low slots

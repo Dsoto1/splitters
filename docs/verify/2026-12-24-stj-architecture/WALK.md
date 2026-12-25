@@ -2,7 +2,7 @@
 
 25 December 2026, Architecture session, for lane B's lead. **Nothing here is built and nothing is on the map:** it is a list to choose from.
 
-*Since then:* 2, 3 and 4 stand as step lists on the common copy, [with pictures and checks](THREE.md).
+*Since then:* 2, 3 and 4 stand as step lists on the common copy, [with pictures and checks](THREE.md), and so do 6 to 10 as [one planting list](PLANTING.md).
 
 I walked the common copy (`b39e97c6f9f0`, every finished list on it) at eye height, 1.65 m: every street, the green, the courts, the fields and round
 the houses. 156 standpoints, each on High and on Low, and sixteen more angles at the places that caught my eye; I looked at every picture. **High and Low
