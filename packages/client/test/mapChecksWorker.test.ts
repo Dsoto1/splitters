@@ -1,7 +1,8 @@
 // MapMaker's check worker (editor/mapTestWorkerCore.ts): the navigation check answers first, then the jump pads
 // flown by a player's body (shared sim/padFlight.ts), whose misses MapChecks lists as warnings like the rest.
 import { describe, expect, it } from 'vitest';
-import { boxesPrint, buildMapDecor, buildMapGeometry, mapAsPlayed, unpackFaces, visibleFaces, type MapDocument } from '@tiletrigger/shared';
+import { buildMapGeometry, mapAsPlayed, type MapDocument } from '@tiletrigger/shared';
+import { drawLevel, levelBoxes, levelPrint } from '../src/levelDrawing.ts';
 import { runMapTest, type FromMapTest } from '../src/editor/mapTestWorkerCore.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
@@ -19,8 +20,8 @@ const beam = (id: string, z: number) =>
 const check = async (map: MapDocument, padNav?: boolean): Promise<FromMapTest[]> => {
   const got: FromMapTest[] = [];
   await runMapTest({ k: 'nav', doc: map, computed: false, token: 7, ...(padNav === undefined ? {} : { padNav }) }, (m) => got.push(m));
-  // (The map's drawn faces, for a Test, come between: their own test below.)
-  return got.filter((m) => m.k !== 'faces');
+  // (The map's level, for a Test, comes between: its own test below.)
+  return got.filter((m) => m.k !== 'level');
 };
 
 describe("MapMaker's check worker", () => {
@@ -30,16 +31,16 @@ describe("MapMaker's check worker", () => {
     expect(got[1]).toEqual({ k: 'pads', token: 7, issues: [] });
   });
 
-  it('sends the drawn faces of the map as played after the navmesh, packed, with the print of their box list', async () => {
+  it('sends the level of the map as played after the navmesh, with its print (a Test draws from it: levelDrawing.test.ts)', async () => {
     const got: FromMapTest[] = [];
     const map = padYard();
     await runMapTest({ k: 'nav', doc: map, computed: false, token: 7 }, (m) => got.push(m));
-    expect(got.map((m) => m.k)).toEqual(['nav', 'faces', 'pads']);
-    const f = got[1] as Extract<FromMapTest, { k: 'faces' }>;
+    expect(got.map((m) => m.k)).toEqual(['nav', 'level', 'pads']);
+    const { print, level } = got[1] as Extract<FromMapTest, { k: 'level' }>;
     const played = mapAsPlayed(map);
-    const boxes = [...buildMapGeometry(played), ...buildMapDecor(played)];
-    expect(f.print).toBe(boxesPrint(boxes));
-    expect(unpackFaces(f.data)).toEqual(visibleFaces(boxes));
+    const boxes = levelBoxes(played, buildMapGeometry(played));
+    expect(print).toBe(levelPrint(played, boxes));
+    expect(level).toEqual(drawLevel(played, boxes));
   });
 
   it("hands on the navmesh it built, keyed by what it was built from (for MapMaker's Test)", async () => {

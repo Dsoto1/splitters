@@ -64,6 +64,8 @@ const OPEN_SIDED = [
   // The great chapel's bay and front (its doors stand in walls of blocks, its nave runs on into the next bay).
   'setpiece.chapel_great_bay',
   'setpiece.chapel_great_front',
+  // The barracks hall's middle: its corridor runs out of both ends on every floor, its front door is an open arch.
+  'setpiece.barracks_centre',
   'setpiece.gym_bay',
   'setpiece.gym_entrance',
   // St. Jasper's step 14: the gym's front (its front wall built of blocks) and the locker wing (its gym side left to the
@@ -115,6 +117,9 @@ const OPEN_SIDED = [
   'setpiece.dorm_entry_bay',
   // St. John's step 7c (setPiecesAcademy.test.ts walks them): both stand open against a hall's doorway on their north side.
   'setpiece.entrance_porch',
+  // The Broad Porch, the same way: open to the paving, a doorway behind it. Bots and players of every size walk it in
+  // setPieceCampusFronts.test.ts.
+  'setpiece.broad_porch',
   'setpiece.gate_tower_front',
   'setpiece.dorm_office_bay', 'setpiece.gable_wing', 'setpiece.gable_annex',
   'setpiece.hall_centre',

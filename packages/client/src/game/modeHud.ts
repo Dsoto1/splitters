@@ -29,6 +29,7 @@ import {
   type Vec3,
 } from '@tiletrigger/shared';
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
+import { sharedMarks } from './sharedMap.ts';
 import { HillCalls } from './hillCalls.ts';
 import { OUT_THIS_ROUND, type Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
@@ -131,6 +132,11 @@ export class ModeHud {
       const o = this.btObjective(i);
       return [{ x: e.position[0], z: e.position[2], color: state === BT_OBJ_PLANTED ? '#ff4a3a' : BT_COLORS[o.kind], label: o.label }];
     });
+  }
+
+  /** The match's objectives as every player may see them, whichever side they are on (the map three players share: sharedMap.ts). */
+  sharedMarks(): MinimapBlip[] {
+    return sharedMarks({ md: this.md, map: this.map, colors: this.teams.map((t) => t.color), flagHomes: this.flagHomes });
   }
 
   /** Flags drawn (for tests). */
@@ -441,7 +447,7 @@ export class ModeHud {
     const mine = this.myTeam?.id;
     this.flagsAway = [];
     const parts: string[] = [];
-    // Four players on this screen: only what is this player's or their side's (the rest stands once at the seam: fourStrip.ts).
+    // More players on this screen: only what is this player's or their side's (the rest stands once at the seam: fourStrip.ts).
     const own: string[] = [];
     const markers: Parameters<Hud['setModeMarkers']>[0] = [];
     const mark = (id: string, p: Vec3, color: string, icon: string, label: string) => {
