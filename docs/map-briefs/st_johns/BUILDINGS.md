@@ -109,6 +109,9 @@ On that last map the map check names the same four small things as before, no tr
 taken by mouse and keyboard in MapMaker's own page as well (a script at the controls, 10:14 UTC): nothing refused, the same map.
 Five of these lists are the Architecture session's (DeVarne's porch, stair head and turrets, the clock tower's door, Lantern Hall's boards); their steps are copied here unchanged, so that the map keeps one writer and one place for what lands on it.
 
+**With every list of the four campus sessions, planned or proposed, on one copy** (`scripts/join-all.sh`, their newest versions as of 09:55 UTC): 2,919 blocks, 1,499 props, 116 kinds, 231 lights, 129 draws, nothing refused. One prop is left then. Ten rows of
+headstones instead of fourteen in the churchyard would give four back.
+
 **The strip of grass** (55 cm long, 10 cm wide, there today too): the lawn outside DeVarne's south hall lies higher than its floor, and the drawing let it through under the wall. Lowering the lawn isn't possible there: its points stand 2.5 m
 apart, and the nearest two carry the lawn in front of the wall. A stone base 8 cm high along that wall covers it ([before and after](../../verify/2026-12-24-devarne-rooms/7-south-stair.jpg)).
 

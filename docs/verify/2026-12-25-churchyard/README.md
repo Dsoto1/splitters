@@ -47,7 +47,7 @@ The first two sheets were taken before the obelisks: the angels still stand in t
 | The map's size | 605 KB | 802 KB | 804 KB | 802 KB |
 
 The table's last column is the stones and obelisks alone. **With the fence: 1,410 props. With the gate as well: 1,414 props and 2,769 solid blocks;** 120 kinds, 210 lights and 131 draws stay.
-With every list the four campus sessions had planned or proposed by 09:16 UTC on one copy: 2,914 solid blocks, 1,499 props, 116 kinds, 231 lights, 130 draws; nothing refused.
+With every list the four campus sessions had planned or proposed by 09:55 UTC on one copy: 2,919 solid blocks, 1,499 props, 116 kinds, 231 lights, 129 draws; nothing refused.
 
 Solid blocks (2,765) and lights (210) are the same in the last three columns. The row's three models are 305 KB together, 772 to 1,204 triangles close by and 108 to 148 far off; the obelisk's
 two are 126 KB, 494 triangles close by and 112 far off.
@@ -70,7 +70,7 @@ Cover lies within 9 m against every one of those directions in all four.
 | Bots' ways on the whole map (with the rows, before the obelisks) | 1,888 of 1,888, on average as long as before |
 | Places nobody can leave; the map check | none; OK, the same four old remarks |
 | Tests | eight for the two pieces (every body runs between the stones and past them, on the flat and sunk into a slope; nobody is caught; a stone hides who crouches behind it, an obelisk who stands behind it), two for their drawing |
-| The four landings in a row on main as of 08:11 UTC: the first buildings, Harlan Pryce, the gym, the churchyard with its gate (09:25 UTC) | each map as checked before |
+| Nine landings in a row on main `7d4212bc6`: the first buildings, Harlan Pryce, the gym, the churchyard with its gate, then the five other halls (10:02 UTC) | each map as checked before |
 | Every test that reads the map, with the yard and the gate as they are now, on the last of nine landings on main `7d4212bc6` (10:12 UTC) | 54 of 54 files, 1,050 tests |
 | All 48 steps, and the gate's 18, taken by mouse and keyboard in MapMaker's own page (a script at the controls, 09:14 and 09:44 UTC) | none refused, the same map as the step tool's |
 
