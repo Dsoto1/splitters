@@ -119,6 +119,15 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   (style pack pieces, painted blocks) over a themed one; then the later box. A box wholly inside another draws nothing.
 - Faces of differently turned boxes that still share a plane (the tops of two blocks at different yaws, curved-wall
   joints) are cut as convex polygons by the same priority.
+- A curve made of straight pieces (a bent road's deck, a round wall, an arch, a roof's ridge) has the end of each piece
+  hidden just under the next one's surface. The level's depth bias (below) sets a surface seen flat back by up to a
+  pixel's depth, further than such an end that looks at the viewer, which then came through as a line one pixel wide
+  (`clipInOthers`, December 2026). So a face with an edge that runs for 10 cm or more at most 2 cm under the surface of a
+  box turned another way, and goes down from there, is cut where it enters that box; a face hidden whole, by several
+  boxes together as well, isn't drawn. What else of a face is hidden stays: it shows nowhere, and to cut it all away would
+  cost a big map a fifth more triangles. In twelve pictures of each of 90 maps 48,300 such pixels were left before and
+  10,400 now, with 3.9 % fewer triangles. What is left, where it was looked at, is really there: gaps and grooves of a few
+  millimetres between blocks, and the ends of a vault's strips over its joints.
 - A cut face still reaches 0.5 mm under the face that won (the seam), so no pixel cracks open along the joins; the
   sliver is far below a pixel past arm's length.
 - Where a surface goes on past an edge, in another piece of the same face or in the wall piece beside it, the shorter of

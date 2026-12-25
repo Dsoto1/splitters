@@ -89,6 +89,22 @@ describe('the end of a piece inside the next one', () => {
     expect(laps).toBeGreaterThan(0);
   });
 
+  it('leaves no strip along a joint that two boxes hide together, and no sliver beside what it cuts off', () => {
+    const { planeOf, to2, width } = planeGeometry;
+    // The narrowest piece of the last box.
+    const least = (boxes: WorldBox[]) =>
+      Math.min(...visibleFaces(boxes).filter((f) => f.box === boxes.length - 1).map((f) => width(f.corners.map((c) => to2(planeOf(f.normal, f.corners[0]!), c)))));
+    // Two boards side by side; a turned one in both of them, 1 cm short of their tops, that comes out below.
+    const boards = [-1, 1].map((x) => piece([x, 1, 0], [2, 2, 0.4]));
+    expect(least([...boards, piece([0, 0.745, 0], [1, 2.49, 0.1], 0.3)])).toBeGreaterThan(0.09);
+    // A tilted slab, half of it in a block tilted alike and half in an upright one, whose front it ends 1.5 cm short of.
+    const end: V = [0, 1.3 - Math.sin(0.3) * 1.5, 0.47 - Math.cos(0.3) * 1.5];
+    const alike = piece([-1, end[1] + Math.sin(0.3) * 0.2, end[2] + Math.cos(0.3) * 0.2], [2, 0.6, 3], 0, 0.3);
+    expect(least([alike, piece([1, 1, 0], [2, 2, 1]), piece(end, [2, 0.1, 3], 0, 0.3)])).toBeGreaterThan(0.09);
+    // One whose top is cut near a corner: by the shorter cut first, a strip 0.8 mm wide stayed beside it.
+    expect(least([piece([0, 0, 0], [3.5, 0.9, 3.5]), piece([-0.7, 0.1, 1.9], [2.5, 0.7, 0.5], 0.8)])).toBeGreaterThan(0.09);
+  });
+
   it('stays where it shows nowhere: deeper in, or right under where the piece itself comes out', () => {
     const floor = piece([0, -0.2, 0], [8, 0.4, 8]);
     const sides = (b: WorldBox) => visibleFaces([floor, b]).filter((f) => f.box === 1 && Math.abs(f.normal[1]) < 0.1);

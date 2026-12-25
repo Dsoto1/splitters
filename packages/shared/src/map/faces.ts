@@ -79,8 +79,9 @@ const JOIN = 4e-4;
  * box to cut the face (HIDDEN-EDGES). The level is drawn behind what lies in its planes by up to a pixel's depth
  * (LEVEL_DEPTH_BIAS): a surface seen flat is set back further than a face just under it that looks at the viewer, so at
  * each joint of a curved wall, a bent road's deck, an arch or a ridge the end of one piece came through the next as a
- * line one pixel wide. 2 cm are a pixel's depth 20 m off (1080 lines); what lies deeper shows from further away only, and
- * hardly (counted on all 90 maps: what is left is the same with every hidden part cut).
+ * line one pixel wide. 2 cm are a pixel's depth 20 m off (1080 lines); what lies deeper shows from further away only.
+ * Counted in twelve pictures of each of 90 maps: 48,300 such pixels without it, 10,400 with it, and hardly fewer (9,300)
+ * with every hidden part cut.
  */
 const SHINE = 0.02;
 const SHINE_LONG = 0.1;
@@ -945,8 +946,8 @@ const axesOf = (q: Rot): [Vec3, Vec3, Vec3] => [rot(q, [1, 0, 0]), rot(q, [0, 1,
  * Faces that end inside a box of another frame: the pieces of a curved wall, of a bent road's deck or of an arch reach
  * into one another at their joints. A face hidden whole by such boxes isn't drawn. One with an edge that runs close under
  * the surface of such a box, the face going down from there, is cut by it (SHINE). What else of a face is hidden stays: it
- * shows nowhere, and to cut it all away would cost a big map a fifth more triangles (St. Jasper's: 94,000 on 429,000;
- * this takes 10,000 off).
+ * shows nowhere, and to cut it all away would cost a big map a fifth more triangles (St. Jasper's has 423,000; this takes
+ * 16,000 off).
  */
 function clipInOthers(boxes: readonly WorldBox[], groups: readonly Group[], faces: RenderFace[]): RenderFace[] {
   if (groups.length < 2) return faces;
