@@ -399,6 +399,10 @@ function inverterCue(ms: number, calm: boolean): { size: number; level: number }
   const out = Math.max(0, Math.min(1, ms / 320));
   return { size: 0.25 + 0.75 * (1 - (1 - out) ** 3), level: ms <= 0 ? 0 : 0.7 * Math.min(1, ms / 90) * Math.max(0, Math.min(1, (1100 - ms) / 450)) };
 }
+/** PROTOTYPE: how far the ring stands in for a light that isn't drawn (0..1), `ms` later: in or out over half a second (Reduce flashing: 1.2 s). */
+export function standIn(was: number, wanted: boolean, ms: number, calm: boolean): number {
+  return Math.max(0, Math.min(1, was + ((wanted ? 1 : -1) * ms) / (calm ? 1200 : 500)));
+}
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
 const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
@@ -1441,7 +1445,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; ring?: { level: number; at: number } }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -6594,10 +6598,15 @@ export class GameView {
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
         const still = INVERTER_TRIAL.still !== null ? arm + INVERTER_TRIAL.still : now - (p.movedAt ?? p.born);
         const shown = Math.max(0, Math.min(1, (still - arm) / 400));
+        // (PROTOTYPE, `cueglow`: where its light is left out, with no place for it on Low say, the ring stands in and stays.)
+        if (INVERTER_TRIAL.look === 'cueglow') {
+          const light = `proj:${id}`;
+          p.ring = { level: standIn(p.ring?.level ?? 0, shown > 0 && !this.lasting.drawn(light) && !this.lasting.pending(light), now - (p.ring?.at ?? now), calm), at: now };
+        }
         for (const m of p.node.getChildMeshes()) {
           if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) {
             const cue = INVERTER_TRIAL.look === 'today' ? null : inverterCue(still - arm, calm);
-            m.visibility = cue ? cue.level : 0.5 * shown;
+            m.visibility = cue ? Math.max(cue.level, 0.5 * (p.ring?.level ?? 0)) : 0.5 * shown;
             m.scaling.set(cue?.size ?? 1, 1, cue?.size ?? 1);
           }
           else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
