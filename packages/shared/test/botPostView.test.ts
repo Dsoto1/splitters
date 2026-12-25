@@ -2,7 +2,7 @@
 // own size (docs/bots/2026-12-24-post-view.md). Before, posts were found and turned from 1.5 m up, and a sniper then lay down with a wall before its eyes.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BODY_SIZES, BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, TICK_RATE, createRng, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
+import { BODY_SIZES, BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, TICK_RATE, createRng, initPhysics, loadMap, rulesForMode, type BotHint, type Vec3 } from '../src/index.ts';
 import { VantageBoard } from '../src/bots/vantage.ts';
 import { BotBrain, Match, initNavigation } from '../src/match.ts';
 
@@ -15,10 +15,10 @@ beforeAll(async () => {
 });
 
 /** A match with bots on the map, its board, the main area's ground (spread out) and its lanes. */
-function onMap(id: string): { m: Any; board: Any; ground: Vec3[]; lanes: Vec3[] } {
+function onMap(id: string, botHints?: BotHint[]): { m: Any; board: Any; ground: Vec3[]; lanes: Vec3[] } {
   const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
   if (!r.ok) throw new Error('map');
-  const m = new Match(r.map, rulesForMode(r.map, 'core.tdm'), 1) as Any;
+  const m = new Match(botHints ? { ...r.map, botHints } : r.map, rulesForMode(r.map, 'core.tdm'), 1) as Any;
   for (const look of ['core.dale', 'core.shiba', 'core.barnaby']) for (let i = 0; i < 6; i++) m.addBot(`${look}${i}`, CORE_BOT_PROFILES[i % 4]!, BOT_DIFFICULTIES.normal, false, { look });
   m.step();
   const places: Vec3[] = m.nav.mainPlaces();
@@ -149,4 +149,41 @@ it('posts are asked only for a kind and body size a bot wants, some 150 sight li
   const after = lines;
   for (let t = 0; t < 100; t++) board.step();
   expect(lines).toBe(after);
+});
+
+describe('a post a map maker placed (a bot hint) keeps its place and its facing; how low a bot watches from it is worked out', () => {
+  it('it lies down, crouches or stands: the lowest that sees over what is before it', () => {
+    const ground = Array.from({ length: 900 }, (_, i) => ({ x: (i % 30) * 4 - 40, y: 0, z: Math.floor(i / 30) * 4 + 4 }));
+    // (A wall this high before the spot: what is under it sees nothing.)
+    const stanceBehind = (wall: number, size: number, kind: 'sniper' | 'camp' = 'sniper') => {
+      const board = new VantageBoard([{ pos: { x: 0, y: 0, z: 0 }, kind, yaw: 0.2, reach: 90, height: 0, score: 2.6, hint: 'h' } as Any]);
+      board.watchFrom(ground, [], (a) => a.y > wall);
+      while (!board.ready(kind, size)) board.step();
+      const look = board.lookFrom(0, size);
+      if (look) expect({ yaw: look.yaw, reach: look.reach }).toEqual({ yaw: 0.2, reach: 90 });
+      return look ? look.stance : null;
+    };
+    // Open ground: lying down, as placed. A window sill, a parapet: crouched, a small body standing. A wall over its head: as placed.
+    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, 1))).toEqual([null, 1, 0, null]);
+    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, BODY_SIZES.small.scale))).toEqual([null, 0, null, null]);
+    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, BODY_SIZES.large.scale))).toEqual([null, 1, 0, null]);
+    // A camper crouches as it is.
+    expect([0, 0.9, 1.3, 3].map((wall) => stanceBehind(wall, 1, 'camp'))).toEqual([null, null, 0, null]);
+  });
+
+  it('at an upstairs window of the campus a sniper no longer lies down behind the wall', () => {
+    // (Second floor of the school building, over the main walk: its sill is 0.9 m up.)
+    const { m, board, ground, lanes } = onMap('st_johns', [{ id: 'h', kind: 'sniper', position: [-9.5, 4, -69.4], yaw: 0.175, radius: 1.5 }]);
+    try {
+      const i = board.spots.findIndex((s: Any) => s.hint === 'h');
+      const pos = board.spots[i].pos;
+      expect(seen(m, [...ground, ...lanes], pos, STANCES[2].eye, 0.175)).toBe(0);
+      while (!board.ready('sniper', 1)) board.step();
+      const w = onPost(m, board, i, 1);
+      expect(w).toEqual({ yaw: 0.175, stance: 1 });
+      expect(seen(m, [...ground, ...lanes], pos, STANCES[1].eye, 0.175)).toBeGreaterThan(20);
+    } finally {
+      m.destroy();
+    }
+  }, 60000);
 });

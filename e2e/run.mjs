@@ -9854,6 +9854,8 @@ async function editorTerrainGridChecks(browser) {
   await frames(page, 3);
   await page.selectOption('#ed-bd-border-east', 'coast');
   await page.waitForFunction(() => window.__editor.view.scene.meshes.some((m) => m.name === 'border_coast' && !m.isDisposed()), null, { timeout: T(10000) }).catch(() => {});
+  // (Its forest is trees, which are loaded: they stand a moment after the land does.)
+  await page.waitForFunction(() => window.__editor.view.border.scatters.some((s) => (s.stats()?.copies ?? 0) > 0), null, { timeout: T(30000) }).catch(() => {});
   const coast = await page.evaluate(() => {
     const ed = window.__editor;
     const t = ed.doc.terrain;
@@ -9862,10 +9864,10 @@ async function editorTerrainGridChecks(browser) {
     const sea = ed.view.scene.meshes.find((m) => m.name === 'border_coast_sea' && !m.isDisposed());
     land?.refreshBoundingInfo();
     const b = land?.getBoundingInfo().boundingBox;
-    return { sides: ed.doc.backdrop?.borderSides, verts: land?.getTotalVertices() ?? 0, minX: b?.minimumWorld.x, x1, sea: !!sea, canopy: ed.view.scene.meshes.some((m) => m.name === 'border_canopy' && !m.isDisposed()) };
+    return { sides: ed.doc.backdrop?.borderSides, verts: land?.getTotalVertices() ?? 0, minX: b?.minimumWorld.x, x1, sea: !!sea, trees: Math.max(0, ...ed.view.border.scatters.map((s) => s.stats()?.copies ?? 0)) };
   });
   check(!mainHasCoast && coast.sides?.east === 'coast' && coast.sides?.south === 'water', `the coast is a per-side border choice (${JSON.stringify(coast.sides)})`);
-  check(coast.verts > 500 && coast.minX >= coast.x1 - 1 && coast.sea && coast.canopy, `the coast is drawn past the east line: its land, the sea past the beach, forest inland (${JSON.stringify(coast)})`);
+  check(coast.verts > 500 && coast.minX >= coast.x1 - 1 && coast.sea && coast.trees > 100, `the coast is drawn past the east line: its land, the sea past the beach, forest inland (${JSON.stringify(coast)})`);
   await page.evaluate(([x, z]) => window.__editor.view.focus({ x, y: 0, z }), [coast.x1 + 10, -20]);
   await frames(page, 4);
   await shot('coast-border');
@@ -28619,21 +28621,36 @@ async function quarters(browser, n) {
   check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
   if (n === 3) {
     // A resize that changes nothing, with nobody moving: the map stays drawn. (Setting a canvas's size empties it.)
-    const still = await page.evaluate(() => new Promise((done) => {
+    // The match goes on meanwhile, and an arrow a pixel further on is another picture: the map is given the same arrows
+    // and marks from the first frame to the last.
+    const still = await page.evaluate(async () => {
       const cv = document.getElementById('couch-panel-map');
+      const { scene } = window.__cs.view;
+      const { minimap } = window.__cs.hud;
       const lit = () => {
         const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
         let k = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) k++;
         return k;
       };
+      const frames = (n) =>
+        new Promise((on) => {
+          const last = scene.getFrameId() + n;
+          const look = () => (scene.getFrameId() < last ? requestAnimationFrame(look) : on());
+          requestAnimationFrame(look);
+        });
+      const draw = minimap.drawShared;
+      let held = null;
+      minimap.drawShared = (canvas, k, arrows, marks) => draw.call(minimap, canvas, k, ...(held ??= structuredClone([arrows, marks])));
+      await frames(3);
       const before = lit();
       window.dispatchEvent(new Event('resize'));
-      const drawn = window.__cs.view.scene.getFrameId() + 3;
-      const look = () => (window.__cs.view.scene.getFrameId() < drawn ? requestAnimationFrame(look) : done({ before, after: lit() }));
-      requestAnimationFrame(look);
-    }));
-    check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
+      await frames(3);
+      const after = lit();
+      delete minimap.drawShared;
+      return { before, after, held: held?.map((a) => a.length) };
+    });
+    check(still.held && still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
@@ -34826,6 +34843,8 @@ try {
   // (The flows' server stays on its map: no vote between matches travelling it elsewhere mid-run.)
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(SERVER_PORT), BOT_FILL: '3', QUIET_STATS: '1', MAP_VOTE: '0' });
   await waitForHttp(CLIENT);
+  // (And for the flows' server: a page that asks before it listens is refused, once and for all, and `online` came first on a slow machine twice.)
+  await waitForHttp(`http://127.0.0.1:${SERVER_PORT}/info`, 60000);
   await sleep(1500);
   const launch = () => chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
   let browser = await launch();

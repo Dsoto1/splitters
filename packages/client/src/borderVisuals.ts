@@ -21,6 +21,7 @@ import {
   coastSides,
   getProp,
   resolveBackdrop,
+  shoreSeaLevel,
   mapTimeOfDay,
   sunAt,
   type BorderEdge,
@@ -105,17 +106,20 @@ export class BorderVisuals {
     private readonly scene: Scene,
     private readonly styler: MapStyler,
     private readonly models?: ModelLibrary,
+    /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. */
+    private readonly options: { shadowSets?: boolean | 'first' } = {},
   ) {}
 
-  /** (Re)build for this map; cheap to call again when nothing changed. */
-  update(doc: MapDocument, boxes: readonly WorldBox[]): void {
+  /** (Re)build for this map, a forest on the land outside as the backdrop drew it (build that first); cheap to call again when nothing changed. */
+  update(doc: MapDocument, boxes: readonly WorldBox[], land: DrawnLand | null = null): void {
     const edges = borderEdges(doc);
     const floorY = edges.length ? borderFloor(doc, boxes) : 0;
     const backdrop = resolveBackdrop(doc);
     // At a time of day, the sky it looks like then (night at 22:00 under a day sky: lit windows).
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
-    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges)]);
+    const onLand = land?.landShape && edges.some((e) => e.style === 'forest') ? land : null;
+    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges), onLand?.landShape]);
     if (key === this.key) return;
     const wooded = doc.metadata.id === this.map && edges.some((e) => e.style === 'forest' || e.style === 'coast');
     const keep = !wooded ? [] : this.standing ? this.scatters : this.leaving;
@@ -156,7 +160,7 @@ export class BorderVisuals {
     const waits: Promise<unknown>[] = [];
     if (of('cliffs').length) this.cliffs(of('cliffs'), ctx);
     if (of('skyline').length) waits.push(this.skyline(of('skyline'), ctx, build));
-    if (of('forest').length) waits.push(this.forest(of('forest'), ctx, build));
+    if (of('forest').length) waits.push(this.forest(of('forest'), onLand ? { ...ctx, ground: (x, z) => onLand.landAt(x, z) ?? ctx.ground(x, z) } : ctx, build));
     if (of('fence').length) this.fence(of('fence'), ctx);
     if (of('water').length) this.water(of('water'), ctx);
     if (of('coast').length) waits.push(this.coast(ctx, build));
@@ -405,11 +409,14 @@ export class BorderVisuals {
   /**
    * A dense wall of trees: undergrowth along the line, three or four rows of
    * our generated species (Environment Phase 2: they were Quaternius nature
-   * models), then more of them thinning out behind (the far rows) in front of
-   * a dark canopy band, so you never see daylight through it. The species
-   * draw through an EnvScatter: levels of detail and far stand-ins, batched by
-   * square, as the map's own trees are. Without a model library (a bare
-   * scene) the rows are low-poly cones as before.
+   * models), then more of them thinning out behind (the far rows), so many
+   * that you see no daylight through them. (Until 2026-12-25 a dark band 9 to
+   * 15 m high stood in their midst for that. The trees need no such help, and
+   * where the land rises it showed between the crowns as black patches. Only
+   * palms do, on their bare trunks: SHADE.) The species draw through an
+   * EnvScatter: levels of detail and far stand-ins, batched by square, as the
+   * map's own trees are. Without a model library (a bare scene) the rows are
+   * low-poly cones as before.
    */
   private async forest(edges: BorderEdge[], ctx: Ctx, build: number): Promise<void> {
     let r = 0;
@@ -417,13 +424,15 @@ export class BorderVisuals {
     const kit = ctx.snowy ? FOREST_KITS.snow : ctx.sandy ? FOREST_KITS.sand : FOREST_KITS.green;
     const copies: EnvCopy[] = [];
     const far: Matrix[] = [];
-    const canopy = new Geo();
-    const dark = Color3.FromHexString(ctx.snowy ? '#3a4a44' : ctx.sandy ? '#4f5a2e' : '#24361f');
-    const darker = dark.scale(0.7);
     const species = !!this.models;
-    const put = (list: readonly (readonly [string, number])[], x: number, y: number, z: number, s: number) => {
+    const shade = species && kit === FOREST_KITS.sand ? new Geo() : null;
+    // (Round the corner from a shore the land goes down under the sea: nothing grows there.)
+    const shores = borderEdges(ctx.doc).flatMap((e) => (e.style === 'water' ? [{ e, sea: shoreSeaLevel(ctx.doc, e, ctx.floorY) }] : []));
+    const wet = (x: number, y: number, z: number) => shores.some(({ e, sea }) => y < sea && (x - e.a[0]) * e.out[0] + (z - e.a[1]) * e.out[1] > 0);
+    const put = (list: readonly (readonly [string, number])[], x: number, y: number, z: number, s: number, front = false) => {
       const [model, size] = list[Math.floor(rand() * list.length)]!;
-      copies.push({ model, x, y, z, yaw: rand() * Math.PI * 2, scale: s * size });
+      const yaw = rand() * Math.PI * 2;
+      if (!wet(x, y, z)) copies.push({ model, x, y, z, yaw, scale: s * size, front });
     };
     for (const e of edges) {
       const [prev, next] = ctx.neighbours(e);
@@ -443,7 +452,7 @@ export class BorderVisuals {
         const y = ctx.ground(x, z) - 0.15;
         const s = 0.95 + rand() * 0.45;
         if (species) {
-          if (rand() < 0.7) put(kit.trees, x, y, z, s);
+          if (rand() < 0.7) put(kit.trees, x, y, z, s, true);
         } else far.push(Matrix.Compose(new Vector3(s, s * (0.9 + rand() * 0.4), s), Quaternion.Identity(), new Vector3(x, y, z)));
       }
       // Behind it, the far rows: packed close, then bigger and sparser.
@@ -455,33 +464,25 @@ export class BorderVisuals {
           else far.push(Matrix.Compose(new Vector3(s * 1.3, s * (0.85 + rand() * 0.5), s * 1.3), Quaternion.Identity(), new Vector3(x, ctx.ground(x, z) - 0.3, z)));
         }
       }
-      // Canopy band behind the near rows.
+      if (!shade) continue;
       const n = Math.max(2, Math.ceil((u1 - u0 + 80) / 6));
-      const bandRows: [number, number][] = [[13, 0], [16, 9], [24, 13], [48, 15], [90, 12]];
       const g = new Geo();
       for (let i = 0; i <= n; i++) {
         const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
-        const ground = ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0));
-        // Where a coast's forest ends at the shore, the band comes down to the ground over its last 40 m: left open, its
-        // end and underside show from the beach as a dark slab over the trees. (A little into it: the ground falls away
-        // outwards, and the band's long pieces run straight over it.)
-        const down = ctx.groundOut ? Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0) : 0;
+        // Where a coast's forest ends at the shore, it comes down to the ground over its last 40 m, and a little into it:
+        // left open, its end and underside show from the beach as a dark slab.
+        const down = Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0);
         const high = 1 - down * down * (3 - 2 * down);
-        bandRows.forEach(([v, k], b) => {
+        SHADE.forEach(([v, k], b) => {
           const [x, z] = f.at(u, v);
-          // On a coast the ground falls away outwards: the band follows it there, and past a free end of the stretch
-          // too (the band runs on 40 m towards the shore, where the headland eases down; held at the end's height
-          // it floated over the headland).
-          const under = ctx.groundOut ? ctx.ground(...f.at(u, v)) : ground;
-          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b === 0 ? darker : dark);
+          g.vert(x, ctx.ground(x, z) + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b ? SHADE_COLOR : SHADE_FOOT);
         });
       }
-      g.grid(n + 1, bandRows.length);
+      g.grid(n + 1, SHADE.length);
       g.orient(new Vector3(-e.out[0], 1, -e.out[1]));
-      canopy.append(g);
+      shade.append(g);
     }
-    const band = this.material('canopy', { color: '#ffffff', spec: 0 });
-    this.add(canopy.mesh('border_canopy', this.scene, band));
+    if (shade) this.add(shade.mesh('border_shade', this.scene, this.material('shade', { color: '#ffffff', spec: 0 })));
     if (far.length) {
       const cone = coneMesh(this.scene, 'border_trees_far', ctx.snowy);
       const coneMat = this.material('cones', { spec: 0 });
@@ -493,7 +494,7 @@ export class BorderVisuals {
       this.add(cone);
     }
     if (!copies.length) return;
-    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree' });
+    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets });
     this.scatters.push(scatter);
     // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);
@@ -571,7 +572,7 @@ export class BorderVisuals {
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
-    if (ends.size) await this.forest([...ends.keys()], { ...ctx, ground: made.ground, groundOut: true, neighbours: (e) => ends.get(e) ?? ctx.neighbours(e) }, build);
+    if (ends.size) await this.forest([...ends.keys()], { ...ctx, ground: made.ground, neighbours: (e) => ends.get(e) ?? ctx.neighbours(e) }, build);
   }
 
   // ---------------------------------------------------------------- water
@@ -679,6 +680,12 @@ function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
   );
 }
 
+/** The land outside as it is drawn (BackdropVisuals): its height at a place (null: none there), and a word that changes with its shape. */
+export interface DrawnLand {
+  readonly landShape: string;
+  landAt(x: number, z: number): number | null;
+}
+
 /** The order of the sides going round (each edge runs from its previous side to its next). */
 const SIDE_RING: readonly BorderSide[] = ['north', 'west', 'south', 'east'];
 
@@ -692,8 +699,6 @@ interface Ctx {
   sandy: boolean;
   /** Desert country: cliffs in red sandstone. */
   redRock: boolean;
-  /** The ground changes going out from the line (a coast's land): the forest's canopy band follows it. */
-  groundOut?: boolean;
   /** Styles of the sides before and after this edge (round the corners at its a and b ends). */
   neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle];
 }
@@ -1058,6 +1063,14 @@ interface Piece {
   sx: number;
   sy: number;
 }
+
+/**
+ * Palms and acacias stand on bare trunks: a low dark band among them keeps the bright land behind from showing in between.
+ * How far out (m), and how high over the land there: under the crowns, up a slope too.
+ */
+const SHADE: readonly (readonly [number, number])[] = [[13, 0], [16, 3.6], [24, 5.2], [48, 6], [90, 4.8]];
+const SHADE_COLOR = Color3.FromHexString('#4f5a2e');
+const SHADE_FOOT = SHADE_COLOR.scale(0.7);
 
 /** The forest border's species by ground: [species (`#variant`), its size factor], picked at random (repeats weigh more). */
 const FOREST_KITS = {

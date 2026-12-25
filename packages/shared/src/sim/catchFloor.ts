@@ -12,8 +12,12 @@ import type { Vec3 } from '../math.ts';
 const STEP = 0.5;
 /** A ladder's or a pad's foot this near (m) can be taken. */
 const NEAR = 1;
-/** Over the feet: a step's height (what is lower is walked up), the knees, the waist of someone crouched. What a body can't pass stops one of them. */
-const HEIGHTS = [0.35, 0.6, 0.95] as const;
+/** Over the feet: a step's height (what is lower is walked up) and the knees. What a body can't pass stops one of them, or a third at the top of the gap it needs. */
+const HEIGHTS = [0.35, 0.6] as const;
+/** The gap (m) a body on its feet needs, near enough: the waist of someone crouched. For whoever doesn't lie down to get out (bots; floaters can't), and for a jump or a climb. */
+export const GAP_ON_FEET = 0.95;
+/** ...and one lying down: this much (m) over its height. Every size gets through 7 cm over it and none through 6 (outOfBounds.test.ts). */
+export const GAP_OVER_LYING = 0.06;
 /** Steps along a block: where nothing at all stands on the floor, the search takes a block as one step (Riot Junction's floor is 45,000 m²). */
 const BLOCK = 4;
 /** A tick's share of the search, in steps walked. */
@@ -36,11 +40,20 @@ export interface CatchFloorWorld {
   pads: readonly JumpPad[];
 }
 
+/** What is known for bodies that need one gap: what a small one crawls under stops a large one. By step, and by empty block, whether it leads back. */
+interface Ground {
+  heights: readonly number[];
+  steps: Map<number, boolean>;
+  blocks: Map<number, boolean>;
+}
+
+const onFoot = (gap: number): readonly number[] => [...HEIGHTS.filter((h) => h < gap), gap];
+const UP = onFoot(GAP_ON_FEET);
+
 export class CatchFloor {
-  private readonly known = new Map<number, boolean>();
-  /** By block: whether the floor is empty there; and for empty ones, whether it leads back. */
+  private readonly grounds = new Map<number, Ground>();
+  /** By block: whether the floor is empty there. */
   private readonly empties = new Map<number, boolean>();
-  private readonly knownBlocks = new Map<number, boolean>();
   private search: Generator<void, void> | null = null;
   /** No ground of the main area, ladder or pad within a climb of the floor anywhere: nothing to look for. Undefined: not asked yet. */
   private hopeless: boolean | undefined;
@@ -55,17 +68,22 @@ export class CatchFloor {
     return Math.abs(p.y - this.world.top) < 0.15;
   }
 
-  /** Whether a body gets from `p` on that floor back to the main area. Null: still looking (step, once a tick). The same all over ground that joins up. */
-  leadsBack(p: Vec3): boolean | null {
+  /**
+   * Whether a body that gets through a gap `gap` high (m) gets from `p` on that floor back to the main area. Null: still looking (step, once a tick).
+   * The same all over ground that joins up.
+   */
+  leadsBack(p: Vec3, gap: number): boolean | null {
     const { top, climb, ladders, pads, mainBetween } = this.world;
     this.hopeless ??= ![...ladders, ...pads].some((l) => Math.abs(l.pos.y - top) < climb) && !mainBetween(top - 1, top + climb);
     if (this.hopeless) return false;
+    let ground = this.grounds.get(gap);
+    if (!ground) this.grounds.set(gap, (ground = { heights: onFoot(gap), steps: new Map(), blocks: new Map() }));
     // (All four steps round it: the nearest may lie inside the wall somebody stands against.)
     let out = 0;
     const unknown: [number, number][] = [];
     for (const x of new Set([Math.floor(p.x / STEP), Math.ceil(p.x / STEP)])) {
       for (const z of new Set([Math.floor(p.z / STEP), Math.ceil(p.z / STEP)])) {
-        const known = this.knownAt(x, top, z);
+        const known = knownAt(ground, x, top, z, top);
         if (known) return true;
         if (known === undefined) unknown.push([x, z]);
         else out++;
@@ -73,16 +91,16 @@ export class CatchFloor {
     }
     // One not looked at beside one that leads nowhere: it lies in or behind the wall, unless a body gets there from here.
     // (Else somebody walking along a wall stood at a new place each half metre, and was never put back.)
-    const next = unknown.find(([x, z]) => !out || this.reaches(p, x * STEP, z * STEP));
+    const next = unknown.find(([x, z]) => !out || this.reaches(ground, p, x * STEP, z * STEP));
     if (!next) return false;
-    this.search ??= this.look(...next);
+    this.search ??= this.look(ground, ...next);
     return null;
   }
 
   /** Whether nothing stands between a body at `p` and the step at (x, z). */
-  private reaches(p: Vec3, x: number, z: number): boolean {
+  private reaches(ground: Ground, p: Vec3, x: number, z: number): boolean {
     const len = Math.hypot(x - p.x, z - p.z);
-    return len < 0.01 || this.free({ ...p, y: this.world.top }, { x: (x - p.x) / len, y: 0, z: (z - p.z) / len }, len + 0.05, 0);
+    return len < 0.01 || this.free({ ...p, y: this.world.top }, { x: (x - p.x) / len, y: 0, z: (z - p.z) / len }, len + 0.05, 0, ground.heights);
   }
 
   /** One tick's share of the search under way, counted in steps and not by the clock (matches repeat). */
@@ -91,11 +109,11 @@ export class CatchFloor {
   }
 
   /** From step to step as a body goes: walking, or up onto what it can jump or climb onto, or down. */
-  private *look(x0: number, z0: number): Generator<void, void> {
+  private *look(ground: Ground, x0: number, z0: number): Generator<void, void> {
     const { physics, top, climb, inside, main } = this.world;
-    const seen = new Set<number>([this.key(x0, top, z0)]);
+    const seen = new Set<number>([key(x0, top, z0, top)]);
     const blocks = new Set<number>();
-    const has = (x: number, y: number, z: number): boolean => seen.has(this.key(x, y, z)) || (this.under({ x, y, z }) && blocks.has(blockKey(x, z)));
+    const has = (x: number, y: number, z: number): boolean => seen.has(key(x, y, z, top)) || (this.under({ x, y, z }) && blocks.has(blockKey(x, z)));
     // (`edge`: a step along an empty block's side, looked at for itself.)
     const open: [x: number, y: number, z: number, edge?: boolean][] = [[x0, top, z0]];
     let back = false;
@@ -106,7 +124,7 @@ export class CatchFloor {
         const b = blockKey(x, z);
         if (blocks.has(b)) continue;
         blocks.add(b);
-        back = this.knownBlocks.get(b) === true;
+        back = ground.blocks.get(b) === true;
         const [x1, z1] = [Math.floor(x / BLOCK) * BLOCK, Math.floor(z / BLOCK) * BLOCK];
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
           // The step on this side nearest the corner, and the one over the border from it.
@@ -118,7 +136,7 @@ export class CatchFloor {
         continue;
       }
       const at = { x: x * STEP, y, z: z * STEP };
-      back = main(at) || this.takes(at);
+      back = main(at) || this.takes(ground, at);
       const roof = physics.moveRay({ ...at, y: y + 0.3 }, { x: 0, y: 1, z: 0 }, climb + 0.7);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const to = { x: at.x + dx * STEP, y, z: at.z + dz * STEP };
@@ -130,13 +148,13 @@ export class CatchFloor {
         const higher = y + reach + 0.35 - over > y + 0.35;
         // On foot, over what a jump clears, or as high as the headroom here lets a climb go. (On foot under a ledge, and up onto it.)
         for (const up of reach > 1 ? [0, 1, reach] : [0]) {
-          if (!this.free(at, { x: dx, y: 0, z: dz }, STEP, up)) continue;
+          if (!this.free(at, { x: dx, y: 0, z: dz }, STEP, up, up ? UP : ground.heights)) continue;
           const from = y + up + 0.35;
           const down = physics.moveRay({ ...to, y: from }, { x: 0, y: -1, z: 0 }, from - top + 0.2);
           // (Zero: inside a wall.)
           if (down) {
-            const k = this.key(x + dx, from - down, z + dz);
-            if (this.knownAt(x + dx, from - down, z + dz)) back = true;
+            const k = key(x + dx, from - down, z + dz, top);
+            if (knownAt(ground, x + dx, from - down, z + dz, top)) back = true;
             if (!has(x + dx, from - down, z + dz)) open.push([x + dx, from - down, z + dz]);
             seen.add(k);
           }
@@ -145,12 +163,8 @@ export class CatchFloor {
       }
       yield;
     }
-    for (const k of seen) this.known.set(k, back);
-    for (const b of blocks) this.knownBlocks.set(b, back);
-  }
-
-  private knownAt(x: number, y: number, z: number): boolean | undefined {
-    return this.known.get(this.key(x, y, z)) ?? (this.under({ x, y, z }) ? this.knownBlocks.get(blockKey(x, z)) : undefined);
+    for (const k of seen) ground.steps.set(k, back);
+    for (const b of blocks) ground.blocks.set(b, back);
   }
 
   /** Whether step (x, z) is on the floor itself, in a block with nothing on it: no wall, slab or roof within a climb, no navmesh, ladder or pad, all inside the bounds. */
@@ -175,23 +189,22 @@ export class CatchFloor {
   }
 
   /** A ladder or a jump pad by `at`, with nothing in between. */
-  private takes(at: Vec3): boolean {
+  private takes(ground: Ground, at: Vec3): boolean {
     return [...this.world.ladders, ...this.world.pads].some(({ pos }) => {
       const len = Math.hypot(pos.x - at.x, pos.z - at.z);
       if (len > NEAR || Math.abs(pos.y - at.y) > 1) return false;
-      return len < 0.4 || this.free(at, { x: (pos.x - at.x) / len, y: 0, z: (pos.z - at.z) / len }, len - 0.35, 0);
+      return len < 0.4 || this.free(at, { x: (pos.x - at.x) / len, y: 0, z: (pos.z - at.z) / len }, len - 0.35, 0, ground.heights);
     });
   }
 
-  private free(at: Vec3, dir: Vec3, len: number, up: number): boolean {
-    return HEIGHTS.every((h) => this.world.physics.moveRay({ x: at.x, y: at.y + up + h, z: at.z }, dir, len) === null);
-  }
-
-  /** A step's number: its place and which metre over the floor it is on. */
-  private key(x: number, y: number, z: number): number {
-    return ((x + 4096) * 8192 + (z + 4096)) * 256 + Math.max(0, Math.min(255, Math.round(y - this.world.top)));
+  private free(at: Vec3, dir: Vec3, len: number, up: number, heights: readonly number[]): boolean {
+    return heights.every((h) => this.world.physics.moveRay({ x: at.x, y: at.y + up + h, z: at.z }, dir, len) === null);
   }
 }
 
 /** The number of the block step (x, z) is in. */
 const blockKey = (x: number, z: number): number => (Math.floor(x / BLOCK) + 4096) * 8192 + Math.floor(z / BLOCK) + 4096;
+/** A step's number: its place and which metre over the floor (`top`) it is on. */
+const key = (x: number, y: number, z: number, top: number): number => ((x + 4096) * 8192 + (z + 4096)) * 256 + Math.max(0, Math.min(255, Math.round(y - top)));
+const knownAt = (g: Ground, x: number, y: number, z: number, top: number): boolean | undefined =>
+  g.steps.get(key(x, y, z, top)) ?? (Math.abs(y - top) < 0.15 ? g.blocks.get(blockKey(x, z)) : undefined);

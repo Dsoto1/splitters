@@ -1,0 +1,149 @@
+/**
+ * SPLAT-SEARCH: what a mark costs. Laying one (a blast's scorch, a kill's blood) looked at every copy in the merged batches
+ * near it and made five new matrices and vectors for each, near or not: on Market Town most of a blast's 9 to 18 ms, and of
+ * the first one's 31, which ran it all cold.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { Splats } from '../src/game/splatDecals.ts';
+import { boxInto, copiesNear, gatherTriangles, type Box3, type Gathered } from '../src/game/splatSurfaces.ts';
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+const seeded = (n: number) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+
+/** A floor of slabs drawn as one batch: `side` × `side` of them, a metre each, round the middle; `only`: those alone. */
+function slabs(side: number, only?: (x: number, z: number) => boolean) {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const scene = new Scene(engine);
+  scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+  const slab = CreateBox('map_slab', { width: 0.98, height: 0.2, depth: 0.98 }, scene);
+  slab.material = new StandardMaterial('slab', scene);
+  const at: Matrix[] = [];
+  for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) if (!only || only(i - side / 2, j - side / 2)) at.push(Matrix.Translation(i - side / 2, -0.1, j - side / 2));
+  const buffer = new Float32Array(at.length * 16);
+  at.forEach((m, i) => m.copyToArray(buffer, i * 16));
+  slab.thinInstanceSetBuffer('matrix', buffer, 16, true);
+  slab.thinInstanceRefreshBoundingInfo(false);
+  slab.computeWorldMatrix(true);
+  return { scene, splats: new Splats(scene, () => null) };
+}
+const UP = { x: 0, y: 1, z: 0 };
+
+describe('what a mark looks at', () => {
+  it('makes nothing for a copy that is not near: forty by forty slabs cost what the few under the mark do', () => {
+    const { splats } = slabs(40);
+    const made = [vi.spyOn(Matrix.prototype, 'multiply'), vi.spyOn(Matrix, 'Invert'), vi.spyOn(Vector3, 'TransformCoordinates')];
+    expect(splats.land('scorch', { x: 3.2, y: 0, z: -5.1 }, UP, 2)).toBeGreaterThan(0);
+    // (Babylon's own decal makes a few; 1,600 copies made three each.)
+    expect(made.reduce((n, f) => n + f.mock.calls.length, 0)).toBeLessThan(100);
+  });
+
+  it('lays the same mark as when the slabs under it are all there are', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.3);
+    const p = { x: 3.2, y: 0, z: -5.1 };
+    const [all, few] = [slabs(40), slabs(40, (x, z) => Math.hypot(x - p.x, z - p.z) < 4)];
+    const mark = (s: Splats) => s.surface(s.land('scorch', p, UP, 2))!.pieces.map((q) => ({ n: q.indices.length, at: Array.from(q.positions, (v) => +v.toFixed(3)) }));
+    expect(mark(all.splats)).toEqual(mark(few.splats));
+  });
+
+  it('finds the copies whose ball meets the box, turned, scaled and moved ones too, and with a mesh of its own', () => {
+    const rnd = seeded(5);
+    const count = 400;
+    const matrices = new Float32Array(count * 16);
+    for (let i = 0; i < count; i++) Matrix.Compose(new Vector3(0.4 + rnd() * 2, 0.4 + rnd() * 2, 0.4 + rnd() * 2), Quaternion.FromEulerAngles(rnd() * 6, rnd() * 6, rnd() * 6), new Vector3(rnd() * 40 - 20, rnd() * 6 - 3, rnd() * 40 - 20)).copyToArray(matrices, i * 16);
+    const c: [number, number, number] = [0.2, 0.5, -0.1];
+    const box: Box3 = { min: [-3, -1, 2], max: [4, 1.5, 9] };
+    for (const world of [Matrix.Identity(), Matrix.Compose(new Vector3(1.4, 0.8, 1.1), Quaternion.FromEulerAngles(0.3, 1.1, -0.2), new Vector3(2, 0.5, -3))]) {
+      const want: number[] = [];
+      for (let i = 0; i < count; i++) {
+        const m = Matrix.FromArray(matrices, i * 16).multiply(world);
+        const at = Vector3.TransformCoordinates(new Vector3(...c), m);
+        const r = 0.9 * Math.max(...[0, 4, 8].map((k) => Math.hypot(m.m[k]!, m.m[k + 1]!, m.m[k + 2]!)));
+        if (at.x + r >= box.min[0] && at.x - r <= box.max[0] && at.y + r >= box.min[1] && at.y - r <= box.max[1] && at.z + r >= box.min[2] && at.z - r <= box.max[2]) want.push(i);
+      }
+      expect(want.length).toBeGreaterThan(10);
+      expect(want.length).toBeLessThan(count / 2);
+      expect(copiesNear(matrices, count, world.isIdentity() ? null : world.m, c, 0.9, box, [])).toEqual(want);
+    }
+  });
+});
+
+describe('the triangles near a mark', () => {
+  const rnd = seeded(11);
+  /** Loose triangles of every slant in a box 6 m wide, their corners' normals to one side or the other. */
+  const soup = (n: number) => {
+    const positions: number[] = [];
+    const normals: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = [rnd() * 6 - 3, rnd() * 2 - 1, rnd() * 6 - 3];
+      const c = [0, 1, 2].map(() => new Vector3(x + rnd() * 0.6, y + rnd() * 0.6, z + rnd() * 0.6));
+      const f = Vector3.Cross(c[1]!.subtract(c[0]!), c[2]!.subtract(c[0]!)).normalize().scale(rnd() < 0.5 ? 1 : -1);
+      for (const v of c) {
+        positions.push(v.x, v.y, v.z);
+        normals.push(f.x, f.y, f.z);
+      }
+    }
+    return { positions, normals, indices: positions.slice(0, n * 3).map((_, i) => i) };
+  };
+  const all: Box3 = { min: [-99, -99, -99], max: [99, 99, 99] };
+
+  it('are those that face its way, whatever their placement: turned, stretched, mirrored', () => {
+    const mesh = soup(400);
+    const n = new Vector3(0.2, 0.95, -0.1).normalize();
+    for (const [scale, turn] of [[new Vector3(1, 1, 1), 0], [new Vector3(2, 0.5, 1.3), 0.7], [new Vector3(-1, 1, 1.4), -1.2]] as const) {
+      const world = Matrix.Compose(scale, Quaternion.FromEulerAngles(turn, turn * 2, 0.1), new Vector3(3, 1, -2));
+      const want: number[] = [];
+      for (let t = 0; t < mesh.indices.length; t += 3) {
+        const at = (k: number) => Vector3.TransformCoordinates(Vector3.FromArray(mesh.positions, (t + k) * 3), world);
+        const f = Vector3.Cross(at(1).subtract(at(0)), at(2).subtract(at(0))).normalize();
+        if (Vector3.Dot(f, Vector3.TransformNormal(Vector3.FromArray(mesh.normals, t * 3), world)) < 0) f.scaleInPlace(-1);
+        if (Vector3.Dot(f, n) >= 0.3) want.push(t);
+      }
+      const got: Gathered = { positions: [], normals: [], indices: [] };
+      expect(gatherTriangles(got, { ...mesh, world: world.m }, boxInto(all, Matrix.Invert(world).m), 4000, { n: [n.x, n.y, n.z], min: 0.3 })).toBe(want.length);
+      const first = want.map((t) => Vector3.TransformCoordinates(Vector3.FromArray(mesh.positions, t * 3), world).x.toFixed(4));
+      expect(got.positions.filter((_, i) => i % 9 === 0).map((x) => x.toFixed(4))).toEqual(first);
+    }
+  });
+
+  it('that lie across it are passed over before their corners are placed (a floor mark beside walls and furniture)', () => {
+    // A wall of a thousand triangles through the mark's box.
+    const positions: number[] = [];
+    for (let i = 0; i < 1000; i++) positions.push(1, 0, i * 0.01, 1, 2, i * 0.01, 1, 0, i * 0.01 + 0.5);
+    let read = 0;
+    const normals = new Proxy(positions.map((_, i) => (i % 3 === 0 ? -1 : 0)), { get: (o, k) => (read++, o[k as unknown as number]) });
+    const got: Gathered = { positions: [], normals: [], indices: [] };
+    expect(gatherTriangles(got, { positions, normals, indices: positions.slice(0, 3000).map((_, i) => i), world: Matrix.Translation(4, 0, 0).m }, all, 4000, { n: [0, 1, 0], min: 0.3 })).toBe(0);
+    expect(read).toBe(0);
+  });
+});
+
+describe('while a match loads', () => {
+  it('one mark is laid and taken away again, so that the first in a fight finds its search ready', () => {
+    const { scene, splats } = slabs(12);
+    const before = scene.meshes.length;
+    splats.rehearse({ x: 0, y: 0, z: 0 });
+    expect(splats.stats.gatherMs).toBeGreaterThan(0);
+    expect(splats.drawn).toBe(0);
+    expect(scene.meshes.length).toBe(before);
+    expect(splats.stats.built).toBe(0);
+    // Its material is what the next one like it wears.
+    const mats = scene.materials.length;
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    splats.rehearse({ x: 0, y: 0, z: 0 });
+    splats.rehearse({ x: 1, y: 0, z: 0 });
+    expect(scene.materials.length).toBeLessThanOrEqual(mats + 1);
+  });
+});

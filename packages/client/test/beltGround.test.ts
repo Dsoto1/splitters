@@ -8,6 +8,7 @@ import { BackdropVisuals } from '../src/backdrop.ts';
 import type { ModelLibrary } from '../src/content/models.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
+import { drawnGround } from './drawnGround.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -27,10 +28,10 @@ interface Copy {
   scale: number;
 }
 
-/** The belt of a map whose edge rises and falls by up to 9 m, every 60 m or so. */
-function belt(scenery: SceneryId, theme = 'core.prototype') {
+/** The belt of a map `size` m across whose edge rises and falls by up to 9 m, every 60 m or so. */
+function belt(scenery: SceneryId, theme = 'core.prototype', size = 160) {
   const doc: MapDocument = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
-  const t = newTerrain(160, 2, [0, 0], 'grass');
+  const t = newTerrain(size, 2, [0, 0], 'grass');
   for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) t.heights[r * t.cols + c] = Math.round(450 * Math.sin(c * 0.21) * Math.cos(r * 0.19));
   doc.terrain = t;
   doc.classicStructure.theme = theme;
@@ -49,23 +50,12 @@ function belt(scenery: SceneryId, theme = 'core.prototype') {
     mergeBlocks: () => void blocks.push(...(backdrop as unknown as { blocks: Mesh[] }).blocks),
   });
   backdrop.build(doc, buildMapGeometry(doc));
-  const ground = s.getMeshByName('backdrop_ground')!;
-  const p = ground.getVerticesData('position')!;
-  const ix = ground.getIndices()!;
+  const at = drawnGround(s);
   /** The drawn ground's height at a place `lx`, `lz` from the middle of a thing that is turned by `yaw`; NaN over the map's own ground. */
-  const under = (c: { x: number; z: number; yaw: number }, lx = 0, lz = 0): number => {
-    const x = c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw);
-    const z = c.z + lz * Math.cos(c.yaw) - lx * Math.sin(c.yaw);
-    for (let i = 0; i < ix.length; i += 3) {
-      const [a, b, d] = [ix[i]! * 3, ix[i + 1]! * 3, ix[i + 2]! * 3];
-      const area = (p[b]! - p[a]!) * (p[d + 2]! - p[a + 2]!) - (p[b + 2]! - p[a + 2]!) * (p[d]! - p[a]!);
-      const v = ((x - p[a]!) * (p[d + 2]! - p[a + 2]!) - (z - p[a + 2]!) * (p[d]! - p[a]!)) / area;
-      const w = ((p[b]! - p[a]!) * (z - p[a + 2]!) - (p[b + 2]! - p[a + 2]!) * (x - p[a]!)) / area;
-      if (v >= -1e-9 && w >= -1e-9 && v + w <= 1 + 1e-9) return p[a + 1]! * (1 - v - w) + p[b + 1]! * v + p[d + 1]! * w;
-    }
-    return NaN;
-  };
-  return { copies, props, blocks, under };
+  const under = (c: { x: number; z: number; yaw: number }, lx = 0, lz = 0): number =>
+    at(c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw), c.z + lz * Math.cos(c.yaw) - lx * Math.sin(c.yaw));
+  const { density } = (backdrop as unknown as { profile: { density: number } }).profile;
+  return { copies, props, blocks, under, most: Math.round(900 * density) };
 }
 const isRock = (c: Copy) => /^env\.(rock|deadwood)\./.test(c.model);
 const most = (values: number[]) => values.reduce((a, b) => (b > a ? b : a), -Infinity);
@@ -133,5 +123,19 @@ describe('what stands past the border, on a steep edge', () => {
     expect(most(gaps.slice(props.length))).toBeLessThan(-0.29);
     // (Its walls go down to the lowest corner; its roof stays as high over the ground as it was: 6 m and more.)
     expect(Math.min(...heights)).toBeGreaterThan(5.6);
+  });
+});
+
+// The belt holds so many things at most. It used to be filled going round from one corner, so where the number ran out
+// (on maps from about 240 m across) the last side stayed bare: on St. Jasper's 8 things in the west, 456 in the south.
+describe('what stands past a long border', () => {
+  it.each([['forest', 'core.prototype'], ['hills', 'core.prototype'], ['city', 'core.factory']] as const)('%s, %s: every side has its share, and no more in all', (scenery, theme) => {
+    const { copies, props, blocks, most: budget } = belt(scenery, theme, 400);
+    const places = [...copies.map((c) => [c.x, c.z]), ...props.map((e) => [e.position[0], e.position[2]]), ...blocks.map((m) => [m.position.x, m.position.z])] as [number, number][];
+    expect(places.length).toBeLessThanOrEqual(budget);
+    expect(places.length).toBeGreaterThan(budget - 6);
+    const sides = [0, 0, 0, 0];
+    for (const [x, z] of places) sides[Math.abs(x) > Math.abs(z) ? (x > 0 ? 0 : 1) : z > 0 ? 2 : 3]!++;
+    expect(Math.min(...sides) / Math.max(...sides), sides.join()).toBeGreaterThan(0.7);
   });
 });
