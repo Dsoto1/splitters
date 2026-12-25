@@ -1732,10 +1732,15 @@ export class EditorView {
       this.buildGhost?.setEnabled(false);
       return;
     }
-    if (key !== this.buildGhostKey || !this.buildGhost) {
+    if (key !== this.buildGhostKey) {
       this.buildGhost?.dispose();
+      this.buildGhost = undefined;
+      this.buildGhostKey = key;
+      const adds = boxes();
+      // (Nothing the map doesn't show already, as over a door just put in: no mesh. Babylon warns of an empty one.)
+      if (!adds.length) return;
       const mesh = new Mesh('buildGhost', this.scene);
-      boxVertexData([...boxes()]).applyToMesh(mesh);
+      boxVertexData(adds).applyToMesh(mesh);
       mesh.isPickable = false;
       mesh.enableEdgesRendering();
       mesh.edgesWidth = 3;
@@ -1745,8 +1750,8 @@ export class EditorView {
         mesh.renderingGroupId = 1;
       }
       this.buildGhost = mesh;
-      this.buildGhostKey = key;
     }
+    if (!this.buildGhost) return;
     this.buildGhost.setEnabled(true);
     this.buildGhost.material = ok ? this.mat.ghostOk : strong ? this.mat.partPick : this.mat.ghostBad;
   }

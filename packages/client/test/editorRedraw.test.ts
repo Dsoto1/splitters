@@ -11,6 +11,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Logger } from '@babylonjs/core/Misc/logger';
 import type { Scene } from '@babylonjs/core/scene';
 import {
   EditHistory,
@@ -33,6 +34,7 @@ import {
   type MapEntity,
   type SetPieceDefinition,
   type SetPiecePlacement,
+  type WorldBox,
 } from '@tiletrigger/shared';
 import type { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
 import { handLevel } from '../src/levelDrawing.ts';
@@ -813,4 +815,24 @@ describe('what is kept for an undo', () => {
     expect(big, 'a map of 300 crates').toBeGreaterThan(300);
     expect(await blank(), 'a blank map after it').toBe(first);
   }, 120_000);
+});
+
+describe("the Build tool's ghost", () => {
+  it('is no mesh where the click would add nothing (over the door just put in): Babylon warned of an empty one each time', () => {
+    const view = newView();
+    const warned = vi.spyOn(Logger, 'Warn');
+    const wall = { min: [0, 0, 0], max: [4, 3, 0.2], kind: 'wall', sourceId: 'sp_house_0' } as unknown as WorldBox;
+    let made = 0;
+    /** The ghosts in the scene once the tool asks for `key`, with what it would add. */
+    const ghosts = (key: string, adds: WorldBox[]): number => {
+      view.setBuildGhost(key, () => (made++, adds), true);
+      return view.scene.meshes.filter((m) => m.name === 'buildGhost' && m.isEnabled()).length;
+    };
+    expect(ghosts('a door in this wall', [wall]), 'before the click').toBe(1);
+    expect([ghosts('it is in', []), ghosts('it is in', []), ghosts('it is in', [])], 'the pointer still there, three frames').toEqual([0, 0, 0]);
+    expect(made, 'worked out once for each').toBe(2);
+    expect(ghosts('a door in the next wall', [wall]), 'over the next wall').toBe(1);
+    expect(warned.mock.calls.flat()).toEqual([]);
+    warned.mockRestore();
+  });
 });
