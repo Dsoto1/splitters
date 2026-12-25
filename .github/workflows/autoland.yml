@@ -29,6 +29,11 @@ concurrency:
   group: autoland
   cancel-in-progress: false
 
+# A stalled download of the code is given up on and tried again (ci.yml says why).
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 120
+
 jobs:
   autoland:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
