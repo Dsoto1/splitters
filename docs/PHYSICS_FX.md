@@ -34,10 +34,16 @@ Every death is physical, cheaply. A body gets one of three tiers
 - **Pool**: ragdoll bodies are parked in the effects world and reused (a
   dozen standard bodies are made with the map), so a blast that kills ten
   allocates nothing.
-- **Settle and freeze**: after the first tumble (0.9 s) the bodies are damped
-  harder; once they rest, or after 4 s (cheap: 2.5 s), the bodies go back to
-  the pool and the pose stays as it is: the skeleton and its joints stop
-  updating, so a body on the ground costs nothing per frame.
+- **Settle and freeze**: after the first tumble (0.6 s) the bodies are damped
+  harder; once they rest, or after 3 s (cheap: 2 s) as soon as they are slow,
+  the bodies go back to the pool and the pose stays as it is: the skeleton and
+  its joints stop updating, so a body on the ground costs nothing per frame.
+- **Nobody stays sitting** (DEATH-SITS): a body that isn't lying and whose trunk
+  still turns is tipping over, and doesn't rest. A full body's back is one stiff
+  piece, so one that comes down on its seat or its knees could balance there for
+  good: once its neck has kept its place for 0.25 s it slumps over to the side
+  with more room, at 2 rad/s at least until it lies, unless a wall, a stair or a
+  bank bears it (`Ragdoll.slumpOver`).
 - **Joint limits** (`ragdollJoints.ts`): every joint is limited like a body's:
   knees and elbows are hinges that fold one way only (never past straight),
   hips swing forward far and back a little, shoulders cover the arm's
