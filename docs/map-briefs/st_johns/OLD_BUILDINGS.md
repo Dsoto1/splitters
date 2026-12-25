@@ -210,30 +210,39 @@ center's sign and gables can be made out; indoors every room is lit. Out of door
 
 **Left.** The landing's commit (this session prepares it on the lead's word), and the same views on a real phone.
 
-**The chapel lands before them** (lane B's lead, 24 December, 23:45 UTC, as the owner wants it) and takes `draft-old-pieces-out.json` with it. Then this landing is five lists, each run on
-the result of the one before (why these five together: `CAPACITY.md`, "In which order they land"), with the seeds of the team's common copy
+**The chapel lands before them** (lane B's lead, 24 December, 23:45 UTC, as the owner wants it) and takes `draft-old-pieces-out.json` with it; right after it comes the tennis court's new fence
+(Architecture session, `steps-court.json`, `SEED=202`). Then this landing is six lists, each run on the result of the one before (why the first five together: `CAPACITY.md`, "In which order they land"), with the seeds of the team's common copy
 (`docs/coordination/2026-12-24-stj-team/base.sh`):
 
 | | List | Steps | `SEED` |
 |---|---|---|---|
 | | *with the chapel, before:* `draft-old-pieces-out.json` | 52 | 111 |
+| | *with the chapel, before:* the tennis court's `steps-court.json` | 22 | 202 |
 | 1 | `draft-old-buildings.json` | 602 | 31 |
 | 2 | `draft-capacity.json` | 32 | 61 |
 | 3 | `draft-room-pair.json` | 30 | 101 |
 | 4 | `draft-front-rooms.json` | 178 | 91 |
 | 5 | `draft-rectory-windows.json`, the rectory (made by the Architecture session, there `steps-front.json`) | 3 | 32 |
+| 6 | `draft-front-two-cars.json`: two other cars, one kind of prop less | 4 | 33 |
 
-**In one command** (a minute and a half; tried on top of the chapel's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
-before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line and the number in `indoors.test.ts`. If another small step has gone on the map in between (the tennis court's fence may), `ANYWAY=1` goes on and names the difference. The menu's picture stays to do by hand. It commits nothing.
+**Why the sixth** (25 December, 03:36 UTC): the court's fence is a kind of prop of its own. With it on the map these buildings would have brought 121 kinds, one over the limit, and so would Harlan Pryce. The family car on the
+drive and in the garage was a kind this landing brought itself, for two pieces; they are a pickup and a small old car now, kinds the campus has already. [Before and after](../../verify/2026-12-24-front-rooms/18-two-cars.jpg).
+All 72 bots' ways round them are there, every walk arrives in three body sizes (432 of 432), and nobody of 120 let loose there stays caught. The Architecture session found another way (`steps-court-pier.json`: the one plain gate pier
+before Harlan Pryce becomes the kind with a lamp); it frees a second kind should one be needed.
+
+**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
+before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line, the number in `indoors.test.ts` and the menu's picture with its card. If another small
+step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing.
 
 Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
 
 `SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
 
-**The result, on top of the chapel's landing** (25 December, 02:01 UTC): 2,763 solid blocks, 1,414 props, 120 kinds of prop, 210 lights, 263 tiles, 131 draws of 136; the content number the Capacity session's
-counter gives it is `a9f4a16cd435` (`5d29b1c8080f` without the list's last two steps, below). All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing 0.24 m shorter in the
-mean, 55 more than 5 m longer and 109 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
+**The result, on top of the chapel's landing and the court** (25 December, 03:50 UTC): 2,765 solid blocks, 1,415 props, 120 kinds of prop, 210 lights, 263 tiles; the content number the Capacity session's counter gives it is
+`7a665ea7c9e1` (`eeed2e0a58cd` without the court: 2,763 blocks, 1,414 props, 119 kinds). Both numbers are those of a checkout with lane A's drawn arches, which cut eight pieces of wall beside three arches 1 to 6 cm elsewhere; the walls and
+openings are the same without them. All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing with the court 0.25 m shorter in the
+mean, 54 more than 5 m longer and 111 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
 together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m. The largest changes are ways to one pickup, the explosive ammunition that now lies in the hall.
 
 **One place that could hold a player,** found by the Capacity session: behind the cottage's open front door 0.83 m were left to the wall, just wide enough to get in and too narrow to move (45 of 396 tries of mine ended in there; 4 of 144 bodies let loose
@@ -244,14 +253,19 @@ aside it would leave a slit.
 
 **On main before it:** `patches/face-frames.patch` together with lane A's 0eb25f54f (see "Tests" below), and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
 
+**Tried from end to end** (25 December, 04:00 UTC): `scripts/landing.sh <checkout> front` and, on top of it, `… pryce`, in a checkout of main with the second set of pieces, lane A's drawing batch and the court. Both give the maps the checks were made on, in 56 and 48 seconds, with the
+records, the changelog's lines, the menu's picture and its card.
+
 **What changes in the same commit, or tests go red:**
 
 - The fixtures: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write`, and the part index
   (`UPDATE_PART_INDEX=1`, `packages/shared/test/setPiecePartIndex.test.ts`).
 - `packages/shared/test/indoors.test.ts`, line 43: it wants more than 150 pieces of furniture in Aldergrove, as a sign that it looks at a furnished
   hall. A cadets' room is one piece from this landing on, so there are 105 (101 to 114 after the later ones). The `150` becomes `80`.
-- The map's picture on the menu: today's shows the old red church from the street. `node tools/content/capture-map-shots.mjs <base url> st_johns` on the build
-  with the new map, then `node tools/content/map-cards.mjs` (`packages/client/public/maps/shots/st_johns.jpg`, `cards/st_johns.webp`, `cards/cards.lock.json`).
+- The map's picture on the menu: today's shows the old red church from the street. The new one is `pictures/menu-chapel-rear.jpg`: the chapel's rear in the noon sun, with its rose window, the tiled roofs and the rounded corner,
+  Wexcombe's clock tower behind. The landing script puts it in its place and makes the card (`node tools/content/map-cards.mjs`). It is a frame of the built game on this landing's map, from (30, 9, 84), looking at
+  (8, 9.5, 60): yaw −2.3996, pitch 0.0154, the map's own noon. Twenty-five places were looked at. Taken with a copy of `tools/content/capture-map-shots.mjs` that holds the view for about twenty seconds first: the tool itself takes its
+  one picture while the rose window's near model is still on its way, and shows a plain blue disc in its place. **Whoever takes this picture again, please look at the window.** To keep the place for later pictures, MapMaker holds it under Map properties → Card shot; that is a change of the map and not in these lists.
 - One line in `CHANGELOG.md`, for example: "St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside
   and out, with furnished rooms and more ways in."
 

@@ -51,6 +51,7 @@ session). The corner is boxed in now, in the wall's own boards, and nobody gets 
 | Sheet | What it shows |
 |---|---|
 | [17-cottage-door.jpg](17-cottage-door.jpg) | from the room, into the corner, from outside; before and after (High, 12:30) |
+| [18-two-cars.jpg](18-two-cars.jpg) | the drive and the garage of the long house, with the family car and with the two cars that free a kind of prop (High, 12:30) |
 
 **In the same landing the last old furniture leaves the halls.** The furnished rooms bring five kinds of prop the map doesn't have yet, and it stands at its limit of 120.
 So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 52 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those

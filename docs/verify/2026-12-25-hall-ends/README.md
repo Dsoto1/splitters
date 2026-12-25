@@ -1,7 +1,7 @@
 # The rooms at the halls' ends: one colour a hall
 
-25 December 2026, campus session. **A proposal, not on the map.** The idea has lane B's lead's yes (00:47 UTC); this is the set after their look at the first (two sheets). If the owner likes it, it goes on
-with the other halls, not with the chapel or the first buildings.
+25 December 2026, campus session. **A proposal, not on the map.** The idea has lane B's lead's yes (00:47 UTC); this is the third set, with their two changes of 03:02 UTC (Aldergrove a third less saturated, DeVarne lighter
+and dustier). If the owner likes it, it goes on with the other halls, not with the chapel or the first buildings.
 
 Eight entrance rooms with a stair stand at the ends of six buildings. They are one and the same piece, so whoever comes in at an end sees the same white walls, the same slab and the same door, and doesn't
 know which hall it is. A colour tells it, on every floor. Muted colours of old plaster; fieldstone, stairs, doors and floors stay as they are.
@@ -12,13 +12,14 @@ know which hall it is. A colour tells it, on every floor. Muted colours of old p
 | Ravelstone | rose | `#f8d2c4` |
 | Brennock | sage | `#cde0c1` |
 | Wexcombe | blue | `#c7e0f1` |
-| DeVarne | plum, beside its wine-red carpets | `#d4b6c8` |
-| Aldergrove | ochre | `#eec98d` |
+| DeVarne | lavender, dusty, beside its wine-red carpets | `#d5cbde` |
+| Aldergrove | ochre, soft | `#ecd0a8` |
 
 ![Six halls, coming in and on the floor above, today and in their colours (High, 15:00)](1-colours-high.jpg)
 
-**What changed since the first set:** DeVarne was buff, the third yellow beside Harlan Pryce's cream and Aldergrove's ochre; it is plum now. The smooth beige slab beside each stair, the largest thing one sees on
-coming in, wears the hall's colour, so that the room reads as one. The colours are lighter, so that people stand out. At Aldergrove one now looks straight at the ochre.
+**How it came to these six:** DeVarne was buff first, the third yellow beside Harlan Pryce's cream and Aldergrove's ochre, then a plum that stood too dark and too red beside the oak. Under the warm lamps
+every colour turns a step redder, so the lavender is bluer on paper than it looks in the room. Aldergrove's ochre has a third less colour than in the second set and is hardly lighter. The other four
+stay as they were. The smooth beige slab beside each stair, the largest thing one sees on coming in, wears the hall's colour, so that the room reads as one.
 
 **The slab** is the end of the stair itself and shares its stone with every step, so paint alone can't colour it. A plastered panel of 5 cm stands in front of it: one plain block at each of 14 places.
 Tried and left out: white plaster (beside a coloured wall it looks unpainted), fieldstone (good on the floors above, where it joins the outer wall, but then nothing there tells the hall), the whole
@@ -40,13 +41,14 @@ pixels that differs clearly from the wall behind it, as a mean over the six hall
 
 | | High, today | High, in colour | Low, today | Low, in colour |
 |---|---|---|---|---|
-| lightest | 77 % | **85 %** | 72 % | **85 %** |
-| darkest | 89 % | 86 % | 99 % | 98 % |
-| nearest to the wall's colour | 88 % | 79 % | 98 % | 95 % |
-| khaki, enemy | 83 % | 83 % | 98 % | 98 % |
+| lightest | 77 % | **84 %** | 72 % | **82 %** |
+| darkest | 89 % | 87 % | 99 % | 98 % |
+| nearest to the wall's colour | 89 % | 79 % | 98 % | 95 % |
+| khaki, enemy | 82 % | 83 % | 98 % | 98 % |
 
-The hardest case today is the white character before Wexcombe's white wall (74 % on High); in colour it is one in grey before Wexcombe's blue (69 %), then one in sand brown before Ravelstone's rose
-(71 %). A darker set of the same colours was drawn too and given up: there the nearest look fell to 74 % in the mean, 54 % at Wexcombe.
+The hardest cases today are the white character before Wexcombe's white wall (74 % on High) and before DeVarne's (70 % on Low). In colour they are one in grey before Wexcombe's blue (69 % on High) and one in
+sand brown before Ravelstone's rose (71 % on High); at DeVarne and Aldergrove nobody falls under 75 %. A darker set of the same colours was drawn too and given up: there the nearest look fell to 74 % in the
+mean, 54 % at Wexcombe.
 
 ## What it costs
 

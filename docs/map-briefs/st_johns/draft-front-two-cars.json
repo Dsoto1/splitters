@@ -1,0 +1,9 @@
+{
+  "$comment": "DRAFT, NOT ON THE MAP: the first buildings' sixth and last list. SEED=33, after draft-rectory-windows.json. The tennis court's fence is one more kind of prop; with it and the first buildings the map would have 121 of the 120 it may have. The two family cars at the houses become the two kinds of car the map has already, which frees one. Nothing else changes.",
+  "steps": [
+    {"op": "delete", "what": "the family car on the drive", "find": {"model": "prop.sb_sedan", "near": [168.6, 113.4], "r": 0.3}},
+    {"op": "place", "what": "a pickup on the drive", "pick": "prop:prop.car_pickup", "x": 168.6, "z": 113.4, "pos": [168.6, 2.08, 113.4], "facing": 6},
+    {"op": "delete", "what": "the family car in the garage", "find": {"model": "prop.sb_sedan", "near": [166.6, 124.2], "r": 0.3}},
+    {"op": "place", "what": "a small old car in the garage, as low as the one before: one still shoots over it and walks round it", "pick": "prop:prop.car_beetle", "x": 166.6, "z": 124.2, "pos": [166.6, 2.35, 124.2], "facing": 180}
+  ]
+}

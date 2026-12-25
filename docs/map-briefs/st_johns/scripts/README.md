@@ -29,7 +29,7 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 
 | Script | What it does | How | Time |
 |---|---|---|---|
-| `landing.sh` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog. Stops if the map before or after isn't the one that was checked (`ANYWAY=1` goes on and says so); commits nothing | `landing.sh <checkout> chapel\|front\|pryce` | 1 to 1½ min |
+| `landing.sh` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog; for the first buildings the menu's picture with its card and one test's number, for Harlan Pryce a piece's mend. Stops if the map before or after isn't the one that was checked (`ANYWAY=1` goes on and says so); commits nothing |
 
 ## 1. Pictures
 
