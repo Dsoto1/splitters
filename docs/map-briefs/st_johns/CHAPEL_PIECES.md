@@ -47,17 +47,10 @@ ground; the flat-roofed ends have a ceiling of their own, so no strip of its woo
 
 ## How the new layout and outside land
 
-**They go on the map first,** before the map's first buildings (the owner's wish; lane B's lead, 24 December, 23:45 UTC). **The owner has approved placing it** once its checks pass (25 December, 02:01 UTC, oversight list). It isn't on the map yet.
-What the owner sees and why: [inside](../../verify/2026-12-24-chapel-layout/README.md), [outside](../../verify/2026-12-24-chapel-outside/README.md).
+**On main since 25 December 2026, 06:44 UTC** (`c986655dc`), with the tennis court's new fence and net: the map is the one these checks were made on (content number `fd3b1b76d7c4`). The owner had approved placing it (25 December,
+02:01 UTC, oversight list). What the owner sees and why: [inside](../../verify/2026-12-24-chapel-layout/README.md), [outside](../../verify/2026-12-24-chapel-outside/README.md). A real phone's numbers and publishing are open.
 
-**First of all** two things have to be on main: lane B's drawing round 3 (the nightly draws, below) and its second set of campus pieces (`wip/campus-pieces-2`). The outside uses its rounded corners, lean-to roofs, rear building and rose window. It also brings the
-Capacity session's mend of the content check, without which `pnpm content:check` refuses this map ("names edge style corner, which isn't in content/tiles/edges.json"): one arched door of the new
-layout stands at the corner of its bay, MapMaker writes that as an anchor, and the check took the anchor for a style. Tried here: with the mend this map passes, and a style that doesn't exist is still refused, beside an anchor too.
-
-**The commit is made already,** by lane B's lead (25 December, 02:28 UTC): from the three lists below with their seeds, the same map as the trial copy's, both records, two changelog lines, the lists as steps 21 to 23. It goes on main in
-their next turn, with drawing round 3 and the second set of pieces. **The three lists don't change any more.** `scripts/landing.sh <checkout> chapel` does the same for rehearsals.
-
-Step by step it is three lists, each run on the result of the one before, with the seeds of the team's common copy:
+It is three lists, each run on the result of the one before, with the seeds of the team's common copy; in the repository they are the steps 21 to 23, the court's is step 24:
 
 | | List | Steps | `SEED` |
 |---|---|---|---|
@@ -65,22 +58,13 @@ Step by step it is three lists, each run on the result of the one before, with t
 | 2 | `draft-chapel-layout.json`: the inside | 162 | 8 |
 | 3 | `draft-chapel-outside.json`: the outside | 41 | 9 |
 
-`SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`, on main's map as it is (`77f6b46fb5`). **Keep these seeds:** the third list names 25 things
-the second one makes, by the names that `SEED=8` gives them; with another seed its steps 16 and 20 are refused. The result holds 2,919 solid blocks,
+`SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`, on main's map as it was (`77f6b46fb5`). **The seeds matter:** the third list names 25 things
+the second one makes, by the names that `SEED=8` gives them; with another seed its steps 16 and 20 are refused. Without the court the result holds 2,919 solid blocks,
 1,493 props, 119 kinds of prop, 191 lights, 263 tiles, 130 draws of 136; the content number the Capacity session's counter gives it is `1f66898ac13c`. All 96 double partitions stand. The first buildings' lists on top give the
 same map as in the other order (`CAPACITY.md`).
 
-**What changes in the same commit, or tests go red:**
-
-- The fixtures: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write`, and the part index (`UPDATE_PART_INDEX=1`, `packages/shared/test/setPiecePartIndex.test.ts`).
-- Lines in `CHANGELOG.md`, for example: "St. Jasper's Military Academy: in the Sentinel Chapel one can walk between the pews, and the upper seats face the altar. Its rear is half as deep, with the stair
-  down on the left, rounded corners, red-tiled roofs and the rose window over the one rear door; the side door is closed." and "St. Jasper's Military Academy: the last old rugs, couches,
-  armchairs, plants and toilets in five halls made room for newer ones."
-- **The picture on the menu needn't change yet:** it is from 22 December, older than the chapel's last step as well, and shows Wexcombe and the old parish church from the street with the campus small
-  behind them. The first buildings' landing takes a new one, because the church in its foreground changes.
-
 **Tests.** Every unit test that reads this map was run with this landing's map in its place, on the second set of pieces (25 December, 00:25 UTC): 54 files. 52 pass as they are; the two others,
-`paintLooks` and `setPiecePartIndex`, pass once their records are written anew as above. The mended content check passes. MapMaker's check has one known note, the audit finds no trap.
+`paintLooks` and `setPiecePartIndex`, pass once their records are written anew. The mended content check passes. MapMaker's check has one known note, the audit finds no trap.
 Every start's way to every goal is there (1,888 of 1,888), 0.7 m longer in the mean; 93 grow by more than 5 m, 39 shrink by as much. The largest: from the start in the chapel's right aisle (`spawn_2919`) to
 one hill 148 m instead of 110, because the side door is closed. Flag to flag stays 257.73 m both ways.
 
@@ -93,8 +77,7 @@ bodies loose in the twelve buildings where this landing changes anything: nobody
 **In MapMaker's own page** (a phone or a person would take the same steps there): done on 25 December, 01:28 UTC, on today's map with the second set of pieces: all three lists, 255 steps, none refused.
 The map is the same as the step tool's, thing by thing; only 43 of the names MapMaker makes up differ.
 
-**A test that may fail by chance:** `zfight.test.ts` takes random points on this map. With this landing it passes at its own start; at one of twelve others it fails, on strips inside the round towers'
-stones that nobody sees. `patches/face-frames.patch` (request 39 in `MAPMAKER_REQUESTS.md`) ends that, together with lane A's 0eb25f54f (its second form, 25 December, 01:55 UTC). The first buildings' landing needs it; it is better in before this one too. Both are on main since 04:19 UTC the same day.
+**A test that could fail by chance,** `zfight.test.ts` on strips inside the round towers' stones that nobody sees, is mended: `patches/face-frames.patch` (request 39 in `MAPMAKER_REQUESTS.md`) and lane A's 0eb25f54f are on main since 04:19 UTC.
 
 ## The files the patch touches
 

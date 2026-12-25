@@ -1,25 +1,31 @@
 # The churchyard by the old parish church, as full as today
 
-25 December 2026, campus session, for lane B's lead. **All on copies. Not on the map; it needs the owner's yes.** The refresh of the map's first buildings takes the old
-gravestones out for good (they came from a pack we no longer use) and leaves the churchyard half empty. Two ways to fill it again, both with headstones of our own.
+25 December 2026, campus session, for lane B's lead. **All on copies. Not on the map; it needs the owner's yes.**
 
 ## In short
 
-- **I recommend the rows of three.** A new piece, the Row of Old Headstones, holds three weathered stones as one prop. Fourteen rows take the places of the fourteen single
-  stones: 42 stones for the same number of props, and no kind of prop more.
-- **The simpler way** is seven more of the single stones, near the start first. It needs no new piece, but it costs seven props, and on the finished campus those are the last seven.
-- Fourteen rows make it fuller than today. **Ten rows, 30 stones, would be as many as today** and give four props back: leave out any four rows of the list.
+- The refresh of the map's first buildings takes 29 old gravestones and two obelisks out for good (they came from a pack we no longer use) and brings 14 headstones and two angels. That
+  leaves the churchyard half empty.
+- **This list fills it again:** fourteen rows of three weathered headstones, a new piece of our own, in the places of the fourteen single stones; and **two obelisks in the same weathered
+  stone** in the places of the two angels, whose wings are plain white slabs from the side. The lead chose both (07:02 UTC).
+- **It costs nothing the map counts:** props, kinds of prop, solid blocks, lights and draws stay as they are after the first buildings' landing.
+- Fourteen rows make it fuller than today. Ten rows, 30 stones, would be as many as today and give four props back: leave out any four rows of the list.
+- The other way I tried was seven more of the single stones. It needs no new piece, but it costs seven props, and on the finished campus those are the last seven.
 
-![The four states side by side](1-churchyard.jpg)
+![Today, after the first buildings, seven more single stones, and rows of three](1-churchyard.jpg)
 
 ![The rows close, and on Low](2-rows-close.jpg)
 
+![The two angels and the two obelisks, each from the front, from the side and in the yard](3-obelisks.jpg)
+
+The first two sheets were taken before the obelisks: the angels still stand in them.
+
 ## The numbers
 
-| | On the map today | After the first buildings' landing | Seven single stones more | Rows of three |
+| | On the map today | After the first buildings' landing | Seven single stones more | **This list: rows and obelisks** |
 |---|---:|---:|---:|---:|
 | Headstones | 29 | 14 | 21 | 42 |
-| Large figures (obelisks; angels) | 2 | 2 | 2 | 2 |
+| Large figures (obelisks; angels; obelisks) | 2 | 2 | 2 | 2 |
 | Both, within 25 m of the start in the churchyard | 16 | 8 | 15 | 22 |
 | Props on the map, of 1,500 | 1,494 | 1,415 | 1,422 | 1,415 |
 | Kinds of prop, of 120 | 120 | 120 | 120 | 120 |
@@ -27,42 +33,44 @@ gravestones out for good (they came from a pack we no longer use) and leaves the
 | Draws, MapMaker's estimate, of 136 | 131 | 131 | 131 | 131 |
 | The map's size | 605 KB | 802 KB | 804 KB | 802 KB |
 
-Solid blocks (2,765) and lights (210) are the same in the last three columns. The new piece's three models are 305 KB together: 772 to 1,204 triangles close by, 108 to 148 far off.
+Solid blocks (2,765) and lights (210) are the same in the last three columns. The row's three models are 305 KB together, 772 to 1,204 triangles close by and 108 to 148 far off; the obelisk's
+two are 126 KB, 494 triangles close by and 112 far off.
 
 **The start there** (`spawn_2934`). I looked from 48 directions, 30 and 45 m off, at somebody standing on it:
 
-| | Today | After the first buildings | Seven more | Rows of three |
+| | Today | After the first buildings | Seven more | **This list** |
 |---|---:|---:|---:|---:|
-| Directions that see the start, 30 m / 45 m | 19 / 12 | 25 / 17 | 24 / 16 | 22 / 13 |
-| Way to the nearest cover for a crouching player | 1.6 / 1.6 m | 1.6 / 1.2 m | 1.3 / 0.9 m | 1.9 / 1.3 m |
+| Directions that see the start, 30 m / 45 m | 19 / 12 | 25 / 17 | 24 / 16 | 23 / 14 |
+| Way to the nearest cover for a crouching player | 1.6 / 1.6 m | 1.6 / 1.2 m | 1.3 / 0.9 m | 1.8 / 1.2 m |
 
 Cover lies within 9 m against every one of those directions in all four.
 
-## Checked
+## Checked, with the obelisks
 
 | | Result |
 |---|---|
-| Walks between twelve places in and round the churchyard, there and back, bodies of three sizes | rows: 264 of 264 for each size; single stones: the same |
-| Fifty bodies of each size let loose between the stones for 30 s, 977 times asked whether they can get away (rows) | all of them could |
-| Bots' ways on the whole map, with the rows | 1,888 of 1,888, on average as long as before |
+| Walks between fifteen places in and round the churchyard, there and back, bodies of three sizes | 420 of 420 for each size |
+| Fifty bodies of each size let loose between the stones for 30 s, 996 times asked whether they can get away | all of them could |
+| Bots' ways on the whole map (with the rows, before the obelisks) | 1,888 of 1,888, on average as long as before |
 | Places nobody can leave; the map check | none; OK, the same four old remarks |
-| Tests | five for the piece (every body runs between the stones and past the ends, on the flat and sunk into a slope; nobody is caught; a stone hides who crouches behind it), one more for its drawing; with them the kit's own test files, 128 of 128 |
-| Landing | `scripts/landing.sh <checkout> yard`, tried on main after the first buildings, Harlan Pryce and the gym: 40 seconds. It refuses without the owner's yes |
+| Tests | eight for the two pieces (every body runs between the stones and past them, on the flat and sunk into a slope; nobody is caught; a stone hides who crouches behind it, an obelisk who stands behind it), two for their drawing |
+| Every test that reads the map, with the rows, on top of Harlan Pryce and the gym | 55 of 55 files |
 
-The single stones of the first list break after a few hits; the rows don't, as most of today's stones don't.
+None of them breaks, as most of today's stones don't.
 
-## The piece
+## The pieces
 
-`kit.monument.headstones`, in `content/kitprops/monument.json`; its shapes come from `tools/content/kit/graves.mjs`. Three looks (limestone, slate, mossy), five outlines (round, pointed, shouldered,
-gabled, a cross), plain cut lines and no words. On a slope a row is let into the lawn by its lower end or turned along the hill. The same generator can make single stones: that would be a way
-to replace the old gravestones on the other maps, which are on lane A's list.
+`kit.monument.headstones` (a Row of Old Headstones) and `kit.monument.obelisk` (an Old Stone Obelisk, 3.2 m on two steps, a small cut cross and plain cut lines, no words), both in
+`content/kitprops/monument.json`; their shapes come from `tools/content/kit/graves.mjs`. The row has three looks (limestone, slate, mossy) and five outlines (round, pointed, shouldered, gabled, a
+cross), the obelisk two looks. On a slope a row is let into the lawn by its lower end or turned along the hill. The same generator can make single stones: that would be a way to replace the old
+gravestones on the other maps, which are on lane A's list.
 
-**Files:** `draft-churchyard.json` (15 steps, SEED=34) with `patches/headstones.patch`; the simpler way is `draft-churchyard-singles.json` (7 steps, SEED=34). After the first buildings' landing, each
-a list of its own. The piece needs its picture in MapMaker's palette (`pnpm content:rebuild`), so it would go well with the two small changes in the halls' pieces, which need the same.
+**Files:** `draft-churchyard.json` (18 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces. After the first buildings' landing, before or after Harlan Pryce and the gym: the
+kinds stay at 120 in every order. `scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds and refuses without the owner's yes. The pieces need their pictures in MapMaker's
+palette (`pnpm content:rebuild`).
 
 ## What I don't like, and what isn't proven
 
-- There are only three looks, so the same row comes back four or five times. From the start one sees all three; from above the repetition shows.
+- There are only three looks of the row, so the same one comes back four or five times. From the start one sees all three; from above the repetition shows.
 - On the steepest part some bases sink into the lawn altogether. For old stones that looks right to me.
-- The two angels are the first list's, not touched here. From the side their wings are plain white slabs.
 - The pictures are software renders at 12:30. A real graphics card and a phone have not drawn it.

@@ -230,9 +230,10 @@ drive and in the garage was a kind this landing brought itself, for two pieces; 
 All 72 bots' ways round them are there, every walk arrives in three body sizes (432 of 432), and nobody of 120 let loose there stays caught. The four steps were taken in MapMaker's own page as well, each by hand: the same map (25 December, 04:50 UTC). The Architecture session found another way (`steps-court-pier.json`: the one plain gate pier
 before Harlan Pryce becomes the kind with a lamp); it frees a second kind should one be needed.
 
-**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
+**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `STARTS=no bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
 before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line, the number in `indoors.test.ts` and the menu's picture with its card. If another small
-step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing.
+step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing. `STARTS=yes` takes one more list along, `draft-starts-down.json` (4 steps, `SEED=155`, the Athletics session's find): three starts and an
+ammunition box that hang about a metre over the lawn come straight down onto it. Nothing else moves, and no later list changes by it; it is a choice to be said because the oversight list asks for the starts to stay where they are (25 December).
 
 Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
 

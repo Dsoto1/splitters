@@ -1,20 +1,31 @@
 diff --git a/content/kitprops.json b/content/kitprops.json
-index e499320873..267943a8df 100644
+index e499320873..3db32ed79f 100644
 --- a/content/kitprops.json
 +++ b/content/kitprops.json
-@@ -483,2 +483,7 @@
+@@ -481,6 +481,16 @@
+         8500,
+         3300
        ],
 +      "gravestones": [
 +        1500,
 +        420,
 +        160
 +      ],
++      "obelisk": [
++        560,
++        300,
++        120
++      ],
        "chalkboard": [
+         220,
+         90,
 diff --git a/content/kitprops/monument.json b/content/kitprops/monument.json
-index 2d0c9e51e2..8923bfa8b1 100644
+index 2d0c9e51e2..05e289774b 100644
 --- a/content/kitprops/monument.json
 +++ b/content/kitprops/monument.json
-@@ -411,2 +411,143 @@
+@@ -409,6 +409,171 @@
+           }
+         }
        ]
 +    },
 +    {
@@ -157,46 +168,78 @@ index 2d0c9e51e2..8923bfa8b1 100644
 +          }
 +        }
 +      ]
++    },
++    {
++      "id": "kit.monument.obelisk",
++      "displayName": "Old Stone Obelisk",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (St. Jasper's, the churchyard by the old parish church): the obelisk of a grander grave in the headstones' weathered stone, 3.2 m high on two steps 1.1 m square: a square block with plain cut lines on its front and back, a moulded cap, a tapering shaft with a small cross cut in its front and a pointed tip; the shaft leans a little. No words, no names. Collides as its two steps, the block, the cap and two boxes up the shaft."
++      },
++      "size": [1.1, 3.2, 1.1],
++      "surface": "stone",
++      "detail": "stone",
++      "generator": {
++        "kind": "obelisk",
++        "steps": [[0.55, 0.24], [0.45, 0.44]],
++        "block": [0.34, 1.16],
++        "cap": [0.42, 1.32],
++        "shaft": [0.27, 0.17, 2.92]
++      },
++      "lods": [{ "distance": 0 }, { "distance": 20 }, { "distance": 70 }],
++      "variants": [
++        { "index": 0, "name": "limestone", "seed": 61201, "look": { "tone": "#b3ada0", "lean": 0.4, "lichen": "#8f9270", "patches": 0.5 } },
++        { "index": 1, "name": "mossy", "seed": 61202, "look": { "tone": "#a39c8a", "lean": -1.1, "lichen": "#76804f", "patches": 0.72 } }
++      ]
      }
+   ]
+ }
 diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
-index ffd728ab1d..43f3c8b964 100644
+index ffd728ab1d..61ba659e72 100644
 --- a/docs/CONTENT_PIPELINE.md
 +++ b/docs/CONTENT_PIPELINE.md
-@@ -1201,3 +1201,6 @@
+@@ -1199,7 +1199,10 @@ farthest only the ground. Flat-shaded triangles cost about 90 bytes each in a GL
+ 1,500 triangles: the stones are kept large. Families: `kit.monument.cairn` (a 5.5 m cairn on a dressed plinth with a
+ pointed-arched niche on its +z face; collides as the plinth and three steps), `kit.monument.island_bed` (an oval kerbed
  bed 6 × 9 m with a fieldstone wall 0.4 m high, mulch and flower clumps; three stepped boxes, a step up),
 -`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.wall.fieldstone` (4 m) and
 +`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.monument.headstones` (three
 +weathered headstones in a row, 4.2 m, one prop for three graves: `tools/content/kit/graves.mjs`, five outlines, three
 +looks, plain cut lines and no words; everybody walks between them. On a slope let it into the lawn by its lower end, or
-+turn the row along the hill), `kit.wall.fieldstone` (4 m) and
++turn the row along the hill), `kit.monument.obelisk` (3.2 m on two steps, in the same weathered stone), `kit.wall.fieldstone` (4 m) and
  `kit.wall.fieldstone_short` (2 m; variants fieldstone and limestone), `kit.wall.pier` and `kit.wall.pier_lamp` (a
+ gate pier with a blank bronze plaque; the lamp's globe in an iron cage is paint: stand a light by it),
+ `kit.lamp.post_banner` (a black lamp post with a lantern and a banner of plain colours and a chevron on an arm reaching
 diff --git a/packages/shared/test/headstones.test.ts b/packages/shared/test/headstones.test.ts
 new file mode 100644
-index 0000000000..62b5176412
+index 0000000000..f6dc13889f
 --- /dev/null
 +++ b/packages/shared/test/headstones.test.ts
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,110 @@
 +// The Row of Old Headstones (kit.monument.headstones, tools/content/kit/graves.mjs): three graves as one piece. Bodies
 +// of every size walk between its stones and past its ends and are caught nowhere; a stone hides and shields who
 +// crouches behind it, the gaps don't; and it does the same in every look and on a slope, where it stands sunk in the lawn.
++// And the Old Stone Obelisk (kit.monument.obelisk) beside them: cover for one who stands behind it.
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { BODY_SIZES, PhysicsWorld, buildMapGeometry, emptyInput, getProp, initPhysics, propBoxes, stepMovement, type BodySize, type MapDocument, type MapEntity, type MoveState, type Vec3 } from '../src/index.ts';
 +import { NavWorld, initNavigation } from '../src/nav/index.ts';
 +import { makeMap } from './helpers.ts';
 +
 +const ID = 'kit.monument.headstones';
++const OBELISK = 'kit.monument.obelisk';
 +const SPRINT = 128;
 +const SIZES: BodySize[] = ['small', 'standard', 'large'];
 +/** The stones' middles along the row, and half the width of their bases. */
 +const STONES = [[-1.7, 0.42], [0.04, 0.37], [1.72, 0.4]] as const;
 +const GAPS = [0, 1].map((i) => (STONES[i]![0] + STONES[i]![1] + STONES[i + 1]![0] - STONES[i + 1]![1]) / 2);
 +
-+/** A paved yard with one row in its middle, `sunk` m deep in the ground. */
-+function yard(sunk = 0): MapDocument {
++/** A paved yard with one row (or another model) in its middle, `sunk` m deep in the ground. */
++function yard(sunk = 0, model = ID): MapDocument {
 +  const tiles = [];
 +  for (let x = -2; x < 3; x++) for (let y = -2; y < 3; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
 +  const map = makeMap(tiles as never, [[-12, 0, -12], [12, 0, 12]]);
-+  return { ...map, entities: [...map.entities, { id: 'row', kind: 'prop', model: ID, position: [0, -sunk, 0], yaw: 0, scale: 1, solid: true, tint: null } as unknown as MapEntity] };
++  return { ...map, entities: [...map.entities, { id: 'row', kind: 'prop', model, position: [0, -sunk, 0], yaw: 0, scale: 1, solid: true, tint: null } as unknown as MapEntity] };
 +}
 +
 +const worlds = new Map<number, PhysicsWorld>();
@@ -259,18 +302,44 @@ index 0000000000..62b5176412
 +    expect(propBoxes(yard()).filter((b) => b.max[1] <= 1.25 + 1e-6)).toHaveLength(9);
 +  });
 +});
++
++describe('an old obelisk', () => {
++  let physics: PhysicsWorld;
++  beforeAll(() => {
++    physics = new PhysicsWorld(buildMapGeometry(yard(0, OBELISK)), null);
++  });
++
++  it('hides who stands behind it from the feet to over the head, and nothing beside it', () => {
++    const sees = (x: number, y: number) => physics.lineOfSight({ x, y, z: 4 }, { x, y, z: -4 });
++    for (const y of [0.1, 0.35, 0.8, 1.25, 1.6, 2.1, 2.8]) expect(sees(0, y), `${y} m up`).toBe(false);
++    for (const [x, y] of [[0, 3.25], [0.6, 0.1], [0.5, 0.35], [0.4, 0.8], [0.3, 1.6], [0.25, 2.5]] as const) expect(sees(x, y), `at ${x}, ${y} m up`).toBe(true);
++  });
++
++  it('every body passes close by it and walks away from every side of it', () => {
++    for (const size of SIZES) {
++      const r = 0.4 * BODY_SIZES[size].scale;
++      for (const side of [1, -1]) expect(arrives(physics, size, [side * (0.6 + r), -2], [side * (0.6 + r), 2]), `${size} past it`).toBe(true);
++      for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) expect(arrives(physics, size, [x * (0.57 + r), z * (0.57 + r)], [x * 3, z * 3]), `${size} away from it`).toBe(true);
++    }
++  });
++
++  it('is one prop with six solid parts', () => {
++    expect(getProp(OBELISK)!.boxes).toHaveLength(6);
++  });
++});
 diff --git a/tools/content/kit/graves.mjs b/tools/content/kit/graves.mjs
 new file mode 100644
-index 0000000000..0934785b7f
+index 0000000000..f73b0c8fcf
 --- /dev/null
 +++ b/tools/content/kit/graves.mjs
-@@ -0,0 +1,140 @@
-+// Old headstones side by side (kit-prop kind `gravestones`, family file content/kitprops/monument.json): the graves of
-+// one family in a row as one piece, because a churchyard of forty stones would be forty props.
+@@ -0,0 +1,216 @@
++// A churchyard's old stones (family file content/kitprops/monument.json): headstones side by side (kit-prop kind
++// `gravestones`), the graves of one family in a row as one piece, because a churchyard of forty stones would be forty
++// props; and the obelisk of a grander grave (kind `obelisk`).
 +//
-+// Game space, metres: the stones stand along x, their faces +z, on y = 0. Each is a low base and a slab with a bevelled
-+// edge in one of the outlines below. Weathering is vertex colour: darker at the foot, streaks and lichen in patches,
-+// paler along the top. What is cut in them is plain lines: no words, no names, no school mark.
++// Game space, metres: the stones stand along x, their faces +z, on y = 0. Each headstone is a low base and a slab with a
++// bevelled edge in one of the outlines below. Weathering is vertex colour, the same on all of them: darker at the foot,
++// streaks and lichen in patches, paler along the top. What is cut in them is plain lines: no words, no names, no school mark.
 +
 +import { noise3 } from '../env/noise.mjs';
 +import { rng } from '../env/rng.mjs';
@@ -313,6 +382,19 @@ index 0000000000..0934785b7f
 +  });
 +}
 +
++/** An old stone's colour at a point: (its tone, a number that makes it another stone than the next) => (point, normal) => colour. */
++function weathering(seed, look, level) {
++  const soft = noise3(seed);
++  const spots = noise3(seed + 1);
++  const lichen = hex(look.lichen ?? '#8b8f6e');
++  return (tone, at) => (p, n) => {
++    const y = clamp01(p[1] / 0.4);
++    let c = scale3(tone, (0.7 + 0.3 * y) * (1 + 0.2 * soft(p[0] * 3.1 + at, p[1] * 2.3, p[2] * 5)) * (n[1] > 0.35 ? 1.12 : 1));
++    if (level < 2) c = scale3(c, 1 - 0.16 * clamp01(soft(p[0] * 13, p[1] * 1.1 + at, p[2] * 2) * 2) * y);
++    return mix3(c, lichen, (look.patches ?? 0.5) * clamp01((spots(p[0] * 4.7, p[1] * 4.1 + at, p[2] * 6) - 0.08) * 2.4));
++  };
++}
++
 +/**
 + * Headstones in a row. Settings `g`: `stones` ([{ x, w, h }]: a stone's middle, its slab's width and its height over the
 + * ground), `base` ([height, how far it reaches past the slab]), `thick` (the slab's thickness). `look`: `tones` (one per
@@ -326,20 +408,11 @@ index 0000000000..0934785b7f
 +  const [bh, out] = g.base;
 +  const t = g.thick / 2;
 +  const r = rng(seed);
-+  const soft = noise3(seed);
-+  const spots = noise3(seed + 1);
-+  const lichen = hex(look.lichen ?? '#8b8f6e');
++  const old = weathering(seed, look, level);
 +  if (level === 0) m.boxes = g.stones.flatMap(({ x, w, h }) => [[x - w / 2 - out, 0, -D, x + w / 2 + out, bh, D], [x - w / 2, bh, -t, x + w / 2, bh + (h - bh) * 0.62, t], [x - w * 0.36, bh + (h - bh) * 0.62, -t, x + w * 0.36, h - 0.03, t]]);
 +  g.stones.forEach(({ x, w, h }, i) => {
-+    const tone = hex(look.tones[i % look.tones.length]);
 +    const shape = look.shapes[i % look.shapes.length];
-+    const at = r.range(0, 40);
-+    const weather = (p, n) => {
-+      const y = clamp01(p[1] / 0.4);
-+      let c = scale3(tone, (0.7 + 0.3 * y) * (1 + 0.2 * soft(p[0] * 3.1 + at, p[1] * 2.3, p[2] * 5)) * (n[1] > 0.35 ? 1.12 : 1));
-+      if (level < 2) c = scale3(c, 1 - 0.16 * clamp01(soft(p[0] * 13, p[1] * 1.1 + at, p[2] * 2) * 2) * y);
-+      return mix3(c, lichen, (look.patches ?? 0.5) * clamp01((spots(p[0] * 4.7, p[1] * 4.1 + at, p[2] * 6) - 0.08) * 2.4));
-+    };
++    const weather = old(hex(look.tones[i % look.tones.length]), r.range(0, 40));
 +    // The base.
 +    const [bx, c] = [w / 2 + out, level === 0 ? 0.025 : 0];
 +    const ring = (y, k) => [[x - bx + k, y, D - k], [x + bx - k, y, D - k], [x + bx - k, y, -D + k], [x - bx + k, y, -D + k]];
@@ -405,29 +478,114 @@ index 0000000000..0934785b7f
 +  block(-a, y1, -s, y2, ['px']);
 +  block(s, y1, a, y2, ['nx']);
 +}
++
++/**
++ * An obelisk on a grave: two steps, a square block with plain cut lines on its front and back, a moulded cap, a tapering
++ * shaft and its pointed tip. Settings `g`: `steps` ([[half its width, its top], …]), `block` ([half its width, its top]),
++ * `cap` ([half its width, its top]), `shaft` ([half its width at the foot, under the tip, how high the tip begins]).
++ * `look`: `tone`, `lean` (degrees to the side, everything over the steps), `lichen`, `patches`. Collides as one box a step,
++ * the block, its cap and two boxes up the shaft.
++ */
++export function obeliskMesh(seed, size, g, look, level) {
++  const m = new Mesh();
++  const [[bw, bt], [cw, ct], [sw, tw, st]] = [g.block, g.cap, g.shaft];
++  const foot = g.steps[g.steps.length - 1][1];
++  const half = (y) => sw + ((tw - sw) * (y - ct)) / (st - ct);
++  if (level === 0) {
++    const box = (w, a, b) => [-w, a, -w, w, b, w];
++    const mid = ct + (st - ct) * 0.5;
++    m.boxes = [...g.steps.map(([w, top], k) => box(w, k ? g.steps[k - 1][1] : 0, top)), box(bw, foot, bt), box(cw, bt, ct), box(half(ct + (mid - ct) / 2), ct, mid), box(half(mid + (st - mid) / 2), mid, st)];
++  }
++  const colour = weathering(seed, look, level)(hex(look.tone), rng(seed).range(0, 40));
++  const lean = ((look.lean ?? 0) * Math.PI) / 180;
++  // Everything over the steps leans, about the middle of the top step.
++  const L = ([x, y, z]) => [x * Math.cos(lean) + (y - foot) * Math.sin(lean), foot + (y - foot) * Math.cos(lean) - x * Math.sin(lean), z];
++  const same = (p) => p;
++  /** Four sides round the middle along a line of [half the width, height], `cols` pieces wide, `rows` high. */
++  const round = (line, T, cols, rows) => {
++    for (let k = 0; k + 1 < line.length; k++) {
++      const [[a, ya], [b, yb]] = [line[k], line[k + 1]];
++      const up = Math.abs(yb - ya) > 0.3 ? rows : 1;
++      for (let s = 0; s < 4; s++) {
++        const turn = ([u, y, w]) => [[u, y, w], [w, y, -u], [-u, y, -w], [-w, y, u]][s];
++        const n = T(turn([0, foot + a - b, yb - ya])).map((v, i) => v - T([0, foot, 0])[i]);
++        for (let j = 0; j < up; j++) {
++          const [f0, f1] = [j / up, (j + 1) / up];
++          const [w0, w1, y0, y1] = [a + (b - a) * f0, a + (b - a) * f1, ya + (yb - ya) * f0, ya + (yb - ya) * f1];
++          for (let q = 0; q < cols; q++) {
++            const [s0, s1] = [(2 * q) / cols - 1, (2 * (q + 1)) / cols - 1];
++            const c = [[w0 * s0, y0, w0], [w0 * s1, y0, w0], [w1 * s1, y1, w1], [w1 * s0, y1, w1]].map((p) => T(turn(p)));
++            // At the tip the two upper corners are one: a triangle.
++            if (w1 < 1e-6) triN(m, c[0], c[1], c[2], n, colour);
++            else quadN(m, ...c, n, colour);
++          }
++        }
++      }
++    }
++  };
++  const e = level === 0 ? 0.03 : 0;
++  const cols = [3, 2, 1][level];
++  // A step's top edge is worn round; the next stone stands on it, two centimetres deep.
++  g.steps.forEach(([w, top], k) => {
++    const below = k ? g.steps[k - 1][1] - 0.02 : 0;
++    const next = (k + 1 < g.steps.length ? g.steps[k + 1][0] : bw) - 0.02;
++    round([[w, below], ...(e ? [[w, top - e], [w - e, top]] : [[w, top]]), [next, top]], same, cols, 1);
++  });
++  // The block, its cap (a hollow under it, a slope over it) and the shaft with its tip.
++  const lip = Math.min(0.07, (ct - bt) / 2);
++  round([[bw, foot - 0.02], [bw, bt], [cw, bt + lip], [cw, ct - (level < 2 ? 0.03 : 0)], ...(level < 2 ? [[cw - 0.03, ct]] : []), [sw - 0.02, ct]], L, cols, [3, 2, 1][level]);
++  round([[sw, ct - 0.02], [tw, st], [0, size[1]]], L, cols, [6, 3, 1][level]);
++  if (level > 0) return m;
++  // Plain cut lines on the block's front and back, a small cut cross on the shaft's front.
++  const r = rng(seed + 7);
++  const cut = (p) => scale3(colour(p, [0, 0, 1]), 0.52);
++  const mark = (f, u0, y0, u1, y1, z) => quadN(m, ...[[u0, y0], [u1, y0], [u1, y1], [u0, y1]].map(([u, y]) => L([u, y, f * (z(y) + 0.002)])), [0, 0, f], cut);
++  for (const f of [1, -1]) for (let k = 0; k < 5; k++) {
++    const w = bw * r.range(0.45, 0.72);
++    mark(f, -w, bt - 0.14 - k * 0.095, w, bt - 0.126 - k * 0.095, () => bw);
++  }
++  const at = ct + (st - ct) * 0.42;
++  mark(1, -0.011, at, 0.011, at + 0.3, half);
++  for (const s of [-1, 1]) mark(1, ...(s < 0 ? [-0.085, at + 0.185, -0.011, at + 0.207] : [0.011, at + 0.185, 0.085, at + 0.207]), half);
++  return m;
++}
 diff --git a/tools/content/kitprops.mjs b/tools/content/kitprops.mjs
-index b7ae9a930c..235892906b 100644
+index b7ae9a930c..a0ccd3476f 100644
 --- a/tools/content/kitprops.mjs
 +++ b/tools/content/kitprops.mjs
-@@ -53,2 +53,3 @@
+@@ -51,6 +51,7 @@ import { archLeavesMesh, altarMesh, bleacherMesh, courtLinesMesh, crestMesh, fit
+ import { birdMesh, facetRoofMesh, globeMesh, lanternMesh, leadedMesh, parabolaArchMesh, pressMesh, ridgeRoofMesh, roundRoofMesh, rugMesh } from './kit/library.mjs';
+ import { awningMesh, bikeRackMesh, bollardMesh, busStopMesh, mailboxMesh, newsBoxMesh, spoolMesh } from './kit/street.mjs';
  import { arcadeMesh, bellStandMesh, chandelierMesh, drinkStationMesh, fireplaceMesh, flagRowMesh, lecternMesh, messTableMesh, panelWindowMesh, servingLineMesh, timberCeilingMesh, walkInDoorMesh } from './kit/messhall.mjs';
-+import { gravestonesMesh } from './kit/graves.mjs';
++import { gravestonesMesh, obeliskMesh } from './kit/graves.mjs';
  import { domeArchMesh, domeCapMesh, domeDrumMesh, domeMesh, domePanelMesh, domeTrimMesh } from './kit/dome.mjs';
-@@ -65,3 +66,3 @@
+ import { setMesh } from './kit/set.mjs';
+ import { pottedMesh } from './kit/potted.mjs';
+@@ -63,7 +64,7 @@ const OUT = 'packages/client/public/kit';
+ const SHARED = 'packages/shared/src/content/kitProps.generated.ts';
+ 
  /** Generator kinds and what makes each. */
 -export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, tenniscourt: tennisCourtMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh };
-+export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, tenniscourt: tennisCourtMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh, gravestones: gravestonesMesh };
++export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, tenniscourt: tennisCourtMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh, gravestones: gravestonesMesh, obelisk: obeliskMesh };
  const { num, int, str, bool, en, tup, arr, obj, map } = shape;
+ const ID = /^kit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
+ const mm = (v) => Math.round(v * 1000) / 1000;
 diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
-index cb1ab45370..6bd3589735 100644
+index cb1ab45370..ce191a4bdf 100644
 --- a/tools/content/test/kitprops.test.mjs
 +++ b/tools/content/test/kitprops.test.mjs
-@@ -24,3 +24,3 @@
+@@ -22,7 +22,7 @@ describe('kit-prop generator', () => {
+ 
+   it('the content is valid', () => {
      expect(problems).toEqual([]);
 -    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
-+    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.monument.obelisk', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
    });
-@@ -273,2 +273,21 @@
+ 
+   // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times
+@@ -271,6 +271,42 @@ describe('kit-prop generator', () => {
+     });
+   });
  
 +  it('a row of headstones is three stones at every level, and none of its faces is drawn black', () => {
 +    const f = families.find((x) => x.id === 'kit.monument.headstones');
@@ -448,4 +606,23 @@ index cb1ab45370..6bd3589735 100644
 +      });
 +  });
 +
++  it('an old obelisk stands on its steps at every level, comes to a point, and none of its faces is drawn black', () => {
++    const f = families.find((x) => x.id === 'kit.monument.obelisk');
++    for (const v of f.variants)
++      f.lods.forEach((_, level) => {
++        const m = KINDS.obelisk(v.seed, f.size, f.generator, v.look, level);
++        const where = `${v.name} level ${level}`;
++        for (let i = 0; i < m.N.length; i += 3) expect(Math.hypot(m.N[i], m.N[i + 1], m.N[i + 2]), where).toBeCloseTo(1, 3);
++        const corners = Array.from({ length: m.P.length / 3 }, (_, i) => [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]]);
++        // As wide at every height as the settings say (its lean carries it aside by a few centimetres), and one point on top.
++        for (const [y0, y1, w] of [[0, 0.24, 0.55], [0.25, 0.44, 0.45], [0.5, 1.1, 0.34], [1.35, 2.9, 0.27]])
++          for (const [x, y, z] of corners) if (y >= y0 && y <= y1) expect(Math.max(Math.abs(x), Math.abs(z)), `${where} at ${y}`).toBeLessThan(w + 0.06);
++        const top = corners.filter((p) => p[1] > 3.1);
++        expect(new Set(top.map((p) => p.map((c) => c.toFixed(4)).join())).size, where).toBe(1);
++        expect(top[0][1], where).toBeCloseTo(3.2, 2);
++      });
++  });
++
    it("St. Jasper's bunk beds and Wexcombe's fireplace draw no coplanar layers at any level (owner, 2026-11-28: the sheet and blanket at the fold, the pillow, the fireplace flickered)", () => {
+     for (const id of ['kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.wall.fireplace']) {
+       const f = families.find((x) => x.id === id);

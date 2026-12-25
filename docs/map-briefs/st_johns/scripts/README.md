@@ -29,7 +29,8 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 
 | Script | What it does | How | Time |
 |---|---|---|---|
-| `landing.sh` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog; for the first buildings the menu's picture with its card and one test's number, for Harlan Pryce a piece's mend, for the gym and the pool one test's two points (`FLAG=yes` or `no`, `MAPLES=yes` or `no`), for the churchyard its new piece. These two ask for `OWNER_YES="where and when"`. Stops if the map before or after isn't the one that was checked (`ANYWAY=1` goes on and says so); commits nothing |
+| `landing.sh`, with `landing.tsv` | one approved landing whole, in a checkout of main: the map from its step lists, both records, the lists under the next free step numbers, the changelog; for the first buildings the menu's picture with its card and one test's number, for Harlan Pryce a piece's mend, for the gym and the pool one test's two points, for the churchyard its new pieces. Choices have to be said (`STARTS`, `FLAG`, `MAPLES`), and what the owner hasn't approved yet asks for their yes. It stops if the map before or after isn't one that was checked: `landing.tsv` has the numbers for every order | `STARTS=no landing.sh <checkout> front`, then `pryce`, `gym`, `yard`; the head of the script says the rest | 40 to 60 s; the table anew, `landing.sh <checkout> table`, 8 min |
+| `join-all.sh` | does everything fit together: every step list planned or proposed for this map, the other campus sessions' as well, in landing order on one copy, with what each stage costs against the limits; names lists that are refused or don't fit | `join-all.sh <checkout with the new pieces> <map> <out folder> [first stage]` | 6 min |
 
 ## 1. Pictures
 
