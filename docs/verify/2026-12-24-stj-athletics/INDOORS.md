@@ -52,8 +52,9 @@ with them, first of all.
 ([the gym's page](GYM-LANDING.md#two-small-lists-beside-it)).
 
 - **The limit on kinds is no trouble.** The gym's landing leaves 120 of 120. Mine need none; the washrooms give two back.
-- **Any order.** I put my twelve before and after the other halls' six lists (Brennock, Aldergrove, Wexcombe, Lantern Hall, the clock tower's door, the timber) and before and
-  after Architecture's thirteen outdoor lists: each time the same things on the map, only listed in another order, so the number is another one.
+- **Any order.** I put my lists before and after the other halls' six (Brennock, Aldergrove, Wexcombe, Lantern Hall, the clock tower's door, the timber) and before and after
+  Architecture's fourteen outdoor lists as they stand in 8a32fcb6: each time the same things on the map, only listed in another order, so the number is another one.
+- **Room is left with all their outdoor places on as well:** 2,911 blocks, 1,450 props, 118 kinds, 229 lights, an estimate of 132 draws.
 - Has something before them changed, `scripts/indoor-table.sh <checkout> <folder>` prints this table for the map in that checkout, in one to two minutes.
 
 **Checked there the same way** (the capacity session's `check.sh`, 901f4b5b), all twelve lists together against the map without them: **nothing failed.**
@@ -67,9 +68,11 @@ with them, first of all.
 | Bots | 1,888 ways, 342.8 km | the same ways, 342.7 km; none more than 3.3 m longer; no trap, no floor newly out of reach |
 | Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
 | Flicker audit for this map | | passes |
+| Once more, without the walks and the loose bodies, on the finished map with the gym's paint and the starts let down, `f83187ed5eb3` | | nothing failed, the bots' ways as above |
+| Every test file that reads the campus map, 54 of them, on that finished map | | 932 tests pass, 7 skip themselves, none fails |
 
-**It looks the same there.** I took the washrooms' and these lists' places again on that map, 51 on High, and looked at every one beside its picture from the common copy. What
-differs comes from other lists:
+**It looks the same there.** I took the washrooms' and these lists' places again on that map, 51 on High and 41 on Low, and looked at every one, beside its picture from the common
+copy where there was one. What differs comes from other lists:
 
 - Above Lantern Hall's north door a strip of roof shows its tiles from below, as today. The hall's own list boards it up.
 - The clock tower's foot has no door frame yet, and Brennock's classrooms are still the old ones; the sage corridor looks right beside them.

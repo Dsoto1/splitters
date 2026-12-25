@@ -123,7 +123,9 @@ What I don't like in them, apart from the two thin lines that are gone since:
 - What else hangs does so by 40 cm at most. I left that.
 - **Architecture's table has no numbers yet for a map with the starts let down,** so their script would stop there. Working them out takes it four minutes for each ground.
 
-**Checked:** beside the map without them, exactly the four heights and the paint on three pieces differ. Counts and the estimate of draws stay the same.
+**Checked:** beside the map without them, exactly the four heights and the paint on three pieces differ. Counts and the estimate of draws stay the same. The capacity session's
+`check.sh` (901f4b5b) on the first buildings' map with the starts let down, `f3b47ce990f6`: nothing failed, all 1,888 bots' ways are as long as before, to the centimetre. With the gym's landing and the
+indoor lists on top, `f83187ed5eb3`, every test file that reads the campus map passes ([the indoor page](INDOORS.md#on-the-chain-that-lands)).
 
 ## Not proven
 
