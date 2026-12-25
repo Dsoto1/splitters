@@ -94,6 +94,7 @@ import {
   seatCommand,
   seatLabel,
   snapHeight,
+  standsAtAnyHeight,
   structureCopyRows,
   newerInLibrary,
   updateStructureCommand,
@@ -947,41 +948,44 @@ export class SetPieceTools {
     seat.title = 'Snap sits its ground level on the terrain under it (the mean of its corners, or the lowest) and follows the terrain when it is edited; Free stays at the height you set';
     seat.addEventListener('change', () => on.seat(seat.value === 'free' ? { mode: 'free' } : { mode: 'snap', at: seat.value as 'average' | 'lowest' }));
     el.append(row('Placing', seat));
-    if (now.seat.mode === 'free') {
-      let slider!: HTMLInputElement;
-      const field = numberInput(Math.round(now.datum * 100) / 100, 0.05, (v) => {
-        const r = Math.round(Math.round(v / 0.05) * 5) / 100;
-        slider.value = String(r);
-        on.datum(r);
-      });
-      field.id = `${prefix}-height`;
-      field.title = 'Its ground level (the datum), metres';
-      slider = document.createElement('input');
-      slider.type = 'range';
-      slider.id = `${prefix}-slider`;
-      slider.min = String(Math.floor(now.datum / 4) * 4 - 8);
-      slider.max = String(Math.floor(now.datum / 4) * 4 + 12);
-      slider.step = '0.25';
-      slider.value = String(now.datum);
-      slider.title = '0.25 m steps; hold Shift for 0.05 m; PgUp/PgDn ±4 m while placing';
-      let fine = false;
-      slider.addEventListener('pointerdown', (e) => (fine = e.shiftKey));
-      slider.addEventListener('keydown', (e) => (fine = e.shiftKey));
-      slider.addEventListener('pointerup', () => (fine = false));
-      slider.addEventListener('input', () => {
-        slider.step = fine ? '0.05' : '0.25';
-        field.value = slider.value;
-      });
-      // One step a drag (a change on release), not one per pixel.
-      slider.addEventListener('change', () => on.datum(Number(slider.value)));
-      el.append(row('Height (m)', field), row('', slider));
-    }
+    if (now.seat.mode === 'free') this.heightRows(el, prefix, now.datum, on.datum, 'Its ground level (the datum), metres', '0.25 m steps; hold Shift for 0.05 m; PgUp/PgDn ±4 m while placing');
     const ground = document.createElement('select');
     ground.id = `${prefix}-ground`;
     ground.append(new Option('Fit (a pad eased into the hill)', 'fit', false, now.ground === 'fit'), new Option('Cut (only lowered under it)', 'cut', false, now.ground === 'cut'), new Option('Leave the terrain', 'none', false, now.ground === 'none'));
     ground.title = 'Worked out when the map loads, never stored in the terrain: a copy moved takes its ground with it. Basements always sink under Fit and Cut';
     ground.addEventListener('change', () => on.ground(ground.value as StructureGround));
     el.append(row('Ground', ground));
+  }
+
+  /** A placed piece's height: a number field and a slider (0.25 m steps, Shift for 0.05), one undo step a change. Ids `<prefix>-height`, `-slider`. */
+  private heightRows(el: HTMLElement, prefix: string, datum: number, set: (v: number) => void, says: string, steps = '0.25 m steps; hold Shift for 0.05 m'): void {
+    let slider!: HTMLInputElement;
+    const field = numberInput(Math.round(datum * 100) / 100, 0.05, (v) => {
+      const r = Math.round(Math.round(v / 0.05) * 5) / 100;
+      slider.value = String(r);
+      set(r);
+    });
+    field.id = `${prefix}-height`;
+    field.title = says;
+    slider = document.createElement('input');
+    slider.type = 'range';
+    slider.id = `${prefix}-slider`;
+    slider.min = String(Math.floor(datum / 4) * 4 - 8);
+    slider.max = String(Math.floor(datum / 4) * 4 + 12);
+    slider.step = '0.25';
+    slider.value = String(datum);
+    slider.title = steps;
+    let fine = false;
+    slider.addEventListener('pointerdown', (e) => (fine = e.shiftKey));
+    slider.addEventListener('keydown', (e) => (fine = e.shiftKey));
+    slider.addEventListener('pointerup', () => (fine = false));
+    slider.addEventListener('input', () => {
+      slider.step = fine ? '0.05' : '0.25';
+      field.value = slider.value;
+    });
+    // One step a drag (a change on release), not one per pixel.
+    slider.addEventListener('change', () => set(Number(slider.value)));
+    el.append(row('Height (m)', field), row('', slider));
   }
 
   /**
@@ -1419,11 +1423,11 @@ export class SetPieceTools {
       mirror.addEventListener('change', () => this.app.run('Mirror', mirrorSetPieceCommand(this.app.doc, p.id, coreCatalog, this.app.placeLib)));
       el.append(row('Mirror', mirror));
       if (why) el.append(small(why));
-      el.append(
-        ...this.app.inspector.cellFields(p.id, [p.x, p.y, p.z], 'Move set piece'),
-        row('Rotation', text(`${p.rotation * 90}° (R turns it)`)),
-        this.app.inspector.quickFacings(p.id, (p.rotation * Math.PI) / 2),
-      );
+      el.append(...this.app.inspector.cellFields(p.id, [p.x, p.y, p.z], 'Move set piece'));
+      // (A building has its Placing above. A piece with rooms or stairs of its own stays on its level: structures.ts standsAtAnyHeight.)
+      if (!isBuilding(def) && standsAtAnyHeight(def))
+        this.heightRows(el, 'ed-sp-insp', structureDatum(p), (v) => this.app.run('Set piece height', seatCommand(this.app.doc, p.id, { mode: 'free' }, v, this.app.placeLib)), 'How high it stands, metres: all of it rises together, so it need not stand on a whole level');
+      el.append(row('Rotation', text(`${p.rotation * 90}° (R turns it)`)), this.app.inspector.quickFacings(p.id, (p.rotation * Math.PI) / 2));
     }
     // Ports: where it meets what's round it; one a wall stands in is a warning (and red on its outline).
     const states = setPiecePortStates(p, def, this.app.mapBoxes());

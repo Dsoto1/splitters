@@ -48,7 +48,7 @@ import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
-import { groundCommand, seatCommand, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+import { groundCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
@@ -1174,8 +1174,8 @@ export class MapActions {
         return `${id}: ${Object.keys(dress).join(', ')}`;
       }
       case 'seat': {
-        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
-        const id = this.buildingOf(target(), 'seat');
+        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest" (a building).
+        const id = this.seatedOf(target());
         const at = (s.at as string | undefined) ?? 'free';
         if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
         if (s.y !== undefined && (at !== 'free' || typeof s.y !== 'number' || !Number.isFinite(s.y))) throw new Error('`y` is a height in metres, and goes with "free" only');
@@ -1196,7 +1196,12 @@ export class MapActions {
     }
   }
 
-  /** A building's placement: the card's Placing and Ground are a building's only (a shipped piece's tiles stay on their level, so a lift would tear it). */
+  /** What a height can be set for: a building, or a piece without a tile (blocks, props and lights all rise together). */
+  private seatedOf(id: string): string {
+    return standsAtAnyHeight(this.placeLib.pieces.get(this.placement(id).piece)) ? id : this.buildingOf(id, 'seat');
+  }
+
+  /** A building's placement: the card's Ground is a building's only, and a piece with tiles has no height of its own (they stay on their level, so a lift would tear it). */
   private buildingOf(id: string, op: string): string {
     if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
     return id;
