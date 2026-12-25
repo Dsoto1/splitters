@@ -37,6 +37,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: shots and falling players no longer go through the curved roof of the gym on St. Jasper's.
 - Split screen on a phone with a touch player: the views stand side by side on every phone, and Chat, the stick and the buttons no longer cover a player's badge, health, rounds, minimap or crosshair.
 - Added: in MapMaker, a building's corner can be round. The Rounded Building Corner takes a corner Room's place on each storey, and its tops finish the roof with a low round of battlements, flat or between two of the new Lean-to Roofs.
+- St. Jasper's Military Academy: the Sentinel Chapel is easier to fight in. One can walk between the pews and to every corner upstairs, the upper seats face the altar, and the stair down is on the left again. Its rear is half as deep, with rounded corners, red-tiled roofs and a rose window over the one back door; the side door is a window now.
+- St. Jasper's Military Academy: the last old rugs, couches, armchairs, plants and toilets from another pack are gone from five halls.
 - Added: in MapMaker, the great chapel has a rear: a low range with rounded corners, stepped buttresses and a red-tiled roof, a rose window in a pointed stone arch, a pointed front for an arched doorway, and an aisle window where a side door was.
 - Added: in MapMaker, the Pool Hall can be entered from the street, by steps or a ramp, through a new Stone Portal, and its locker rooms can have doors to the court and to the pool.
 - Added: in MapMaker, the middle of the three-storey barracks can have large offices with two doors each. An officer's desk with chairs and a long table with six come on their own too, and a cloth banner for walls in three colours.
