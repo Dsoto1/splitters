@@ -13440,10 +13440,11 @@ async function citadelFlow(browser) {
   await page.waitForFunction(() => window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('prop_') && !n.name.includes('_model')).length >= 35, null, { timeout: T(15000) }).catch(() => {});
   const props = await page.evaluate(() => window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('prop_') && !n.name.includes('_model')).length);
   check(props >= 35, `Citadel's props are placed (${props})`);
-  // A bot can down you in the first seconds (the HUD blanks until you respawn): wait for it to show again.
-  await page.waitForFunction(() => /1/.test(document.getElementById('throwable').textContent ?? ''), null, { timeout: T(15000) }).catch(() => {});
-  const grenades = await page.evaluate(() => document.getElementById('throwable').textContent);
-  check(/1/.test(grenades ?? ''), `HUD shows the starting grenade (${grenades})`);
+  // A bot can down you in the first seconds (the HUD blanks until you respawn): wait for it to show again, and take the
+  // text from that very look (read a second time it was blank now and then: downed in between).
+  const shown = await page.waitForFunction(() => /1/.test(document.getElementById('throwable').textContent ?? '') && document.getElementById('throwable').textContent, null, { timeout: T(15000) }).catch(() => null);
+  const grenades = shown ? await shown.jsonValue() : await page.evaluate(() => `${document.getElementById('throwable').textContent}, ${window.__cs.local?.alive ? 'alive' : 'down'}, ${window.__cs.phase()}`);
+  check(!!shown, `HUD shows the starting grenade (${grenades})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
