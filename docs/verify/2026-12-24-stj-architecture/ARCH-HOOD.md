@@ -1,7 +1,8 @@
 # ARCH-HOOD-STEPS: one ring of stones round an arch, on every dressed front
 
 25 December 2026, the architecture session. **A patch for lane A, not applied anywhere:** `patches/arch-ring.patch`, against main `692049b8a`.
-It also applies to main of 13:39 UTC (`98d6afb43`) and to the next train's branch (`wip/paths-pryce`), as checked at 13:59 UTC.
+It also applies to main of 13:39 UTC (`98d6afb43`), to the next two trains' commits (`2160f2441`, `623eda7dc`) and to lane A's newest fix batch
+(`wip/fixes-20261225-mapmaker`, `f8427a06c`), as checked at 15:05 UTC. On that batch its tests give the same result as on main.
 Pictures from this container's software renderer.
 
 ![Four kinds of arch on High, today and with the patch](101-arches-high.jpg)
@@ -43,7 +44,7 @@ Two files, `map/edgeShapes.ts` and `map/geometry.ts`, one new test and one line 
 | Every front without an arch stays as it is | What is drawn differs in 812 of those rooms, all with one of the seven arch styles, and on two maps: St. Jasper's and the coverage map |
 | No two drawn faces in one plane | `coplanarOverlaps` with the faces that `visibleFaces` leaves, and `doubled`: none, on a two-storey house with every kind of arch in each of the 29 fronts |
 | `tiles-resolved` | one line differs: the `decor` of its map of every edge style, which has arches on fronts. The line is in the patch |
-| `paintLooks` | two lines differ: `faces` of `st_johns` and of `test_coverage`. **Not in the patch,** because the map changes several times today: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write` after applying it |
+| `paintLooks` | two lines differ: `faces` of `st_johns` and of `test_coverage`. **Not in the patch,** because the map changes several times today: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write` after applying it. Tried on lane A's batch: it writes those two lines and no other, and all 95 cases pass |
 
 `scripts/arch-proof.mts` works the first two out again on any checkout (some 10 seconds before and after, then `--compare`).
 
