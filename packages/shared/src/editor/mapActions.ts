@@ -20,7 +20,8 @@ import { mapGroundBores } from '../map/groundBore.ts';
 import { stampMapRelease } from '../map/identity.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
-import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
+import { BOT_HINT_SPECS, mapBotHints } from '../map/botHints.ts';
+import { BOT_HINT_KINDS, LIGHT_AREAS, LIGHT_FIXTURES, type BotHintKind, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
@@ -38,6 +39,8 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
+import { mapTeams } from '../sim/npc.ts';
+import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
@@ -98,6 +101,8 @@ export interface BrushHold {
 
 const QUARTER = Math.PI / 2;
 const r2 = (v: number) => Math.round(v * 100) / 100 + 0;
+/** How far off a bot hint's typed height may be from the floor, thing or ground it means (m; `hint`). */
+const HINT_CLICK_M = 0.3;
 const snapTo = (v: number, step: number) => Math.round(v / step) * step;
 
 /**
@@ -289,6 +294,56 @@ export class MapActions {
     const p = this.placement(id);
     const roles = { ...(p.overrides?.roles ?? {}), [role]: value } as NonNullable<SetPiecePlacement['overrides']>['roles'];
     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
+  }
+
+  // ---------------------------------------------------------------- Bot hints (Y)
+
+  /** The Bot hints tool's click at a point: the floor, the thing or the ground it means (within HINT_CLICK_M of the height given). */
+  private hintPoint(p: unknown, what: string): [number, number, number] {
+    if (!Array.isArray(p) || p.length !== 3 || !p.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error(`\`${what}\` takes three numbers: x, height, z`);
+    const [x, y, z] = p as [number, number, number];
+    const view = this.viewDoc();
+    const hit = surfaceHit({ x, y: y + HINT_CLICK_M, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view, true), this.shownGround(view));
+    if (!hit || hit.distance > 2 * HINT_CLICK_M) throw new Error(`nothing to stand on at ${r2(x)}, ${r2(y)}, ${r2(z)}`);
+    return [r2(x), r2(hit.point.y), r2(z)];
+  }
+
+  /**
+   * A bot hint placed as the Bot hints tool does (`at` [x, y, z], on a floor or the ground), with the facing (degrees),
+   * the radius and the team its inspector takes; a jump link's landing in `to`. Returns its id. The map holds advice for
+   * bots here and nothing else: no block, no prop.
+   */
+  placeHint(kind: BotHintKind, at: unknown, opts: { to?: unknown; facing?: number; radius?: number; team?: string | null } = {}): string {
+    if (!BOT_HINT_KINDS.includes(kind)) throw new Error(`no bot hint "${String(kind)}" (${BOT_HINT_KINDS.join(', ')})`);
+    const spec = BOT_HINT_SPECS[kind];
+    if (kind !== 'jump' && opts.to !== undefined) throw new Error('`to` is a jump link\'s landing');
+    if (opts.facing !== undefined && (!spec.facing || !Number.isFinite(opts.facing))) throw new Error(spec.facing ? '`facing` takes degrees' : `a ${spec.label.toLowerCase()} has no facing`);
+    const teams = mapTeams(this.doc).map((t) => t.id);
+    if (opts.team != null && !teams.includes(opts.team)) throw new Error(`no team "${String(opts.team)}" on this map (${teams.join(', ')})`);
+    const point = this.hintPoint(at, 'at');
+    const r = addBotHintCommand(this.doc, kind, point, {
+      ...(kind === 'jump' ? { to: this.hintPoint(need(opts.to, 'to'), 'to') } : {}),
+      ...(opts.facing !== undefined ? { yaw: (opts.facing * Math.PI) / 180 } : {}),
+      ...(opts.radius !== undefined ? { radius: opts.radius } : {}),
+      ...(opts.team ? { team: opts.team } : {}),
+    });
+    if ('error' in r) throw new Error(`Can't place a ${spec.label.toLowerCase()}: ${r.error}`);
+    this.run(`Place ${spec.label.toLowerCase()}`, r.command);
+    return r.hint.id;
+  }
+
+  /** The bot hint of a kind nearest a point, within a metre of it, deleted. */
+  deleteHint(kind: BotHintKind, at: unknown): string {
+    const p = this.hintPoint(at, 'at');
+    let best: string | null = null;
+    let near = 1;
+    for (const h of mapBotHints(this.doc, kind)) {
+      const d = Math.hypot(h.position[0] - p[0], h.position[1] - p[1], h.position[2] - p[2]);
+      if (d < near) [best, near] = [h.id, d];
+    }
+    if (!best) throw new Error(`no bot hint "${String(kind)}" within 1 m of ${r2(p[0])}, ${r2(p[1])}, ${r2(p[2])}`);
+    this.run('Delete bot hint', deleteBotHintsCommand(this.doc, [best]));
+    return best;
   }
 
   // ---------------------------------------------------------------- Structure paint (B)
@@ -1001,6 +1056,22 @@ export class MapActions {
           this.run('Indoors', { kind: 'setIndoorAmbience', before: this.doc.indoorAmbience ?? null, after });
         } else throw new Error(`select: no headless field ${String(s.id)}`);
         return `${String(s.id)} = ${String(s.value)}`;
+      }
+      case 'hint': {
+        // MapMaker's Bot hints tool: a spot for bots, or (`gone`) the one there taken away.
+        const kind = need(s.kind, 'kind') as BotHintKind;
+        const at = need(s.at, 'at');
+        if (s.gone !== undefined) {
+          if (s.gone !== true) throw new Error('`gone` is true or left out');
+          return `deleted ${this.deleteHint(kind, at)} (${kind})`;
+        }
+        const id = this.placeHint(kind, at, {
+          to: s.to,
+          ...(s.facing !== undefined ? { facing: Number(s.facing) } : {}),
+          ...(s.radius !== undefined ? { radius: Number(s.radius) } : {}),
+          ...(s.team !== undefined ? { team: s.team as string | null } : {}),
+        });
+        return `placed ${id} (${kind})${s.team ? ` for ${String(s.team)}` : ''}`;
       }
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));

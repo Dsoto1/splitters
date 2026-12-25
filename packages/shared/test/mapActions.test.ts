@@ -602,3 +602,78 @@ describe('tile presets', () => {
     expect(isCoveredTile(coreCatalog.get('core.yard'))).toBe(false);
   });
 });
+
+describe('MapActions: bot hints (the Bot hints tool, Y)', () => {
+  /** Flat ground with a room of two storeys on it: a floor at 0 m, another at 4 m over it. */
+  const m0 = (): MapActions => {
+    const m = new MapActions({ ...newMapDocument('Steps', new Date(0)), terrain: newTerrain(64, 2) });
+    m.step({ op: 'room', rect: [2, 2, 3, 3] });
+    m.step({ op: 'room', rect: [2, 2, 3, 3], level: 1 });
+    return m;
+  };
+  const hints = (m: MapActions) => (m.doc.botHints ?? []).map(({ id: _id, ...h }) => h);
+
+  it('a hint lands on the floor clicked, with the facing, radius and side its inspector takes; saved and opened it is the same', () => {
+    const m = m0();
+    const before = structuredClone(m.doc);
+    m.runSteps([
+      { op: 'hint', kind: 'sniper', at: [10, 4.05, 10], facing: 30, team: 'tide', what: 'over the yard' },
+      { op: 'hint', kind: 'camp', at: [10, 0.2, 10], facing: 180, radius: 2.5 },
+      { op: 'hint', kind: 'staging', at: [-20, 0, -20] },
+    ]);
+    expect(hints(m)).toEqual([
+      { kind: 'sniper', position: [10, 4, 10], yaw: 0.524, radius: 1.5, team: 'tide' },
+      { kind: 'camp', position: [10, 0, 10], yaw: 3.142, radius: 2.5 },
+      { kind: 'staging', position: [-20, 0, -20], yaw: 0, radius: 6 },
+    ]);
+    // (Nothing else in the map changes: advice for bots, no thing, no tile, no block.)
+    const { botHints: _gone, ...rest } = m.doc;
+    expect(rest).toEqual(before);
+    const saved = m.exportJson(new Date(1));
+    expect(open(saved).botHints).toEqual(m.doc.botHints);
+  });
+
+  it('a jump link has its landing in `to`; `gone` takes away the hint of that kind nearest the point', () => {
+    const m = m0();
+    const before = structuredClone(m.doc);
+    m.runSteps([
+      { op: 'hint', kind: 'jump', at: [-20, 0, 0], to: [-17, 0, 0] },
+      { op: 'hint', kind: 'sniper', at: [10, 4, 10] },
+      { op: 'hint', kind: 'sniper', at: [10, 0, 10] },
+      { op: 'hint', kind: 'sniper', at: [10.5, 4, 10], gone: true },
+    ]);
+    expect(hints(m)).toEqual([
+      { kind: 'jump', position: [-20, 0, 0], radius: 1, to: [-17, 0, 0] },
+      { kind: 'sniper', position: [10, 0, 10], yaw: 0, radius: 1.5 },
+    ]);
+    m.step({ op: 'hint', kind: 'sniper', at: [10, 0, 10], gone: true });
+    m.step({ op: 'hint', kind: 'jump', at: [-20, 0, 0], gone: true });
+    // (The last one gone, the map holds no list at all: the same file as before.)
+    expect(m.doc).toEqual(before);
+  });
+
+  const refused: [string, MapStep, string][] = [
+    ['no kind', { op: 'hint', at: [0, 0, 0] }, '`kind`'],
+    ['a kind there isn\'t', { op: 'hint', kind: 'nest', at: [0, 0, 0] }, 'no bot hint "nest" (choke, sniper, camp, staging, jump)'],
+    ['no place', { op: 'hint', kind: 'sniper' }, '`at`'],
+    ['a place without its height', { op: 'hint', kind: 'sniper', at: [10, 10] }, 'three numbers'],
+    ['a place that is no number', { op: 'hint', kind: 'sniper', at: [10, '4', 10] }, 'three numbers'],
+    ['in the air between two floors', { op: 'hint', kind: 'sniper', at: [10, 2, 10] }, 'nothing to stand on at 10, 2, 10'],
+    ['a side the map hasn\'t got', { op: 'hint', kind: 'sniper', at: [10, 4, 10], team: 'red' }, 'no team "red" on this map (embers, tide)'],
+    ['a facing in words', { op: 'hint', kind: 'sniper', at: [10, 4, 10], facing: 'north' }, '`facing` takes degrees'],
+    ['a jump link with a facing', { op: 'hint', kind: 'jump', at: [0, 0, 0], to: [3, 0, 0], facing: 90 }, 'has no facing'],
+    ['a jump link without its landing', { op: 'hint', kind: 'jump', at: [0, 0, 0] }, '`to`'],
+    ['a landing for a sniper spot', { op: 'hint', kind: 'sniper', at: [10, 4, 10], to: [0, 0, 0] }, 'jump link\'s landing'],
+    ['a radius out of bounds', { op: 'hint', kind: 'sniper', at: [10, 4, 10], radius: 0 }, 'Can\'t place a sniper spot'],
+    ['taking away one that isn\'t there', { op: 'hint', kind: 'sniper', at: [10, 4, 10], gone: true }, 'no bot hint "sniper" within 1 m of 10, 4, 10'],
+    ['`gone` with another word', { op: 'hint', kind: 'sniper', at: [10, 4, 10], gone: 'yes' }, '`gone` is true or left out'],
+  ];
+  for (const [name, step, refusal] of refused) {
+    it(`refused, the map untouched: ${name}`, () => {
+      const m = m0();
+      const before = JSON.stringify(m.doc);
+      expect(() => m.step(step)).toThrow(refusal);
+      expect(JSON.stringify(m.doc)).toBe(before);
+    });
+  }
+});

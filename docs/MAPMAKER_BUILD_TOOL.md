@@ -545,6 +545,12 @@ They run what the card runs. Both ways were compared on 24 December: seventeen c
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
 and a map with painted and left-out parts written headless came back the same from Save and Open.
 
+Bot hints (the St. Jasper's session, 2026-12-25): `hint` is the Bot hints tool (Y). `kind` (`choke`, `sniper`, `camp`,
+`staging`, `jump`), `at` ([x, height, z]: a floor, a thing's top or the ground within 30 cm of that height), and as its
+inspector takes them `facing` (degrees, 0 is +z), `radius` (left out: the kind's own) and `team` (a side's id; left out:
+every side's); a jump link's landing in `to`. With `"gone": true` the hint of that kind within a metre of `at` goes.
+Advice for bots only (docs/BOTS.md, "Bot hints (map data)"): nothing solid, nothing drawn, no prop.
+
 **Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
 that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without
