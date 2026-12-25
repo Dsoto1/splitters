@@ -1915,7 +1915,9 @@ async function editoruxFlow(browser) {
     const free = await dragEnd('Alt');
     check(free.says && Math.abs(free.says.z - edge) < 0.02 && Math.abs(free.put[2] - (edge - 0.6)) < 0.15, `with Alt held a dragged end stays under the pointer, the ring and the line below telling that it is drawn joined (${JSON.stringify(free)})`);
     const snapped = await dragEnd('');
-    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && !(await page.evaluate(() => window.__editor.view.scene.getMeshByName('pathRing'))), `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify(snapped)})`);
+    // (The marks are drawn anew with the next frame, not as the button comes up.)
+    const ringGone = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('pathRing'), null, { timeout: T(5000) }).then(() => true, () => false);
+    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && ringGone, `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify({ ...snapped, ringGone })})`);
     await page.keyboard.press('Control+z');
     await page.waitForFunction((z) => window.__editor.doc.paths.at(-1).points[1][2] === z, free.put[2], { timeout: T(5000) }).catch(() => {});
     check(JSON.stringify(await end()) === JSON.stringify(free.put), 'one undo puts the end back where it was');
