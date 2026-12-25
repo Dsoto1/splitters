@@ -327,6 +327,24 @@ function joinWatch(page) {
 const linkEvents = (page) => page.evaluate(() => (window.__net?.links ?? []).slice(-14).join(' / ')).catch(() => '');
 
 /**
+ * A hand on `page` (one jump), and it is a player again on `others`' boards. A page a flow leaves alone for 90 s is set
+ * away, as a player is (docs/HOSTING.md, "Players who go quiet"): a bot has its place until it does something.
+ */
+async function hereAgain(page, others) {
+  const slot = await page.evaluate(() => window.__cs.slot);
+  await page.evaluate(() => (window.__autoInput = { once: 1 }));
+  await page.waitForFunction(() => window.__autoInput?.once === 0, null, { polling: 50, timeout: T(10000) });
+  await page.evaluate(() => delete window.__autoInput);
+  for (const o of [page, ...others]) await o.waitForFunction((s) => window.__cs.hud.rosterOf(s)?.bot === false, slot, { polling: 100, timeout: T(10000) });
+}
+
+/** The friend at `slot` of `host`'s match has touched nothing for 91 s, by the host's own count: its rule sets them away within a second. True once `host`'s board has it. */
+async function goneQuiet(host, slot) {
+  await sim(host, (m, _me, s) => void (m.activity.get(s).tick = m.tick - 91 * 60), slot);
+  return host.waitForFunction((s) => window.__cs.hud.rosterOf(s)?.aw, slot, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
+}
+
+/**
  * A page on its way into a hosted match, until it is in play (`ok`) or the join is over: `{ ok, why }`.
  * It waits on what ends the wait. In play: a weapon in hand, the match past its countdown. Over: the menu's last word
  * on a join, "Disconnected: …" (main.ts afterOnline shows it when a first join has failed, and when a lost link's
@@ -28723,15 +28741,11 @@ async function quarters(browser, n) {
     });
     check(still.held && still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
-    await killCamInViews(page, 3);
-    await altLineInViews(page, 3);
-    await shieldInViews(page, 3);
+    await hudInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
-    await killCamInViews(page, 4);
-    await altLineInViews(page, 4);
-    await shieldInViews(page, 4);
+    await hudInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -30077,63 +30091,137 @@ const holdPause = (page, ticks) =>
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
 
-/** The opened rounds panel with the longest second trigger's line, a controller's, in each of three or four views: clear of health, whole, inside its view; and the use prompt, with that panel open and closed, clear of both and of the crosshair. */
-async function altLineInViews(page, n) {
+/**
+ * What three or four views have to hold at every size of the window, in one walk through the sizes (each change of size costs
+ * a slow machine its longest frames, so the three looks share them), then the shields and LT on the smallest window:
+ * - The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). (At 1280 x 720 and 844 x 390.)
+ * - The opened rounds panel with the longest second trigger's line, a controller's, in each of three or four views: clear of health, whole, inside its view; and the use prompt, with that panel open and closed, clear of both and of the crosshair.
+ * - A shield's hint and wear: the panel whole in each view, clear of health and the crosshair, and the use prompt clear of all three.
+ */
+async function hudInViews(page, n) {
   const size = page.viewportSize();
-  const bad = [];
-  for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
+  const bad = { cam: [], alt: [], shield: [] };
+  for (const [w, h, cams] of [[1280, 720, true], [960, 540, false], [844, 390, true], [640, 360, false]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
-    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
-    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
-      const out = [];
-      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
-        const root = hud.root;
-        const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
-        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML, mode.className];
-        const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
-        panel.style.display = 'grid';
-        // (At rest: the row of a mode just switched starts 1.18 times its size and is back within 0.22 s.)
-        mode.classList.remove('switched');
-        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
-        // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
-        // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
-        // (Health alone, crouched, and with armour too: the panel's rows.)
-        for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const gun of ['second trigger', 'fire mode']) {
-          hud.setHealth(100, armor, true);
-          hud.setStamina(0.5, false, true, stance);
-          const alt = gun === 'second trigger';
-          panel.classList.add('named');
-          name.textContent = alt ? 'Assault Rifle' : 'Compact Carbine';
-          line.textContent = alt ? 'LT + D-pad down Underbarrel grenade · 2' : '';
-          line.dataset.short = alt ? 'LT + D-pad down Grenade · 2' : '';
-          mode.innerHTML = alt ? '' : '<span class="pips"><i></i></span>Single<kbd>Hold R3</kbd>';
-          const [said, words] = alt ? [line, box(line)] : [mode, box(mode)];
-          const [a, v, r] = [panel, root.querySelector('#vitals'), root].map(box);
-          const cut = words[0] < a[0] || words[2] > a[2] || words[3] > a[3] || said.scrollWidth > said.clientWidth + 1;
-          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, panel: a, line: words, health: v, view: r });
-          // (The crosshair's own 20 px in the middle of the view.)
-          const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
-          const middle = [x - 10, y - 10, x + 10, y + 10];
-          for (const open of [true, false]) {
-            panel.classList.toggle('named', open);
-            const [rounds, health, use] = [panel, root.querySelector('#vitals'), prompt].map(box);
-            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, open, prompt: use, rounds, health, view: r });
+    // (A drawn frame at this size first. Then each look is written, read and taken back in one step: the game writes the lines every frame.)
+    const seen = await page.evaluate((cams) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const cam = !cams ? [] : (() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+        const out = [];
+        for (const [i, hud] of [window.__cs.hud, ...window.__couch.seats.map((s) => s.seat.hud)].entries()) {
+          const root = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+          const line = root.querySelector('#mode-status');
+          const was = line.innerHTML;
+          // (With the mode's line and without one.)
+          for (const text of ['<span>Rescue the hostages</span><span>Round 2 of 7</span><span>3 alive</span>', '']) {
+            hud.setModeStatus(text);
+            hud.setKillCam({ name: 'Newt Calloway', color: '#3a8fe6', weapon: 'core.rifle', hp: 62, team: 1 });
+            const cam = root.querySelector('#killcam');
+            const [k, v] = [box(cam), box(root)];
+            const on = ['#mode-status', '#vitals', '#ammo', '#minimap', '.seat-role', '.seat-tag', '#four-strip', '#couch-panel'].filter((q) => {
+              const e = root.querySelector(q) ?? document.querySelector(q);
+              const o = e && box(e);
+              return o && o[2] > o[0] && Math.min(k[2], o[2]) - Math.max(k[0], o[0]) > 1 && Math.min(k[3], o[3]) - Math.max(k[1], o[1]) > 1;
+            });
+            if (on.length || k[2] <= k[0] || k[0] < v[0] || k[2] > v[2] || k[3] > v[3]) out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}${text ? '' : ', no line'}`, on, k });
           }
+          hud.setKillCam(null);
+          hud.setModeStatus(was);
         }
-        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML, mode.className] = kept;
-      }
-      done(out);
-    }))))));
+        return out;
+      })();
+      const alt = (() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+        const out = [];
+        for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+          const root = hud.root;
+          const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
+          const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML, mode.className];
+          const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
+          panel.style.display = 'grid';
+          // (At rest: the row of a mode just switched starts 1.18 times its size and is back within 0.22 s.)
+          mode.classList.remove('switched');
+          prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+          // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
+          // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
+          // (Health alone, crouched, and with armour too: the panel's rows.)
+          for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const gun of ['second trigger', 'fire mode']) {
+            hud.setHealth(100, armor, true);
+            hud.setStamina(0.5, false, true, stance);
+            const alt = gun === 'second trigger';
+            panel.classList.add('named');
+            name.textContent = alt ? 'Assault Rifle' : 'Compact Carbine';
+            line.textContent = alt ? 'LT + D-pad down Underbarrel grenade · 2' : '';
+            line.dataset.short = alt ? 'LT + D-pad down Grenade · 2' : '';
+            mode.innerHTML = alt ? '' : '<span class="pips"><i></i></span>Single<kbd>Hold R3</kbd>';
+            const [said, words] = alt ? [line, box(line)] : [mode, box(mode)];
+            const [a, v, r] = [panel, root.querySelector('#vitals'), root].map(box);
+            const cut = words[0] < a[0] || words[2] > a[2] || words[3] > a[3] || said.scrollWidth > said.clientWidth + 1;
+            if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, panel: a, line: words, health: v, view: r });
+            // (The crosshair's own 20 px in the middle of the view.)
+            const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+            const middle = [x - 10, y - 10, x + 10, y + 10];
+            for (const open of [true, false]) {
+              panel.classList.toggle('named', open);
+              const [rounds, health, use] = [panel, root.querySelector('#vitals'), prompt].map(box);
+              if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, open, prompt: use, rounds, health, view: r });
+            }
+          }
+          [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML, mode.className] = kept;
+        }
+        return out;
+      })();
+      const shield = (() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+        const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
+        const out = [];
+        for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+          const root = hud.root;
+          const [panel, prompt, wear, plant, name, line, fire] = ['#ammo', '#prompt', '#shield-wear', '#plant-hint', '#weapon-name', '#ammo-alt', '#fire-mode'].map((q) => root.querySelector(q));
+          const kept = [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short ?? '', line.dataset.left ?? '', fire.style.display];
+          panel.style.display = 'grid';
+          prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+          hud.setShield('Gladiator Shield', 40);
+          for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const hold of [{ ready: true }, { ready: false }, null]) {
+            hud.setHealth(100, armor, true);
+            hud.setStamina(0.5, false, true, stance);
+            hud.setPlantHint(hold);
+            // The rows that stand with a shield: no fire mode, and a second trigger only on the spear beside one.
+            name.textContent = hold ? 'Riot Shield' : 'Spear';
+            line.textContent = line.dataset.short = hold ? '' : 'LT Throw';
+            line.dataset.left = '';
+            fire.style.display = 'none';
+            for (const open of [true, false]) {
+              panel.classList.toggle('named', open);
+              const [rounds, bar, health, said, view] = [panel, wear.querySelector('.bar'), root.querySelector('#vitals'), prompt, root].map(box);
+              const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+              const middle = [x - 10, y - 10, x + 10, y + 10];
+              const inside = (e) => e[2] > e[0] && e[3] > e[1] && e[0] >= rounds[0] && e[2] <= rounds[2] && e[1] >= rounds[1] && e[3] <= rounds[3];
+              const whole = inside(bar) && rounds[0] >= view[0] && rounds[1] >= view[1] && rounds[3] <= view[3] && (!hold || (inside(box(plant)) && plant.scrollWidth <= plant.clientWidth + 1));
+              if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, armor, stance, open, whole, prompt: said, rounds, health, view });
+            }
+          }
+          [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short, line.dataset.left, fire.style.display] = kept;
+          hud.setShield(null, 100);
+          hud.setPlantHint(null);
+        }
+        return out;
+      })();
+      done({ cam, alt, shield });
+    }))), cams);
+    for (const k of ['cam', 'alt', 'shield']) bad[k].push(...seen[k]);
   }
+  check(bad.cam.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad.cam)})`);
+  check(bad.alt.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad.alt)})`);
+  check(bad.shield.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad.shield)})`);
+  await shieldTriggers(page, n);
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
 }
 
-/** A shield in hand (what plants it, its count, its wear) or on the arm beside another gun: the panel whole in each view, clear of health and the crosshair, and the use prompt clear of all three. */
-async function shieldInViews(page, n) {
+/** A shield in hand (its wear and what plants it, by name) or on the arm beside a blade, and LT raising it, for each player by themselves. */
+async function shieldTriggers(page, n) {
   const before = await sim(page, (m) => m.slots.map((c) => c?.current ?? null));
   const seats = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
   // Everyone takes `ids` with the last in hand and puts `gone` down, until `ok` of what `read` says. (Given again while
@@ -30194,91 +30282,6 @@ async function shieldInViews(page, n) {
       }
     });
   }, before);
-  const size = page.viewportSize();
-  const bad = [];
-  for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
-    // (A drawn frame at this size first. Then written by the HUD itself, read and taken back in one step: the game writes both every frame.)
-    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
-      const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
-      const out = [];
-      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
-        const root = hud.root;
-        const [panel, prompt, wear, plant, name, line, fire] = ['#ammo', '#prompt', '#shield-wear', '#plant-hint', '#weapon-name', '#ammo-alt', '#fire-mode'].map((q) => root.querySelector(q));
-        const kept = [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short ?? '', line.dataset.left ?? '', fire.style.display];
-        panel.style.display = 'grid';
-        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
-        hud.setShield('Gladiator Shield', 40);
-        for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const hold of [{ ready: true }, { ready: false }, null]) {
-          hud.setHealth(100, armor, true);
-          hud.setStamina(0.5, false, true, stance);
-          hud.setPlantHint(hold);
-          // The rows that stand with a shield: no fire mode, and a second trigger only on the spear beside one.
-          name.textContent = hold ? 'Riot Shield' : 'Spear';
-          line.textContent = line.dataset.short = hold ? '' : 'LT Throw';
-          line.dataset.left = '';
-          fire.style.display = 'none';
-          for (const open of [true, false]) {
-            panel.classList.toggle('named', open);
-            const [rounds, bar, health, said, view] = [panel, wear.querySelector('.bar'), root.querySelector('#vitals'), prompt, root].map(box);
-            const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
-            const middle = [x - 10, y - 10, x + 10, y + 10];
-            const inside = (e) => e[2] > e[0] && e[3] > e[1] && e[0] >= rounds[0] && e[2] <= rounds[2] && e[1] >= rounds[1] && e[3] <= rounds[3];
-            const whole = inside(bar) && rounds[0] >= view[0] && rounds[1] >= view[1] && rounds[3] <= view[3] && (!hold || (inside(box(plant)) && plant.scrollWidth <= plant.clientWidth + 1));
-            if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, armor, stance, open, whole, prompt: said, rounds, health, view });
-          }
-        }
-        [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short, line.dataset.left, fire.style.display] = kept;
-        hud.setShield(null, 100);
-        hud.setPlantHint(null);
-      }
-      done(out);
-    }))))));
-  }
-  await page.setViewportSize(size);
-  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad)})`);
-}
-
-/** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
-async function killCamInViews(page, n) {
-  const size = page.viewportSize();
-  const bad = [];
-  for (const [w, h] of [[1280, 720], [844, 390]]) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
-    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
-    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
-      const out = [];
-      for (const [i, hud] of [window.__cs.hud, ...window.__couch.seats.map((s) => s.seat.hud)].entries()) {
-        const root = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
-        const line = root.querySelector('#mode-status');
-        const was = line.innerHTML;
-        // (With the mode's line and without one.)
-        for (const text of ['<span>Rescue the hostages</span><span>Round 2 of 7</span><span>3 alive</span>', '']) {
-          hud.setModeStatus(text);
-          hud.setKillCam({ name: 'Newt Calloway', color: '#3a8fe6', weapon: 'core.rifle', hp: 62, team: 1 });
-          const cam = root.querySelector('#killcam');
-          const [k, v] = [box(cam), box(root)];
-          const on = ['#mode-status', '#vitals', '#ammo', '#minimap', '.seat-role', '.seat-tag', '#four-strip', '#couch-panel'].filter((q) => {
-            const e = root.querySelector(q) ?? document.querySelector(q);
-            const o = e && box(e);
-            return o && o[2] > o[0] && Math.min(k[2], o[2]) - Math.max(k[0], o[0]) > 1 && Math.min(k[3], o[3]) - Math.max(k[1], o[1]) > 1;
-          });
-          if (on.length || k[2] <= k[0] || k[0] < v[0] || k[2] > v[2] || k[3] > v[3]) out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}${text ? '' : ', no line'}`, on, k });
-        }
-        hud.setKillCam(null);
-        hud.setModeStatus(was);
-      }
-      done(out);
-    }))))));
-  }
-  await page.setViewportSize(size);
-  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad)})`);
 }
 
 /**
@@ -33712,9 +33715,14 @@ async function chatFlow(browser) {
   if (rejoined) console.log(`chat: Bob's page rejoined the match while Alice's quick-chat line went (his log: ${await lines(bob).catch(() => '?')})`);
   check(wheel && taken && (bobRead || rejoined), `chat: the quick-chat wheel sends the line it points at (${picked}; taken ${taken}, Bob ${bobRead ? 'read it' : rejoined ? 'rejoined' : 'never read it'}; ${await lines(bob)})`);
 
+  await hereAgain(bob, [alice]);
   // Mute: Bob's card on Alice's pause menu (Match tab's board), Mute chat; remembered on the device.
-  // (The pause menu: touch play off, as its pause button does; the page draws it on its next frames.)
-  await alice.evaluate(() => window.__cs.input.setTouchEngaged(false));
+  // (The pause menu: touch play off, as its pause button does, and the event a page gets as the mouse is let go: a page
+  // with no touch screen looks at its menu only then, and without it the wait below ran its whole length.)
+  await alice.evaluate(() => {
+    window.__cs.input.setTouchEngaged(false);
+    document.dispatchEvent(new Event('pointerlockchange'));
+  });
   await alice.waitForFunction(() => !document.getElementById('pause').hidden, null, { polling: 200, timeout: T(30000) }).catch(() => {});
   const bobSlot = await bob.evaluate(() => window.__cs.slot);
   const rowAt = await alice.waitForFunction(() => [...document.querySelectorAll('#pause-scores .sb-click')].some((r) => r.textContent.includes('Bob')), null, { polling: 200, timeout: T(30000) }).then(() => true, () => false);
@@ -33786,6 +33794,28 @@ async function chathostFlow(browser) {
     check(await sees(host, 'Friend: hi host'), `chat: the browser host relays a friend's line to itself (${await lines(host)})`);
     await host.evaluate(() => window.__cs.transport.sendChat('welcome friend', false));
     check(await sees(friend, 'Hosty: welcome friend'), `chat: and its own line to the friend (${await lines(friend)})`);
+    // The friend goes quiet: a bot plays for them, and their own page says so for as long as it does, clear of the crosshair,
+    // health, the rounds and the use prompt.
+    await playWithoutMouse(friend);
+    const quiet = await goneQuiet(host, await friend.evaluate(() => window.__cs.slot));
+    const line = () => friend.evaluate(() => {
+      const el = document.querySelector('#hud > .away-line');
+      if (!el || el.hidden) return null;
+      const prompt = document.getElementById('prompt');
+      const was = prompt.innerHTML;
+      prompt.innerHTML = '<kbd>E</kbd>Drive the Troop Buggy';
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const at = box(el);
+      const [x, y] = [innerWidth / 2, innerHeight / 2];
+      const others = [['crosshair', [x - 10, y - 10, x + 10, y + 10]], ...['prompt', 'vitals', 'ammo'].map((id) => [id, box(document.getElementById(id))])];
+      prompt.innerHTML = was;
+      const on = others.filter(([, o]) => o[2] > o[0] && Math.min(at[2], o[2]) > Math.max(at[0], o[0]) && Math.min(at[3], o[3]) > Math.max(at[1], o[1])).map(([id]) => id);
+      return { text: el.textContent, on, at, inside: at[2] > at[0] && at[0] >= 0 && at[2] <= innerWidth && at[3] <= innerHeight };
+    });
+    await friend.waitForFunction(() => document.querySelector('#hud > .away-line')?.hidden === false, null, { polling: 100, timeout: T(15000) }).catch(() => {});
+    const away = await line();
+    check(quiet && away?.text === 'A bot plays for you. Move or press a key to take over.' && !away.on.length && away.inside, `chat: an idle friend's own page says that a bot plays for them and how to take over (${quiet}, ${JSON.stringify(away)})`);
+    await pic(friend, 'away-line');
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
     await host.evaluate(() => {
@@ -33799,8 +33829,13 @@ async function chathostFlow(browser) {
     await host.waitForFunction(() => [...document.querySelectorAll('#pause-scores .sb-click')].some((r) => r.textContent.includes('Friend')), null, { polling: 200, timeout: T(30000) }).catch(() => {});
     await host.evaluate(() => [...document.querySelectorAll('#pause-scores .sb-click')].find((r) => r.textContent.includes('Friend'))?.click());
     const kick = await host.waitForFunction(() => (document.getElementById('plc-kick') && document.getElementById('plc-mute') ? true : null), null, { polling: 200, timeout: T(30000) }).then(() => true, () => false);
-    check(kick, "chat: the host sees Mute chat and Kick on a friend's card");
+    const cardName = await host.evaluate(() => document.getElementById('player-card')?.textContent ?? '');
+    check(kick && /Friend/.test(cardName) && !/\(away\)/.test(cardName), `chat: the host sees Mute chat and Kick on a friend's card, idle as they are, with their name (${kick}, ${cardName.slice(0, 80)})`);
     await pic(host, 'kick-card');
+    // Any key takes over, and the line goes as the roster says it.
+    await friend.keyboard.press('j');
+    const back = await friend.waitForFunction(() => window.__cs.hud.rosterOf(window.__cs.slot)?.bot === false && document.querySelector('#hud > .away-line').hidden, null, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
+    check(back, 'chat: any key brings an idle friend back, and the line on their page goes');
     if (kick) await host.evaluate(() => document.getElementById('plc-kick').click());
     const gone = await simWait(host, (m, _me, s) => m.slots[s]?.kind !== 'human', fslot, T(15000));
     let told = false;
@@ -34326,6 +34361,8 @@ async function hostcontrolsFlow(browser) {
     });
     // Restart with these, for a setting the match's own restart can't take (Kill streaks): a new match on this map with
     // every setting. With a friend in, the first press asks; the friend comes along.
+    // (The friend idle, a bot playing for them: they are still somebody whose match it is.)
+    const idle = await goneQuiet(host, await friend.evaluate(() => window.__cs.slot));
     await openPanel(host);
     await host.waitForSelector('#pause-setup #arcade-streaks', { state: 'attached', timeout: T(10000) });
     const ask = await host.evaluate(() => {
@@ -34335,7 +34372,7 @@ async function hostcontrolsFlow(browser) {
       apply.click();
       return { ...said, armed: apply.textContent };
     });
-    check(ask.label === 'Restart with these' && ask.changes === 'kill streaks off: the match starts over with them' && ask.armed === 'Click again to restart', `Restart with these says what it does, and asks first with a friend in (${JSON.stringify(ask)})`);
+    check(idle && ask.label === 'Restart with these' && ask.changes === 'kill streaks off: the match starts over with them' && ask.armed === 'Click again to restart', `Restart with these says what it does, and asks first with a friend in, idle as they are (${idle}, ${JSON.stringify(ask)})`);
     await host.evaluate(() => document.getElementById('hc-apply').click());
     const fresh = await simWait(host, (m) => m.rules.killstreaks === false && m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(90000));
     const friendBack = await friend.waitForFunction(() => window.__cs?.map === 'phase0_arena' && window.__cs.local && document.getElementById('menu').hidden, null, { timeout: T(60000) }).then(() => true, () => false);
