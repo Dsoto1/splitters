@@ -270,22 +270,37 @@ function layPlan(t: TerrainData, p: MapPath): LayPlan {
   return plan;
 }
 
+/** Where a path's ribbon leaves its own line at an end (pathLines.ts, endsTogether): the points of the one that aren't points of the other as well, and how far (m) from them it may reach. */
+function bendOf(line: Line): Bend {
+  let bend = bends.get(line);
+  if (!bend) {
+    const pts = drawnPoints(line);
+    const key = (q: { s: number; x: number; z: number; half?: number }) => `${q.s} ${q.x} ${q.z} ${q.half ?? line.half}`;
+    const mine = pathGeometry(line.path).samples;
+    const [a, b] = [new Set(mine.map(key)), new Set(pts.map(key))];
+    bend = { points: [...pts.filter((q) => !a.has(key(q))), ...mine.filter((q) => !b.has(key(q)))], reach: Math.max(...pts.map((q) => q.half ?? line.half)) };
+    bends.set(line, bend);
+  }
+  return bend;
+}
+interface Bend {
+  points: readonly { x: number; z: number }[];
+  reach: number;
+}
+const bends = new WeakMap<Line, Bend>();
+
 /**
- * The painted and the bared cells (LayPlan) of a path whose ribbon leaves its own line at an end (pathLines.ts,
- * endsTogether): there those under the ribbon, elsewhere its own. Its own ground showed as a square beside the bend, and
- * the plants grew through the road where it runs on past its end.
+ * The painted and the bared cells (LayPlan) of a path whose ribbon leaves its own line at an end: about there (bendOf)
+ * those under the ribbon, elsewhere its own. Its own ground showed as a square beside the bend, and the plants grew
+ * through the road where it runs on past its end.
  */
 function cellsUnder(t: TerrainData, line: Line, own: LayPlan): Pick<LayPlan, 'paint' | 'bare'> {
-  const pts = drawnPoints(line);
-  const wide = Math.max(...pts.map((q) => q.half ?? line.half)) + t.spacing;
+  const { points, reach } = bendOf(line);
+  const wide = reach + t.spacing;
   const w = t.cols - 1;
   const cell = (v: number, o: number, n: number) => Math.max(0, Math.min(n - 2, Math.floor((v - o) / t.spacing)));
-  // The cells about the points of the one that aren't points of the other as well.
   const about = new Set<number>();
-  const key = (q: { s: number; x: number; z: number; half?: number }) => `${q.s} ${q.x} ${q.z} ${q.half ?? line.half}`;
-  const mine = pathGeometry(line.path).samples;
-  const [a, b] = [new Set(mine.map(key)), new Set(pts.map(key))];
-  for (const q of [...pts.filter((q) => !a.has(key(q))), ...mine.filter((q) => !b.has(key(q)))])
+  for (const q of points)
     for (let c = cell(q.x - wide, t.origin[0], t.cols); c <= cell(q.x + wide, t.origin[0], t.cols); c++)
       for (let r = cell(q.z - wide, t.origin[1], t.rows); r <= cell(q.z + wide, t.origin[1], t.rows); r++) about.add(r * w + c);
   const [paint, bare] = [own.paint, own.bare].map((cells) => Array.from(cells).filter((i) => !about.has(i))) as [number[], number[]];
@@ -356,7 +371,7 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
   const lay = (p: MapPath, by: 0 | 1): void => {
     const g = pathGeometry(p);
     const plan = layPlan(t, p);
-    const line = laid.length > 1 && pathJoins(paths).lines.get(p.id);
+    const line = pathJoins(paths).lines.get(p.id);
     const { paint, bare } = line ? cellsUnder(t, line, plan) : plan;
     // The path's height along it (pathTargets); a river's bed lies its depth under that.
     const river = pathRiver(p);
@@ -430,24 +445,27 @@ export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: 
   // metre on) and the ground it reads (the corners of the cell under each point of its line). A point outside its line's
   // box is clear at once; inside it, clear when no point of the line is that near.
   const near: { box: number[]; by: (x: number, z: number) => boolean }[] = [];
-  const joins = pathJoins(paths);
-  for (const p of paths) {
-    if (!pathLays(p) || p.points.length < 2) continue;
-    const m = Math.max(p.width / 2 + Math.min(4, Math.max(1, p.width * 0.6)) + 1, sp * Math.SQRT2) + 0.01;
-    const g = pathGeometry(p);
+  const around = (pts: readonly { x: number; z: number }[], r: number): number[] => {
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const q of g.samples) {
+    for (const q of pts) {
       x0 = Math.min(x0, q.x);
       z0 = Math.min(z0, q.z);
       x1 = Math.max(x1, q.x);
       z1 = Math.max(z1, q.z);
     }
-    near.push({ box: [x0 - m, z0 - m, x1 + m, z1 + m], by: (x, z) => !!g.nearest(x, z, m) });
+    return [x0 - r, z0 - r, x1 + r, z1 + r];
+  };
+  const joins = pathJoins(paths);
+  for (const p of paths) {
+    if (!pathLays(p) || p.points.length < 2) continue;
+    const m = Math.max(p.width / 2 + Math.min(4, Math.max(1, p.width * 0.6)) + 1, sp * Math.SQRT2) + 0.01;
+    const g = pathGeometry(p);
+    near.push({ box: around(g.samples, m), by: (x, z) => !!g.nearest(x, z, m) });
     // (Where it goes round a bend into another path, or runs on past its end, it paints there: cellsUnder.)
     const line = joins.lines.get(p.id);
     if (!line) continue;
-    const wide = Math.max(...drawnPoints(line).map((q) => q.half ?? line.half)) + sp;
-    near.push({ box: [line.box[0] - wide, line.box[1] - wide, line.box[2] + wide, line.box[3] + wide], by: (x, z) => line.near(x, z).by < wide });
+    const { points, reach } = bendOf(line);
+    near.push({ box: around(points, reach + 2 * sp), by: (x, z) => line.near(x, z).by < reach + sp });
   }
   const clear = (x: number, z: number) => !near.some((n) => x >= n.box[0]! && x <= n.box[2]! && z >= n.box[1]! && z <= n.box[3]! && n.by(x, z));
   let heights: number[] | null = null;

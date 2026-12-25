@@ -241,6 +241,11 @@ describe('where laid paths meet, the one that goes on keeps its own height', () 
       expect(where((c) => t.foliage[c.i] !== 0 && on(c.x, c.z)), 'plants through it').toEqual([]);
       expect(where((c) => t.foliage[c.i] === 0 && !by(c.x, c.z)), 'plants gone beside it').toEqual([]);
     }
+    // Each its own share of it, whether the other is laid or not: here the narrow one widens over its last metres.
+    const wider = [path('narrow', [[-34, 0], [0, 0]], 'asphalt', 3), path('wide', [[0, 0], [26, 14]], 'asphalt', 11)];
+    const [both, first, second] = [[0, 1], [0], [1]].map((on) => layPathsIntoTerrain(bare, wider.map((p, i) => ({ ...p, lay: on.includes(i) }))));
+    expect(first!.foliage.map((f, i) => f && second!.foliage[i])).toEqual(both!.foliage);
+    expect(first!.materials.map((m, i) => m || second!.materials[i])).toEqual(both!.materials);
   });
 
   it('laid again after the ground moved away from them, it is the ground as laid for the first time', () => {
@@ -255,6 +260,19 @@ describe('where laid paths meet, the one that goes on keeps its own height', () 
       kept += quick ? 1 : 0;
     }
     expect(kept).toBeGreaterThan(100);
+    // And after plants were put there or taken away, also by a bend that is wider than the laid one of its two.
+    const bend = [path('narrow', [[-34, 0], [0, 0]], 'asphalt', 3), path('wide', [[0, 0], [26, 14]], 'asphalt', 11, { lay: false })];
+    const planted = { ...ground, foliage: Array.from({ length: ground.materials.length }, () => 1) };
+    const [first, again] = [layPathsIntoTerrain(planted, bend), { kept: 0, wrong: [] as number[] }];
+    for (let i = 0; i < planted.foliage.length; i++) {
+      const next = { ...planted, foliage: planted.foliage.map((f, j) => (j === i ? 2 : f)) };
+      const quick = relaidPaths(planted, first, next, bend);
+      if (!quick) continue;
+      again.kept++;
+      if (quick.foliage[i] !== layPathsIntoTerrain(next, bend).foliage[i]) again.wrong.push(i);
+    }
+    expect(again.wrong).toEqual([]);
+    expect(again.kept).toBeGreaterThan(100);
   });
 });
 
