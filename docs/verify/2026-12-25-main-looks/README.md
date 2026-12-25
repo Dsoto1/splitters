@@ -38,6 +38,8 @@ same map: right. Point 7: a flat blue shape over some of my raw pictures was the
 - The words at a hostage with the Use key (none was shown where my script stood), and the ground after a refused picture
   (PICTURE-REFUSED).
 - Anything on a real graphics card, a real phone or a real controller.
+- **What reached main after build C** (up to 7d4212bc60, 09:27 UTC: Match Setup's small batch, the third-person camera). Match Setup's pages
+  and the spear were seen before it; no map has changed since C.
 
 **What GitHub's own checks say about these.** On build B's code all 134 of the project's browser checks passed (CI run 51716941235, two of
 them on the second try). Among them: Match Setup opened and used by mouse, by keys and by a controller (search, filter and its F key,
