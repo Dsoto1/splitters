@@ -78,8 +78,8 @@ drawn twice on the whole map.
 
 `kit.monument.headstones` (a Row of Old Headstones) and `kit.monument.obelisk` (an Old Stone Obelisk, 3.2 m on two steps, a small cut cross and plain cut lines, no words), both in
 `content/kitprops/monument.json`; their shapes come from `tools/content/kit/graves.mjs`. The row has three looks (limestone, slate, mossy) and five outlines (round, pointed, shouldered, gabled, a
-cross), the obelisk two looks. On a slope a row is let into the lawn by its lower end or turned along the hill. The same generator can make single stones: that would be a way to replace the old
-gravestones on the other maps, which are on lane A's list.
+cross), the obelisk two looks. On a slope a row is let into the lawn by its lower end or turned along the hill. The same generator makes
+[single stones](../2026-12-25-single-headstones/README.md) too, in the exact places of the old gravestones on the other maps.
 
 **Files:** `draft-churchyard.json` (28 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces. After the first buildings' landing, before or after Harlan Pryce and the gym: the
 kinds stay at 120 in every order. `scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds and refuses without the owner's yes. The pieces need their pictures in MapMaker's
