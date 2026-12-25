@@ -73,6 +73,20 @@ const LYING = 0.57;
 /** A body that isn't lying and whose trunk turns faster than this (rad/s) is still tipping over. */
 const TIPPING = 0.3;
 
+/**
+ * A full ragdoll's back is one stiff piece: a body that comes down on its seat or its knees can stay so, upright,
+ * leaning on nothing. Once its neck has kept its place (within SWAY, m) for SITS_AFTER (s) it slumps over to a side, at
+ * SLUMP (rad/s) at least until it lies, for no longer than SLUMPS (s).
+ */
+const SITS_AFTER = 0.25;
+const SWAY = 0.04;
+const SLUMP = 2;
+const SLUMPS = 1.2;
+/** What is this close to its neck (m) bears it: a wall beside it, a stair or a bank under it. */
+const BORNE = 0.35;
+/** How far to each side of its neck it looks for room to go down (m). */
+const ROOM = 0.9;
+
 /** Scratch values for posing (one ragdoll is posed at a time). */
 const TMP = { now: new Quaternion(), delta: new Quaternion(), q: new Quaternion(), m: new Matrix(), m2: new Matrix(), arc: new Quaternion() };
 
@@ -108,6 +122,13 @@ export class Ragdoll {
   private settled = false;
   /** The effects world's step count since the body has lain still on the ground (-1: moving). */
   private restSince = -1;
+  /** From the torso capsule's middle to its ends, the hips and the neck (m). */
+  private readonly trunk: number;
+  /** Where its neck has kept its place, since the effects world's step `since`. */
+  private readonly sat = { x: 0, y: 0, z: 0, since: 0 };
+  /** The turn it slumps over with (rad/s, about a level axis), since a step; and how often it has slumped. */
+  private slump: { x: number; z: number; since: number } | null = null;
+  private slumped = 0;
   /** No longer simulated: the bodies went back to the pool and the pose stays as it is. */
   frozen = false;
   /** The world's step count when the limbs were last laid (layLimbs). */
@@ -187,6 +208,7 @@ export class Ragdoll {
     }
     const torso = byName.get('pelvis')!;
     this.pelvisLocal = this.local(torso.body, world0('pelvis'));
+    this.trunk = Vector3.Distance(world0(torso.seg.from), world0(torso.seg.to)) / 2;
   }
 
   /** Physics bodies this ragdoll keeps awake (0 once frozen). */
@@ -289,6 +311,66 @@ export class Ragdoll {
     return !r || Math.abs(1 - 2 * (r.x * r.x + r.z * r.z)) < LYING;
   }
 
+  /** From the torso's middle to its upper end: the neck (the hips of one on its head). */
+  private get reach(): Vec3 {
+    const r = this.parts[0]!.body.rotation();
+    const up = 1 - 2 * (r.x * r.x + r.z * r.z);
+    const k = up < 0 ? -this.trunk : this.trunk;
+    return { x: 2 * (r.x * r.y - r.w * r.z) * k, y: up * k, z: 2 * (r.y * r.z + r.w * r.x) * k };
+  }
+
+  /** Sitting or kneeling: it isn't lying, and its neck has kept its place a moment. Asked every step once it has settled. */
+  private sits(): boolean {
+    const t = this.parts[0]!.body.translation();
+    const r = this.reach;
+    const [x, y, z] = [t.x + r.x, t.y + r.y, t.z + r.z];
+    if (Math.hypot(x - this.sat.x, y - this.sat.y, z - this.sat.z) > SWAY) Object.assign(this.sat, { x, y, z, since: this.world.steps });
+    return !this.lying && (this.world.steps - this.sat.since) / 60 >= SITS_AFTER;
+  }
+
+  /** Begins to slump over, across the way it leans, to the side with more room. False when it lies, or something bears it. */
+  private slumpOver(): boolean {
+    if (this.lying || this.slumped >= 2) return false;
+    const t = this.parts[0]!.body.translation();
+    const r = this.reach;
+    const neck = { x: t.x + r.x, y: t.y + r.y, z: t.z + r.z };
+    if (this.world.raycast(neck, { x: 0, y: -1, z: 0 }, BORNE)) return false;
+    const flat = Math.hypot(r.x, r.z);
+    const [x, z] = flat < 0.02 ? [1, 0] : [r.x / flat, r.z / flat];
+    // Turning about its lean takes the neck to (-z, x), or to the other side (there at the second try).
+    const room = (s: number): number => this.world.raycast(neck, { x: -z * s, y: 0, z: x * s }, ROOM)?.dist ?? ROOM;
+    let side = room(-1) > room(1) ? -1 : 1;
+    if (this.slumped && room(-side) > BORNE) side = -side;
+    if (room(side) <= BORNE || this.world.raycast(neck, { x, y: 0, z }, BORNE)) return false;
+    const times = this.slumped;
+    this.kick();
+    this.slumped = times + 1;
+    this.slump = { x: x * SLUMP * side, z: z * SLUMP * side, since: this.world.steps };
+    return true;
+  }
+
+  /** Goes on slumping: its back, head and arms turn about the torso's lower end, no slower than SLUMP. False when it's over. */
+  private slumping(): boolean {
+    const s = this.slump;
+    if (!s) return false;
+    if (this.lying || (this.world.steps - s.since) / 60 > SLUMPS) {
+      this.slump = null;
+      return false;
+    }
+    const t = this.parts[0]!.body.translation();
+    const r = this.reach;
+    for (const p of this.parts) {
+      const at = p.body.translation();
+      const [x, y, z] = [at.x - t.x + r.x, at.y - t.y + r.y, at.z - t.z + r.z];
+      if (y < 0.05) continue;
+      const [vx, vy, vz] = [-s.z * y, s.z * x - s.x * z, s.x * y];
+      const v = p.body.linvel();
+      const short = 1 - (v.x * vx + v.y * vy + v.z * vz) / (vx * vx + vy * vy + vz * vz);
+      if (short > 0) p.body.setLinvel({ x: v.x + vx * short, y: v.y + vy * short, z: v.z + vz * short }, true);
+    }
+    return true;
+  }
+
   /** Only just begun to fall. */
   get fresh(): boolean {
     return (this.world.steps - this.born) / 60 < FRESH_SECONDS;
@@ -368,7 +450,11 @@ export class Ragdoll {
     else if (this.restSince < 0) this.restSince = this.world.steps;
     const rested = this.restSince >= 0 && (this.world.steps - this.restSince) / 60 >= RAGDOLL_BUDGET.restSeconds;
     const time = this.tier === 'full' ? RAGDOLL_BUDGET.fullSeconds : RAGDOLL_BUDGET.cheapSeconds;
-    if (this.parts.every((p) => p.body.isSleeping()) || rested || (age > time && still) || age > RAGDOLL_BUDGET.maxSeconds) {
+    const over = age > RAGDOLL_BUDGET.maxSeconds;
+    const stop = over || rested || (age > time && still) || this.parts.every((p) => p.body.isSleeping());
+    // One that sits up by itself slumps over, and doesn't wait for its arms to hang still.
+    if (this.tier === 'full' && !over && (this.slumping() || (this.settled && (this.sits() || stop) && this.slumpOver()))) return false;
+    if (stop) {
       this.lie();
       return true;
     }
@@ -400,6 +486,8 @@ export class Ragdoll {
     if (this.frozen) return;
     this.born = this.world.steps;
     this.settled = false;
+    this.slump = null;
+    this.slumped = 0;
     this.restSince = -1;
     for (const p of this.parts) {
       p.body.setLinearDamping(0.6);

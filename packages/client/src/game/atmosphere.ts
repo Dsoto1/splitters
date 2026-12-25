@@ -24,7 +24,7 @@ import { perfOn } from './perfSwitches.ts';
 import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
-import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
+import { SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
@@ -168,6 +168,10 @@ export class Atmosphere {
     if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene);
     this.casterDepthTest = perfOn('cascadedepth');
     if (map) {
+      const further: AbstractMesh[] = [];
+      const furtherMoving: AbstractMesh[] = [];
+      /** This frame's casters for a further view's map. */
+      let nearFurther: readonly AbstractMesh[] = near;
       /** This frame's casters (`near`, and `nearMoving` without the static ones), sorted once a frame from `list`. */
       const sortCasters = (list: readonly AbstractMesh[], length: number): void => {
         const frame = scene.getFrameId();
@@ -243,17 +247,21 @@ export class Atmosphere {
           near.push(m);
           if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving.push(m);
         }
+        // Some cast into the first view's map alone, or the further views' alone (a map's forest border).
+        nearFurther = byView(near, further);
+        byView(nearMoving, furtherMoving);
       };
       map.getCustomRenderList = (pass, list, length) => {
         if (!list) return null;
         sortCasters(list, length);
         return cache && !cache.drawsStatic(pass) ? nearMoving : near;
       };
-      // A further seat's own cascades (setCameras) take the same casters, still ones too (the static cache is this map's).
+      // A further seat's own cascades (setCameras) take the same casters but for one view's alone (byView), still ones too
+      // (the static cache is this map's).
       this.castersNow = () => {
         const list = map.renderList;
         if (list) sortCasters(list, list.length);
-        return near;
+        return nearFurther;
       };
       /** What `gen`'s map, fitted to `eye`'s view, draws of the casters, asked for each as it draws (`first`: the one casterCount counts). */
       const castsIn = (gen: ShadowGenerator, eye: Camera, first: boolean) => {

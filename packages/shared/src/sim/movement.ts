@@ -598,7 +598,20 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
       climbing = true;
     }
   }
-  const moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
+  let moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
+  // Past a ladder's top with a roof's edge over the head: in over the floor, level, or where the edge is in the way of that
+  // too, down from it. (Its last half metre of rungs needs room a large body may not have: it hung there, its head against
+  // the edge. Told by where it is, not by movedY: a move the mover takes back whole still counts as risen there.) Only where
+  // it brings the body further in: with nothing to step onto it hangs still.
+  if (ladder && !jump && velY > 0 && state.pos.y >= ladder.pos.y + ladder.height && moved.feet.y - state.pos.y < desiredY - 1e-4) {
+    for (const y of [0, -desiredY]) {
+      const next = physics.moveCharacter(collider, state.pos, { x: mx * dt, y, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
+      const further = (moved.feet.x - next.feet.x) * Math.sin(ladder.yaw) + (moved.feet.z - next.feet.z) * Math.cos(ladder.yaw);
+      if (further <= 1e-3) continue;
+      moved = next;
+      break;
+    }
+  }
   let grounded = moved.grounded;
   if (grounded && velY < 0) velY = 0;
   // Bumped a ceiling while rising. (Climbing onto a ledge, a wall that leans out makes the body slide along it and rise a

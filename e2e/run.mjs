@@ -34826,6 +34826,8 @@ try {
   // (The flows' server stays on its map: no vote between matches travelling it elsewhere mid-run.)
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(SERVER_PORT), BOT_FILL: '3', QUIET_STATS: '1', MAP_VOTE: '0' });
   await waitForHttp(CLIENT);
+  // (And for the flows' server: a page that asks before it listens is refused, once and for all, and `online` came first on a slow machine twice.)
+  await waitForHttp(`http://127.0.0.1:${SERVER_PORT}/info`, 60000);
   await sleep(1500);
   const launch = () => chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
   let browser = await launch();

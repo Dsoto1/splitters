@@ -14,6 +14,8 @@ export interface EnvCopy {
   z: number;
   yaw: number;
   scale: number;
+  /** Its crown hangs over the map's edge: with `shadowSets` 'first' it casts its full shape near by, not its lightest. */
+  front?: boolean;
 }
 
 /**
@@ -30,7 +32,8 @@ export class EnvScatter {
 
   constructor(
     private readonly scene: Scene,
-    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; /** False: they cast none, however near. */ shadows?: boolean },
+    /** `shadows` false: they cast none, however near. `shadowSets`: they cast through static batches made once, which the still-shadow cache keeps (environmentVisuals.ts). */
+    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; shadows?: boolean; shadowSets?: boolean | 'first' },
   ) {}
 
   /** Draw these copies (replaces any before). Resolves once their models are in. */
@@ -38,13 +41,13 @@ export class EnvScatter {
     if (!copies.length) return;
     const { EnvironmentVisuals } = await import('./environmentVisuals.ts');
     if (this.disposed) return;
-    this.env ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { sector: this.options.sector ?? 160, shadows: this.options.shadows });
+    this.env ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { sector: this.options.sector ?? 160, shadows: this.options.shadows, shadowSets: this.options.shadowSets });
     if (this.options.farOnly) this.env.forceLevel(99);
     const entities = copies.map((c, i): PropEntity => {
       const [model, v] = c.model.split('#');
       return { id: `${this.options.prefix}_${i}`, kind: 'prop', model: model!, position: [c.x, c.y, c.z], yaw: c.yaw, scale: c.scale, solid: false, tint: null, ...(v ? { variant: Number(v) } : {}) } as PropEntity;
     });
-    await this.env.setPlacements(entities, null);
+    await this.env.setPlacements(entities, null, new Set(entities.filter((_, i) => copies[i]!.front).map((e) => e.id)));
     if (this.disposed) return;
     const env = this.env;
     const eyes: Vector3[] = [];

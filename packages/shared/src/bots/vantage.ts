@@ -1,7 +1,7 @@
 import { horizontalDistance, type Vec3 } from '../math.ts';
 import { laneCover } from './sniper.ts';
 import { climbDistance, groundNear } from './height.ts';
-import { BLIND, postLook, some, type PostLook } from './postView.ts';
+import { BLIND, placedLook, postLook, some, type PostLook } from './postView.ts';
 
 /**
  * Vantage spots (docs/BOTS.md "Roles"): places worth holding, worked out once
@@ -242,9 +242,9 @@ export class VantageBoard {
     if (!looks) this.looks.set(size, (looks = new Array<PostLook | null>(this.spots.length).fill(null)));
     for (let i = 0; i < this.spots.length; i++) {
       const s = this.spots[i]!;
-      // (A placed spot is the map maker's word: left as it is.)
-      if (s.hint || s.kind !== kind) continue;
-      const look = yield* postLook(s, size, land, lanes, sees);
+      if (s.kind !== kind) continue;
+      // (A placed spot is the map maker's word, where and which way; only how low a bot watches from it is worked out.)
+      const look = yield* (s.hint ? placedLook : postLook)(s, size, land, lanes, sees);
       // (Turned another way: a sniper's spot is worth how well it covers the lanes that way.)
       if (look && look !== BLIND && kind === 'sniper' && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
       looks[i] = look;
