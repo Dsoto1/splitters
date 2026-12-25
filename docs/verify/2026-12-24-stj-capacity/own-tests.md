@@ -13,7 +13,7 @@ map itself was not touched.
   29 pass with it; the thirtieth is the record of how each map looks.
 - **The browser flows pass,** the two that CI doesn't pick for this map included.
 - **The gate at night lets it through once drawing round 3 is in:** at most 650 draws are allowed with 64 players on High. At the same 18 starts today's map has 482 in the mean and
-  565 at the dearest start, the finished copy 523 and **623**. Without that round one run of the finished copy had **669**, so the round has to land first.
+  565 at the dearest start, the finished copy 523 and **623**. Without that round the finished copy goes over at 4 of the 18, up to **685**, so the round has to land first.
 
 ## What refuses it, and what to do
 
@@ -56,7 +56,7 @@ Four pictures each, at one start the match draws by lot: a warning, not a measur
 
 **It holds, with little left.** At the dearest start 42 of the 64 players were in view, each about 1.2 draws; with all of them it would be about 650.
 
-@PLAIN@
+**Without drawing round 3** (main 5b25bd824 and the second set of pieces), the same 18 starts: today's map 490 in the mean and 587 at the dearest, the finished copy 599 and **685**, over 650 at **4 of the 18**.
 
 ## The browser flows
 
@@ -68,7 +68,8 @@ finished copy in place (25 December, 00:24 UTC).
 
 - MapMaker's times, which CI also holds this map to at night: not run here yet.
 - The bots' scorecard passes: the eight matches CI plays on this map at night (two of three minutes in each of four modes). CI judges all maps together; judged alone, the finished copy keeps
-  all 16 limits, and today's map misses one (1.5 flags taken in a match of capture the flag where 3 are asked for). Two matches a mode are too few to call that a gain.
+  all 16 limits. Today's map misses one and the chapel alone three, all in capture the flag: this wide map sees few flags taken today already. In eight matches each it was 1.6 a match today and
+  1.1 with the chapel alone, a difference chance makes.
 - Two tests ran out of time while others ran beside them, and pass alone: `kitprops.test.mjs` with the finished copy, `mapCategories.test.ts` with today's map.
 
 ## How to repeat it
