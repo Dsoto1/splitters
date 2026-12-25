@@ -29483,7 +29483,7 @@ async function progressionFlow(browser) {
   await page.evaluate(() => {
     const look = () => {
       const sb = document.getElementById('scoreboard');
-      if (sb && !sb.hidden) window.__boardFirst = { progress: document.getElementById('match-progress')?.hidden === false };
+      if (sb && !sb.hidden) window.__boardFirst = { progress: document.getElementById('match-progress')?.hidden === false, result: sb.querySelector('.sb-result')?.textContent ?? null, sides: [...sb.querySelectorAll('.sb-ghead')].map((g) => [g.querySelector('.sb-gname')?.textContent, g.querySelector('.sb-gscore')?.textContent]), mine: [...sb.querySelectorAll('.sb-group')].findIndex((g) => g.querySelector('.sb-row.me')) };
       else requestAnimationFrame(look);
     };
     look();
@@ -29528,6 +29528,15 @@ async function progressionFlow(browser) {
     };
   });
   check(shown && !screen.board && /^\+\d+ XP$/.test(screen.gain) && screen.lines.some((l) => /Match played \+25/.test(l)) && screen.lines.some((l) => /Score \+\d+/.test(l)) && screen.inside, `after the scoreboard, the post-match screen: the match's XP line by line (${JSON.stringify(screen)})`);
+  // How it ended stands at the card's top, an ordinary match's too (owner, 2026-12-24): your side's words, the board's numbers.
+  const ended = await page.evaluate(() => {
+    const line = document.querySelector('#match-progress .mp-result');
+    const [r, card] = [line?.getBoundingClientRect(), document.getElementById('match-progress').getBoundingClientRect()];
+    return line ? { title: line.querySelector('h2').textContent, sides: [...line.querySelectorAll('.mp-score > span')].map((s) => [s.firstChild.textContent.trim(), s.querySelector('b').textContent]), first: document.getElementById('match-progress').firstElementChild === line, seen: r.top >= card.top && r.bottom <= card.bottom && r.right <= card.right } : null;
+  });
+  const [own, other] = boardFirst?.sides?.length === 2 ? [boardFirst.sides[boardFirst.mine], boardFirst.sides[1 - boardFirst.mine]].map((s) => Number(s?.[1])) : [NaN, NaN];
+  const words = own > other ? 'Match won' : own < other ? 'Match lost' : own === other ? 'Match drawn' : 'no board';
+  check(ended?.title === words && JSON.stringify(ended.sides) === JSON.stringify(boardFirst?.sides) && ended.first && ended.seen, `the card says at its top how the match ended, with the final scoreboard's numbers (${JSON.stringify({ ended, board: boardFirst })})`);
   check(screen.level === 'Level 2' && screen.levelUp && /Level up: level 2/.test(screen.up) && screen.fill > 0 && /\d+ \/ 500 XP/.test(screen.num), `the bar fills past the level: level 2, the new level's bar part filled (${screen.level}, ${screen.up}, ${screen.fill}%, ${screen.num})`);
   check(screen.calm && screen.glowEase >= 0.6 && screen.animation === 'none', `the level-up is a calm glow (Reduce flashing is on by default): eased in once over ${screen.glowEase} s, nothing blinking (${screen.animation})`);
   check(['Kills', 'Deaths', 'Assists', 'Accuracy', 'Best streak', 'Time'].every((k) => screen.stats.includes(k)) && /Unlocked/.test(screen.unlocked) && /Nothing new this match/.test(screen.unlocked), `the match's stats, and the Unlocked row (empty until unlocks: ${screen.unlocked})`);
@@ -29643,7 +29652,7 @@ async function cardAboveVote(page, w, h, who = '') {
         return c;
       }));
       const [r, foot] = [card.getBoundingClientRect(), card.querySelector('.mp-actions').getBoundingClientRect()];
-      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-gain'), card.querySelector('.mp-lvl'), up].map((e) => e.getBoundingClientRect());
+      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-result'), card.querySelector('.mp-gain'), card.querySelector('.mp-lvl'), up].map((e) => e.getBoundingClientRect());
       out[n] = seen.every((c) => c.height > 0 && c.top >= r.top && c.bottom <= foot.top + 0.5 && c.left >= r.left && c.right <= r.right) && list.lastElementChild.getBoundingClientRect().bottom <= next.getBoundingClientRect().top + 0.5
         || { foot: Math.round(foot.top), next: Math.round(next.getBoundingClientRect().top), ends: seen.map((c) => Math.round(c.bottom)) };
     }
@@ -29655,7 +29664,7 @@ async function cardAboveVote(page, w, h, who = '') {
     next.hidden = nextWas[0];
     return out;
   });
-  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
+  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with how it ended, your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
   // Every number's name stays in its own tile, with a wave mode's as well ("Waves survived" ran into the next one).
   const names = await page.evaluate(() => {
     const stats = document.querySelector('#match-progress .mp-stats');
@@ -30117,8 +30126,13 @@ async function unlocksFlow(browser) {
     check(!!row?.next && row.next.goals.length >= 1 && row.next.goals.every((g) => /\d+ \/ \d+/.test(g.text) && g.pics >= 1), `the nearest goals: a challenge or milestone with its count and pictures (${JSON.stringify(row?.next?.goals)})`);
     check(!!row && row.calm && row.ease >= 1, `the cards come in calmly (Reduce flashing on by default: each eases in once over ${row?.ease} s)`);
     if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-desktop.png` });
+    // (A failed check's pictures first: taken over a change of the window, they set it back to the size it had.)
+    const resize = async (width, height) => {
+      await Promise.all(shots);
+      await page.setViewportSize({ width, height });
+    };
     for (const [w, h] of [[844, 390], [390, 844]]) {
-      await page.setViewportSize({ width: w, height: h });
+      await resize(w, h);
       const fit = await page.waitForFunction(() => {
         const el = document.getElementById('match-progress');
         if (!el || el.hidden) return null;
@@ -30129,7 +30143,7 @@ async function unlocksFlow(browser) {
       check(!!fit && fit.inside && !fit.scroll && fit.cardsIn, `phone ${w}×${h}: the post-match screen and its unlock cards fit (${JSON.stringify(fit)})`);
       if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-phone-${w}x${h}.png` });
     }
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resize(1280, 720);
   }
   // Afterwards: both open in their pickers; Kris Kringleton (level 4) still locked.
   await menu();

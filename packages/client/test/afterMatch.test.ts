@@ -67,9 +67,20 @@ describe('after a Story match (STORY-RETURN)', () => {
     expect(cardResult('win', board, true)?.score.map((x) => [x.name, x.n])).toEqual([['You', 21], ['Ana', 20]]);
   });
 
-  it('nothing in an ordinary match, nor for a match without a result', () => {
-    expect(cardResult('win', teams(150, 134), false)).toBeNull();
-    expect(cardResult('none', teams(0, 0), true)).toBeNull();
+  it('an ordinary match says it too, in its own words, with the same numbers', () => {
+    expect(cardResult('win', teams(150, 134), false)).toEqual({ title: 'Match won', kind: 'win', score: [{ name: 'Response', n: 150, color: '#0af' }, { name: 'Hijackers', n: 134, color: '#f60' }] });
+    expect(cardResult('loss', teams(131, 150), false)).toMatchObject({ title: 'Match lost', kind: 'loss' });
+    expect(cardResult('draw', teams(90, 90), false)).toMatchObject({ title: 'Match drawn', kind: 'draw' });
+  });
+
+  it("against the game's own enemies the words alone: there is no second score", () => {
+    const coop: Pick<BoardData, 'kind' | 'groups'> = { ...teams(12, 0), kind: 'coop' };
+    expect(cardResult('win', coop, false)).toEqual({ title: 'Match won', kind: 'win', score: [] });
+    expect(cardResult('loss', coop, false)).toEqual({ title: 'Match lost', kind: 'loss', score: [] });
+  });
+
+  it('nothing for a match without a result, a Story match or not', () => {
+    for (const story of [true, false]) expect(cardResult('none', teams(0, 0), story)).toBeNull();
   });
 });
 
