@@ -86,10 +86,10 @@ await page.evaluate(() => {
     return { meshes: S.kit().length, draws, air, png: flat.toDataURL('image/png') };
   };
   /** How far two pictures are apart: points with a channel more than 2 of 255 off, the largest step, the mean. */
-  S.apart = (a, b) => {
-    const [p, q] = [S.shots[a], S.shots[b]];
+  S.apart = (a, b, still) => {
+    const [p, q] = [S.shots[a], S.shots[b]], r = still ? S.shots[still] : null; // (`still`: only the points that are the same in `a` and this one)
     let far = 0, most = 0, sum = 0, any = 0;
-    for (let i = 0; i < p.length; i += 4) { const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])); if (d) any++; if (d > 2) far++; if (d > most) most = d; sum += d; }
+    for (let i = 0; i < p.length; i += 4) { if (r && (p[i] !== r[i] || p[i + 1] !== r[i + 1] || p[i + 2] !== r[i + 2])) continue; const d = Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])); if (d) any++; if (d > 2) far++; if (d > most) most = d; sum += d; }
     return { points: p.length / 4, any, far, most, mean: +(sum / (p.length / 4)).toFixed(4) };
   };
 });
@@ -104,15 +104,16 @@ console.log(`the game's own air as it ran: ${free}`);
 const say = (d) => `${d.any} of ${d.points} points differ at all, ${d.far} by more than 2 of 255, the largest step ${d.most}`;
 for (const [i, v] of views.entries()) {
   const look = SEATS > 1 ? Array.from({ length: SEATS }, (_, k) => views[(i + k) % views.length]) : [v], got = {};
-  for (const [name, one] of [['nine', false], ['one', true], ['again', false]]) {
+  // (The first of the four thrown away: pieces far off still hold the level of detail they had from the place before.)
+  for (const [name, one] of [['before', true], ['nine', false], ['one', true], ['again', false]]) {
     got[name] = await page.evaluate(async ({ look, one, name }) => { window.__same.make(one); return window.__same.take(look, name); }, { look, one, name });
-    if (name !== 'again') save(`${v.name}-${name}`, got[name].png);
+    if (name === 'nine' || name === 'one') save(`${v.name}-${name}`, got[name].png);
   }
   if (got.nine.air !== got.one.air || got.nine.air !== got.again.air) console.log(`${v.name}: the air isn't the same: ${got.nine.air} | ${got.one.air} | ${got.again.air}`);
   if (!got.nine.meshes || !got.one.meshes) throw new Error(`${v.name}: no kit meshes: nothing to compare`);
-  const d = await page.evaluate(() => ({ change: window.__same.apart('nine', 'one'), itself: window.__same.apart('nine', 'again') }));
+  const d = await page.evaluate(() => ({ change: window.__same.apart('nine', 'one', 'again'), itself: window.__same.apart('nine', 'again') }));
   rows.push({ name: v.name, meshes: [got.nine.meshes, got.one.meshes], draws: [got.nine.draws, got.one.draws], ...d });
-  console.log(`${v.name} (${got.nine.air}): ${got.nine.draws} draws -> ${got.one.draws} (kit meshes on the map ${got.nine.meshes} -> ${got.one.meshes}); nine to one: ${say(d.change)}; nine to nine again: ${say(d.itself)}`);
+  console.log(`${v.name} (${got.nine.air}): ${got.nine.draws} draws -> ${got.one.draws} (kit meshes on the map ${got.nine.meshes} -> ${got.one.meshes}); nine to one: ${say(d.change)}; ${d.itself.any ? `left out, moving by itself between nine and nine again: ${d.itself.any} points` : 'nine and nine again: the same to the point'}`);
 }
 const mid = (k) => (rows.reduce((n, r) => n + r.draws[k], 0) / rows.length).toFixed(1);
 console.log(`${id}, ${quality}${SEATS > 1 ? `, ${SEATS} views` : ''}, ${rows.length} places: ${mid(0)} draws -> ${mid(1)}, more than before at ${rows.filter((r) => r.draws[1] > r.draws[0]).length}`);
