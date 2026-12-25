@@ -21,7 +21,7 @@ import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -385,6 +385,17 @@ export class Splats {
   }
 
   /**
+   * Under the loading screen: a blast's mark laid on the map at `at` and taken away again, so that the first one of a match
+   * doesn't pay for finding the meshes, their triangle grids and all of this code run for the first time (it took two to
+   * three times as long as the next one). Nothing of it stays but a material to use again.
+   */
+  rehearse(at: V3): void {
+    const data = SPLATS.looks.scorch;
+    const pieces = this.build({ at, normal: { x: 0, y: 1, z: 0 }, size: 3, form: 'pool' }, 'scorch', hexColor(data.color ?? '#6a0a0a').scale(data.shade ?? 1), data, true);
+    this.keep(pieces);
+  }
+
+  /**
    * The loading gate's warm-up (GameView.prewarm): a patch of every look drawn as a fight lays it, so its program is
    * the one play asks for (docs/perf/2026-12-18-r03-shaders-after-gate.md: `warm`'s compile on a bare mesh built
    * another variant, without the sky's reflection or the texture's alpha, and scorch was never built). A real piece's
@@ -464,7 +475,13 @@ export class Splats {
   }
 
   private drop(s: Splat): void {
-    for (const p of s.pieces) {
+    this.keep(s.pieces);
+    s.pieces = [];
+  }
+
+  /** These pieces are over: their meshes go, their materials wait for the next ones like them. */
+  private keep(pieces: readonly Piece[]): void {
+    for (const p of pieces) {
       this.unglow(p);
       p.mesh.dispose();
       let list = this.spare.get(p.kind);
@@ -472,7 +489,6 @@ export class Splats {
       if (list.length < 8) list.push(p.mat);
       else p.mat.dispose();
     }
-    s.pieces = [];
   }
 
   /** The decal pieces of one placement: one per depth offset among what it lies on (usually one; a road and the ground under it two). */
@@ -532,6 +548,11 @@ export class Splats {
     return out;
   }
 
+  /** (gather's own: a batch's copies near the mark, and one copy's placement and its inverse.) */
+  private readonly copies: number[] = [];
+  private readonly placed = new Matrix();
+  private readonly inverse = new Matrix();
+
   /** The drawn triangles near a placement, by their mesh's depth offset. */
   private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
     const box = splatBox(pl.at, pl.size * 1.3, depth);
@@ -560,16 +581,10 @@ export class Splats {
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
         const b = this.localBounds(geometry, positions);
-        const inst = Matrix.Identity();
-        const count = (m as Mesh).thinInstanceCount;
-        for (let i = 0; i < count && total < 4000; i++) {
-          Matrix.FromArrayToRef(thin, i * 16, inst);
-          const world = inst.multiply(meshWorld);
-          const c = Vector3.TransformCoordinates(new Vector3(b.c[0], b.c[1], b.c[2]), world);
-          const sc = Math.max(Math.hypot(world.m[0]!, world.m[1]!, world.m[2]!), Math.hypot(world.m[4]!, world.m[5]!, world.m[6]!), Math.hypot(world.m[8]!, world.m[9]!, world.m[10]!));
-          const r = b.r * sc;
-          if (c.x + r < box.min[0] || c.x - r > box.max[0] || c.y + r < box.min[1] || c.y - r > box.max[1] || c.z + r < box.min[2] || c.z - r > box.max[2]) continue;
-          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, Matrix.Invert(world).m), 4000 - total, facing);
+        for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
+          if (total >= 4000) break;
+          const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
+          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), 4000 - total, facing);
         }
       } else {
         total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), 4000 - total, facing);
