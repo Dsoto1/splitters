@@ -5386,7 +5386,7 @@ export class GameSession {
   /** Open the chat box (`team`: on your team's channel), when the host relays chat and someone else is here. */
   private openChat(team?: boolean): void {
     if (!this.chatHost || this.closed) return;
-    const others = this.lastRoster?.some((p) => !p.bot && p.slot !== this.slot) ?? false;
+    const others = this.lastRoster?.some((p) => isPerson(p) && p.slot !== this.slot) ?? false;
     if (!others) return this.hud.showMessage('Nobody else is here to chat with', 2);
     this.input.msgMenu = false;
     this.chatBox.show(team);
