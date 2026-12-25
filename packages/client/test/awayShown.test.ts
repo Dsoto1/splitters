@@ -88,6 +88,20 @@ describe('an idle player is still a person', () => {
     q.end();
   });
 
+  it('a line they wrote has their name as it is, without "(away)" (AWAY-CHAT)', () => {
+    const q = quiet();
+    const { s } = sessionOf(q.roster, 0);
+    const said: string[] = [];
+    const seat = (s as unknown as { seats: { hud: object }[] }).seats[0]!;
+    Object.assign(seat.hud, { name: (slot: number) => q.roster.find((p) => p.slot === slot)!.name, nameColor: () => '#fff', team: () => null });
+    const chat = Object.assign(s as unknown as { chatLine(from: number, text: string, team: boolean, quick?: boolean): void }, { chatBox: { add: (l: { name: string }) => void said.push(l.name) } });
+    chat.chatLine(q.friend, 'hi', false);
+    chat.chatLine(q.friend, 'Good game', false, true);
+    chat.chatLine(-1, 'an answer of the host', false);
+    expect(said).toEqual([LONG, LONG, '']);
+    q.end();
+  });
+
   it('they are among the people a restart asks about, and highlighted as a person', () => {
     const q = quiet();
     expect(sessionOf(q.roster, 0).s.peopleIn(q.roster)).toEqual([{ slot: q.friend, name: LONG }]);

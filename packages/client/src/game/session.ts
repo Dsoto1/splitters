@@ -5397,7 +5397,9 @@ export class GameSession {
     if (from >= 0 && from !== this.slot && this.mutedSlot(from)) return;
     // (A team line this browser got for someone else at its screen is not this player's to read.)
     if (from >= 0 && team && !quick && !chatHears(true, this.hud.team(from)?.id, this.hud.team(this.slot)?.id)) return;
-    this.chatBox.add({ from, name: from >= 0 ? this.hud.name(from) : '', color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });
+    // (Someone idle writes under their own name, not as "Name (away)": person.ts ownName.)
+    const name = from >= 0 ? (this.hud.rosterOf(from)?.aw ?? this.hud.name(from)) : '';
+    this.chatBox.add({ from, name, color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });
   }
 
   /** Fireteams' news (the 'squad' event): leading a squad, its orders (the HUD's line), the bots' answers, a refusal. */

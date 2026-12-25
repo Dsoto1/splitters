@@ -30081,6 +30081,48 @@ async function cardAboveVote(page, w, h, who = '') {
 }
 
 /**
+ * In the page: every HUD in `huds` as it is while its player waits for their next life (their own banner up) with a bot
+ * playing for them, and a use prompt written on purpose. What overlaps, by who plays with what. Written, read and put
+ * back in one step: the game writes all of it every frame.
+ */
+function awayWhileDown(huds) {
+  const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+  const over = (p, q) => q[2] > q[0] && Math.min(p[2], q[2]) > Math.max(p[0], q[0]) && Math.min(p[3], q[3]) > Math.max(p[1], q[1]);
+  const html = document.documentElement;
+  const touch = html.classList.contains('touch');
+  const out = [];
+  for (const [i, hud] of huds.entries()) {
+    const root = hud.root;
+    const [banner, prompt] = ['#banner', '#prompt'].map((q) => root.querySelector(q));
+    const was = [banner.textContent, banner.className, hud.bannerOwn, prompt.innerHTML, hud.waitLabel];
+    for (const [by, text] of [['keys', 'A bot plays for you. Move or press a key to take over.'], ['pad', 'A bot plays for you. Move or press a button to take over.'], ['touch', 'A bot plays for you.\nTouch the screen to take over.']]) {
+      html.classList.toggle('touch', by === 'touch');
+      for (const label of ['Respawning…', 'Down: back at the next wave']) {
+        hud.waitLabel = label;
+        hud.setStatus('playing', 60, false, null);
+        hud.setAwayLine(text);
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        const line = root.querySelector('.away-line');
+        const [at, view] = [box(line), box(root)];
+        const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+        // (The banner's box is as wide as the view: its words are what counts.)
+        const words = document.createRange();
+        words.selectNodeContents(banner);
+        const others = { wait: box(words), prompt: box(prompt), crosshair: [x - 10, y - 10, x + 10, y + 10] };
+        const on = Object.keys(others).filter((k) => over(at, others[k]));
+        if (on.length || !banner.classList.contains('own') || at[2] <= at[0] || at[0] < view[0] || at[2] > view[2] || at[1] < view[1] || at[3] > view[3])
+          out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}`, by, label, on, line: at, ...others, view });
+      }
+    }
+    html.classList.toggle('touch', touch);
+    hud.setAwayLine(null);
+    [banner.textContent, banner.className, hud.bannerOwn, prompt.innerHTML, hud.waitLabel] = was;
+  }
+  return out;
+}
+
+
+/**
  * The pause after a match held for a look: `ticks` of it to go, always, until the next hold or null (let go; the vote on
  * the next map follows it, sim/mapVote.ts `closeAt`). One step of the match drops the hold before and takes this one:
  * between two calls a slow page's match went on to the next map (CI, 2026-12-24).
@@ -30100,7 +30142,8 @@ const holdPause = (page, ticks) =>
  */
 async function hudInViews(page, n) {
   const size = page.viewportSize();
-  const bad = { cam: [], alt: [], shield: [] };
+  const bad = { cam: [], alt: [], shield: [], wait: [] };
+  await page.evaluate(`window.awayWhileDown = ${awayWhileDown}`);
   for (const [w, h, cams] of [[1280, 720, true], [960, 540, false], [844, 390, true], [640, 360, false]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
@@ -30208,13 +30251,14 @@ async function hudInViews(page, n) {
         }
         return out;
       })();
-      done({ cam, alt, shield });
+      done({ cam, alt, shield, wait: awayWhileDown([window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) });
     }))), cams);
-    for (const k of ['cam', 'alt', 'shield']) bad[k].push(...seen[k]);
+    for (const k of ['cam', 'alt', 'shield', 'wait']) bad[k].push(...seen[k]);
   }
   check(bad.cam.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad.cam)})`);
   check(bad.alt.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad.alt)})`);
   check(bad.shield.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad.shield)})`);
+  check(bad.wait.length === 0, `${n} players: down and idle, the line that a bot plays for you is clear of your own wait, of a use prompt and of the crosshair in each view, by keys, controller and touch (${JSON.stringify(bad.wait)})`);
   await shieldTriggers(page, n);
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
@@ -33821,6 +33865,9 @@ async function chathostFlow(browser) {
     const away = await line();
     check(quiet && away?.text === 'A bot plays for you. Move or press a key to take over.' && !away.on.length && away.inside, `chat: an idle friend's own page says that a bot plays for them and how to take over (${quiet}, ${JSON.stringify(away)})`);
     await pic(friend, 'away-line');
+    // The same while they wait for their next life, whose line stands above: a prompt written on purpose is not on it (AWAY-LINE-PROMPT).
+    const down = await friend.evaluate(`(${awayWhileDown})([window.__cs.hud])`);
+    check(down.length === 0, `chat: down and idle, that line is clear of the wait, of a use prompt and of the crosshair, by keys, controller and touch (${JSON.stringify(down)})`);
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
     await host.evaluate(() => {
@@ -33837,6 +33884,9 @@ async function chathostFlow(browser) {
     const cardName = await host.evaluate(() => document.getElementById('player-card')?.textContent ?? '');
     check(kick && /Friend/.test(cardName) && !/\(away\)/.test(cardName), `chat: the host sees Mute chat and Kick on a friend's card, idle as they are, with their name (${kick}, ${cardName.slice(0, 80)})`);
     await pic(host, 'kick-card');
+    // A line of theirs has their name as it is, also while the board says "(away)" (AWAY-CHAT).
+    await friend.evaluate(() => window.__cs.transport.sendChat('sent while away', false));
+    check(await sees(host, 'Friend: sent while away'), `chat: a line of an idle friend has their name without "(away)" (${await lines(host)})`);
     // Any key takes over, and the line goes as the roster says it.
     await friend.keyboard.press('j');
     const back = await friend.waitForFunction(() => window.__cs.hud.rosterOf(window.__cs.slot)?.bot === false && document.querySelector('#hud > .away-line').hidden, null, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
