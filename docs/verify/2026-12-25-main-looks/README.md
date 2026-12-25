@@ -73,11 +73,14 @@ and none looks at the walks from high above.
 
 **TRIM-THROUGH** (QUEUE: "small black ticks on Riot Junction's bare beige walls", not looked into until now) is on nearly every map, and on
 the Stair End Bays put down for point 2 (a small dark tick near the corner at each floor: "The arched top window, outside" in
-`2-new-pieces.jpg`, bottom left). Counted without a browser on build B: 13,764 such ends on 70 of 87 maps, 388 on Riot Junction (the two places QUEUE names among them), 83 on St. Jasper's,
-3,072 on the coverage map. Cause: the skirting board (16 cm high) and the board under the ceiling (20 cm) of one side of a room run the
-bay's whole width, so at an outside corner they run *through* the other side's wall and end in its outer face, where the drawing cuts them
-out of the wall and paints them in the trim's colour. `edgeTrimBoxes` (`packages/shared/src/map/edgeShapes.ts`: `base` and `cornice` from
--half to half), laid by `makeTilePart` (`map/geometry.ts`). Houses from the Build tool have no such boards. Smallest repair (not tried): end
-the two boards one wall's thickness short where the next side of the same bay has a wall: that is enough, for on the six maps I counted by
-piece (Riot Junction, St. Jasper's, Norman Shores, Sandfall Colosseum, Bunker Cross, Iron Coast) 2,821 of 2,822 ends run through a wall of
-their own piece.
+`2-new-pieces.jpg`, bottom left). Counted without a browser on build B: 13,764 such ends on 70 of 87 maps, 388 on Riot Junction (the two
+places QUEUE names among them), 83 on St. Jasper's, 3,072 on the coverage map.
+
+Cause: the skirting board (16 cm high) and the board under the ceiling (20 cm) of one side of a room run the bay's whole width, so at an
+outside corner they run *through* the other side's wall and end in its outer face, where the drawing cuts them out of the wall and paints
+them in the trim's colour. `edgeTrimBoxes` (`packages/shared/src/map/edgeShapes.ts`: `base` and `cornice` from -half to half), laid by
+`makeTilePart` (`map/geometry.ts`). Houses from the Build tool have no such boards.
+
+Smallest repair, tried on a copy outside the repository, about 15 lines in `makeTilePart`: a board that stands on a wall's inner face ends
+where a wall of the same bay stands across it. Of the 13,764 ends 143 are left (Riot Junction none, St. Jasper's 3, the coverage map 63).
+Only counted: not drawn, no tests run.
