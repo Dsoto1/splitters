@@ -19,6 +19,7 @@ made only on a commit that passed CI on a check branch.
 - The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.
 - Fixed: a player who walks away from a match is set away after 90 seconds again, with a bot in their place until they are back; with auto-reload on (the default) it never happened.
 - When a bot plays for you because you were idle, your screen says so and how to take over: any key, button or touch does. Others can still mute you or, if they host, remove you, and a host's restart asks first.
+- Fixed: while you wait to come back, a leftover prompt (the parachute's keys, say) no longer stands under the line that a bot plays for you; and an idle player's chat lines carry their own name, without "(away)"; the chat box also opens when the only other person is idle.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
@@ -69,6 +70,13 @@ made only on a commit that passed CI on a check branch.
 - Crossbow bolts, harpoons, flechettes, nails, flak and thrown spears now damage what they hit, as bullets do: sandbags, foam walls, crates, barrels, vehicles, turrets and Fort Wars pieces.
 - Fixed: a bolt or thrown spear no longer hangs in the air when somebody breaks the crate, wall or block it is stuck in, or opens that door: it falls, and the spear can be picked up.
 - Weapon pickups that change are more varied: a match opens with as many different guns as its map allows, and a new gun is rarely one that lies or is carried close by.
+- Fixed: bots that drop into a nook beside a stair, as on Serpent Gorge's temple stairs, get out of it in seconds; some hopped there for half a minute and more.
+- MapMaker's check names a start point where a large character gets stuck, between the legs of a desk or in a gap narrower than it is.
+- Fixed: bots that hop over a sill or a low wall no longer turn back in mid-air.
+- Fixed: bots that drop off a roof no longer stop on its curb, right over where they wanted to land.
+- Fixed: bots get off roofs with battlements (gothic and collegiate stone, desert fronts) over the wall, as a player does; a player up there no longer counts as out of play.
+- Fixed: bots that stood for good on a wall's top, a ledge, a ladder's landing or in a gap beside a deck get off it and back into play.
+- Fixed: bots no longer push for minutes against a tank that fills a passage when there is another way, and a large bot stuck on top of a generator before a doorway steps down.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.

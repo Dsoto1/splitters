@@ -338,13 +338,18 @@ function playThrough(physics: PhysicsWorld, collider: Parameters<typeof stepMove
 }
 
 /**
- * Ways down off roofs that their parapet shuts in (map/parapets.ts, WorldBox.thick): from a patch of navmesh nothing else
+ * A front's own solids, which stand round its roof: the city fronts' parapets (map/parapets.ts, WorldBox.thick) and the
+ * battlements, copings and cornices of the built ones (map/geometry.ts packFacadeBoxes: props with a surface of their own).
+ */
+export const roofWall = (b: WorldBox): boolean => b.thick !== undefined || (b.kind === 'prop' && b.surface !== undefined);
+
+/**
+ * Ways down off roofs that their parapet shuts in (`roofWall`): from a patch of navmesh nothing else
  * leads off (`links`: all the others), over the parapet and down behind it as a player gets over it, a jump at the wall
  * that takes hold of its top (MANTLE) or hops a low ledge. The falls are found and picked as trapExits does off an open
  * edge, as if the parapet weren't there, then `play`ed through with it (a rebuild in the match goes without the playing).
  */
 export function overDrops(nav: NavWorld, physics: PhysicsWorld, opts: FallOptions, gravity: number, links: readonly { start: Vec3; end: Vec3 }[], spawns: readonly Vec3[], play: boolean): ParkourLink[] {
-  const past = (b: WorldBox): boolean => b.thick !== undefined;
   const out: ParkourLink[] = [];
   const collider = play ? physics.createPlayerCollider() : null;
   const failed: Vec3[] = [];
@@ -361,7 +366,7 @@ export function overDrops(nav: NavWorld, physics: PhysicsWorld, opts: FallOption
     return true;
   };
   try {
-    trapExits(nav, physics, spawns, links, { ...opts, past }, over);
+    trapExits(nav, physics, spawns, links, { ...opts, past: roofWall }, over);
   } finally {
     if (collider) physics.removeCollider(collider);
   }

@@ -46,8 +46,11 @@ concurrency:
 
 # GitHub's download of the code stalls now and then (in a week 8 of 9,460 checkouts, for 5 to 22 minutes; two of them until
 # the job's own time limit, which cost a landing a re-run each). git gives up on a transfer that stays under 1,000 bytes a
-# second for two minutes, and the checkout step then tries again by itself, up to three times (docs/PROCESS.md, "A stalled
-# download"; tools/ci/test/stalledDownload.test.mjs holds every workflow to it).
+# second for two minutes, and the checkout step then tries again by itself, up to three times. That doesn't help where the
+# files only trickle in, or come while git writes them out (`filter: blob:none`: that part is tried once), so every job has
+# the code in two steps: the first is stopped after 4 minutes (2 for the lightest), the second runs only if it failed and
+# begins anew (docs/PROCESS.md, "A stalled download"; tools/ci/test/stalledDownload.test.mjs holds every workflow to both).
+# `&code` writes a step down at its first use, `*code` repeats it in another job.
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: 1000
   GIT_HTTP_LOW_SPEED_TIME: 120
@@ -55,7 +58,7 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     outputs:
       skip: ${{ steps.plan.outputs.skip }}
       green_run: ${{ steps.prior.outputs.run_id }}
@@ -71,11 +74,14 @@ jobs:
       docs_only: ${{ steps.plan.outputs.docs_only }}
     steps:
       # Every job waits for this one, so its checkout is the light one: the whole history (the merge base with main,
-      # for the changed files) but only commits and folders, and no models or raw assets in the tree (the plan reads
-      # tools/ci, e2e and the list of maps). Seconds where the full checkout took 50; git fetches a file it turns
-      # out to need (an earlier commit's e2e/run.mjs) by itself.
+      # for the changed files) but only commits and folders, and no models, raw assets or docs' pictures in the tree (the
+      # plan reads tools/ci, e2e and the list of maps). Seconds where the full checkout took 50; git fetches a file it
+      # turns out to need (an earlier commit's e2e/run.mjs) by itself.
       - uses: actions/checkout@v4
-        with:
+        id: code
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &plan-tree
           fetch-depth: 0
           filter: blob:none
           sparse-checkout-cone-mode: false
@@ -83,6 +89,11 @@ jobs:
             /*
             !/packages/client/public/
             !/assets-src/
+            !/docs/**/*.jpg
+            !/docs/**/*.png
+      - uses: actions/checkout@v4
+        if: steps.code.outcome != 'success'
+        with: *plan-tree
       # main is fast-forwarded only to commits that went green on a check branch: don't test them twice. Nor a
       # commit (on main or a check branch) whose code, docs left out, equals one that went green there: a docs-only
       # commit merged into a green batch re-ran the whole suite (tools/ci/greenTree.mjs decides; any other file differing runs).
@@ -288,7 +299,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - &code
+        uses: actions/checkout@v4
+        id: code
+        timeout-minutes: 4
+        continue-on-error: true
+      - &code-again
+        uses: actions/checkout@v4
+        if: steps.code.outcome != 'success'
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -317,7 +335,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -359,7 +378,8 @@ jobs:
     env:
       UNIT: ${{ needs.plan.outputs.unit }}
     steps:
-      - uses: actions/checkout@v4
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -394,15 +414,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      # No models or raw assets: the sim and the maps only.
-      - uses: actions/checkout@v4
-        with:
+      # No models, raw assets or docs' pictures (400 MB): the sim and the maps only.
+      - &light
+        uses: actions/checkout@v4
+        id: code
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &light-tree
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/packages/client/public/
             !/assets-src/
+            !/docs/**/*.jpg
+            !/docs/**/*.png
+      - &light-again
+        uses: actions/checkout@v4
+        if: steps.code.outcome != 'success'
+        with: *light-tree
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -429,14 +459,8 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     name: bots nightly (${{ matrix.shard }}/14)
     steps:
-      - uses: actions/checkout@v4
-        with:
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/packages/client/public/
-            !/assets-src/
+      - *light
+      - *light-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -463,11 +487,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
+        id: code
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &flakes-files
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/ci/
             /docs/FLAKES.md
+      - uses: actions/checkout@v4
+        if: steps.code.outcome != 'success'
+        with: *flakes-files
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -495,14 +525,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/packages/client/public/
-            !/assets-src/
+      - *light
+      - *light-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -549,7 +573,8 @@ jobs:
     name: unit (${{ matrix.job.name }})
     steps:
       # The whole tree: content tests read the client's models.
-      - uses: actions/checkout@v4
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -582,14 +607,8 @@ jobs:
       # artifacts. A retry that can't fit isn't started, so the job ends with its report instead of being cancelled.
       - run: echo "E2E_JOB_DEADLINE=$(( $(date +%s) + (45 - 3) * 60 ))" >> "$GITHUB_ENV"
       # The site comes built (client-dist): no need for the client's models or the raw asset sources.
-      - uses: actions/checkout@v4
-        with:
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/packages/client/public/
-            !/assets-src/
+      - *light
+      - *light-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -660,13 +679,19 @@ jobs:
     needs: [plan, e2e]
     if: always() && needs.plan.outputs.e2e == 'true' && needs.e2e.result != 'skipped' && needs.e2e.result != 'cancelled'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-        with:
+        id: code
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &timings-files
           sparse-checkout: |
             e2e
             tools/ci
+      - uses: actions/checkout@v4
+        if: steps.code.outcome != 'success'
+        with: *timings-files
       - if: needs.plan.outputs.timings_run != ''
         continue-on-error: true
         uses: actions/download-artifact@v4
@@ -703,14 +728,8 @@ jobs:
         check: ${{ fromJSON(needs.plan.outputs.perf_checks) }}
     name: perf (${{ matrix.check }})
     steps:
-      - uses: actions/checkout@v4
-        with:
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/packages/client/public/
-            !/assets-src/
+      - *light
+      - *light-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -780,7 +799,8 @@ jobs:
       attestations: write # the build-provenance attestation
       actions: read # the check run's package
     steps:
-      - uses: actions/checkout@v4
+      - *code
+      - *code-again
       - if: needs.site.result == 'success'
         uses: actions/download-artifact@v4
         with:
@@ -854,7 +874,8 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
