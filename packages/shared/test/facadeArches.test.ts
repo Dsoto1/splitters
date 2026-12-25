@@ -4,10 +4,14 @@
  * or a pair of jambs each, so the dressing went round the arch in stairs, inside a square frame (St. Jasper's, 2026-12-25;
  * the harbour's fronts boarded the doorway up). An arch is one opening: it wears one ring of stones on its own curve.
  * Looked at from the street: at each point of the front, which piece stands foremost there.
+ *
+ * And the two fronts whose own dressing lies as low as doors and windows (the half-timbered front's stone ground storey,
+ * the Egyptian front's painted band): it went across them, so a half-timbered house had no door or window to be seen in
+ * its ground storey, and the band hung into doorways and across the holes of broken walls. It goes where the wall goes.
  */
 import { describe, expect, it } from 'vitest';
 import { EDGE_SHAPES, FACADE_EDGE_STYLES } from '../src/content/edgeStyles.generated.ts';
-import { FACADES, SIDES, boxCorners, buildMapDecor, buildMapGeometry, coplanarOverlaps, visibleFaces, type EdgeStyle, type Facade, type MapDocument, type Side, type WorldBox } from '../src/index.ts';
+import { FACADES, SIDES, boxCorners, buildMapDecor, buildMapGeometry, coplanarOverlaps, edgeSegments, visibleFaces, type EdgeStyle, type Facade, type MapDocument, type ResolvedEdge, type Side, type WorldBox } from '../src/index.ts';
 import { doubled } from './drawnFaces.ts';
 import { makeMap } from './helpers.ts';
 
@@ -62,6 +66,14 @@ const foremost = (all: readonly Piece[], u: number, y: number): Piece | undefine
 /** Whether a piece is (part of) one that stands before a plain wall of the same front too: its plinth, a buttress, a cornice. */
 const ofTheFront = (p: Piece, plain: readonly Piece[]): boolean =>
   !p.turn && plain.some((q) => !q.turn && Math.abs(q.out - p.out) < 1e-6 && [0, 1].every((k) => Math.min(...p.outline.map((c) => c[k]!)) > Math.min(...q.outline.map((c) => c[k]!)) - 1e-6 && Math.max(...p.outline.map((c) => c[k]!)) < Math.max(...q.outline.map((c) => c[k]!)) + 1e-6));
+/** Drawn faces in one plane on a house of two storeys, its sides in these styles in turn. */
+function inOnePlane(facade: Facade, styles: readonly EdgeStyle[]): string[] {
+  const hall = (z: number) => ({ id: `hall${z}`, tile: 'core.room', x: 0, y: 0, z, rotation: 0 as const, options: { facade, ceiling: 'roof' as const }, edges: Object.fromEntries(SIDES.map((side, i) => [`0,0,0:${side}`, styles[(i + z) % styles.length]!])) });
+  const map = makeMap([hall(0), hall(1)], [[0, 0, 0]]);
+  const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+  const faces = visibleFaces(boxes);
+  return [...coplanarOverlaps(boxes, { faces }), ...doubled(boxes, faces)].map((o) => `${o.area.toFixed(4)} m2: ${[boxes[o.a]!, boxes[o.b]!].map((b) => `${b.kind} ${b.surface?.material ?? ''} ${[...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ')} ${b.roll ?? b.pitch ?? 0}`).join(' | ')}`);
+}
 const name = (p: Piece) => `${p.box.surface?.material ?? p.box.kind} ${p.outline.map((c) => c.map((v) => v.toFixed(2)).join('/')).join(' ')}`;
 
 describe('an arch on a dressed front', () => {
@@ -111,14 +123,7 @@ describe('an arch on a dressed front', () => {
   });
 
   it.each(FRONTS)('%s: no two drawn faces lie in one plane', (facade) => {
-    // A house of two storeys with every arch on it.
-    const hall = (z: number) => ({ id: `hall${z}`, tile: 'core.room', x: 0, y: 0, z, rotation: 0 as const, options: { facade, ceiling: 'roof' as const }, edges: Object.fromEntries(SIDES.map((side, i) => [`0,0,0:${side}`, STYLES[(i + z) % STYLES.length]!])) });
-    const map = makeMap([hall(0), hall(1)], [[0, 0, 0]]);
-    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
-    const faces = visibleFaces(boxes);
-    const says = (o: { a: number; b: number; area: number }) => `${o.area.toFixed(4)} m2: ${[boxes[o.a]!, boxes[o.b]!].map((b) => `${b.kind} ${b.surface?.material ?? ''} ${[...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ')} ${b.roll ?? b.pitch ?? 0}`).join(' | ')}`;
-    expect(coplanarOverlaps(boxes, { faces }).map(says)).toEqual([]);
-    expect(doubled(boxes, faces).map(says)).toEqual([]);
+    expect(inOnePlane(facade, STYLES)).toEqual([]);
   });
 
   it('nothing of the ring collides: before the wall stands only what stands there without an arch', () => {
@@ -127,5 +132,30 @@ describe('an arch on a dressed front', () => {
       const plain = solid(facade, 'wall', side);
       for (const style of STYLES) expect(solid(facade, style, side).filter((p) => !ofTheFront(p, plain)).map(name), `${facade} ${style} ${side}`).toEqual([]);
     }
+  });
+});
+
+describe.each([
+  ['timber_frame', 'core.pbr_castle_stone', 0, 4],
+  ['egyptian', 'core.hieroglyphs_painted', 2.5, 3.55],
+] as const)('%s: dressing as low as doors and windows', (facade, material, from, to) => {
+  const straight = (FACADE_EDGE_STYLES as readonly EdgeStyle[]).filter((s) => !STYLES.includes(s));
+
+  it.each(FACADE_EDGE_STYLES as readonly EdgeStyle[])('%s: it stands where the wall stands, and before no opening', (style) => {
+    const wall = edgeSegments(style as ResolvedEdge, HALF, 4).filter((s) => s[4] >= 0.3);
+    for (const side of SIDES) {
+      const dressing = pieces(buildMapDecor(room(facade, style, side)), side).filter((p) => p.box.surface?.material === material);
+      const wrong: string[] = [];
+      // (Off the round numbers, where the pieces' own edges lie. A wall that stops short of the storey carries no band.)
+      if (from === 0 || wall.some((s) => s[3] >= 4)) for (let y = from + 0.013; y < to; y += 0.06) for (let u = -HALF + 0.017; u < HALF; u += 0.06) {
+        const [stands, dressed] = [wall.some(([u0, u1, y0, y1]) => u > u0 && u < u1 && y > y0 && y < y1), dressing.some((p) => holds(p.outline, u, y))];
+        if (stands !== dressed) wrong.push(`${side} ${u.toFixed(2)}/${y.toFixed(2)}: ${dressed ? 'dressing before the opening' : 'bare wall'}`);
+      }
+      expect(wrong.slice(0, 5), `${facade} ${style}: ${wrong.length} points`).toEqual([]);
+    }
+  });
+
+  it.each(straight)('%s: no two drawn faces lie in one plane', (style) => {
+    expect(inOnePlane(facade, [style])).toEqual([]);
   });
 });

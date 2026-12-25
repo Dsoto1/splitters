@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Half-timbered houses show the doors and windows of their ground floor, and the painted band on Egyptian walls stops at doorways.
 - Arched doors, windows and archways on stone, brick, timber and plaster fronts wear one ring of stones along the arch's curve; the trim climbed round it in steps.
 - Pines, spruces and larches in the distance keep their whole crown; between about 40 and 140 m they were a bare pole with a tuft on top.
 - Brick walks and cobbled paths have bricks and stones about as small as real ones; they were drawn twice as large.

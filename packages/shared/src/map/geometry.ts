@@ -2150,9 +2150,12 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
       const full = top >= levelHeight - 1e-6;
       // (No hood or lintel over an arch: its stones go round it, facadeFrames.)
       const openings = facadeOpenings(style, segs);
-      /** A belt along the whole wall. An arch that reaches up into it breaks it: there it goes as far as the wall does, behind the arch's stones. */
-      const belt = (y0: number, y1: number, proud: number, material: string, tint: string | null = null) => {
-        if (!openings.some((o) => o.arch && o.top > y0)) add(side, -half, half, y0, y1, out0 - proud, out0, material, tint);
+      /**
+       * A belt along the whole wall. An arch that reaches up into it breaks it: there it goes as far as the wall does, behind
+       * the arch's stones. One that lies as low as doors and windows (`low`) stops at those too.
+       */
+      const belt = (y0: number, y1: number, proud: number, material: string, tint: string | null = null, low = false) => {
+        if (!openings.some((o) => (low || o.arch) && o.top > y0)) add(side, -half, half, y0, y1, out0 - proud, out0, material, tint);
         else for (const [u0, u1, from, to] of segs) if (Math.min(to, y1) > Math.max(from, y0)) add(side, u0, u1, Math.max(from, y0), Math.min(to, y1), out0 - proud, out0, material, tint);
       };
       switch (facade) {
@@ -2308,7 +2311,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
         case 'egyptian':
           // A painted band of hieroglyphs under a gilded roll and a cavetto cornice; a sandstone plinth.
           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.4, out0 - 0.08, -base, 'core.pbr_rough_sandstone');
-          if (full) belt(levelHeight - 1.5, levelHeight - 0.45, 0.01, 'core.hieroglyphs_painted');
+          if (full) belt(levelHeight - 1.5, levelHeight - 0.45, 0.01, 'core.hieroglyphs_painted', null, true);
           if (!roofed && full) {
             add(side, -half, half, top - 0.45, top - 0.3, out0 - 0.08, out0, 'core.gold_leaf');
             add(side, -half, half, top - 0.3, top + 0.45, out0 - 0.35, TILE_DIMENSIONS.wallThickness, 'core.pbr_sandstone_blocks');
@@ -2319,7 +2322,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
           // Medieval Village: a stone ground storey under the half-timbering (or whitewash), a jetty beam
           // at each floor, oak corner posts, shutters beside the windows and an oak eaves board.
           const oakBeam = 'core.oak_beam';
-          if (ground && facade === 'timber_frame') belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0');
+          if (ground && facade === 'timber_frame') belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0', true);
           else if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.08, -base, 'core.pbr_castle_stone', '#a8a090');
           if (full) add(side, -half, half, levelHeight - 0.2, levelHeight + 0.05, out0 - 0.14, out0, oakBeam);
           if (facade === 'village_plaster' && full) for (const u of [-half, half - 0.25]) add(side, u, u + 0.25, 0, levelHeight, out0 - 0.06, out0, oakBeam);
