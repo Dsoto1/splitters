@@ -44,7 +44,9 @@ export const RAIL = {
    * The phones' sheet: how strong the light is beside what is there already, at night and in full sun, under a roof and in
    * the open (fitted so that the same walls come up as bright on the screen as in High's real light).
    */
-  strong: { roof: [47, 3.5], open: [22, 1.5] } as { roof: [number, number]; open: [number, number] },
+  strong: { roof: [47, 3.5], open: [22, 1.5] } as RailStrong,
+  /** The same where the picture is made for the screen after it is drawn (Medium and High). */
+  strongLinear: { roof: [47, 3.5], open: [22, 1.5] } as RailStrong,
   /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one such change to the next. */
   ease: 0.25,
   hold: 0.34,
@@ -63,6 +65,8 @@ export const RAIL = {
   /** Facing a wall this near it turns itself down to `dim`; from `far` on it is at full strength (m). */
   near: { from: 1, to: 8, dim: 0.4 },
 };
+type RailStrong = { roof: [night: number, noon: number]; open: [night: number, noon: number] };
+
 export const RAIL_TAN = Math.tan(RAIL.half);
 const N = RAIL.grid;
 export const RAIL_CELLS = N * N;
@@ -677,8 +681,12 @@ function rect(x0: number, y0: number, x1: number, y1: number, to: Outline): Outl
 
 /** Times the sheet brightens the picture in its one draw. */
 export const SHEET_TIMES = 3;
-/** What the sheet adds each time (of what is there) where `lit` of the light falls: the picture is brighter by (1 + strong x lit), as a screen shows it. */
-export const sheetShade = (lit: number, strong: number): number => Math.min(1, (1 + strong * lit) ** (0.6 / SHEET_TIMES) - 1);
+/**
+ * What the sheet adds each time (of what is there) where `lit` of the light falls: the picture is brighter by (1 + strong x
+ * lit), as a screen shows it. `linear`: drawn before the picture is made for the screen (Medium and High), else after (Low;
+ * no more than the same again can be added at a time there).
+ */
+export const sheetShade = (lit: number, strong: number, linear = false): number => (linear ? (1 + strong * lit) ** (1 / SHEET_TIMES) - 1 : Math.min(1, (1 + strong * lit) ** (0.6 / SHEET_TIMES) - 1));
 
 /**
  * What a beam falls on as flat pieces, for the sheet (Low without lamps): each square's surface or, at an edge, the two on
@@ -687,7 +695,7 @@ export const sheetShade = (lit: number, strong: number): number => Math.min(1, (
  * `grid`: what the rays met (castGrid's), so that pieces that share a ray share that corner to the hair: a gap or an overlap
  * is a line of dots.
  */
-export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array, grid: Float32Array): number {
+export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array, grid: Float32Array, linear = false): number {
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
   let p = 0;
   let c = 0;
@@ -730,7 +738,7 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
       const l = Math.hypot(q.x, q.y, q.z);
       const facing = Math.abs(n.x * q.x + n.y * q.y + n.z * q.z) / (nl * l);
       const r = z > 0.05 ? Math.sqrt(Math.max(0, l * l - z * z)) / (z * RAIL_TAN) : 1;
-      const lit = z >= RAIL.reach ? 0 : sheetShade(level * facing * beamAcross(r) * beamAlong(z), strong);
+      const lit = z >= RAIL.reach ? 0 : sheetShade(level * facing * beamAcross(r) * beamAlong(z), strong, linear);
       if (lit > 0) any = true;
       pos[(p + i) * 3] = f.o.x + q.x;
       pos[(p + i) * 3 + 1] = f.o.y + q.y;

@@ -427,10 +427,12 @@ export class RailLights {
     const pos = b.sheet.getVerticesData(VertexBuffer.PositionKind)! as Float32Array;
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
     const f = b.frame!;
-    const [night, noon] = b.roofed ? RAIL.strong.roof : RAIL.strong.open;
+    const linear = this.scene.imageProcessingConfiguration.applyByPostProcess;
+    const by = linear ? RAIL.strongLinear : RAIL.strong;
+    const [night, noon] = b.roofed ? by.roof : by.open;
     const strong = night * (noon / night) ** day;
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
-    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid);
+    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid, linear);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
     this.sheetIndex.fill(0, used * SHEET_TIMES);
     b.sheet.setEnabled(used > 0);
