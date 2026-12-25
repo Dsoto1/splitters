@@ -87,3 +87,23 @@ busy with other work, and the 192 unchanged matches rose as much (3.36 to 4.61 m
 ## Tests
 `pickupVariety.test.ts` (7; four failed before) and 29 other files that name pickups or sets: 509 tests, all passed. Not run yet:
 prepush.
+
+## Which guns each side can reach first (25 December, on the joined code)
+Before: the gameplay round 1cb2bcc8d. Now: with DARTS-STRIKE and this branch on it (a local join). 34 maps, their own sets, 10 seeds, the opening
+only. Route length from each side's own starts to every weapon spot; a gun belongs to the side with the shorter way to its nearest copy, and to
+neither within 5 m (`2026-12-24-pickup-variety-3.mts`). No spot has moved, so every way is as long as before; only what lies at its end changes.
+
+| Different guns at the start, average of 34 maps | before | now |
+|---|---|---|
+| First reached by the side with fewer | 2.98 | 3.74 |
+| First reached by the side with more | 4.63 | 5.56 |
+| About as near for both | 1.04 | 1.05 |
+| **Gap between the sides** | **1.65** | **1.83** |
+| Within 40 m of the starts, the side with fewer | 2.88 | 3.13 |
+| Within 40 m, the side with more | 4.06 | 4.46 |
+
+- Both sides gain. The gap grows on 12 maps, stays on 7 and shrinks on 15.
+- It grows most on Serene City (1.8 to 3.7 guns), Capitol Mall (7.4 to 9.4), Riot Junction (1.6 to 3.0) and Runway Nine (0.6 to 2.0).
+- **One side gets fewer than before on one map only:** Serene City, 3.3 to 2.9 guns it reaches first, while the other side goes from 5.1 to 6.6.
+  Within 40 m of its starts that side finds more than before (6.2 to 6.7).
+- Route length only: no jump pads' flight times, no shut doors, no vehicles, and nobody in the way.
