@@ -21,7 +21,9 @@
   "field: south-east": [-150,-1.09,-36],
   "the gate, street side": [-193,-1.43,-1.8],
   "behind the north wall, by the oaks": [-160,-1.16,48],
-  "flagpole": [-126,-0.59,-1.5]
+  "flagpole": [-126,-0.59,-1.5],
+  "start by the orchard": [-131.9,-1.07,47.1],
+  "street, north of the wall": [-193.5,-1.5,62]
  },
  "pairs": [
   ["course: south end","course: behind the first hurdle"],
@@ -56,8 +58,9 @@
   ["start in the south of the course","field: south-east"],
   ["start in the field","flagpole"],
   ["field: south-east","course: south end"],
-  ["behind the north wall, by the oaks","flagpole"],
-  ["behind the north wall, by the oaks","the gate, street side"]
+  ["behind the north wall, by the oaks","start by the orchard"],
+  ["behind the north wall, by the oaks","street, north of the wall"],
+  ["start by the orchard","flagpole"]
  ],
  "box": {"x0":-190,"x1":-140,"y0":-3,"y1":3,"z0":-46,"z1":54},
  "home": "flagpole"
