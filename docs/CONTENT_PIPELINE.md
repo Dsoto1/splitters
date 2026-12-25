@@ -2076,7 +2076,9 @@ read by `tools/content/props-manifest.mjs` for every tool:
 - **Its front.** A piece faces +z (`yaw` turns it there), and MapMaker's palette pictures it from there, a little from
   the left and from above. A piece that stands on maps already isn't turned any more: where its front, or what it is
   known by (a roof's boards, a stair's steps, a dish), stands at −z, `"pictured": "back"` has it pictured from that side.
-  A kit family takes the same word (`content/kitprops/<type>.json`). Look at the new pictures.
+  A kit family takes the same word (`content/kitprops/<type>.json`), and so does a tile (`content/tiles/core.json`):
+  tiles are pictured from −z, over their S side, and one with its wall there (the Side Stair) shows its back. Look at the
+  new pictures: what is built into a wall has no back (the Dorm Room Set's closets) and falls apart from there; leave it.
 - **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
   every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
   piece of our own.

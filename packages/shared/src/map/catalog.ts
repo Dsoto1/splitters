@@ -103,6 +103,11 @@ export interface TileDefinition {
    */
   unlisted?: boolean;
   /**
+   * `back`: what one knows it by stands at +z, away from where the palette's pictures look at a tile from (-z, over its
+   * S side): the Side Stair, whose S side is the wall behind it. Pictured turned half round (client modelThumbs.ts).
+   */
+  pictured?: 'back';
+  /**
    * This tile is another tile with one of MapMaker's tile options switched on (the Vaulted Tunnel's side walls): the
    * tile inspector's checkbox swaps between the two, and the palette shows only the plain one. Same cells and ports.
    */

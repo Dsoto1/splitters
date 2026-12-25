@@ -182,7 +182,7 @@ export class ModelThumbnails {
     // Tile pictures are MapMaker's (weapon icons, on the menu, draw models): the map content is in by then.
     const [{ MapStyler }, { buildMapGeometry, newMapDocument }] = await Promise.all([import('../mapMeshes.ts'), loadMapContent()]);
     const base = newMapDocument('thumb');
-    const doc = { ...base, classicStructure: { ...base.classicStructure, tiles: [{ id: 'thumb_tile', tile: def.id, x: 0, y: 0, z: 0, rotation: 0 as const }] } };
+    const doc = { ...base, classicStructure: { ...base.classicStructure, tiles: [{ id: 'thumb_tile', tile: def.id, x: 0, y: 0, z: 0, rotation: def.pictured === 'back' ? (2 as const) : (0 as const) }] } };
     this.styler ??= new MapStyler(this.scene);
     // A buried tunnel piece (shared map/groundBore.ts) is drawn with its cap off: from above every one is the same slab,
     // and what tells a curve from a junction is the passage under it.

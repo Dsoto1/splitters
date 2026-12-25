@@ -17418,6 +17418,7 @@
     "0,0,1:S": "wall",
     "0,0,2:S": "wall"
    },
+   "pictured": "back",
    "configurable": true,
    "extraFloors": [
     {

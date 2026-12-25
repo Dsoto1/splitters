@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker's palette the Side Stair shows its flights, no longer the wall behind them.
 - Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor.
 - Fixed: MapMaker's posts along an open side stand in one line with those at its corners, inside the building; and a straight stair or a dug basement no longer leaves "outside the footprint" in the problem list.
 - The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.
