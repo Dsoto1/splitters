@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
-import { applyCommand, endJoin, newMapDocument, pathJoins, type MapDocument, type MapPath } from '@tiletrigger/shared';
+import { applyCommand, createRng, endJoin, MapActions, newMapDocument, newTerrain, pathJoins, setIdRandom, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import { PathTool } from '../src/editor/pathTool.ts';
 
 const path = (id: string, points: [number, number, number][]): MapPath => ({ id, points, closed: false, uses: ['road'], width: 3, style: 'dirt', lay: false }) as MapPath;
 
-/** The tool on a map with two walks, the first one edited; `click` presses and lets go at (x, z), the pointer off every ball. */
-function maker(paths = [path('a', [[0, 0, 0], [20, 0, 0], [40, 0, 0]]), path('b', [[0, 0, 10], [30, 0, 2]])]) {
-  let doc: MapDocument = { ...newMapDocument('Paths'), paths };
+/** The tool on a map with two walks, the first one edited; `click` presses and lets go at (x, z), the pointer off every ball. `terrain` and `ground`: the map's, and as it is shown. */
+function maker(paths = [path('a', [[0, 0, 0], [20, 0, 0], [40, 0, 0]]), path('b', [[0, 0, 10], [30, 0, 2]])], terrain: TerrainData | null = null, ground: (doc: MapDocument) => TerrainData | null = () => null) {
+  let doc: MapDocument = { ...newMapDocument('Paths'), ...(terrain ? { terrain } : {}), paths };
   const labels: string[] = [];
   const held = { free: false, adding: false };
   const scene = new Scene(new NullEngine());
@@ -25,7 +25,7 @@ function maker(paths = [path('a', [[0, 0, 0], [20, 0, 0], [40, 0, 0]]), path('b'
     },
     toast: () => {},
     scene,
-    ground: () => null,
+    ground: () => ground(doc),
     screen: () => null,
     pointer: () => null,
     free: () => held.free,
@@ -194,5 +194,43 @@ describe('an end by another path', () => {
     expect(m.rings()).toEqual([]);
     m.drop();
     expect(m.spots('route')[1]).toEqual([5, 2.4]);
+  });
+});
+
+describe('a new path', () => {
+  it("is drawn by a step list's `path` as by the clicks: the same points on the same ground, joined to the same path", () => {
+    const start = new MapActions({ ...newMapDocument('Paths'), terrain: newTerrain(64, 2), paths: [path('street', [[-30, 0, 20], [30, 0, 20]])] });
+    start.step({ op: 'raise', points: [[-10, -10], [10, 4]], radius: 9, hold: 900 });
+    // (Over two hills to the street, its last point 60 cm off that one's edge.)
+    const points: [number, number][] = [[-24, -16], [-10, -10], [0.5, -7.3], [10, 4], [12, 17.9]];
+    const list = new MapActions(start.doc);
+    expect(list.step({ op: 'path', style: 'dirt', width: 3, points })).toMatch(/its start open, its end joined to street$/);
+    const m = maker(start.doc.paths, start.doc.terrain, (doc) => new MapActions(doc).shownGround());
+    m.tool.preset('road');
+    m.tool.startNew();
+    m.held.free = true;
+    for (const [x, z] of points) m.click(x, z);
+    const [drawn, told] = [m.paths().at(-1)!, list.doc.paths!.at(-1)!];
+    expect(drawn.points.map((p) => p[1]).filter((y) => y > 0.5)).toHaveLength(2);
+    expect({ ...drawn, id: '' }).toEqual({ ...told, id: '' });
+    expect(m.labels).toEqual(list.history);
+  });
+
+  it('takes its id with the click, however often the pointer moved before', () => {
+    const made = (moves: number): string => {
+      setIdRandom(createRng(5));
+      const m = maker();
+      m.tool.startNew();
+      m.click(0, 30);
+      for (let i = 0; i < moves; i++) m.tool.hover({ x: i, y: 0, z: 40 });
+      m.click(12, 44);
+      return m.tool.current!;
+    };
+    try {
+      expect(made(0)).toMatch(/^path_\w{10}$/);
+      expect(made(7)).toBe(made(0));
+    } finally {
+      setIdRandom(Math.random);
+    }
   });
 });

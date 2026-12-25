@@ -34,6 +34,7 @@ import {
   type MapDocument,
   type MountModel,
   type PaintScope,
+  type PathKind,
   type PieceScope,
   type PropDefinition,
   type ScenarioPaletteKey,
@@ -66,7 +67,6 @@ import {
   themeGroundOrder,
   themeStylePacks
 } from './paletteCatalog.ts';
-import { type PathKind } from './pathTool.ts';
 import { isRetiredTile } from './retiredTiles.ts';
 import { changeStructureTheme } from './themeChangeDialog.ts';
 import { tileIcon } from './tileIcon.ts';
