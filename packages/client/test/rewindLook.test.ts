@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { FLAG_DROPPED, type GameEvent, type Vec3 } from '@tiletrigger/shared';
@@ -42,6 +43,25 @@ describe('the Rewind Mine lying there', () => {
     // Against the clock: seen from above (+x right, +z up), a growing angle about y turns with it.
     expect(s.getTransformNodeByName('rewind_1_hand')!.rotation.y).toBeLessThan(0);
     expect(irisPoints(1).every(Number.isFinite)).toBe(true);
+  });
+
+  it('is never without its disc: a plain one lies there until its model is in, and if that never comes', async () => {
+    for (const comes of [true, false]) {
+      const s = scene();
+      const model = new TransformNode('model', s);
+      CreateCylinder('modelBody', { diameter: 0.29, height: 0.04 }, s).parent = model;
+      let settle = () => {};
+      const view = Object.assign(Object.create(GameView.prototype) as object, {
+        scene: s,
+        models: { instantiate: () => new Promise((yes, no) => (settle = () => (comes ? yes(model) : no(new Error('no file'))))) },
+      }) as unknown as { thrownProjectile(id: number, look: string, model: string): TransformNode };
+      const node = view.thrownProjectile(7, 'rewind', 'guns/rewind_mine.glb');
+      const discs = () => node.getChildMeshes().filter((m) => m.isEnabled() && m.getBoundingInfo().boundingBox.extendSize.x > 0.12);
+      expect(discs().map((m) => m.name)).toEqual(['rewindDisc_7_body']);
+      settle();
+      await new Promise((r) => setTimeout(r));
+      expect(discs().map((m) => m.name)).toEqual([comes ? 'modelBody' : 'rewindDisc_7_body']);
+    }
   });
 
   it('shows its reach only while it arms and for about a second after: a cue, no ring that stays', () => {

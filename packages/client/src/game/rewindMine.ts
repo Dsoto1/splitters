@@ -381,14 +381,7 @@ export class RewindFx {
   /** Its last moment: the hand whips one turn back, judders, or just stops; the iris shuts and it sinks into the ground. */
   private husk(at: Vec3, how: 'back' | 'none' | 'down'): void {
     const node = new TransformNode('rewindHusk', this.scene);
-    const body = CreateCylinder('rewindHusk_body', { diameter: 0.29, height: 0.036, tessellation: 24 }, this.scene);
-    body.material = rewindMaterial(this.scene, 'brass');
-    body.parent = node;
-    body.position.y = -0.04;
-    const glass = CreateCylinder('rewindHusk_glass', { diameter: GLASS * 2, height: 0.004, tessellation: 24 }, this.scene);
-    glass.material = rewindMaterial(this.scene, 'dark');
-    glass.parent = node;
-    glass.position.y = -0.02;
+    plainDisc(this.scene, 'rewindHusk', node);
     const dial = buildDial(this.scene, 'rewindHusk', node);
     openIris(dial, 1);
     const calm = reduceFlashing();
@@ -540,4 +533,16 @@ export function retakeRing(scene: Scene, radius: number, mask: number): Mesh {
     dash.parent = root;
   }
   return root;
+}
+
+/** The mine's body without its model (view.ts, until that is in; the husk it leaves): a brass disc, its glass dark. */
+export function plainDisc(scene: Scene, name: string, node: TransformNode): void {
+  const body = CreateCylinder(`${name}_body`, { diameter: 0.29, height: 0.036, tessellation: 24 }, scene);
+  body.material = rewindMaterial(scene, 'brass');
+  body.parent = node;
+  body.position.y = -0.04;
+  const glass = CreateCylinder(`${name}_glass`, { diameter: GLASS * 2, height: 0.004, tessellation: 24 }, scene);
+  glass.material = rewindMaterial(scene, 'dark');
+  glass.parent = node;
+  glass.position.y = -0.02;
 }
