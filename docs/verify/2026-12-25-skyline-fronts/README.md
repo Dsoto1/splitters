@@ -71,8 +71,10 @@ It costs a second picture of half the size (2.8 MB of texture memory, calculated
 - Both: the soft tones are still faintly mottled on A's plaster and B's ochre.
 
 ## Tests
-- `facadeSides.test.ts` has a test piece of its own with 320 triangles, made in the test. It keeps every claim: and one new test follows the panes through day, night and the day cycle: 19 of 19 pass in
-  `facadeSides`, `skylineSides` and `city`. Without the distance split it fails, and also when the split loses a copy.
+- `facadeSides.test.ts` has a test piece of its own with 320 triangles, made in the test. It keeps every claim: and one new test follows the panes through day, night and the day cycle: 102 of 102 pass in the nine test files
+  that use the border, its fronts or the cloud shade.
+- Until e37d5f789 the patch broke one test I had not run: `borderSculpt` ("keep the skyline's models standing") builds a stand-in with the old pieces' names.
+  It has the new names now, in this patch. Without the distance split it fails, and also when the split loses a copy.
 - The first version of this page said one of the 18 failed. A second one passed emptily: it asked the new file for the old pieces' names and so
   looked at no skyline front at all. It now loads the new file and must find 15.
 

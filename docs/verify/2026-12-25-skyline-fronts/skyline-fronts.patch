@@ -120,6 +120,19 @@ index 957940f8d..904a98dd5 100644
    const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
    const byPiece = new Map<string, Piece[]>();
    for (const p of pieces) (byPiece.get(p.piece) ?? byPiece.set(p.piece, []).get(p.piece)!).push(p);
+diff --git a/packages/client/test/borderSculpt.test.ts b/packages/client/test/borderSculpt.test.ts
+index de9647dfe..f0007e113 100644
+--- a/packages/client/test/borderSculpt.test.ts
++++ b/packages/client/test/borderSculpt.test.ts
+@@ -22,7 +22,7 @@ afterEach(() => {
+ });
+ 
+ /** Some of the city kit's pieces a skyline's front row is made of. */
+-const FRONTS = ['Cornice_Brick_Center','Cornice_Metal_Center','Cornice_Trim_Center'];
++const FRONTS = ['brick_cornice', 'metal_cornice', 'plaster_cornice'];
+ 
+ type Style = 'cliffs' | 'skyline' | 'forest' | 'fence' | 'water' | 'coast' | 'brick_wall';
+ 
 diff --git a/packages/client/test/facadeSides.test.ts b/packages/client/test/facadeSides.test.ts
 index 7fb0ebb89..6a223dc91 100644
 --- a/packages/client/test/facadeSides.test.ts
