@@ -790,63 +790,6 @@
  },
  {
   "op": "place",
-  "what": "flowers by its porch",
-  "pick": "prop:env.flower.meadow",
-  "x": -136.7,
-  "z": 125.2,
-  "facing": 210,
-  "fields": {
-   "Scale": 1.432
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -136.6,
-  "z": 128.7,
-  "facing": 90,
-  "fields": {
-   "Scale": 1.395
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -136.7,
-  "z": 130.4,
-  "facing": 135,
-  "fields": {
-   "Scale": 1.395
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -136.6,
-  "z": 132.7,
-  "facing": 15,
-  "fields": {
-   "Scale": 1.184
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -136.7,
-  "z": 134.6,
-  "facing": 90,
-  "fields": {
-   "Scale": 1.356
-  }
- },
- {
-  "op": "place",
   "what": "the brick house: a low hedge round its front garden, open before the door",
   "pick": "prop:env.hedge.privet",
   "x": -35.77,
@@ -1002,9 +945,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -34.6,
   "z": 123.1,
-  "facing": 165,
+  "facing": 210,
   "fields": {
-   "Scale": 0.599
+   "Scale": 0.597
   }
  },
  {
@@ -1014,7 +957,7 @@
   "z": 123.2,
   "facing": 90,
   "fields": {
-   "Scale": 0.558
+   "Scale": 0.584
   }
  },
  {
@@ -1022,9 +965,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -30.3,
   "z": 123.0,
-  "facing": 300,
+  "facing": 135,
   "fields": {
-   "Scale": 0.562
+   "Scale": 0.584
   }
  },
  {
@@ -1032,9 +975,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -21.7,
   "z": 123.0,
-  "facing": 240,
+  "facing": 15,
   "fields": {
-   "Scale": 0.616
+   "Scale": 0.512
   }
  },
  {
@@ -1042,9 +985,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -19.6,
   "z": 123.2,
-  "facing": 0,
+  "facing": 90,
   "fields": {
-   "Scale": 0.617
+   "Scale": 0.571
   }
  },
  {
@@ -1052,9 +995,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -17.4,
   "z": 123.1,
-  "facing": 105,
+  "facing": 165,
   "fields": {
-   "Scale": 0.576
+   "Scale": 0.599
   }
  },
  {
@@ -1063,9 +1006,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -27.9,
   "z": 112.2,
-  "facing": 135,
+  "facing": 90,
   "fields": {
-   "Scale": 0.668
+   "Scale": 0.659
   }
  },
  {
@@ -1073,79 +1016,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -24.1,
   "z": 112.2,
-  "facing": 45,
+  "facing": 300,
   "fields": {
-   "Scale": 0.649
-  }
- },
- {
-  "op": "place",
-  "what": "flowers by its porch",
-  "pick": "prop:env.flower.meadow",
-  "x": -29.0,
-  "z": 122.2,
-  "facing": 315,
-  "fields": {
-   "Scale": 1.181
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -28.9,
-  "z": 121.2,
-  "facing": 45,
-  "fields": {
-   "Scale": 1.334
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -23.1,
-  "z": 122.2,
-  "facing": 120,
-  "fields": {
-   "Scale": 1.363
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -23.0,
-  "z": 121.2,
-  "facing": 90,
-  "fields": {
-   "Scale": 1.259
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -28.3,
-  "z": 120.6,
-  "facing": 105,
-  "fields": {
-   "Scale": 1.283
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": -23.7,
-  "z": 120.6,
-  "facing": 90,
-  "fields": {
-   "Scale": 1.198
-  },
-  "rowSelects": {
-   "Variant": 3
+   "Scale": 0.661
   }
  },
  {
@@ -1230,9 +1103,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 53.2,
   "z": 120.8,
-  "facing": 330,
+  "facing": 240,
   "fields": {
-   "Scale": 0.6
+   "Scale": 0.616
   }
  },
  {
@@ -1240,9 +1113,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 55.0,
   "z": 120.7,
-  "facing": 90,
+  "facing": 0,
   "fields": {
-   "Scale": 0.563
+   "Scale": 0.617
   }
  },
  {
@@ -1250,9 +1123,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 61.6,
   "z": 120.8,
-  "facing": 0,
+  "facing": 105,
   "fields": {
-   "Scale": 0.593
+   "Scale": 0.576
   }
  },
  {
@@ -1260,9 +1133,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 63.8,
   "z": 120.7,
-  "facing": 255,
+  "facing": 135,
   "fields": {
-   "Scale": 0.578
+   "Scale": 0.572
   }
  },
  {
@@ -1270,79 +1143,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 66.0,
   "z": 120.8,
-  "facing": 285,
+  "facing": 45,
   "fields": {
-   "Scale": 0.609
-  }
- },
- {
-  "op": "place",
-  "what": "flowers between them",
-  "pick": "prop:env.flower.meadow",
-  "x": 54.1,
-  "z": 120.4,
-  "facing": 165,
-  "fields": {
-   "Scale": 1.367
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 56.0,
-  "z": 120.4,
-  "facing": 180,
-  "fields": {
-   "Scale": 1.282
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 60.4,
-  "z": 120.4,
-  "facing": 315,
-  "fields": {
-   "Scale": 1.251
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 62.7,
-  "z": 120.4,
-  "facing": 15,
-  "fields": {
-   "Scale": 1.5
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 64.9,
-  "z": 120.4,
-  "facing": 285,
-  "fields": {
-   "Scale": 1.215
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 67.2,
-  "z": 120.4,
-  "facing": 180,
-  "fields": {
-   "Scale": 1.411
-  },
-  "rowSelects": {
-   "Variant": 3
+   "Scale": 0.543
   }
  },
  {
@@ -1472,9 +1275,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 109.0,
   "z": 104.9,
-  "facing": 210,
+  "facing": 315,
   "fields": {
-   "Scale": 0.512
+   "Scale": 0.511
   }
  },
  {
@@ -1482,9 +1285,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 109.1,
   "z": 115.2,
-  "facing": 30,
+  "facing": 45,
   "fields": {
-   "Scale": 0.529
+   "Scale": 0.563
   }
  },
  {
@@ -1492,9 +1295,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 109.0,
   "z": 117.4,
-  "facing": 315,
+  "facing": 120,
   "fields": {
-   "Scale": 0.607
+   "Scale": 0.573
   }
  },
  {
@@ -1502,9 +1305,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 98.9,
   "z": 110.4,
-  "facing": 210,
+  "facing": 90,
   "fields": {
-   "Scale": 0.604
+   "Scale": 0.537
   }
  },
  {
@@ -1512,9 +1315,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 98.8,
   "z": 112.9,
-  "facing": 180,
+  "facing": 105,
   "fields": {
-   "Scale": 0.554
+   "Scale": 0.546
   }
  },
  {
@@ -1522,9 +1325,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 98.9,
   "z": 115.3,
-  "facing": 240,
+  "facing": 90,
   "fields": {
-   "Scale": 0.596
+   "Scale": 0.517
   }
  },
  {
@@ -1532,56 +1335,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 98.8,
   "z": 117.8,
-  "facing": 135,
+  "facing": 330,
   "fields": {
-   "Scale": 0.551
-  }
- },
- {
-  "op": "place",
-  "what": "flowers by its porch",
-  "pick": "prop:env.flower.meadow",
-  "x": 111.0,
-  "z": 107.0,
-  "facing": 195,
-  "fields": {
-   "Scale": 1.397
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 111.1,
-  "z": 108.3,
-  "facing": 90,
-  "fields": {
-   "Scale": 1.479
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 111.0,
-  "z": 111.8,
-  "facing": 120,
-  "fields": {
-   "Scale": 1.411
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 111.1,
-  "z": 113.1,
-  "facing": 345,
-  "fields": {
-   "Scale": 1.308
-  },
-  "rowSelects": {
-   "Variant": 3
+   "Scale": 0.6
   }
  },
  {
@@ -1666,9 +1422,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 149.2,
   "z": 119.2,
-  "facing": 75,
+  "facing": 90,
   "fields": {
-   "Scale": 0.594
+   "Scale": 0.563
   }
  },
  {
@@ -1676,9 +1432,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 159.0,
   "z": 119.2,
-  "facing": 255,
+  "facing": 0,
   "fields": {
-   "Scale": 0.502
+   "Scale": 0.593
   }
  },
  {
@@ -1686,9 +1442,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 161.0,
   "z": 119.1,
-  "facing": 270,
+  "facing": 255,
   "fields": {
-   "Scale": 0.515
+   "Scale": 0.578
   }
  },
  {
@@ -1696,9 +1452,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 163.0,
   "z": 119.2,
-  "facing": 90,
+  "facing": 285,
   "fields": {
-   "Scale": 0.596
+   "Scale": 0.609
   }
  },
  {
@@ -1706,9 +1462,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 150.0,
   "z": 117.6,
-  "facing": 210,
+  "facing": 165,
   "fields": {
-   "Scale": 0.531
+   "Scale": 0.574
   }
  },
  {
@@ -1716,56 +1472,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 158.0,
   "z": 117.6,
-  "facing": 240,
+  "facing": 180,
   "fields": {
-   "Scale": 0.54
-  }
- },
- {
-  "op": "place",
-  "what": "flowers by its porch",
-  "pick": "prop:env.flower.meadow",
-  "x": 151.8,
-  "z": 117.0,
-  "facing": 195,
-  "fields": {
-   "Scale": 1.239
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 152.9,
-  "z": 116.9,
-  "facing": 195,
-  "fields": {
-   "Scale": 1.474
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 155.2,
-  "z": 116.9,
-  "facing": 120,
-  "fields": {
-   "Scale": 1.364
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 156.3,
-  "z": 117.0,
-  "facing": 315,
-  "fields": {
-   "Scale": 1.361
-  },
-  "rowSelects": {
-   "Variant": 3
+   "Scale": 0.545
   }
  },
  {
@@ -1865,9 +1574,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 173.0,
   "z": -84.9,
-  "facing": 60,
+  "facing": 315,
   "fields": {
-   "Scale": 0.557
+   "Scale": 0.535
   }
  },
  {
@@ -1875,9 +1584,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 183.0,
   "z": -84.9,
-  "facing": 225,
+  "facing": 15,
   "fields": {
-   "Scale": 0.587
+   "Scale": 0.62
   }
  },
  {
@@ -1885,9 +1594,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 185.2,
   "z": -85.0,
-  "facing": 210,
+  "facing": 285,
   "fields": {
-   "Scale": 0.537
+   "Scale": 0.522
   }
  },
  {
@@ -1895,9 +1604,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 187.6,
   "z": -84.9,
-  "facing": 315,
+  "facing": 180,
   "fields": {
-   "Scale": 0.539
+   "Scale": 0.59
   }
  },
  {
@@ -1905,9 +1614,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 190.2,
   "z": -85.0,
-  "facing": 285,
+  "facing": 210,
   "fields": {
-   "Scale": 0.52
+   "Scale": 0.512
   }
  },
  {
@@ -1915,56 +1624,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 193.0,
   "z": -84.9,
-  "facing": 285,
+  "facing": 30,
   "fields": {
-   "Scale": 0.545
-  }
- },
- {
-  "op": "place",
-  "what": "flowers by its porch",
-  "pick": "prop:env.flower.meadow",
-  "x": 175.6,
-  "z": -87.0,
-  "facing": 300,
-  "fields": {
-   "Scale": 1.243
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 176.7,
-  "z": -87.1,
-  "facing": 225,
-  "fields": {
-   "Scale": 1.289
-  },
-  "rowSelects": {
-   "Variant": 3
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 179.4,
-  "z": -87.1,
-  "facing": 75,
-  "fields": {
-   "Scale": 1.405
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.flower.meadow",
-  "x": 180.5,
-  "z": -87.0,
-  "facing": 135,
-  "fields": {
-   "Scale": 1.478
-  },
-  "rowSelects": {
-   "Variant": 3
+   "Scale": 0.529
   }
  },
  {
@@ -1975,159 +1637,19 @@
   "op": "place",
   "what": "an orchard tree",
   "pick": "prop:env.broadleaf.maple",
-  "x": -120.93,
-  "z": 52.62,
-  "facing": 75,
+  "x": -120.53,
+  "z": 52.67,
+  "facing": 210,
   "fields": {
-   "Scale": 0.656
+   "Scale": 0.649
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": -112.56,
-  "z": 52.77,
-  "facing": 330,
-  "fields": {
-   "Scale": 0.571
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -103.15,
-  "z": 52.98,
-  "facing": 270,
-  "fields": {
-   "Scale": 0.61
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -94.53,
-  "z": 52.19,
-  "facing": 285,
-  "fields": {
-   "Scale": 0.655
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -85.58,
-  "z": 52.81,
-  "facing": 240,
-  "fields": {
-   "Scale": 0.64
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -121.01,
-  "z": 60.17,
-  "facing": 165,
-  "fields": {
-   "Scale": 0.57
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -111.45,
-  "z": 60.38,
-  "facing": 150,
-  "fields": {
-   "Scale": 0.584
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -103.43,
-  "z": 60.33,
-  "facing": 45,
-  "fields": {
-   "Scale": 0.57
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -94.55,
-  "z": 60.18,
-  "facing": 30,
-  "fields": {
-   "Scale": 0.632
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -84.84,
-  "z": 60.4,
-  "facing": 30,
-  "fields": {
-   "Scale": 0.573
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -121.41,
-  "z": 68.03,
-  "facing": 300,
-  "fields": {
-   "Scale": 0.587
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -112.06,
-  "z": 68.09,
-  "facing": 60,
-  "fields": {
-   "Scale": 0.639
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -102.62,
-  "z": 67.59,
-  "facing": 225,
-  "fields": {
-   "Scale": 0.653
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -93.67,
-  "z": 67.85,
-  "facing": 330,
-  "fields": {
-   "Scale": 0.588
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -84.9,
-  "z": 68.23,
-  "facing": 165,
-  "fields": {
-   "Scale": 0.589
-  }
- },
- {
-  "op": "place",
-  "pick": "prop:env.broadleaf.maple",
-  "x": -121.26,
-  "z": 75.84,
-  "facing": 120,
+  "x": -111.66,
+  "z": 52.38,
+  "facing": 195,
   "fields": {
    "Scale": 0.568
   }
@@ -2135,41 +1657,181 @@
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": -112.26,
-  "z": 75.87,
+  "x": -103.03,
+  "z": 52.71,
+  "facing": 30,
+  "fields": {
+   "Scale": 0.601
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -94.37,
+  "z": 52.68,
+  "facing": 345,
+  "fields": {
+   "Scale": 0.605
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -84.66,
+  "z": 52.17,
+  "facing": 45,
+  "fields": {
+   "Scale": 0.562
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -121.3,
+  "z": 60.5,
+  "facing": 240,
+  "fields": {
+   "Scale": 0.579
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -112.06,
+  "z": 60.63,
+  "facing": 195,
+  "fields": {
+   "Scale": 0.585
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -102.49,
+  "z": 60.12,
+  "facing": 285,
+  "fields": {
+   "Scale": 0.609
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -94.03,
+  "z": 60.18,
+  "facing": 180,
+  "fields": {
+   "Scale": 0.574
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -85.0,
+  "z": 60.33,
   "facing": 165,
   "fields": {
-   "Scale": 0.603
+   "Scale": 0.607
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": -103.56,
-  "z": 74.99,
-  "facing": 300,
+  "x": -120.81,
+  "z": 68.37,
+  "facing": 180,
   "fields": {
-   "Scale": 0.642
+   "Scale": 0.652
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": -94.31,
-  "z": 75.65,
-  "facing": 150,
+  "x": -111.77,
+  "z": 67.67,
+  "facing": 225,
   "fields": {
-   "Scale": 0.634
+   "Scale": 0.625
   }
  },
  {
   "op": "place",
   "pick": "prop:env.broadleaf.maple",
-  "x": -85.16,
-  "z": 74.95,
-  "facing": 90,
+  "x": -102.72,
+  "z": 67.56,
+  "facing": 255,
   "fields": {
-   "Scale": 0.659
+   "Scale": 0.643
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -94.59,
+  "z": 67.85,
+  "facing": 0,
+  "fields": {
+   "Scale": 0.566
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -84.87,
+  "z": 67.97,
+  "facing": 165,
+  "fields": {
+   "Scale": 0.628
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -121.17,
+  "z": 75.84,
+  "facing": 15,
+  "fields": {
+   "Scale": 0.645
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -111.5,
+  "z": 75.05,
+  "facing": 0,
+  "fields": {
+   "Scale": 0.587
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -103.09,
+  "z": 75.68,
+  "facing": 225,
+  "fields": {
+   "Scale": 0.641
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -94.51,
+  "z": 75.13,
+  "facing": 60,
+  "fields": {
+   "Scale": 0.597
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.broadleaf.maple",
+  "x": -84.78,
+  "z": 75.14,
+  "facing": 15,
+  "fields": {
+   "Scale": 0.592
   }
  },
  {
@@ -2182,9 +1844,9 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 63.5,
   "z": -51.8,
-  "facing": 150,
+  "facing": 45,
   "fields": {
-   "Scale": 0.836
+   "Scale": 0.83
   }
  },
  {
@@ -2192,9 +1854,9 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 72.5,
   "z": -51.8,
-  "facing": 75,
+  "facing": 15,
   "fields": {
-   "Scale": 0.851
+   "Scale": 0.837
   }
  },
  {
@@ -2202,9 +1864,9 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 81.5,
   "z": -51.8,
-  "facing": 45,
+  "facing": 210,
   "fields": {
-   "Scale": 0.839
+   "Scale": 0.832
   }
  },
  {
@@ -2212,9 +1874,9 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 63.5,
   "z": -64.2,
-  "facing": 60,
+  "facing": 30,
   "fields": {
-   "Scale": 0.812
+   "Scale": 0.838
   }
  },
  {
@@ -2222,9 +1884,9 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 72.5,
   "z": -64.2,
-  "facing": 225,
+  "facing": 330,
   "fields": {
-   "Scale": 0.817
+   "Scale": 0.83
   }
  },
  {
@@ -2232,9 +1894,9 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 81.5,
   "z": -64.2,
-  "facing": 60,
+  "facing": 285,
   "fields": {
-   "Scale": 0.831
+   "Scale": 0.824
   }
  },
  {
@@ -2318,7 +1980,7 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 126,
   "z": 49,
-  "facing": 165,
+  "facing": 75,
   "fields": {
    "Scale": 0.88
   }
@@ -2328,7 +1990,7 @@
   "pick": "prop:env.broadleaf.oak",
   "x": 131.5,
   "z": 61.5,
-  "facing": 240,
+  "facing": 285,
   "fields": {
    "Scale": 0.72
   }
@@ -2338,7 +2000,7 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 151.5,
   "z": 61,
-  "facing": 0,
+  "facing": 300,
   "fields": {
    "Scale": 0.9
   }
@@ -2348,7 +2010,7 @@
   "pick": "prop:env.broadleaf.oak",
   "x": 148.5,
   "z": 46,
-  "facing": 75,
+  "facing": 120,
   "fields": {
    "Scale": 0.78
   }
@@ -2358,7 +2020,7 @@
   "pick": "prop:env.broadleaf.maple",
   "x": 118.5,
   "z": 41,
-  "facing": 240,
+  "facing": 300,
   "fields": {
    "Scale": 0.76
   }
@@ -2369,9 +2031,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 127.8,
   "z": 50.8,
-  "facing": 75,
+  "facing": 330,
   "fields": {
-   "Scale": 0.87
+   "Scale": 0.827
   }
  },
  {
@@ -2379,9 +2041,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 125.0,
   "z": 51.6,
-  "facing": 60,
+  "facing": 300,
   "fields": {
-   "Scale": 0.798
+   "Scale": 0.753
   }
  },
  {
@@ -2389,9 +2051,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 149.8,
   "z": 62.9,
-  "facing": 180,
+  "facing": 90,
   "fields": {
-   "Scale": 0.836
+   "Scale": 0.773
   }
  },
  {
@@ -2399,9 +2061,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 153.2,
   "z": 59.4,
-  "facing": 105,
+  "facing": 210,
   "fields": {
-   "Scale": 0.885
+   "Scale": 0.904
   }
  },
  {
@@ -2409,9 +2071,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": 150.2,
   "z": 47.4,
-  "facing": 330,
+  "facing": 210,
   "fields": {
-   "Scale": 0.868
+   "Scale": 0.831
   }
  },
  {
@@ -2419,9 +2081,9 @@
   "pick": "prop:env.shrub.laurel",
   "x": 124.0,
   "z": 47.6,
-  "facing": 195,
+  "facing": 120,
   "fields": {
-   "Scale": 0.891
+   "Scale": 0.845
   }
  },
  {
@@ -2429,9 +2091,9 @@
   "pick": "prop:env.shrub.laurel",
   "x": 147.0,
   "z": 44.6,
-  "facing": 150,
+  "facing": 270,
   "fields": {
-   "Scale": 0.869
+   "Scale": 0.848
   }
  },
  {
@@ -2440,9 +2102,9 @@
   "pick": "prop:env.shrub.broadleaf",
   "x": -68.3,
   "z": -139.1,
-  "facing": 255,
+  "facing": 135,
   "fields": {
-   "Scale": 0.86
+   "Scale": 0.804
   }
  },
  {
@@ -2450,9 +2112,9 @@
   "pick": "prop:env.shrub.laurel",
   "x": -65.7,
   "z": -139.5,
-  "facing": 270,
+  "facing": 135,
   "fields": {
-   "Scale": 0.846
+   "Scale": 0.878
   }
  }
 ]
