@@ -33921,13 +33921,18 @@ async function chathostFlow(browser) {
   const { ok: joined, why: notJoined } = await joinOutcome(friend, T(90000), { polling: 200, host });
   check(joined, `chat: a friend joins the hosted match (${code}${notJoined ? `; ${notJoined}` : ''})`);
   if (joined) {
+    // Whoever writes a line is at their keys. A friend whose page was a minute and a half on its way in is "Friend (away)"
+    // on the host's board by now, and so was the line (run 51835692729): a key first, until the host has them back.
+    await playWithoutMouse(friend);
+    await friend.keyboard.press('j');
+    const at = await friend.evaluate(() => window.__cs.slot);
+    await host.waitForFunction((s) => window.__cs.hud.rosterOf(s)?.name === 'Friend', at, { polling: 100, timeout: T(15000) }).catch(() => {});
     await friend.evaluate(() => window.__cs.transport.sendChat('hi host', false));
     check(await sees(host, 'Friend: hi host'), `chat: the browser host relays a friend's line to itself (${await lines(host)})`);
     await host.evaluate(() => window.__cs.transport.sendChat('welcome friend', false));
     check(await sees(friend, 'Hosty: welcome friend'), `chat: and its own line to the friend (${await lines(friend)})`);
     // The friend goes quiet: a bot plays for them, and their own page says so for as long as it does, clear of the crosshair,
     // health, the rounds and the use prompt.
-    await playWithoutMouse(friend);
     const quiet = await goneQuiet(host, await friend.evaluate(() => window.__cs.slot));
     const line = () => friend.evaluate(() => {
       const el = document.querySelector('#hud > .away-line');
