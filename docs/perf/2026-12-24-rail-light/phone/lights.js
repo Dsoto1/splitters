@@ -38,14 +38,19 @@
         `(m, me, [gun, pick, spots, at]) => {
           self.__stand = { spots, at };
           const bots = m.combatants().filter((c) => c.bot).slice(0, 3);
-          for (const c of [...bots, ...Object.keys(at).map((s) => m.slots[s])]) if (c && !c.__gun) { c.__gun = true; m.give(c, gun); }
           // Bots have no picks of their own: the roster is made to say they have.
           if (!Object.hasOwn(m, 'roster')) m.roster = function () { return Object.getPrototypeOf(m).roster.call(m).map((p) => ({ ...p, op: { ...p.op, ...pick } })); };
           for (const [i, c] of bots.entries()) if (!c.queue.held) {
-            c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((n) => ({ ...n, forward: 0, right: 0, buttons: 0, yaw: self.__stand.spots[i].yaw, pitch: 0 })));
+            c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((n) => ({ ...n, forward: 0, right: 0, buttons: 0, weapon: 0, yaw: self.__stand.spots[i].yaw, pitch: 0 })));
             c.queue.held = true;
           }
-          const put = (c, p) => { if (c && p) { c.health = 100; c.move = { ...c.move, pos: { x: p.x, y: 0.03, z: p.z }, vx: 0, vz: 0, velY: 0 }; } };
+          // (One who fell or changed guns before this has the rifle again.)
+          const put = (c, p) => {
+            if (!c || !p) return;
+            if (c.current !== c.__gun) { m.give(c, gun); c.__gun = c.current; }
+            c.health = 100;
+            c.move = { ...c.move, pos: { x: p.x, y: 0.03, z: p.z }, vx: 0, vz: 0, velY: 0 };
+          };
           clearInterval(self.__pin);
           self.__pin = setInterval(() => { bots.forEach((c, i) => put(c, self.__stand.spots[i])); for (const s in self.__stand.at) put(m.slots[s], self.__stand.at[s]); }, 50);
           return bots.length;

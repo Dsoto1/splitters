@@ -603,6 +603,11 @@ describe('RAIL-LIGHT: a light shaken at a wall', () => {
       for (let k = 24; k < 34; k++) s.step(beamFrame({ x: 0, y: 1.4, z: 0 }, { x: Math.sin((k / 60) * turn), y: 0, z: Math.cos((k / 60) * turn) }), 10 + k / 60, 1 / 60, [shaken]);
       expect(s.gain, `${turn} radians a second`).toBeCloseTo(gain, 5);
     }
+    // (At the end of its swing it stands still for a moment: it is being swung all the same.)
+    const swung = new RailSway();
+    const swing = (k: number): number => 0.6 * Math.cos((k / 60) * 2 * Math.PI * 1.6);
+    for (let k = 0; k < 22; k++) swung.step(beamFrame({ x: 0, y: 1.4, z: 0 }, { x: Math.sin(swing(k)), y: 0, z: Math.cos(swing(k)) }), 10.1 + k / 60, 1 / 60, k < 18 ? [] : [shaken]);
+    expect(swung.gain, 'at the end of its swing').toBeLessThan(0.2);
     // Someone who steps from side to side four times a second moves it over the wall as much.
     expect(swayed(() => 0, 2, (t) => 0.3 * Math.sin(t * 2 * Math.PI * 4)).at(1)).toBeCloseTo(RAIL.sway.floor, 5);
   });

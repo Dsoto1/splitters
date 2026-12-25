@@ -1178,6 +1178,8 @@ export class RailSway {
   shaken = false;
   readonly turns = new RailTurns();
   private held = -Infinity;
+  /** When it last moved as fast as `sweep`. */
+  private swept = -Infinity;
   private begun = false;
   private readonly at: V3 = { x: 0, y: 0, z: 0 };
 
@@ -1186,11 +1188,12 @@ export class RailSway {
     const { sway } = RAIL;
     // (A step aside of 30 cm moves the light on a wall 3 m off as a tenth of a radian does.)
     const [x, y, z] = [f.d.x + f.o.x / 3, f.d.y + f.o.y / 3, f.d.z + f.o.z / 3];
-    const sweeps = this.begun && Math.hypot(x - this.at.x, y - this.at.y, z - this.at.z) > sway.sweep * dt;
+    if (this.begun && Math.hypot(x - this.at.x, y - this.at.y, z - this.at.z) > sway.sweep * dt) this.swept = now;
     this.begun = true;
     Object.assign(this.at, { x, y, z });
     this.turns.look(this.at, now);
-    if (this.turns.lately(now) > 1 || (sweeps && views.some((v) => v.lately(now) > 1))) this.held = now;
+    // (A light that is swung stands still for a moment at each end: it sweeps there too.)
+    if (this.turns.lately(now) > 1 || (now - this.swept < sway.within && views.some((v) => v.lately(now) > 1))) this.held = now;
     this.shaken = now - this.held < sway.rest;
     const all = 1 - sway.floor;
     this.gain = this.shaken ? Math.max(sway.floor / Math.max(1, many), this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
