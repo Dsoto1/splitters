@@ -219,3 +219,6 @@ other jumps: a portal tells the brain (`portalled`), and after a jump pad's flig
 same: one call to the brain that drops the route, the sidestep and the button it had in mind. `returnSpot` (put back into the play area) has no such call either; whether that costs anything on a map is not measured.
 
 **What I'd ask the owner, with a recommendation:** P1 and W1, yes: they were there, and it fits. A1, no: foam round somebody is a fair trick, and it can be shot. All three stay as the control until then.
+
+**Settled by the lead, 25 December 01:05 UTC, part of step 3 and nothing before it:** the brain gets that one call. `Match.stepOutOfBounds` makes it too, where it puts a bot back into the play area
+(`c.move = { pos: spot, … }`): its brain isn't told there either. Tests: B1, and the same for a bot put back into play. The three kinds of spots (P1, W1, A1) are with the owner; the rule stands until there is an answer.
