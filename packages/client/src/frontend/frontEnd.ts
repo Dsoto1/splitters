@@ -152,7 +152,7 @@ import { cachedProfile, checkUsername, loadProfile, myRegion, saveProfile, setRe
 import { installTooltips } from './tooltip.ts';
 import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
-import { TWO_LAYOUTS, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, type TwoLayout } from '../game/twoLayout.ts';
+import { TWO_LAYOUTS, TWO_LAYOUT_LABELS, loadTwoLayout, phoneTouch, saveTwoLayout, type TwoLayout } from '../game/twoLayout.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
@@ -4794,7 +4794,13 @@ export class FrontEnd {
         row('Room lights', toggle(roomLights), 'On by default: lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls (and tell us). On a phone at Low graphics lamps only glow, and rooms are lit a little brighter instead. Also in the pause menu (Settings).'),
         row('Render scale', renderScale, 'Pixels drawn per screen point. Native on a Retina screen is four times the work; Auto is barely softer and much cooler and quieter on laptops.'),
         unsavedNote,
-        row('Two players', twoLayout, 'How two players share this screen. Automatic: top and bottom, or side by side on a very wide screen (more than twice as wide as it is high).'),
+        row(
+          'Two players',
+          twoLayout,
+          phoneTouch(isTouchDevice(), innerWidth, innerHeight)
+            ? 'How two players share this screen. Automatic: side by side. With top and bottom the touch buttons cover part of the lower view.'
+            : 'How two players share this screen. Automatic: top and bottom, or side by side on a very wide screen (more than twice as wide as it is high).',
+        ),
         row('Frame cap', frameCap, 'Most frames drawn a second. 60 is smooth and keeps laptops cool.'),
         row('First person', firstPerson, 'Full body: look down and see your character, legs and feet. Arms only: just your arms on the gun. The gun handles the same either way.'),
         row('Performance overlay', toggle(perfOverlay), 'Frame time and what each frame costs, top left in a match (F3). If the game runs slowly, Pause → Settings → Copy performance report gives a report to send.'),

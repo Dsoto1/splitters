@@ -26272,7 +26272,7 @@ async function splitscreen4Flow(browser) {
   // A phone or a tablet with controllers: Player 1 plays by touch beside them. Neither hand's buttons cover a player's
   // health, rounds, minimap or badge, and the panels keep their size (the phone's own places stretched them over half the
   // view). Two players on a phone, then the same match on a tablet (one above the other); four on a large tablet.
-  for (const [leftHanded, seats, sizes] of [[false, 2, [[844, 390], [1180, 820]]], [true, 2, [[844, 390], [1180, 820]]], [false, 4, [[1366, 1024]]]]) {
+  for (const [leftHanded, seats, sizes] of [[false, 2, [[844, 390], [740, 360], [667, 375], [640, 360], [1180, 820]]], [true, 2, [[844, 390], [740, 360], [667, 375], [640, 360], [1180, 820]]], [false, 4, [[1366, 1024]]]]) {
     const [width, height] = sizes[0];
     const context = await browser.newContext({ viewport: { width, height }, screen: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -26301,7 +26301,7 @@ async function splitscreen4Flow(browser) {
             ...(buttons.some(([b]) => b.matches('.tc-pad')) ? [] : ['no move pad']),
             ...(panels.length === seats * 2 ? [] : [`${panels.length} panels`]),
             ...panels.filter(([, r]) => r.width > (w < 1000 ? 180 : 230) || r.height > 60).map(([e, r]) => `${name(e)} ${Math.round(r.width)} x ${Math.round(r.height)}`),
-            ...seen('#vitals, #ammo, #minimap, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
+            ...seen('#vitals, #ammo, #minimap, #four-strip, #crosshair, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
           ]);
         };
         requestAnimationFrame(() => requestAnimationFrame(look));
@@ -28084,14 +28084,23 @@ async function compactLook(page, n, sizes, shots = []) {
       // (And a switched fire mode: the mode and the gun's name come up over the rounds for a moment.)
       window.__couch.seats[k].seat.local.cycleFireMode();
       // The first frame with the wheel, the maps and the mode in it (this runs after the game's own work in the same
-      // frame). The feed, the news and the messages are written there and read at once: the first frame after a change
+      // frame). A new round in between gives everybody their first gun back, which has no modes (CI, 2026-12-24:
+      // the round's 150 s ran out there), and a mode is up for two seconds only: a frame that waits without it takes the
+      // gun up and switches again. The feed, the news and the messages are written there and read at once: the first frame after a change
       // of the window's size took up to 14 s on a slow page, and a line of the feed is gone after 5.
       const until = performance.now() + 20000;
       const look = () => {
         const rect = (e) => { const b = e?.getBoundingClientRect(); return b && b.width && b.height ? [b.left, b.top, b.right, b.bottom].map(Math.round) : null; };
         const hit = (a, b) => !!a && !!b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
         const drawn = !!rect(huds[1].querySelector('#weapon-wheel .ww-ring')) && !!rect(huds.at(-1).querySelector('#minimap')) && !!rect(huds[k + 1].querySelector('#fire-mode'));
-        if (!drawn && performance.now() < until) return requestAnimationFrame(look);
+        if (!drawn && performance.now() < until) {
+          const [first, { seat, slot }] = [window.__couch.seats[0].seat.input, window.__couch.seats[k]];
+          if (!first.wheelOpen) first.openWheelFrom('pad', 'weapon');
+          if (!seat.local.inventory.has(49)) window.__sim.eval("(m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle')", slot);
+          else if (seat.local.held !== 49) seat.ask(49);
+          else if (!rect(huds[k + 1].querySelector('#fire-mode'))) seat.local.cycleFireMode();
+          return requestAnimationFrame(look);
+        }
         const all4 = [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)];
         for (let i = 0; i < 3; i++) for (const s of seats) s.kill(all4[i % all4.length], all4[(i + 1) % all4.length], 'core.rifle', all4[0]);
         window.__cs.hud.matchAlert("Time's up: last round", 5);
@@ -29791,35 +29800,43 @@ async function altLineInViews(page, n) {
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
       const out = [];
       for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
-        const [panel, name, line, prompt] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt'].map((q) => root.querySelector(q));
-        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? ''];
-        panel.classList.add('named');
-        panel.style.display = 'grid';
-        name.textContent = 'Assault Rifle';
-        line.textContent = 'LT + D-pad down Underbarrel grenade · 2';
-        line.dataset.short = 'LT + D-pad down Grenade · 2';
-        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
-        const [a, l, v, r] = [panel, line, root.querySelector('#vitals'), root].map(box);
-        const meets = v[2] > v[0] && Math.min(a[2], v[2]) - Math.max(a[0], v[0]) > 0 && Math.min(a[3], v[3]) - Math.max(a[1], v[1]) > 0;
-        const cut = l[0] < a[0] || l[2] > a[2] || l[3] > a[3] || line.scrollWidth > line.clientWidth + 1;
-        if (meets || cut || l[2] <= l[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, panel: a, line: l, health: v, view: r });
-        // (The crosshair's own 20 px in the middle of the view.)
-        const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
-        const middle = [x - 10, y - 10, x + 10, y + 10];
+        const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML, mode.className];
         const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
-        for (const open of [true, false]) {
-          panel.classList.toggle('named', open);
-          const [rounds, health, said] = [panel, root.querySelector('#vitals'), prompt].map(box);
-          if (said[2] <= said[0] || over(said, rounds) || over(said, health) || over(said, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, open, prompt: said, rounds, health, view: r });
+        panel.style.display = 'grid';
+        // (At rest: the row of a mode just switched starts 1.18 times its size and is back within 0.22 s.)
+        mode.classList.remove('switched');
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
+        // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
+        for (const gun of ['second trigger', 'fire mode']) {
+          const alt = gun === 'second trigger';
+          panel.classList.add('named');
+          name.textContent = alt ? 'Assault Rifle' : 'Compact Carbine';
+          line.textContent = alt ? 'LT + D-pad down Underbarrel grenade · 2' : '';
+          line.dataset.short = alt ? 'LT + D-pad down Grenade · 2' : '';
+          mode.innerHTML = alt ? '' : '<span class="pips"><i></i></span>Single<kbd>Hold R3</kbd>';
+          const [said, words] = alt ? [line, box(line)] : [mode, box(mode)];
+          const [a, v, r] = [panel, root.querySelector('#vitals'), root].map(box);
+          const cut = words[0] < a[0] || words[2] > a[2] || words[3] > a[3] || said.scrollWidth > said.clientWidth + 1;
+          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, panel: a, line: words, health: v, view: r });
+          // (The crosshair's own 20 px in the middle of the view.)
+          const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+          const middle = [x - 10, y - 10, x + 10, y + 10];
+          for (const open of [true, false]) {
+            panel.classList.toggle('named', open);
+            const [rounds, health, use] = [panel, root.querySelector('#vitals'), prompt].map(box);
+            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, open, prompt: use, rounds, health, view: r });
+          }
         }
-        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short] = kept;
+        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML, mode.className] = kept;
       }
       done(out);
     }))))));
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${n} players: a controller's second trigger is written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
+  check(bad.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
 }
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
