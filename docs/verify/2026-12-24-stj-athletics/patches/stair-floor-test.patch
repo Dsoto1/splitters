@@ -1,0 +1,39 @@
+diff --git a/packages/shared/test/setPiecesShells.test.ts b/packages/shared/test/setPiecesShells.test.ts
+index 67189192..eaee96d2 100644
+--- a/packages/shared/test/setPiecesShells.test.ts
++++ b/packages/shared/test/setPiecesShells.test.ts
+@@ -85,12 +85,17 @@ function eyeOf(map: MapDocument): (from: P3, dir: P3) => Seen | null {
+   // Many looks from one spot: the faces that turn their back to it are left out from the second look on.
+   let spot: P3 = [NaN, NaN, NaN];
+   let turned: typeof faces | null = null;
++  // Many looks one way (straight down) from many spots: the faces that look away from it, likewise.
++  let way: P3 = [NaN, NaN, NaN];
++  let facing: typeof faces | null = null;
+   return (from, dir) => {
++    if (dir[0] !== way[0] || dir[1] !== way[1] || dir[2] !== way[2]) [way, facing] = [[...dir], null];
++    else facing ??= faces.filter((f) => f.n[0] * dir[0] + f.n[1] * dir[1] + f.n[2] * dir[2] <= -1e-6);
+     if (from[0] !== spot[0] || from[1] !== spot[1] || from[2] !== spot[2]) [spot, turned] = [[...from], null];
+     else turned ??= faces.filter((f) => f.n[0] * from[0] + f.n[1] * from[1] + f.n[2] * from[2] > f.d);
+     let dist = Infinity;
+     let face: (typeof faces)[number] | null = null;
+-    for (const f of turned ?? faces) {
++    for (const f of turned ?? facing ?? faces) {
+       // Seen from its front only.
+       const toward = f.n[0] * dir[0] + f.n[1] * dir[1] + f.n[2] * dir[2];
+       if (toward > -1e-6) continue;
+@@ -682,13 +687,13 @@ describe("a stair end bay's ground floor runs from wall to wall", () => {
+       for (const options of variants(def)) {
+         const map = withPiece(id, options);
+         const eye = eyeOf(map);
+-        const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
++        const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)].filter((b) => !b.yaw && b.min[1] <= 1 && b.max[1] >= 1);
+         const open: string[] = [];
+         let looks = 0;
+         // Straight down from a metre up, everywhere there is air, right up to the walls' faces and the doors' frames.
+         for (const x of range(-3.95, 3.95, 0.1)) {
+           for (const z of range(-3.95, 11.95, 0.1)) {
+-            if (boxes.some((b) => !b.yaw && b.min[0] <= x && b.max[0] >= x && b.min[1] <= 1 && b.max[1] >= 1 && b.min[2] <= z && b.max[2] >= z)) continue;
++            if (boxes.some((b) => b.min[0] <= x && b.max[0] >= x && b.min[2] <= z && b.max[2] >= z)) continue;
+             looks++;
+             const seen = eye([x, 1, z], [0, -1, 0]);
+             if (!seen || seen.dist > 1.001) open.push(`${x.toFixed(2)}, ${z.toFixed(2)}`);

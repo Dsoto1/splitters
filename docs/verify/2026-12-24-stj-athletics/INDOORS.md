@@ -112,6 +112,10 @@ lockers had changed: **nothing failed.** The one point of ground in the gym's fr
 | Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
 | Every test file that reads the campus map, 54 of them, in the rehearsal's checkout; the flicker audit is one of them | | green on `810557a59d93`, 11:45 UTC: 932 tests, and no face flickers against another. Seven of the files are parts of the all-maps test with no map in them here |
 
+**And on the fullest map,** tomorrow's main with every landing and every proposal of the four sessions and my lists last (12:08 UTC): **nothing failed.** The same 476 walks arrive for each body, with 2.15 m overhead
+at the least; 44 runs of loose bodies, none caught, none shut in; the bots' 1,888 ways come to 342.1 km instead of 342.3, none more than 1.4 m longer; no trap. Two gaps there could hold a body fast and aren't on today's
+map. Both are in the east house in the hollow, not in these lists.
+
 With the starts let down as well I ran it this morning, on the lists as they were then, without the walks: nothing failed either.
 
 **It looks the same there.** I took the washrooms' and these lists' places again on that map, 51 on High and 41 on Low, and looked at every one, beside its picture from the common
