@@ -48,8 +48,8 @@ The same eighteen starts as for the front:
 | The dearest of them | 568 | 605 | **607** (`spawn_2913`) | 650 |
 | Without the characters, mean / dearest | 418 / 529 | 447 / 555 | **453 / 558** | |
 
-None of these is over the limit. **Corrected, 25 December, 09:35 UTC:** three starts I had left out are, at the campus's east rim: 679 to 683 on main's map of now, 712 to 736 with the front, **715 to 723 with Harlan
-Pryce**. CI's gate never sees them. All starts and what helps: [night-starts.md](night-starts.md).
+None of these is over the limit. **Corrected, 25 December, 09:35 UTC:** five starts I had left out are, all at the campus's east rim: 656 to 698 on main's map of now already, **654 to 723 with
+Harlan Pryce**. CI's gate never sees them. All starts and what helps: [night-starts.md](night-starts.md).
 
 The hall's own share is about none: walls, paths, lamps, plants and the houses' shadows are the same to the draw, and merged furniture is four fewer. What is more moves by itself: guns
 on the ground (+7), vehicles' wheels (+3), characters (+3).

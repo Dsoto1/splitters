@@ -38,8 +38,8 @@ gable house itself 32 and 38.
 | Today | 472 | 568 | 0 |
 | **With the front** | **498** | **605** | **0** |
 
-**Corrected, 25 December, 09:35 UTC:** these 18 are not all. I had left out six of Tide's starts, because the finished map moves them, and the 17 without a side. Three of the six, at the campus's east rim, are over
-the limit: 679 to 683 on main's map of now, **712 to 736 with the front**. CI's gate never sees them. All starts and what helps: [night-starts.md](night-starts.md).
+**Corrected, 25 December, 09:35 UTC:** these 18 are not all. I had left out six of Tide's starts, because the finished map moves them, and the 17 without a side. Three of the six and two of the 17, all at the campus's
+east rim, are over the limit **on main's map of now already: 656 to 698**. With the front the three are at 712 to 736. CI's gate never sees them. All starts and what helps: [night-starts.md](night-starts.md).
 
 The dearest is (110, 1, 52) on both. Without the players the front draws 14 to 44 more than today at every one of the 18. An earlier run on the draft of 24 December had 521 and 612; the
 build is newer now, and who is in view differs from run to run.

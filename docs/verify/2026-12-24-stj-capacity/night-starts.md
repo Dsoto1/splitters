@@ -1,11 +1,11 @@
-# Every start at night: five at the east rim are over the limit, three of them on today's map already
+# Every start at night: five at the east rim are over the limit, all five on today's map already
 
 Capacity and validation, 25 December 2026. CI holds St. Jasper's to 650 draws a picture on High with 64 players (`pnpm perf:stjaspers`), at one start a match draws by lot. I had run that gate at 18 fixed starts and written
 "none over 650". The map has 41. This page has them all.
 
-**In short.** **With Harlan Pryce five of the 41 starts are over the limit, all at the campus's east rim with the whole campus in view: 723, 716, 715, 699 and 654.** The other 36 are under it, the dearest of them 626. The empty cells of the other stages are being measured this morning.
+**In short.** **With Harlan Pryce five of the 41 starts are over the limit, all at the campus's east rim with the whole campus in view: 723, 716, 715, 699 and 654.** The other 36 are under it, the dearest of them 626. **Today's map is over it at the same five: 682, 679, 683, 698 and 656. So it isn't the new buildings' doing;** they add to it. The empty cells are still to be counted.
 
-- **It is old.** The three worst read 679 to 683 on main's map of now, which has only the chapel and the tennis court of our work, and the same before the chapel.
+- **It is old.** The same five read 656 to 698 on main's map of now, which has only the chapel and the tennis court of our work. Three of them were counted before the chapel too, and read the same then.
 - **The front adds about 43 there, Harlan Pryce nothing more.** What is added is mostly furniture: 25 of the 37 draws between main's map and Harlan Pryce's.
 - **Low isn't touched,** so phones aren't: the limit and these counts are High's.
 
@@ -15,7 +15,7 @@ Capacity and validation, 25 December 2026. CI holds St. Jasper's to 650 draws a 
 |---|---|---|
 | Now | 723, 716, 715, 699, 654 | all five over |
 | Without the pool's mirror picture, which nobody can see from there | 679, 672, 671, 655, 654 | still over: enough on main's map, not here |
-| **and with one material for our own furniture** | **at most 625, 618, 619, 601, 601** | [a proposal](one-kit-material.md), worked out, not built |
+| **and with one material for our own furniture** | **at most 625, 618, 619, 601, 601** | worked out, not built: [so far only Low has it](one-kit-material.md) |
 | Or the gym's list, which the owner has not approved | three of the five start beside the gym instead: 468 to 567 | the other two stay at the rim |
 
 ## All starts, dearest first
@@ -27,51 +27,53 @@ Capacity and validation, 25 December 2026. CI holds St. Jasper's to 650 draws a 
 | spawn_2911 | tide | 190, 1, 1 → 96, 0, 14 | **683** (643) | **682** (642) | **736** (692) | **723** (679) | 468 |
 | spawn_2912 | tide | 193, 1, 61 → 100, 0, 30 | **684** (644) | **683** (643) | **725** (681) | **715** (671) | 481 |
 | spawn_2918 | tide | 192, -3, -20 → 163, 0, -1 | **684** (644) | **679** (639) | **712** (668) | **716** (672) | 567 |
-| spawn_2935 | none | 189, 1, 0 |  |  |  | **699** (655) |  |
-| spawn_2934 | none | 194, -3, -47 |  |  |  | **654** |  |
+| spawn_2935 | none | 189, 1, 0 |  | **698** (658) |  | **699** (655) |  |
+| spawn_2934 | none | 194, -3, -47 |  | **656** |  | **654** |  |
 | spawn_2910 | tide | 182, -2, -16 → 108, 0, -6 | 576 | 574 | 633 | 613 | 480 |
 | spawn_2915 | tide | 189, -7, -71 → 166, 0, -4 | 591 | 584 | 621 | 626 | 568 |
-| spawn_2913 | tide | 110, 1, 52 | 568 (528) |  | 605 (561) | 607 (563) | 584 (540) |
-| spawn_2932 | none | 20, -1, -144 |  |  |  | 587 |  |
-| spawn_2898 | embers | -138, 0, -62 | 544 |  | 558 | 578 |  |
-| spawn_2931 | none | -62, 0, -140 |  |  |  | 567 |  |
-| spawn_2923 | none | 141, 2, 71 |  |  |  | 565 (521) |  |
-| spawn_2930 | none | -149, -1, -141 |  |  |  | 562 |  |
-| spawn_2895 | embers | -175, -1, 21 | 517 |  | 550 | 559 |  |
-| spawn_2896 | embers | -176, -1, -23 | 521 |  | 551 | 559 | 553 |
+| spawn_2913 | tide | 110, 1, 52 | 568 (528) | 580 (540) | 605 (561) | 607 (563) | 584 (540) |
+| spawn_2932 | none | 20, -1, -144 |  | 595 |  | 587 |  |
+| spawn_2930 | none | -149, -1, -141 |  | 585 |  | 562 |  |
+| spawn_2931 | none | -62, 0, -140 |  | 581 |  | 567 |  |
+| spawn_2898 | embers | -138, 0, -62 | 544 | 547 | 558 | 578 |  |
+| spawn_2929 | none | 157, -8, -144 |  | 575 |  | 531 |  |
+| spawn_2923 | none | 141, 2, 71 |  | 560 (520) |  | 565 (521) |  |
+| spawn_2895 | embers | -175, -1, 21 | 517 | 524 | 550 | 559 |  |
+| spawn_2896 | embers | -176, -1, -23 | 521 | 530 | 551 | 559 | 553 |
 | spawn_2916 | tide | 130, -7, -114 → 100, 0, 2 | 509 (469) | 503 (463) | 558 (514) | 542 (498) | 460 |
-| spawn_2899 | embers | -156, -1, -3 | 498 |  | 537 | 547 |  |
-| spawn_2909 | tide | 148, 1, -25 | 506 |  | 529 | 537 |  |
-| spawn_2900 | embers | -141, -1, -39 | 489 |  | 520 | 532 |  |
-| spawn_2929 | none | 157, -8, -144 |  |  |  | 531 |  |
-| spawn_2904 | embers | -143, -1, 71 | 474 |  | 514 | 520 |  |
-| spawn_2897 | embers | -132, -1, 47 | 470 |  | 510 | 517 |  |
-| spawn_2917 | tide | 112, 0, -22 | 465 |  | 513 | 484 |  |
-| spawn_2908 | tide | 121, 1, -24 | 482 |  | 502 | 511 |  |
-| spawn_2905 | embers | -109, -1, -122 | 460 |  | 496 | 510 |  |
-| spawn_2901 | embers | -140, -1, 33 | 461 |  | 500 | 507 |  |
-| spawn_2920 | none | 42, 1, 51 |  |  |  | 485 |  |
-| spawn_2914 | tide | 172, 1, 1 | 429 |  | 480 | 455 |  |
-| spawn_2906 | embers | -54, 0, 60 | 458 |  | 468 | 466 |  |
-| spawn_2907 | tide | 96, 0, -20 | 442 |  | 459 | 462 |  |
-| spawn_2926 | none | 5, 0, -79 |  |  |  | 436 |  |
-| spawn_2903 | embers | -95, 0, -76 | 367 |  | 381 | 389 |  |
-| spawn_2902 | embers | -118, 0, -76 | 344 |  | 364 | 381 |  |
-| spawn_2928 | none | 74, -6, -119 |  |  |  | 371 |  |
-| spawn_2925 | none | -38, 1, -33 |  |  |  | 368 |  |
-| spawn_2933 | none | 9, 0, 32 |  |  |  | 282 |  |
-| spawn_2919 | none | -8, 0, 56 |  |  |  | 276 |  |
-| spawn_2927 | none | -88, -1, -134 |  |  |  | 250 |  |
-| spawn_2921 | none | 53, 1, 105 |  |  |  | 221 |  |
-| spawn_2922 | none | 144, 2, 102 |  |  |  | 220 |  |
-| spawn_2924 | none | -43, 0, 109 |  |  |  | 208 |  |
-| **Starts counted** | | | 24 | 6 | 24 | 41 | 8 |
-| **Over 650** | | | 3 | 3 | 3 | 5 | 0 |
-| **Over 650 without the mirror** | | | 0 | 0 | 3 | 5 | 0 |
-| **Mean** | | | 509 | 618 | 543 | 496 | 520 |
+| spawn_2899 | embers | -156, -1, -3 | 498 | 528 | 537 | 547 |  |
+| spawn_2909 | tide | 148, 1, -25 | 506 | 514 | 529 | 537 |  |
+| spawn_2900 | embers | -141, -1, -39 | 489 | 498 | 520 | 532 |  |
+| spawn_2904 | embers | -143, -1, 71 | 474 | 492 | 514 | 520 |  |
+| spawn_2897 | embers | -132, -1, 47 | 470 | 506 | 510 | 517 |  |
+| spawn_2917 | tide | 112, 0, -22 | 465 | 474 | 513 | 484 |  |
+| spawn_2908 | tide | 121, 1, -24 | 482 | 492 | 502 | 511 |  |
+| spawn_2905 | embers | -109, -1, -122 | 460 | 463 | 496 | 510 |  |
+| spawn_2901 | embers | -140, -1, 33 | 461 | 479 | 500 | 507 |  |
+| spawn_2920 | none | 42, 1, 51 |  | 462 |  | 485 |  |
+| spawn_2914 | tide | 172, 1, 1 | 429 | 429 | 480 | 455 |  |
+| spawn_2928 | none | 74, -6, -119 |  | 479 |  | 371 |  |
+| spawn_2906 | embers | -54, 0, 60 | 458 | 459 | 468 | 466 |  |
+| spawn_2907 | tide | 96, 0, -20 | 442 | 452 | 459 | 462 |  |
+| spawn_2926 | none | 5, 0, -79 |  | 431 |  | 436 |  |
+| spawn_2903 | embers | -95, 0, -76 | 367 | 350 | 381 | 389 |  |
+| spawn_2902 | embers | -118, 0, -76 | 344 | 336 | 364 | 381 |  |
+| spawn_2925 | none | -38, 1, -33 |  | 325 |  | 368 |  |
+| spawn_2933 | none | 9, 0, 32 |  | 279 |  | 282 |  |
+| spawn_2919 | none | -8, 0, 56 |  | 261 |  | 276 |  |
+| spawn_2927 | none | -88, -1, -134 |  | 270 |  | 250 |  |
+| spawn_2921 | none | 53, 1, 105 |  | 212 |  | 221 |  |
+| spawn_2922 | none | 144, 2, 102 |  | 206 |  | 220 |  |
+| spawn_2924 | none | -43, 0, 109 |  | 200 |  | 208 |  |
+| **Starts counted** | | | 24 | 41 | 24 | 41 | 8 |
+| **Over 650** | | | 3 | 5 | 3 | 5 | 0 |
+| **Over 650 without the mirror** | | | 0 | 2 | 3 | 5 | 0 |
+| **Mean** | | | 509 | 481 | 543 | 496 | 520 |
 
 | Over 650 even without the mirror | Left | What draws most there |
 |---|---|---|
+| spawn_2935, Main now | 658 | plants 226, players 95, furniture and other props 92, walls, floors, roofs, land 87, weapons and pickups on the ground 32 |
+| spawn_2934, Main now | 656 | plants 247, players 95, furniture and other props 89, walls, floors, roofs, land 80, paths and roads 33 |
 | spawn_2911, Front | 692 | plants 232, furniture and other props 127, walls, floors, roofs, land 90, players 65, doors, lamps and other fixtures 45 |
 | spawn_2912, Front | 681 | plants 255, furniture and other props 114, walls, floors, roofs, land 82, players 64, doors, lamps and other fixtures 45 |
 | spawn_2918, Front | 668 | plants 234, furniture and other props 121, walls, floors, roofs, land 90, players 70, paths and roads 32 |
