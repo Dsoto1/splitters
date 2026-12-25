@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { landRefusal, readyEntries, readyVerdict, repoSlug, trainBranch, trainBranchName } from '../train.mjs';
+import { repoSlug } from '../repoSlug.mjs';
+import { landRefusal, readyEntries, readyVerdict, trainBranch, trainBranchName } from '../train.mjs';
 
 const script = new URL('../train.mjs', import.meta.url).pathname;
 const sha = 'a'.repeat(40);

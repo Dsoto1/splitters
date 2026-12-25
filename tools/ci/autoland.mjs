@@ -28,7 +28,8 @@ import { differingPaths, sameCode } from './greenTree.mjs';
 import { describeLock, freeLock, noteLock, readLock } from './landingLock.mjs';
 import { carriedHold, describeHold, heldCommits, mergedHold, readHolds } from './holds.mjs';
 import { fetchForHubRule, hubLanding, readHubGos } from './hubRule.mjs';
-import { RELEASE_CANCELLED_NOTE, latestRun, readyEntries, repoSlug, runRefusal } from './train.mjs';
+import { repoSlug } from './repoSlug.mjs';
+import { RELEASE_CANCELLED_NOTE, latestRun, readyEntries, runRefusal } from './train.mjs';
 
 const short = (s) => String(s ?? '').slice(0, 8);
 

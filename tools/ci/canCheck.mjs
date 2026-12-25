@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { readHolds } from './holds.mjs';
 import { hubCheck, readHubGos } from './hubRule.mjs';
 import { describeLock, readLock } from './landingLock.mjs';
-import { repoSlug } from './train.mjs';
+import { repoSlug } from './repoSlug.mjs';
 
 /** At most this many check runs in flight across both lanes (CLAUDE.md, "Landing", item 1). */
 export const MAX_IN_FLIGHT = 4;
