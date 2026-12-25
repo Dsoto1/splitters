@@ -1,0 +1,635 @@
+diff --git a/packages/client/src/game/perfSwitches.ts b/packages/client/src/game/perfSwitches.ts
+index 235f45246..14efbb876 100644
+--- a/packages/client/src/game/perfSwitches.ts
++++ b/packages/client/src/game/perfSwitches.ts
+@@ -109,7 +109,7 @@
+  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+  * Players never set it; everything is on by default.
+  */
+-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
++export type PerfSwitch = 'roomsun' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
+ 
+ let off: Set<string> | null = null;
+ 
+diff --git a/packages/client/src/game/propBatches.ts b/packages/client/src/game/propBatches.ts
+index efe7677ab..12be9c0a2 100644
+--- a/packages/client/src/game/propBatches.ts
++++ b/packages/client/src/game/propBatches.ts
+@@ -1,4 +1,5 @@
+ import type { Scene } from '@babylonjs/core/scene';
++import { roomSunOf } from './roomSun.ts';
+ import { EyesMoved, nearestDist } from './viewSeats.ts';
+ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+ import type { Material } from '@babylonjs/core/Materials/material';
+@@ -620,6 +621,7 @@ export class PropBatches {
+       data.indices = merged.indices;
+       const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(part.material)}_${cell.key}`, this.scene);
+       data.applyToMesh(mesh, false);
++      if (merged.positions) roomSunOf(this.scene)?.merged(mesh, merged.positions, merged.normals, items.map((it) => ({ copy: it.copy, count: it.part.data.positions!.length / 3 })));
+       // Its vertices are on the graphics card now and nothing reads them back (a rebuild starts again from the models'
+       // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. Jasper's: 1.1
+       // million merged vertices, about 85 MB of script heap kept otherwise).
+@@ -823,6 +825,7 @@ export class PropBatches {
+       if (!count) continue;
+       mesh.thinInstanceCount = count;
+       mesh.thinInstanceBufferUpdated('matrix');
++      roomSunOf(this.scene)?.copies([mesh], b.matrices, count);
+       if (b.colors) mesh.thinInstanceBufferUpdated('color');
+       const meta = mesh.metadata as { thinVersion?: number } | null;
+       if (meta?.thinVersion !== undefined) meta.thinVersion++;
+diff --git a/packages/client/src/game/roomGrid.ts b/packages/client/src/game/roomGrid.ts
+new file mode 100644
+index 000000000..f9f05598b
+--- /dev/null
++++ b/packages/client/src/game/roomGrid.ts
+@@ -0,0 +1,127 @@
++import { boxQuat, type WorldBox } from '@tiletrigger/shared';
++
++/**
++ * PROTOTYPE (LOW-SUN-INDOORS): where a map is indoors, worked out once from its boxes without a ray. A grid of half-metre
++ * columns, a metre high: what a box fills, what sees the sky straight up, and how far everything else is from the open
++ * along the floor. Under a roof and FULL m or more in from the open counts as indoors (1), up to NONE m not at all (0), so an outer wall
++ * under its eaves stays outdoors and a doorway fades over a metre.
++ */
++const DX = 0.5;
++const DY = 1;
++const NONE = 1;
++const FULL = 2;
++const SOLID = 255;
++const STEPS = Math.round(FULL / DX);
++/** A prop this big (m² across, or m high) counts as part of the building: a kit's roof or wall. */
++const PROP_AREA = 2;
++const PROP_TALL = 2;
++
++const ROUND = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
++
++export class RoomGrid {
++  private readonly x0: number;
++  private readonly y0: number;
++  private readonly z0: number;
++  private readonly nx: number;
++  private readonly ny: number;
++  private readonly nz: number;
++  /** 0: indoors; 1 + steps from the open sky; SOLID. */
++  private readonly cells: Uint8Array;
++  readonly ms: number;
++
++  constructor(boxes: readonly WorldBox[]) {
++    const t0 = performance.now();
++    const use = boxes.filter((b) => b.kind !== 'barrier' && !b.bodyOnly && b.sourceId !== 'ground' && (b.kind !== 'prop' || (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]) >= PROP_AREA || b.max[1] - b.min[1] >= PROP_TALL));
++    const lo = [Infinity, Infinity, Infinity];
++    const hi = [-Infinity, -Infinity, -Infinity];
++    const around = (b: WorldBox): [number, number, number, number, number, number] => {
++      const h = [(b.max[0] - b.min[0]) / 2, (b.max[1] - b.min[1]) / 2, (b.max[2] - b.min[2]) / 2] as const;
++      const c = [(b.max[0] + b.min[0]) / 2, (b.max[1] + b.min[1]) / 2, (b.max[2] + b.min[2]) / 2] as const;
++      if (!b.yaw && !b.pitch && !b.roll) return [c[0], c[1], c[2], h[0], h[1], h[2]];
++      const m = axes(b);
++      return [c[0], c[1], c[2], ...([0, 1, 2].map((i) => Math.abs(m[i]!) * h[0] + Math.abs(m[3 + i]!) * h[1] + Math.abs(m[6 + i]!) * h[2]) as [number, number, number])];
++    };
++    const ab = use.map(around);
++    for (const a of ab) for (let i = 0; i < 3; i++) (lo[i] = Math.min(lo[i]!, a[i]! - a[3 + i]!)), (hi[i] = Math.max(hi[i]!, a[i]! + a[3 + i]!));
++    if (!use.length) lo.fill(0), hi.fill(0);
++    this.x0 = lo[0]! - 1;
++    this.y0 = lo[1]! - 1;
++    this.z0 = lo[2]! - 1;
++    this.nx = Math.ceil((hi[0]! + 1 - this.x0) / DX) + 1;
++    this.ny = Math.ceil((hi[1]! + 1 - this.y0) / DY) + 1;
++    this.nz = Math.ceil((hi[2]! + 1 - this.z0) / DX) + 1;
++    const { nx, ny, nz } = this;
++    const g = (this.cells = new Uint8Array(nx * ny * nz));
++    // What the boxes fill: a cell whose middle lies in the box, thin ones thickened to half a cell each way so none slips through.
++    use.forEach((b, n) => {
++      const a = ab[n]!;
++      const turned = !!(b.pitch || b.roll || (b.yaw && Math.abs(Math.sin(2 * b.yaw)) > 1e-3));
++      const least = turned ? DX * 0.71 : DX / 2 + 1e-4;
++      const e = [Math.max(a[3], least), Math.max(a[4], DY / 2 + 1e-4), Math.max(a[5], least)] as const;
++      const from = (v: number, o: number, d: number) => Math.max(0, Math.ceil((v - o) / d - 0.5));
++      const ix0 = from(a[0] - e[0], this.x0, DX), ix1 = Math.min(nx - 1, Math.floor((a[0] + e[0] - this.x0) / DX - 0.5));
++      const iy0 = from(a[1] - e[1], this.y0, DY), iy1 = Math.min(ny - 1, Math.floor((a[1] + e[1] - this.y0) / DY - 0.5));
++      const iz0 = from(a[2] - e[2], this.z0, DX), iz1 = Math.min(nz - 1, Math.floor((a[2] + e[2] - this.z0) / DX - 0.5));
++      const m = turned ? axes(b) : null;
++      const h = m ? [Math.max((b.max[0] - b.min[0]) / 2, least), Math.max((b.max[1] - b.min[1]) / 2, b.pitch || b.roll ? 0.6 : DY / 2), Math.max((b.max[2] - b.min[2]) / 2, least)] : null;
++      for (let ix = ix0; ix <= ix1; ix++) for (let iz = iz0; iz <= iz1; iz++) {
++        const col = (ix * nz + iz) * ny;
++        if (!m) {
++          g.fill(SOLID, col + iy0, col + iy1 + 1);
++          continue;
++        }
++        const dx = this.x0 + (ix + 0.5) * DX - a[0], dz = this.z0 + (iz + 0.5) * DX - a[2];
++        for (let iy = iy0; iy <= iy1; iy++) {
++          const dy = this.y0 + (iy + 0.5) * DY - a[1];
++          if (Math.abs(dx * m[0]! + dy * m[1]! + dz * m[2]!) <= h![0]! && Math.abs(dx * m[3]! + dy * m[4]! + dz * m[5]!) <= h![1]! && Math.abs(dx * m[6]! + dy * m[7]! + dz * m[8]!) <= h![2]!) g[col + iy] = SOLID;
++        }
++      }
++    });
++    // Straight up to the sky: open (1).
++    for (let c = 0; c < nx * nz; c++) for (let i = (c + 1) * ny - 1; i >= c * ny && g[i] !== SOLID; i--) g[i] = 1;
++    // In from the open, a cell a step, along the floor.
++    const side = [ny, -ny, ny * nz, -ny * nz];
++    let edge: number[] = [];
++    for (let i = ny * nz; i < g.length - ny * nz; i++) if (g[i] === 0 && (g[i + ny] === 1 || g[i - ny] === 1 || g[i + ny * nz] === 1 || g[i - ny * nz] === 1)) edge.push(i);
++    for (const i of edge) g[i] = 2;
++    for (let d = 3; d <= STEPS; d++) {
++      const next: number[] = [];
++      for (const i of edge) for (const s of side) if (g[i + s] === 0) (g[i + s] = d), next.push(i + s);
++      edge = next;
++    }
++    this.ms = performance.now() - t0;
++  }
++
++  get bytes(): number {
++    return this.cells.length;
++  }
++
++  private cell(x: number, y: number, z: number): number {
++    const ix = Math.floor((x - this.x0) / DX), iy = Math.floor((y - this.y0) / DY), iz = Math.floor((z - this.z0) / DX);
++    return ix < 0 || iy < 0 || iz < 0 || ix >= this.nx || iy >= this.ny || iz >= this.nz ? 1 : this.cells[(ix * this.nz + iz) * this.ny + iy]!;
++  }
++
++  /** How far indoors a point is (0-1); one in a box asks further along (nx, ny, nz), then round it. */
++  at(x: number, y: number, z: number, nx = 0, ny = 1, nz = 0): number {
++    let c = this.cell(x, y, z);
++    for (let k = 1; c === SOLID && k <= 2; k++) c = this.cell(x + nx * k * DX, y + ny * k * DX, z + nz * k * DX);
++    // Still inside something (a tall cupboard, a buttress): the nearest free cell round it, along the face's own side first.
++    for (let k = 1; c === SOLID && k <= 3; k++) {
++      for (const [a, b] of ROUND) {
++        // (Never back through the wall it belongs to.)
++        if (a * nx + b * nz < -0.1) continue;
++        c = this.cell(x + a * k * DX, y, z + b * k * DX);
++        if (c !== SOLID) break;
++      }
++    }
++    if (c === 0 || c === SOLID) return 1;
++    return Math.min(1, Math.max(0, ((c - 1) * DX - NONE) / (FULL - NONE)));
++  }
++}
++
++/** A box's own three axes in the world, one after the other. */
++function axes(b: WorldBox): number[] {
++  const q = boxQuat(b.yaw, b.pitch, b.roll);
++  const { x, y, z, w } = q;
++  return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
++}
+diff --git a/packages/client/src/game/roomSun.ts b/packages/client/src/game/roomSun.ts
+new file mode 100644
+index 000000000..40e0bf65c
+--- /dev/null
++++ b/packages/client/src/game/roomSun.ts
+@@ -0,0 +1,333 @@
++import type { Scene } from '@babylonjs/core/scene';
++import type { Nullable } from '@babylonjs/core/types';
++import type { Material } from '@babylonjs/core/Materials/material';
++import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
++import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
++import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
++import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
++import type { Mesh } from '@babylonjs/core/Meshes/mesh';
++import type { Node } from '@babylonjs/core/node';
++import type { Engine } from '@babylonjs/core/Engines/engine';
++import type { Light } from '@babylonjs/core/Lights/light';
++import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
++import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
++import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
++import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
++import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
++import { onEnteringMaterials } from '../content/loadedMaterials.ts';
++import type { WorldBox } from '@tiletrigger/shared';
++import { RoomGrid } from './roomGrid.ts';
++import { INDOOR_FILL } from './indoorFill.ts';
++import { phoneMask } from './clusteredLights.ts';
++
++/**
++ * PROTOTYPE (LOW-SUN-INDOORS). Low draws no sun shadows, so the sun lit every room through its walls. While the map
++ * loads, each point of the level and each prop learns whether it is indoors (roomGrid.ts: under a roof and in from the
++ * open, no rays); there the sun is left out and the sky's light raised by `fill`
++ * instead, by the place and no longer by the camera (indoorFill.ts). People and what you hold ask a few times a second
++ * and ease over at indoorFill's own rate. Low only: Medium and High never get the plugin. `?perfoff=roomsun`: off.
++ */
++
++/** The vertex attribute (level, merged props) or per-copy one (prop batches): 0 in the open, 1 in a room. */
++const KIND = 'roomIn';
++/** How far off its face a point asks (m): past a wall's own thickness of trim, short of the next wall. */
++const OFF = 0.6;
++const OFF_PROP = 0.3;
++/** A prop with a radius over this (m) asks corner by corner. */
++const BIG = 1.5;
++/** A face partly in a room is cut until its pieces are this small (m). */
++const CUT = 1.2;
++/** Work this long (ms) before the page gets a turn. */
++const SLICE = 40;
++
++/** The sky's light in a room, this much more (1: twice). `phone`: the lamps are dropped there. `?roomfill=` overrides. */
++export const ROOM_FILL = { phone: 1, lamps: 0 };
++
++/** A turn for the page (a message, not a timer: a hidden or busy page holds timers back). */
++const breath = (): Promise<void> => new Promise((r) => {
++  const c = new MessageChannel();
++  c.port1.onmessage = () => {
++    c.port1.close();
++    r();
++  };
++  c.port2.postMessage(0);
++});
++
++const states = new WeakMap<Scene, RoomSun>();
++const withPlugin = new WeakSet<Material>();
++export const roomSunOf = (scene: Scene): RoomSun | null => states.get(scene) ?? null;
++
++const lit = (m: Material): boolean => {
++  const kind = m.getClassName();
++  return kind === 'StandardMaterial' ? !(m as { disableLighting?: boolean }).disableLighting : kind === 'PBRMaterial' && !(m as { unlit?: boolean }).unlit;
++};
++const slotOf = (mesh: AbstractMesh, m: Material, light: Light): number => {
++  const i = mesh.lightSources.indexOf(light);
++  return i < ((m as { maxSimultaneousLights?: number }).maxSimultaneousLights ?? 4) ? i : -1;
++};
++
++class RoomSunPlugin extends MaterialPluginBase {
++  constructor(material: Material) {
++    super(material, 'RoomSun', 310, { ROOMSUN: 0, ROOMSUNSLOT: -1, ROOMSKYSLOT: -1 });
++    this._enable(true);
++  }
++  override getClassName(): string {
++    return 'RoomSunPlugin';
++  }
++  override isCompatible(l: ShaderLanguage): boolean {
++    return l === ShaderLanguage.GLSL;
++  }
++  private get state(): RoomSun | null {
++    return roomSunOf(this._material.getScene());
++  }
++  override prepareDefines(defines: MaterialDefines, _scene: Scene, mesh: AbstractMesh): void {
++    const s = this.state;
++    const sun = s && lit(this._material) ? slotOf(mesh, this._material, s.sun) : -1;
++    defines['ROOMSUN'] = sun < 0 ? 0 : mesh.isVerticesDataPresent(KIND) ? 1 : 2;
++    defines['ROOMSUNSLOT'] = sun;
++    defines['ROOMSKYSLOT'] = sun < 0 ? -1 : slotOf(mesh, this._material, s!.sky);
++  }
++  override getAttributes(attributes: string[], _scene: Scene, mesh: AbstractMesh): void {
++    if (mesh.isVerticesDataPresent(KIND)) attributes.push(KIND);
++  }
++  override getUniforms() {
++    return { ubo: [{ name: 'roomSunU', size: 1, type: 'float' }], fragment: 'uniform float roomSunU;\n' };
++  }
++  override hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: Engine, subMesh: SubMesh): void {
++    ubo.updateFloat('roomSunU', this.state?.levelOf(subMesh.getMesh()) ?? 0);
++  }
++  override getCustomCode(type: string): Nullable<{ [point: string]: string }> {
++    if (type === 'vertex') {
++      return {
++        CUSTOM_VERTEX_DEFINITIONS: `#if ROOMSUN == 1\nattribute float ${KIND};\nvarying float vRoomIn;\n#endif\n`,
++        CUSTOM_VERTEX_MAIN_END: `#if ROOMSUN == 1\nvRoomIn = ${KIND};\n#endif\n`,
++      };
++    }
++    if (type !== 'fragment') return null;
++    const fill = (this.state?.fill ?? 0).toFixed(3);
++    return {
++      CUSTOM_FRAGMENT_DEFINITIONS: '#if ROOMSUN == 1\nvarying float vRoomIn;\n#endif\n',
++      CUSTOM_FRAGMENT_BEFORE_LIGHTS: '#if ROOMSUN == 1\nfloat roomIn = clamp(vRoomIn, 0.0, 1.0);\n#elif ROOMSUN == 2\nfloat roomIn = roomSunU;\n#endif\n#if ROOMSUN > 0\nfloat roomShade = 1.0;\n#endif\n',
++      // The sun goes out through its shadow term, so its highlights go too.
++      '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if ROOMSUN > 0\nroomShade = 1.0;\n#if ROOMSUNSLOT == $1\nroomShade = 1.0 - roomIn;\n#elif ROOMSKYSLOT == $1\ndiffuse$1.rgb *= 1.0 + ${fill} * roomIn;\n#endif\n#endif\n`,
++      '!aggShadow\\+=shadow;': '#if ROOMSUN > 0\nshadow *= roomShade;\n#endif\naggShadow+=shadow;',
++    };
++  }
++}
++RegisterClass('BABYLON.RoomSunPlugin', RoomSunPlugin);
++
++interface Eased {
++  v: number;
++  want: number;
++  set: boolean;
++}
++
++export class RoomSun {
++  readonly fill: number;
++  private grid: RoomGrid | null = null;
++  private readonly holders = new Map<Node, Eased>();
++  private lastAsk = -Infinity;
++  private last = 0;
++  /** For the page's numbers (measuring only). */
++  readonly stats = { gridMs: 0, gridBytes: 0, levelMs: 0, levelWaitMs: 0, propMs: 0, before: 0, after: 0, cut: 0, meshes: [] as string[] };
++
++  constructor(scene: Scene, readonly sun: Light, readonly sky: Light) {
++    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location?.search ?? '').get('roomfill') : null;
++    this.fill = q !== null ? Number(q) : phoneMask(scene) ? ROOM_FILL.phone : ROOM_FILL.lamps;
++    states.set(scene, this);
++    const attach = (m: Material) => {
++      if (withPlugin.has(m) || !lit(m)) return;
++      withPlugin.add(m);
++      const had = (m as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin('RoomSun');
++      if (!had) new RoomSunPlugin(m);
++    };
++    for (const m of scene.materials) attach(m);
++    scene.onNewMaterialAddedObservable.add(attach);
++    onEnteringMaterials(scene, attach);
++  }
++
++  /** A new map's boxes (null: none). */
++  setLevel(boxes: readonly WorldBox[] | null): void {
++    this.grid = boxes ? new RoomGrid(boxes) : null;
++    this.stats.gridMs = this.grid?.ms ?? 0;
++    this.stats.gridBytes = this.grid?.bytes ?? 0;
++  }
++
++  /** How far indoors a point is, 0-1 (`n`: the way to step out of a wall it lies in). */
++  in(x: number, y: number, z: number, nx = 0, ny = 1, nz = 0): number {
++    return this.grid ? this.grid.at(x, y, z, nx, ny, nz) : 0;
++  }
++
++  /** The level's meshes (world space): every corner learns its answer, faces partly in a room are cut finer. */
++  async level(meshes: readonly Mesh[]): Promise<void> {
++    if (!this.grid) return;
++    const t0 = performance.now();
++    let slice = t0;
++    for (const mesh of meshes) {
++      if (mesh.isDisposed()) continue;
++      const kinds = mesh.getVerticesDataKinds().filter((k) => k !== KIND);
++      const src = kinds.map((k) => ({ k, size: mesh.getVertexBuffer(k)!.getSize(), a: mesh.getVerticesData(k)!, more: [] as number[] }));
++      const pos = src.find((s) => s.k === VertexBuffer.PositionKind);
++      const nrm = src.find((s) => s.k === VertexBuffer.NormalKind);
++      const idx = mesh.getIndices();
++      if (!pos || !nrm || !idx) continue;
++      const n0 = pos.a.length / 3;
++      let n = n0;
++      const at = (s: (typeof src)[number], v: number, c: number): number => (v < n0 ? s.a[v * s.size + c]! : s.more[(v - n0) * s.size + c]!);
++      const val: number[] = new Array<number>(n0).fill(-1);
++      const out: number[] = [];
++      // The point `f` of the way from corner to middle, off the face.
++      const ask = (x: number, y: number, z: number, t: Tri) => this.in(x + t.nx * OFF, y + t.ny * OFF, z + t.nz * OFF, t.nx, t.ny, t.nz);
++      type Tri = { nx: number; ny: number; nz: number };
++      const corner = (v: number, cx: number, cy: number, cz: number, t: Tri): number => {
++        const x = at(pos, v, 0), y = at(pos, v, 1), z = at(pos, v, 2);
++        const d = Math.hypot(cx - x, cy - y, cz - z) || 1;
++        const f = Math.min(0.5, 0.15 / d);
++        return ask(x + (cx - x) * f, y + (cy - y) * f, z + (cz - z) * f, t);
++      };
++      const mid = (a: number, b: number): number => {
++        for (const s of src) for (let c = 0; c < s.size; c++) s.more.push((at(s, a, c) + at(s, b, c)) / 2);
++        val.push(-1);
++        return n++;
++      };
++      let cutHere = false;
++      const todo: number[] = [];
++      for (let i = 0; i + 2 < idx.length; i += 3) {
++        todo.push(idx[i]!, idx[i + 1]!, idx[i + 2]!);
++        while (todo.length) {
++          const c = todo.pop()!, b = todo.pop()!, a = todo.pop()!;
++          const t = { nx: at(nrm, a, 0), ny: at(nrm, a, 1), nz: at(nrm, a, 2) };
++          const p = [a, b, c].map((v) => [at(pos, v, 0), at(pos, v, 1), at(pos, v, 2)] as const);
++          const cx = (p[0]![0] + p[1]![0] + p[2]![0]) / 3, cy = (p[0]![1] + p[1]![1] + p[2]![1]) / 3, cz = (p[0]![2] + p[1]![2] + p[2]![2]) / 3;
++          const v = [corner(a, cx, cy, cz, t), corner(b, cx, cy, cz, t), corner(c, cx, cy, cz, t)];
++          const len = (q: number, r: number) => Math.hypot(p[q]![0] - p[r]![0], p[q]![1] - p[r]![1], p[q]![2] - p[r]![2]);
++          const e = [len(0, 1), len(1, 2), len(2, 0)];
++          const longest = Math.max(...e);
++          if (longest > CUT) {
++            let mixed = Math.max(v[0]!, v[1]!, v[2]!) - Math.min(v[0]!, v[1]!, v[2]!) > 0.3;
++            // Between the corners, a point every 2 m or so.
++            const steps = Math.min(16, Math.max(2, Math.ceil(longest / 2)));
++            for (let r = 0; r <= steps && !mixed; r++) for (let q = 0; q <= steps - r && !mixed; q++) {
++              const u = 0.94 * (r / steps) + 0.02, w = 0.94 * (q / steps) + 0.02, o = 1 - u - w;
++              mixed = ask(p[0]![0] * o + p[1]![0] * u + p[2]![0] * w, p[0]![1] * o + p[1]![1] * u + p[2]![1] * w, p[0]![2] * o + p[1]![2] * u + p[2]![2] * w, t) !== v[0]!;
++            }
++            if (mixed) {
++              cutHere = true;
++              this.stats.cut++;
++              const k = e.indexOf(longest);
++              const [q, r, s] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b];
++              const m = mid(q, r);
++              todo.push(q, m, s, m, r, s);
++              continue;
++            }
++          }
++          [a, b, c].forEach((q, j) => (val[q] = val[q]! < 0 ? v[j]! : val[q]!));
++          out.push(a, b, c);
++        }
++        if ((i & 255) === 0 && performance.now() - slice > SLICE) {
++          this.stats.levelMs += performance.now() - slice;
++          await breath();
++          slice = performance.now();
++          if (mesh.isDisposed()) return;
++        }
++      }
++      this.stats.before += n0;
++      this.stats.after += n;
++      this.stats.meshes.push(`${mesh.name} ${n0} ${n}`);
++      if (cutHere) {
++        const vd = new VertexData();
++        const whole = (s: (typeof src)[number]) => {
++          const a = new Float32Array(n * s.size);
++          a.set(s.a as ArrayLike<number>);
++          a.set(s.more, n0 * s.size);
++          return a;
++        };
++        vd.positions = whole(pos);
++        vd.normals = whole(nrm);
++        vd.indices = n > 65535 ? new Uint32Array(out) : new Uint16Array(out);
++        vd.applyToMesh(mesh);
++        for (const s of src) if (s !== pos && s !== nrm) mesh.setVerticesData(s.k, whole(s), false, s.size);
++      }
++      mesh.setVerticesData(KIND, new Float32Array(val.map((v) => Math.max(0, v))), false, 1);
++    }
++    this.stats.levelMs += performance.now() - slice;
++    this.stats.levelWaitMs += performance.now() - t0;
++  }
++
++  /**
++   * A square's merged props (world space), copy after copy as they were joined: one answer a copy from its middle, a
++   * corner's own answer where a copy is big enough to stand in two rooms (a kit's wall).
++   */
++  merged(mesh: Mesh, positions: ArrayLike<number>, normals: ArrayLike<number> | null | undefined, items: readonly { copy: { x: number; y: number; z: number; r: number }; count: number }[]): void {
++    if (!this.grid) return;
++    const t0 = performance.now();
++    const out = new Float32Array(positions.length / 3);
++    let i = 0;
++    for (const { copy, count } of items) {
++      if (copy.r <= BIG || !normals) out.fill(this.in(copy.x, copy.y, copy.z), i, i + count);
++      else
++        for (let v = i; v < i + count; v++)
++          out[v] = this.in(positions[3 * v]! + OFF_PROP * normals[3 * v]!, positions[3 * v + 1]! + OFF_PROP * normals[3 * v + 1]!, positions[3 * v + 2]! + OFF_PROP * normals[3 * v + 2]!);
++      i += count;
++    }
++    mesh.setVerticesData(KIND, out, false, 1);
++    this.stats.propMs += performance.now() - t0;
++  }
++
++  /** A batch's copies, as they stand in `matrices`. */
++  copies(meshes: readonly Mesh[], matrices: Float32Array, count: number): void {
++    const t0 = performance.now();
++    const n = matrices.length / 16;
++    const vals = new Float32Array(n);
++    for (let i = 0; i < count; i++) vals[i] = this.grid ? this.in(matrices[16 * i + 12]!, matrices[16 * i + 13]! + 0.3, matrices[16 * i + 14]!) : 0;
++    for (const m of meshes) {
++      const had = (m as Mesh & { roomVals?: Float32Array }).roomVals;
++      if (had && had.length === n) {
++        had.set(vals);
++        m.thinInstanceBufferUpdated(KIND);
++      } else {
++        const own = vals.slice();
++        (m as Mesh & { roomVals?: Float32Array }).roomVals = own;
++        m.thinInstanceSetBuffer(KIND, own, 1, false);
++      }
++    }
++    this.stats.propMs += performance.now() - t0;
++  }
++
++  /** The eased answer of the moving thing a mesh belongs to (0: nothing that asks). */
++  levelOf(mesh: AbstractMesh): number {
++    let n: Node | null = mesh;
++    while (n) {
++      const h = this.holders.get(n);
++      if (h) return h.v;
++      n = n.parent;
++    }
++    return 0;
++  }
++
++  /** Each frame: `moving` are the roots that move and where they ask from. */
++  update(now: number, moving: Iterable<readonly [Node, { x: number; y: number; z: number }]>): void {
++    const dt = this.last ? Math.min(0.25, (now - this.last) / 1000) : 0;
++    this.last = now;
++    if ((now - this.lastAsk) / 1000 >= INDOOR_FILL.every) {
++      this.lastAsk = now;
++      for (const [node, at] of moving) {
++        let h = this.holders.get(node);
++        if (!h) {
++          this.holders.set(node, (h = { v: 0, want: 0, set: false }));
++          node.onDisposeObservable.addOnce(() => this.holders.delete(node));
++        }
++        h.want = this.in(at.x, at.y, at.z);
++        if (!h.set) h.v = h.want;
++        h.set = true;
++      }
++    }
++    const step = INDOOR_FILL.rate * dt;
++    for (const h of this.holders.values()) h.v = h.want > h.v ? Math.min(h.want, h.v + step) : Math.max(h.want, h.v - step);
++  }
++
++  /** The value now of a root (tests). */
++  valueOf(node: Node): number {
++    return this.holders.get(node)?.v ?? 0;
++  }
++}
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index 686455c7c..c63bb4f0f 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -5,6 +5,7 @@ import { isSwing } from './eventClip.ts';
+ import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
+ import { BreakWallVisuals } from './breakWallVisuals.ts';
+ import { IndoorFill } from './indoorFill.ts';
++import { RoomSun } from './roomSun.ts';
+ import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
+ import { weaponsReflectSky } from './weaponFinish.ts';
+ import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
+@@ -1654,6 +1655,9 @@ export class GameView {
+     const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, 0.3), this.scene);
+     this.sunLight = sun;
+     sun.intensity = 0.6;
++    // Low has no sun shadows: rooms leave the sun out by the place instead (roomSun.ts; before any material compiles).
++    const gl = this.scene.getEngine() as { isWebGPU?: boolean; webGLVersion?: number };
++    if (loadGraphicsQuality() === 'low' && perfOn('roomsun') && !gl.isWebGPU && (gl.webGLVersion ?? 1) >= 2) this.roomSun = new RoomSun(this.scene, sun, hemi);
+ 
+     // Splats aren't laid on what you hold.
+     this.splats.exclude = [this.viewRoot];
+@@ -2305,6 +2309,16 @@ export class GameView {
+     } catch {
+       this.physics = null;
+     }
++    this.roomSun?.setLevel([...boxes, ...blockBoxes(doc)]);
++    if (this.roomSun) {
++      const merging = this.levelMerge;
++      this.levelMerge = (async () => {
++        const r = (await merging) ?? null;
++        const level = this.scene.meshes.filter((m) => /^map/.test(m.name) && !(m as Mesh).hasThinInstances && !m.isDisposed()) as Mesh[];
++        await this.roomSun?.level(level).catch((e: unknown) => console.warn('rooms without the sun skipped:', e));
++        return r;
++      })();
++    }
+     const blood = doc.blood ?? DEFAULT_BLOOD;
+     this.blood.setLook(blood.color, blood.amount);
+     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
+@@ -8314,6 +8328,13 @@ export class GameView {
+     }
+   }
+ 
++  /** Rooms without the sun on Low (roomSun.ts). */
++  roomSun: RoomSun | null = null;
++  private *roomMovers(eye: Vector3): Generator<readonly [TransformNode, Vec3]> {
++    for (const a of this.avatars.values()) yield [a.root, { x: a.root.position.x, y: a.root.position.y + 0.9, z: a.root.position.z }];
++    yield [this.viewRoot, eye];
++    if (this.viewRoot2) yield [this.viewRoot2, eye];
++  }
+   /** Rooms without lamp light (phones on Low): see render. */
+   indoorFill: IndoorFill | null = null;
+   /** The sky's reflections on metal and glossy surfaces (Medium and High; skyEnvironment.ts). */
+@@ -8331,7 +8352,8 @@ export class GameView {
+       else this.propBatches.update(cam.globalPosition);
+     }
+     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
+-    if (this.scenario.lampsDropped && this.hemi && cam) {
++    if (this.roomSun && cam) this.roomSun.update(now, this.roomMovers(cam.globalPosition));
++    if (this.scenario.lampsDropped && this.hemi && cam && !this.roomSun) {
+       this.indoorFill ??= new IndoorFill(this.hemi, () => {
+         const at = cam.globalPosition;
+         return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
+diff --git a/packages/client/test/roomGrid.test.ts b/packages/client/test/roomGrid.test.ts
+new file mode 100644
+index 000000000..9fe36eca1
+--- /dev/null
++++ b/packages/client/test/roomGrid.test.ts
+@@ -0,0 +1,55 @@
++import { describe, expect, it } from 'vitest';
++import type { WorldBox } from '@tiletrigger/shared';
++import { RoomGrid } from '../src/game/roomGrid.ts';
++
++const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o: Partial<WorldBox> = {}): WorldBox => ({ min: [x0, y0, z0], max: [x1, y1, z1], kind: 'solid', sourceId: 'a', ...o });
++/** A house 10 x 10 m, 3 m high, its roof 0.8 m over the walls, a 1.2 m door in the middle of its south (z 0) wall. */
++const house = (o: { roof?: boolean; south?: boolean } = {}): WorldBox[] => [
++  box(0, -0.2, 0, 10, 0, 10),
++  ...(o.roof === false ? [] : [box(-0.8, 3, -0.8, 10.8, 3.2, 10.8)]),
++  box(0, 0, 9.8, 10, 3, 10),
++  box(0, 0, 0, 0.2, 3, 10),
++  box(9.8, 0, 0, 10, 3, 10),
++  ...(o.south === false ? [] : [box(0, 0, 0, 4.4, 3, 0.2), box(5.6, 0, 0, 10, 3, 0.2)]),
++];
++
++describe('RoomGrid (LOW-SUN-INDOORS prototype)', () => {
++  it('a room is indoors, the wall outside under its eaves is not', () => {
++    const g = new RoomGrid(house());
++    expect(g.at(2, 0.6, 5)).toBe(1);
++    expect(g.at(0.2 + 0.6, 1.5, 5, 1, 0, 0)).toBe(1);
++    expect(g.at(-0.6, 1.5, 5, -1, 0, 0)).toBe(0);
++    expect(g.at(5, 3.8, 5)).toBe(0);
++    expect(g.at(-20, 1, 5)).toBe(0);
++  });
++
++  it('fades in through a doorway within two metres, never up and down again', () => {
++    const g = new RoomGrid(house());
++    const way = Array.from({ length: 13 }, (_, i) => g.at(5, 0.6, -1.5 + i * 0.5));
++    expect(way[0]).toBe(0);
++    expect(way[12]).toBe(1);
++    for (let i = 1; i < way.length; i++) expect(way[i]).toBeGreaterThanOrEqual(way[i - 1]!);
++    expect(way.some((v) => v > 0 && v < 1)).toBe(true);
++  });
++
++  it('without a roof it is outdoors; with a side open only the edge is', () => {
++    expect(new RoomGrid(house({ roof: false })).at(5, 0.6, 5)).toBe(0);
++    const barn = new RoomGrid(house({ south: false }));
++    expect(barn.at(5, 0.6, -0.6)).toBe(0);
++    expect(barn.at(5, 0.6, 5)).toBe(1);
++  });
++
++  it('a turned house keeps the sun out too', () => {
++    const turn = (b: WorldBox): WorldBox => {
++      const a = 0.6, cx = (b.min[0] + b.max[0]) / 2 - 5, cz = (b.min[2] + b.max[2]) / 2 - 5;
++      const x = cx * Math.cos(a) + cz * Math.sin(a), z = -cx * Math.sin(a) + cz * Math.cos(a);
++      const hx = (b.max[0] - b.min[0]) / 2, hz = (b.max[2] - b.min[2]) / 2;
++      return { ...b, min: [x - hx, b.min[1], z - hz], max: [x + hx, b.max[1], z + hz], yaw: a };
++    };
++    const g = new RoomGrid(house().map(turn));
++    for (const [x, z] of [[0, 0], [2.5, 1], [-2.5, 1], [1, 3], [-1, 3]] as const) {
++      const a = 0.6;
++      expect(g.at(x * Math.cos(a) + z * Math.sin(a), 0.6, -x * Math.sin(a) + z * Math.cos(a))).toBe(1);
++    }
++  });
++});
