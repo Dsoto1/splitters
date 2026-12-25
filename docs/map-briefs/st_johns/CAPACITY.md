@@ -28,7 +28,7 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 | **7.** the grounds | **2,823** | **1,492** | **118** | 225 | 93 | 258 | 14,771 | 131 | 975 KB |
 | Limit | 3,000 | 1,500 | 120 | 256 | 96, 93 from Harlan Pryce on | 1,500 | | 136 | 3 MB |
 
-Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit.
+Tried in this order on 25 December, 00:32 UTC, with the lists of the common copy `1ee9ff6fb` and my newest: nothing is refused, no landing goes over a limit, and MapMaker's audit finds no trap after any of the seven (00:34 UTC).
 
 **Harlan Pryce's landing needs the pool's showers with it.** Without `draft-old-showers-pool.json` the map would stand at 121 kinds of prop (2,773 blocks, 1,445 props): the last old showers are in the pool's
 locker rooms. With its ten steps it is 120. The gym's landing begins with `draft-old-showers-pool-off.json`, one step that takes those stalls out again (2,740 to 2,734 blocks, 1,490 to 1,488 props), because the

@@ -45,6 +45,48 @@ ground; the flat-roofed ends have a ceiling of their own, so no strip of its woo
 | The gallery's two corners were cut off for bots by its pews | a map of every place one can stand | the pews stand against the side walls |
 | The landing's two side walls ended level while its roof falls towards the nave: their last metre and a half stood out of the slates, to be seen from the air only | the pictures from above | the walls step down under the roof, in the same two blocks; from below they still meet the boards |
 
+## How the new layout and outside land
+
+**They go on the map first,** before the map's first buildings (the owner's wish; lane B's lead, 24 December, 23:45 UTC). **Nothing is placed yet:** the lead asks the owner once, with pictures.
+What the owner sees and why: [inside](../../verify/2026-12-24-chapel-layout/README.md), [outside](../../verify/2026-12-24-chapel-outside/README.md).
+
+**First of all** lane B's second set of campus pieces (`wip/campus-pieces-2`) has to be on main. The outside uses its rounded corners, lean-to roofs, rear building and rose window. It also brings the
+Capacity session's mend of the content check, without which `pnpm content:check` refuses this map ("names edge style corner, which isn't in content/tiles/edges.json"): one arched door of the new
+layout stands at the corner of its bay, MapMaker writes that as an anchor, and the check took the anchor for a style. Tried here: with the mend it passes.
+
+Then three lists, each run on the result of the one before, with the seeds of the team's common copy:
+
+| | List | Steps | `SEED` |
+|---|---|---|---|
+| 1 | `draft-old-pieces-out.json`: the last old plants, rugs, toilets, couches and armchairs of another pack leave five halls. It comes along because the chapel alone would bring the map to 121 kinds of prop | 52 | 111 |
+| 2 | `draft-chapel-layout.json`: the inside | 162 | 8 |
+| 3 | `draft-chapel-outside.json`: the outside | 41 | 9 |
+
+`SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`, on main's map as it is (`77f6b46fb5`). The result holds 2,919 solid blocks,
+1,493 props, 119 kinds of prop, 191 lights, 263 tiles, 130 draws of 136; the content number the Capacity session's counter gives it is `1f66898ac13c`. All 96 double partitions stand. The first buildings' lists on top give the
+same map as in the other order (`CAPACITY.md`).
+
+**What changes in the same commit, or tests go red:**
+
+- The fixtures: `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write`, and the part index (`UPDATE_PART_INDEX=1`, `packages/shared/test/setPiecePartIndex.test.ts`).
+- Lines in `CHANGELOG.md`, for example: "St. Jasper's Military Academy: in the Sentinel Chapel one can walk between the pews, and the upper seats face the altar. Its rear is half as deep, with the stair
+  down on the left, rounded corners, red-tiled roofs and the rose window over the one rear door; the side door is closed." and "St. Jasper's Military Academy: the last old rugs, couches,
+  armchairs, plants and toilets in five halls made room for newer ones."
+- **The picture on the menu needn't change yet:** it is from 22 December, older than the chapel's last step as well, and shows Wexcombe and the old parish church from the street with the campus small
+  behind them. The first buildings' landing takes a new one, because the church in its foreground changes.
+
+**Tests.** Every unit test that reads this map was run with this landing's map in its place, on the second set of pieces (25 December, 00:25 UTC): 54 files. 52 pass as they are; the two others,
+`paintLooks` and `setPiecePartIndex`, pass once their records are written anew as above. The mended content check passes. MapMaker's check has one known note, the audit finds no trap.
+Every start's way to every goal is there (1,888 of 1,888), 0.7 m longer in the mean; 93 grow by more than 5 m, 39 shrink by as much. The largest: from the start in the chapel's right aisle (`spawn_2919`) to
+one hill 148 m instead of 110, because the side door is closed. Flag to flag stays 257.73 m both ways.
+
+**Open: the nightly check of draws** (`pnpm perf:stjaspers`, at most 650 with 64 players on High). A landing doesn't start it, the night after does. The Capacity session measures it at fixed starts and is
+asked for this landing's map too.
+
+**Browser flows** that follow this map: `ipad`, `warmvariants2`.
+
+**In MapMaker's own page** (a phone or a person would take the same steps there): running since 00:28 UTC on 25 December, on today's map; the result comes here.
+
 ## The files the patch touches
 
 It only adds: no existing piece changes. The two lines it alters in `tools/content/kitprops.mjs` grow by one name each.
