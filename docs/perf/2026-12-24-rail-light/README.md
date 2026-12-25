@@ -126,6 +126,7 @@ taken in each row (four lights on High, two on Medium and on phones), the others
 | Medium, four (two of them shine) | 364 | 387 | 416 | 14 % |
 | Low on a phone, one | 99 | | 105 | 7 % |
 | Low on a phone, two | 106 | | 116 | 10 % |
+| Low on a phone, four (two of them shine) | 119 | | 133 | 12 % |
 | High, two players on one screen, each with a light | 754 | | 887 | 18 % |
 | High, four players on one screen, each with a light | 960 | | 1,114 | 16 % |
 
