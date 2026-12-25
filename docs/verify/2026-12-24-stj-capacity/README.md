@@ -308,6 +308,7 @@ fails for the large body.
 | `plant-draws.py` | what hand-set plants cost in draws on Low, worked out without a browser |
 | `wide-squares.patch` | a finished commit for the client, not on any branch yet: flowers and tufts batched by squares of 256 m ([page](wide-squares.md)) |
 | `old-packs.mts` | pieces of the two old asset packs on a copy: none may be new |
+| `touched.mts` | where one copy differs from another, box for box and thing for thing: which buildings, and which squares outside them; `check.sh` with `BUILDINGS=touched` lets bodies loose just there |
 | `before-the-map.patch` | two finished commits, not on any branch yet: the content check reads a building's sides right, and two tests hold on both maps ([page](own-tests.md)) |
 | `gate-starts.mjs` | the night gate on this map's draws (`pnpm perf:stjaspers`) at the same starts on two maps |
 | `check.sh`, `stages.ts` | a handover checked in one go |
