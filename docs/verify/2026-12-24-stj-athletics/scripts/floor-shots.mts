@@ -1,0 +1,11 @@
+// floor-shots.mts <tree> <before.json> <after.json> <rounds>: rounds fired up and down through the second floors of Harlan Pryce and Ravelstone:
+// what each meets first and next, how far, what it is made of, on both maps
+import { readFileSync } from 'node:fs'; const [tree, fa, fb, count] = process.argv.slice(2) as string[];
+const s: any = await import(`${tree}/packages/shared/src/index.ts`), M: any = await import(`${tree}/packages/shared/src/match.ts`); await s.initPhysics(); await M.initNavigation();
+const play = (f: string) => { const map = s.loadMap(readFileSync(f, 'utf8')).map; return new M.Match(map, { ...s.rulesForMode(map, 'core.deathmatch'), scoreLimit: 0, timeLimitSeconds: 0 }, 7, {}); };
+const A = play(fa!), B = play(fb!); let seed = 7; const r = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const follow = (m: any, from: any, u: any) => { const out: string[] = []; let o = from, left = 12; for (let k = 0; k < 3 && left > 0; k++) { const h = m.physics.raycastNormal(o, u, left); if (!h) break; const p = { x: o.x + u.x * h.dist, y: o.y + u.y * h.dist, z: o.z + u.z * h.dist }; const e = m.exitPoint(p, u); const t = e ? Math.hypot(e.x - p.x, e.y - p.y, e.z - p.z) : -1; out.push(`${h.dist.toFixed(2)} ${m.materialAt(h.handle, p)} ${t.toFixed(2)}`); if (!e) break; left -= h.dist + t; o = { x: e.x + u.x * 0.01, y: e.y + u.y * 0.01, z: e.z + u.z * 0.01 }; } return out; };
+let same = 0, floor = 0; const made: Record<string, number> = {}, odd: string[] = [];
+for (let i = 0; i < Number(count); i++) { const half = r() < 0.5, x = half ? -136 + r() * 24 : -104 + r() * 24, z = -84 + r() * 16, down = r() < 0.5; const from = { x, y: down ? 5.6 : 2.2, z }; const a = r() * Math.PI * 2, t = r() * 0.6; const u = { x: Math.sin(t) * Math.cos(a), y: down ? -Math.cos(t) : Math.cos(t), z: Math.sin(t) * Math.sin(a) };
+  const p = follow(A, from, u), q = follow(B, from, u); if (p.join('|') === q.join('|')) same++; else if (odd.length < 5) odd.push(`${[x, from.y, z].map((v) => v.toFixed(1))}: ${p.join(' | ')}  ->  ${q.join(' | ')}`); for (const w of q) { const c = w.split(' ')[1]!; made[c] = (made[c] ?? 0) + 1; } }
+console.log(`${count} rounds, ${same} the same on both maps`, made); for (const o of odd) console.log('  ', o); process.exit(0);

@@ -7,7 +7,8 @@ piece: the gym's roof now stops shots (its own section below), and the corner at
 
 **The washrooms of the four other halls** are four more step lists with a section of their own, near the end.
 
-**[A walk through the halls](WALK-INSIDE.md):** the ten weakest places indoors, with an idea and its cost for each. A list to choose from; nothing of it is built.
+**[A walk through the halls](WALK-INSIDE.md):** the ten weakest places indoors, with an idea and its cost for each. What you chose from it is built on
+a copy, one list for each building: **[six lists for the halls, indoors](INDOORS.md).**
 
 **What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked. The last row has another reason: bots now
 take the north lockers' new door and walk along the deck, though through the hall it would be 9.8 m.
@@ -366,3 +367,7 @@ capacity session's `check.sh`.
 
 For the washrooms: `walkin.mts` (three bodies walk into each open stall and out, with `washroom-stalls.json`), `toiletsight.mts` (from how many
 places in a corridor one sees a toilet) and `washroom-places.json` for `check.sh`.
+
+For the six indoor lists: `inside-places.json` (80 pairs of places for `check.sh --places`), `office-places.json` (the gym's office),
+`floor-shots.mts` (do rounds meet the same things in the upper floors on two maps), `inside-draw-views.json` (the 39 places for the capacity session's
+`draws.sh`), and `places-inside.json` beside this page (where the pictures were taken from).

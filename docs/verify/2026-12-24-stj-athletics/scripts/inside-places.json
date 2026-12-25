@@ -1,0 +1,525 @@
+{
+"places": {
+"the green": [
+24,
+0,
+8
+],
+"Harlan Pryce, second floor: corridor, west": [
+-126,
+4,
+-75.8
+],
+"Harlan Pryce, second floor: a cadet room": [
+-126,
+4,
+-72.2
+],
+"Ravelstone, second floor: corridor, east": [
+-88,
+4,
+-75.8
+],
+"Ravelstone, second floor: a cadet room": [
+-94,
+4,
+-79.4
+],
+"the west wing's arcade, inside": [
+-143.2,
+0,
+-71
+],
+"the west wing's arcade, before its door": [
+-146,
+0,
+-70
+],
+"outside that door": [
+-150.5,
+0,
+-70
+],
+"the gym's entry: before the case": [
+113.4,
+0,
+14.9
+],
+"the gym's entry: beside the case": [
+111.6,
+0,
+14.0
+],
+"the gym's entry: before the board": [
+110.3,
+0,
+17.6
+],
+"the gym's court": [
+125,
+0,
+16
+],
+"Brennock's entry: on the crest": [
+-16,
+0,
+-71
+],
+"Brennock's entry: before the board": [
+-19,
+0,
+-71
+],
+"Brennock's corridor, west": [
+-34,
+0,
+-75.9
+],
+"Brennock's corridor, east": [
+-6,
+0,
+-75.9
+],
+"Brennock, a south classroom": [
+-21.5,
+0,
+-78.8
+],
+"outside Brennock's front door": [
+-16,
+0,
+-64
+],
+"the kitchen: before the shelves": [
+61.9,
+-0.5,
+-88.2
+],
+"the kitchen: before the cold room": [
+66.6,
+-0.5,
+-88.4
+],
+"the kitchen: under the south window": [
+64,
+-0.5,
+-90.6
+],
+"the kitchen: by the stoves": [
+66.6,
+-0.5,
+-79.5
+],
+"the mess hall": [
+52,
+-0.5,
+-84
+],
+"the clock tower's foot: under the lamp": [
+18.5,
+0,
+-75.6
+],
+"the clock tower's foot: at the end": [
+18.5,
+0,
+-76.7
+],
+"the clock tower's stair: its foot": [
+16,
+0.5,
+-73
+],
+"the room over the arch: middle": [
+8,
+4,
+-80
+],
+"the room over the arch: before the north seat": [
+8,
+4,
+-77.4
+],
+"the room over the arch: before the south seat": [
+6,
+4,
+-82.5
+],
+"Lantern Hall: under the cross beam": [
+-44.15,
+0,
+-55
+],
+"Lantern Hall: on the threshold": [
+-43.8,
+0,
+-36.12
+],
+"Lantern Hall: the north porch": [
+-43.8,
+0.6,
+-33
+],
+"outside Lantern Hall's north door": [
+-43.8,
+0.4,
+-27
+],
+"the arch: on the walk, north": [
+7.4,
+0,
+-67.2
+],
+"the arch: in the passage": [
+8,
+0,
+-80
+],
+"the arch: on the slope, south": [
+8,
+-0.3,
+-90
+],
+"the arch: at the street": [
+8,
+-0.6,
+-98.5
+],
+"the arch: beside the lamp post": [
+11.4,
+-0.6,
+-93.4
+]
+},
+"home": "the green",
+"box": {
+"x0": 3,
+"x1": 13.5,
+"y0": -1.2,
+"y1": 2.5,
+"z0": -100,
+"z1": -63.5
+},
+"pairs": [
+[
+"Harlan Pryce, second floor: corridor, west",
+"Harlan Pryce, second floor: a cadet room"
+],
+[
+"Harlan Pryce, second floor: corridor, west",
+"Ravelstone, second floor: corridor, east"
+],
+[
+"Harlan Pryce, second floor: corridor, west",
+"Ravelstone, second floor: a cadet room"
+],
+[
+"Harlan Pryce, second floor: a cadet room",
+"Ravelstone, second floor: corridor, east"
+],
+[
+"Harlan Pryce, second floor: a cadet room",
+"Ravelstone, second floor: a cadet room"
+],
+[
+"Ravelstone, second floor: corridor, east",
+"Ravelstone, second floor: a cadet room"
+],
+[
+"the green",
+"Harlan Pryce, second floor: corridor, west"
+],
+[
+"the green",
+"Ravelstone, second floor: a cadet room"
+],
+[
+"the west wing's arcade, inside",
+"the west wing's arcade, before its door"
+],
+[
+"the west wing's arcade, inside",
+"outside that door"
+],
+[
+"the west wing's arcade, before its door",
+"outside that door"
+],
+[
+"the green",
+"the west wing's arcade, inside"
+],
+[
+"the green",
+"outside that door"
+],
+[
+"the gym's entry: before the case",
+"the gym's entry: beside the case"
+],
+[
+"the gym's entry: before the case",
+"the gym's entry: before the board"
+],
+[
+"the gym's entry: before the case",
+"the gym's court"
+],
+[
+"the gym's entry: beside the case",
+"the gym's entry: before the board"
+],
+[
+"the gym's entry: beside the case",
+"the gym's court"
+],
+[
+"the gym's entry: before the board",
+"the gym's court"
+],
+[
+"the green",
+"the gym's entry: before the case"
+],
+[
+"the green",
+"the gym's court"
+],
+[
+"Brennock's entry: on the crest",
+"Brennock's entry: before the board"
+],
+[
+"Brennock's entry: on the crest",
+"Brennock's corridor, west"
+],
+[
+"Brennock's entry: on the crest",
+"Brennock's corridor, east"
+],
+[
+"Brennock's entry: on the crest",
+"Brennock, a south classroom"
+],
+[
+"Brennock's entry: on the crest",
+"outside Brennock's front door"
+],
+[
+"Brennock's entry: before the board",
+"Brennock's corridor, west"
+],
+[
+"Brennock's entry: before the board",
+"Brennock's corridor, east"
+],
+[
+"Brennock's entry: before the board",
+"Brennock, a south classroom"
+],
+[
+"Brennock's entry: before the board",
+"outside Brennock's front door"
+],
+[
+"Brennock's corridor, west",
+"Brennock's corridor, east"
+],
+[
+"Brennock's corridor, west",
+"Brennock, a south classroom"
+],
+[
+"Brennock's corridor, west",
+"outside Brennock's front door"
+],
+[
+"Brennock's corridor, east",
+"Brennock, a south classroom"
+],
+[
+"Brennock's corridor, east",
+"outside Brennock's front door"
+],
+[
+"Brennock, a south classroom",
+"outside Brennock's front door"
+],
+[
+"the green",
+"Brennock's entry: on the crest"
+],
+[
+"the green",
+"outside Brennock's front door"
+],
+[
+"the kitchen: before the shelves",
+"the kitchen: before the cold room"
+],
+[
+"the kitchen: before the shelves",
+"the kitchen: under the south window"
+],
+[
+"the kitchen: before the shelves",
+"the kitchen: by the stoves"
+],
+[
+"the kitchen: before the shelves",
+"the mess hall"
+],
+[
+"the kitchen: before the cold room",
+"the kitchen: under the south window"
+],
+[
+"the kitchen: before the cold room",
+"the kitchen: by the stoves"
+],
+[
+"the kitchen: before the cold room",
+"the mess hall"
+],
+[
+"the kitchen: under the south window",
+"the kitchen: by the stoves"
+],
+[
+"the kitchen: under the south window",
+"the mess hall"
+],
+[
+"the kitchen: by the stoves",
+"the mess hall"
+],
+[
+"the green",
+"the kitchen: before the shelves"
+],
+[
+"the green",
+"the mess hall"
+],
+[
+"the clock tower's foot: under the lamp",
+"the clock tower's foot: at the end"
+],
+[
+"the clock tower's foot: under the lamp",
+"the clock tower's stair: its foot"
+],
+[
+"the clock tower's foot: at the end",
+"the clock tower's stair: its foot"
+],
+[
+"the green",
+"the clock tower's foot: under the lamp"
+],
+[
+"the green",
+"the clock tower's stair: its foot"
+],
+[
+"the room over the arch: middle",
+"the room over the arch: before the north seat"
+],
+[
+"the room over the arch: middle",
+"the room over the arch: before the south seat"
+],
+[
+"the room over the arch: before the north seat",
+"the room over the arch: before the south seat"
+],
+[
+"the green",
+"the room over the arch: middle"
+],
+[
+"the green",
+"the room over the arch: before the south seat"
+],
+[
+"Lantern Hall: under the cross beam",
+"Lantern Hall: on the threshold"
+],
+[
+"Lantern Hall: under the cross beam",
+"Lantern Hall: the north porch"
+],
+[
+"Lantern Hall: under the cross beam",
+"outside Lantern Hall's north door"
+],
+[
+"Lantern Hall: on the threshold",
+"Lantern Hall: the north porch"
+],
+[
+"Lantern Hall: on the threshold",
+"outside Lantern Hall's north door"
+],
+[
+"Lantern Hall: the north porch",
+"outside Lantern Hall's north door"
+],
+[
+"the green",
+"Lantern Hall: under the cross beam"
+],
+[
+"the green",
+"outside Lantern Hall's north door"
+],
+[
+"the arch: on the walk, north",
+"the arch: in the passage"
+],
+[
+"the arch: on the walk, north",
+"the arch: on the slope, south"
+],
+[
+"the arch: on the walk, north",
+"the arch: at the street"
+],
+[
+"the arch: on the walk, north",
+"the arch: beside the lamp post"
+],
+[
+"the arch: in the passage",
+"the arch: on the slope, south"
+],
+[
+"the arch: in the passage",
+"the arch: at the street"
+],
+[
+"the arch: in the passage",
+"the arch: beside the lamp post"
+],
+[
+"the arch: on the slope, south",
+"the arch: at the street"
+],
+[
+"the arch: on the slope, south",
+"the arch: beside the lamp post"
+],
+[
+"the arch: at the street",
+"the arch: beside the lamp post"
+],
+[
+"the green",
+"the arch: on the walk, north"
+],
+[
+"the green",
+"the arch: beside the lamp post"
+]
+]
+}

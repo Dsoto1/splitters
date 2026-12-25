@@ -1,0 +1,7 @@
+{"$comment": "NOT APPLIED, a proposal: the office in the gym's front. The largest body could get behind the desk, into the 80 cm between it and the round tower, and came out only by jumping crouched (2 of 144 bodies let loose were caught there). The desk stands with its front against the tower now and the bookcase 1.4 m further along its wall. The same three things: no block, no prop more. SEED=217.", "steps": [
+  {"op": "hide", "what": "the gym's office: the desk, its chair and the bookcase, to stand elsewhere in the same room", "id": "setpiece_ythybqd2qr", "parts": [114, 115, 116]},
+  {"op": "place", "what": "the desk, its front against the round tower", "pick": "prop:kit.table.desk", "x": 109.9, "z": 9.5, "pos": [109.9, 0, 9.5], "facing": 0},
+  {"op": "place", "what": "its chair", "pick": "prop:kit.seat.office", "x": 109.9, "z": 10.4, "pos": [109.9, 0, 10.4], "facing": 180},
+  {"op": "move", "what": "down onto the floor", "find": {"model": "kit.seat.office", "near": [109.9, 10.4]}, "to": [null, 0, null]},
+  {"op": "place", "what": "the bookcase, 1.4 m further along the same wall", "pick": "prop:kit.bookcase.tall", "x": 111.6, "z": 12.0, "pos": [111.6, 0, 12.0], "facing": 270}
+]}
