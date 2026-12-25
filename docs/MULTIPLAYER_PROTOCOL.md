@@ -807,6 +807,7 @@ docs/GAME_MODES.md, "Between matches". No hub change: everything rides on the ho
   by?: "votes" | "host" | "order" | "none" }` when it opens, on each vote, every second, and with the winner;
   `null` once over (the match replayed). Sent to anyone who joins meanwhile. Clients check it (`parseVoteState`).
   Then the usual `travel` (dedicated) or the browser host's own map change.
+- **RosterEntry** `aw`: an idle person's own name while a bot plays for them (`bot` stays true, `name` says "(away)"); older pages and hosts do without it.
 - **RosterEntry** `py`: a person's party tag. **HostCommand** `{ c: "rotation", vote }` and **RotationState** `vote`.
 - Hosts refuse a join past the map's player cap for the mode (`reject` "match full …").
 - The match holds its intermission while the vote runs (`Match.holdIntermission`), so it never restarts itself

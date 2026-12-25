@@ -870,7 +870,10 @@ hosting friends), in `BotFiller` (`shared/src/sim/match.ts`, `AWAY`):
   look-to-steer), staying crouched, lying or aiming
   (the change does), and the turn to a new life's facing. A new button says which
   kind it is in `sim/inputs.ts` (`PRESS_BUTTONS`, `STATE_BUTTONS`, `OPTION_BUTTONS`).
-  Their next real input takes it back. A browser host never does
+  Their next real input takes it back: any key, button or touch in play, or asking for play
+  (Resume). Their own page says so on one line for as long as the bot plays. To
+  everybody else they stay a person (`RosterEntry.aw`, their own name): Mute
+  chat and Kick on their card, and a restart asks first. A browser host never does
   this to its own player, nor to the others at its screen.
 - **Dropped** (the connection closed, or sent nothing for 20 s: a phone that
   went to sleep, a dead network): a bot plays their place, kept 60 s for them.
