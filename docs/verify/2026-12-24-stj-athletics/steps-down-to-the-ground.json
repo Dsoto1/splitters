@@ -1,10 +1,9 @@
 {
- "$comment": "NOT APPLIED: four starts and a pickup that hang about a metre over the ground on today's map, moved straight down onto it (Athletics session, 25 December 2026). None of them comes from the gym's work. Nothing new is made, so it needs no seed; it goes along with the first buildings' landing (lane B's lead, 25 December 2026).",
+ "$comment": "NOT APPLIED: three starts and a small health pack that hang about a metre over the ground on today's map, moved straight down onto it (Athletics session, 25 December 2026). None of them comes from the gym's work. Nothing new is made, so the seed doesn't matter. The campus session has these four moves in docs/map-briefs/st_johns/draft-starts-down.json since e3133960: STARTS=yes with the first buildings' landing.",
  "steps": [
-  {"op": "move", "id": "spawn_2911", "what": "A Tide start east of the pool, 0.79 m down (the gym's flag list moves it to the west door later)", "to": [null, 0.22, null]},
-  {"op": "move", "id": "spawn_2913", "what": "A Tide start north of the gym's front, 0.88 m down", "to": [null, 0.25, null]},
-  {"op": "move", "id": "spawn_2914", "what": "A Tide start before the pool's street front, 0.97 m down", "to": [null, 0.17, null]},
-  {"op": "move", "id": "spawn_2925", "what": "A start at (-37.7, -33.2), 1.19 m down", "to": [null, 0.06, null]},
+  {"op": "move", "id": "spawn_2913", "what": "A Tide start north of the gym's front, 0.89 m down", "to": [null, 0.24, null]},
+  {"op": "move", "id": "spawn_2914", "what": "A Tide start before the pool's street front, 1.01 m down", "to": [null, 0.13, null]},
+  {"op": "move", "id": "spawn_2925", "what": "A start at (-37.7, -33.2), by Lantern Hall, 1.19 m down", "to": [null, 0.06, null]},
   {"op": "move", "id": "pickup_2893", "what": "The small health pack east of the pool, 0.81 m down", "to": [null, 0.17, null]}
  ]
 }

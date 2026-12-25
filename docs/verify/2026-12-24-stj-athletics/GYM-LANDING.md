@@ -10,9 +10,8 @@ makes it ready for that moment. What it brings and how it looks stands on [the m
 - **It fits:** 2,820 of 3,000 blocks, 1,444 of 1,500 props, 120 of 120 kinds, 223 of 256 lights, estimated draws unchanged at 131 of 136.
 - **Two choices to name; without a word for one of them it stops and asks.** `FLAG=yes` puts Tide's flag on the court with its six starts, `FLAG=no` leaves them as they
   are today. `MAPLES=yes` moves the two trees that hide the new door from the street; **I'd take it** ([before and after](pictures/32-landing-maples.jpg)).
-- **Two small lists go along since then:** the two thin lines are painted away, with this landing; five things that hung in the air stand on the ground, with the first
-  buildings'. They change the numbers; [one patch](patches/landing-down.patch) puts both lists and all new numbers into the script
-  ([how it looks, and the numbers](#two-small-lists-that-go-along)).
+- **Two small lists beside it** ([how they look](#two-small-lists-beside-it)). Three starts and a health pack that hang in the air come down onto the grass with the first
+  buildings, `STARTS=yes` in the campus session's script. The two thin lines are painted away; that list goes on with the indoor lists, so no number of this landing changes.
 - **One thing to say openly:** with the flag on the court it is 265.3 m from Embers' flag to Tide's and 258.4 m back. Today it is 257.7 both ways, and
   the plan asks for 258 ± 5.
 
@@ -102,38 +101,29 @@ What I don't like in them, apart from the two thin lines that are gone since:
 - The portal's cap stone lies over the sills of the two windows above it; about 30 cm of each sill stick out beside it.
 - The pool's ladder is the game's wooden one, as today. On the west side one sees it more.
 
-## Two small lists that go along
+## Two small lists beside it
 
 **The two thin lines: `steps-gym-lines.json`, eight paints. No block, no prop, no light** ([before and after](pictures/34-gym-lines.jpg)).
 
 - **The pale strip is gone.** It ran along the foot of the pool's and the lockers' walls, not the gym's as I had written, on the street side and at the back: the ground
-  lies 22 cm under the floor there, and the floor's own white side showed. It has the wall's brick now, so the wall goes on down to the grass. I tried a darker
-  brick, which looked like a gap, and the pale stone, which stayed a strip.
+  lies 22 cm under the floor there, and the floor's own white side showed. It is red brick now, so the wall goes on down to the grass:
+  on High a little darker than the wall, like a foot in shadow, on Low, where the strip was almost white, a red course somewhat lighter than the wall. The brick's own shade
+  was better still on High but too bright on Low; a much darker one looked like a gap, and the pale stone stayed a strip.
 - **The dark line in the south lockers is gone.** The course over the old lintel has the skirting's stone now, and its lower edge reads as a cornice.
+- **It goes on with the indoor lists,** as the first of them ([the numbers](INDOORS.md#on-the-chain-that-lands)). Inside this landing it would change every number after it, in the
+  campus session's table and in Architecture's. The patch I had offered for that is withdrawn.
 
-**What hung in the air: `steps-down-to-the-ground.json`, five moves straight down** ([before and after](pictures/35-down-to-the-ground.jpg)).
+**What hangs in the air: `steps-down-to-the-ground.json`, four moves straight down** ([before and after](pictures/35-down-to-the-ground.jpg)).
 
-- **Five, not four.** Beside the small health pack east of the pool a start hung as well, by 79 cm. The gym's flag moves that one away later; without the flag it would have
-  stayed up there.
-- The others hung by 81 cm to 1.19 m. Nothing solid stands within 60 cm of any of the four starts; the one by Lantern Hall comes down behind a hedge one can walk through.
-- What is left hangs by 40 cm at most, like the lighter figure in the last picture. I left those.
+- **The campus session has it in its script already** (e3133960): `STARTS=yes` with the first buildings, the same four moves. After this landing with the flag and the trees the
+  map is then `09db3b8c9980` instead of `109cb06a6b35`.
+- Three starts hang by 0.89 to 1.19 m today, the small health pack east of the pool by 0.81 m. Nothing solid stands within 60 cm of any of the starts; the one by Lantern Hall
+  comes down behind a hedge one can walk through.
+- **One more start hangs, right beside that health pack, by 79 cm.** The gym's flag takes it to the west door. With `FLAG=no` it stays up there as today; one more move would bring it down.
+- What else hangs does so by 40 cm at most. I left that.
+- **Architecture's table has no numbers yet for a map with the starts let down,** so their script would stop there. Working them out takes it four minutes for each ground.
 
-| Map after | In `landing.sh` today | With both lists |
-|---|---|---|
-| the first buildings | `962feb370edd` | `64beb753fad4` |
-| Harlan Pryce | `9b5f34d45962` | `c4692d100759` |
-| the gym, `FLAG=yes MAPLES=yes` | `109cb06a6b35` | `3aab51cd60b2` |
-| `FLAG=yes MAPLES=no` | `fbbab1829dcd` | `1c88b8777621` |
-| `FLAG=no MAPLES=yes` | `71cccebc7599` | `087db939fb4e` |
-| `FLAG=no MAPLES=no` | `6d63e22c0823` | `ccd91891aa2a` |
-| DeVarne's rooms, before the gym | `d935fa27592e` | `26dbe75e146f` |
-| the gym after them, `yes yes` | `8aa41c6e9f1e` | `927d6c9bc191` |
-
-The patch holds all 26 numbers the script knows, the churchyard's in every order too. I worked them out with the step tool alone; the same way gives the 26 that stand in
-the script today. It fits on 939e2e70.
-
-**Tried:** the patched script on main as it is (c986655d), the first buildings, Harlan Pryce and the gym in a row: every number as announced, 140, 103 and 89 seconds here with
-other work running. Beside the maps without the two lists, exactly the five heights and the paint on three pieces differ. Counts and the estimate of draws stay the same.
+**Checked:** beside the map without them, exactly the four heights and the paint on three pieces differ. Counts and the estimate of draws stay the same.
 
 ## Not proven
 

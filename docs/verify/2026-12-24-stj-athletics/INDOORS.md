@@ -26,33 +26,35 @@ know: the gym's two props are the two the first list gives back. If the gym goes
 
 ## On the chain that lands
 
-You asked for the lists' numbers on the map as it will be: the first buildings, Harlan Pryce, then the gym and the pool with the flag and the two trees.
+You asked for the lists' numbers on the map as it will be: the first buildings, Harlan Pryce, then the gym and the pool with the flag and the two trees, `109cb06a6b35`.
 **My twelve lists, the five for the washrooms and then these seven, go on there without a refusal,** and each of their steps names the same part of the same piece as on the
-common copy. That was worth a look: Brennock's classrooms have none of their new purposes there yet.
+common copy. That was worth a look: Brennock's classrooms have none of their new purposes there yet. The paint for [the gym's two thin lines](GYM-LANDING.md#two-small-lists-beside-it) goes on
+with them, first of all.
 
-| List, seed | Blocks | Props | Kinds | Lights | Estimate | Map after it | After DeVarne's rooms, blocks, props, kinds | Map after it |
-|---|---|---|---|---|---|---|---|---|
-| *the gym's landing* | 2,820 | 1,444 | 120 | 223 | 131 | `3aab51cd60b2` | 2,781, 1,491, 117 | `927d6c9bc191` |
-| `steps-washroom-wexcombe`, 221 | 2,824 | 1,442 | 119 | 223 | 130 | `a25a901106b2` | 2,785, 1,489, 116 | `54ecf0b85b3f` |
-| `steps-washroom-aldergrove`, 222 | 2,834 | 1,444 | 118 | 225 | 129 | `0bf3aa181619` | 2,795, 1,491, 115 | `608d1db711da` |
-| `steps-washroom-pryce`, 223 | 2,849 | 1,444 | 118 | 225 | 129 | `23b811d1e230` | 2,810, 1,491, 115 | `f00b993dc4c7` |
-| `steps-washroom-brennock`, 224 | 2,862 | 1,448 | 118 | 226 | 129 | `6ad81df84621` | 2,823, 1,495, 115 | `91fba45441a4` |
-| `steps-washroom-wexcombe-lamps`, 225 | 2,862 | 1,448 | 118 | 228 | 129 | `5c6e7297c9e3` | 2,823, 1,495, 115 | `e18bc047a5a0` |
-| `steps-inside-pryce-ravelstone`, 211 | 2,862 | 1,446 | 118 | 228 | 129 | `86c5781a26fa` | 2,823, 1,493, 115 | `eed8a31bc0a6` |
-| `steps-inside-gym`, 212 | 2,862 | 1,448 | 118 | 228 | 129 | `5c15f285bac3` | 2,823, 1,495, 115 | `c12f7a1b12dd` |
-| `steps-inside-brennock`, 213 | 2,862 | 1,448 | 118 | 228 | 129 | `baa25215fb93` | 2,823, 1,495, 115 | `7c318435c961` |
-| `steps-inside-wexcombe`, 214 | 2,864 | 1,448 | 118 | 229 | 129 | `8649f325f0c4` | 2,825, 1,495, 115 | `0821b360167c` |
-| `steps-inside-lantern-hall`, 215 | 2,866 | 1,448 | 118 | 229 | 129 | `3352471459f8` | 2,827, 1,495, 115 | `43938120f01b` |
-| `steps-inside-wexcombe-arch`, 216 | 2,866 | 1,448 | 118 | 229 | 129 | `19bd20aa9b2f` | 2,827, 1,495, 115 | `b2ae1d6bacc1` |
-| `steps-inside-gym-office`, 217 | 2,866 | 1,448 | 118 | 229 | 129 | `048fdbeee89b` | 2,827, 1,495, 115 | `b31e916aef9e` |
+| List, seed | Blocks | Props | Kinds | Lights | Estimate | Map after it | With the starts let down | After DeVarne's rooms: blocks, props, kinds | Map after it |
+|---|---|---|---|---|---|---|---|---|---|
+| *the gym's landing* | 2,820 | 1,444 | 120 | 223 | 131 | `109cb06a6b35` | `09db3b8c9980` | 2,781, 1,491, 117 | `8aa41c6e9f1e` |
+| `steps-gym-lines`, 137 | 2,820 | 1,444 | 120 | 223 | 131 | `48fa421c9dc1` | `fff782a06925` | 2,781, 1,491, 117 | `f81b1627900a` |
+| `steps-washroom-wexcombe`, 221 | 2,824 | 1,442 | 119 | 223 | 130 | `0d1d4115c4b4` | `7ca396599f86` | 2,785, 1,489, 116 | `1a876acf30e2` |
+| `steps-washroom-aldergrove`, 222 | 2,834 | 1,444 | 118 | 225 | 129 | `100135cf7c56` | `385dddfab51e` | 2,795, 1,491, 115 | `895f5a0fb489` |
+| `steps-washroom-pryce`, 223 | 2,849 | 1,444 | 118 | 225 | 129 | `e03fd8fa918a` | `b3eaaeccfbe6` | 2,810, 1,491, 115 | `7871d07a3da4` |
+| `steps-washroom-brennock`, 224 | 2,862 | 1,448 | 118 | 226 | 129 | `14395a8d0d15` | `38d2d7a2948d` | 2,823, 1,495, 115 | `0d69479e8f37` |
+| `steps-washroom-wexcombe-lamps`, 225 | 2,862 | 1,448 | 118 | 228 | 129 | `5928da87b93e` | `84b46b30290b` | 2,823, 1,495, 115 | `a8dccc98a1c0` |
+| `steps-inside-pryce-ravelstone`, 211 | 2,862 | 1,446 | 118 | 228 | 129 | `b8500a149b57` | `9d1351a10933` | 2,823, 1,493, 115 | `038138e9d83c` |
+| `steps-inside-gym`, 212 | 2,862 | 1,448 | 118 | 228 | 129 | `56924522f049` | `a394cddbe483` | 2,823, 1,495, 115 | `703923676d3b` |
+| `steps-inside-brennock`, 213 | 2,862 | 1,448 | 118 | 228 | 129 | `b73fcafd87b5` | `35d6b1948cff` | 2,823, 1,495, 115 | `87a2cf6ddb0b` |
+| `steps-inside-wexcombe`, 214 | 2,864 | 1,448 | 118 | 229 | 129 | `cbd437830fde` | `a334c88dc3f3` | 2,825, 1,495, 115 | `ab1dedcf68ba` |
+| `steps-inside-lantern-hall`, 215 | 2,866 | 1,448 | 118 | 229 | 129 | `cf0a5ff33d6d` | `e7608019644e` | 2,827, 1,495, 115 | `67d918a7c289` |
+| `steps-inside-wexcombe-arch`, 216 | 2,866 | 1,448 | 118 | 229 | 129 | `86e64e1d3f68` | `9eca084db8f7` | 2,827, 1,495, 115 | `dc6089c59f5d` |
+| `steps-inside-gym-office`, 217 | 2,866 | 1,448 | 118 | 229 | 129 | `cd008bce22f3` | `f83187ed5eb3` | 2,827, 1,495, 115 | `06b91e04d43e` |
 
-"The gym's landing" is the map with the starts and the pack let down and the gym's paint in ([the gym's page](GYM-LANDING.md)). On the map without those two
-small lists, `109cb06a6b35`, the rows end at `2ef7f663878c`, and at `d92253d0b91a` without the washrooms.
+"With the starts let down" is the same with `STARTS=yes` in the campus session's script: three starts and a health pack that hang in the air today
+([the gym's page](GYM-LANDING.md#two-small-lists-beside-it)).
 
 - **The limit on kinds is no trouble.** The gym's landing leaves 120 of 120. Mine need none; the washrooms give two back.
 - **Any order.** I put my twelve before and after the other halls' six lists (Brennock, Aldergrove, Wexcombe, Lantern Hall, the clock tower's door, the timber) and before and
   after Architecture's thirteen outdoor lists: each time the same things on the map, only listed in another order, so the number is another one.
-- Has something before them changed, `scripts/indoor-table.sh <checkout> <folder>` prints this table for the map in that checkout, in a minute.
+- Has something before them changed, `scripts/indoor-table.sh <checkout> <folder>` prints this table for the map in that checkout, in one to two minutes.
 
 **Checked there the same way** (the capacity session's `check.sh`, 901f4b5b), all twelve lists together against the map without them: **nothing failed.**
 
