@@ -8,8 +8,8 @@ from here.
 ## In short
 
 - **The chapel alone can go on the map:** nothing failed, all 96 double partitions stand, and it draws one or two things a picture more than today.
-- **The chapel with the nine front buildings** keeps every limit, but kinds of prop stand at 120 of 120. At night it stays under the 650 draws, **if drawing round 3
-  is on main first.** Still to come: the whole `check.sh` on this stage with the next common copy, its draws at the fixed places, a real phone.
+- **The chapel with the nine front buildings** keeps every limit, but kinds of prop stand at 120 of 120. The stage as it will land, with the tennis court, has had its whole
+  check: [nothing failed](handover-4-front-stage.md). **Drawing round 3 has to be on main first**; still to come: a real phone.
 - **The whole copy** keeps every limit as well. With drawing round 3 it draws 16 % more than today on Low and 11 % more on High; without it 31 % and 22 %.
 - **One new fault, cured since:** a player could get stuck behind the old cottage's open front door.
 - **Bots play all four alike.** What differs between them is chance.
@@ -64,19 +64,20 @@ is in the office under the chapel, between a bookcase and a chair at (7.9, -4.0,
 
 One build with drawing round 3, each map in it. Low at 844 × 390, High at 1280 × 720. Counts, not times.
 
-| Draws a picture | Today, Low | Chapel alone, Low | Whole copy, Low | Today, High | Chapel alone, High | Whole copy, High |
-|---|---|---|---|---|---|---|
-| Mean of the 34 places | 203 | 205 | 236 | 309 | 310 | 344 |
-| The chapel's rear | 233 | 235 | 263 | 314 | 316 | 344 |
-| The gym's street door | 161 | 162 | 177 | 377 | 378 | 402 |
-| DeVarne's north porch | 181 | 182 | 204 | 251 | 252 | 275 |
-| Mean of all 46 places | 200 | 202 | 231 | 308 | 309 | 341 |
-| The dearest place | 375 | 377 | 424 | 520 | 522 | 574 |
-| Triangles, million, mean of all 46 | 0.88 | 0.87 | 0.99 | 1.48 | 1.47 | 1.62 |
+| Draws a picture | Today, Low | Chapel alone | Chapel and front | Whole copy | Today, High | Chapel alone | Chapel and front | Whole copy |
+|---|---|---|---|---|---|---|---|---|
+| Mean of the 34 places | 203 | 205 | 225 | 236 | 309 | 310 | 333 | 344 |
+| The chapel's rear | 233 | 235 | 252 | 263 | 314 | 316 | 335 | 344 |
+| The gym's street door | 161 | 162 | 179 | 177 | 377 | 378 | 400 | 402 |
+| DeVarne's north porch | 181 | 182 | 187 | 204 | 251 | 252 | 258 | 275 |
+| Mean of all 46 places | 200 | 202 | 221 | 231 | 308 | 309 | 330 | 341 |
+| The dearest place | 375 | 377 | 411 | 424 | 520 | 522 | 563 | 574 |
+| Triangles, million, mean of all 46 | 0.88 | 0.87 | 0.95 | 0.99 | 1.48 | 1.47 | 1.57 | 1.62 |
 
+- **The front's column** is the stage as it will land, with the tennis court, in that stage's own build. Today's map draws the same in both builds: at 46 of 46 places on Low, 45 of 46 on High.
 - **What drawing round 3 is worth here**, the 34 places without it: Low 212, 214 and **278**, High 318, 320 and **388**. It takes 42 to 44 draws off the whole copy and 9 off today's map.
 - The whole copy costs most at DeVarne's south doors (about 55 more on Low, 60 on High) and in the overview from the south-west; least in the hall and at the health centre.
-- **Being counted:** the chapel with the front buildings, and a place in the street before Harlan Pryce. (A first point there stood inside a tree's crown; it is left out.)
+- **In the street before Harlan Pryce**, between the trees, not one of the 46: 291 today and 315 with the front on Low, 379 and 412 on High.
 
 ## The gate at night: draws with 64 players
 
@@ -95,6 +96,8 @@ and the scenery past the border.)
 |---|---|---|---|
 | Today | 490 | 587 | 0 |
 | Whole copy | 599 | **685** | **4** |
+
+The front as it will land, played again in its own build: 498 in the mean and 605 at the dearest start, today's map there 472 and 568.
 
 **So drawing round 3 has to land before the front buildings do.** It takes 76 draws off the whole copy and 8 off today's map.
 

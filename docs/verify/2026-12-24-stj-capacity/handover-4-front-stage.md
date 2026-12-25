@@ -1,0 +1,103 @@
+# Handover 4, the nine front buildings as they will land: holds
+
+Capacity and validation, 25 December 2026. The map is the chain's second stage: the chapel with the tennis court (`fd3b1b76d7c4`), then the front, content **`962feb370edd`**, made
+with the campus session's `landing.sh` (its branch, 493c7a9b5) on `wip/chapel-map-4` 179e2e0c9: the second set of pieces, drawing round 3, lane A's cures. abb2a6d01 on that branch
+adds tests only. Nothing here is on the map.
+
+**Nothing failed. The front costs 22 draws a picture more than today's map on Low and 24 on High, about a tenth; at night it stays 45 under CI's limit at the dearest start.** What it
+waits for from here on is a real phone.
+
+**What ran on which version.** The whole check ran on `7a665ea7c9e1`, the front as it was until 05:21 UTC. The newer one differs in a single number, compared entry by entry: a slab in
+the farmhouse's attic is 4.16 m wide instead of 4.20 m. On the newer one I repeated the counts, the map check, the traps and the farmhouse's walks and loose bodies, and made the night
+gate, the draws and the matches.
+
+## What a picture costs
+
+One build of `wip/chapel-map-4` with each map in it, the same 47 places as on [the finished copy's page](finished-copy.md). Low at 844 × 390, High at 1280 × 720. Counts, not times.
+
+| Draws a picture | Today, Low | With the front, Low | Today, High | With the front, High |
+|---|---|---|---|---|
+| Mean of the phone test's 34 places | 203 | **225** | 309 | **333** |
+| over the whole campus (2) | 339 | 380 | 482 | 525 |
+| at and in the front buildings (8) | 116 | 134 | 238 | 258 |
+| at and in the chapel (5) | 235 | 256 | 337 | 358 |
+| at and in DeVarne (12) | 221 | 247 | 310 | 336 |
+| at and in Harlan Pryce (5) | 166 | 178 | 264 | 279 |
+| The dearest place, the far start | 375 | 411 | 520 | 563 |
+| Triangles, million, mean of all 47 | 0.89 | 0.96 | 1.49 | 1.57 |
+
+The chapel alone is one or two draws of that; the front buildings are the rest. No place got cheaper. Most more: the views over the whole campus (up to 43 on Low, 44 on High), and at the
+gable house itself 32 and 38.
+
+## At night, 64 players on High (CI's gate, at most 650 draws)
+
+18 fixed starts, one run at each, both maps in the same build:
+
+| | Mean of 18 starts | Dearest start | Starts over 650 |
+|---|---|---|---|
+| Today | 472 | 568 | 0 |
+| **With the front** | **498** | **605** | **0** |
+
+The dearest is (110, 1, 52) on both. Without the players the front draws 14 to 44 more than today at every one of the 18. An earlier run on the draft of 24 December had 521 and 612; the
+build is newer now, and who is in view differs from run to run.
+
+## Counts against the limits
+
+| | Chapel and court | with the front | then Harlan Pryce | Limit |
+|---|---|---|---|---|
+| Solid blocks | 2,921 | **2,765** | 2,782 | 3,000 |
+| Props | 1,494 | **1,415** | 1,444 | 1,500 |
+| Kinds of prop | 120 | **120** | 120 | 120 |
+| Estimated draws | 131 | **131** | 131 | 136 |
+| Lights | 191 | **210** | 221 | 256 |
+| File | 605 KB | **802 KB** | 823 KB | 3 MB |
+
+**The kinds stand at the limit itself on all three stages.** The next piece of a kind the map doesn't have yet is refused until another kind goes. Harlan Pryce's stage
+(`9b5f34d45962`) is only counted here and passes the map check; its own check comes when it is its turn.
+
+All 96 double walls stand. Of the two old packs 38 pieces are left (111 today), none more of any kind.
+
+## Getting about
+
+| | |
+|---|---|
+| Ways of the bots | 1,888 of 1,888 found, 0.25 m shorter in the mean than with the chapel alone; to the flags none more than 5 m longer, one more than 5 m shorter |
+| Walks into every room of the nine | 221 places, 2,424 walks in each of three sizes: 2,380 arrive, **44 stop at a parked buggy** beside the hall (`mount_2858`), which stands on today's map in the same spot and stops the same walks there. Without it all arrive |
+| Room overhead | 2.60 m at the least; the largest body needs 2.12 m |
+| Bodies let loose at random | 18 buildings the steps touch, 144 bodies in each of three sizes: nobody shut in, nobody caught |
+| Narrow gaps | three new ones a body just fits into: two in the hollow's east house, one in the chapel's basement. 144 bodies let loose round each: nobody caught |
+| The corner behind the cottage's open front door, where a player was held for good on the draft | closed: 0.56 m are left, the smallest body is 0.62 m wide |
+| Traps for bots | none |
+| Floors shut off | none that isn't on today's map. Two small ones under DeVarne (8 m² each) only players reach, and they get out again |
+| Map check | passes. Its "13 things float" are the church's four roof bays and nine pictures on walls |
+
+## How bots play it
+
+24 matches on the server with 24 bots, three minutes each: team deathmatch, flags and hill, seeds 1 to 4, the chapel's stage without and with the front:
+
+| Mean of 12 (least to most of one match) | Without | With the front |
+|---|---|---|
+| Kills a minute | 30.1 (17.3 to 43.3) | 29.1 (13.3 to 40.7) |
+| Stuck for a moment, a bot an hour | 26.5 | 25.9 |
+| Stuck for good, a bot an hour | 1.94 (0 to 5.00) | 1.60 (0 to 4.17) |
+| Metres walked, a bot a minute | 259 | 263 |
+| Share of the time in the church | 0.5 % | 1.7 % |
+| in the other eight buildings together | 0.1 % | 0.2 % |
+
+No difference beyond chance. Bots go into the church now; into the houses hardly ever, so **these matches say nothing about how the houses play.**
+
+**Seen on the way, on today's map just the same:** the ammo box east of DeVarne (`pickup_2891`) is solid, and the bots' floor runs right through it: 37 of 373 times a bot got stuck, it was
+there. Cutting the box out of their floor is no cure: tried on a copy, the bots then stop too far away and refill 6 times instead of 29 in six matches, and the sum of all cases stays
+the same. Nothing to do now; if lane A ever touches it, the bots' stopping distance has to go with it.
+
+## What changes outside the nine houses
+
+- **The graveyard gets emptier.** Outside the church 29 gravestones and two obelisks go (pieces of the two old packs), 14 headstones and two angels of our own come. The ten gravestones
+  inside the old church go as well. For whoever starts there (`spawn_2934`) the nearest stone stays 3.7 m away, but within 25 m eight stones are left of 16. **A question for the owner's
+  "every visible detail stays":** more headstones cost no kind and no draw (one batch), only props. On this map 85 are free, on the finished campus about seven.
+- The church's own bell tower stands anew. Two cars come: a pickup on the long house's drive and a small old car in its garage.
+
+## Not proven
+
+- **What a real phone needs for it.** The counts are exact, the times from this container are software. The phone page measures today, the chapel, the front and the finished copy.
+- Pictures: looked at by the campus session and the lead, not by me. Early hits after arriving: the campus session's.
