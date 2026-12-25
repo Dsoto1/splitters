@@ -465,6 +465,17 @@ describe("the barracks hall's front (core.hall_front)", () => {
     expect(held).toEqual([]);
   });
 
+  it('leaves no gap beside the sofa on the ground floor that just holds a large body (94 cm to the wall until 25 December; such a body is 94.4 cm wide)', () => {
+    const map = front(0);
+    const sofa = map.entities.find((e) => e.kind === 'prop' && e.model === 'kit.sofa.two_seat' && Math.hypot(e.position[0] - 9.6, e.position[2] + 4.55) < 0.3)!;
+    const wall = map.entities.find((e) => e.kind === 'block' && e.name === 'Room wall' && Math.hypot(e.position[0] - 7.65, e.position[2] + 7.8) < 0.01)! as Extract<MapDocument['entities'][number], { kind: 'block' }>;
+    const end = Math.min(...propBoxes(map, true).filter((b) => b.sourceId === sofa.id).map((b) => boxBounds(b).min[0]));
+    const gap = end - (wall.position[0] + wall.size[0] / 2);
+    // Wide enough for the usual body to turn round in, too narrow for the large one to get into.
+    expect(gap).toBeGreaterThan(0.86);
+    expect(gap).toBeLessThan(2 * 0.4 * BODY_SIZES.large.scale - 0.02);
+  });
+
   it.each([undefined, { offices: 'double' }])('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them (%j)', (options) => {
     const map = front(0, options);
     const walls = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.name === 'End partition');
