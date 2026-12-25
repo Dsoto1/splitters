@@ -41,8 +41,8 @@ cases. Types: clean in all four packages.
 | Sunken Kingdom | 2,041 → 2,123 | 32,470 → 32,456 |
 | the half-timbered house of the pictures (16 × 16 m, two storeys, 2 doors, a room door and 7 windows below) | 27 more | 3,001 → 3,146 |
 
-One side: a doorway 2 boxes more, a window or a broken wall 3 (4 on the half-timbered front), two windows 6, a school's four windows 12. No new
-material.
+One side has so many boxes more: a doorway 2; on the half-timbered front each window 3 and a broken wall 4; on the Egyptian front each sash
+window 2 and a broken wall 3 (its other windows end below the band). No new material.
 
 ## Pictures
 
