@@ -17,6 +17,14 @@ function assetVersion(): string {
   }
 }
 
+/** What the folders of public/ hold (assetFolders.ts). The site players get can't do without: every update would be a first visit again. */
+function folders(): Record<string, string> {
+  const found = assetFolders(fileURLToPath(new URL('./public', import.meta.url)));
+  if (!Object.keys(found).length && process.env.CI && process.env.VITE_HUB === 'self')
+    throw new Error("assetFolders: git can't name what packages/client/public holds (a file there that isn't committed as it stands?), and players would fetch every file again after every update (docs/HOSTING.md)");
+  return found;
+}
+
 /**
  * Vendor code in chunks of its own, which keep their names (and hashes) from
  * one release to the next while our code changes: `babylon` (the part of
@@ -61,7 +69,7 @@ export default defineConfig({
   // Babylon loads its shaders on demand; pre-bundled, those lazy files went missing whenever the
   // dev cache was rebuilt ("file does not exist … default.vertex-….js"). Serve it as plain ES modules.
   optimizeDeps: { exclude: ['@babylonjs/core', '@babylonjs/loaders', '@babylonjs/materials'] },
-  define: { __APP_VERSION__: JSON.stringify(pkg.version ?? '0.0.0'), __ASSET_VERSION__: JSON.stringify(assetVersion()), __ASSET_FOLDERS__: JSON.stringify(assetFolders(fileURLToPath(new URL('./public', import.meta.url)))) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version ?? '0.0.0'), __ASSET_VERSION__: JSON.stringify(assetVersion()), __ASSET_FOLDERS__: JSON.stringify(folders()) },
   build: { target: 'es2022', chunkSizeWarningLimit: 4096, rollupOptions: { output: { manualChunks: vendorChunks() } } },
   // The offline match's worker (game/simWorker.ts) loads the simulation lazily: ES module workers split like the page.
   // Rapier gets the same chunk there as on the page: the same bytes under the same hashed name, so the
