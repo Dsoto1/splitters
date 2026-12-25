@@ -1,7 +1,7 @@
 # The tennis court on Tamarack Street: a real fence
 
 25 December 2026, Architecture session, for lane B's lead. **The lead is putting the piece and its list on the map's next candidate, together with the
-chapel. It is checked on the chapel's stage with the court (content `fd3b1b76d7c4`), but for the draws, which Capacity is counting.**
+chapel. It is checked on the chapel's stage with the court (content `fd3b1b76d7c4`), draws included.**
 
 **[Before and after, High and Low](88-court-fence.jpg)** · **[From near: gateway, mesh, net, cloth](89-court-near.jpg)**
 
@@ -50,9 +50,30 @@ The model: 8,216 triangles near, 3,096 from 60 m on, 299 KB, 396 collision boxes
 | 20 bots set down in and round the court, 36 times for 25 s | they pass the gateways 494 times and the net's ends 267 times, nobody anywhere else; stuck 40 times, once for good. On the court as it is today: 64 times, three times for good |
 | Three bots' matches without and three with the court | kills a minute 17.8 and 18.1. No bot came to the court by itself, in either |
 | Tests | the piece's own (6), the kit's and the tools', type check of shared and client: all pass |
+| Every unit test that reads this map, with chapel and court on it (33 files, among them the flicker check and the all-maps test) | all pass once the mend 5eae669b9 is in. Without it six tests of `facesUpdate` are red, on the coverage map, not on this one |
 | Coverage map with one court at (−60, 143.5), 145 m from the nearest start, and with the mend 5eae669b9 | all 12 test files that read that map pass, 264 tests |
 
 The walks, loose bodies, headroom and ways also pass on the two stages after the chapel's.
+
+## Draws, counted by Capacity
+
+Draws, then thousands of triangles, by day, without and with the court. Counted with the piece from d34bab632; the net's width changes no draw.
+
+| Place | Low (844 × 390) | High (1280 × 720) |
+|---|---|---|
+| From the street | 126 → 126, 668 → 676 | 257 → 258, 1,491 → 1,508 |
+| From the lawn in the east | 197 → 197, 915 → 923 | 298 → 298, 1,278 → 1,285 |
+| Inside, by the north-east gateway | 124 → 124, 685 → 692 | 242 → 242, 1,055 → 1,061 |
+
+**By night**, High, 64 players, from the nearest start (spawn_2932, 31 m away) looking north: 558 → 559 draws, limit 650.
+
+Capacity also ran the team's whole check on the same map with the newest piece: nothing failed, all 96 partitions stand.
+
+## What changes for play
+
+**The court opens a lot of sight.** The black walls were 3.5 m high and hid everything behind them. Capacity's count across that ground: one body sees
+another on 55 % of the lines, before on 13 %; lines longer than 50 m go from 3,360 to 18,536. No start newly sees another start, a flag or a hill that is
+nearer than 220 m. Whoever crosses the court can be seen and shot at from the street and from the lawns; only the cloth at the south end hides.
 
 ## Flaws and what isn't proven
 
