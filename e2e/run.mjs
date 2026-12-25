@@ -33868,6 +33868,16 @@ async function chathostFlow(browser) {
     // The same while they wait for their next life, whose line stands above: a prompt written on purpose is not on it (AWAY-LINE-PROMPT).
     const down = await friend.evaluate(`(${awayWhileDown})([window.__cs.hud])`);
     check(down.length === 0, `chat: down and idle, that line is clear of the wait, of a use prompt and of the crosshair, by keys, controller and touch (${JSON.stringify(down)})`);
+    // Whoever is idle can be written to: with nobody else in the match, Enter opens the box all the same (CHAT-TO-IDLE).
+    await playWithoutMouse(host);
+    await host.keyboard.press('Enter');
+    const opened = await host.waitForFunction(() => window.__cs.chatBox.open, null, { polling: 100, timeout: T(10000) }).then(() => true, () => false);
+    if (opened) {
+      await host.keyboard.type('are you there');
+      await host.keyboard.press('Enter');
+    }
+    const still = await host.evaluate((s) => window.__cs.hud.rosterOf(s)?.aw, at);
+    check(opened && still === 'Friend' && (await sees(friend, 'Hosty: are you there', T(opened ? 90000 : 0))), `chat: Enter opens the box for an idle friend, the only other person, and they get the line (${opened}, ${still}, ${await lines(friend)})`);
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
     await host.evaluate(() => {
