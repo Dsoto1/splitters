@@ -937,7 +937,7 @@ click **Copy my account ID**. In AWS CloudShell, run
 
 **Then, any time:** open MapMaker signed in. Open… lists the official maps as
 **Official map** (not "Template"): they open as they are, with their own ID,
-instead of as a remix. Change what you like, then **Publish** (top bar, orange):
+instead of as a remix. Change what you like, then **File → Publish…** (orange):
 it says whether this replaces an official map or adds a new one, refuses a map
 with errors, and lists every version published before with **Restore**. **Go
 back to the built-in version** stops using the published one. A map of your own
