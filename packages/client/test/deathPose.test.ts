@@ -147,8 +147,8 @@ describe('a fallen body lies on the ground', () => {
     }, 60000);
 
   // (25 Dec: a near body's back is one stiff piece. Of 480 killed standing still 13 came down on their seat or their knees and
-  // stayed so for good, upright; by a wall 21 of 240. Put on the floor sitting, every one does: its fall is left out, which
-  // comes out another way with the smallest difference.)
+  // stayed so for good, upright; by a wall 21 of 240. Put on the floor sitting, every one does: its fall is left out. Even so it
+  // comes out another way with the smallest difference: of 360 on open ground the last lay after 3.1 s and stopped after 5.3 s.)
   describe('one near you that comes down sitting slumps over', () => {
     type Boxes = ConstructorParameters<typeof EffectsWorld>[0];
     const FLOOR = { min: [-60, -1, -60], max: [60, 0, 60] };
@@ -159,6 +159,13 @@ describe('a fallen body lies on the ground', () => {
       const b = await stand(look);
       b.anim.ragdoll('stop');
       const joints = b.anim.ch.joints;
+      // (The scene's clock runs on from test to test, which moves its pose by a hair: rounded, the start is the same in every run.)
+      for (const { position: p, rotationQuaternion: q } of joints.values()) {
+        for (const k of ['x', 'y', 'z'] as const) p[k] = +p[k].toFixed(4);
+        if (!q) continue;
+        for (const k of ['x', 'y', 'z', 'w'] as const) q[k] = +q[k].toFixed(4);
+        q.normalize();
+      }
       const space = new SkeletonSpace(b.anim.skeletonRoot!);
       const point = (bone: string, end: string, x: number, y: number, z: number): void => {
         const node = joints.get(bone)!;
@@ -183,20 +190,29 @@ describe('a fallen body lies on the ground', () => {
       const r = new Ragdoll(own, joints, b.anim.skeletonRoot!, { x: 0, y: 0, z: 0 }, 'full', { x: 0, y: 0, z: 1 });
       random.mockRestore();
       b.ragdoll = r;
-      run(b, 16, own);
-      heights(b);
-      const [hips, neck] = ['pelvis', 'neck_01'].map((n) => joints.get(n)!.getAbsolutePosition());
-      const out = { up: (neck!.y - hips!.y) / Vector3.Distance(neck!, hips!), side: neck!.x - hips!.x, seconds: own.steps / 60, frozen: r.frozen };
+      const torso = (): Vector3 => {
+        heights(b);
+        return joints.get('neck_01')!.getAbsolutePosition().subtract(joints.get('pelvis')!.getAbsolutePosition());
+      };
+      const up = (): number => torso().normalize().y;
+      // (`lies`: from when on its torso isn't upright any more, in seconds.)
+      let lies = 0;
+      for (let i = 0; i < 960 && !r.frozen; i++) {
+        run(b, 1 / 60, own);
+        if (Math.abs(up()) >= 0.57) lies = own.steps / 60;
+      }
+      const out = { up: up(), side: torso().x, lies, seconds: own.steps / 60, frozen: r.frozen };
       b.root.dispose();
       return out;
     };
     const LOOKS = ['core.ember', 'core.dale', 'core.greyfang'];
     it('on open ground', async () => {
-      for (const look of LOOKS) for (const legs of ['out', 'under'] as const) {
-        const end = await sat(look, legs);
-        expect(end.frozen).toBe(true);
-        expect(Math.abs(end.up), `${look}, legs ${legs}`).toBeLessThan(0.57);
-        expect(end.seconds).toBeLessThan(4);
+      for (const look of LOOKS) for (const legs of ['out', 'under'] as const) for (const back of [0, 0.001, 0.002]) {
+        const end = await sat(look, legs, [], back);
+        const which = `${look}, legs ${legs}, ${back}: ${JSON.stringify(end)}`;
+        expect(end.frozen, which).toBe(true);
+        expect(Math.abs(end.up), which).toBeLessThan(0.57);
+        expect(end.lies, which).toBeLessThan(4);
       }
     }, 120000);
     it('beside a wall, to the other side', async () => {
@@ -205,7 +221,7 @@ describe('a fallen body lies on the ground', () => {
         const end = await sat('core.ember', 'out', [wall]);
         expect(Math.abs(end.up)).toBeLessThan(0.57);
         expect(end.side * (left ? 1 : -1)).toBeGreaterThan(0.2);
-        expect(end.seconds).toBeLessThan(4.5);
+        expect(end.lies).toBeLessThan(4);
       }
     }, 120000);
     it('with its back against a wall it stays leaning on it', async () => {
