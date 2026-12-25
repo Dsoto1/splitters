@@ -1180,7 +1180,7 @@ async function ziplineChecks(browser) {
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: 8 }));
   const doc = () => page.evaluate(() => window.__editor.doc);
   const clickWorld = async (x, z) => {
-    const p = await page.evaluate(([x, z]) => window.__editor.view.project({ x, y: 0, z }), [x, z]);
+    const p = await drawnPlace(page, x, 0, z);
     await page.mouse.move(p.x, p.y);
     await page.mouse.click(p.x, p.y);
   };
@@ -1189,6 +1189,9 @@ async function ziplineChecks(browser) {
   await page.keyboard.press('Escape');
   let zip = (await doc()).entities.find((e) => e.kind === 'zipline');
   check(!!zip && Math.hypot(zip.end[0], zip.end[2]) > 10, `the Zipline palette entry places a zipline with a far end (${JSON.stringify(zip && { at: zip.position, end: zip.end })})`);
+  // (The starter room's wall stands across it: the navigation check, a moment after the edit, says so.)
+  const flagged = await page.waitForFunction(() => /Zipline 1: something solid is in the way/.test(document.getElementById('ed-issues')?.textContent ?? ''), null, { timeout: T(20000) }).then(() => true, () => false);
+  check(flagged, 'a line through the starter room is on the list of problems');
   await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), zip?.id);
   await page.waitForSelector('#ed-zip-ends', { timeout: T(10000) });
   // Place ends on the map: a click on the ground puts the far end there, and the start drags out of the starter room
@@ -1205,13 +1208,12 @@ async function ziplineChecks(browser) {
   zip = (await doc()).entities.find((e) => e.kind === 'zipline');
   const far = zip && [zip.position[0] + zip.end[0], zip.position[1] + zip.end[1], zip.position[2] + zip.end[2]];
   check(!!far && Math.hypot(far[0] - 26, far[2] - 12) < 0.05 && Math.abs(far[1]) < 0.05 && Math.hypot(zip.position[0] - 24, zip.position[2] + 12) < 0.05, `"Place ends on the map" puts the far end where you click and drags the start (${JSON.stringify(zip && { at: zip.position, far })})`);
-  // (The level checks run a moment after each change: a line through the starter room is flagged until they catch up.)
-  const valid = await page.waitForFunction(() => !/zipline/i.test(document.getElementById('ed-issues')?.textContent ?? ''), null, { timeout: T(20000) }).then(() => true, () => false);
-  const issues = await page.textContent('#ed-issues');
-  check(valid, `the zipline validates (${(issues ?? '').slice(0, 200)})`);
-
+  // Test at once, the list still speaking of the wall: the map is checked again before it is refused (mapChecks.ts, askAgain).
   await page.keyboard.press('F5');
-  await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
+  const tested = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) }).then(() => true, () => false);
+  const issues = await page.evaluate(() => ({ zipline: window.__editor.checks.allIssues(false).filter((i) => i.code.startsWith('zipline.')).map((i) => window.__editor.checks.say(i)), said: document.getElementById('ed-toast')?.textContent }));
+  check(tested && !issues.zipline.length, `the zipline validates, and Test pressed right after the edit that moved it clear starts (${JSON.stringify(issues)})`);
+  if (!tested) throw new Error('no Test to ride the zipline in');
   await holdBots(page);
   // Stand under the start post, facing along the line, and press E (one tick).
   const start = { x: zip.position[0] + 0.2, y: zip.position[1], z: zip.position[2] + 1.5 };

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Test, a bot test run and Play with friends no longer refuse a map for a problem your last edit has just solved. The map is looked at again at once, and then it starts.
 - St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in.
 - MapMaker's Publish, for the game's owner: a map can go out in the place of an official one. That map's favourites, Story wins and unlocks stay, and before it goes a list says what would break or change.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
