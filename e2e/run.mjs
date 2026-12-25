@@ -1198,7 +1198,7 @@ async function ziplineChecks(browser) {
   await page.evaluate(() => window.__editor.view.focus({ x: 0, y: 0, z: 8 }));
   const doc = () => page.evaluate(() => window.__editor.doc);
   const clickWorld = async (x, z) => {
-    const p = await page.evaluate(([x, z]) => window.__editor.view.project({ x, y: 0, z }), [x, z]);
+    const p = await drawnPlace(page, x, 0, z);
     await page.mouse.move(p.x, p.y);
     await page.mouse.click(p.x, p.y);
   };
@@ -1207,6 +1207,9 @@ async function ziplineChecks(browser) {
   await page.keyboard.press('Escape');
   let zip = (await doc()).entities.find((e) => e.kind === 'zipline');
   check(!!zip && Math.hypot(zip.end[0], zip.end[2]) > 10, `the Zipline palette entry places a zipline with a far end (${JSON.stringify(zip && { at: zip.position, end: zip.end })})`);
+  // (The starter room's wall stands across it: the navigation check, a moment after the edit, says so.)
+  const flagged = await page.waitForFunction(() => /Zipline 1: something solid is in the way/.test(document.getElementById('ed-issues')?.textContent ?? ''), null, { timeout: T(20000) }).then(() => true, () => false);
+  check(flagged, 'a line through the starter room is on the list of problems');
   await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), zip?.id);
   await page.waitForSelector('#ed-zip-ends', { timeout: T(10000) });
   // Place ends on the map: a click on the ground puts the far end there, and the start drags out of the starter room
@@ -1223,17 +1226,12 @@ async function ziplineChecks(browser) {
   zip = (await doc()).entities.find((e) => e.kind === 'zipline');
   const far = zip && [zip.position[0] + zip.end[0], zip.position[1] + zip.end[1], zip.position[2] + zip.end[2]];
   check(!!far && Math.hypot(far[0] - 26, far[2] - 12) < 0.05 && Math.abs(far[1]) < 0.05 && Math.hypot(zip.position[0] - 24, zip.position[2] + 12) < 0.05, `"Place ends on the map" puts the far end where you click and drags the start (${JSON.stringify(zip && { at: zip.position, far })})`);
-  // (The level checks run a moment after each change, the navigation check about a second after it: a line through the
-  // starter room is flagged until they catch up, and Test refused for it. So the check of the map as it is now.)
-  const valid = await page.waitForFunction(() => {
-    const { checks, doc } = window.__editor;
-    return checks.prebuiltDoc === doc && !/zipline/i.test(document.getElementById('ed-issues')?.textContent ?? '');
-  }, null, { timeout: T(20000) }).then(() => true, () => false);
-  const issues = await page.textContent('#ed-issues');
-  check(valid, `the zipline validates (${(issues ?? '').slice(0, 200)})`);
-
+  // Test at once, the list still speaking of the wall: the map is checked again before it is refused (mapChecks.ts, askAgain).
   await page.keyboard.press('F5');
-  await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
+  const tested = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) }).then(() => true, () => false);
+  const issues = await page.evaluate(() => ({ zipline: window.__editor.checks.allIssues(false).filter((i) => i.code.startsWith('zipline.')).map((i) => window.__editor.checks.say(i)), said: document.getElementById('ed-toast')?.textContent }));
+  check(tested && !issues.zipline.length, `the zipline validates, and Test pressed right after the edit that moved it clear starts (${JSON.stringify(issues)})`);
+  if (!tested) throw new Error('no Test to ride the zipline in');
   await holdBots(page);
   // Stand under the start post, facing along the line, and press E (one tick).
   const start = { x: zip.position[0] + 0.2, y: zip.position[1], z: zip.position[2] + 1.5 };
@@ -1892,6 +1890,75 @@ async function editoruxFlow(browser) {
   check(led.points.length === was.points.length + 1 && JSON.stringify(led.points.slice(1)) === JSON.stringify(was.points) && Math.hypot(led.points[0][0] - was.points[0][0] - 3, led.points[0][2] - was.points[0][2] - 6) < 1, `Add points at the start puts the next click before the first point (${JSON.stringify(led.points[0])})`);
   await page.keyboard.press('Control+z');
   await page.waitForFunction((n) => window.__editor.doc.paths?.at(-1)?.points.length === n, was.points.length, { timeout: T(5000) }).catch(() => {});
+  {
+    // An end by another path: a ring shows where the map is drawn with the two joined, and a click or a drag puts the end
+    // right there; with Alt held it stays under the pointer. One undo step each.
+    const before = (await doc()).paths.length;
+    await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 30 }));
+    await page.selectOption('#ed-path-list', '');
+    for (const [x, z] of [[18, 33], [42, 33]]) await clickAt(x, 0, z);
+    await page.selectOption('#ed-path-list', '');
+    await clickAt(30, 0, 20);
+    const by = (await doc()).paths.at(-1);
+    // (60 cm before that path's edge.)
+    const edge = by.points[0][2] - by.width / 2;
+    const near = await at(30, 0, edge - 0.6);
+    const ringSays = (says) => page.waitForFunction((says) => {
+      const [ring, line] = [window.__editor.view.scene.getMeshByName('pathRing'), document.getElementById('ed-target').textContent];
+      return ring && new RegExp(says).test(line) && { x: ring.position.x, z: ring.position.z, line };
+    }, says, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
+    const end = async () => (await doc()).paths.at(-1).points[1];
+    await page.mouse.move(near.x, near.y);
+    const shown = await ringSays('^Click: the end joins Path \\d+');
+    await shot('path-join-ring');
+    await page.mouse.click(near.x, near.y);
+    await page.waitForFunction((n) => window.__editor.doc.paths.length === n, before + 2, { timeout: T(5000) }).catch(() => {});
+    const clicked = await end();
+    check(shown && Math.abs(shown.z - edge) < 0.02 && Math.hypot(clicked[0] - shown.x, clicked[2] - shown.z) < 0.02, `a path's end put by another path goes to that one's edge, where a ring showed it before the click (${JSON.stringify({ edge, shown, clicked })})`);
+    // Taken hold of again: with Alt it stays 60 cm off, without it goes to the edge.
+    // (`ms`: when each part was through. On GitHub's runners the second drag took 14 to 16 s, the first 2: this says where.)
+    const dragEnd = async (held) => {
+      const [t0, ms] = [Date.now(), {}];
+      const lap = (part) => (ms[part] = Date.now() - t0);
+      const from = await end();
+      const h = await at(from[0], from[1], from[2]);
+      lap('found');
+      if (held) await page.keyboard.down(held);
+      await page.mouse.move(h.x, h.y);
+      lap('there');
+      await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: T(5000) }).catch(() => {});
+      lap('lit');
+      await page.mouse.down();
+      lap('held');
+      await page.mouse.move(near.x + 40, near.y + 20, { steps: 3 });
+      await page.mouse.move(near.x, near.y, { steps: 3 });
+      lap('moved');
+      const says = await ringSays(held ? '^Stays here \\(Alt\\).*Path \\d+' : '^Joins Path \\d+');
+      lap('ring');
+      await page.mouse.up();
+      if (held) await page.keyboard.up(held);
+      lap('up');
+      return { says, put: await end(), ms };
+    };
+    const free = await dragEnd('Alt');
+    check(free.says && Math.abs(free.says.z - edge) < 0.02 && Math.abs(free.put[2] - (edge - 0.6)) < 0.15, `with Alt held a dragged end stays under the pointer, the ring and the line below telling that it is drawn joined (${JSON.stringify(free)})`);
+    const snapped = await dragEnd('');
+    // (The marks are drawn anew with the next frame, not as the button comes up.)
+    const ringGone = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('pathRing'), null, { timeout: T(10000) }).then(() => true, () => false);
+    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && ringGone, `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify({ edge, ...snapped, ringGone })})`);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction((z) => window.__editor.doc.paths.at(-1).points[1][2] === z, free.put[2], { timeout: T(5000) }).catch(() => {});
+    check(JSON.stringify(await end()) === JSON.stringify(free.put), 'one undo puts the end back where it was');
+    // (The map as it was, its path open in the pane again.)
+    for (let n = 0; n < 6 && (await doc()).paths.length > before; n++) {
+      const rev = await page.evaluate(() => window.__editor.history.revision);
+      await page.keyboard.press('Control+z');
+      await page.waitForFunction((r) => window.__editor.history.revision !== r, rev, { timeout: T(5000) }).catch(() => {});
+    }
+    await page.selectOption('#ed-path-list', road.id);
+    await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 40 }));
+    await settle();
+  }
   {
     // Fit ground to a path, and the path onto the ground (the Paths pane's Ground buttons): one undo step each.
     // The ground as made at a point (between the terrain's vertices), and the edit count.

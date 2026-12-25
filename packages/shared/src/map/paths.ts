@@ -1,7 +1,9 @@
 import { pathGeometry, pathUses } from './track.ts';
-import { TERRAIN_SURFACES, groundIndex, terrainHeightAt, type TerrainData, type TerrainMaterial } from './terrain.ts';
+import { MAX_GROUNDS, TERRAIN_SURFACES, groundIndex, terrainHeightAt, type TerrainData, type TerrainMaterial } from './terrain.ts';
 import type { MapDocument, MapPath, PathStyle } from './schema.ts';
 import { groundCutAt, type GroundCut } from './terrainCuts.ts';
+import { drawnLine, pathJoins, pathsOverlap, type PathJoins } from './pathJoins.ts';
+import { drawnPoints, type Line } from './pathLines.ts';
 
 /**
  * Paths: roads, streets, trails and walkways, the race track and AI routes,
@@ -109,7 +111,8 @@ export const PATH_PLANT_MARGIN = 0.5;
 /**
  * Where the ground's own plants may not grow (owner, 2026-12-14: "bushes, trees, grass and any other foliage should
  * not appear where paths, roads, rivers … are drawn"): on every drawn path (a road, trail, walk or race road, laid or
- * not), its width plus `margin` either side, ends included. Null when the map draws none. Plants placed by hand (props)
+ * not), its width plus `margin` either side, ends included, round the bend where two are drawn as one, and on the
+ * rounded corners where one opens into another (pathJoins.ts). Null when the map draws none. Plants placed by hand (props)
  * are the author's and stay where they are. Fast for every plant of a big map: each segment of each path's centre line
  * is filed in the 4 m squares it reaches, and a point looks only at its own square's.
  */
@@ -118,24 +121,26 @@ export function onDrawnPath(paths: readonly MapPath[] | undefined, margin = PATH
   const segs: { ax: number; az: number; bx: number; bz: number; r2: number }[] = [];
   const squares = new Map<number, number[]>();
   const key = (i: number, j: number) => i * 65536 + j;
+  const file = (a: { x: number; z: number }, b: { x: number; z: number }, r: number) => {
+    const id = segs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, r2: r * r }) - 1;
+    for (let i = Math.floor((Math.min(a.x, b.x) - r) / SQ); i <= Math.floor((Math.max(a.x, b.x) + r) / SQ); i++)
+      for (let j = Math.floor((Math.min(a.z, b.z) - r) / SQ); j <= Math.floor((Math.max(a.z, b.z) + r) / SQ); j++) {
+        const kk = key(i, j);
+        const list = squares.get(kk);
+        if (list) list.push(id);
+        else squares.set(kk, [id]);
+      }
+  };
+  const joins = pathJoins(paths);
   for (const p of paths ?? []) {
     if (!pathDrawn(p) || p.points.length < 2) continue;
-    const g = pathGeometry(p);
-    const r = p.width / 2 + margin;
-    const n = g.samples.length;
-    const last = g.loop ? n : n - 1;
-    for (let k = 0; k < Math.max(1, last); k++) {
-      const a = g.samples[k]!;
-      const b = g.samples[(k + 1) % n] ?? a;
-      const id = segs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, r2: r * r }) - 1;
-      for (let i = Math.floor((Math.min(a.x, b.x) - r) / SQ); i <= Math.floor((Math.max(a.x, b.x) + r) / SQ); i++)
-        for (let j = Math.floor((Math.min(a.z, b.z) - r) / SQ); j <= Math.floor((Math.max(a.z, b.z) + r) / SQ); j++) {
-          const kk = key(i, j);
-          const list = squares.get(kk);
-          if (list) list.push(id);
-          else squares.set(kk, [id]);
-        }
-    }
+    drawnLine(p, joins).forEach((b, k, pts) => {
+      const a = pts[k - 1];
+      if (a) file(a, b, Math.max(a.half ?? p.width / 2, b.half ?? p.width / 2) + margin);
+    });
+    // (A corner's paving, from its edge as far in as the two paths' own edges may be.)
+    for (const m of (joins.mouths.get(p.id) ?? []).flat())
+      for (const c of m.corners) for (let u = 1; u < 8; u++) file(c.at(u / 8, 0), c.at(u / 8, Math.min(p.width, m.on.width) / 4), margin);
   }
   if (!segs.length) return null;
   return (x, z) => {
@@ -266,10 +271,83 @@ function layPlan(t: TerrainData, p: MapPath): LayPlan {
 }
 
 /**
+ * Where a path's ribbon leaves its own line at an end (pathLines.ts, endsTogether): the points of the one that aren't
+ * points of the other as well, and how far (m) from them it may reach.
+ */
+function offLine(line: Line): OffLine {
+  let off = offLines.get(line);
+  if (!off) {
+    const pts = drawnPoints(line);
+    const key = (q: { s: number; x: number; z: number; half?: number }) => `${q.s} ${q.x} ${q.z} ${q.half ?? line.half}`;
+    const mine = pathGeometry(line.path).samples;
+    const [a, b] = [new Set(mine.map(key)), new Set(pts.map(key))];
+    off = { points: [...pts.filter((q) => !a.has(key(q))), ...mine.filter((q) => !b.has(key(q)))], reach: Math.max(...pts.map((q) => q.half ?? line.half)) };
+    offLines.set(line, off);
+  }
+  return off;
+}
+interface OffLine {
+  points: readonly { x: number; z: number }[];
+  reach: number;
+}
+const offLines = new WeakMap<Line, OffLine>();
+
+/**
+ * The painted and the bared cells (LayPlan) of a path whose ribbon leaves its own line at an end: about there (offLine)
+ * those under the ribbon, elsewhere its own. Its own ground showed as a square beside the bend, and the plants grew
+ * through the road where it runs on past its end.
+ */
+function cellsUnder(t: TerrainData, line: Line, own: LayPlan): Pick<LayPlan, 'paint' | 'bare'> {
+  const { points, reach } = offLine(line);
+  const wide = reach + t.spacing;
+  const w = t.cols - 1;
+  const cell = (v: number, o: number, n: number) => Math.max(0, Math.min(n - 2, Math.floor((v - o) / t.spacing)));
+  const about = new Set<number>();
+  for (const q of points)
+    for (let c = cell(q.x - wide, t.origin[0], t.cols); c <= cell(q.x + wide, t.origin[0], t.cols); c++)
+      for (let r = cell(q.z - wide, t.origin[1], t.rows); r <= cell(q.z + wide, t.origin[1], t.rows); r++) about.add(r * w + c);
+  const [paint, bare] = [own.paint, own.bare].map((cells) => Array.from(cells).filter((i) => !about.has(i))) as [number[], number[]];
+  // (Past its edge, and past its end; where it goes on into another path that one's cells begin.)
+  const past = (s: number, way: 1 | -1) => (line.seams.some((m) => m.way === way) ? (s > 0 ? Infinity : -Infinity) : s);
+  for (const i of about) {
+    const near = line.near(t.origin[0] + ((i % w) + 0.5) * t.spacing, t.origin[1] + (Math.floor(i / w) + 0.5) * t.spacing);
+    const out = Math.max(near.by - line.at(near.s, line.half).by, past(near.s - line.to, 1), past(line.from - near.s, -1));
+    if (out <= -t.spacing * 0.71) paint.push(i);
+    if (out <= t.spacing * 0.35) bare.push(i);
+  }
+  return { paint: Int32Array.from(paint), bare: Int32Array.from(bare) };
+}
+
+/**
+ * The order roads are laid in. The last one at a place has its own height there, so that is the one that goes on where
+ * another joins it: walks first, then roads, then streets (pathRoadTier), each kind in the map's order, but one that ends
+ * on another of its kind, or opens into it as it crosses it, before that one (pathJoins.ts). A drive drawn after the street
+ * it ends on pressed its own height, half a metre off, across that street.
+ */
+function layOrder(roads: readonly MapPath[], joins: PathJoins): MapPath[] {
+  const before = new Map<string, MapPath[]>();
+  for (const p of roads)
+    for (const m of (joins.mouths.get(p.id) ?? []).flat())
+      for (const on of [m.on, ...(m.also ? [m.also] : [])]) if (pathRoadTier(on) === pathRoadTier(p)) before.set(on.id, [...(before.get(on.id) ?? []), p]);
+  const out: MapPath[] = [];
+  const seen = new Set<MapPath>();
+  const put = (p: MapPath): void => {
+    if (seen.has(p)) return;
+    seen.add(p);
+    before.get(p.id)?.forEach(put);
+    out.push(p);
+  };
+  for (const tier of [0, 1, 2]) for (const p of roads) if (pathRoadTier(p) === tier) put(p);
+  return out;
+}
+
+/**
  * The terrain with every laid path in it: under a path the ground is the
  * path's height, flat across; over `shoulder` metres either side it blends
  * back; the cells wholly under it are painted the path's ground, and the
  * cells it crosses lose their plants. Returns the same terrain when no path lays.
+ * Where they lie over one another the road that goes on has its height (layOrder). Rivers keep their turn in the map's
+ * list: one digs its bed through the roads drawn before it, and those drawn after it run over it.
  * Where a path runs through a buried tunnel (`cuts`: its point is inside a bore, the ground well over it: Tileset 04
  * step 6, a road through a road tunnel) the ground is left alone there: the hill stays over the tunnel, and the road
  * is the tunnel's floor.
@@ -280,11 +358,24 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
   const heights = t.heights.slice();
   let materials = t.materials.slice();
   const foliage = t.foliage.length ? t.foliage.slice() : [];
-  // The path's ground is painted (a ground in the terrain's own list: it doesn't follow the Ground theme).
+  // The path's ground is painted (a ground in the terrain's own list: it doesn't follow the Ground theme). Its place in that
+  // list goes by the map's order of paths, whatever the order they are laid in (a full list: as each is painted, below).
   let grounds = t.grounds;
-  for (const p of laid) {
+  const groundOf = (p: MapPath) => TERRAIN_SURFACES[PATH_LOOKS[p.style].ground];
+  for (const p of laid) if ((grounds?.length ?? 0) < MAX_GROUNDS) grounds = groundIndex({ ...t, materials, grounds }, groundOf(p))?.terrain.grounds ?? grounds;
+  // What the rivers reach: the vertices and the painted cells.
+  const rivers = laid.filter(pathRiver);
+  const [wet, wetCells] = [new Uint8Array(rivers.length && heights.length), new Uint8Array(rivers.length && materials.length)];
+  for (const r of rivers) {
+    for (const i of layPlan(t, r).at) wet[i] = 1;
+    for (const i of layPlan(t, r).paint) wetCells[i] = 1;
+  }
+  /** One path laid, where the rivers reach or (`by`) everywhere else. */
+  const lay = (p: MapPath, by: 0 | 1): void => {
     const g = pathGeometry(p);
     const plan = layPlan(t, p);
+    const line = pathJoins(paths).lines.get(p.id);
+    const { paint, bare } = line ? cellsUnder(t, line, plan) : plan;
     // The path's height along it (pathTargets); a river's bed lies its depth under that.
     const river = pathRiver(p);
     const buried = g.samples.map((q) => (terrainHeightAt(t, q.x, q.z) ?? q.y) - q.y > 2 && groundCutAt(cuts, q.x, q.y + 0.5, q.z));
@@ -292,21 +383,33 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
     const { at, from, share } = plan;
     for (let n = 0; n < at.length; n++) {
       const q = from[n]!;
-      if (buried[q]) continue;
       const i = at[n]!;
+      if (buried[q] || (wet[i] ?? 0) !== by) continue;
       const want = Math.round((target[q]! - t.baseY) * 100);
       // (A river only ever digs: its banks are the ground as it was.)
       const to = Math.round(heights[i]! + (want - heights[i]!) * share[n]!);
       heights[i] = river ? Math.min(heights[i]!, to) : to;
     }
-    const slot = groundIndex({ ...t, materials, grounds }, TERRAIN_SURFACES[PATH_LOOKS[p.style].ground]);
+    const slot = groundIndex({ ...t, materials, grounds }, groundOf(p));
     if (slot) {
       materials = slot.terrain.materials;
       grounds = slot.terrain.grounds;
-      if (slot.value >= 0) for (const i of plan.paint) materials[i] = slot.value;
+      if (slot.value >= 0) for (const i of paint) if ((wetCells[i] ?? 0) === by) materials[i] = slot.value;
     }
-    if (foliage.length) for (const i of plan.bare) foliage[i] = 0;
+    if (foliage.length) for (const i of bare) foliage[i] = 0;
+  };
+  const inOrder = (roads: MapPath[]) => (roads.length < 2 ? roads : layOrder(roads, pathJoins(paths)));
+  if (rivers.length) {
+    let roads: MapPath[] = [];
+    for (const p of [...laid, null]) {
+      if (p && !pathRiver(p)) roads.push(p);
+      else {
+        for (const q of [...inOrder(roads), ...(p ? [p] : [])]) lay(q, 1);
+        roads = [];
+      }
+    }
   }
+  for (const p of inOrder(laid.filter((q) => !pathRiver(q)))) lay(p, 0);
   return { ...t, heights, materials, grounds, foliage };
 }
 
@@ -344,21 +447,30 @@ export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: 
   // Each laid path's reach round its line (layPathsIntoTerrain): the heights it lays (to its width and shoulders, a
   // metre on) and the ground it reads (the corners of the cell under each point of its line). A point outside its line's
   // box is clear at once; inside it, clear when no point of the line is that near.
-  const near: { box: number[]; g: ReturnType<typeof pathGeometry>; m: number }[] = [];
-  for (const p of paths) {
-    if (!pathLays(p) || p.points.length < 2) continue;
-    const m = Math.max(p.width / 2 + Math.min(4, Math.max(1, p.width * 0.6)) + 1, sp * Math.SQRT2) + 0.01;
-    const g = pathGeometry(p);
+  const near: { box: number[]; by: (x: number, z: number) => boolean }[] = [];
+  const around = (pts: readonly { x: number; z: number }[], r: number): number[] => {
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const q of g.samples) {
+    for (const q of pts) {
       x0 = Math.min(x0, q.x);
       z0 = Math.min(z0, q.z);
       x1 = Math.max(x1, q.x);
       z1 = Math.max(z1, q.z);
     }
-    near.push({ box: [x0 - m, z0 - m, x1 + m, z1 + m], g, m });
+    return [x0 - r, z0 - r, x1 + r, z1 + r];
+  };
+  const joins = pathJoins(paths);
+  for (const p of paths) {
+    if (!pathLays(p) || p.points.length < 2) continue;
+    const m = Math.max(p.width / 2 + Math.min(4, Math.max(1, p.width * 0.6)) + 1, sp * Math.SQRT2) + 0.01;
+    const g = pathGeometry(p);
+    near.push({ box: around(g.samples, m), by: (x, z) => !!g.nearest(x, z, m) });
+    // (Where it goes round a bend into another path, or runs on past its end, it paints there: cellsUnder.)
+    const line = joins.lines.get(p.id);
+    if (!line) continue;
+    const { points, reach } = offLine(line);
+    near.push({ box: around(points, reach + 2 * sp), by: (x, z) => line.near(x, z).by < reach + sp });
   }
-  const clear = (x: number, z: number) => !near.some((n) => x >= n.box[0]! && x <= n.box[2]! && z >= n.box[1]! && z <= n.box[3]! && !!n.g.nearest(x, z, n.m));
+  const clear = (x: number, z: number) => !near.some((n) => x >= n.box[0]! && x <= n.box[2]! && z >= n.box[1]! && z <= n.box[3]! && n.by(x, z));
   let heights: number[] | null = null;
   for (let i = 0; i < next.heights.length; i++) {
     if (next.heights[i] === prevFrom.heights[i]) continue;
@@ -457,16 +569,18 @@ export const pathIsRoad = (p: MapPath): boolean => pathRoadTier(p) > 0;
 export const pathBaseLift = (p: MapPath): number => (p.style === 'planks' ? 0.12 : 0.04);
 
 /**
- * Which drawn path goes on top where drawn paths overlap (a concrete apron laid
- * over a haul road, a trail joining a road): each drawn path's draw rank and
- * its surface's lift above the ground, by id. A street goes over the other roads
- * and a road over the footpaths and trails it overlaps (pathRoadTier), whatever
- * the map's list order; within a tier the later one in the list goes over the
- * earlier ones.
+ * Which drawn path goes on top where drawn paths lie over one another (two that
+ * run beside one another, two ends that make a corner): each drawn path's draw
+ * rank and its surface's lift above the ground, by id. A street goes over the
+ * other roads and a road over the footpaths and trails it overlaps
+ * (pathRoadTier), whatever the map's list order; within a tier the later one in
+ * the list goes over the earlier ones. Where one ends on another's side or two
+ * cross, neither lies over the other: their ribbons meet at one height
+ * (pathJoins.ts).
  * A path that overlaps none placed before it is rank 0 at its own lift
  * (pathBaseLift); otherwise one rank above the highest of those it overlaps,
  * and at least PATH_RANK_LIFT higher than each of them (so a road stays over a
- * boardwalk that runs into it). Ribbons with the same rank lie at the same
+ * boardwalk that runs beside it). Ribbons with the same rank lie at the same
  * height on the same ground, and where they cross the depth buffer picks a
  * winner pixel by pixel: hard, jagged patches of one through the other. The
  * renderer lifts each by its `lift` and pulls each rank toward the camera.
@@ -475,32 +589,21 @@ export const pathBaseLift = (p: MapPath): number => (p.style === 'planks' ? 0.12
 export function pathDrawLevels(paths: readonly MapPath[] | null | undefined): Map<string, { rank: number; lift: number }> {
   const levels = new Map<string, { rank: number; lift: number }>();
   const shown = (paths ?? []).filter((p) => p.points.length >= 2 && pathDrawn(p));
+  const joins = pathJoins(paths);
   // Footpaths and trails first, then roads, then streets over them; each tier in the map's order.
   const order = [0, 1, 2].flatMap((tier) => shown.filter((p) => pathRoadTier(p) === tier));
-  const drawn: { id: string; half: number; pts: { x: number; z: number }[]; box: [number, number, number, number] }[] = [];
+  const drawn: MapPath[] = [];
   for (const p of order) {
-    const half = p.width / 2;
-    const pts = pathGeometry(p).samples.map((s) => ({ x: s.x, z: s.z }));
-    const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const q of pts) {
-      box[0] = Math.min(box[0], q.x - half);
-      box[1] = Math.min(box[1], q.z - half);
-      box[2] = Math.max(box[2], q.x + half);
-      box[3] = Math.max(box[3], q.z + half);
-    }
     let rank = 0;
     let lift = pathBaseLift(p);
     for (const o of drawn) {
-      if (box[0] > o.box[2] || o.box[0] > box[2] || box[1] > o.box[3] || o.box[1] > box[3]) continue;
-      // Centre-line samples are 2 m apart: a metre of slack so ribbons that just touch count.
-      const reach = (half + o.half + 1) ** 2;
-      if (!pts.some((a) => o.pts.some((b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < reach))) continue;
+      if (!pathsOverlap(p, o, joins)) continue;
       const under = levels.get(o.id)!;
       rank = Math.max(rank, under.rank + 1);
       lift = Math.max(lift, under.lift + PATH_RANK_LIFT);
     }
     levels.set(p.id, { rank, lift });
-    drawn.push({ id: p.id, half, pts, box });
+    drawn.push(p);
   }
   return levels;
 }
