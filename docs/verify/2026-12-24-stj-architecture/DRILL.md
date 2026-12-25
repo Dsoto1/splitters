@@ -20,8 +20,13 @@ The hurdles, the balancing logs and the log wall are 30 of the game's own fallen
 
 ## How it plays, as far as numbers go
 
-**Getting over.** Bodies of three sizes, sprinting and running, both ways, eleven lines over each obstacle: 1,571 of 1,584 get over. The other 13 ran square into a post or the end
-of a log. The whole course takes 9 to 16 seconds. The climbing wall had to be 40 cm deep: large bodies found no hold on a thinner one.
+**Nobody has to go over anything.** Every obstacle can be passed on foot on both sides: at least 4 m of free lawn on the wall's side, the open field on the other. Bodies of three
+sizes ran past each one on both sides, both ways, without a jump: 288 of 288. **Bots go round, never over:** in 328 tries straight at an obstacle not once. Of the 1,888 ways from the
+starts to flags, hills, guns and pickups 101 touch the track, and none goes over anything. For that the ramp is steep, 42°: players walk up to 50°, the bots' floor ends at 37°.
+
+**Getting over.** Bodies of three sizes, sprinting and running, both ways, eleven lines over each obstacle: 1,571 of 1,584 get over. Of the other 13, eleven ran square into a post or
+the end of a log, and two began inside the hurdle before the ramp. The ramp needs no jump: 132 of 132 run over it. The whole course takes 9 to 16 seconds. The climbing wall had to be
+40 cm deep: large bodies found no hold on a thinner one.
 
 **Cover.** Eight guns in a real match, 8 m before the obstacle, somebody right behind it; hits of 32:
 
@@ -32,7 +37,7 @@ of a log. The whole course takes 9 to 16 seconds. The climbing wall had to be 40
 | Log wall, 1.6 m | 3 | 7 | 5 | 24 |
 | Hedges, 1.1 m | 0 to 1 | 3 to 5 | 16 to 28 | 26 to 28 |
 | Climbing wall, 2 m | 24 | 24 | 24 | 24 |
-| Ramp, 1.4 m | 20 | 1 | 20 | 28 |
+| Ramp, 1.5 m | 24 | 16 | 20 | 28 |
 
 So logs and hedges are cover for whoever crouches. **The climbing wall and the ramp only hide:** rounds go through sawn boards everywhere in the game.
 
@@ -49,28 +54,27 @@ I had feared that the start in the middle would stand bare without the oaks. It 
 
 ## What I see in the pictures
 
-31 views on High and on Low, eleven of them beside the field as it was.
+34 views on High and on Low, eleven of them beside the field as it was.
 
 - **Good:** the course reads as one at first sight, from the street's gate and along the track. Logs, boards and mulch belong together, High and Low look alike. With the oaks
   gone the halls and the chapel stand free behind the field.
 - **Weaker:** from the flagpole the course is a thin line, and the field looks emptier than before, because the oaks gave it height. In the sun the mulch is redder
-  than in the beds, almost like a running track. The stone wall behind the course is very dark at 15:00, as before.
+  than in the beds, almost like a running track. The stone wall behind the course is very dark at 15:00, as before. Close to the ramp one sees the boards' pattern repeat.
 
 ## Checked
 
-Capacity's `check.sh` on f50ecd4c7, all five lists on the common copy (content `deee4ffdfecb`). **Everything passes but one point, the head room at the ramp, and there the test is
-wrong, not the ramp:**
+Capacity's `check.sh` on 3bcb5bdc5, all five lists on the common copy (content `e5c3dae31a62`): **nothing failed.**
 
-- **Head room.** Between two points of a way the test draws a straight line. Over a ramp that goes up and down again it lands on the ground beneath the boards and measures 0.60 m. Bodies of all
-  three sizes walk up and over it both ways without a jump. With the height taken from the bots' floor nothing but sky lies over all 70 ways. For Capacity's `headroom.mts`, in the loop of
-  `least`: `const q = nav.closestPoint({ x, y: y + 1.2, z })`, and `q.y` in place of `y` where `q` lies within 0.2 m.
-- **Walks, both ways, small, usual and large body:** 140 of 140 between 24 places in each size: along the track, across it, to the gate, the walls and the flagpole.
+- **Walks, both ways, small, usual and large body:** 140 of 140 between 24 places in each size: along the track, across it, to the gate, the walls and the flagpole. Nothing but sky above them.
 - **Loose bodies,** 144 small and 144 large round the course, 20 s at random: none shut in, none caught.
-- **Bots' ways:** 1,888, all found. By this list alone 4 cm shorter in the mean; 15 are more than 5 m longer (at most 14.1 m, 152 to 166 m, from the start in the south of the course), 21 more than
+- **Bots' ways:** 1,888, all found. By this list alone 5 cm shorter in the mean; 14 are more than 5 m longer (at most 14.1 m, 152 to 166 m, from the start in the south of the course), 21 more than
   5 m shorter (at most 13.5 m).
 - **Counts:** 2,846 solid blocks, 1,494 props, 118 kinds, 225 lights, 258 tiles, estimate 132 (131 before), 1,040 KB (1,028 before). 93 of 96 partitions, as asked. Traps 0; the map check passes with the
   same four notes; no piece of the two old packs added.
 - **Plant draws on Low,** worked out at 29 places round the field, not measured: 4 more in the mean, 9 at the worst; the logs make nearly all of it.
+
+*For Capacity:* over a ramp that bots do walk, `headroom.mts` measures on the ground under the boards, because it draws a straight line between two points of a way. My first, flatter ramp read 0.60 m
+that way, though every body ran over it. Taking the height from `nav.closestPoint` cures it.
 
 ## Not proven
 
