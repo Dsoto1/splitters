@@ -35,7 +35,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'highshading', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
   'teams', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitscreen12', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -77,7 +77,7 @@ const MAP_USERS = {
   env_showcase: ['environment'],
   st_johns: ['ipad', 'warmvariants2'],
   cedar_lane: ['splitscreen6', 'splitdrive'],
-  iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10', 'splitscreen11'],
+  iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10'],
 };
 
 /**
@@ -262,7 +262,9 @@ const RULES = [
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap', 'sceneretention'], ['client']],
   [/^packages\/client\/src\/game\/lazyChunks\.ts$/, ['sceneretention', 'pingrecap', 'practicerange', 'armory'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|twoLayout|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|twoLayout|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitscreen12', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
+  // (The strip where the views meet, and three players' shared quarter.)
+  [/^packages\/client\/src\/game\/(fourStrip|sharedMap)\.ts$/, ['splitscreen2', 'splitscreen4', 'splitscreen11', 'splitscreen12'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   // (`splitscreen8`: a shared screen's ears, audio/ears.ts: a sound is heard by the nearest local player.)
@@ -357,7 +359,7 @@ const RULES = [
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
   // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
   [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/(backdrop|foliage|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|foliage|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.
@@ -373,7 +375,7 @@ const RULES = [
 ];
 
 /** What MapMaker's edit and Test times hang on: the editor, the map's boxes and drawing, Test's start, and the tool itself. */
-const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/(mapmaker-times|runnerSpeed)\.mjs$/;
+const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|levelDrawing\.ts|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/(mapmaker-times|runnerSpeed)\.mjs$/;
 
 /**
  * What a set of changed paths (repo-relative) needs.
@@ -409,7 +411,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
     // MapMaker's edit and Test times on St. Jasper's (`pnpm perf:mapmaker`: 100 ms an edit, Test ready in 5 s).
     if (MAPMAKER_PERF_PATHS.test(p)) mapmaker = true;
     // Render-side changes get the draw-call budget check.
-    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
+    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|levelDrawing\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
     const map = /^maps\/([^/]+)\.json$/.exec(p);
     if (map) {
       const id = map[1];

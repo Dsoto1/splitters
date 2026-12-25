@@ -98,6 +98,11 @@ export interface TileDefinition {
   /** Takes room options (layout, floor, ceiling, corners) in MapMaker. */
   configurable?: boolean;
   /**
+   * A tile for set pieces: MapMaker's palette and type list don't offer it by itself (Two Small Rooms, whose doorways
+   * let bots through only with a slim door in them). Maps and set pieces that place it load and play like any other.
+   */
+  unlisted?: boolean;
+  /**
    * This tile is another tile with one of MapMaker's tile options switched on (the Vaulted Tunnel's side walls): the
    * tile inspector's checkbox swaps between the two, and the palette shows only the plain one. Same cells and ports.
    */

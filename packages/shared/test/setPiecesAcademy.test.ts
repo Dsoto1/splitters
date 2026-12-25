@@ -806,6 +806,11 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
         // (Under the landing's top, 4 m: nothing of the ring shows through its floor.)
         if (id === 'setpiece.gate_tower_front') expect(Math.max(...boxCorners({ min: [e.position[0] - e.size[0] / 2, e.position[1], e.position[2] - e.size[2] / 2], max: [e.position[0] + e.size[0] / 2, e.position[1] + e.size[1], e.position[2] + e.size[2] / 2], roll: e.roll }).map((c) => c[1])), `${e.name}: under the landing`).toBeLessThan(4);
       }
+      // Its stones meet at their outer edge too: no open wedge between two of them (four a side, the keystone over the last joint).
+      for (const e of ring.filter((r) => !/keystone/.test(r.name ?? ''))) {
+        const [thick, long] = [Math.min(e.size[0], e.size[1]), Math.max(e.size[0], e.size[1])];
+        expect(long, `${id}: ${e.name} at x ${e.position[0]}`).toBeGreaterThanOrEqual(2 * (a + c + thick) * Math.tan(Math.acos(c / (a + c)) / 8) - 0.001);
+      }
       // The stone over the arch: each block's foot is on or over the opening's curve at its inner edge.
       const R = a + c;
       const over = blocks.filter((e) => /over the arch/.test(e.name ?? ''));
@@ -815,6 +820,21 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
         expect(e.position[1], `${id}: ${e.name} at x ${e.position[0]}`).toBeGreaterThanOrEqual(s + Math.sqrt(R * R - (inner + c) * (inner + c)) - 0.001);
       }
     }
+  });
+
+  it("the entrance bay's one door fills its arch: no gap beside the frame, none over it", () => {
+    const def = library.pieces.get('setpiece.entrance_porch')!;
+    const { entities } = setPieceParts({ id: 'p_bay', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { form: 'bay' } } }, def, 'core.castle', library);
+    const blocks = entities.flatMap((e) => (e.kind === 'block' ? [e] : []));
+    const doors = entities.flatMap((e) => (e.kind === 'prop' ? [e] : []));
+    expect(doors).toHaveLength(1);
+    const between = Math.min(...blocks.filter((e) => e.name === 'Bay: front pier').map((e) => Math.abs(e.position[0]) - e.size[0] / 2));
+    expect(getProp(doors[0]!.model)!.size[0] * doors[0]!.scale).toBeCloseTo(2 * between, 6);
+    // Over the lintel (2.6 m) up to the stone at 2.9 m: closed where the ring's two stones don't reach.
+    const over = blocks.find((e) => e.name === 'Bay: over the door (wood)')!;
+    expect(over.position[1]).toBeLessThan(getProp(doors[0]!.model)!.size[1]);
+    expect(over.position[1] + over.size[1]).toBeGreaterThan(2.87);
+    expect(over.size[0] / 2).toBeGreaterThan(0.3);
   });
 
   it('black metal stair rails: every stair bay swaps each wooden rail for a Stair Railing in the same place; the railing stops a walk as the rail did', () => {

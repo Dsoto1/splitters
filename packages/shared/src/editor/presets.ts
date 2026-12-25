@@ -15,7 +15,7 @@ import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catal
 import type { MapDocument, MapEntity, Rotation } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { isTileOptionTwin } from './tileVariants.ts';
+import { isListedTile } from './tileVariants.ts';
 import { convertibleTile, convertTileCommand, joinTouchingCommand } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { placeTileCommand } from './operations.ts';
@@ -35,7 +35,7 @@ export function isCoveredTile(def: TileDefinition | undefined, catalog: TileCata
 /** Every covered tile, in the catalogue's order. */
 export function presetTiles(catalog: TileCatalog = coreCatalog): TileDefinition[] {
   // (A tile's option twins are that tile with an option on: the preset is the plain tile's.)
-  return catalog.all().filter((d) => !isTileOptionTwin(d) && isCoveredTile(d, catalog));
+  return catalog.all().filter((d) => isListedTile(d) && isCoveredTile(d, catalog));
 }
 
 /**

@@ -22,6 +22,13 @@ const R = (x, q = 1e4) => {
 /** Metres per unit of the detail coordinates. */
 export const UV_UNIT = 0.001;
 
+/** Where a point of a face looking along `n` reads the detail picture (metres): along the axis the face looks most. */
+export function detailCoords(x, y, z, n) {
+  const [ax, ay, az] = n.map(Math.abs);
+  // In the drawn space (x mirrored), as surfaces.mjs projects a built Kenney prop.
+  return ax >= ay && ax >= az ? [z, y] : ay >= az ? [-x, z] : [-x, y];
+}
+
 /**
  * Write a kit prop. `levels`: [{ distance, mesh }] (level 0 first; `distance` where the level takes over). `surface`:
  * the content/surfaces.json entry ({ id, tile, roughness, metallic, detail }). Returns the GLB bytes.
@@ -55,10 +62,9 @@ export async function writeKitModel(name, levels, surface, wear = null) {
       N[v] = Math.round(-n[0] * 127);
       N[v + 1] = Math.round(n[1] * 127);
       N[v + 2] = Math.round(n[2] * 127);
-      const [ax, ay, az] = n.map(Math.abs);
-      // In the drawn space (x mirrored), as surfaces.mjs projects a built Kenney prop.
-      const [u, w] = ax >= ay && ax >= az ? [z, y] : ay >= az ? [-x, z] : [-x, y];
       const k = (v / 3) * 2;
+      // (A set's pieces bring their own, read where each piece stood by itself: kit/set.mjs.)
+      const [u, w] = m.detail ? [m.detail[k], m.detail[k + 1]] : detailCoords(x, y, z, n);
       UV[k] = Math.max(-32767, Math.min(32767, Math.round(u / UV_UNIT)));
       UV[k + 1] = Math.max(-32767, Math.min(32767, Math.round(-w / UV_UNIT)));
     }

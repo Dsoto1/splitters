@@ -256,6 +256,7 @@ export class SeatPlayer {
     this.captions = host.captions(this.seat.hud.box, { self: () => this.slot, ear: () => this.ear() });
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
     this.seat.hud.useKey = () => padKey('use');
+    this.seat.hud.keyOf = padKey;
     this.wheel = new CategoryWheel(this.seat.hud.box);
     this.orderWheel = new WeaponWheel(this.seat.hud.box, 'order-wheel');
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');
@@ -744,8 +745,8 @@ export class SeatPlayer {
       }
       this.specCam.setFree(!this.specCam.free, from);
     }
-    // Nobody to follow: a spectator flies instead.
-    if (!list.length && rule.freeCam && !this.specCam.free) this.specCam.setFree(true, view.cameraPosition());
+    // Nobody to follow: a spectator flies instead, until there is somebody.
+    if (rule.freeCam) this.specCam.freeAlone(list.length > 0, view.cameraPosition());
     if (!rule.freeCam && this.specCam.free) this.specCam.setFree(false, view.cameraPosition());
     const at = this.specCam.freeAt;
     if (this.specCam.free && at) {

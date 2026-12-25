@@ -1284,6 +1284,8 @@ to it with Way in: Open on the other. Walks: `setPiecesAcademy.test.ts` ("two ha
 built ahead of the halls: DeKoven, Memorial Hall, the chapel, the gym and pool). All generated in code, no downloads,
 no real school's crest or flag; nothing glows, flickers or moves (the stained glass is plain vertex colour).
 Props: `kit.seat.pew` and `kit.seat.pew_rows` (seven pews as one prop, collides as the seven boxes),
+`kit.seat.pew_pair` and `kit.seat.pew_pair_long` (two rows 1.8 m apart, 3.6 and 7.2 m long: rows every body size walks
+along; the next pair stands 3.6 m behind, a cross way for bots is 2.1 m or more),
 `kit.seat.bleacher` (four tiers of 0.28 m, walked up as stairs), `kit.window.stained` (a pointed two-light window
 2.2 × 6.1 m) and `kit.window.rose` (a 3.2 m wheel), both drawn on both faces of the 0.5 m wall they are set in (the wall
 stays solid: a window to look at, not through; a prop that collides as nothing may stand 5 cm past a set piece's

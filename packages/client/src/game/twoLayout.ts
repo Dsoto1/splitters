@@ -28,8 +28,14 @@ export function saveTwoLayout(l: TwoLayout): boolean {
 /** A window wider than this for its height puts two players side by side by itself: each half is still wide. */
 const WIDE = 2;
 
-/** Whether `n` players on a `w` x `h` window stand side by side (only two ever do). */
-export function sideBySide(n: number, choice: TwoLayout, w: number, h: number): boolean {
+/** Lower than this, one above the other has no room for a touch player's stick and buttons (style.css: a tablet's places from here). */
+const TOUCH_STACKED = 700;
+
+/** Whether the first plays by touch on a screen that low (a phone): Options says what top and bottom costs there. */
+export const phoneTouch = (touch: boolean, w: number, h: number): boolean => touch && Math.min(w, h) < TOUCH_STACKED;
+
+/** Whether `n` players on a `w` x `h` window stand side by side (only two ever do). `touch`: the first plays by touch. */
+export function sideBySide(n: number, choice: TwoLayout, w: number, h: number, touch = false): boolean {
   if (n !== 2 || choice === 'stacked') return false;
-  return choice === 'side' || w > h * WIDE;
+  return choice === 'side' || w > h * WIDE || (touch && h < TOUCH_STACKED);
 }

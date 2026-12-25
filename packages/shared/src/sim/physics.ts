@@ -776,6 +776,14 @@ export class PhysicsWorld {
     return hit ? hit.timeOfImpact : null;
   }
 
+  /** Whether nothing a body walks into or stands on is in the box from `min` to `max`. */
+  moveClear(min: Vec3, max: Vec3): boolean {
+    if (this.dirty) this.commit();
+    const shape = new RAPIER.Cuboid((max.x - min.x) / 2, (max.y - min.y) / 2, (max.z - min.z) / 2);
+    const at = { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 };
+    return this.world.intersectionWithShape(at, { x: 0, y: 0, z: 0, w: 1 }, shape, undefined, MOVE_QUERY) === null;
+  }
+
   /** Every collider but the level's boxes `past` says yes to. */
   private notPast(past: (b: WorldBox) => boolean): (c: RAPIER.Collider) => boolean {
     return (c) => {

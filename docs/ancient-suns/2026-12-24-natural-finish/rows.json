@@ -1,0 +1,550 @@
+[
+ {
+  "at": "0.1 min",
+  "step": "a fresh guest",
+  "saves": {
+   "matches": 0,
+   "wins": 0,
+   "maps": [],
+   "characters": []
+  },
+  "sector": {
+   "status": "\u25cbAvailable",
+   "buttons": [
+    "runway_nine: Launch",
+    "iron_tide: Locked (locked)",
+    "ironhold_prison: Locked (locked)"
+   ],
+   "focus": ""
+  }
+ },
+ {
+  "at": "10.9 min",
+  "step": "1-lost",
+  "start": {
+   "map": "runway_nine",
+   "mode": "core.tdm",
+   "limit": 150,
+   "seconds": 900,
+   "left": 891
+  },
+  "took": "9.7 min",
+  "match": {
+   "points": [
+    [
+     "Response",
+     null
+    ],
+    [
+     "Hijackers",
+     150
+    ]
+   ],
+   "tick": 38378
+  },
+  "board": {
+   "says": "Hijackers wins the match",
+   "scores": [
+    {
+     "s": 0,
+     "k": 0,
+     "d": 5
+    },
+    {
+     "s": 1,
+     "k": 21,
+     "a": 22,
+     "d": 0
+    },
+    {
+     "s": 2,
+     "k": 0,
+     "d": 10
+    },
+    {
+     "s": 3,
+     "k": 20,
+     "a": 23,
+     "d": 0
+    },
+    {
+     "s": 4,
+     "k": 0,
+     "d": 5
+    },
+    {
+     "s": 5,
+     "k": 6,
+     "a": 19,
+     "d": 0
+    },
+    {
+     "s": 6,
+     "k": 0,
+     "d": 17
+    },
+    {
+     "s": 7,
+     "k": 4,
+     "a": 13,
+     "d": 0
+    },
+    {
+     "s": 8,
+     "k": 0,
+     "d": 34
+    },
+    {
+     "s": 9,
+     "k": 28,
+     "a": 16,
+     "d": 0
+    },
+    {
+     "s": 10,
+     "k": 0,
+     "d": 9,
+     "x": 1
+    },
+    {
+     "s": 11,
+     "k": 10,
+     "a": 20,
+     "d": 0
+    },
+    {
+     "s": 12,
+     "k": 0,
+     "d": 11
+    },
+    {
+     "s": 13,
+     "k": 9,
+     "a": 14,
+     "d": 0
+    },
+    {
+     "s": 14,
+     "k": 0,
+     "d": 16
+    },
+    {
+     "s": 15,
+     "k": 12,
+     "a": 11,
+     "d": 0
+    },
+    {
+     "s": 16,
+     "k": 0,
+     "d": 32
+    },
+    {
+     "s": 17,
+     "k": 25,
+     "a": 15,
+     "d": 0
+    },
+    {
+     "s": 18,
+     "k": 0,
+     "d": 12
+    },
+    {
+     "s": 19,
+     "k": 15,
+     "a": 12,
+     "d": 0
+    }
+   ]
+  },
+  "card": {
+   "says": "Mission lostResponse 0Hijackers 150",
+   "buttons": [
+    "am-again",
+    "am-story",
+    "am-edit"
+   ],
+   "focus": "am-again",
+   "unlocked": [],
+   "vote": false
+  },
+  "saves": {
+   "matches": 1,
+   "wins": 0,
+   "maps": [],
+   "characters": []
+  }
+ },
+ {
+  "at": "19.9 min",
+  "step": "2-won",
+  "start": {
+   "map": "runway_nine",
+   "mode": "core.tdm",
+   "limit": 150,
+   "seconds": 900,
+   "left": 891
+  },
+  "took": "8.1 min",
+  "match": {
+   "points": [
+    [
+     "Response",
+     150
+    ],
+    [
+     "Hijackers",
+     2
+    ]
+   ],
+   "tick": 31955
+  },
+  "board": {
+   "says": "Response wins the match",
+   "scores": [
+    {
+     "s": 0,
+     "k": 0,
+     "d": 1
+    },
+    {
+     "s": 1,
+     "k": 0,
+     "d": 17
+    },
+    {
+     "s": 2,
+     "k": 9,
+     "a": 23,
+     "d": 0
+    },
+    {
+     "s": 3,
+     "k": 0,
+     "d": 18
+    },
+    {
+     "s": 4,
+     "k": 15,
+     "a": 11,
+     "d": 0
+    },
+    {
+     "s": 5,
+     "k": 0,
+     "d": 14
+    },
+    {
+     "s": 6,
+     "k": 30,
+     "a": 24,
+     "d": 0
+    },
+    {
+     "s": 7,
+     "k": 0,
+     "d": 11
+    },
+    {
+     "s": 8,
+     "k": 31,
+     "a": 18,
+     "d": 1
+    },
+    {
+     "s": 9,
+     "k": 1,
+     "d": 21
+    },
+    {
+     "s": 10,
+     "k": 14,
+     "a": 21,
+     "d": 0
+    },
+    {
+     "s": 11,
+     "k": 0,
+     "a": 1,
+     "d": 10,
+     "x": 1
+    },
+    {
+     "s": 12,
+     "k": 11,
+     "a": 16,
+     "d": 0
+    },
+    {
+     "s": 13,
+     "k": 0,
+     "d": 9
+    },
+    {
+     "s": 14,
+     "k": 14,
+     "a": 26,
+     "d": 0
+    },
+    {
+     "s": 15,
+     "k": 0,
+     "d": 9
+    },
+    {
+     "s": 16,
+     "k": 24,
+     "a": 14,
+     "d": 0
+    },
+    {
+     "s": 17,
+     "k": 0,
+     "d": 29
+    },
+    {
+     "s": 18,
+     "k": 2,
+     "a": 18,
+     "d": 0
+    },
+    {
+     "s": 19,
+     "k": 1,
+     "d": 13
+    }
+   ]
+  },
+  "card": {
+   "says": "Mission wonResponse 150Hijackers 2",
+   "buttons": [
+    "am-story",
+    "am-again",
+    "am-edit"
+   ],
+   "focus": "am-story",
+   "unlocked": [
+    "Pvt. Hank Dowling"
+   ],
+   "vote": false
+  },
+  "saves": {
+   "matches": 2,
+   "wins": 1,
+   "maps": [
+    "lockdown/runway_nine"
+   ],
+   "characters": [
+    "core.usgrunt"
+   ]
+  }
+ },
+ {
+  "at": "20.1 min",
+  "step": "back from the card",
+  "sector": {
+   "status": "\u00bbIn Progress",
+   "buttons": [
+    "runway_nine: Replay",
+    "iron_tide: Launch",
+    "ironhold_prison: Locked (locked)"
+   ],
+   "focus": "story-launch-iron_tide"
+  }
+ },
+ {
+  "at": "29.9 min",
+  "step": "3-won-again",
+  "start": {
+   "map": "runway_nine",
+   "mode": "core.tdm",
+   "limit": 150,
+   "seconds": 900,
+   "left": 887
+  },
+  "took": "8.7 min",
+  "match": {
+   "points": [
+    [
+     "Response",
+     150
+    ],
+    [
+     "Hijackers",
+     3
+    ]
+   ],
+   "tick": 35002
+  },
+  "board": {
+   "says": "Response wins the match",
+   "scores": [
+    {
+     "s": 0,
+     "k": 0,
+     "d": 3
+    },
+    {
+     "s": 1,
+     "k": 0,
+     "d": 13
+    },
+    {
+     "s": 2,
+     "k": 12,
+     "a": 20,
+     "d": 0
+    },
+    {
+     "s": 3,
+     "k": 0,
+     "d": 19
+    },
+    {
+     "s": 4,
+     "k": 24,
+     "a": 18,
+     "d": 0
+    },
+    {
+     "s": 5,
+     "k": 0,
+     "d": 11
+    },
+    {
+     "s": 6,
+     "k": 14,
+     "a": 32,
+     "d": 0
+    },
+    {
+     "s": 7,
+     "k": 0,
+     "d": 11
+    },
+    {
+     "s": 8,
+     "k": 19,
+     "a": 19,
+     "d": 0
+    },
+    {
+     "s": 9,
+     "k": 1,
+     "d": 30
+    },
+    {
+     "s": 10,
+     "k": 11,
+     "a": 14,
+     "d": 0
+    },
+    {
+     "s": 11,
+     "k": 0,
+     "d": 7
+    },
+    {
+     "s": 12,
+     "k": 8,
+     "a": 13,
+     "d": 0
+    },
+    {
+     "s": 13,
+     "k": 0,
+     "d": 6
+    },
+    {
+     "s": 14,
+     "k": 16,
+     "a": 18,
+     "d": 0
+    },
+    {
+     "s": 15,
+     "k": 0,
+     "d": 14
+    },
+    {
+     "s": 16,
+     "k": 27,
+     "a": 12,
+     "d": 0
+    },
+    {
+     "s": 17,
+     "k": 1,
+     "d": 31
+    },
+    {
+     "s": 18,
+     "k": 19,
+     "a": 19,
+     "d": 0
+    },
+    {
+     "s": 19,
+     "k": 1,
+     "d": 8
+    }
+   ]
+  },
+  "card": {
+   "says": "Mission wonResponse 150Hijackers 3",
+   "buttons": [
+    "am-story",
+    "am-again",
+    "am-edit"
+   ],
+   "focus": "am-story",
+   "unlocked": [],
+   "vote": false
+  },
+  "saves": {
+   "matches": 3,
+   "wins": 2,
+   "maps": [
+    "lockdown/runway_nine"
+   ],
+   "characters": [
+    "core.usgrunt"
+   ]
+  }
+ },
+ {
+  "at": "30.0 min",
+  "step": "the browser closed and opened again",
+  "saves": {
+   "matches": 3,
+   "wins": 2,
+   "maps": [
+    "lockdown/runway_nine"
+   ],
+   "characters": [
+    "core.usgrunt"
+   ]
+  },
+  "sector": {
+   "status": "\u00bbIn Progress",
+   "buttons": [
+    "runway_nine: Replay",
+    "iron_tide: Launch",
+    "ironhold_prison: Locked (locked)"
+   ],
+   "focus": ""
+  },
+  "errors": []
+ },
+ {
+  "at": "32.0 min",
+  "step": "the next mission starts",
+  "is": {
+   "map": "iron_tide",
+   "mode": "core.deathmatch",
+   "story": "lockdown"
+  },
+  "errors": []
+ }
+]

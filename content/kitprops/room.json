@@ -1,0 +1,226 @@
+{
+  "$comment": "Whole rooms' furniture as one prop (tools/content/kit/set.mjs): a room that repeats all over a building costs one of the map's props, not one a piece. Each set is other kit families' own pieces, put where they stood: the same look at every distance, the same collision boxes.",
+  "type": "room",
+  "props": [
+    {
+      "id": "kit.room.cadet",
+      "displayName": "Dorm Room Set (bunk, desks, closets)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12; owner: \"Free space before expanding the remaining interiors. Reuse building pieces, swap furnishings where possible\"): a dorm room's bunk with its footlocker, its two desks with hutches and its two closet fronts as one prop, where the Dorm Bay stands them (set back in the room: the closets in the hall's wall at -z, the bunk and the desks in the two corners at the window, +z). Each piece is its own family's (kit.bed.bunk_chest cadet, kit.table.desk_hutch_pair, kit.cabinet.closet_front_pair), every level of detail as it is there, and the set collides as their boxes: nothing in the room looks or stops anything differently. Two variants: 'lived_in' (books in the hutches, a chair at each desk) and 'empty' (the shut rooms' desks). A mirrored bay's rooms are kit.room.cadet_mirrored. The sink stays a prop of its own: it is enamel, not wood."
+      },
+      "size": [
+        3.872,
+        2.3,
+        5.56
+      ],
+      "bounds": "within",
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42001,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  1.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  -1.536,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "name": "empty",
+          "seed": 42002,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  1.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 1,
+                "at": [
+                  -1.536,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.room.cadet_mirrored",
+      "displayName": "Dorm Room Set, Mirrored (bunk, desks, closets)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (2026-12): kit.room.cadet with its sides changed, the bunk at -x and the desks at +x, each piece itself as it is (a prop mirrors in place and facing, not in shape): what a mirrored Dorm Bay's rooms take (the set piece part's `mirrorModel`)."
+      },
+      "size": [
+        3.872,
+        2.3,
+        5.56
+      ],
+      "bounds": "within",
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42011,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  -1.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  1.536,
+                  0,
+                  1.38
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "name": "empty",
+          "seed": 42012,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  -1.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 1,
+                "at": [
+                  1.536,
+                  0,
+                  1.38
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.774
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
