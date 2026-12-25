@@ -16,6 +16,7 @@ import { VantageBoard, vantageFor } from '../bots/vantage.ts';
 import { hintSpots, withHintSpots } from '../bots/hints.ts';
 import { BotDebugCollector, type BotDebugFrame } from '../bots/debugView.ts';
 import { mapBotHints } from '../map/botHints.ts';
+import { CatchFloor } from './catchFloor.ts';
 import { buildMapGeometry, mapKillY, mapTerrainMesh, type WorldBox } from '../map/geometry.ts';
 import { EncounterEntity as EncounterSchema, NPC_ROLES, PLAYERS_FACTION, type EncounterEntity, type Faction, type MapDocument, type NpcRole, type PickupEntity } from '../map/schema.ts';
 import { add, clamp, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
@@ -92,7 +93,7 @@ import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, pickupTakesHand, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
-import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
+import { MANTLE, eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
 import { thirdPersonAim, type RayQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
@@ -127,6 +128,7 @@ import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
+import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
@@ -1224,6 +1226,8 @@ export class Match {
     this.spawnPoints = map.entities
       .filter((e) => e.kind === 'spawn')
       .map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, team: e.faction }));
+    const solid: FacingRay = (o, d, max) => this.physics.raycastWorld(o, d, max);
+    const walled = this.spawnPoints.filter((sp) => looksAtWall(sp.pos, sp.yaw, solid));
     this.pickups = [];
     for (const e of map.entities) {
       if (e.kind !== 'pickup') continue;
@@ -1334,6 +1338,12 @@ export class Match {
       },
       emit: (ev) => this.pendingEvents.push(ev),
     });
+    // Whoever starts at one that looks at a wall faces the nearest open direction (sim/spawnFacing.ts), now that doors and
+    // what can be broken stand too. The start's own yaw stays what it is chosen and shared by (besideSpot).
+    for (const sp of walled) {
+      const facing = openFacing(sp.pos, sp.yaw, solid);
+      if (facing !== sp.yaw) sp.facing = facing;
+    }
     // Doors and walls that block paths, and lift rides, as navmesh flags: a bot's route can keep out of the ones shut
     // to it, and off a lift it's tired of waiting for (a lean match's when it makes its navmesh: makeNav).
     if (this.navNow) this.markNav(this.navNow);
@@ -2801,6 +2811,28 @@ export class Match {
     return !!o && o.kind === 'bot' && !o.away && o.faction === team && !this.botMoves.has(o.slot) && !this.isLeader(o) && !o.botSet;
   }
 
+  /**
+   * The sides are more than one bot apart for their sizes (a set of "only these bots" after somebody left): a bot of the
+   * fuller side that is down changes to the emptier one, score kept, and comes back there. `free`: whether a bot may play
+   * for that side. 'wait': nobody it could be is down now, or a player's own switch comes first; 'even': nothing to do.
+   */
+  evenOut(free: (bot: Combatant, team: string) => boolean): 'moved' | 'wait' | 'even' {
+    if (!this.teams || this.zombies) return 'even';
+    const targets = this.teamTargets();
+    const on = (id: string) => this.combatants().filter((c) => c.faction === id).length;
+    const by = this.teams.map((t) => ({ id: t.id, now: on(t.id) / targets.get(t.id)!, more: (on(t.id) + 1) / targets.get(t.id)! }));
+    const to = by.reduce((a, b) => (b.more < a.more - 1e-9 ? b : a));
+    const could = this.combatants().filter((c) => c.kind === 'bot' && !c.away && !this.isLeader(c) && !!c.faction && by.find((t) => t.id === c.faction)!.now > to.more + 1e-9 && free(c, to.id));
+    if (!could.length) return 'even';
+    // (A side with no reinforcements left gets nobody back this way.)
+    const spent = !this.mode?.roundToPlay && !!this.mode?.livesFixed?.(to.id);
+    if (this.phase === 'intermission' || this.teamMoves.size || spent) return 'wait';
+    const c = could.filter((b) => !b.alive).sort((a, b) => a.kills - a.deaths - (b.kills - b.deaths) || b.slot - a.slot)[0];
+    if (!c) return 'wait';
+    this.joinTeam(c, to.id);
+    return 'moved';
+  }
+
   /** A player's waiting switch is called off (they cancelled, left or spectate; it expired): the bot set aside for it stays where it is. */
   private dropTeamMove(slot: number): void {
     const m = this.teamMoves.get(slot);
@@ -3623,10 +3655,11 @@ export class Match {
       const ray = (o: Vec3, d: Vec3, max: number) => this.physics.raycastWorld(o, d, max);
       this.director.vantage = new VantageBoard(withHintSpots(vantageFor(places, ray, this.nav.parkourPlaces()), hintSpots(this.director.hints, ray)));
       // Snipers' spots are worth more the better they look down the ways the enemy comes (the trips' corridors).
-      this.director.vantage.lanes(
-        this.botTrips().flatMap((t) => t.trip.corridors.map((c) => c.line)),
-        (a, b) => this.physics.lineOfSight(a, b),
-      );
+      const lanes = this.botTrips().flatMap((t) => t.trip.corridors.map((c) => c.line));
+      const sees = (a: Vec3, b: Vec3) => this.physics.lineOfSight(a, b);
+      this.director.vantage.lanes(lanes, sees);
+      // Where a body its size sees nothing from a spot as it was found: turned, held higher or left out (postView.ts).
+      if (BOT_SWITCHES.postView) this.director.vantage.watchFrom(places, lanes, sees);
       for (const c of bots) this.director.planFor(c.slot).vantage = this.director.vantage;
     }
   }
@@ -3638,6 +3671,7 @@ export class Match {
    */
   private directBots(actors: readonly Combatant[]): void {
     const d = this.director;
+    d?.vantage?.step();
     const teams = this.teams;
     if (!d || !teams) return;
     const ft = this.fireteams;
@@ -9088,14 +9122,15 @@ export class Match {
     if (!squad && best && candidates.includes(best)) this.spawnUsed.set(best, this.tick);
     // Play from here: until play begins, this player's lives start where MapMaker's camera was (startHere).
     const at = c.startAt;
-    const sp = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+    const sp: Pick<SpawnSpot, 'pos' | 'yaw' | 'facing'> = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+    const facing = sp.facing ?? sp.yaw;
     if (rotating && base) this.spawnSides.note(base, sp.pos);
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
     // (A step skipped far from everyone, relaxedMove, is owed by the life that skipped it: S02.)
     c.moveOwed = false;
-    c.yaw = sp.yaw;
+    c.yaw = facing;
     c.pitch = at?.pitch ?? 0;
     c.health = c.maxHealth;
     c.armor = 0;
@@ -9152,7 +9187,7 @@ export class Match {
     const midRound = (c.spawns ?? 0) > 1 || this.tick - this.roundBegan > TICK_RATE * 2;
     const shield = c.kind === 'npc' || !midRound ? 0 : spawnProtection(this.rules);
     c.shieldUntil = shield > 0 ? this.tick + Math.round(shield * TICK_RATE) : 0;
-    c.bot?.onSpawn(sp.yaw);
+    c.bot?.onSpawn(facing);
     this.mode?.onSpawn?.(c);
     const roll = rl?.rollOf(c);
     this.pendingEvents.push({ e: 'spawn', s: c.slot, ...(relook ? { l: c.look } : {}), ...(roll ? { j: roll === 'jackpot' ? (1 as const) : (2 as const) } : {}), ...(rl ? { nx: rl.upcoming(c, 3) } : {}) });
@@ -10118,6 +10153,34 @@ export class Match {
 
   /** A place in the spawns' area that inPlay's hops head for (the navmesh's first main place), found once. */
   private homeGoal: Vec3 | null | undefined;
+  private catchFloor: CatchFloor | null | undefined;
+
+  /** Whether the navmesh is right under `p`. (nearestPoly alone also names polygons whose box is near and whose ground isn't.) */
+  private onNavmesh(p: Vec3): boolean {
+    const q = this.nav.nearestPoly(p, { x: 0.3, y: 0.4, z: 0.3 })?.point;
+    return !!q && Math.hypot(q.x - p.x, q.z - p.z) < 0.45 && Math.abs(q.y - p.y) < 0.4;
+  }
+
+  /** The unseen floor under the map, for the out-of-play watch; null: none (terrain, water, a map over the void), or no navmesh made. */
+  private catchFloorNow(): CatchFloor | null {
+    if (this.catchFloor !== undefined) return this.catchFloor;
+    if (this.lean && !this.navNow) return null;
+    // (The floor of groundBoxes' five: the others are the walls round it.)
+    const box = this.geometry.filter((b) => b.sourceId === 'ground' && b.kind === 'barrier').sort((a, b) => a.max[1] - b.max[1])[0];
+    return (this.catchFloor = box
+      ? new CatchFloor({
+          physics: this.physics,
+          top: box.max[1],
+          climb: JUMP_CLEARS + MANTLE.reachAir,
+          inside: (p) => this.insideBounds(p),
+          main: (p) => this.onNavmesh(p) && !this.nav.stranded(p),
+          navNear: (p, half) => this.nav.nearestPoly(p, half) !== null,
+          mainBetween: (low, high) => this.nav.mainBetween(low, high),
+          ladders: this.ladders,
+          pads: this.pads,
+        })
+      : null);
+  }
 
   /** Inside the map's boundary rectangle (when it has one), with a little give for a body against its wall. */
   private insideBounds(p: Vec3): boolean {
@@ -10163,7 +10226,11 @@ export class Match {
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
    */
   private standsInPlay(p: Vec3): boolean | null {
-    if (this.inPlay(p)) return true;
+    if (this.inPlay(p)) {
+      // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
+      const floor = this.catchFloorNow();
+      return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p);
+    }
     if (!this.insideBounds(p)) return false;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
     const free = (a: Vec3, b: Vec3, up: number): boolean => {
@@ -10200,6 +10267,7 @@ export class Match {
   private stepOutOfBounds(): void {
     // (A lean match without a navmesh has no such search under way: none is made for it.)
     this.navNow?.stepHops();
+    this.catchFloor?.step();
     if (this.tick % OUT_OF_BOUNDS.every !== 0) return;
     for (const c of this.combatants()) {
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.chute) {
@@ -10213,12 +10281,12 @@ export class Match {
         c.outsideTicks = 0;
         continue;
       }
-      // (Not known yet: the count waits for the answer.)
-      if (stands === null) continue;
       const was = c.outsideTicks ?? 0;
       const now = was + OUT_OF_BOUNDS.every;
-      c.outsideTicks = now;
       const warnAt = OUT_OF_BOUNDS.warn * TICK_RATE;
+      // (Not known yet: counted up to the warning, which waits for the answer.)
+      if (stands === null && now >= warnAt) continue;
+      c.outsideTicks = now;
       const backAt = OUT_OF_BOUNDS.back * TICK_RATE;
       if (was < warnAt && now >= warnAt && c.kind === 'human') {
         this.pendingEvents.push({ e: 'msg', text: `Outside the play area: back in ${Math.round(OUT_OF_BOUNDS.back - OUT_OF_BOUNDS.warn)} s, or you'll be returned`, secs: 3, s: c.slot });
@@ -10572,6 +10640,8 @@ export class BotFiller {
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
   private staging = false;
+  /** "Only these bots": the sides may be apart with none of the set waiting to even them (Match.evenOut, from stage). */
+  private uneven = false;
   /** The host chose the set (a map change carries it on); otherwise it is the map's own (MapDocument.bots), or none. */
   private chosen = false;
 
@@ -10598,9 +10668,9 @@ export class BotFiller {
     return this.set;
   }
 
-  /** Whether a changed set is still being swapped in (stage). */
+  /** Whether a changed set is still being swapped in, or the sides of "only these bots" wait to be evened out (stage). */
   get settling(): boolean {
-    return this.staging;
+    return this.staging || this.uneven;
   }
 
   /** The next random bot's base profile for a bot on `side` (it plays its look's own when it has one). */
@@ -10730,7 +10800,11 @@ export class BotFiller {
    * bot under "only these bots") goes, and the fill brings in the next. Returns whether the roster changed.
    */
   stage(fill: number): boolean {
-    if (!this.staging) return false;
+    if (!this.staging) {
+      // (Everyone is told of the change of side as of a player's own: Match.teamMoved.)
+      this.uneven &&= this.match.evenOut((c, team) => [undefined, team].includes(this.teamAt(this.set?.entries[c.botSet?.index ?? -1]?.team))) !== 'even';
+      return false;
+    }
     const m = this.match;
     const set = this.set;
     const bots = m.combatants().filter((c) => c.kind === 'bot' && !c.away);
@@ -11063,6 +11137,7 @@ export class BotFiller {
     }
     // The host's set first, in order (per team in team modes), then random bots (unless the set says only these).
     for (let i = bots.length; i < want; i++) if (!this.addOne()) break;
+    this.uneven = this.set?.fill === 'only' && !!this.match.teams;
   }
 }
 

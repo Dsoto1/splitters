@@ -76,6 +76,27 @@ Before and after at 0.4, 0.5 and 0.7 m from a wall and turned towards it, 1280 x
   renderer only.
 - **Checks:** 57 unit tests, `splitscreen9` (199 s) and `handoff` (106 s) whole.
 
+## Past a wall's end (THIRD-PERSON-CORNER, a28460751)
+
+Turning past the end of a wall the camera went from right behind the head to three metres back in one input, 2.19 m in the test's
+scene (0.6 m beside a wall that begins 1 m behind), and the crosshair with it.
+
+- **In at once, out over some inputs:** a fifteenth of its whole way an input, so 250 ms for all of it and some 180 ms past that wall.
+  Kept as a share of the way, not in metres: the whole way is a little longer or shorter as you look up or down, and in the open
+  nothing holds it, however fast you look about.
+- **One place for page and host:** `stepReach` (`sim/thirdPerson.ts`), stepped after each input's move by `Match.applyInputs` and
+  `LocalPlayer.tick`, never by a replay; the drawn camera, the drawn gun and the rounds all take it. Under the same bit and `sh` as the
+  wall rule. No setting, and Reduce flashing doesn't change it.
+- **Never in or behind the wall on its way:** each place is looked at for room as the last one is. Passing the very end of a wall, where
+  the picture would graze it, a step can be 10 cm longer.
+- **It starts as far out as there is room** when third person is taken up, after a seat or a death, on a new host, and on the input that
+  first carries a new life's number, so also when a round starts anew in one tick.
+- **Tests** (`packages/client/test/cameraReach.test.ts`, 13): both shoulders at 0.6 and 1 m, six inputs late over the net, an older host or
+  page, each start. With the way out in one input, as before, six of them fail.
+- **In the page,** Arena, a wall's end like the test's, one turn: held back by walls alone 0.92 to 3.08 m in one frame; as built 0.87, 1.94,
+  3.08 m over 0.18 s, and in at once at the turn back. (Software renderer, some 12 frames a second: a normal screen has about ten steps.)
+- **Flows:** `splitscreen9` (141 s) and `handoff` (100 s) whole.
+
 ## A change of host (HOST-CHANGE-VIEW, 1e88cca57)
 
 Third person and the shoulder go along to the new session; `handoff` fails without it and passes with it, for the new host and the
