@@ -31,10 +31,18 @@ put('            await sim(PROFILE, true);\n', `            if (scenario.startsW
                   const G = WebGL2RenderingContext.prototype;
                   if (window.__empty === undefined) for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const real = G[f]; G[f] = function (...a) { if (!window.__empty) real.apply(this, a); }; }
                   window.__empty = true;
+                  // Whether the pool's mirror is drawn, picture by picture (1, or 0 once walls have hidden the water long enough).
+                  const sc = window.__cs.view.scene, mirror = sc.textures.find((t) => t.name === 'waterMirror');
+                  window.__mirror = [];
+                  window.__mirrorWatch = sc.onAfterRenderObservable.add(() => window.__mirror.push(mirror?.refreshRate ?? -1));
                 });
                 const stood = await waitFrames(page, ${+(process.env.STAND ?? 0)}, FIXTURE_WAIT_MS);
-                await page.evaluate(() => { window.__empty = false; });
-                (row.stood ??= {})[scenario] = stood;
+                const mirror = await page.evaluate(() => {
+                  window.__empty = false;
+                  window.__cs.view.scene.onAfterRenderObservable.remove(window.__mirrorWatch);
+                  return window.__mirror.join('');
+                });
+                (row.stood ??= {})[scenario] = stood + ', mirror ' + mirror;
               }
               await waitFrames(page, 3, FIXTURE_WAIT_MS);
             }
