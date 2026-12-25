@@ -1,8 +1,8 @@
 /**
  * The spear in both hands in third person (CQ01-SPEAR-HOLD, hold D; owner, 2026-12-24;
  * docs/design/characters/cq01-spear-hold/): the front hand on the shaft, measured where the hands are drawn
- * (handProbe.ts) on the game's own bodies and animator, without a browser. Every playable character with both holds,
- * about 6 minutes: SPEAR_HOLD=all npx vitest run packages/client/test/spearHold.test.ts (or a new one alone:
+ * (handProbe.ts) on the game's own bodies and animator, without a browser. Every look with both holds, about 7
+ * minutes: SPEAR_HOLD=all npx vitest run packages/client/test/spearHold.test.ts (or a new one alone:
  * SPEAR_HOLD=core.dale,core.khan).
  */
 import { readFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PICKABLE_LOOKS, PLAYER, getWeapon } from '@tiletrigger/shared';
+import { CORE_LOOKS, PLAYER, getWeapon } from '@tiletrigger/shared';
 import { CharacterLibrary, type CharacterInstance, type CharacterSpec } from '../src/content/characters.ts';
 import { ModelLibrary } from '../src/content/models.ts';
 import { CharacterAnimator, useShieldArm3p, type MotionState } from '../src/game/characterAnimator.ts';
@@ -202,15 +202,16 @@ describe("the spear's front hand in third person", () => {
     drop(b);
   });
 
-  it('is the older hold for the fourteen, their outfits and a body that is no character', async () => {
+  it('is the older hold for the looks on the list, each by itself, and for a body that is no character', async () => {
     expect(SPEAR_GUARD_KEPT_3P).toEqual({ ahead: 0.3, down: 0.72, out: 0.05, tip: 0.2, inward: 0.32 });
-    expect(SPEAR_KEPT.size).toBe(14);
-    const ids = new Set(PICKABLE_LOOKS.map((l) => l.id));
+    expect(SPEAR_KEPT.size).toBe(17);
+    const ids = new Set(CORE_LOOKS.map((l) => l.id));
     expect([...SPEAR_KEPT].filter((id) => !ids.has(id))).toEqual([]);
-    const specs: CharacterSpec[] = [{ look: 'core.t350_tutu' }, { npc: { color: '#d04a3a', scale: 1 } }, { look: 'core.dale' }];
+    // (T-350 is on it, his outfits are not; of Dog Tag Doyle's, Matey Doyle is.)
+    const specs: CharacterSpec[] = [{ look: 'core.bonejack' }, { npc: { color: '#d04a3a', scale: 1 } }, { look: 'core.t350_tutu' }, { look: 'core.undeadsoldier' }];
     const all = await Promise.all(specs.map(body));
     run(all, 20);
-    expect(all.map((b) => !!b.anim.supportHold)).toEqual([false, false, true]);
+    expect(all.map((b) => !!b.anim.supportHold)).toEqual([false, false, true, true]);
     drop(...all);
   });
 
@@ -260,11 +261,12 @@ describe("the spear's front hand in third person", () => {
     expect([...free]).toEqual(['melee', 'melee_heavy', 'throw']);
   });
 
-  // The owner's rule, on every playable character: SPEAR_KEPT is who the measurement names, no more and no fewer.
+  // The owner's rule, on every look (outfits and MapMaker's own characters too): SPEAR_KEPT is who the measurement
+  // names, no more and no fewer.
   const asked = process.env.SPEAR_HOLD;
-  it.runIf(asked)('is nearer the shaft with hold D on everyone but the fourteen', async () => {
+  it.runIf(asked)('is no further off the shaft with hold D on any look that has it', async () => {
     const mean = (seen: { gap: number }[]) => seen.reduce((sum, x) => sum + x.gap, 0) / seen.length;
-    const looks = PICKABLE_LOOKS.filter((l) => asked === 'all' || asked!.split(',').includes(l.id));
+    const looks = CORE_LOOKS.filter((l) => asked === 'all' || asked!.split(',').includes(l.id));
     const worse: string[] = [];
     for (const { id, name } of looks) {
       const b = await body({ look: id });

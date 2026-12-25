@@ -11,8 +11,9 @@ In third person (what others see, your own third-person view, Character Select),
   one step, without ticks.
 - **It ends softly**, 5 cm before that point (`SLIDE_SOFT`), which the study's D did not. To the letter, near that point a millimetre of sway moves the hand centimetres
   along the shaft: it jumped (up to 8 cm in a frame on crouching), and Napster's hands came within 21 cm of each other. The arm gives 2 mm of its bend for it.
-- **The fourteen** (`SPEAR_KEPT`, one list with its reason, beside the guard) keep the older guard and the hand at the hold's fixed point; their outfits go with them. So
-  does a body that is no character (an NPC's mannequin).
+- **The fourteen** (`SPEAR_KEPT`, one list with its reason, beside the guard) keep the older guard and the hand at the hold's fixed point. The same rule goes for every look
+  by itself: of the 31 outfits and the five characters only MapMaker has, three are on the list too (Matey Doyle, Vietnam Doyle, Sir Galloway: 2 to 3 cm further off with D), and
+  T-350's five outfits have D (0.5 to 8.6 cm nearer) though he keeps his. A body that is no character (an NPC's mannequin) keeps the older hold.
 
 Unchanged: the spear beside a shield, a strike's clip and timing, the throw, first person, every other weapon, damage and reach. (A strike or a throw lets go of the hold over the same
 sixth of a second as before, now from the new pose.)
@@ -63,6 +64,3 @@ Left the hold before, right now (the grip page, the spear at the size a match dr
 - **Looking down 40°** (not one of the rule's four) thirty of the 181 stand 0.5 to 2.8 cm further off than before, most within 5 cm (the most: Zorp Gleebix, 1.8 to 4.6).
 - **The fourteen** keep what they had: Rad Rootley and Chilly Flakes 7.4 cm off at rest, Genghis Khan 6.1, Lyra Vantis 6.0. Khan is on the list by a hair: with D the gap would go from 3.5 to 4.0 walking,
   but from 6.1 to 3.4 at rest and from 8.6 to 3.3 crouched.
-- **Outfits go with their character:** T-350's five would all be nearer with D (7 to 10 cm at rest, 1 to 4 with it). Two of Dog Tag Doyle's (Matey, Vietnam) stand up to 3 cm further off with it
-  than before, about 5 cm at most.
-- **MapMaker's own characters** (not among the 195) take D: four are nearer, Sir Galloway is further off (1.3 to 3.3 cm at rest, 1.1 to 4.1 walking).

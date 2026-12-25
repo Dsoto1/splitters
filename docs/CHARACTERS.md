@@ -807,9 +807,9 @@ weapon or wears a shield, so the menu's first load keeps its budget):
   front hand takes the shaft as a long gun's takes its handguard (hold D, owner, 2026-12-24): its shoulder comes
   forward, then the hand slides back from `support` until its arm reaches, softly and never past the shaft's nearest
   point (`slideBack`). Before, it reached for `support` alone and stood 11 cm off the shaft on the usual character.
-  Fourteen characters that hold sets further off keep the older one (`SPEAR_KEPT`, `SPEAR_GUARD_KEPT_3P`), and an NPC's
-  mannequin does. Checks: `packages/client/test/spearHold.test.ts` (`SPEAR_HOLD=all`: every playable character, both
-  holds, and who is worse off with D: run it for a new body); docs/design/characters/cq01-spear-hold/. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
+  Who it sets further off keeps the older one (`SPEAR_KEPT`, `SPEAR_GUARD_KEPT_3P`): fourteen characters, two of Dog Tag
+  Doyle's outfits, Sir Galloway, and an NPC's mannequin. Checks: `packages/client/test/spearHold.test.ts`
+  (`SPEAR_HOLD=all`: every look, outfits too, both holds, and who is worse off with D: run it for a new body); docs/design/characters/cq01-spear-hold/. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
 - The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
   a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
 - **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,

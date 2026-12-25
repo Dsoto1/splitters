@@ -1,7 +1,6 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SHIELD_HOLD_3P, gripHand, gunAxes, knuckleLine, palmOnGrip, palmWorld, solveArm, turnHand, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { lookBase } from '@tiletrigger/shared';
 import { meleeFist } from './meleeFist.ts';
 // (Character Select takes the weapons' draw-time scale from here, with the holds: docs/LOADING.md.)
 export { scaleWeaponModel } from './weaponScale.ts';
@@ -80,11 +79,11 @@ export const SPEAR_GUARD_3P: MeleeGuard = { ahead: 0.28, down: 0.68, out: 0.05, 
 /** The spear's guard before hold D, its front hand reaching for the hold's `support` and staying there (SPEAR_KEPT). */
 export const SPEAR_GUARD_KEPT_3P: MeleeGuard = { ahead: 0.3, down: 0.72, out: 0.05, tip: 0.2, inward: 0.32 };
 /**
- * The characters that keep it (owner, 2026-12-24): with hold D the gap between their front hand and the shaft is wider
- * by half a centimetre or more at rest, walking, running or crouched. Measured on all 195 (test/spearHold.test.ts with
- * SPEAR_HOLD=all: run it for a new body or a change to the hold). A character's outfits go with it. A body that is no
- * character (an NPC's mannequin: no look id) keeps it too: crouched, D sets its hand a centimetre further off. (A
- * creature has a hold of its own: creatureAnimator.ts.)
+ * The looks that keep it (owner, 2026-12-24): with hold D the gap between their front hand and the shaft is wider by
+ * half a centimetre or more at rest, walking, running or crouched. Measured on all 231, an outfit by itself (T-350's
+ * five are nearer with D, he is not): test/spearHold.test.ts with SPEAR_HOLD=all; run it for a new body or a change to
+ * the hold. A body without a look (an NPC's mannequin) keeps it too: crouched, D sets its hand a centimetre further off.
+ * (A creature has a hold of its own: creatureAnimator.ts.)
  */
 export const SPEAR_KEPT: ReadonlySet<string> = new Set([
   'core.snowman', // Chilly Flakes
@@ -101,6 +100,9 @@ export const SPEAR_KEPT: ReadonlySet<string> = new Set([
   'core.larry',
   'core.crewcyborg', // Nova Kade
   'core.khan',
+  'core.bonejack', // two of Dog Tag Doyle's outfits: Matey Doyle
+  'core.zombiesoldier1', // and Vietnam Doyle
+  'core.galloway', // (MapMaker's own)
 ]);
 /**
  * A spear beside a shield: in the right hand alone at the side, the shaft standing nearly upright and a little forward,
@@ -199,7 +201,7 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // and low, the left hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the
     // spear one-handed.
     const spear = !!grip.support;
-    const kind = spear ? (shield ? 'spearShield' : !look || SPEAR_KEPT.has(lookBase(look)) ? 'spearKept' : 'spear') : shield ? 'bladeShield' : 'blade';
+    const kind = spear ? (shield ? 'spearShield' : !look || SPEAR_KEPT.has(look) ? 'spearKept' : 'spear') : shield ? 'bladeShield' : 'blade';
     let edgeY = false;
     if (weapon) {
       edgeY = edgeYOf.get(weapon) ?? this.edgeY(weapon);
