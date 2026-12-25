@@ -8393,7 +8393,7 @@ export class GameView {
       if (split) this.propBatches.update(cam.globalPosition, now, this.eyesNow());
       else this.propBatches.update(cam.globalPosition);
     }
-    if (cam && !this.railLights.idle) this.railLights.update((split ? this.seats.map((s) => s.camera) : [cam]).map((c) => ({ x: c.globalPosition.x, y: c.globalPosition.y, z: c.globalPosition.z, way: c.getDirection(Vector3.Forward()) })));
+    if (cam && !this.railLights.idle) this.railLights.update((split ? this.seats.map((s) => s.camera) : [cam]).map((c, i) => ({ x: c.globalPosition.x, y: c.globalPosition.y, z: c.globalPosition.z, way: c.getDirection(Vector3.Forward()), slot: this.seatSlots[i] ?? -1 })));
     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
     if (this.scenario.lampsDropped && this.hemi && cam) {
       this.indoorFill ??= new IndoorFill(this.hemi, () => {

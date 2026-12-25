@@ -318,8 +318,11 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
   });
 
   it('where a lamp of the map shines already, or a phone\'s brighter sky, it adds less (it can only multiply what it finds); a lamp behind a wall counts for nothing', () => {
-    const brightest = (lamp: { x: number; z: number } | null, fill = 0) => {
+    const brightest = (lamp: { x: number; z: number } | null, fill = 0, day = 0, roof = false) => {
       const { engine, scene, gun, lights } = setUp();
+      const open = lights.cast!;
+      lights.cast = (o, d, max, n) => (roof && d.y > 0.99 ? 3 - o.y : open(o, d, max, n));
+      lights.day = () => day;
       const lamps: PointLight[] = [];
       if (lamp) {
         const l = new PointLight('lamp', new Vector3(lamp.x, 2, lamp.z), scene);
@@ -343,6 +346,16 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     expect(brightest({ x: 1, z: 3 })).toBeLessThan(dark * 0.6);
     expect(brightest({ x: 1, z: 7 })).toBeCloseTo(dark, 5);
     expect(brightest(null, 1)).toBeLessThan(dark * 0.6);
+    // In full sun it shows less, least of all in the open; and on Low, which has no shadows, no more in a room than there.
+    const quality = loadGraphicsQuality();
+    for (const [q, room] of [['medium', 1.5], ['low', 1]] as const) {
+      saveGraphicsQuality(q);
+      const [out, under] = [brightest(null, 0, 1), brightest(null, 0, 1, true)];
+      expect(out).toBeLessThan(dark * 0.5);
+      expect(under / out, q).toBeGreaterThan(room - 0.01);
+      if (room === 1) expect(under / out, q).toBeLessThan(1.01);
+    }
+    saveGraphicsQuality(quality);
   });
 
   it('switched off it goes out for everybody, light, lens and the haze in smoke together, from that frame on and over a moment; and on again', () => {
@@ -443,9 +456,14 @@ describe('RAIL-LIGHT: whose light it is', () => {
     const { scene, lights, gun, run, done } = setUp();
     const masks = new Map([[0, 0x1], [1, 0x2]]);
     lights.layers = (slot) => masks.get(slot) ?? 0;
-    for (const slot of [0, 1]) for (const own of [false, true]) gun(slot * 3 + (own ? 0 : 0.2), own, of(slot));
-    // (Each stands before the other's lamp.)
-    expect(run(1, [{ x: 0, y: 1.6, z: 3 }, { x: 3, y: 1.6, z: 3 }])).toEqual({ asked: 2, lit: 2, lenses: 2 });
+    for (const slot of [0, 1]) for (const own of [false, true]) gun(own ? 0 : 0.2, own, of(slot)).position.z = slot * 20;
+    // (20 m apart, the second looking away: each eye is right behind its own gun, and nearest to it.)
+    const eyes = [{ x: 0, y: 1.6, z: -0.4, slot: 0 }, { x: 0, y: 1.6, z: 19.6, slot: 1 }];
+    expect(run(1, eyes)).toEqual({ asked: 2, lit: 2, lenses: 1 });
+    expect(scene.meshes.filter((m) => m.name === 'rail_lens' && m.isEnabled()).map((m) => m.layerMask)).toEqual([1]);
+    for (const n of scene.transformNodes) if (n.name === 'gun' && n.position.z > 1) n.rotation.y = Math.PI;
+    eyes[1]!.z = 20.4;
+    expect(run(1, eyes)).toEqual({ asked: 2, lit: 2, lenses: 2 });
     expect(new Set(scene.meshes.filter((m) => m.name === 'rail_lens' && m.isEnabled()).map((m) => m.layerMask))).toEqual(new Set([1, 2]));
     done();
   });

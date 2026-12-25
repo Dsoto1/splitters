@@ -154,8 +154,8 @@ export function patchLamps(store: Record<string, string> = ShaderStore.IncludesS
   };
 }
 
-/** A player's camera on this page, and which way it looks. */
-export type RailEye = V3 & { way?: V3 };
+/** A player's camera on this page, which way it looks, and whose it is (their slot in the match). */
+export type RailEye = V3 & { way?: V3; slot?: number };
 
 /** Where a light is this frame. */
 interface Stand {
@@ -496,7 +496,8 @@ export class RailLights {
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
     const f = b.frame!;
     const linear = this.scene.imageProcessingConfiguration.applyByPostProcess;
-    const [night, noon] = b.roofed ? RAIL.strong.roof : RAIL.strong.open;
+    // (By day a room is dark for its shade: Low has no shadows, and the sun in every room.)
+    const [night, noon] = [RAIL.strong[b.roofed ? 'roof' : 'open'][0], RAIL.strong[b.roofed && loadGraphicsQuality() !== 'low' ? 'roof' : 'open'][1]];
     // (It can only multiply what it finds: where the map's lamps shine, or the sky more than it should, it adds as much less.)
     const strong = 1 / ((1 + this.fill()) / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
@@ -530,7 +531,7 @@ export class RailLights {
    * The lenses of other people's lights, brighter the straighter they look at you, with or without a place among the beams:
    * a steady point, a little larger far off so that it can be made out. (Your own is behind your gun.)
    */
-  private shineLenses(eyes: readonly V3[], now: number, dt: number, calm: boolean): void {
+  private shineLenses(eyes: readonly RailEye[], now: number, dt: number, calm: boolean): void {
     const shown: { source: RailSource; at: Vector3; way: Vector3; to: V3; far: number }[] = [];
     for (const source of railSources) {
       if (source.own || source.node.isDisposed() || source.node.getScene() !== this.scene) continue;
@@ -548,6 +549,8 @@ export class RailLights {
       let far = Infinity;
       let to: V3 = way;
       for (const e of eyes) {
+        // (Its carrier's own eye is always the nearest, and always behind it.)
+        if (slot >= 0 && e.slot === slot) continue;
         const d = Math.hypot(e.x - at.x, e.y - at.y, e.z - at.z);
         if (d < far) {
           far = d;
