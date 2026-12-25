@@ -285,8 +285,8 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     engine.dispose();
   });
 
-  it('where a lamp of the map shines already it adds less (it can only multiply what it finds); one behind a wall counts for nothing', () => {
-    const brightest = (lamp: { x: number; z: number } | null) => {
+  it('where a lamp of the map shines already, or a phone\'s brighter sky, it adds less (it can only multiply what it finds); a lamp behind a wall counts for nothing', () => {
+    const brightest = (lamp: { x: number; z: number } | null, fill = 0) => {
       const { engine, scene, gun, lights } = setUp();
       const lamps: PointLight[] = [];
       if (lamp) {
@@ -297,6 +297,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
       }
       // (A map with lamps, and a light that turned up in the middle of the match: nobody told the lamps.)
       lights.host = () => ({ lights: lamps }) as unknown as ClusteredLightContainer;
+      lights.fill = () => fill;
       for (let k = 0; k < 90; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
       const sheet = scene.meshes.find((m) => m.name === 'rail_sheet')!;
       const col = sheet.getVerticesData('color')!;
@@ -309,6 +310,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     const dark = brightest(null);
     expect(brightest({ x: 1, z: 3 })).toBeLessThan(dark * 0.6);
     expect(brightest({ x: 1, z: 7 })).toBeCloseTo(dark, 5);
+    expect(brightest(null, 1)).toBeLessThan(dark * 0.6);
   });
 
   it('switched off it goes out for everybody, light and lens, over a moment; and on again', () => {

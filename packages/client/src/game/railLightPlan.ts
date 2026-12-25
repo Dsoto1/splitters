@@ -45,7 +45,7 @@ export const RAIL = {
    * full sun, under a roof and in the open (so that it comes up as bright as in High's real light); and what part of that on
    * furniture, whose shader takes more of the sky's light and less of a lamp's.
    */
-  strong: { roof: [6.5, 4], open: [3.9, 1.8] } as { roof: [night: number, noon: number]; open: [night: number, noon: number] },
+  strong: { roof: [6.5, 4.6], open: [3.9, 1.9] } as { roof: [night: number, noon: number]; open: [night: number, noon: number] },
   prop: 0.15,
   /** Seconds for a beam to come up or go out when it is switched or gets or loses its place, and the least from one coming on to the next. */
   ease: 0.25,

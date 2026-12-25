@@ -215,6 +215,8 @@ export class RailLights {
   haze: (at: V3) => number = () => 0;
   /** How much of a day it is outside: 0 at night, 1 in full sun. */
   day: () => number = () => 0;
+  /** How much more light the sky gives than the map's own (indoorFill.ts: a phone on Low under a roof); 0: none. */
+  fill: () => number = () => 0;
   readonly look = railLook();
   /** Places in the container this holds (0: it carries no beams). */
   reserved = 0;
@@ -476,8 +478,8 @@ export class RailLights {
     const f = b.frame!;
     const linear = this.scene.imageProcessingConfiguration.applyByPostProcess;
     const [night, noon] = b.roofed ? RAIL.strong.roof : RAIL.strong.open;
-    // (It can only multiply what it finds: where the map's lamps shine it adds as much less.)
-    const strong = 1 / (1 / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
+    // (It can only multiply what it finds: where the map's lamps shine, or the sky more than it should, it adds as much less.)
+    const strong = 1 / ((1 + this.fill()) / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
     const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid, linear);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);

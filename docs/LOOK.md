@@ -1024,14 +1024,19 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   Each ray knows the surface it meets, so between two rays it is known whether they are on one thing, on two that meet,
   or on two apart, and a doorway's light has straight sides. The net's directions stay put in the world: turning the gun
   moves no shadow. The rays go out every second frame while the gun moves and every sixth while it is still.
-- **In the map's lamps** (every map with lamps, but on a phone at Low): a spotlight in the map's clustered light
-  container; its rays lie in the last rows of the lamps' own table and the lamps' shaders read them there. No shadow pass,
-  no texture, no draw more. **Only where somebody in the match brings one while it loads** (`join`, from your own picks as
-  the map is built and everybody's once the roster is in): those shaders are made with the beams' half (`RAILLIT`) then,
-  and letter for letter as before in every other match, which pays nothing.
-- **As flat pieces** (phones at Low, whose lamps are off; maps without lamps; a light that turns up in the middle of a
-  match, until the next map; WebGPU): what the rays met, as pieces that lie on it and brighten it in its own colours, one
-  draw a light. No shader is made anew in the middle of a fight. People in the beam aren't lit then.
+- **In the map's lamps** (everywhere but on a phone at Low): a spotlight in the map's clustered light container; its rays
+  lie in the last rows of the lamps' own table and the lamps' shaders read them there. No shadow pass, no texture, no draw
+  more. **Only where somebody in the match brings one while it loads** (`join`, from your own picks as the map is built and
+  everybody's once the roster is in): those shaders are made with the beams' half (`RAILLIT`) then, and letter for letter as
+  before in every other match, which pays nothing. The 21 maps without a lamp get the container then, for these lights alone
+  (`alone`: shots and fires light nothing there, as ever).
+- **As flat pieces** (phones at Low, whose lamps are off; a light that turns up in the middle of a match, until the next
+  map; WebGPU): what the rays met, as pieces that lie on it and brighten it in its own colours, one draw a light. No shader
+  is made anew in the middle of a fight. People in the beam aren't lit then. How much brighter (`RAIL.strong`,
+  `sheetShade`) is a wall's own sum: its shader adds lights up as screen colours and makes light of the total at the end.
+  Furniture takes more of the sky's light and less of a lamp's: 0.15 of that (`RAIL.prop`; the rays know a prop from a
+  wall). Where a lamp of the map shines on the spot already, as much less. Under the material's colours lies no curve of
+  the picture's (its own image processing is off): what is added is a number, not a colour.
 - **How many:** Low and Medium two, High four; a shared screen as many as High. The page's own players' first, then the
   nearest within 60 m; the others show their lens (the eight nearest), a steady point, brighter the straighter it looks at
   you. One light a fighter, whichever way their gun is drawn: in their own hands, in the others' views of a shared screen,
