@@ -1088,6 +1088,7 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   Sent back, a bot thinks anew (`BotBrain.moved`, from `Match.rewind`, and from `stepOutOfBounds` when it is put back into play): route, steps under way, ladder, door button,
   cover and throw go; its goal, whom it knows of, mines seen and places shut to it stay. A bot doesn't lay this mine
   yet, throws none as a grenade and goes for no pickup of it.
+- **Laying the Rewind Mine** (`considerInverter`, the Inverter's two moments): chased, 2.7 m out in the chaser's way; holding a spot, 4 to 6.5 m out where an enemy would come. On the run with a flag, always, gained on or not. Never for somebody it hurt in the last 3 s (they'd get that health back: `BotWorldView.struck`), never a third while its own two lie, and not within 3 m of where a teammate is about to lay one (the side's board, `PickupClaims.layMine`). In no supply, on no map and in no loadout yet.
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
   arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)

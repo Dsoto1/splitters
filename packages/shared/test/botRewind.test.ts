@@ -337,10 +337,11 @@ describe('a bot holding Rewind Mines', () => {
   });
 
   /** The laying rule alone: a bot at (4, 8), what it sees and carries as given; the throw it plans, if any. */
-  function lays(view: Any, o: { target?: Any; was?: number; holding?: boolean; running?: boolean; heard?: Vec3; slot?: number; tries?: number } = {}) {
+  function lays(view: Any, o: { target?: Any; was?: number; holding?: boolean; running?: boolean; heard?: Vec3; slot?: number; tries?: number; roll?: number } = {}) {
     const { m, bot } = walk(tiles(grid(5, 3)), { x: 4, y: 0, z: 8 }, { x: 30, y: 0, z: 8 }, 0.1);
     const b = bot.bot;
     b.throwPlan = null;
+    if (o.roll !== undefined) b.rng = () => o.roll;
     if (o.heard) b.lastKnown = { pos: o.heard, tick: 990 };
     let n = 0;
     for (let i = 0; i < (o.tries ?? 30) && !b.throwPlan; i++, n++) {
@@ -352,7 +353,8 @@ describe('a bot holding Rewind Mines', () => {
   }
   const foe = (x: number) => ({ slot: 9, pos: { x, y: 0, z: 8 }, alive: true });
   it('B9: on the run with a flag it always lays one, gained on or not', () => {
-    expect(lays({}, { target: foe(14), was: 10, running: true, tries: 1 }).plan).not.toBeNull();
+    expect(lays({}, { target: foe(14), was: 10, running: true, tries: 1, roll: 0.999 }).plan).not.toBeNull();
+    expect(lays({}, { target: foe(14), was: 16, tries: 1, roll: 0.999 }).plan).toBeNull();
     // Without a flag, one that isn't closing in gets none.
     expect(lays({}, { target: foe(14), was: 10 }).plan).toBeNull();
   });
