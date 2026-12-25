@@ -9,6 +9,7 @@
 // corridor pictures: painted ones in one piece, as solid as the frames they stand for.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BODY_SIZES,
   PLAYER,
   PhysicsWorld,
   blockBoxes,
@@ -51,11 +52,12 @@ const BAYS = {
     things: [1, 6],
     first: 'lessons',
     rooms: ['science', 'maps', 'field', 'study', 'music', 'cleared'],
+    // (The teacher's desk stands across the corner by the hall since 25 December; before, straight against the board's wall.)
     built: [
       ['kit.table.school_desks', -1.765, -1.55, 1.571], ['kit.table.school_desks', -0.465, -1.55, 1.571], ['kit.table.school_desks_three_left', 0.835, -1.73, 1.571],
-      ['kit.table.desk', -3.24, -1.55, -1.571], ['kit.board.chalk', -3.89, -1.55, 1.571], ['kit.board.screen', -3.87, -1.55, 1.571],
+      ['kit.table.desk', -3.03, 1.59, -0.785], ['kit.board.chalk', -3.89, -1.55, 1.571], ['kit.board.screen', -3.87, -1.55, 1.571],
       ['kit.table.school_desks', -1.765, 9.55, 1.571], ['kit.table.school_desks', -0.465, 9.55, 1.571], ['kit.table.school_desks_three_right', 0.835, 9.73, 1.571],
-      ['kit.table.desk', -3.24, 9.55, -1.571], ['kit.board.chalk', -3.89, 9.55, 1.571], ['kit.board.screen', -3.87, 9.55, 1.571],
+      ['kit.table.desk', -3.03, 6.41, -2.356], ['kit.board.chalk', -3.89, 9.55, 1.571], ['kit.board.screen', -3.87, 9.55, 1.571],
     ],
   },
   'setpiece.admin_bay': {
@@ -175,6 +177,34 @@ for (const [piece, { sides, things, first, rooms, built }] of Object.entries(BAY
     });
   });
 }
+
+describe('setpiece.classroom_bay: the teacher\'s desk', () => {
+  // (Until 25 December it stood 0.29 m from the board's wall: no room for a chair, and in Lessons nobody got past it to the board.)
+  // The front of the room, in steps of 5 cm: before the board, and before the desk where that stands before the board.
+  const front = { lessons: '-62,-40', maps: '-33,-30', cleared: '-33,-30' } as const;
+  it.each(['lessons', 'maps', 'cleared'] as const)('%s: a chair fits behind it, and a body of every size walks from the door to the front of the room', (room) => {
+    const map = bay('setpiece.classroom_bay', { south: room, north: room });
+    const world = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    for (const side of ['south', 'north'] as const) {
+      const desk = props(map).find((p) => p.model === 'kit.table.desk' && inRoom(p, side))!;
+      const chair = 0.41 + 0.35;
+      expect(world.headroom({ x: desk.position[0] + Math.sin(desk.yaw!) * chair, y: 0, z: desk.position[2] + Math.cos(desk.yaw!) * chair }, 1.2, 0.33), `${side}: a chair's place, 0.6 m wide`).toBe(true);
+      for (const [name, size] of Object.entries(BODY_SIZES)) {
+        // Every spot 5 cm apart that a body reaches from the door, 2 cm clear of everything (headroom leaves 3 cm of a body out).
+        const fits = (i: number, j: number) => world.headroom({ x: i / 20, y: 0, z: side === 'south' ? j / 20 : 8 - j / 20 }, PLAYER.height * size.scale, PLAYER.radius * size.scale + 0.05);
+        const seen = new Set<string>(), next: [number, number][] = [[46, 24]];
+        for (let at; (at = next.pop()); ) {
+          const [i, j] = at, key = `${i},${j}`;
+          if (seen.has(key) || i < -78 || i > 78 || j < -68 || j > 48 || !fits(i, j)) continue;
+          seen.add(key);
+          next.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+        }
+        expect(seen.has(front[room]), `${side}: ${name}, ${seen.size} spots from the door`).toBe(true);
+      }
+    }
+    world.free();
+  });
+});
 
 describe('setpiece.admin_bay: its east end closed', () => {
   // (The bookcases, benches and boards of six rooms stood 44 cm in the wall that closes it: they were placed for a hall that runs on.)
