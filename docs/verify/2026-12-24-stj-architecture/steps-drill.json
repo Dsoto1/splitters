@@ -530,19 +530,19 @@
   "op": "place",
   "what": "the ramp up",
   "pick": "scenario:block:solid",
-  "x": -176.94,
-  "z": 12.3,
+  "x": -176.93,
+  "z": 12.61,
   "pos": [
-   -176.94,
-   -0.421,
-   12.3
+   -176.93,
+   -0.374,
+   12.61
   ],
   "facing": 1,
   "fields": {
    "Width": 4.0,
    "Thickness": 0.15,
-   "Depth": 2.6,
-   "Pitch": 32
+   "Depth": 2.2,
+   "Pitch": 42
   },
   "rowSelects": {
    "Material": "core.pbr_weathered_planks"
@@ -553,18 +553,18 @@
   "what": "the ramp down",
   "pick": "scenario:block:solid",
   "x": -176.9,
-  "z": 14.5,
+  "z": 14.19,
   "pos": [
    -176.9,
-   -0.421,
-   14.5
+   -0.374,
+   14.19
   ],
   "facing": 1,
   "fields": {
    "Width": 4.0,
    "Thickness": 0.15,
-   "Depth": 2.6,
-   "Pitch": -32
+   "Depth": 2.2,
+   "Pitch": -42
   },
   "rowSelects": {
    "Material": "core.pbr_weathered_planks"
