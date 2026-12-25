@@ -96,3 +96,21 @@ Ordinary fights; what is inside something solid counted the same way for all thr
 The far bodies' limbs are as the first five commits left them: the sixth touches only bodies laid down out of view.
 Many at once (six runs of a ring of 44 and a blast): bodies stopped to make room with a limb in the air or standing, 26
 before, 0 and 0 after.
+
+## A far body that stayed sitting (25 Dec 2026)
+
+`deathPose.test.ts` failed once on GitHub ("core.ember, killed far off": the neck 0.50 m up, the limit 0.36), in a check
+whose change has nothing to do with bodies. The throw has a little chance in it (`Math.random()`), so the test sees new
+falls each time. Repeated with chance numbers written down, three looks thrown four ways on a flat floor:
+
+| 4,800 far bodies (60 steps a second) | before | after |
+|---|---|---|
+| stopped sitting up, the head half a metre over the floor | 9 | 0 |
+| time until a body stops, on average | 73.3 steps | 73.5 steps |
+
+About one far body in 530, so one run of that test in about 45. It came down on its hips with the chest upright and was
+tipping over slowly; its hips hardly moved, and that counted as lying still for the 0.35 s after which a body is stopped.
+Now one that isn't lying counts as at rest only when its trunk has stopped turning (`TIPPING`, 0.3 rad/s); it stops within
+its two seconds as before, or once it leans against something and is still. Near bodies (ten parts, 480 falls): the same
+but for three that stop 0.1 to 1.3 s later. Three of the falls are tests with their chance numbers. No pictures of this:
+it is counted from the joints' heights.
