@@ -95,13 +95,13 @@ import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH,
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { MANTLE, eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
-import { thirdPersonAim, type RayQuery } from './thirdPerson.ts';
+import { stepReach, stepShoulder, thirdPersonAim, thirdPersonCamera, type RayQuery, type RoomQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -588,6 +588,14 @@ export interface Combatant {
   windup: number;
   /** A person on foot in the third-person view (their input's BUTTON_THIRD_PERSON): rounds go toward the crosshair. */
   thirdPerson?: boolean;
+  /** The shoulder their third-person camera is over (sim/thirdPerson.ts stepShoulder: 1 right, -1 left, between them on the way). */
+  shoulder?: number;
+  /** Their page keeps that camera's near edge clear of walls (BUTTON_CAMERA_ROOM), so their rounds are aimed from there. */
+  cameraRoom?: boolean;
+  /** How far out that camera is by now, 0 to 1 (sim/thirdPerson.ts stepReach); undefined in first person, seated or down. */
+  cameraReach?: number;
+  /** The life (PlayerInput `lf`) that way out belongs to: a new one starts as far out as there is room. */
+  cameraLife?: number;
   semiLatch: boolean;
   /** A person's press of a semi or burst trigger made while the gun cycled, kept this many inputs more (gunplay.ts triggerBuffer). */
   fireBuffer: number;
@@ -1998,6 +2006,10 @@ export class Match {
       bot: undefined,
       moveOwed: undefined,
       thirdPerson: undefined,
+      shoulder: undefined,
+      cameraRoom: undefined,
+      cameraReach: undefined,
+      cameraLife: undefined,
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
@@ -4402,6 +4414,8 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
+      // The third-person camera's side, from every input there is (down or seated too): the page steps it from the same ones.
+      c.shoulder = stepShoulder(c.shoulder, input.buttons);
       // Frozen solid (by chill, sim/frost.ts, or held in a freeze blast's ice; not in a seat): the look holds, no
       // walking, jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
       if (c.frozenTicks > 0 && !c.mount && c.alive) {
@@ -4424,6 +4438,7 @@ export class Match {
       // Roulette's death screen: a streak pick's card, or a reroll token spent (checked by the director).
       if (this.roulette?.input(c, input.say)) input.say = undefined;
       if (!c.alive) {
+        c.cameraReach = undefined;
         // Down (waiting to respawn): a quick message still goes out, as a line of text chat does (the menu and the
         // quick-chat wheel are offered while you watch); no order to the bots, no dance, no ping.
         if (input.say && input.say <= QUICK_MESSAGES.length) this.quickMessage(c, input.say, false);
@@ -4648,6 +4663,9 @@ export class Match {
       if (!gun && input.fireMode !== undefined && def.fireModes) held.mode = clampFireMode(def, input.fireMode);
       const firing = firingOf(def, gun ? 0 : held.mode);
       c.thirdPerson = c.kind === 'human' && !c.mount && (input.buttons & BUTTON_THIRD_PERSON) !== 0;
+      c.cameraRoom = c.thirdPerson && (input.buttons & BUTTON_CAMERA_ROOM) !== 0;
+      c.cameraReach = c.cameraRoom ? stepReach(input.lf === c.cameraLife ? c.cameraReach : undefined, thirdPersonCamera(this.worldRay, this.eyeOf(c), c.yaw, c.pitch, c.shoulder, this.worldRoom).share) : undefined;
+      c.cameraLife = input.lf;
       const fireDown = (input.buttons & BUTTON_FIRE) !== 0;
       const pressed = input.buttons & ~c.prevButtons;
       c.prevButtons = input.buttons;
@@ -4986,13 +5004,20 @@ export class Match {
             return best;
           }
         : undefined;
-      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies));
+      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder, c.cameraRoom ? this.worldRoom : undefined, c.cameraReach));
     }
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
   }
 
+  /** Where the line through `c`'s crosshair starts: the eye, or on foot in third person the camera over their shoulder. */
+  private sightOf(c: Combatant): Vec3 {
+    const eye = this.eyeOf(c);
+    return c.thirdPerson && !c.mount ? thirdPersonCamera(this.worldRay, eye, c.yaw, c.pitch, c.shoulder, c.cameraRoom ? this.worldRoom : undefined, c.cameraReach).pos : eye;
+  }
+
   /** Level geometry along a ray (third-person aim). */
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
+  private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
 
   /** Launch a projectile from the eye along the aim (lifted a little for throws, so they arc). */
   private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, lift = 0, spread = 0): void {
@@ -5142,7 +5167,7 @@ export class Match {
     else if (!def.alt && def.kind !== 'melee') recoilShot(shooter.gun, def.modeKick !== undefined ? def.modeKick : gp.kick);
     else if (def.alt && def.kick) recoilShot(shooter.gun, def.kick);
     if (def.kind === 'projectile' && def.projectile?.disc && !def.alt) {
-      this.throwDisc(shooter, def.projectile, def.id);
+      this.throwDisc(shooter, def.projectile, def.id, aim);
       this.launchedShot(shooter, def, eye);
       return;
     }
@@ -5260,12 +5285,16 @@ export class Match {
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
 
-  /** Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). */
-  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string): void {
+  /**
+   * Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). In third person along
+   * `toward`, the way a round goes (aimOf): from the eye to what the crosshair is on; a triple throw fans out about it.
+   */
+  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string, toward: Vec3): void {
     const power = shooter.discPower ?? null;
     const eye = this.eyeOf(shooter);
+    const { yaw, pitch } = shooter.thirdPerson ? lookAngles(eye, add(eye, toward)) : shooter;
     discThrows(spec, power?.kind ?? null).forEach((t, i) => {
-      const aim = viewDirection(shooter.yaw + t.yaw, shooter.pitch);
+      const aim = viewDirection(yaw + t.yaw, pitch);
       this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, by: shooter, side: shooter.faction, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
     });
     if (power && --power.shots <= 0) shooter.discPower = undefined;
@@ -6865,12 +6894,25 @@ export class Match {
     this.projectiles.push({ id: this.nextProjectileId++, owner: src.owner, by: src.by, side: src.side, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
   }
 
-  /** Laser-guided rockets turn toward whatever their shooter is aiming at. */
+  /**
+   * Laser-guided rockets turn toward whatever their shooter's crosshair is on. From the eye, where they left it, the world
+   * behind an enemy is enough: the way there goes through them. From a third-person camera it would pass beside them, so
+   * there the enemy counts too.
+   */
   private guide(p: Projectile, owner: Combatant, turnRate: number): void {
     const eye = this.eyeOf(owner);
     const look = viewDirection(owner.yaw, owner.pitch);
-    const hit = this.physics.raycastWorld(eye, look, 300);
-    const target = add(eye, scale(look, hit ?? 300));
+    let from = this.sightOf(owner);
+    let far = this.physics.raycastWorld(from, look, 300) ?? 300;
+    if (owner.thirdPerson && !owner.mount) {
+      for (const t of this.targetsFor(owner, 0, true)) far = Math.min(far, rayTarget(from, look, t, far) ?? far);
+      // Beside or behind you, where only the camera sees it (a post you pass): along your own view, as a round goes (thirdPersonAim).
+      if (dot(sub(from, eye), look) + far < 0.5) {
+        from = eye;
+        far = this.physics.raycastWorld(eye, look, 300) ?? 300;
+      }
+    }
+    const target = add(from, scale(look, far));
     const to = sub(target, p.pos);
     const d = hypot(to.x, to.y, to.z);
     if (d < 0.5) return;
@@ -10100,9 +10142,12 @@ export class Match {
     this.pendingEvents.push({ e: 'recap', s: victim.slot, k: k?.slot ?? -1, w: weapon, ...(k?.alive ? { hp: Math.max(1, Math.round(k.health)) } : {}), d });
   }
 
-  /** What `c` aims at: an enemy in their sights (its middle), else the world along their view within 150 m; null: nothing. */
+  /**
+   * What `c` aims at (a ping, a squad's order): an enemy in their sights (its middle), else the world along their view
+   * within 150 m; null: nothing. In third person what the crosshair is on, along its own line from the camera.
+   */
   private aimAt(c: Combatant): { at: Vec3; target: Combatant | null } | null {
-    const eye = this.eyeOf(c);
+    const eye = this.sightOf(c);
     const dir = viewDirection(c.yaw, c.pitch);
     const wall = this.physics.raycastWorld(eye, dir, 150) ?? 150;
     let target: Combatant | null = null;
