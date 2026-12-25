@@ -122,11 +122,13 @@ export interface PlayerInput {
    */
   rc?: [number, number];
   /**
-   * A spectator's camera input (or a dead player's while watching: kill cam, follow or free camera): they
-   * turned, moved the free camera or picked whom to watch this tick. Counts as activity for the idle and
-   * away rules (Match.noteActivity). Optional: hosts that don't know it go by turning alone.
+   * Whether a hand turned the view, by the page's own word, for the idle and away rules (Match.noteActivity): 1 when one
+   * did, at most once a second; 0 once a second while none does (client game/handSign.ts). The view alone doesn't say:
+   * aim assist, the car somebody sits in and a new life turn it too. Whoever watches (a spectator, or the dead: kill cam,
+   * follow or free camera) sends 1 with every input in which they turned, moved the free camera or picked whom to watch.
+   * Absent for seconds (an older page): the host goes by the view. Older hosts take the 1 and pass over the 0.
    */
-  sp?: 1;
+  sp?: 0 | 1;
 }
 
 /**

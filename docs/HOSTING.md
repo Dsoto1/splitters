@@ -863,8 +863,11 @@ hosting friends), in `BotFiller` (`shared/src/sim/match.ts`, `AWAY`):
 - **Idle** (no moving, turning or pressing anything for `AFK_SECONDS`, 90 by
   default; only while the match is being played): a warning 15 s before, then
   a bot plays their place, shown as "Name (away)": same body, team, score and
-  loadout. A slow look round adds up to a turn. What a page sends by itself doesn't count: an option that is on
-  (auto-reload, third person, look-to-steer), staying crouched, lying or aiming
+  loadout. The page itself says when a hand turned the view (`PlayerInput.sp`:
+  mouse, finger, look keys, right stick), so aim assist, or a car that turns with
+  somebody asleep in it, doesn't count; an older page is gone by its view. Nor does
+  what a page sends by itself: an option that is on (auto-reload, third person,
+  look-to-steer), staying crouched, lying or aiming
   (the change does), and the turn to a new life's facing. A new button says which
   kind it is in `sim/inputs.ts` (`PRESS_BUTTONS`, `STATE_BUTTONS`, `OPTION_BUTTONS`).
   Their next real input takes it back. A browser host never does

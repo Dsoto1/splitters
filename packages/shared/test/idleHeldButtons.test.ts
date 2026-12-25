@@ -15,6 +15,7 @@ import {
   PRESS_BUTTONS,
   STATE_BUTTONS,
   initPhysics,
+  parseClientMessage,
   type PlayerInput,
 } from '../src/index.ts';
 import * as INPUTS from '../src/sim/inputs.ts';
@@ -89,8 +90,8 @@ describe('buttons nobody presses (Match.noteActivity)', () => {
     expect(awayAfter((s) => now(s, { say: 1 }), 200)).toBeNull();
   });
 
-  /** As a page sends them: 60 inputs a second, `yaw` by the input's number; when they were set away (s). */
-  const looking = (yaw: (n: number) => number, buttons: number) => {
+  /** As a page sends them: 60 inputs a second, by the input's number; when they were set away (s). */
+  const sending = (input: (n: number) => Partial<PlayerInput>) => {
     const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0 }, 6);
     const filler = new BotFiller(match);
     filler.join('Host', undefined, 4);
@@ -99,7 +100,10 @@ describe('buttons nobody presses (Match.noteActivity)', () => {
     for (let s = 0; s < AWAY.afkSeconds + 60 && at === null; s++) {
       for (let i = 0; i < 60; i++) {
         const n = s * 60 + i;
-        filler.input(eve.slot, [{ seq: n + 1, forward: 0, right: 0, yaw: yaw(n), pitch: 0, buttons, lf: 1 }]);
+        // Through the wire's own reading, as a host gets them.
+        const sent = { seq: n + 1, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: BUTTON_AUTO_RELOAD, weapon: 0, viewTick: 0, lf: 1, ...input(n) };
+        const msg = parseClientMessage(JSON.stringify({ t: 'input', inputs: [sent] })) as { inputs: PlayerInput[] };
+        filler.input(eve.slot, msg.inputs);
         match.step();
       }
       if (filler.watch(4, new Set([eve.slot]), AWAY.afkSeconds).away.includes(eve.slot)) at = s + 1;
@@ -107,14 +111,20 @@ describe('buttons nobody presses (Match.noteActivity)', () => {
     match.destroy();
     return at;
   };
+  /** The page's word once a second: a hand turned the view (1) or none did (0). */
+  const word = (n: number, sp: 0 | 1) => (n % 60 === 0 ? { sp } : {});
 
-  it('a slow look round adds up; a view that only trembles does not', () => {
-    const slow = (0.2 * Math.PI) / 180;
-    expect(looking((n) => n * slow, BUTTON_AUTO_RELOAD)).toBeNull();
-    // Aiming down one lane for minutes, a little to and fro: there.
-    expect(looking((n) => Math.sin(n / 600) * 0.05, BUTTON_AUTO_RELOAD | BUTTON_ZOOM)).toBeNull();
-    // To and fro by less than the limit, all the while: nobody.
-    expect(looking((n) => (n % 2 ? 0.009 : -0.009), BUTTON_AUTO_RELOAD)).toBeGreaterThanOrEqual(AWAY.afkSeconds);
+  it("a view that turns with nobody's hand on it (aim assist, the car they sit in) says nothing: the page says so", () => {
+    // A car going round and round, 2.1 rad/s; an aim assist's little pulls, there and back.
+    expect(sending((n) => ({ yaw: n * 0.035, ...word(n, 0) }))).toBe(AWAY.afkSeconds);
+    expect(sending((n) => ({ yaw: Math.sin(n / 60) * 0.12, ...word(n, 0) }))).toBe(AWAY.afkSeconds);
+  });
+
+  it('a hand that turned it, however slowly, keeps them in', () => expect(sending((n) => ({ yaw: (n * 0.2 * Math.PI) / 180, ...word(n, 1) }))).toBeNull());
+
+  it('an older page, which says nothing, is gone by its view, input by input, as before', () => {
+    expect(sending((n) => ({ yaw: Math.floor(n / 1200) }))).toBeNull();
+    expect(sending((n) => ({ yaw: n * 0.01 }))).toBe(AWAY.afkSeconds);
   });
 
   it('a new life turns the view by itself: not a hand, neither for somebody gone nor for the bot in their place; a turn within that life is', () => {

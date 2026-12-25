@@ -974,6 +974,9 @@ function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): I
   for (const w of c.weapons.values()) yield w.def;
 }
 
+/** How long a page's word on its hands holds (it says one every second: sim/inputs.ts `sp`); after that the view counts. */
+const HAND_SAID_TICKS = 5 * TICK_RATE;
+
 export class Match {
   readonly geometry: WorldBox[];
   /** The map's environment colliders (map/environment.ts): physics and navigation. */
@@ -2990,7 +2993,7 @@ export class Match {
   }
 
   /** When each player last really played (moved, turned or pressed something), and where they last looked. */
-  private activity = new Map<number, { tick: number; yaw: number; pitch: number; held?: number; life?: number }>();
+  private activity = new Map<number, { tick: number; yaw: number; pitch: number; held?: number; life?: number; saidAt?: number }>();
 
   /**
    * Note what a player's inputs say about them being there: moving, a button, a
@@ -3003,26 +3006,23 @@ export class Match {
     if (c ? c.kind !== 'human' && !c.away : !this.spectators.has(slot)) return false;
     const was = this.activity.get(slot);
     let active = false;
-    // The view when they last counted: a slow look round adds up to a turn, however little each input turns.
-    let { yaw = NaN, pitch = NaN, held = 0, life } = was ?? {};
+    let { yaw = NaN, pitch = NaN, held = 0, life, saidAt = -Infinity } = was ?? {};
     for (const i of inputs) {
       // Only what a hand does (sim/inputs.ts, the three kinds of button): an option's bit is sent all the while it is on,
       // and of crouched, lying and aiming only the change counts. (`say` is a key pressed too: from an idle player
       // standing still it brought nobody back, and the message was lost.)
       const state = i.buttons & STATE_BUTTONS;
-      // A new life (`lf`) turns the page's view to its facing: the match did that, no hand. While a bot plays for them its lives do too.
-      const anew = i.lf !== life || !Number.isFinite(yaw);
-      const turned = !anew && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
-      const now = !!(i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned);
-      if (now || anew) {
-        yaw = i.yaw;
-        pitch = i.pitch;
-      }
-      active ||= now;
+      // The page says when a hand turned the view (`sp`). Only an older page, which says nothing, is gone by its view: input
+      // by input, and not by the turn to a new life's facing (`lf`), which the match made.
+      if (i.sp !== undefined) saidAt = this.tick;
+      const turned = this.tick - saidAt > HAND_SAID_TICKS && i.lf === life && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+      if (i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned) active = true;
+      yaw = i.yaw;
+      pitch = i.pitch;
       held = state;
       life = i.lf;
     }
-    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life });
+    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life, saidAt });
     return active;
   }
 

@@ -861,6 +861,7 @@ export class InputState {
     if (!this.active('fire') && !this.pad.fire) this.fireLatch = false;
     const scale = this.sensitivityScale * this.mouse.sensitivity;
     const invert = this.mouse.invertY ? -1 : 1;
+    if (move.dx || move.dy || touch.dx || touch.dy) this.handLook = true;
     if (this.wheelOpen) {
       // The wheel takes the look: the mouse points it (about 120 pixels to the rim) and the view holds still.
       this.aimWheel(this.wheelAim.x + move.dx / 120, this.wheelAim.y + move.dy / 120);
@@ -877,11 +878,20 @@ export class InputState {
     const key = (pos: string, neg: string) => (this.active(pos) ? 1 : 0) - (this.active(neg) ? 1 : 0);
     // (Following someone, the look keys that also pick players don't turn: the camera follows them.)
     if (!this.spectating || this.spectatingFree) {
+      if (key('lookRight', 'lookLeft') || key('lookUp', 'lookDown')) this.handLook = true;
       this.yaw += key('lookRight', 'lookLeft') * KEY_TURN * scale * dt;
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + key('lookUp', 'lookDown') * KEY_TURN * 0.7 * scale * invert * dt));
     }
     this.pollPad(dt, scale, invert);
     if (held) [this.yaw, this.pitch] = held;
+  }
+
+  /** A hand turned the view (or would have: held by ice, or taken by the recoil) since it was last asked: mouse, finger, look keys, the right stick past its dead zone. */
+  private handLook = false;
+  takeHandLook(): boolean {
+    const by = this.handLook;
+    this.handLook = false;
+    return by;
   }
 
   /** Frozen solid (by chill, shared sim/frost.ts, or in a freeze blast's ice): the look holds still until you thaw. Set by the session each frame. */
@@ -936,6 +946,7 @@ export class InputState {
     // The stick has its own look and aim speeds, apart from the mouse's.
     scale = this.padSensitivityScale * this.mouse.padLook;
     if (down.some(Boolean) || lx || ly || rx || ry) this.padActive = true;
+    if (rx || ry) this.handLook = true;
     p.move = { x: lx, y: -ly };
     // Squared response: fine aim near the centre, fast turns at full tilt. With the wheel open the right stick points it.
     if (this.wheelOpen) {

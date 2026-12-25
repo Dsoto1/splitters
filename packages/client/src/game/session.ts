@@ -301,6 +301,7 @@ import { markerSetting } from './crosshair.ts';
 import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
+import { HandSigns } from './handSign.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
@@ -658,6 +659,7 @@ export class GameSession {
   private freeBounds: FreeBounds | null = null;
   /** The view angles sent last tick (turning while watching counts as activity). */
   private sentLook = { yaw: NaN, pitch: NaN };
+  private readonly handSigns = new HandSigns();
 
   /** The name shown for whoever you just hit (targetLabel: in Roulette, with the character they wear this life). */
   private targetLabel(target: number): string {
@@ -5779,6 +5781,8 @@ export class GameSession {
           this.input.yaw += absorbed[1];
         }
         if (this.forts) cmd.build = this.forts.code;
+        const hand = this.handSigns.next(this.input.takeHandLook());
+        if (!out && hand !== undefined) cmd.sp = hand;
         if (out) {
           // Camera input while watching is activity (the host's idle and away rules: PlayerInput.sp).
           if (watched || cmd.yaw !== this.sentLook.yaw || cmd.pitch !== this.sentLook.pitch) cmd.sp = 1;
