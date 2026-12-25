@@ -18,8 +18,8 @@ import { reduceFlashing } from './reduceFlashing.ts';
  * The Rewind Mine's moving parts and moments (docs/GUNPLAY_SPEC.md, "Rewind Mine"): the clock that runs the wrong way.
  * Its body is a model (guns/rewind_mine.glb: a brass disc, a violet glass dial with three marks, a second each). Drawn
  * here, as they move: the iris over the glass (shut while it arms, open once armed), the hand that steps back one mark a
- * second, a small hourglass of grains running upwards over it, and three arrows on the ground at its reach, turning
- * the wrong way round. Everything it says is said by a shape: open or shut, which way, how many.
+ * second, a small hourglass of grains running upwards over it, and, only while it arms and for a second after, three
+ * arrows on the ground at its reach, turning the wrong way round. Everything it says is said by a shape: open or shut, which way, how many.
  *
  * Its moments (RewindFx): somebody sent back (the hand whips one turn back, chevrons and three shapes of them along the
  * way to the old place), nobody could be (the hand judders, the iris shuts), shot (cogs and a spring fly off), and taken
@@ -39,6 +39,10 @@ const BLADES = 6;
 const OPEN = 0.93;
 const IRIS_MS = 260;
 const GRAINS = 18;
+/** The arrows at its reach are a cue, not a standing ring: in as it comes to rest, gone this long after it has armed (ms). */
+const CUE_MS = 1000;
+const CUE_IN_MS = 200;
+const CUE_OUT_MS = 500;
 /** Pale and violet: told apart from the ground by lightness, not by colour. */
 const PALE = '#e9e0ff';
 const GHOST = '#8c6fd0';
@@ -93,6 +97,11 @@ export function irisPoints(open: number, into: Float32Array = new Float32Array(B
     }
   }
   return into;
+}
+
+/** How much the arrows at its reach show, `still` ms after it came to rest (0 to 1): while it arms and a second more. */
+export function reachCue(still: number): number {
+  return Math.min(smooth((still - 60) / CUE_IN_MS), 1 - smooth((still - REWIND_ARM_MS - CUE_MS) / CUE_OUT_MS));
 }
 
 interface Dial {
@@ -232,9 +241,10 @@ export class RewindDial {
     this.dial.hand.setEnabled(armed > 0);
     this.dial.hand.rotation.y = -handAngle(armed);
     const shown = clamp(armed / 0.5);
+    const cue = reachCue(still);
     for (const m of this.arrows) {
-      m.setEnabled(shown > 0);
-      m.visibility = 0.5 * shown;
+      m.setEnabled(cue > 0);
+      m.visibility = 0.5 * cue;
     }
     this.grains.setEnabled(shown > 0);
     if (shown > 0) this.pour(calm ? 0 : now / 1000, shown);
@@ -270,6 +280,8 @@ interface Moment {
 export interface Trip {
   from: Vec3;
   to: Vec3;
+  /** Whose own view it is: the layers of a shape near them, which their camera does not draw (0: nobody else is on this screen). */
+  own?: number;
 }
 
 /** The shapes left along the way: how far along each stands. */
@@ -279,18 +291,19 @@ const TRAIL_MS = 450;
 /** Under this far (m) nobody saw them jump: no trail. */
 const TRAIL_MIN = 0.8;
 const CHEVRON_GAP = 1.1;
-/** Kept clear in front of who went back (m). */
+/** No arrowhead this near who went back (m). */
 const CLEAR = 1.8;
+/** In their own view no shape nearer than this either (m): it would stand where the enemy does. */
+const OWN_CLEAR = 4;
 const MAX_CHEVRONS = 28;
 
 /** Where the shapes and chevrons of a trip stand (for the tests too). Straight from place to place, `up` over the feet. */
-export function trailOf({ from, to }: Trip): { yaw: number; pitch: number; ghosts: Vec3[]; chevrons: Vec3[] } | null {
+export function trailOf({ from, to }: Trip): { yaw: number; pitch: number; ghosts: (Vec3 & { near: boolean })[]; chevrons: Vec3[] } | null {
   const d = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
   const far = Math.hypot(d.x, d.y, d.z);
   if (far < TRAIL_MIN) return null;
   const along = (f: number, up = 0): Vec3 => ({ x: from.x + d.x * f, y: from.y + d.y * f + up, z: from.z + d.z * f });
-  // (The last stops short of them: it would stand between their own eyes and whoever is after them.)
-  const ghosts = GHOSTS.filter((f) => !f || (1 - f) * far > CLEAR).map((f) => along(f));
+  const ghosts = GHOSTS.map((f) => ({ ...along(f), near: (1 - f) * far < OWN_CLEAR }));
   const n = Math.min(MAX_CHEVRONS, Math.max(2, Math.round(far / CHEVRON_GAP)));
   const chevrons = Array.from({ length: n }, (_, i) => along((i + 0.5) / n, 1)).filter((_, i) => (1 - (i + 0.5) / n) * far > Math.min(CLEAR, far / 2));
   return { yaw: Math.atan2(d.x, d.z), pitch: -Math.atan2(d.y, Math.hypot(d.x, d.z)), ghosts, chevrons };
@@ -410,8 +423,10 @@ export class RewindFx {
       this.add(c, TRAIL_MS, (f) => (c.visibility = most * (1 - f)));
     }
     way.ghosts.forEach((p, i) => {
+      if (p.near && trip.own === 0) return;
       const g = this.person().clone('rewindGhost', null);
       g.setEnabled(true);
+      if (p.near && trip.own) g.layerMask = trip.own;
       g.position.set(p.x, p.y, p.z);
       // They ran from there to here: their face stays towards where they stood.
       g.rotation.y = way.yaw + Math.PI;

@@ -2906,8 +2906,13 @@ export class GameView {
   onRewindTick: ((at: Vec3, first: boolean) => void) | null = null;
 
   /** A Rewind Mine said how it ended (its `rewind` event): drawn there, and the mine itself gone from this frame on. */
-  rewindWent(at: Vec3, trips: readonly { from: Vec3; to: Vec3 }[], none: number, pop: boolean): void {
-    this.rewinds.went(at, trips, none, pop);
+  rewindWent(at: Vec3, trips: readonly { slot: number; from: Vec3; to: Vec3 }[], none: number, pop: boolean): void {
+    // (Whoever went back has no shape of themselves near their own eyes; the other views have all three.)
+    const own = (slot: number): { own?: number } => {
+      const seat = this.seatOfSlot(slot);
+      return seat < 0 ? {} : { own: this.seats.length > 1 ? hideMask(seat) : 0 };
+    };
+    this.rewinds.went(at, trips.map((t) => ({ from: t.from, to: t.to, ...own(t.slot) })), none, pop);
     for (const p of this.projectiles.values()) if (p.dial && Vector3.DistanceSquared(p.at, new Vector3(at.x, at.y, at.z)) < 0.09) p.node.setEnabled(false);
   }
 

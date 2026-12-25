@@ -9,8 +9,10 @@ import { SOUNDS, type AudioSystem, type PlayOptions } from '../src/audio/audio.t
 import { Hud } from '../src/game/hud.ts';
 import { rewoundLevel } from '../src/game/hurtVignette.ts';
 import { spawnedIn } from '../src/game/interpolation.ts';
+import { GameView } from '../src/game/view.ts';
+import { DEFAULT_MASK, cameraMask, drawnBy, hideMask } from '../src/game/viewSeats.ts';
 import { ModeHud } from '../src/game/modeHud.ts';
-import { REWIND_ARM_MS, RewindDial, RewindFx, handAngle, irisPoints, trailOf } from '../src/game/rewindMine.ts';
+import { REWIND_ARM_MS, RewindDial, RewindFx, handAngle, irisPoints, reachCue, trailOf } from '../src/game/rewindMine.ts';
 import { REWIND_SOUNDS, SessionAudio, pickupSoundOf, weaponSoundIds } from '../src/game/sessionAudio.ts';
 import { CAPTION_RULES, captionRule } from '../src/game/soundCaptions.ts';
 
@@ -29,17 +31,27 @@ describe('the Rewind Mine lying there', () => {
     d.update(REWIND_ARM_MS / 2, 0, false);
     expect(hole()).toBeCloseTo(0, 5);
     expect(s.getMeshByName('rewind_1_grains')!.isEnabled()).toBe(false);
-    expect(s.getMeshByName('rewind_1_reach_pale')!.isEnabled()).toBe(false);
+    expect(s.getMeshByName('rewind_1_reach_pale')!.isEnabled()).toBe(true);
     d.update(REWIND_ARM_MS + 1900, 0, false);
     expect(hole()).toBeGreaterThan(0.08);
     expect(s.getMeshByName('rewind_1_grains')!.isEnabled()).toBe(true);
-    expect(s.getMeshByName('rewind_1_reach_pale')!.isEnabled()).toBe(true);
+    expect(s.getMeshByName('rewind_1_reach_pale')!.isEnabled()).toBe(false);
     const third = (Math.PI * 2) / 3;
     expect(handAngle(1.9) - handAngle(0.9)).toBeCloseTo(third, 5);
     expect(handAngle(3.9) - handAngle(0.9)).toBeCloseTo(third * 3, 5);
     // Against the clock: seen from above (+x right, +z up), a growing angle about y turns with it.
     expect(s.getTransformNodeByName('rewind_1_hand')!.rotation.y).toBeLessThan(0);
     expect(irisPoints(1).every(Number.isFinite)).toBe(true);
+  });
+
+  it('shows its reach only while it arms and for about a second after: a cue, no ring that stays', () => {
+    const shown = Array.from({ length: 60 }, (_, i) => reachCue(i * 100));
+    expect(shown[0]).toBe(0);
+    expect(shown.slice(3, 20).every((c) => c === 1)).toBe(true);
+    expect(shown.slice(25).every((c) => c === 0)).toBe(true);
+    // Once in and once out: nothing that blinks.
+    const top = shown.indexOf(1);
+    expect(shown.every((c, i) => !i || (i <= top ? c >= shown[i - 1]! : c <= shown[i - 1]!))).toBe(true);
   });
 
   it('its grains stand still with Reduce flashing', () => {
@@ -60,16 +72,43 @@ describe('the Rewind Mine lying there', () => {
 });
 
 describe('its moments', () => {
-  it('the way back: three shapes and arrows from where they stood to where they stand, none in their own eyes', () => {
+  it('the way back: three shapes and arrows from where they stood to where they stand', () => {
     const way = trailOf({ from: v(0), to: v(0, 0, 9) })!;
     expect(way.ghosts.map((g) => g.z)).toEqual([0, 9 * 0.33, 9 * 0.66]);
-    expect(trailOf({ from: v(0), to: v(0, 0, 5) })!.ghosts).toHaveLength(2);
+    expect(way.ghosts.map((g) => g.near)).toEqual([false, false, true]);
+    expect(trailOf({ from: v(0), to: v(0, 0, 3.9) })!.ghosts.map((g) => g.near)).toEqual([true, true, true]);
     expect(way.yaw).toBeCloseTo(0);
     expect(way.chevrons.length).toBeGreaterThan(5);
     expect(way.chevrons.every((c, i) => !i || c.z > way.chevrons[i - 1]!.z)).toBe(true);
     expect(Math.max(...way.chevrons.map((c) => c.z))).toBeLessThan(7.3);
     expect(trailOf({ from: v(0), to: v(0.3) })).toBeNull();
-    expect(trailOf({ from: v(0), to: v(1.5) })!.ghosts).toHaveLength(1);
+  });
+
+  it('no shape within 4 m of whoever went back in their own view; every other view has all three', () => {
+    const shapes = (own?: number) => {
+      const s = scene();
+      new RewindFx(s).went(v(0), [{ from: v(0), to: v(0, 0, 9), ...(own === undefined ? {} : { own }) }], 0, false);
+      return s.meshes.filter((m) => m.name === 'rewindGhost').map((m) => m.layerMask);
+    };
+    expect(shapes()).toEqual([DEFAULT_MASK, DEFAULT_MASK, DEFAULT_MASK]);
+    expect(shapes(0)).toEqual([DEFAULT_MASK, DEFAULT_MASK]);
+    // Player 3 of four went back: their camera leaves out the third shape, the other three draw it.
+    const third = shapes(hideMask(2))[2]!;
+    expect([0, 1, 2, 3].map((i) => drawnBy(third, cameraMask(i, 4)))).toEqual([true, true, false, true]);
+  });
+
+  it('the view says whose own it is: alone, one of several on the screen, or nobody here', () => {
+    const own = (seatSlots: number[], slot: number) => {
+      const went = vi.fn();
+      const view = Object.create(GameView.prototype) as { rewindWent: GameView['rewindWent'] };
+      Object.defineProperties(view, { rewinds: { value: { went } }, seats: { value: seatSlots }, seatSlots: { value: seatSlots }, projectiles: { value: new Map() } });
+      view.rewindWent(v(0), [{ slot, from: v(0), to: v(9) }], 0, false);
+      return (went.mock.calls[0]![1] as { own?: number }[])[0]!.own;
+    };
+    expect(own([4], 4)).toBe(0);
+    expect(own([4], 5)).toBeUndefined();
+    expect(own([4, 5, 6], 6)).toBe(hideMask(2));
+    expect(own([4, 5, 6], 7)).toBeUndefined();
   });
 
   it('back: a trail; nobody could go, shot, or taken up: none; and all of it is gone afterwards', () => {

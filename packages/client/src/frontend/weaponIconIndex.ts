@@ -82,6 +82,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/repulsion.glb': 'guns_repulsion.webp?v=c3f0702632',
   'guns/revolving_launcher.glb': 'guns_revolving_launcher.webp?v=b722c45971',
   'guns/revolving_rifle.glb': 'guns_revolving_rifle.webp?v=72247282e6',
+  'guns/rewind_mine.glb': 'guns_rewind_mine.webp?v=b22ea12682',
   'guns/ricochet_launcher.glb': 'guns_ricochet_launcher.webp?v=6c6afc88a9',
   'guns/riot_shield.glb': 'guns_riot_shield.webp?v=4a02ae05b9',
   'guns/rotary_minigun.glb': 'guns_rotary_minigun.webp?v=70afb42809',

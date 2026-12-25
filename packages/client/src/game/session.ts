@@ -3935,7 +3935,7 @@ export class GameSession {
           } else if (ev.e === 'rewind') {
             // A Rewind Mine: who went back, and the way they came (or nobody could, or it was shot).
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
-            const trips = ev.t.map(([, a, b]) => ({ from: { x: a[0], y: a[1], z: a[2] }, to: { x: b[0], y: b[1], z: b[2] } }));
+            const trips = ev.t.map(([slot, a, b]) => ({ slot, from: { x: a[0], y: a[1], z: a[2] }, to: { x: b[0], y: b[1], z: b[2] } }));
             this.eventFx.add(() => this.view.rewindWent(at, trips, ev.none?.length ?? 0, ev.pop === 1), [at, ...trips.map((t) => t.to)], true);
             ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
