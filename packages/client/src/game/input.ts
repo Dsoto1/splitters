@@ -165,6 +165,8 @@ export class InputState {
   proneOn = false;
   /** Set by the session: on foot in third person, so L3 while aiming swaps the camera's shoulder. */
   overShoulder = false;
+  /** The gun in hand carries a Rail Light (lightSwitch.ts): D-pad left, held, switches it. Set by the session each frame. */
+  hasLight = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
   /**
@@ -1061,6 +1063,12 @@ export class InputState {
       }
       return { lean: !!d.at && d.lean && aimingNow, switched };
     };
+    // D-pad left held (as long as B for prone) switches the light of a gun that carries one; the weapon switch is its tap.
+    const dl = this.dpad.l;
+    if (this.hasLight && !this.inVehicle && dl.at && !dl.aimed && !aimingNow && !pressed(PAD.left) && down[PAD.left] && now - dl.at >= PAD_PRONE_MS) {
+      dl.aimed = true;
+      this.onAction.get('light')?.();
+    }
     const r = dpadSide(this.dpad.r, PAD.right);
     const l = dpadSide(this.dpad.l, PAD.left);
     p.leanR = r.lean;
