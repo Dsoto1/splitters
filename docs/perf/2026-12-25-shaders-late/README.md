@@ -96,6 +96,10 @@ say: a shader costs more there, a drawn frame less.
   the longest frame round them 207 and 236 ms, 197 and 231 without `KHR_parallel_shader_compile`. Now nothing is left for play. The
   first seat you get into then takes one frame of 107 to 124 ms on Low (226 before SHADERS-LATE), 199 on High; the shader built there is
   the vehicle's cockpit, not the arms.
+- **COCKPIT-WARM (2026-12-25):** the cockpits of the vehicles on the map (22 of 90 maps have one) are made and drawn by the warm-up and
+  kept, so the first one you look out of is only shown. St. Jasper's, the troop buggy, the graphics card's work left out, three pairs:
+  the longest frame as you get in 134, 114, 128 → 71, 83, 80 ms on Low and 177, 169, 171 → 91, 101, 103 on High, the shader built then
+  1 → 0. Until the loading screen goes: Low 21.2, 20.7, 21.9 → 21.9, 21.9, 20.4 s, High 26.7, 28.4, 26.9 → 27.1, 28.6, 26.7.
 - Not touched: the order of the warm-up, its waits and the gate's limits.
 
 Tests: `askedAsDrawn`, `indexSize`, `newInScene`, `lateShaders`, `armsAlone` (each fails on the old code), `glassVisuals`,
