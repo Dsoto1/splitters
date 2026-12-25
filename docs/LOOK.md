@@ -309,8 +309,10 @@ no land is drawn, it keeps to the ground at the line, and a coast side's forest 
 Backwoods, Norman Shores), and on all seven maps with a forest on land 27 to 70 of 100 things were more than 2 m deep in
 a hillside. The same trees in the same places; the back rows now show whole, up the hills. A dark band 9 to 15 m high
 stood among the rows until then, against daylight. The trees close the view without it, and on a slope it showed between
-their crowns as black patches: it is gone. Beside a shore nothing stands in the water (27 things fewer at Norman
-Shores). Test: `packages/client/test/borderForest.test.ts`.
+their crowns as black patches: it is gone. Only on sand, where palms stand on bare trunks and pale land would show
+between them, a low one stays under the crowns (3 to 7 m, `SHADE` in `borderVisuals.ts`; no shipped map has such a
+wood). Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
+`packages/client/test/borderForest.test.ts`.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far

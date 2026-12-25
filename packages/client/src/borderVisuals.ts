@@ -412,10 +412,11 @@ export class BorderVisuals {
    * models), then more of them thinning out behind (the far rows), so many
    * that you see no daylight through them. (Until 2026-12-25 a dark band 9 to
    * 15 m high stood in their midst for that. The trees need no such help, and
-   * where the land rises it showed between the crowns as black patches.) The
-   * species draw through an EnvScatter: levels of detail and far stand-ins,
-   * batched by square, as the map's own trees are. Without a model library (a
-   * bare scene) the rows are low-poly cones as before.
+   * where the land rises it showed between the crowns as black patches. Only
+   * palms do, on their bare trunks: SHADE.) The species draw through an
+   * EnvScatter: levels of detail and far stand-ins, batched by square, as the
+   * map's own trees are. Without a model library (a bare scene) the rows are
+   * low-poly cones as before.
    */
   private async forest(edges: BorderEdge[], ctx: Ctx, build: number): Promise<void> {
     let r = 0;
@@ -424,6 +425,7 @@ export class BorderVisuals {
     const copies: EnvCopy[] = [];
     const far: Matrix[] = [];
     const species = !!this.models;
+    const shade = species && kit === FOREST_KITS.sand ? new Geo() : null;
     // (Round the corner from a shore the land goes down under the sea: nothing grows there.)
     const shores = borderEdges(ctx.doc).flatMap((e) => (e.style === 'water' ? [{ e, sea: shoreSeaLevel(ctx.doc, e, ctx.floorY) }] : []));
     const wet = (x: number, y: number, z: number) => shores.some(({ e, sea }) => y < sea && (x - e.a[0]) * e.out[0] + (z - e.a[1]) * e.out[1] > 0);
@@ -462,7 +464,25 @@ export class BorderVisuals {
           else far.push(Matrix.Compose(new Vector3(s * 1.3, s * (0.85 + rand() * 0.5), s * 1.3), Quaternion.Identity(), new Vector3(x, ctx.ground(x, z) - 0.3, z)));
         }
       }
+      if (!shade) continue;
+      const n = Math.max(2, Math.ceil((u1 - u0 + 80) / 6));
+      const g = new Geo();
+      for (let i = 0; i <= n; i++) {
+        const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
+        // Where a coast's forest ends at the shore, it comes down to the ground over its last 40 m, and a little into it:
+        // left open, its end and underside show from the beach as a dark slab.
+        const down = Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0);
+        const high = 1 - down * down * (3 - 2 * down);
+        SHADE.forEach(([v, k], b) => {
+          const [x, z] = f.at(u, v);
+          g.vert(x, ctx.ground(x, z) + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b ? SHADE_COLOR : SHADE_FOOT);
+        });
+      }
+      g.grid(n + 1, SHADE.length);
+      g.orient(new Vector3(-e.out[0], 1, -e.out[1]));
+      shade.append(g);
     }
+    if (shade) this.add(shade.mesh('border_shade', this.scene, this.material('shade', { color: '#ffffff', spec: 0 })));
     if (far.length) {
       const cone = coneMesh(this.scene, 'border_trees_far', ctx.snowy);
       const coneMat = this.material('cones', { spec: 0 });
@@ -1043,6 +1063,14 @@ interface Piece {
   sx: number;
   sy: number;
 }
+
+/**
+ * Palms and acacias stand on bare trunks: a low dark band among them keeps the bright land behind from showing in between.
+ * How far out (m), and how high over the land there: under the crowns, up a slope too.
+ */
+const SHADE: readonly (readonly [number, number])[] = [[13, 0], [16, 3.6], [24, 5.2], [48, 6], [90, 4.8]];
+const SHADE_COLOR = Color3.FromHexString('#4f5a2e');
+const SHADE_FOOT = SHADE_COLOR.scale(0.7);
 
 /** The forest border's species by ground: [species (`#variant`), its size factor], picked at random (repeats weigh more). */
 const FOREST_KITS = {

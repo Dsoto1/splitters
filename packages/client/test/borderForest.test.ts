@@ -71,7 +71,7 @@ describe('a forest border', () => {
 
   // (A dark band 9 to 15 m high stood among the trees against daylight. They need no such help, and where the land rises it
   // showed between the crowns as black patches: Norman Shores, 2026-12-25.)
-  it.each(['grass', 'snow', 'sand'] as const)('closes the view out by its trees alone, on %s', async (ground) => {
+  it.each(['grass', 'snow'] as const)('closes the view out by its trees alone, on %s', async (ground) => {
     const { s, show } = open();
     const trees = (await show(wooded({ border: 'forest', ground }, () => 0))).filter((c) => !/shrub|fern|rock|grass/.test(c.model));
     expect(s.meshes.filter((m) => /^border/.test(m.name)).map((m) => m.name)).toEqual([]);
@@ -82,6 +82,23 @@ describe('a forest border', () => {
       met.push(trees.filter((c) => (c.x - x) * dx + (c.z - 65) * dz > 0 && Math.abs((c.x - x) * dz - (c.z - 65) * dx) < 2.5).length);
     }
     expect(Math.min(...met)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('on sand, where palms leave the view open under their crowns, a low band among them closes it, on the land there', async () => {
+    const { s, show } = open();
+    await show(wooded({ border: 'forest', ground: 'sand' }));
+    const ground = drawnGround(s);
+    expect(s.meshes.filter((m) => /^border/.test(m.name)).map((m) => m.name)).toEqual(['border_shade']);
+    const p = s.getMeshByName('border_shade')!.getVerticesData('position')!;
+    // (Five points from the front row to the back, for each step along a side.)
+    const over = Array.from({ length: p.length / 3 }, (_, i) => [i % 5, p[i * 3 + 1]! - ground(p[i * 3]!, p[i * 3 + 2]!)] as const).filter(([, y]) => !Number.isNaN(y));
+    expect(over.length).toBeGreaterThan(500);
+    for (const [row, y] of over) {
+      if (row) expect(y).toBeGreaterThan(2.6);
+      else expect(Math.abs(y)).toBeLessThan(0.001);
+      // (Palms are 6 m and taller.)
+      expect(y).toBeLessThan(7.6);
+    }
   });
 
   it('beside a shore: nothing stands in the water', async () => {
