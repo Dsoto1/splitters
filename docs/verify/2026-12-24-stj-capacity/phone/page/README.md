@@ -45,7 +45,7 @@ It is private to the owner's account. Its address isn't written down here, becau
 - **Every file the service holds** equals the one made here (checksums). No game file is missing: whatever the game asks for and doesn't get is noted in the results.
 - **Between two copies the page gives the old one's memory back:** about 600 MB stay in this browser. A first version kept 1,270 MB, because it held on to
   one object of the old game.
-- **Not tried: a real phone,** and the page behind the owner's sign-in.
+- **On the owner's phone, 25 December, 11:59 to 12:15 UTC:** two whole runs behind their sign-in, nothing lost, once going on by itself after the page was loaded again. [What it found](../results-2026-12-25.md).
 
 Before it goes up: hint texts and names in the scripts are checked against `NAMES.md`, and every picture in the packs is looked at.
 

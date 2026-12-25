@@ -2,14 +2,14 @@
 
 Capacity and validation, 25 December 2026, on the common copy `wip/stj-baseline` 1ee9ff6fb (content b39e97c6f9f0): today's map, today's map with **the
 chapel alone**, which goes on the map first, with **the chapel and the nine front buildings**, which come next, and **the whole copy** with
-everything. Nothing here is on the map. All pictures and times come from this machine, which draws in software; what a real phone needs isn't known
-from here.
+everything. Nothing here is on the map. All pictures and times come from this machine, which draws in software. What a real phone needs:
+[the owner's has measured](phone/results-2026-12-25.md).
 
 ## In short
 
 - **The chapel alone can go on the map:** nothing failed, all 96 double partitions stand, and it draws one or two things a picture more than today.
 - **The chapel with the nine front buildings** keeps every limit, but kinds of prop stand at 120 of 120. The stage as it will land, with the tennis court, has had its whole
-  check: [nothing failed](handover-4-front-stage.md). **Drawing round 3 has to be on main first**; still to come: a real phone.
+  check: [nothing failed](handover-4-front-stage.md). On the owner's phone [a picture takes 5 % longer](phone/results-2026-12-25.md), and none reaches 33.3 ms.
 - **The whole copy** keeps every limit as well. With drawing round 3 it draws 16 % more than today on Low and 11 % more on High; without it 31 % and 22 %.
 - **One new fault, cured since:** a player could get stuck behind the old cottage's open front door.
 - **Bots play all four alike.** What differs between them is chance.
@@ -174,7 +174,7 @@ down, one for each square metre).
 
 ## Not proven
 
-- **A real phone.** Draws are counted, not timed, and this machine draws in software. The owner's phone kit is out; no result has come back.
+- **Another phone than the owner's.** On theirs the whole copy takes [7 % longer a picture](phone/results-2026-12-25.md) than the map did before the chapel, 22.6 ms instead of 21.1.
 - **MapMaker's own times** on the whole copy (Test start, an edit), which CI holds this map to at night: they wait for the word that lane A's cure stands.
 - **The next common copy** (washrooms, Harlan Pryce's details; about 2,846 blocks and 1,496 props): it gets the short check when it stands.
 - One run at each start. The game is the same every time, but who is in view differs a little between maps, as the players move about before the picture is taken.

@@ -83,7 +83,7 @@ One way leads to another level while a match runs: a big match's setup saves it 
 
 ## What is not proven
 
-- What a draw, a longer list and one look into the table for each pixel cost on a real phone.
+- What a longer list and one look into the table for each pixel cost on a real phone. A draw costs about 0.033 ms on the owner's ([results](phone/results-2026-12-25.md)), so the 27 fewer with the front should give back about 0.9 ms.
 - CI hasn't run it: no check branch, as agreed.
 
 ## Step 2, Medium and High: only after step 1 has held on main

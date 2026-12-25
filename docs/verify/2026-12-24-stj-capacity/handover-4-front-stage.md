@@ -4,8 +4,8 @@ Capacity and validation, 25 December 2026. The map is the chain's second stage: 
 with the campus session's `landing.sh` (its branch, 493c7a9b5) on `wip/chapel-map-4` 179e2e0c9: the second set of pieces, drawing round 3, lane A's cures. abb2a6d01 on that branch
 adds tests only. Nothing here is on the map.
 
-**Nothing failed. The front costs 22 draws a picture more than today's map on Low and 24 on High, about a tenth; at night it stays 45 under CI's limit at the dearest of 18 starts; three starts I had left out are over it, [today already](night-starts.md).** What it
-waits for from here on is a real phone.
+**Nothing failed. The front costs 22 draws a picture more than today's map on Low and 24 on High, about a tenth; at night it stays 45 under CI's limit at the dearest of 18 starts; three starts I had left out are over it, [today already](night-starts.md).** **The owner's phone
+has measured since: 1.1 ms a picture more, 5 %, and nothing reaches 33.3 ms ([results](phone/results-2026-12-25.md)).**
 
 **What ran on which version.** The whole check ran on `7a665ea7c9e1`, the front as it was until 05:21 UTC. The newer one differs in a single number, compared entry by entry: a slab in
 the farmhouse's attic is 4.16 m wide instead of 4.20 m. On the newer one I repeated the counts, the map check, the traps and the farmhouse's walks and loose bodies, and made the night
@@ -103,7 +103,7 @@ the same. Nothing to do now; if lane A ever touches it, the bots' stopping dista
 
 ## Not proven
 
-- **What a real phone needs for it.** The counts are exact, the times from this container are software. The phone page measures today, the chapel, the front and the finished copy.
+- What another phone than the owner's needs for it. Theirs has measured the front in [the phone page's version](phone/results-2026-12-25.md), which is this stage without the fence, two parked cars and small repairs.
 - Pictures: looked at by the campus session and the lead, not by me. Early hits after arriving: the campus session's.
 
 ## How to repeat it

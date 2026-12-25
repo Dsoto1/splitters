@@ -122,7 +122,7 @@ Low. At night the windows are lit, the arch shows bright from the lawn, and one 
 
 ## Not proven
 
-- **What a real phone needs for it.** The counts are exact, times from this container would be software.
+- **What a phone needs for it by itself.** The owner's phone has measured it only inside the finished copy: at its five places [1.6 to 2.6 ms a picture more than before the chapel, never over 26.2](phone/results-2026-12-25.md).
 - How the hall plays with people in it. Bots spend 4 % of their time there.
 
 ## How to repeat it

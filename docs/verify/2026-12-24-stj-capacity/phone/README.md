@@ -4,7 +4,7 @@ Capacity and validation, 24 December 2026. The nine front buildings wait until t
 the owner does. This folder makes a zip that costs them a few minutes: start one file with Node, open the address it prints on the phone, tap
 Start, put the phone down. It runs by itself, says when it is done, and leaves one file on the computer.
 
-It is tried from end to end here, in a browser that plays the phone. No real phone has seen it.
+It is tried from end to end here, in a browser that plays the phone. **The owner's phone has measured since, with the page: [what it found](results-2026-12-25.md).**
 
 **Easier still, since 25 December: [the same test as one private page](page/README.md)** that the owner only opens on the phone, with the copies of 25 December
 and drawing round 3. The zip stays as the second way.

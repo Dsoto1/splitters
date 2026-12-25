@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """A results.json of the phone kit, place by place and copy beside copy.
-  python3 compare.py <results.json> [--run <n>] [--level own|low] [--page <file.html>]
-Without --run the last run. --page writes a page with the pictures the phone drew, each copy beside the others."""
-import html, json, sys
+  python3 compare.py <results.json> [--run <n>|all] [--level own|low|high] [--page <file.html>]
+Without --run the last run. --run all: every run together, without the moments when the phone itself ran faster (below, `together`). --page writes a page with the pictures the phone drew, each copy beside the others. A row that names another one
+("against") is compared with that, not with the first; rows drawn by the players' own cameras ("own") have a table to themselves."""
+import html, json, random, statistics, sys, time
 
 args = dict(zip(sys.argv[2::2], sys.argv[3::2]))
 d = json.load(open(sys.argv[1]))
-r = d['runs'][int(args.get('--run', -1))]
-rows = d['kit']['rows']
-ids = [q['id'] for q in rows]
-places = [p['name'] for p in d['kit']['places']]
+ALL = args.get('--run') == 'all'
+r = d['runs'][-1 if ALL else int(args.get('--run', -1))]
+played = [q for q in d['kit']['rows'] if any(s['row'] == q['id'] for s in r['steps'])]
 at = {(s['row'], s['round'], s['level'], p['k']): p for s in r['steps'] for p in s['places']}
 mean = lambda a: sum(a) / len(a)
-levels = [x for x in ('own', 'low') if any(s['level'] == x for s in r['steps']) and x == args.get('--level', x)]
+levels = [x for x in ('own', 'low', 'high') if any(s['level'] == x for s in r['steps']) and x == args.get('--level', x)]
 
-for level in levels:
+def look(rows, places, level):
+    ids = [q['id'] for q in rows]
     print(f"\n{r['game']['level'] if level == 'own' else level}: ms (the script's share), draws, triangles; both rounds' mean, ~ where the two rounds counted differently")
     print('%-36s' % '', *('%-31s' % q['label'][:30] for q in rows))
     total = {i: [] for i in ids}
@@ -35,11 +36,11 @@ for level in levels:
 
     # The answer in a few lines: every copy against the first one, over the places both have. The steps run there and back (1 2 3 4 4 3 2 1), so a phone that
     # slowly gets warm falls out of the mean of both rounds; each round by itself shows how much it was.
-    first, pair = ids[0], lambda i, n: [(at[(ids[0], n, level, k)]['ms'], at[(i, n, level, k)]['ms']) for k in range(len(places)) if (ids[0], n, level, k) in at and (i, n, level, k) in at]
+    first, pair = ids[0], lambda i, n: [(at[(first, n, level, k)]['ms'], at[(i, n, level, k)]['ms']) for k in range(len(places)) if (first, n, level, k) in at and (i, n, level, k) in at]
     both = lambda i, k: [at[(i, n, level, k)]['ms'] for n in (1, 2) if (i, n, level, k) in at]
     print('\nAgainst', rows[0]['label'])
     for q in rows:
-        i = q['id']
+        i, first = q['id'], q['against'] if q.get('against') in ids else ids[0]
         have = [k for k in range(len(places)) if both(i, k) and both(first, k)]
         if not have:
             continue
@@ -50,12 +51,77 @@ for level in levels:
             ratio = sorted(b / a for a, b in ms.values())
             rounds = [f"round {n}: {100 * (sum(b for _, b in pair(i, n)) / sum(a for a, _ in pair(i, n)) - 1):+.1f} %" for n in (1, 2) if pair(i, n)]
             fell = [f"{places[k]} ({ms[k][0]:.1f} to {ms[k][1]:.1f})" for k in have if ms[k][0] <= 1000 / 60 < ms[k][1]]
-            line += f"\n{'':36} {100 * (sum(b for _, b in ms.values()) / sum(a for a, _ in ms.values()) - 1):+.1f} % in all, {', '.join(rounds)}; the middle place {100 * (ratio[len(ratio) // 2] - 1):+.1f} %, from {100 * (ratio[0] - 1):+.0f} to {100 * (ratio[-1] - 1):+.0f} %"
+            line += f"\n{'':36} {'beside "' + next(x['label'] for x in rows if x['id'] == first) + '": ' if q.get('against') else ''}{100 * (sum(b for _, b in ms.values()) / sum(a for a, _ in ms.values()) - 1):+.1f} % in all, {', '.join(rounds)}; the middle place {100 * (ratio[len(ratio) // 2] - 1):+.1f} %, from {100 * (ratio[0] - 1):+.0f} to {100 * (ratio[-1] - 1):+.0f} %"
             line += f"\n{'':36} new under 60 a second: {', '.join(fell) or 'none'}"
         print(line)
+    first = ids[0]
     again = [(at[(first, 1, level, k)]['ms'], at[(first, 2, level, k)]['ms']) for k in range(len(places)) if (first, 1, level, k) in at and (first, 2, level, k) in at]
     if again:
         print(f"{'The same map again at the end':36} {100 * (sum(b for _, b in again) / sum(a for a, _ in again) - 1):+.1f} %: what the phone (or anything beside it) does by itself")
+
+
+FAST = 0.8
+
+def together(rows, places, level):
+    """Every run and round of every copy. A phone changes its own clock: for seconds, or for a minute and a half, every picture takes 0.4 to 0.75 of its
+    usual time, whatever is drawn. Such moments say nothing about the map, and they fall on some copy by chance. What a place usually takes is the middle one of all its
+    values, over all copies and rounds; a value under FAST of that is left out."""
+    ids = [q['id'] for q in rows]
+    values = [(n + 1, s, p) for n, run in enumerate(d['runs']) for s in run['steps'] if s['level'] == level and s['row'] in ids for p in s['places']]
+    usual = {k: statistics.median(p['ms'] for _, _, p in values if p['k'] == k) for k in {p['k'] for _, _, p in values}}
+    calm = lambda p: p['ms'] >= FAST * usual[p['k']]
+    ratios = sorted(p['ms'] / usual[p['k']] for _, _, p in values)
+    print(f"\n{len(d['runs'])} runs together, {len(values)} values; {sum(x < FAST for x in ratios)} of them in fast moments (under {FAST} of what the place usually takes), {sum(FAST <= x < FAST + 0.05 for x in ratios)} between {FAST} and {FAST + 0.05:.2f}")
+    clock = lambda p: time.strftime('%H:%M:%S', time.gmtime(p['at'] / 1000))
+    for n in range(1, len(d['runs']) + 1):
+        for s in d['runs'][n - 1]['steps']:
+            fast = [p for m, t, p in values if t is s and not calm(p)]
+            if fast:
+                print(f"  run {n}, {s['row']}, round {s['round']}: {len(fast)} of {len(s['places'])}, {clock(fast[0])} to {clock(fast[-1])}, {min(p['ms'] / usual[p['k']] for p in fast):.2f} to {max(p['ms'] / usual[p['k']] for p in fast):.2f} of the usual time")
+
+    def means(keep, runs, f=lambda p: p['ms']):
+        got = {i: {} for i in ids}
+        for n, s, p in values:
+            if n in runs and keep(p): got[s['row']].setdefault(p['k'], []).append(f(p))
+        ks = [k for k in range(len(places)) if all(k in got[i] for i in ids)]
+        return ks, {i: [mean(got[i][k]) for k in ks] for i in ids}
+
+    every = range(1, len(d['runs']) + 1)
+    random.seed(1)
+    for label, keep, runs in [('all runs, as they are', lambda p: True, every), *((f'run {n}, as it is', lambda p: True, [n]) for n in every), *((f'run {n}, without the fast moments', calm, [n]) for n in every), ('ALL RUNS, WITHOUT THE FAST MOMENTS', calm, every)]:
+        ks, got = means(keep, runs)
+        if not ks: continue
+        print(f'{label}, {len(ks)} places')
+        for q in rows:
+            a, b = got[q['against'] if q.get('against') in ids else ids[0]], got[q['id']]
+            line = f"  {q['label'][:44]:44} {mean(b):6.2f} ms"
+            if a is not b:
+                # (How sure: the places drawn again and again by lot, the middle 95 of 100 answers.)
+                lots = sorted(sum(b[j] for j in lot) / sum(a[j] for j in lot) - 1 for lot in ([random.randrange(len(ks)) for _ in ks] for _ in range(2000)))
+                line += f"  {mean(b) - mean(a):+.2f} ms, {100 * (sum(b) / sum(a) - 1):+.1f} % ({100 * lots[50]:+.1f} to {100 * lots[1949]:+.1f})"
+            print(line)
+    ks, ms = means(calm, every)
+    _, js = means(calm, every, lambda p: p['js'])
+    _, draws = means(lambda p: True, every, lambda p: p['draws'])
+    print('\nwithout the fast moments: ms, the script\'s share, places over 25 ms, over 33.3 ms; the slowest places; the slowest single value')
+    for i in ids:
+        worst = sorted(range(len(ks)), key=lambda j: -ms[i][j])[:4]
+        one = max((p['ms'], places[p['k']], f'run {n} round {s["round"]}') for n, s, p in values if s['row'] == i)
+        print(f"  {i:10} {mean(ms[i]):6.2f} {mean(js[i]):6.2f} {sum(x > 25 for x in ms[i]):3} {sum(x > 1000 / 30 for x in ms[i]):3}  " + ', '.join(f'{places[ks[j]]} {ms[i][j]:.1f}' for j in worst) + f'; {one[0]:.1f} {one[1]}, {one[2]}')
+    print('\nplace by place, the first pair\'s largest loss first: ms, and against the copy it is compared with (ms, draws)')
+    print(f"{'':34}" + ''.join(f'{i:>20}' for i in ids))
+    base = lambda q: q['against'] if q.get('against') in ids else ids[0]
+    lead = next((q for q in rows if q['id'] != base(q)), rows[0])
+    for j in sorted(range(len(ks)), key=lambda j: ms[base(lead)][j] - ms[lead['id']][j]):
+        print(f'{places[ks[j]][:33]:34}' + ''.join(f"{ms[q['id']][j]:8.1f}" + (f"{ms[q['id']][j] - ms[base(q)][j]:+6.1f}{draws[q['id']][j] - draws[base(q)][j]:+6.0f}" if q['id'] != base(q) else ' ' * 12) for q in rows))
+
+OWN = ["the players' own views"]
+groups = [(q, p) for q, p in (([q for q in played if not q.get('own')], [p['name'] for p in d['kit']['places']]), ([q for q in played if q.get('own')], OWN)) if q]
+for level in levels:
+    for rows, places in groups:
+        (together if ALL else look)(rows, places, level)
+if ALL:
+    sys.exit()
 
 print('\nLoads')
 for s in r['steps']:

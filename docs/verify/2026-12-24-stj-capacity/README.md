@@ -7,9 +7,9 @@ map. Times and pictures are this container's (4 cores, drawn in software): they 
 
 | | Result | Page |
 |---|---|---|
-| **The finished campus**: today, the chapel alone, chapel and front, the whole copy | the chapel and the tennis court are on main; every stage keeps the map's limits; the front needs a real phone | [finished-copy.md](finished-copy.md) |
+| **The finished campus**: today, the chapel alone, chapel and front, the whole copy | the chapel and the tennis court are on main; every stage keeps the map's limits; the front has been on the owner's phone: 5 % longer a picture | [finished-copy.md](finished-copy.md) |
 | **The game's own tests on it** | seven of 2,873 tests refuse the finished copy, none for a fault in the map; the scorecard, the night gate and the browser flows hold | [own-tests.md](own-tests.md) |
-| **The phone test** | one private page, or a zip; no real phone has run it yet | [phone/page](phone/page/README.md), [phone](phone/README.md) |
+| **The phone test** | **the owner's phone has measured: with the front a picture takes 22.1 ms instead of 21.1, none reaches 33.3.** Nothing speaks against the front | [results](phone/results-2026-12-25.md), [the page](phone/page/README.md), [the zip](phone/README.md) |
 | Handover 1, the chapel's outside and the grounds | holds | [page](handover-1-outside-and-grounds.md) |
 | Handover 2, the drill field's assault course | holds | [page](handover-2-drill-field.md) |
 | Handover 3, the tennis court's fence | holds; it opens the ground to sight | [page](handover-3-tennis-court.md) |
