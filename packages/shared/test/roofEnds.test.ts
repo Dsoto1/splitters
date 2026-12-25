@@ -159,7 +159,7 @@ describe('the ends of a sloped roof', () => {
       }
   });
 
-  it('two blocks more a roof, after all the others, which are as they were to the last number; a hip and a dome are the same', () => {
+  it('two blocks more a roof, after all the others, which are as they were to the last number; a dome is the same (a hip: hipRoof.test.ts)', () => {
     for (const [w, d] of SIZES) {
       const r = { x0: 0, x1: w * BAY, z0: 0, z1: d * BAY };
       for (const kind of ['gable', 'lean_to'] as const) {
@@ -171,7 +171,7 @@ describe('the ends of a sloped roof', () => {
         const along = w >= d ? 0 : 2;
         expect(more[0]!.size[along] - was[0]!.size[along], `${kind} ${w} × ${d}`).toBeCloseTo(0.04, 3);
       }
-      for (const kind of ['hip', 'cone'] as const) expect(roofShape(kind, r, 0)).toEqual(roofShape(kind, r, 0, true));
+      expect(roofShape('cone', r, 0)).toEqual(roofShape('cone', r, 0, true));
     }
   });
 
@@ -405,10 +405,11 @@ describe('the ends of the boards (GABLE-FOOT)', () => {
         doc = run(doc, roomCommand(doc, { x0: 1, y0: 1, x1: 5, y1: 4 }, 1));
         const r = stairCommand(doc, 2, 2, 0, kind, 'N', undefined, look ? { options: look as never } : undefined);
         if (!('error' in r)) doc = run(doc, r);
-        doc = run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, 'gable'));
-        const d = derivationOf(only(doc).def)!;
-        const own = d.parts.flatMap((q, i) => (q.kind === 'block' && boardEnds(q, 'gable').length ? [d.rules[i]] : []));
-        expect(own, kind).toEqual(['roof', 'roof', 'roof', 'roof']);
+        for (const roof of ['gable', 'hip'] as const) {
+          const d = derivationOf(only(run(doc, setRoofCommand(doc, doc.setPieces![0]!.id, roof))).def)!;
+          const own = d.parts.flatMap((q, i) => (q.kind === 'block' && boardEnds(q, roof).length ? [d.rules[i]] : []));
+          expect(own, `${kind}, ${roof}`).toEqual(['roof', 'roof', 'roof', 'roof']);
+        }
       }
   });
 

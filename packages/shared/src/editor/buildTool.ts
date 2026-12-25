@@ -23,7 +23,7 @@ import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
@@ -950,22 +950,39 @@ type DressedRoofs = { b: PlacedBuilding } & Pick<BuildingData, 'paint' | 'hide'>
 /** The parts of a roof are held by their number along all of it: `0:parapet:0#3`, `0:roof:0,0#8`; a slab of the base by its south-west bay: `0:plinth:0,0`. */
 const ON_ROOF = /^(-?\d+):(parapet|roof|plinth):/;
 
-/** The kind of part one of a roof's is: on a gable or a lean-to a course of its wall, the lining under its skin, the last strip of the high wall; else its material's role, which way it is turned, and whether it slopes. */
-function roofPart(roof: BuildingData['roof'], q: BlockPart): string {
+/**
+ * The kind of part one of a roof's is: on a gable or a lean-to a course of its wall, the lining under its skin, the last
+ * strip of the high wall; on a hip a board along one of its hip lines, the foot under it all (its `last`); else its
+ * material's role, which way it is turned, and whether it slopes.
+ */
+function roofPart(roof: BuildingData['roof'], q: BlockPart, last: boolean): string {
   const role = (q.material as { role: string }).role;
   const sloped = !!(q.pitch || q.roll);
   if (role === 'stone' && (roof === 'gable' || roof === 'lean_to')) return sloped ? 'lining' : roof === 'lean_to' && Math.min(q.size[0], q.size[2]) === ROOF_STRIP ? 'strip' : 'course';
-  return [role, q.yaw, sloped].join();
+  if (roof === 'hip' && role === 'trim' && sloped) return 'board';
+  if (roof === 'hip' && role === 'roof' && !sloped && last) return 'foot';
+  return [role, q.yaw ?? 0, sloped].join();
 }
+/**
+ * Whose look a part takes on a roof made before there was one of its kind. The lining and the last strip (2026-12-24) go
+ * with the courses of the wall there, the lining with the lowest, the strip with the topmost, left out with them too; a
+ * hip's boards (2026-12-25) wear what its ridge cap wore, its foot what the lowest strips did, and both are there.
+ */
+const ROOF_BEFORE: Record<string, { kind: string; out: boolean }> = {
+  lining: { kind: 'course', out: true },
+  strip: { kind: 'course', out: true },
+  board: { kind: 'trim,0,false', out: false },
+  foot: { kind: 'roof,0,true', out: false },
+};
 
 /**
  * The roofs of a building placed as `p`, as they lie on the map: each side of a flat one's parapet (its coping is
  * another), a sloped one whole; and each slab of its plinth's base. `on`: its level and what it is; `lo`, `hi`: from and
  * to, along x and z (m; a sloped one's whole rectangle of bays). Its parts: the address, the kind of part, and `place`:
  * which way from the roof's middle (0, 0: over it), and how high among its kind (0 to 1). A longer or higher roof has
- * the same part there.
+ * the same part there. `age`: by the rules of then (rulesAgeOf: a hip made before 2026-12-25 counts other strips).
  */
-function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: BuildingData, base: boolean) {
+function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: BuildingData, base: boolean, age: RulesAge = 0) {
   const onMap = (x: number, z: number): number[] => {
     const at = placePoint(p, def, [x, 0, z]);
     return [at[0], at[2]];
@@ -975,10 +992,10 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
   void _h;
   const d = base && building.plinth ? deriveBuilding(all) : null;
   const slabs = d?.addresses.flatMap(([at], i): [string, BlockPart[]][] => (at!.includes(':plinth:') ? [[at!, [d.parts[i] as BlockPart]]] : [])) ?? [];
-  return [...blocksAlone(building), ...slabs].flatMap(([site, blocks]) => {
+  return [...blocksAlone(building, age), ...slabs].flatMap(([site, blocks]) => {
     const [head, storey, what] = ON_ROOF.exec(site) ?? [];
     if (!head) return [];
-    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: what === 'plinth' ? what : roofPart(building.roof, q) }));
+    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: what === 'plinth' ? what : roofPart(building.roof, q, n === blocks.length - 1) }));
     return (what === 'parapet' ? parts.map((q) => [q]) : [parts]).map((own) => {
       const [x, z] = ([0, 2] as const).map((k) => {
         const ends = own.filter((q) => !q.pitch && !q.roll).flatMap((q) => [q.position[k] - q.size[k] / 2, q.position[k] + q.size[k] / 2]);
@@ -996,7 +1013,8 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
         const far = Math.hypot(...out);
         const ys = own.filter((q) => q.kind === kind).map((q) => q.position[1]);
         const low = Math.min(...ys);
-        return { at, kind, place: [...out.map((v) => (far > 0.05 ? v / far : 0)), kind === 'strip' ? 1 : (position[1] - low) / (Math.max(...ys) - low || 1)] };
+        // (A hip's topmost strips lie 3 % of the way out from its middle, a cap on it is off by a rounding.)
+        return { at, kind, place: [...out.map((v) => (far > 0.01 ? v / far : 0)), kind === 'strip' ? 1 : (position[1] - low) / (Math.max(...ys) - low || 1)] };
       });
       return { on: `${p.z + Number(storey)}:${what}`, lo, hi, parts: placed };
     });
@@ -1013,14 +1031,13 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
 function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly DressedRoofs[]): BuildingData {
   const stood: DressedRoofs[] = [{ b, paint: building.paint, hide: building.hide }, ...others];
   if (!stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => ON_ROOF.test(at)))) return building;
-  // (Another kind of roof tried on: what is held stays as it is, for the way back.)
-  if (building.roof !== b.def.building.roof) return building;
+  // (Another kind of roof tried on: what is held stays as it is, for the way back, which is made by today's rules: a hip's
+  // counted by older ones is given their numbers first.)
+  const { roof } = b.def.building;
+  if (building.roof !== roof) return roof === 'hip' && rulesAgeOf(b.def) ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
   const base = stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => at.includes(':plinth:')));
-  const was = stood.flatMap((s) => {
-    // (Only the parts that stood there: a gable made before 2026-12-24 had no lining.)
-    const made = new Set([...derivationOf(s.b.def)!.addresses.flat(), ...(s.b.def.building.hide ?? [])]);
-    return roofsOf(s.b.placement, s.b.def, s.b.def.building, base).map((r) => ({ ...r, parts: r.on.endsWith(':roof') ? r.parts.filter((q) => made.has(q.at)) : r.parts, s }));
-  });
+  // (By the rules its parts were made by: only what stood there, under the numbers it had.)
+  const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building, base, rulesAgeOf(s.b.def)).map((r) => ({ ...r, s })));
   const now = roofsOf(b.placement, b.def, building, base).filter((r) => was.some((o) => o.on === r.on));
   // What the parts that stood here had goes to the ones here now. The rest stays held, for the roof it is for: a storey's
   // that has none now, or numbers past the last part (a gable's, while a lean-to is tried).
@@ -1038,11 +1055,10 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
         return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100;
       };
       const had = there.flatMap(({ s, parts }) => {
-        // (A roof made before 2026-12-24 has no lining, and a lean-to's high wall not its last strip: they go with the
-        // courses of the wall there, the lining with the lowest, the strip with the topmost.)
-        const like = parts.filter((w) => w.kind === q.kind);
-        const o = (like.length || (q.kind !== 'lining' && q.kind !== 'strip') ? like : parts.filter((w) => w.kind === 'course')).sort((v, w) => far(v) - far(w))[0];
-        return o ? [{ style: s.paint?.[o.at], out: !!s.hide?.includes(o.at) }] : [];
+        const own = parts.some((w) => w.kind === q.kind);
+        const kind = own ? q.kind : ROOF_BEFORE[q.kind]?.kind;
+        const o = parts.filter((w) => w.kind === kind).sort((v, w) => far(v) - far(w))[0];
+        return o ? [{ style: s.paint?.[o.at], out: !!s.hide?.includes(o.at) && (own || ROOF_BEFORE[q.kind]!.out) }] : [];
       });
       if (had[0]?.style) paint[q.at] = had[0].style;
       if (had.length && had.every((o) => o.out)) hide.push(q.at);

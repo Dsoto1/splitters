@@ -118,7 +118,15 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   lean-to's two ends and its high side): that is wall, so a gable's and a lean-to's courses take the **walls' material**
   (the look's `stone`, the card's Materials), not the roof's (step 3.0 of docs/MAPMAKER_DRESS.md, 2026-12-12). A hip's
   are all under its skin and keep the roof's. A building drawn before 3.0 keeps its roof-coloured ends until its next
-  edit redraws it. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so physics, the navmesh
+  edit redraws it.
+  A **hip's** slopes narrow upward, and there are only boxes to lay them with: up to twelve strips a side, about half a
+  metre deep each, as wide as the slope is a little over their middle. Four **boards** run up its hip lines over the
+  strips' corners, the ridge's **cap** (a pyramid's is a square on its tip) takes the boards' upper ends, and a flat
+  **foot** out to the outline shuts the slit under the skin at the eaves; the boards' lower ends are closed like a
+  gable's (`hipLines`, `boardEnds`; 2026-12-25). Until then there were four strips a side, as wide as the slope is at
+  their lower edge: their corners stood out along every hip line like the teeth of a saw, by a metre on a house 8 m deep.
+  A house saved before keeps its roof until its next edit; its paint then goes on by place (`roofsKept`): each strip takes
+  the colour of the one that lay at its height on its side, the boards the cap's, the foot a lowest strip's. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so physics, the navmesh
   and the faces are as for any block. A pitched roof has no parapet; the dome keeps the drum's.
 - **Fitted stairs** in **sockets** (the Build tool's Stair parts: Stair, L stair, U stair, Spiral stair, Ramp, Ladder;
   R turns them). Every flight is 3 m wide (a bot's navmesh keeps 0.8 m off each edge):

@@ -678,14 +678,14 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
 }
 
 /**
- * (GABLE-FOOT) The ends of a building copy's barge boards in the map's frame (editor/buildingShapes.ts boardEnds): `trim`
- * boxes as its style's are, but its roof's own, whatever its style gives and however old its parts are. Each under its
- * board's id and in its board's look as it stands there (`parts`: the copy's, setPieceParts), so paint on a board goes on
- * over its ends, and a board left out has none.
+ * (GABLE-FOOT, HIP-TEETH) The ends of the boards on a building copy's gable, lean-to or hip in the map's frame
+ * (editor/buildingShapes.ts boardEnds): `trim` boxes as its style's are, but its roof's own, whatever its style gives and
+ * however old its parts are. Each under its board's id and in its board's look as it stands there (`parts`: the copy's,
+ * setPieceParts), so paint on a board goes on over its ends, and a board left out has none.
  */
 function boardEndTrim(p: SetPiecePlacement, def: SetPieceDefinition, parts: readonly MapEntity[]): WorldBox[] {
   const roof = def.building?.roof;
-  if (roof !== 'gable' && roof !== 'lean_to') return [];
+  if (roof !== 'gable' && roof !== 'lean_to' && roof !== 'hip') return [];
   const placed = new Map(parts.map((e) => [e.id, e] as const));
   return def.parts.flatMap((q, i) => {
     const ends = q.kind === 'block' ? boardEnds(q, roof) : [];

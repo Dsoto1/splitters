@@ -1172,7 +1172,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
       if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
       if (pitched) {
-        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > 1));
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > (pitched === 'hip' ? 0 : 1)));
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
@@ -1245,9 +1245,9 @@ interface Derivation {
 }
 /**
  * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-25, a pair of windows with a
- * wall between the two moved off that wall, and cut in two; 2 until 2026-12-24, its gables and lean-tos open at their
- * ends as well (roofShape's `older`); 3 until 2026-12-22, the posts under a hanging floor standing lower too
- * (supportParts' `older`).
+ * wall between the two moved off that wall, and cut in two, and a hip roof's strips standing out over the slope beside
+ * them (roofShape's `older`); 2 until 2026-12-24, its gables and lean-tos open at their ends as well (the same); 3 until
+ * 2026-12-22, the posts under a hanging floor standing lower too (supportParts' `older`).
  */
 export type RulesAge = 0 | 1 | 2 | 3;
 /** Where the middle of each opening of several windows or arches is, whatever the length of the block it is cut in. */
@@ -1309,6 +1309,8 @@ export function definitionWithout<D extends SetPieceDefinition>(def: D, building
  * once a definition. Null: not a building.
  */
 export const derivationOf = (def: Numbered): DerivedBuilding | null => derivation(def)?.d ?? null;
+/** By how old rules a building's stored parts were made, so what its parts' numbers mean (0: today's; and what is no building). */
+export const rulesAgeOf = (def: Numbered): RulesAge => derivation(def)?.age ?? 0;
 /**
  * (v69) A building piece's part `index` as paint sees it: the addresses its paint is stored by, its paint, and the
  * role it wears with no paint. `def` is the piece the number counts in: for a copy on a map, the piece as it stands.

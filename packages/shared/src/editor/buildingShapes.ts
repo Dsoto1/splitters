@@ -110,6 +110,13 @@ const BARGE = { inset: 0.2, depth: 0.45, proud: 0.04 } as const;
 const LINING = { into: 0.02, back: 0.005, proud: 0.02 } as const;
 /** How thick the last strip of a lean-to's high wall is, up to the skin (m). */
 export const ROOF_STRIP = 0.16;
+/**
+ * A hip roof's slopes narrow upward, and only boxes are to be had: each is laid in strips so `deep` (m; at most `most` of
+ * them), as wide as the slope is at `wide` of their depth. Over it their corners stand out across the hip line, under it
+ * they fall short of it: a board along each hip line covers both, `side` past the furthest corner, `clear` over the highest
+ * (nearer to its top they would shine through it from afar: LEVEL_DEPTH_BIAS), and so far `into` the slopes at its edges.
+ */
+const HIP = { deep: 0.5, most: 12, wide: 0.6, side: 0.02, clear: 0.05, into: 0.03 } as const;
 
 /** How high a roof of `kind` over a rect rises (m over its slab): the pitch over half the short span (a lean-to: all of it), capped under a storey. */
 export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect): number {
@@ -126,9 +133,11 @@ export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect
  * slope across the shorter span, rising to the north or east side) or cone (drawn as a stepped dome on the rect's
  * middle). Everything stays inside the rect (what collides stays in the piece's footprint).
  *
- * `older`: a gable or a lean-to as it was made until 2026-12-24 (building.ts deriveStored): without the lining under its
- * skin and without the last strip of a lean-to's high wall. One saw right through the roof under the boards, by a step
- * beside each course of the fill, and along a lean-to's whole high side.
+ * `older` (building.ts deriveStored): a gable or a lean-to as it was made until 2026-12-24, without the lining under its
+ * skin and without the last strip of a lean-to's high wall (one saw right through the roof under the boards, by a step
+ * beside each course of the fill, and along a lean-to's whole high side); a hip as it was made until 2026-12-25, in four
+ * strips a side as wide as the slope is at their lower edge, whose corners stood out over the slope beside them like the
+ * teeth of a saw, by a metre on a house 8 m deep.
  */
 export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: PlanRect, base: number, older = false): BlockPart[] {
   // (A centimetre in from the outline: rounding to the millimetre never takes a corner out of the footprint.)
@@ -168,8 +177,9 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     out.push(box(ua, ub, va, vb, yb, yt, fill));
     filled = yt;
   }
-  // The skin: a tilted slab on each slope (a hip's in strips, each as long as the face is wide at its top).
-  const strips = hip ? 4 : 1;
+  // The skin: a tilted slab on each slope (a hip's in strips, HIP).
+  const strips = !hip ? 1 : older ? 4 : Math.min(HIP.most, Math.ceil(half / HIP.deep - 1e-6));
+  const inset = (j: number): number => (2 * half * (j + (older ? 0 : HIP.wide))) / strips;
   const faces: { from: number; dir: 1 | -1 }[] = lean ? [{ from: v0, dir: 1 }] : [{ from: v0, dir: 1 }, { from: v1, dir: -1 }];
   for (const face of faces) {
     for (let j = 0; j < strips; j++) {
@@ -178,21 +188,21 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
       const fa = j / strips;
       const va = face.from + face.dir * half * fa;
       const vb = face.from + face.dir * half * fb;
-      const w = hip ? u1 - u0 - 2 * half * fa : u1 - u0;
+      const w = hip ? u1 - u0 - inset(j) : u1 - u0;
       if (w < 0.1) continue;
       const um = (u0 + u1) / 2;
       out.push(slopeSlab(P(um, base + rise * fa + lift, va), P(um, base + rise * fb + lift, vb), w, SKIN, slopeAxis, 'roof'));
     }
   }
   if (hip) {
-    // The hip ends: the same slope along the ridge, in strips as wide as the end is at their top.
+    // The hip ends: the same slope along the ridge, in the same strips.
     for (const [from, dir] of [
       [u0, 1],
       [u1, -1],
     ] as const) {
       for (let j = 0; j < strips; j++) {
         const [fa, fb] = [j / strips, (j + 1) / strips];
-        const w = span - 2 * half * fa;
+        const w = span - inset(j);
         if (w < 0.1) continue;
         const vm = (v0 + v1) / 2;
         out.push(slopeSlab(P(from + dir * half * fa, base + rise * fa + lift, vm), P(from + dir * half * fb, base + rise * fb + lift, vm), w, SKIN, hipAxis, 'roof'));
@@ -208,6 +218,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
       }
     }
   }
+  if (hip && !older) return [...out, ...hipLines({ u0, u1, v0, v1 }, base, half, rise, strips, P, box)];
   // A ridge cap where two slopes meet along a line.
   const ridge = hip ? u1 - u0 - span : u1 - u0;
   if (!lean && ridge > 0.2) {
@@ -215,7 +226,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     const um = (u0 + u1) / 2;
     out.push(box(um - ridge / 2, um + ridge / 2, vm - 0.16, vm + 0.16, base + rise + lift - 0.08, base + rise + lift + 0.1, 'trim'));
   }
-  if (hip || older) return out;
+  if (older) return out;
   // (2026-12-24, GABLE-STEPS) The lining: a slab of the wall's material under each slope's skin, as deep as the courses'
   // steps go (a course under 10 cm wide is left out), so that nothing is open beside or over them. It shows at the ends as a
   // band under the boards and closes the eaves under the skin's lower edge. Last, so the other parts keep the numbers their
@@ -235,14 +246,81 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
 }
 
 /**
+ * (2026-12-25, HIP-TEETH) What closes a hip roof where its slopes meet: a board along each hip line, from the eaves'
+ * corners up to the ends of the ridge; the cap along the ridge, as wide as they are, and past both ends so far that they
+ * run into it before they cross (a pyramid's is a square on its tip); and the foot, a flat course over the whole roof, up
+ * to the skin's edge at the eaves: it shuts the slit under that, and the boards end on its corners. `half`, `rise`: in
+ * from the eaves to the ridge, and up; `strips`: a slope's.
+ */
+function hipLines(
+  { u0, u1, v0, v1 }: { u0: number; u1: number; v0: number; v1: number },
+  base: number,
+  half: number,
+  rise: number,
+  strips: number,
+  P: (u: number, y: number, v: number) => V3,
+  box: (ua: number, ub: number, va: number, vb: number, y0: number, y1: number, role: BlockRole) => BlockPart,
+): BlockPart[] {
+  const tan = rise / half;
+  const pitch = Math.atan(tan);
+  const eaves = base + SKIN / Math.cos(pitch);
+  const deep = half / strips;
+  // Half as wide as a board is, its top over the hip line, its underside under it (the slopes fall away to both sides).
+  const side = Math.max(HIP.wide, 1 - HIP.wide) * deep * Math.SQRT1_2 + HIP.side;
+  const top = ((1 - HIP.wide) * deep * tan) / 2 + HIP.clear;
+  const under = side * tan * Math.SQRT1_2 + HIP.into;
+  // It rises along the diagonal of the plan. (Its lower end square to that: it starts where its corners are inside the outline.)
+  const [t0, t1] = [side, half * Math.SQRT2];
+  const tilt = Math.atan(tan * Math.SQRT1_2);
+  const thick = (top + under) * Math.cos(tilt);
+  const out: BlockPart[] = [];
+  for (const [u, du] of [
+    [u0, 1],
+    [u1, -1],
+  ] as const) {
+    for (const [v, dv] of [
+      [v0, 1],
+      [v1, -1],
+    ] as const) {
+      const [dx, , dz] = P(du, 0, dv);
+      const yaw = Math.atan2(dx, dz);
+      const turn = boxQuat(yaw, tilt);
+      const to = quatRotate(turn, 0, thick / 2, 0);
+      const t = ((t0 + t1) / 2) * Math.SQRT1_2;
+      const mid = P(u + du * t, eaves + t * tan + top, v + dv * t);
+      out.push(block(mid[0] - to[0], mid[1] - to[1] - thick / 2, mid[2] - to[2], 2 * side, thick, (t1 - t0) / Math.cos(tilt), 'trim', { yaw: r3(yaw), pitch: r3(tilt) || undefined }));
+    }
+  }
+  const [um, vm] = [(u0 + u1) / 2, (v0 + v1) / 2];
+  const ridge = (u1 - u0) / 2 - half;
+  const [long, wide] = [ridge + side * Math.SQRT2, ridge > 0.1 ? side : side * Math.SQRT2];
+  // (Its top 2 cm over theirs.)
+  out.push(box(um - long, um + long, vm - wide, vm + wide, eaves + rise - wide * tan - HIP.into, eaves + rise + top + 0.02, 'trim'));
+  // (Out to the outline, in one plane with the roof slab under it.)
+  out.push(box(u0 - 0.01, u1 + 0.01, v0 - 0.01, v1 + 0.01, base, eaves + 0.02, 'roof'));
+  return out;
+}
+
+/**
  * (2026-12-25, GABLE-FOOT) What closes the ends of a gable's or a lean-to's barge board `q`, in the piece's frame. Drawn
  * only, with the building's trim and in the board's own look (map/setPieces.ts): no part, so no number changes and no shot
  * or body meets anything new. A board is cut square to its slope: under that cut, at the eaves, one looked past it at the
  * dark low end of the skin, and at a lean-to's high wall the skin's end stood out past the board. An upright block there, as
  * thick as the board and in its planes, takes it on to the outline. Empty: `q` is none of these boards (nothing else of a
  * building slopes and is as thick and as deep).
+ *
+ * (HIP-TEETH) A hip's board, the one kind of part of its roof that is both turned and tilted, has the same cut at its lower
+ * end, with the corners of the skin's strips under it: a block there down into the foot, a centimetre inside its sides.
  */
-export function boardEnds(q: BlockPart, roof: 'gable' | 'lean_to'): BlockPart[] {
+export function boardEnds(q: BlockPart, roof: 'gable' | 'lean_to' | 'hip'): BlockPart[] {
+  if (roof === 'hip') {
+    if (!q.yaw || !q.pitch) return [];
+    const [wide, thick, long] = q.size;
+    const [sin, cos] = [Math.sin(q.pitch), Math.cos(q.pitch)];
+    const out = (-long * cos) / 2;
+    const foot = q.position[1] + (thick - long * sin - thick * cos) / 2 - 0.05;
+    return [block(q.position[0] + Math.sin(q.yaw) * out, foot, q.position[2] + Math.cos(q.yaw) * out, wide - 0.02, thick * cos + 0.05, thick * sin, 'trim', { yaw: q.yaw })];
+  }
   const turn = q.pitch || q.roll || 0;
   const [k, across] = q.pitch ? ([2, 0] as const) : ([0, 2] as const);
   if (!turn || q.size[across] !== BARGE.inset || q.size[1] !== BARGE.depth) return [];
