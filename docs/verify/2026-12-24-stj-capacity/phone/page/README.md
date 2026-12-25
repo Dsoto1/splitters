@@ -14,6 +14,7 @@ It is private to the owner's account. Its address isn't written down here, becau
 | `vite.phone.ts` | The game's build with addresses that work in a folder |
 | `make.mjs` | Puts the page together |
 | `results.mjs` | Turns what the store holds into a `results.json` for `../compare.py` |
+| `stand-in-store.js` | A store like the page's own, for trying the page here (`../drive.mjs --init`) |
 
 ## What such a page may hold, and what that means here
 
@@ -27,11 +28,13 @@ It is private to the owner's account. Its address isn't written down here, becau
 
 ## Tried, 25 December 2026
 
-- **In a plain browser here at an iPhone's size** (Chromium, drawing in software; `../drive.mjs`): both rounds with four copies from start to end; the page loaded again
+- **In a plain browser here at an iPhone's size** (Chromium, drawing in software; `../drive.mjs`): both rounds with four copies from start to end, with 2 of the 34 places
+  (all 34 are being played now); the page loaded again
   in the middle, as a phone does that runs out of memory: it went on by itself after five seconds and fetched nothing twice; the game failing to start: said at
   once, with the game's own reason.
 - **In a stand-in for the real viewer:** the start page looks right. Its browser has hardly any 3D graphics: once the game got as far as loading and crawled, twice there
   was no WebGL at all. A first small page had shown there that WebGL 2, WebAssembly, workers and the store are allowed.
+- **The store:** three small documents written to the real one, saved with the artifact tools (`db_list`, `as_file`) and read by `results.mjs` as meant; then taken out again.
 - **Every file the service holds** equals the one made here (checksums). No game file is missing: whatever the game asks for and doesn't get is noted in the results.
 - **Between two copies the page gives the old one's memory back:** about 600 MB stay in this browser. A first version kept 1,270 MB, because it held on to
   one object of the old game.
