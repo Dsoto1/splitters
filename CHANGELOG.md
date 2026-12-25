@@ -28,12 +28,13 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
 - Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
-- MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.
 - Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
+- Split screen: in Match setup, under Split screen, player 1 chooses which side each of the others starts on. Together unless you change it. The setup's bot counts leave room for everyone at the screen.
+- Fixed: with several players at one screen and random sides, the pause menu's Host tab said each team has one bot less wherever you land. It says fewer, as Match Setup does.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Added: new pieces in MapMaker: the middle of a three-storey barracks with a room behind every door, a cadet room's furniture as one piece, office and classroom furniture, painted portraits, potted plants and shower stalls. The dorm and admin pieces have more choices for their rooms, a large one behind an arched window among them.
 - Fixed: beside the arch of the Sentinel Chapel's porch a large player could walk into a narrow slot and not get out again. Both are closed with stone.
@@ -54,6 +55,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
 - Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
+- Fixed: on a map of your own, Custom Match suggests as many bots as on ours: enough for the players the map is made for. It said 4 on every one, so a copy of Runway Nine began Deathmatch with 5 players where Runway Nine begins with 12.
+- Fixed: on Match Setup's large picture a long map name could run into the match's size beside it (St. Jasper's Military Academy and "12 PLAYERS"). It ends in dots before the size.
 - Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
 - Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
 - While you wait to come back, whom you are watching is no longer hidden behind the box about your death.
