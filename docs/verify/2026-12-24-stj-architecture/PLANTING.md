@@ -23,7 +23,7 @@ Of my 17 blocks 3 are left. The 132 plants (32 trees, 57 shrubs, 43 hedges) are 
 |---|---|
 | 6 Six houses | Low hedges before the front gardens, 0.84 m high, open where the door is; shrubs along the walls and porches |
 | 7 Drives | They end somewhere now: the farmhouse's beside its porch, the long house's at its garage (it came from the border to the back wall), the one between the hall and the health centre at two shrubs, the walk beside it at the side door, the post office's west drive at its gate. The south-east loop closes, and the loop before the post office is one path from street to street |
-| 7 Streets | The five that stopped in the grass end at a stone wall, 10 m long and a metre high, with a shrub on either side |
+| 7 Streets | The five that stopped in the grass end at a stone wall, 10 m long and a metre high, with a shrub on either side. The walls get the halls' rough stone with [the seventh list](LANDING.md#the-seventh-places) |
 | 8 North-west lawn | An orchard: twenty small maples in rows |
 | 9 DeVarne's east lawn | Six maples in two rows that lead to the old parish church's bell porch; two hedges of 1.5 m on the open side, 12 and 6 m long |
 | 10 The gym's north lawn | Six maples and seven shrubs, clear of both starts; no track |

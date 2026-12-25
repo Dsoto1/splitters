@@ -59,7 +59,8 @@ I had feared that the start in the middle would stand bare without the oaks. It 
 - **Good:** the course reads as one at first sight, from the street's gate and along the track. Logs, boards and mulch belong together, High and Low look alike. With the oaks
   gone the halls and the chapel stand free behind the field.
 - **Weaker:** from the flagpole the course is a thin line, and the field looks emptier than before, because the oaks gave it height. In the sun the mulch is redder
-  than in the beds, almost like a running track. The stone wall behind the course is very dark at 15:00, as before. Close to the ramp one sees the boards' pattern repeat.
+  than in the beds, almost like a running track. The stone wall behind the course is very dark at 15:00, as before; the field's four walls get the halls' rough stone
+  with [the seventh list](LANDING.md#the-seventh-places). Close to the ramp one sees the boards' pattern repeat.
 
 ## Checked
 
