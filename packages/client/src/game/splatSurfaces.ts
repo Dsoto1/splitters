@@ -91,6 +91,7 @@ export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<nu
 /** A triangle's corners and normals placed, before it is kept (gatherTriangles). */
 const takeP = new Float64Array(9);
 const takeN = new Float64Array(9);
+const turn = new Float64Array(9);
 
 /** A column-major 4×4 (Babylon's `Matrix.m`) applied to a point. */
 function apply(m: ArrayLike<number>, x: number, y: number, z: number, out: number[] | Float64Array, at: number): void {
@@ -126,6 +127,43 @@ export function boxInto(box: Box3, inverse: ArrayLike<number>): Box3 {
 }
 
 /**
+ * Which copies of a batch meet `box`: `matrices` places them (sixteen numbers each, `count` of them; `world` their mesh's
+ * own placement after that, null for none), each a ball round `c`, `r` wide in the copy's own space. Their numbers into
+ * `out`, in order. Plain sums and nothing made for a copy: a map's merged batches hold hundreds, and every mark laid looks
+ * at all of those near it (SPLAT-SEARCH: they took three matrices and two vectors each, most of a mark's cost).
+ */
+export function copiesNear(matrices: ArrayLike<number>, count: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number, box: Box3, out: number[]): number[] {
+  out.length = 0;
+  for (let i = 0; i < count; i++) {
+    const m = i * 16;
+    // How far the ball reaches: by the longest of the copy's three axes, as its mesh stands.
+    let most = 0;
+    for (let k = 0; k < 12; k += 4) {
+      const x = matrices[m + k]!;
+      const y = matrices[m + k + 1]!;
+      const z = matrices[m + k + 2]!;
+      const a = world ? x * world[0]! + y * world[4]! + z * world[8]! : x;
+      const b = world ? x * world[1]! + y * world[5]! + z * world[9]! : y;
+      const d = world ? x * world[2]! + y * world[6]! + z * world[10]! : z;
+      most = Math.max(most, a * a + b * b + d * d);
+    }
+    const far = r * Math.sqrt(most);
+    // Its middle.
+    const px = matrices[m]! * c[0] + matrices[m + 4]! * c[1] + matrices[m + 8]! * c[2] + matrices[m + 12]!;
+    const py = matrices[m + 1]! * c[0] + matrices[m + 5]! * c[1] + matrices[m + 9]! * c[2] + matrices[m + 13]!;
+    const pz = matrices[m + 2]! * c[0] + matrices[m + 6]! * c[1] + matrices[m + 10]! * c[2] + matrices[m + 14]!;
+    const x = world ? px * world[0]! + py * world[4]! + pz * world[8]! + world[12]! : px;
+    if (x + far < box.min[0] || x - far > box.max[0]) continue;
+    const y = world ? px * world[1]! + py * world[5]! + pz * world[9]! + world[13]! : py;
+    if (y + far < box.min[1] || y - far > box.max[1]) continue;
+    const z = world ? px * world[2]! + py * world[6]! + pz * world[10]! + world[14]! : pz;
+    if (z + far < box.min[2] || z - far > box.max[2]) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+/**
  * Add the triangles of one mesh (its own-space `positions`, `normals`, `indices`, placed by `world`) whose bounds meet
  * `local` (the splat's box in that mesh's space) to `into`, in world space. `grid`: the mesh's triangle grid, for a big
  * one. `limit`: stop past this many gathered triangles (a splat never needs more). `facing`: keep only triangles
@@ -142,6 +180,18 @@ export function gatherTriangles(
 ): number {
   const { positions, normals, indices, world, grid } = mesh;
   let added = 0;
+  // What placing does to a face's normal (its cofactors, three rows): which way a triangle faces is known from its own
+  // corners, before any of them is placed.
+  const across = facing !== null && facing.min > 0;
+  if (across) {
+    for (let k = 0; k < 3; k++) {
+      const b = 4 * ((k + 1) % 3);
+      const c = 4 * ((k + 2) % 3);
+      turn[k * 3] = world[b + 1]! * world[c + 2]! - world[b + 2]! * world[c + 1]!;
+      turn[k * 3 + 1] = world[b + 2]! * world[c]! - world[b]! * world[c + 2]!;
+      turn[k * 3 + 2] = world[b]! * world[c + 1]! - world[b + 1]! * world[c]!;
+    }
+  }
   // One triangle (its first index `t`): taken when its bounds meet the box and it faces the way asked.
   const take = (t: number): void => {
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
@@ -156,6 +206,18 @@ export function gatherTriangles(
       if (z > z1) z1 = z;
     }
     if (x1 < local.min[0] || x0 > local.max[0] || y1 < local.min[1] || y0 > local.max[1] || z1 < local.min[2] || z0 > local.max[2]) return;
+    if (across) {
+      // One that lies across it (a wall by a floor's mark, a crate's side) is passed over: five in six are, on a furnished map.
+      const i = indices[t]! * 3, j = indices[t + 1]! * 3, k = indices[t + 2]! * 3;
+      const ax = positions[j]! - positions[i]!, ay = positions[j + 1]! - positions[i + 1]!, az = positions[j + 2]! - positions[i + 2]!;
+      const bx = positions[k]! - positions[i]!, by = positions[k + 1]! - positions[i + 1]!, bz = positions[k + 2]! - positions[i + 2]!;
+      const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+      const x = cx * turn[0]! + cy * turn[3]! + cz * turn[6]!;
+      const y = cx * turn[1]! + cy * turn[4]! + cz * turn[7]!;
+      const z = cx * turn[2]! + cy * turn[5]! + cz * turn[8]!;
+      const d = x * facing.n[0] + y * facing.n[1] + z * facing.n[2];
+      if (d * d < facing.min * facing.min * (x * x + y * y + z * z)) return;
+    }
     // The corners placed into scratch first and added only once the triangle is kept (it used to be written into
     // `into` and cut off again when it faced away: the arrays trimmed and regrown, megabytes of garbage a splat in a
     // fight; big battles step 4). The same triangles in the same order (lengths by Math.sqrt, not Math.hypot, which

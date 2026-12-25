@@ -190,7 +190,7 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
     // ---- the forest's stretches: inland only
     const [prev, next] = opts.neighbours(e);
     for (const [p0, q0] of c.inland) {
-      // The forest's dark canopy band runs on 40 m past a free end: kept that far back from the shore.
+      // The forest's far rows reach some 45 m past a free end: kept 40 m back from the shore.
       const p = p0 <= 0 ? p0 : p0 + 40;
       const q = q0 >= e.length ? q0 : q0 - 40;
       if (q - p < 6) continue;
