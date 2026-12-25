@@ -445,7 +445,7 @@ function stoneInk(seed, look, g, H) {
     if (!moss) return 0;
     const patch = nz(p[0] * 1.3 * k + 11, p[1] * 1.1 * k, p[2] * 1.3 * k) * 0.9 + nz(p[0] * 4.3 * k, p[1] * 4.3 * k + 3, p[2] * 4.3 * k) * 0.55;
     const wet = 0.45 * clamp01(n[1]) + 0.42 * clamp01(1 - p[1] / (H * 0.24)) + 0.2 * smooth(0.7, 1, p[1] / H);
-    const low = { rim: 0.55, face: 0.02, mid: -0.34, flute: 0.05, foot: 0.4, far: -0.12, beds: -0.12, broken: 0.05 }[kind] ?? 0;
+    const low = { rim: 0.55, face: 0.02, mid: -0.34, flute: 0.05, foot: 0.4, far: 0.03, beds: 0.03, broken: 0.05 }[kind] ?? 0;
     return clamp01((patch + wet + low - (1 - g.moss)) * 1.5);
   };
   /** How full of moss a joint is at `p`, 0–1: the same for every stone that meets there. */
@@ -1353,7 +1353,8 @@ function farColumn(m, { drums, radius, plinth, slab, base, cap, foot, neck, p2, 
   }
   cover(p2, mean2, plinth, 1);
   const s = stage(c1, H, mean2, g.half);
-  for (const S of s.sides) tapered(m, S, mean2, g.half, 0, s.run, far(slab));
+  // (Darker towards its foot: the splay under the slab lies in its shade.)
+  for (const S of s.sides) tapered(m, S, mean2, g.half, 0, s.run, (p, n) => far(slab, p[1] < H - 0.01 ? 0.6 : 0.88)(p, n));
   cover(H, g.half, slab, 1);
   cover(c1, mean2, slab, 0.55, true);
   // (Drawn in few sides, a round is as wide as it was between its corners.)
@@ -1365,17 +1366,18 @@ function farColumn(m, { drums, radius, plinth, slab, base, cap, foot, neck, p2, 
     return m;
   }
   // The rounds at its foot and its neck (six sides are enough for something so low).
-  if (g.base) turned(m, [row(p2, g.splay[1] * 0.98, 0.1, base, 0.86), row(foot, radius(foot), 0.7, base, 0.86)], 6, inks);
-  if (g.head) turned(m, [row(neck, radius(neck), -0.6, cap, 0.7), row(c1, g.splay[1] * 0.97, -0.35, cap, 0.86)], 6, inks);
+  if (g.base) turned(m, [row(p2, g.splay[1] * 0.98, 0.1, base, 0.8), row(foot, radius(foot), 0.7, base, 0.8)], 6, inks);
+  if (g.head) turned(m, [row(neck, radius(neck), -0.6, cap, 0.66), row(c1, g.splay[1] * 0.97, -0.35, cap, 0.8)], 6, inks);
   // A drum is darker at its bed, paler at its head, so the joint between two still reads as a line (the last one's head
   // lies in the shade of the capital).
   const rows = [];
   const rough = g.work === 'rubble';
+  const shade = g.work === 'fluted' ? 0.68 : 0.84;
   let y = foot;
   drums.forEach((d, i) => {
     const y1 = y + d.d;
-    const [bed, top] = rough ? [0.66, 1.24] : [0.82, 1.12];
-    rows.push(row(y, radius(y), 0, d.T, dim * bed, kind), row(y1, radius(y1), 0, d.T, dim * (i === drums.length - 1 ? 0.84 : top), kind));
+    const [bed, top] = rough ? [0.66, 1.24] : [i || g.work !== 'fluted' ? 0.82 : 0.72, 1.12];
+    rows.push(row(y, radius(y), 0, d.T, dim * bed, kind), row(y1, radius(y1), 0, d.T, dim * (i === drums.length - 1 ? shade : top), kind));
     y = y1;
   });
   turned(m, rows, rough ? 7 : 8, inks);
