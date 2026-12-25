@@ -19,20 +19,19 @@ map itself was not touched.
 
 | Refuses | From which copy on | Why | What to do |
 |---|---|---|---|
-| `pnpm content:check`, and `tiles.test.mjs` with it | the chapel alone, and `1-front` | The check's own fault: a side of a building may be written with an anchor, and it took the anchor "corner" for an unknown style | First commit of [before-the-map.patch](before-the-map.patch) |
-| `indoors.test.ts` | `1-front` | It wants more than 150 props in Smythe Hall; there are 105 to 114, since a cadets' room is one prop | Second commit of the same patch |
-| `botStairsFacing.test.ts` | `3-pryce` | It walks Harlan Pryce's middle stair as a switchback; the new middle has a straight one. From the hall's middle a floor down is 19 m now, not 30 | Second commit of the same patch: the switchback at the hall's west end, the campus session's `bot-stairs-test.patch` as it stands |
+| `pnpm content:check`, and `tiles.test.mjs` with it | the chapel alone, and `1-front` | The check's own fault: a side of a building may be written with an anchor, and it took the anchor "corner" for an unknown style | [before-the-map.patch](before-the-map.patch), a finished commit. It goes into the second set of pieces (`wip/campus-pieces-2`), so ahead of the map |
+| `indoors.test.ts` | `1-front` | It wants more than 150 props in Aldergrove Hall; there are 105 to 114, since a cadets' room is one prop | In the landing's own commit: the `150` in line 43 becomes `80`. Until then the test stays as strict as today's map allows |
+| `botStairsFacing.test.ts` | `3-pryce` | It walks Harlan Pryce's middle stair as a switchback; the new middle has a straight one. From the hall's middle a floor down is 19 m now, not 30 | Done in the second set of pieces (469cefddcd): the switchback at the hall's west end |
 | `botPoolLadder.test.ts` | `3-gym` | The ladder stands elsewhere | The campus session's `patches/pool-ladder-test.patch`. It fits the new gym only, so it goes with the map |
 | `paintLooks.test.ts` | `1-front` | The record of how each map looks | With the map: `node --experimental-transform-types tools/maps/paint-looks.ts --write` |
 | `setPiecePartIndex.test.ts` | `1-front` | The record of the parts a map hides: 22 entries, then 38 (`1-front`) and 76 (finished). **All of the old ones are the same, none is missing** | With the map: `UPDATE_PART_INDEX=1 node node_modules/vitest/vitest.mjs run packages/shared/test/setPiecePartIndex.test.ts` |
 
-**Tried together:** with the patch, the ladder's patch and both records rewritten, all seven files pass with the finished copy in place (111 tests), and
+**Tried together:** with the patch, the two mended tests, the ladder's patch and both records rewritten, all seven files pass with the finished copy in place (111 tests), and
 so does the whole content check. `rebed.test.ts`, which had refused the front before, passes on both copies.
 
-**The patch can land before the map, and the chapel already needs its first commit:** the chapel's rear door is written with such an anchor. It is two finished
-commits on main 5b25bd824b (`git am`; it applies on the common copy as well). On the 90 maps of main the mended check finds the same tiles and styles
-as before. Both tests pass on today's map, on it with the chapel alone, and on the finished campus, and the stairs' test still fails with the rule it
-guards switched off (1.23 rad where 0.79 is allowed).
+**The chapel already needs the patch:** its rear door is written with such an anchor. On the 90 maps of main the mended check finds the same tiles and styles as
+before. The stairs' test passes on today's map, on it with the chapel alone and on the finished campus, and still fails with the rule it guards switched
+off (1.23 rad where 0.79 is allowed). The furniture count passes with `80` on all three.
 
 ## The gate at night: draws with 64 players
 

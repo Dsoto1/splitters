@@ -32,12 +32,19 @@ cd "$T"; R="node --experimental-transform-types --no-warnings"
 mkdir -p docs/verify/2026-12-24-stj-capacity; cp "$HERE/../stages.ts" docs/verify/2026-12-24-stj-capacity/
 rm -f "$W"/maps/*.json; $R docs/verify/2026-12-24-stj-capacity/stages.ts "$W/maps"
 cp "$W/maps/0-today.json" "$W/maps/today.json"
-SEED=200 $R tools/maps/apply-steps.ts "$W/maps/1-front.json" "$W/maps/front.json" "$STEPS" | tail -1
-SEED=200 $R tools/maps/apply-steps.ts "$W/maps/4-base.json" "$W/maps/furnished.json" "$STEPS" | tail -1
+# (The stage with the front buildings: 1-front, or 2-front since the chapel goes on the map before them. The rectory's repair is in the
+# stages themselves since 24 December, 23:11 UTC; on older ones it goes on top.)
+FRONT=$(ls "$W"/maps/[12]-front.json)
+if grep -q "$STEPS" docs/coordination/2026-12-24-stj-team/base.sh; then cp "$FRONT" "$W/maps/front.json"; cp "$W/maps/4-base.json" "$W/maps/furnished.json"
+else
+  SEED=200 $R tools/maps/apply-steps.ts "$FRONT" "$W/maps/front.json" "$STEPS" | tail -1
+  SEED=200 $R tools/maps/apply-steps.ts "$W/maps/4-base.json" "$W/maps/furnished.json" "$STEPS" | tail -1
+fi
 $R docs/coordination/2026-12-24-stj-team/counts.ts "$W"/maps/{today,front,furnished}.json
 fi
 row() { echo "{ \"id\": \"$1\", \"label\": \"$2\", \"map\": \"maps/$3.json\"${4:+, \"query\": \"$4\"}${5:+, \"note\": \"$5\"} }"; }
-{ echo "[ $(row today "Today's map" today),"; echo "  $(row front "With the nine front buildings" front),"
+WITH="With the nine front buildings"; [ ! -f "$W/maps/2-front.json" ] || WITH="With the chapel and the nine front buildings"
+{ echo "[ $(row today "Today's map" today),"; echo "  $(row front "$WITH" front),"
   echo "  $(row furnished "Everything, furnished" furnished)${FOURTH:+,}"
   [ -z "$FOURTH" ] || row furnished-before "The same, drawn the old way" furnished "$FOURTH" "each breakable piece by itself, to see what the new way saves"; echo "]"; } > "$W/rows.json"
 echo "[ $(row furnished "Everything, furnished" furnished) ]" > "$W/rows-last.json"
