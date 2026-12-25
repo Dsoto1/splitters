@@ -18,12 +18,20 @@ let src = readFileSync(own, 'utf8');
 const put = (at, text) => { if (src.split(at).length !== 2) throw new Error(`perf96.mjs has changed: ${at}`); src = src.replace(at, () => text + at); };
 put('            await sim(PROFILE, true);\n', `            if (scenario.startsWith('start')) {
               const at = ${JSON.stringify(list.map(([, p]) => p))}[Number(scenario.slice(5))];
+              // (Nobody can kill the player from here on. The gate keeps their health at 100, but one big hit still did it now and then, and a dead player's picture
+              // is the killer's: four of 345 counts were that. So: alive first, two pictures for the new life's own look, and a check after the count.)
+              for (let k = 0; !(await sim('(m, me) => { me.invulnerable = true; return me.alive; }')) && k < 240; k++) await sleep(250);
+              await waitFrames(page, 2, FIXTURE_WAIT_MS);
               await sim(FIXTURES_PLACE, at);
               await page.evaluate((look) => Object.assign(window.__cs.input, look), { yaw: at[3], pitch: 0 });
               await waitFrames(page, 3, FIXTURE_WAIT_MS);
             }
 `);
-put("            if (scenario === 'fixtures') await sim(FIXTURES_END);\n", "            if (scenario.startsWith('start')) await sim(FIXTURES_END);\n");
+put("            if (scenario === 'fixtures') await sim(FIXTURES_END);\n", `            if (scenario.startsWith('start')) {
+              (row.held ??= {})[scenario] = [...(await sim('(m, me) => [me.alive, me.move.pos.x, me.move.pos.z]')), await page.evaluate(() => window.__cs.input.yaw)];
+              await sim(FIXTURES_END);
+            }
+`);
 writeFileSync(copy, src);
 const rows = {};
 try {
@@ -35,6 +43,8 @@ try {
     renameSync(json, `${out}.${basename(dist)}.json`);
     rows[basename(dist)] = list.map(([id, p], i) => {
       const s = row[`start${i}`]?.scene;
+      const [alive, x, z, yaw] = row.held?.[`start${i}`] ?? [];
+      if (!alive || Math.hypot(x - p[0], z - p[2]) > 4 || Math.cos(yaw - p[3]) < 0.99) { console.log(`  NOT THIS START'S PICTURE, count it again: ${id} (alive ${alive}, at ${x}, ${z}, yaw ${yaw})`); process.exitCode = 1; }
       const people = (s?.breakdown ?? []).filter(([k]) => /\|(characters|held guns)\|/.test(k)).reduce((n, [, v]) => n + v, 0);
       return { id, at: p, draws: s?.draws, people: Math.round(people), shown: s?.shown, triangles: s?.tris, frames: s?.frames };
     });
