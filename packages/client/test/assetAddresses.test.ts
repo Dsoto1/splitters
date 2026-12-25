@@ -55,6 +55,13 @@ describe('what a folder holds names it', () => {
     s.commit();
     s.put('characters/dale.glb', 'dale, painted');
     expect(s.folders()).toEqual({});
+    s.commit();
+    expect(s.folders()).not.toEqual({});
+    // (One a build step wrote there and .gitignore hides: it ships, and could change under an address that didn't.)
+    writeFileSync(join(s.root, '.gitignore'), '*.gen');
+    s.commit();
+    s.put('characters/list.gen', 'x');
+    expect(s.folders()).toEqual({});
     const bare = mkdtempSync(join(tmpdir(), 'tt-assets-'));
     made.push(bare);
     expect(assetFolders(bare)).toEqual({});
