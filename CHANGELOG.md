@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
