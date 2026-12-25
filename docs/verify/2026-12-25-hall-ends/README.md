@@ -1,15 +1,56 @@
 # The rooms at the halls' ends: one colour a hall
 
-25 December 2026, campus session. **A proposal for lane B's lead, not on the map and not in any landing.**
+25 December 2026, campus session. **A proposal, not on the map.** The idea has lane B's lead's yes (00:47 UTC); this is the set after their look at the first (two sheets). If the owner likes it, it goes on
+with the other halls, not with the chapel or the first buildings.
 
-Nine stair halls stand at the ends of six buildings. They are one and the same piece, so whoever comes in at an end sees the same white walls, the same slab and the same
-door, and doesn't know which hall it is. A colour tells it, on every floor: Harlan Pryce cream, Ravelstone rose, Brennock sage, Wexcombe blue, DeVarne buff, Aldergrove ochre.
-Muted colours of old plaster; fieldstone, stair, doors and floors stay as they are.
+Eight entrance rooms with a stair stand at the ends of six buildings. They are one and the same piece, so whoever comes in at an end sees the same white walls, the same slab and the same door, and doesn't
+know which hall it is. A colour tells it, on every floor. Muted colours of old plaster; fieldstone, stairs, doors and floors stay as they are.
 
-![Six rooms, today and in a colour of their own](1-colours-high.jpg)
+| Hall | Colour | |
+|---|---|---|
+| Harlan Pryce | cream | `#ebe0c4` |
+| Ravelstone | rose | `#f8d2c4` |
+| Brennock | sage | `#cde0c1` |
+| Wexcombe | blue | `#c7e0f1` |
+| DeVarne | plum, beside its wine-red carpets | `#d4b6c8` |
+| Aldergrove | ochre | `#eec98d` |
 
-- **Cost:** none. 43 paint steps (`docs/map-briefs/st_johns/draft-hall-colours.json`, `SEED=135`, after all halls), no block, prop or kind, and MapMaker counts the same 129 draws
-  before and after.
-- **What it doesn't touch:** nothing one can walk on, shoot through or stand behind.
-- **Not done:** pictures on Low and of the floors above; the corridors between the ends stay white.
-- **A step further, if it is liked:** the crest or a banner of each hall over the inner door. That would cost a prop an end, and only 8 are left.
+![Six halls, coming in and on the floor above, today and in their colours (High, 15:00)](1-colours-high.jpg)
+
+**What changed since the first set:** DeVarne was buff, the third yellow beside Harlan Pryce's cream and Aldergrove's ochre; it is plum now. The smooth beige slab beside each stair, the largest thing one sees on
+coming in, wears the hall's colour, so that the room reads as one. The colours are lighter, so that people stand out. At Aldergrove one now looks straight at the ochre.
+
+**The slab** is the end of the stair itself and shares its stone with every step, so paint alone can't colour it. A plastered panel of 5 cm stands in front of it: one plain block at each of 14 places.
+Tried and left out: white plaster (beside a coloured wall it looks unpainted), fieldstone (good on the floors above, where it joins the outer wall, but then nothing there tells the hall), the whole
+stair in the floor's speckled stone (too loud).
+
+## On Low
+
+![On Low at noon: coming in, and four people ten metres off](2-colours-low.jpg)
+
+At noon every hall shows its colour. Low draws no shadows, so the sun falls into rooms as well, and a wall that faces it comes out white whatever its paint: at noon the wall behind the slab at Ravelstone and
+at Wexcombe, at 15:00 Harlan Pryce's and Brennock's walls and DeVarne's back wall. Their white walls of today are as overlit. A paint that still showed there would be far too strong on High.
+
+## People before these walls
+
+![Four people ten metres off, today and before the coloured walls (15:00, High and Low)](3-people.jpg)
+
+Four characters stood ten metres off before each wall: the lightest look the game has, the darkest, the one nearest to that wall's own colour, and a khaki one marked as an enemy. Of each, the share of its
+pixels that differs clearly from the wall behind it, as a mean over the six halls:
+
+| | High, today | High, in colour | Low, today | Low, in colour |
+|---|---|---|---|---|
+| lightest | 77 % | **85 %** | 72 % | **85 %** |
+| darkest | 89 % | 86 % | 99 % | 98 % |
+| nearest to the wall's colour | 88 % | 79 % | 98 % | 95 % |
+| khaki, enemy | 83 % | 83 % | 98 % | 98 % |
+
+The hardest case today is the white character before Wexcombe's white wall (74 % on High); in colour it is one in grey before Wexcombe's blue (69 %), then one in sand brown before Ravelstone's rose
+(71 %). A darker set of the same colours was drawn too and given up: there the nearest look fell to 74 % in the mean, 54 % at Wexcombe.
+
+## What it costs
+
+71 MapMaker steps (`docs/map-briefs/st_johns/draft-hall-colours.json`, `SEED=135`, after all halls and grounds). 14 solid blocks, all from this session's share of 15; no prop, no kind, no light, and the same 131 draws
+in MapMaker's count (2,838 of 3,000 blocks on the finished copy). Every bot's way is as long as before to the centimetre (1,888 of 1,888), 0 traps.
+
+**Not done:** the corridors between the ends stay white; the steps in MapMaker's own page (they are paint and plain blocks, both taken there many times).

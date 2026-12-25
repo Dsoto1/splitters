@@ -3,8 +3,8 @@
 23 December 2026, campus session. **DRAFT, NOT APPLIED.** The owner asked for a simple refresh of the old parish church, the
 hall and the health centre south of Tamarack Street and all the neighbourhood houses (23 December, 20:14 UTC), with room for
 extra touches of ours that serve play. **The owner has approved the look of all nine, as on the four picture sheets** (23
-December, 23:49 UTC, recorded in the oversight list). **Still open:** their placement and what changes in play are reviewed
-next; nothing here is on the map. It goes there in a landing of its own, behind the chapel's. Publishing stays the owner's.
+December, 23:49 UTC, recorded in the oversight list) **and placing them all together after the chapel, once that step's checks
+pass** (25 December, 02:01 UTC, same list). Nothing here is on the map yet. Publishing stays the owner's.
 
 ## The pictures
 
@@ -191,7 +191,7 @@ start should be as quiet as before, it would want something to stand behind; tha
 **Done.** The look of all nine is approved (23 December, 23:49 UTC). The chapel's own map step is on main, and so are the step kinds these lists use, the
 closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UTC). The matches at the brick house's start are played (above).
 
-**Left.** The same views on a real phone; then the owner's yes to the placement, which lane B's lead asks for once; then the landing, the lead's.
+**Left.** Night views beside today's, the early hits before the brick house once more on the final map, the landing by lane B's lead, and the same views on a real phone.
 
 **The chapel lands before them** (lane B's lead, 24 December, 23:45 UTC, as the owner wants it) and takes `draft-old-pieces-out.json` with it. Then this landing is five lists, each run on
 the result of the one before (why these five together: `CAPACITY.md`, "In which order they land"), with the seeds of the team's common copy

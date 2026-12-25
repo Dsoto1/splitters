@@ -2,7 +2,7 @@
 
 23 December 2026, last changed on 24 December, evening. Written by the campus session. **The pieces are on main since 24 December, 19:54 UTC** (`5b25bd824b`; lane A has read them, all 134
 browser tests green): the palette has them, **the map doesn't.** The owner has approved the look as pictured (24 December, 00:40 UTC, the oversight list) and decided the wide offices
-(19:17 UTC); the placement, changes to other halls and publishing are separate decisions. No map format number, no change in the engine, no new model or picture.
+(19:17 UTC), and placing it as the third step, after the chapel and the first buildings, once its checks pass (25 December, 02:01 UTC, same list); changes to other halls and publishing are separate decisions. No map format number, no change in the engine, no new model or picture.
 
 **Three patches are newer** (below, "Offices, landings and washrooms"): `patches/pryce-offices.patch` and the small `patches/office-portraits.patch` are in lane B's second set of campus pieces
 (`wip/campus-pieces-2`, `b553868a65`); `patches/pryce-details.patch` comes after them. `node tools/content/kitprops.mjs` and `pnpm content:rebuild` make the tables and locks.
