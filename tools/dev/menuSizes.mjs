@@ -11,13 +11,14 @@
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
 //   cut         a label its own box cuts off, or that runs past the edge of its button, or of a box drawn in a cut shape
-//               (clip-path): no overflow says so, but dark letters end on the dark beside a bright button
+//               (clip-path): no overflow says so, but dark letters end on the dark beside a bright button. A map's or a player's
+//               name that ends in dots is right as it is, while 40 % of it stands
 //   over        two labels, two controls, or a label and somebody else's control, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
 //   start       whether the main button (Start Match; on Change Mode, MATCH SETUP) is in view without scrolling
-// (What isn't drawn doesn't count: a line below its box's edge, a − or + that a drawn sign stands for. A bar that keeps its
-// place at the window's edge lies over what scrolls under it, as it should.)
+// (What isn't drawn doesn't count: a line below its box's edge, the letters that the dots at a line's end stand for, a − or +
+// that a drawn sign stands for. A bar that keeps its place at the window's edge lies over what scrolls under it, as it should.)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { SCREENS, openScreen } from './menuCompare.mjs';
@@ -88,9 +89,13 @@ async function look(isTouch) {
     range.selectNodeContents(n);
     const st = getComputedStyle(p);
     if (isTouch && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
-    const lines = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
     const own = p.getBoundingClientRect();
-    if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && lines.some((r) => r.right > own.right + 1)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    const letters = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
+    const long = st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && letters.some((r) => r.right > own.right + 1);
+    // (A line that ends in dots is drawn to its box's edge and no further. A map's or a player's name may, while a good part of it stands.)
+    const dots = long && st.textOverflow === 'ellipsis';
+    if (long && !(dots && p.matches('.d-map h3, .d-by, .d-start span, .d-name, .d-who b') && p.clientWidth >= p.scrollWidth * 0.4)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    const lines = dots ? letters.map((r) => ({ left: r.left, right: Math.min(r.right, own.right), top: r.top, bottom: r.bottom })) : letters;
     const edges = bounds(p);
     const after = parseFloat(st.letterSpacing) || 0; // (a line's box counts the spacing after its last letter, where nothing is drawn)
     for (const r of lines) {
