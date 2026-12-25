@@ -1,5 +1,6 @@
 import { coreCatalog, type TileCatalog, type TileDefinition, type TileOptionId } from '../map/catalog.ts';
 import type { MapDocument, TilePlacement } from '../map/schema.ts';
+import { LEGACY_PACK_TILES } from '../content/legacyPacks.generated.ts';
 import type { EditCommand } from './commands.ts';
 
 /**
@@ -39,8 +40,14 @@ export interface TileOptionState {
  */
 export const isTileOptionTwin = (def: TileDefinition | undefined): boolean => !!def?.optionOf || (!!def?.familyOf && def.familyOf.base !== def.id);
 
-/** Whether MapMaker offers a tile by itself: not one that another tile's option or family reaches, nor one marked `unlisted`. */
-export const isListedTile = (def: TileDefinition | undefined): boolean => !!def && !def.unlisted && !isTileOptionTwin(def);
+/**
+ * A tile drawn with a model of the two old asset packs (content/legacy-packs.json): a map that has one keeps it, and
+ * nobody places one anew. It comes back by itself once its model is one of ours.
+ */
+export const isLegacyTile = (id: string): boolean => LEGACY_PACK_TILES.includes(id);
+
+/** Whether MapMaker offers a tile by itself: not one that another tile's option or family reaches, nor one marked `unlisted`, nor one of the old packs'. */
+export const isListedTile = (def: TileDefinition | undefined): boolean => !!def && !def.unlisted && !isLegacyTile(def.id) && !isTileOptionTwin(def);
 
 /** The options a tile has (as the plain tile or as one with an option on). */
 export function tileOptionsOf(tile: string, catalog: TileCatalog = coreCatalog): TileOptionState[] {

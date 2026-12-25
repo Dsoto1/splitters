@@ -2111,6 +2111,10 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
   `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
   opens, draws, plays, saves and copies it as before.
+- **Nor one of the 11 tiles drawn with a model on the list** (2026-12-25: Brownstone, Midrise, Office Block, City Street,
+  City Crossroads and Neon Megacity's six): no card, not in the tile inspector's Type list but for the tile's own, in no
+  Style Pack, refused in a step list. The same tool finds them (`model` in `content/tiles/*.json`) and writes them beside
+  the props (`LEGACY_PACK_TILES`), so a tile that gets a model of ours is offered again with nothing else to change.
 - **Known exceptions, until a piece of ours stands in the old one's place.** An old piece still gets onto a map anew by
   - 14 stock set pieces that hold some, placed whole or taken apart with "Explode to tiles": Concrete Frame, Crossroads
     Plaza, Dorm Bay End (as a washroom), Dorm Corner Bay, Dorm Entry Bay, Dorm Office Bay, Gym Front, Hall Centre,

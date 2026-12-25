@@ -55,6 +55,7 @@ import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
+import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
@@ -400,7 +401,7 @@ export class MapActions {
   placeProp(model: string, x: number, z: number): string {
     const def = getProp(model);
     if (!def) throw new Error(`unknown prop ${model}`);
-    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(`${def.displayName} (${model}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`);
+    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(oldPackWords(def.displayName, model));
     const at = this.propSpot(model, x, z);
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
@@ -678,8 +679,9 @@ export class MapActions {
     this.run('Day cycle', setDayCycleCommand(this.doc, minutes));
   }
 
-  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
+  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). One of the two old asset packs' is refused, as a prop of theirs is (placeProp). */
   placeTile(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
+    if (isLegacyTile(tile)) throw new Error(oldPackWords(this.catalog.get(tile)?.displayName, tile));
     const r = placeTileCommand(this.doc, tile, x, y, z, rotation, this.catalog);
     if ('error' in r) throw new Error(`Can't place: ${r.error}`);
     this.run(`Place ${this.catalog.get(tile)?.displayName ?? tile}`, r.command);
@@ -1188,6 +1190,9 @@ export class MapActions {
     }
   }
 }
+
+/** Why a piece of the two old asset packs isn't put down anew (content/legacy-packs.json). */
+const oldPackWords = (name: string | undefined, id: string): string => `${name ?? id} (${id}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`;
 
 function need<T>(v: T | undefined | null, what: string): T {
   if (v === undefined || v === null) throw new Error(`the step needs \`${what}\``);

@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -92,6 +92,8 @@ export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
 export function offeredProps(own?: string): [category: string, props: PropDefinition[]][] {
   return PROP_CATEGORIES.map((c): [string, PropDefinition[]] => [c, CORE_PROPS.filter((d) => d.category === c && (d.id === own || !RETIRED_PROPS.has(d.id)))]).filter(([, props]) => props.length);
 }
+/** The tiles offered in the tile inspector's Type list: as the palette's, none of the old packs' but `own`, the placed tile's, so its inspector names it. */
+export const offeredTiles = (own?: string): TileDefinition[] => coreCatalog.all().filter((d) => d.id === own || (!d.unlisted && !isLegacyTile(d.id)));
 /** The generated species offered in Nature's prop categories in their place (pictured from their first variant, in the `environment` atlas), by category. */
 export const GROUND_COVER_SPECIES: Readonly<Record<string, readonly string[]>> = {
   Trees: ['env.broadleaf.oak', 'env.broadleaf.maple', 'env.broadleaf.acacia', 'env.conifer.pine_tall', 'env.conifer.spruce', 'env.palm.coconut', 'env.palm.leaning', 'env.palm.banana', 'env.cactus.saguaro'],
@@ -195,7 +197,7 @@ export function atlasGroup(key: string, propPack?: string): string {
  */
 export function pictureKeys(): { key: string; tile?: string; file?: string; setPiece?: string }[] {
   return [
-    // A tile that isn't in the palette (an option's twin like the Vaulted Tunnel with side walls, or an unlisted one): no picture.
+    // A tile that isn't in the palette (an option's twin like the Vaulted Tunnel with side walls, an unlisted one, one of the old packs'): no picture.
     // (Nor is a tunnel shape in another material family: a placed piece's `family` reaches it.)
     ...coreCatalog.all().filter(isListedTile).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
     ...CORE_PROPS.map((p) => ({ key: `prop:${p.id}`, file: p.file })),

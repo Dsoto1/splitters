@@ -112,10 +112,11 @@ describe('style packs', () => {
     }
   });
 
-  // The plan for a pack was 25–40 pieces of its own. These two had them with Kenney's hull parts and street furniture;
-  // the old packs' pieces aren't offered any more (Phase 0, 2026-12-23), so each asks for what is left. The numbers only go
-  // up, back to 25 with the kits on the wanted list (docs/coordination/2026-12-23-old-packs-out-of-building.md).
-  it.each([['orbital', 18], ['neon', 14]] as const)('%s has at least %i pieces of its own, and at most 40', (id, fewest) => {
+  // The plan for a pack was 25–40 pieces of its own. These two had them with Kenney's hull parts, street furniture and
+  // towers; the old packs' pieces aren't offered any more (Phase 0, 2026-12-23; the tiles, 2026-12-25), so each asks for
+  // what is left. The numbers only go up, back to 25 with the kits on the wanted list
+  // (docs/coordination/2026-12-23-old-packs-out-of-building.md).
+  it.each([['orbital', 18], ['neon', 8]] as const)('%s has at least %i pieces of its own, and at most 40', (id, fewest) => {
     const pack = STYLE_PACKS.find((p) => p.id === id)!;
     // The pack's tiles (`<pack>.*`) and the props in its palette category.
     const own = pack.props.filter((m) => getProp(m)!.category === pack.displayName).length + pack.tiles.filter((m) => m.startsWith(`${pack.id}.`)).length;
@@ -196,9 +197,9 @@ type Tile = MapDocument['classicStructure']['tiles'][number];
 const t = (id: string, tile: string, x: number, y: number, z = 0, rotation: Rotation = 0, extra: Partial<Tile> = {}): Tile => ({ id, tile, x, y, z, rotation, ...extra });
 
 describe('Style Packs', () => {
-  it('lists Set 1 in order by number, each with 25 or more pieces (Neon Megacity 19) and its demo map, if it has one', () => {
-    // Neon Megacity's streets were Kenney's: 6 towers and 13 props are left until our own street furniture is made.
-    const fewest: Record<string, number> = { neon: 19 };
+  it('lists Set 1 in order by number, each with 25 or more pieces (Neon Megacity 13) and its demo map, if it has one', () => {
+    // Neon Megacity's streets and towers were Kenney's: 13 props are left until our own are made.
+    const fewest: Record<string, number> = { neon: 13 };
     expect(STYLE_PACKS.map((p) => `${p.number} ${p.displayName}`)).toEqual(expect.arrayContaining(['01 Military Compound', '02 Frontier Dust', '03 Imperial Arena', '04 Orbital Station', '05 Gothic Estate', '06 Jungle Ruins', '07 Neon Megacity', '08 Suburban Chaos', '09 Desert City']));
     expect(STYLE_PACKS.map((p) => p.number)).toEqual(STYLE_PACKS.map((p) => p.number).sort());
     expect(new Set(STYLE_PACKS.map((p) => p.id)).size).toBe(STYLE_PACKS.length);

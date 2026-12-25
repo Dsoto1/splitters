@@ -10,6 +10,7 @@ import {
   ENV_PRESETS,
   KIT_ALIASES,
   LEGACY_PACK_PROPS,
+  LEGACY_PACK_TILES,
   MAP_TEMPLATES,
   MapActions,
   ROOM_TYPES,
@@ -18,9 +19,12 @@ import {
   STYLE_PACKS,
   applyCommand,
   builtInSetPieces,
+  coreCatalog,
   explodeSetPieceCommand,
   getProp,
   isKitModel,
+  isListedTile,
+  isTileOptionTwin,
   loadMap,
   newMapDocument,
   newScenarioEntities,
@@ -30,7 +34,7 @@ import {
   type ScenarioPaletteKey,
 } from '@tiletrigger/shared';
 import { beltModels } from '../src/backdrop.ts';
-import { REPLACEMENTS, RETIRED_CARDS, RETIRED_PROPS, isDoorLeaf, offeredProps } from '../src/editor/paletteCatalog.ts';
+import { REPLACEMENTS, RETIRED_CARDS, RETIRED_PROPS, isDoorLeaf, offeredProps, offeredTiles, pictureKeys } from '../src/editor/paletteCatalog.ts';
 
 const ROOT = new URL('../../../', import.meta.url);
 const aliases = JSON.parse(readFileSync(new URL('content/kitprops.json', ROOT), 'utf8')).aliases as Record<string, { model: string }>;
@@ -195,5 +199,52 @@ describe("the two old asset packs' props", () => {
       const map = JSON.parse(readFileSync(new URL(`maps/templates/${id}.json`, ROOT), 'utf8')) as MapDocument;
       expect(map.entities.flatMap((e) => (e.kind === 'prop' && gone(e.model) ? [e.model] : [])), id).toEqual([]);
     }
+  });
+});
+
+/**
+ * The tiles drawn with a model of the two (the city's buildings and streets, Neon Megacity's towers): Phase 0 took the
+ * props out of MapMaker's offer and left these in it (OLD-TILES-OFFERED, 2026-12-25). A map that has one keeps it.
+ */
+describe("the two old asset packs' tiles", () => {
+  const files = new Set(Object.values((JSON.parse(readFileSync(new URL('content/legacy-packs.json', ROOT), 'utf8')) as { packs: Record<string, string[]> }).packs).flat());
+  const all = coreCatalog.all();
+  const ids = (defs: readonly { id: string }[]) => defs.map((d) => d.id).sort();
+  const old = ids(all.filter((d) => d.model && files.has(d.model.file)));
+
+  it('are the ones the game goes by: every tile drawn with a model on the list', () => {
+    expect([...LEGACY_PACK_TILES]).toEqual(old);
+    // One that gets a model of ours leaves the list and is offered again by itself: lower this with it.
+    expect(old).toHaveLength(11);
+  });
+
+  it('have no card and no picture in the palette; every other tile is offered as before', () => {
+    const offered = all.filter(isListedTile);
+    expect(ids(offered).filter((id) => old.includes(id))).toEqual([]);
+    expect([...ids(offered), ...old, ...ids(all.filter((d) => d.unlisted || isTileOptionTwin(d)))].sort()).toEqual(ids(all));
+    const pictured = new Set(pictureKeys().map((k) => k.key));
+    expect(old.filter((id) => pictured.has(`tile:${id}`))).toEqual([]);
+  });
+
+  it("are in the inspector's Type list only as the tile's own", () => {
+    const usual = ids(offeredTiles());
+    expect(usual).toEqual(ids(all.filter((d) => !d.unlisted && !old.includes(d.id))));
+    for (const own of old) expect(ids(offeredTiles(own)), own).toEqual([...usual, own].sort());
+    expect(ids(offeredTiles('core.room'))).toEqual(usual);
+    expect(ids(offeredTiles('core.room_pair'))).toEqual([...usual, 'core.room_pair'].sort());
+  });
+
+  it('are listed by no Style Pack', () => {
+    expect(STYLE_PACKS.flatMap((p) => p.tiles.filter((t) => old.includes(t)).map((t) => `${p.id}: ${t}`))).toEqual([]);
+    // A pack that has a street in its words has one in its list.
+    for (const id of ['neon', 'urban']) expect(STYLE_PACKS.find((p) => p.id === id)!.tiles).toEqual(expect.arrayContaining(['core.street', 'core.intersection']));
+  });
+
+  it('stand on no starter layout and in no set piece', () => {
+    for (const { id } of MAP_TEMPLATES) {
+      const map = JSON.parse(readFileSync(new URL(`maps/templates/${id}.json`, ROOT), 'utf8')) as MapDocument;
+      expect(map.classicStructure.tiles.map((t) => t.tile).filter((t) => old.includes(t)), id).toEqual([]);
+    }
+    expect([...builtInSetPieces().pieces].flatMap(([id, def]) => def.parts.flatMap((q) => (q.kind === 'tile' && old.includes(q.tile) ? [`${id}: ${q.tile}`] : [])))).toEqual([]);
   });
 });
