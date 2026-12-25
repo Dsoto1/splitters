@@ -105,21 +105,22 @@ Alike, within what one match differs from the next. Bots hardly fight in the hal
 
 ## What I saw in the pictures
 
-I looked at 21: all thirteen places and two closer ones in the wing on High, six of the places on Low (software pictures from this container). The rooms are right on both, and nothing is missing on Low. What I don't like:
+By day I looked at 23 pictures: all thirteen places, two closer ones in the wing and the two upper offices from inside on High, six of the places on Low. At night (the map set to 22:00) at eight more: front, entrance,
+landing and bay window, each on High and on Low; they come from the gym's map, which has the same hall. All are software pictures from this container. The rooms are right on both settings, and nothing is missing on
+Low. At night the windows are lit, the arch shows bright from the lawn, and one sees one's way in the three rooms I looked at. What I don't like:
 
 - **In the west wing's back corner** a cream strip with a red foot stands in the stone, about a metre long, up to the ceiling. It is the wing's own corner pier (`sp_bld_r4pyyfgjon_18`, stone trim, at
   (−140.3, −75.7)), seen over the red cap of the old hall's buttress. It looks like a leftover. The wall's own stone on that one pier would hide it; it can come with any later landing.
 - The sofas' backs are bare slabs, and in the officer's home and in the bay window's room one looks at one from the door.
 - In the ground floor's washroom the plaster's relief is coarse where a lamp stands close above it. The whole campus has this plaster.
 - The dark strip before the arch ends hard at the cobbles.
-- The offices on the second and the top floor I saw only in part, past their open doors: desk, map, bookcase and window stand right there.
+- The two lamp posts before the arch give no light at night; they don't today either.
 - On Low the pilasters' sides towards the sun glow as thin bright lines, because Low draws no sun shadows. The old ranges beside the hall do the same today.
 
 ## Not proven
 
 - **What a real phone needs for it.** The counts are exact, times from this container would be software.
 - How the hall plays with people in it. Bots spend 4 % of their time there.
-- How the hall looks at night, with its eleven new lamps. The pictures are all by day; of the night I have only counts.
 
 ## How to repeat it
 
