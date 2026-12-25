@@ -5,6 +5,8 @@ choices with today's look as the default, so no map changes by itself; `steps-wa
 paints the gym's own front, and `gym-starts-six.steps.json` holds Tide's flag with six starts. Two things change on every map that has the
 piece: the gym's roof now stops shots (its own section below), and the corner at the Gym Front's round tower is mended.
 
+**The washrooms of the four other halls** are four more step lists with a section of their own, near the end.
+
 **What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked. The last row has another reason: bots now
 take the north lockers' new door and walk along the deck, though through the hall it would be 9.8 m.
 
@@ -272,31 +274,70 @@ leads. Closing them cleanly means a second roof model with solid gables.
 - For the changelog: "New: the Pool Hall can be entered from the street, by steps or a ramp, through a new Stone Portal; the locker rooms
   have doors to the court and the pool." and "Fixed: shots and falling players no longer go through the gym's curved roof."
 
-## Survey: the washrooms of the other halls (nothing built)
+## The washrooms of the other halls (four step lists)
 
-As they stand on the common copy, with [one picture each](pictures/9-washrooms.jpg). What I measure them by: `ROOMS.md` on main (two toilets in
-stalls with doors, two showers, two sinks with mirrors), a way in without a step, and no toilet in sight from the corridor. **The costs are counted
-on paper, all floors of a hall together;** nothing is tried. The old showers in Aldergrove and Wexcombe are not in them: `draft-old-showers.json`
-replaces them already.
+**Built on the common copy only: no piece changed, nothing on the map.** One family in four halls, eight rooms: white tile 2.2 m high behind
+stalls, showers and sinks, one stall shut and one open, our cabinet with the mirror, light in every room.
+[Before and after, ten rows on one sheet](pictures/9-washrooms.jpg), nine on High, the last on Low.
 
-| Hall | What stands there | From a pack that is leaving | What is missing | Blocks | Props | Kinds | Lights |
-|---|---|---|---|---|---|---|---|
-| **Harlan Pryce,** three floors, 5.1 × 5.6 m each | 2 toilets between partitions, 2 sinks with mirrors, 2 showers, a tiled wall, a light | nothing | fronts and doors on the stalls: from the corridor one looks straight at both toilets, for the 2 m doorway has no leaf | +12 | 0 | 0 | 0 |
-| **Ravelstone,** three floors | none of its own; its corridor runs level to Harlan Pryce's, 41 m from the far end | nothing | nothing I would build | 0 | 0 | 0 | 0 |
-| **Aldergrove,** ground and second floor, 6 × 6 m | 2 toilets between tiled walls, 2 showers, 3 basins | the showers; and the piece itself still names the old toilet (parts 58 and 60), the map only hides it | mirrors, doors on the stalls, a light (it is the darkest of all). In the corner behind the stalls bare stone shows, both thin walls end half a metre before it; longer ones cost nothing | +8 | 0 | −1, the basin | +2 |
-| **Wexcombe,** second and third floor, 7.5 × 4.2 m | 2 toilets in stalls with posts, 2 showers, 2 sinks, 2 mirrors, 2 windows, 2 doors | the showers | doors on the stalls; sink and mirror as our one cabinet | +4 | −4 | −1, the wall mirror | 0 |
-| **DeVarne** | none on any floor; on the third, 16 cadet rooms, 12 of them with a sink | nothing | all of it. Place: the shut room by the north stair, 3.9 × 5.6 m, at (48.7, 8, −38) | +8 | +4 | 0 | +1 |
-| **Brennock** | none; 23 classrooms | nothing | all of it but the showers. Place: the empty north end of the top floor's stair hall, 7 × 6.3 m, with two windows and a light | +10 | +5 | 0 | 0 |
-| **Together** | | | | **+42** | **+5** | **−2** | **+3** |
+| List | Seed | What it does | Blocks | Props | Kinds | Lights |
+|---|---|---|---|---|---|---|
+| `steps-washroom-wexcombe.json`, 44 steps | 203 | **Wexcombe, second and third floor.** A tiled wall between the two windows: on its west side the stalls and a bench, on its east side the new showers and two sinks | 0 | −2 | −1 | +4 |
+| `steps-washroom-aldergrove.json`, 60 | 204 | **Aldergrove, ground and second floor.** Stalls and showers in one row on one tiled wall, three sinks on another, a bench. The thin west wall runs to the end now, so no bare stone shows in the corner | +6 | +2 | −1 | +2 |
+| `steps-washroom-pryce.json`, 48 | 205 | **Harlan Pryce, three floors.** A door on each stall. The sinks stand a metre further from the stalls, on white tile | +9 | 0 | 0 | 0 |
+| `steps-washroom-brennock.json`, 20 | 206 | **Brennock, top floor.** A wall with a 2.1 m doorway across the empty end of the stair hall; behind it two stalls, two sinks and a window. The landing keeps its light and its east window | +8 | +4 | 0 | +1 |
+| **Together** | | | **+23 of 25** | **+4** | **−2** | **+7 of 8** |
 
-- **Without a step:** from its own corridor every washroom is level. From outdoors only the ground floors of Harlan Pryce and Aldergrove can be
-  reached without a stair, over one sill of 7 and 8 cm. Wexcombe's are upstairs, and so are both places I propose.
-- **We have no model of our own** for a toilet, a urinal, soap or towels. The toilets are the household pack's until lane A's comes. Stall doors
-  need no model, a turned block does it. The rest I would leave out: each would be a new kind.
-- **My order:** Wexcombe and Aldergrove first, they give back two kinds and four props. Then the doors in Harlan Pryce, the only place where one
-  sees a toilet from the corridor (from 129 of 807 places; in the other two halls from none of 1,530). Then Brennock, where nothing has to go.
-- **DeVarne is the owner's call:** nobody can enter that room today, but its bunk, desks and trunk would go, and our rule is that no room is
-  emptied.
+**They go on after `draft-old-showers.json` (its 19 steps),** because Aldergrove's list moves the showers which that one brings a metre to the west.
+With the gym's 45 blocks and 2 lights my share stands at 68 of 70 and 9 of 10.
+
+**How the stalls work**
+
+- **The open one can be used.** Bodies of all three sizes walk in and out again, walking and running, in all eight rooms.
+- **No toilet is in sight from a corridor,** from none of 5,591 places on a 25 cm grid. In Harlan Pryce it was 130 of 807 on the ground floor.
+  Only the foot of one shows there through the gap under the open door. From inside a room one does see the toilet of the open stall.
+- **The shut one is solid behind its door, so nobody can be caught in it.** Over a thin door of the same height the usual body got in, in 5 to 8
+  of 96 tries, jumping with its legs tucked up, and a large one set down in Brennock's didn't get out in 96. The price: standing on a sink one
+  sees a navy lid.
+- **The doors are painted navy,** the blue of our shower curtains. Walnut's grain would run across on a block, and MapMaker can't turn it.
+  It is one more colour on the map, on a material that is there already.
+
+**Checked** with the capacity session's `check.sh` (99958070, with `closed.mts`) on the common copy with the showers' list and these four, content
+0198302f2604:
+
+| | Common copy | With the showers' list and these four |
+|---|---|---|
+| Solid blocks, props, kinds, lights | 2,746, 1,491, 116, 216 | 2,779 (10 of them the showers' list), 1,491, 114, 223 |
+| Model files, its estimate of draws | 206, 127 | 204, 125 |
+| Walks from the lawn to the corridors and from there to every stall, sink, shower and bench, both ways | | 156 of 156 for each of the three bodies; least headroom 2.59 m |
+| Bodies let loose for 20 s, 144 of each size in one room of each hall | | none caught, none shut in |
+| Bots | 1,888 ways | the same ways, none longer; no trap; no new floor out of their reach. They come up to every stall, sink and shower, but not into a stall |
+| Double partitions | 81 of 96 | 81 of 96, **the one thing it calls FAILED,** and the common copy alone gives the same (see "What it costs") |
+
+**With everything joined** (the second set of pieces b553868a, the campus session's lists of 577bd4c1 with the new offices and the chapel's outside,
+Architecture's windows, my three lists) the four go on without a refusal: 2,782 blocks, **1,494 of 1,500 props,** 115 kinds, 230 lights. There too
+no toilet is in sight, all three bodies get in and out of the open stalls, and bots reach every spot. The options for Aldergrove's and
+Brennock's fronts go on before or after them.
+
+**What I don't like in the pictures, and left:**
+
+- The doors have no handles. That would be 16 blocks, and 2 are left.
+- Brennock's doorway has no frame, unlike the others on that floor. That would be 3.
+- **Between the bench and the stalls in Wexcombe there are 1.8 m, not your 2.** Moving the tiled wall 20 cm further east would give them, but it
+  cuts the bots off from the showers and the sinks. Without the two steps for the bench it is 2.3 m.
+- Wexcombe's shut stall is 78 cm wide, narrower than the others, to leave 2.1 m of room round the wall's end.
+- In Aldergrove the open door stands hard beside the front of the shut stall.
+- The walls opposite Aldergrove's sinks and round Wexcombe's windows are bare plaster.
+- The toilets are the household pack's until lane A's own come.
+
+**For a later set of pieces.** The lists hide these parts, so nothing of them shows on the copy:
+
+- `setpiece.dorm_corner_bay` (Aldergrove): toilets 58 and 60 and showers 62 and 63 are the old models; its thin walls, 21 and 22, end half a
+  metre before the corner.
+- `setpiece.dorm_bay_end` (Wexcombe): showers 37 and 38 are the old model.
+- `setpiece.pool_locker_wing`, my own: with `ways: stair` parts 26 and 37 still name the old toilet.
+
+**DeVarne and Ravelstone stay as they are.** No cadet room is emptied, and Ravelstone's corridor runs level to Harlan Pryce's.
 
 ## Decided, and still open
 
@@ -309,6 +350,7 @@ replaces them already.
 | The pool's ladder | on the west side, for your point 3 |
 | Moved starts | six: (163, −1) for (157, −4.4), and the one near (110, 52) stays |
 | A wall beside each toilet, a skirting in the north locker room, the tower's floor | built (the lead, 21:00) |
+| The washrooms of the other halls | four step lists, built; DeVarne stays as it is |
 | The pool ladder's test (`botPoolLadder.test.ts`) | the campus session changes its two points when the building goes on the map |
 
 ## Not proven
@@ -318,6 +360,8 @@ replaces them already.
 - The whole test suite; I ran the files that have to do with set pieces.
 - Who can see the start at (163, −1): core-feel looks later.
 - I haven't opened the pieces in MapMaker by hand.
+- The washrooms: how the stalls feel to people, and what the new navy costs on a real graphics card; the 125 draws are `check.sh`'s estimate. No piece and
+  no code changed for them, so I ran no test files.
 
 ## Scripts
 
@@ -326,3 +370,6 @@ In `scripts/`; each says at its top how to run it: `walkall.sh` (three bodies ov
 meet on a strip), `climb.mts` (bodies jump out of the water), `match.mts` (bots in and round this building, with `match.json`) and `ctf.mts`
 (Capture the Flag, with `ctf.json`: who takes the flag, by which doors, who is held up where). `check-places.json` is the places file for the
 capacity session's `check.sh`.
+
+For the washrooms: `walkin.mts` (three bodies walk into each open stall and out, with `washroom-stalls.json`), `toiletsight.mts` (from how many
+places in a corridor one sees a toilet) and `washroom-places.json` for `check.sh`.
