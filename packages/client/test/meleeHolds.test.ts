@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
-import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_GUARD_KEPT_3P, SPEAR_SHIELD_3P, SPEAR_SHIELD_FIST_3P, fist3p, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
 import { gunAxes } from '../src/game/characterAnimator.ts';
 import { meleeFist } from '../src/game/meleeFist.ts';
 import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
@@ -118,10 +118,11 @@ describe('melee guards in third person and Character Select', () => {
   });
 
   it('hold the spear low, the point forward and a little up; beside a shield, upright in the right hand', () => {
-    for (const g of [SPEAR_GUARD_3P]) {
+    // (Two-handed; since 2026-12-24 raised and turned in a little more, so that the front arm reaches the shaft: hold D.)
+    for (const g of [SPEAR_GUARD_3P, SPEAR_GUARD_KEPT_3P]) {
       const { hand, along } = place(g);
       expect(hand.y).toBeLessThan(-0.35);
-      expect(along.z).toBeGreaterThan(0.85);
+      expect(along.z).toBeGreaterThan(0.8);
       expect(along.y).toBeGreaterThan(0.05);
       expect(along.y).toBeLessThan(0.35);
     }
