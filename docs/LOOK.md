@@ -411,7 +411,10 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   35 % of the sky's (owner, 2026-12-07: "make cloud shadows darker"; it was 80 % of the sun's and none of the sky's,
   which left the shade faint): a clear sun-and-shade pattern, the sunlit ground as before, the shade keeping 65 % of
   the sky's light so it never goes near black (overcast: an even, softer light, near what a shadow gets).
-  Materials need no per-frame values, so frozen materials keep working.
+  Materials need no per-frame values, so frozen materials keep working. The picture is read without sharpening
+  (`anisotropicFilteringLevel` 1): the materials look it up at `fract(…)`, and where it repeats (x = 0 and z = 0, then
+  every 700 m) sharpened reading averaged the whole sky into a dark dotted line across every floor
+  (`packages/client/test/cloudShadeSeam.test.ts`).
 - **Speed and size**: 1 m/s still, up to 5 m/s in a gale (`cloudSpeed`); one repeat of the noise is 700 m (clouds and gaps of some 20-175 m, so a 200 m map sees both); a shadow's edge is tens of metres wide.
 - **The sun moving** (fix of 2026-12-10; owner, on a Mac: "the sun shining through clouds is causing it to look like it
   flickers", worst on St. Jasper's walls, "still kinda showing when moon was out"): the shade picture is the layer as

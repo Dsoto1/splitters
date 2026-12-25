@@ -250,6 +250,10 @@ export class CloudLayer {
       if (!shade) {
         shade = new ProceduralTexture('cloud_shade', SHADE_SIZE, 'ttCloudShade', this.scene, null, false);
         shade.wrapU = shade.wrapV = Texture.WRAP_ADDRESSMODE;
+        // Read plainly: the materials look it up at fract(…) (cloudShadows.ts), which jumps by the whole picture where the
+        // picture repeats, and sharpened (anisotropic) reading spreads its samples over that jump: the sky's average, a
+        // dark dotted line over every floor along x = 0 and z = 0. The picture is smooth: nothing is lost.
+        shade.anisotropicFilteringLevel = 1;
         shade.setTexture('noiseSampler', noise);
         this.shade = shade;
       }
