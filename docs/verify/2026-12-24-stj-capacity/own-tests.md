@@ -12,8 +12,8 @@ map itself was not touched.
 - **The chapel alone, which goes on the map first,** is refused by the content check too, for the same reason. Of the 30 test files that name this map
   29 pass with it; the thirtieth is the record of how each map looks.
 - **The browser flows pass,** the two that CI doesn't pick for this map included.
-- **The gate at night may refuse it:** at most 650 draws with 64 players on High. One run each: today's map 528 with the players spread out, the
-  finished copy **669**. That is one start each, drawn by lot; the same 18 starts on both maps are being measured now.
+- **The gate at night lets it through once drawing round 3 is in:** at most 650 draws are allowed with 64 players on High. At the same 18 starts today's map has 482 in the mean and
+  565 at the dearest start, the finished copy 523 and **623**. Without that round one run of the finished copy had **669**, so the round has to land first.
 
 ## What refuses it, and what to do
 
@@ -43,8 +43,20 @@ once bunched up). A map change doesn't start it, so a landing would be green and
 | Today's map | 528 | 397 | passes |
 | Finished copy | **669** | 543 | **over 650** |
 
-Four pictures each, at one start the match draws by lot, so this is a warning and not yet a measurement. [gate-starts.mjs](gate-starts.mjs) runs the same gate at
-the same 18 starts on both maps; its numbers follow here, without and with BREAK-MERGED.
+Four pictures each, at one start the match draws by lot: a warning, not a measurement. That was main's build with the second set of pieces, without drawing round 3.
+[gate-starts.mjs](gate-starts.mjs) runs the same gate at all 18 starts that stand in the same place on every copy; [gate-who.mjs](gate-who.mjs) says what draws there. **With drawing round 3** (`wip/draw-round-3`
+004811a79c: furniture that breaks joins the merged meshes, flowers are batched in wide squares), on the copy of 1ee9ff6fb, one run at each start:
+
+| | Mean of 18 starts | Dearest start | Starts over 650 |
+|---|---|---|---|
+| Today's map | 482 | 565 | 0 |
+| The chapel alone | 487 | 584 | 0 |
+| The chapel and the first buildings | 521 | 612 | 0 |
+| **Finished copy** | **523** | **623** | **0** |
+
+**It holds, with little left.** At the dearest start 42 of the 64 players were in view, each about 1.2 draws; with all of them it would be about 650.
+
+@PLAIN@
 
 ## The browser flows
 
@@ -54,7 +66,9 @@ finished copy in place (25 December, 00:24 UTC).
 
 ## Not proven
 
-- The bots' scorecard and MapMaker's times, which CI also holds this map to at night: not run here yet.
+- MapMaker's times, which CI also holds this map to at night: not run here yet.
+- The bots' scorecard passes: the eight matches CI plays on this map at night (two of three minutes in each of four modes). CI judges all maps together; judged alone, the finished copy keeps
+  all 16 limits, and today's map misses one (1.5 flags taken in a match of capture the flag where 3 are asked for). Two matches a mode are too few to call that a gain.
 - Two tests ran out of time while others ran beside them, and pass alone: `kitprops.test.mjs` with the finished copy, `mapCategories.test.ts` with today's map.
 
 ## How to repeat it
