@@ -119,8 +119,8 @@ cross), the obelisk two looks. On a slope a row is let into the lawn by its lowe
 [single stones](../2026-12-25-single-headstones/README.md) too, in the exact places of the old gravestones on the other maps.
 
 **Files:** `draft-churchyard.json` (48 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces, then `draft-north-east-gate.json` (18 steps, SEED=228). After the first buildings' landing, before or after
-Harlan Pryce and the gym: the kinds stay at 120 in every order. `GATE=yes scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds (`GATE=no` leaves the gate as it is) and refuses without the owner's yes. The pieces need their pictures in MapMaker's
-palette (`pnpm content:rebuild`).
+Harlan Pryce and the gym: the kinds stay at 120 in every order. `GATE=yes scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds (`GATE=no` leaves the gate as it is) and refuses without the owner's yes. The two pieces come with
+[the third set](../2026-12-25-third-set/README.md), ahead of it (`scripts/pieces.sh`); then the yard is steps only.
 
 ## What I don't like, and what isn't proven
 

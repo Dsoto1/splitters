@@ -217,7 +217,7 @@ landing begins with `draft-old-showers-pool-off.json` (one step, 123), which tak
 Bodies let loose for twenty seconds found two such places: one of 144 beside the partition in Wexcombe's stall, one to two of 144 in the mouth of the wider stall in each of Harlan Pryce's washrooms. There a player
 gets away only crouched and jumping (18 of 48 tries, in Wexcombe 2 of 48), by no other way of moving.
 In Wexcombe the partition is 3 cm thicker toward the wall (`draft-old-showers.json`, two steps changed); nobody of that size gets into 92 cm. In Harlan Pryce the pair of stalls stands 2.5 cm further along in the piece itself
-(`patches/stall-gaps.patch`, after lane B's second set, six numbers, no part more): one stall is 1.00 m wide now, which the largest body walks into and out of, the other 0.92. The search for narrow gaps finds none in these
+(`patches/stall-gaps.patch`, six numbers, no part more; it comes with the third set of pieces, or with Harlan Pryce if that lands first): one stall is 1.00 m wide now, which the largest body walks into and out of, the other 0.92. The search for narrow gaps finds none in these
 washrooms any more, and with the seeds that had caught somebody nobody is caught. The usual body and the small one had room before and have it now.
 **The same patch moves one sofa by 4 cm** (since 25 December, 04:54 UTC): beside it, on the ground floor by the room's wall, 94 cm stood open, the largest body's own width. Nobody was caught there (the Athletics session found the place);
 it is 90 cm now, and a test holds it.
@@ -276,7 +276,7 @@ The result, with the tennis court's fence on the map since the chapel (25 Decemb
 is `9b5f34d45962` (`f8795200bcff` without the court: 2,780 blocks, 1,443 props, 119 kinds). 93 of the 96 double partitions stand, as the owner decided. MapMaker's audit finds no trap, and every start's way to every goal
 is there (1,888 of 1,888), in the mean as long as before this step: 17 more than 5 m longer, 21 more than 5 m shorter.
 
-**Afterwards, one step:** `draft-pryce-pier.json`. In the low west wing's back corner a strip of smooth cream stone shows over the red cap of the old hall's buttress (the Capacity session's find). It is the wing's own corner pier; the step gives it the walls'
+**Afterwards, one step,** the first of the small mends (`draft-small-mends.json`; alone in `draft-pryce-pier.json`). In the low west wing's back corner a strip of smooth cream stone shows over the red cap of the old hall's buttress (the Capacity session's find). It is the wing's own corner pier; the step gives it the walls'
 rough stone ([before and after](../../verify/2026-12-24-pryce-offices/5-wing-pier.jpg)). It isn't in this landing, whose maps are checked as they are (lane B's lead, 25 December, 08:42 UTC). The little red cap itself stays: it belongs to the old wall.
 
 **In the same commit:** the two records every map step rewrites (`paint-looks.ts --write`; `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`), the picture of `setpiece.barracks_centre` in MapMaker's palette (`pnpm content:rebuild`, because of the stalls' mend) and a line in `CHANGELOG.md`, for example: "St. Jasper's

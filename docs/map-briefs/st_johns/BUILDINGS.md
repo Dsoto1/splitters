@@ -117,6 +117,29 @@ headstones instead of fourteen in the churchyard would give four back.
 **The strip of grass** (55 cm long, 10 cm wide, there today too): the lawn outside DeVarne's south hall lies higher than its floor, and the drawing let it through under the wall. Lowering the lawn isn't possible there: its points stand 2.5 m
 apart, and the nearest two carry the lawn in front of the wall. A stone base 8 cm high along that wall covers it ([before and after](../../verify/2026-12-24-devarne-rooms/7-south-stair.jpg)).
 
+### The pieces, the mends and one lamp post
+
+| Command | What | When |
+|---|---|---|
+| `scripts/pieces.sh <checkout>` | the third set of pieces: five patches, the content rebuild, the tests' records, the changelog; no map ([its page](../../verify/2026-12-25-third-set/README.md)) | after lane A's small MapMaker repairs, ahead of the churchyard |
+| `scripts/landing.sh <checkout> mends` | the small mends: 46 steps that change looks only, in the chapel, on Harlan Pryce's west wing and on the tennis court | straight after Harlan Pryce, in the same check |
+| `scripts/landing.sh <checkout> lamp` | the lamp post at (63.5, −12.5) moves a metre, onto the lawn beside the joined walks | only with or after PATH-JUNCTIONS, which lays the ground 16 to 21 cm lower where it stands ([why](../../verify/2026-12-25-path-junctions/README.md)) |
+
+**On top of the third set the landings are steps only.** All eleven were tried there in a row (lane A's repairs `14ff66896`, main `7d4212bc6` in it, 11:32 to 11:38 UTC): every one changes exactly what it was checked to change, with the counts of the table above.
+
+**MapMaker with the finished map** (a computer without a graphics card, a finished build, one run each, 11:11 and 11:16 UTC; the limits are the nightly run's):
+
+| | Today | After nine landings | Limit |
+|---|---|---|---|
+| Edit a wall, until it is drawn | 125 ms | 109 ms | 200 |
+| Edit a structure in the Build tool, until it is drawn | 104 ms | 73 ms | 600 |
+| Open, edit and save in the structure designer | 109, 37, 150 ms | 195, 32, 123 ms | 600, 200, 600 |
+| Test, until one can play | 2.7 s | 3.3 s | 10 |
+| Open the map | 4.1 s | 4.5 s | |
+| Back from the designer to the map | 1.1 s | 3.2 s | |
+
+The last line is one sample each and worth a second look on a quiet machine; everything with a limit keeps it.
+
 ## Small things for a later map step
 
 Nothing here is urgent, and nothing of it goes on the map by itself; each waits for the next step that touches the building.

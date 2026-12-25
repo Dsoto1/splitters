@@ -1,14 +1,46 @@
-# The third set: a corridor's own paint, and the teacher's desk
+# The third set of campus pieces: five patches, one command
 
-25 December 2026, campus session, for lane B's lead (their order of 03:02 UTC). **Two patches, not on any branch that lands.** Each stands by itself and they go on in either order, on the second set of
-campus pieces (`wip/campus-pieces-2`, `abf130824e`).
+25 December 2026, campus session, for lane B's lead. **Nothing of it is on a branch that lands.** Lane B's lead wants it as one landing of its own, after lane A's small MapMaker repairs and ahead of the churchyard, so that every later step on the map is
+steps only (their word of 10:17 UTC). Lane A said yes to the corridor's paint and the teacher's desk (07:21 UTC, through the lead).
 
-| | Patch | Files |
+| Patch | What it brings | Who sees it |
 |---|---|---|
-| a | [`corridor-paint.patch`](../../map-briefs/st_johns/patches/corridor-paint.patch) | `core.json`, `academy.json`, `catalog.ts`, `tiles.mjs`, `CONTENT_PIPELINE.md`, `setPieceLighter.test.ts` |
-| b | [`teacher-desk.patch`](../../map-briefs/st_johns/patches/teacher-desk.patch) | `academy.json`, `setPieceRooms.test.ts` |
+| [`headstones`](../../map-briefs/st_johns/patches/headstones.patch) | a row of three old headstones and a stone obelisk ([the churchyard's page](../2026-12-25-churchyard/README.md)) | nobody until the churchyard lands; map makers at once |
+| [`corridor-paint`](../../map-briefs/st_johns/patches/corridor-paint.patch) | a corridor can take its hall's colour (a, below) | nobody until somebody paints one |
+| [`teacher-desk`](../../map-briefs/st_johns/patches/teacher-desk.patch) | the teacher's desk stands across the corner (b, below) | every classroom on the campus, at once |
+| [`stall-gaps`](../../map-briefs/st_johns/patches/stall-gaps.patch) | two gaps beside the washrooms' stalls and one behind a sofa in Harlan Pryce's new middle, which could hold a large body | Harlan Pryce's landing; until then only the test map |
+| [`chapel-bulbs`](../../map-briefs/st_johns/patches/chapel-bulbs.patch) | the chapel's side aisles keep their light without the bare bulb | the chapel, at once |
 
-**`academy.json` is lane A's file** (eight lines in each patch), so they should see it before it lands. Neither patch takes or adds a part, so every number a map's hide steps use stays.
+## How it lands
+
+`bash docs/map-briefs/st_johns/scripts/pieces.sh <a checkout of main>`, from a checkout of this branch. It commits nothing. What it does, in this order:
+
+| | Command | Time here |
+|---|---|---|
+| 1 | the five patches, in the order above; any order works, and one that is there already is left out | 1 s |
+| 2 | `pnpm content:rebuild`: tables and locks (1 min 20 s), the build (4 min), nine pictures for MapMaker's palette (20 s), provenance (5 s), the whole content check (80 s) | 7 min 5 s |
+| 3 | the three records the tests compare with: `UPDATE_TILE_FIXTURE=1` with `tilesData.test.ts`, `UPDATE_PART_INDEX=1` with `setPiecePartIndex.test.ts`, `tools/maps/paint-looks.ts --write` | 20 s |
+| 4 | the changelog's lines | |
+
+**Tried twice, whole** (25 December, 11:16 to 11:32 UTC), the second time on lane A's repairs as they stand (`14ff66896`, main `7d4212bc6` in it): 7 min 27 s each, the content check green both times. The nine palette pictures are looked at: the headstones and
+the obelisk are new, seven set pieces look as before.
+
+**34 files change.** By hand: `kitprops.json`, `kitprops/monument.json`, `setpieces/academy.json` and `campus.json`, `tiles/core.json`, `tools/content/kitprops.mjs`, `tiles.mjs` and `kit/graves.mjs`, `catalog.ts`, `CONTENT_PIPELINE.md`, five test files, the changelog.
+Written by the tools: four generated tables, the lock and the provenance, five models, the palette's two sheets and its list, the two records. **No map changes.** Of these, lane A's repairs touch `core.json`, `catalog.ts`, `tiles.mjs` and `CONTENT_PIPELINE.md` as well; the patches apply
+on them. PATH-JUNCTIONS touches none.
+
+**If Harlan Pryce or the small mends land before it,** they bring their own patch along (`landing.sh` says so) and then need the content rebuild themselves, seven minutes each. Quicker: `pieces.sh <checkout> stall-gaps chapel-bulbs` first, commit, then both landings as steps only; the other three
+patches follow with the same command later.
+
+**The tests that read what it changes are green** on that second state: 46 files, 1,398 tests passed, none failed (3 skipped and 2 expected to fail, as on main; 11:38 to 12:00 UTC). They are the ones for tiles, set pieces, kit pieces, paint, doors, face hiding, flicker, the part index, the
+coverage map, the budgets, MapMaker's palette and redraw, and the content tools' own; among them the new `headstones.test.ts`. The longest are `facesUpdate`, `zfight` and `setPiecesAcademy`, 2 to 8 minutes each on this machine beside a browser. Which files CI needs, `tools/ci/testChanged.mjs` works out.
+
+**All eleven landings on top of it, in a row, as steps only** (11:32 to 11:38 UTC): the first buildings, Harlan Pryce, the small mends, the gym with both choices, the churchyard with the gate, the five other halls and the lowered starts, 21 to 46 seconds each. No patch had to come along,
+every landing changes exactly what it was checked to change, and none goes over a limit (at the end 2,807 of 3,000 blocks, 1,492 of 1,500 props, 118 of 120 kinds, 129 of 136 draws).
+
+## The first two, as they were built
+
+**`academy.json` is lane A's file** (eight lines in each of the two patches). Neither patch takes or adds a part, so every number a map's hide steps use stays.
 
 ## a. A corridor can take its hall's colour
 
@@ -71,7 +103,7 @@ A chair behind each desk would be 13 props more. The finished campus has 8 left,
 In Harlan Pryce's new middle a sofa stood 94 cm from the room's wall, the largest body's own width. Nobody was caught there (the Athletics session found the place). It is 90 cm now: that body can't get in, the usual one passes.
 The change and its test ride in [`stall-gaps.patch`](../../map-briefs/st_johns/patches/stall-gaps.patch), which `landing.sh` takes along with Harlan Pryce; that landing was run whole again with it and gives the same map (04:54 UTC).
 
-## Checks for both
+## Checks for these two, on the older main
 
 | | |
 |---|---|
@@ -82,7 +114,4 @@ The change and its test ride in [`stall-gaps.patch`](../../map-briefs/st_johns/p
 | Each patch alone and both in either order, on the second set | the same files at the end |
 | Bullet holes on a painted corridor | they stand 1 cm off the wall, the paint 0.05 mm: they show as before |
 
-**Not proven:** the tests ran on the older main under the second set. Both patches apply on lane A's newest one too (`38c288c1b3` with the second set and the chapel), untested there. No corridor was painted by hand in the page; the click itself is held by a test.
-
-**When they land:** `node tools/content/tiles.mjs`, `node tools/content/setpieces.mjs`, the tiles' fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`), the part index (`UPDATE_PART_INDEX=1`, `setPiecePartIndex.test.ts`),
-`node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write`, then `pnpm content:rebuild` for the pictures in MapMaker's palette. No map changes, and no content number.
+**Not proven:** no corridor was painted by hand in MapMaker's page (the click itself is held by a test), and lane A's repairs were still in work when I tried it on them: if `core.json`, `catalog.ts` or `tiles.mjs` changes again before they land, `git apply` says so at once and stops.
