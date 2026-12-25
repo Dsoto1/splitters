@@ -39,6 +39,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **For the owner, no hurry:** a controller has no button for the fire mode. Hold R3 is free (docs/CONTROLS.md); nothing is built.
 - **Blockers: none of ours.** No check run, no prepush, no helpers running.
 
+## Claim (2026-12-25 17:40 UTC, lane B's lead for the Architecture session): SKYFIGHTER, a model of our own, proposal only
+- **What:** two designs beside today's (`models/vehicles/skyfighter.glb`, one of the old pack's files), made in code, same vehicle id, hit box, seat and guns; final look is the owner's. Nothing switched on, no content table touched.
+- **Branch:** `wip/stj-architecture`, `docs/verify/2026-12-25-skyfighter/`. **Files:** a new script under `tools/content/`; the model as a trial only. **Format:** none. **Depends on:** the owner's word; the street fronts (SKYLINE-FRONTS) go first when they choose.
+
 ## Claim (2026-12-25 15:56 UTC, weapons session, on the lead's go of 15:55): REWIND-MINE, step 3, the mine itself
 - Branch `wip/rewind-mine-3`: `wip/play-round-9` b6db6d9b1 with `wip/rewind-mine-1` 850e8c492 (steps 1 and 2, accepted) merged in. Throwable code 15, `rewind`; in no weapon set, no loadout and no random supply until the lead says so.
 - Files. Rules: `packages/shared/src/sim/{rewind,match,weapons,weaponSets}.ts` (in `match.ts`: `stepProjectiles`, `popMine`, `toss`'s limit of two, the views of mines, where `throwable` is set; **not** `standsInPlay`, the lead's), `protocol.ts` (event `rewind`). Content: `content/{throwables,pickups,sounds,guns,provenance}.json`, the code locks and the generated tables. Page: `packages/client/src/game/{view,session,sessionAudio,hud}.ts` and new files beside them. In `session.ts` **not** the pickup loop beside `askSpawnStructures` (perf, PICKUPS-AS-PLACED) and not MIRROR-UNSEEN's two lines (core-feel). `e2e/run.mjs`: an `arsenal` step and a flicker moment, its flow named to the lead before `FLASHING_PARTS` is touched. Docs, CHANGELOG, tests.
