@@ -1,0 +1,28 @@
+diff --git a/packages/shared/test/botPerches.test.ts b/packages/shared/test/botPerches.test.ts
+--- a/packages/shared/test/botPerches.test.ts
++++ b/packages/shared/test/botPerches.test.ts
+@@ -75,6 +75,13 @@
+   return map;
+ };
+ 
++/** The same alley in a building: a ceiling 3.5 m up over all of it, so that 4 m over a body's feet is inside the storey above. */
++const deadEndIndoors = (): MapDocument => {
++  const map = deadEnd();
++  map.entities.push(block('ceiling', [9, 3.5, 8], [14, 0.6, 16]));
++  return map;
++};
++
+ /** A roof 3.5 m up over open ground, a curb 0.4 m high all round: too high to walk over, a hop for a body. */
+ const curbed = (): MapDocument => {
+   const map = yard();
+@@ -223,6 +230,10 @@
+   it('finds its way out of a dead end round a corner, though a deck beside it is near on the map', () => {
+     expect(getsOff(deadEnd(), { x: 9.5, y: 0, z: 10 }, 15)).toBeLessThan(8);
+   }, 60000);
++
++  it('finds it under a ceiling too, where the ground cannot be felt for from 4 m up', () => {
++    expect(getsOff(deadEndIndoors(), { x: 9.5, y: 0, z: 10 }, 15)).toBeLessThan(8);
++  }, 60000);
+ });
+ 
+ describe('a roof no route leads off', () => {

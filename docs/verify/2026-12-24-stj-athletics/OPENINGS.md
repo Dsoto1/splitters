@@ -210,7 +210,7 @@ and not before the board, before or after. They fight round the rows. The wider 
 
 - **Before the board** the campus session's desk opens a strip the bots' floor doesn't reach. In 16 matches no bot went there by itself.
 - **Behind the north rooms' doors** one does, and today too: 72 cm between the open leaf and the back wall, so only a small body fits in. In 4 of the 16 matches a small bot
-  ran at the door from there, one of them for 25 seconds. That isn't the patch's doing. It comes from how a bot finds its way back to its floor; I'm sending you that as a proposal of its own.
+  ran at the door from there, one of them for 25 seconds. That isn't the patch's doing. It comes from how a bot finds its way back to its floor: [measured on a page of its own](BOTS-HELD.md).
 
 ## Not proven
 

@@ -14,7 +14,7 @@ It waits for the owner's yes.
 a copy, one list for each building: **[seven lists for the halls, indoors](INDOORS.md),** with the washrooms' and their numbers on the map as it
 will be after the gym's landing, and [one command that lands them](INDOORS.md#how-they-land). And, finished as a patch: **[the cadet rooms' washstands, two rooms' as one prop](SINKS.md),** 50 props back.
 
-**[Stalls, doors and gaps a player can't get into](OPENINGS.md):** every indoor floor looked through for the three bodies, my own lists mended, and one patch for lane A: classrooms, two stalls, the registrar's desks. With bots' matches in the classrooms.
+**[Stalls, doors and gaps a player can't get into](OPENINGS.md):** every indoor floor looked through for the three bodies, my own lists mended, and one patch for lane A: classrooms, two stalls, the registrar's desks. With bots' matches in the classrooms. **[Two things that hold a bot](BOTS-HELD.md),** measured for lane A: behind an open door, and a way back straight down through the floor.
 
 **A slow test of lane A's, with a patch as a proposal** ([`patches/stair-floor-test.patch`](patches/stair-floor-test.patch), only `setPiecesShells.test.ts`). `setpiece.stair_end_bay_3` has nine variants. For each, the test looks straight down from
 about 7,450 spots, and every look tries every drawn face of the piece: the test leaves out faces that turn their back only as long as the spot stays the same. With the same trick for the direction it takes 3.1 s instead of 10.3 s,
