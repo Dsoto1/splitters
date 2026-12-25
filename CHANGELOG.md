@@ -24,6 +24,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
 - Fixed: on Low graphics our rocks and boulders are stone grey, as on Medium and High; they were nearly black.
 - Fixed: past a map's border, rocks, crates and buildings on a slope stand in the ground; some hung in the air, buildings by up to 7 m.
+- Fixed: past the border of a large map, trees, rocks and buildings stand on every side; one side was nearly bare on St. Jasper's, Eagle Spires, Flavius Rule, Sandsweep Circuit, Sandgate and Sunstone Crag.
+- Fixed: the trees of a forest border stand on the land outside; some hung in the air by up to 5 m, and many stood deep in a hillside.
 - Fire and explosions are orange and their smoke is dark grey on every graphics level. On High they were cream, on Low and Medium the smoke was black.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).

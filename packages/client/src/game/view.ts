@@ -2285,7 +2285,7 @@ export class GameView {
     this.border?.dispose();
     this.border = new BorderVisuals(this.scene, styler, this.models, { shadowSets: perfOn('smallcasters') && perfOn('forestshadows') && loadGraphicsQuality() === 'high' ? 'first' : false });
     this.border.cycling = !!cycle;
-    this.border.update(lookDoc, boxes);
+    this.border.update(lookDoc, boxes, backdropVisuals);
     this.city.setMap(doc);
     this.liquids = mapLiquids(doc.entities, doc.terrain, doc.paths);
     this.surfaces = surfaceMap(doc);
