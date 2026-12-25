@@ -1,9 +1,9 @@
 # Fewer prop draws: per-pack material atlases and merged still props, 2026-11-23
 
-QUEUE Features (owner, 2026-11-23: "make the game run better"), lane B, branch `wip/propatlas-1123`. St. John's issued
+QUEUE Features (owner, 2026-11-23: "make the game run better"), lane B, branch `wip/propatlas-1123`. St. Jasper's issued
 about 600 draws a frame, most of them props, and the owner's M1 is bound by the page's main thread
 (`RenderingGroup._RenderSorted` 29 % of it: docs/PERF_DRAWS_2026-11-23.md). The owner asked for (1) per-pack material
-atlases, so a prop of many materials (the household cupboard sink: 15 draws on St. John's) is one draw, and (2) "include
+atlases, so a prop of many materials (the household cupboard sink: 15 draws on St. Jasper's) is one draw, and (2) "include
 the mirror with that sink to reduce even further": still props that stand together and share a material drawn as one.
 Each saving has its own switch (`game/perfSwitches.ts`): `?perfoff=propatlas`, `?perfoff=propmerge`.
 
@@ -35,7 +35,7 @@ Each saving has its own switch (`game/perfSwitches.ts`): `?perfoff=propatlas`, `
    unchanged. Breakable props kept their batches then (since 24 December they are merged too: "What can break too",
    below); props that ride movers, see-through ones (glass) and heavy models with many copies keep their batches or GPU
    instances.
-   - **The sink and the mirror.** St. John's has no mirror over its sinks (the dorm rooms' sink stands by a desk, a
+   - **The sink and the mirror.** St. Jasper's has no mirror over its sinks (the dorm rooms' sink stands by a desk, a
      closet and the door; nowhere on the map is there a mirror prop), and its 124 sinks stay a thin-instance batch: merged
      they would copy 3,544 vertices 124 times (440,000 vertices for one model) to save one draw per 128 m square. With
      the atlas that batch is one draw per square instead of three. Wherever a map maker puts the Wall Mirror
@@ -49,7 +49,7 @@ Measured with `tools/perf/client-perf.mjs` (`PERF_STILL=1 PERF_BREAKDOWN=1`, 128
 standard four views and extra ones at the props), the same build each time, before = `?perfoff=propatlas,propmerge`.
 SwiftShader on a shared four-core box (load 10-14 from other sessions): the counts compare, the milliseconds don't.
 
-### St. John's, High
+### St. Jasper's, High
 
 | View | Draws before → after | Of them props (main pass) | Active meshes | Shadow-map draws |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ copies (the 124 sinks, 5 draws; the desk with hutch, 3; tall bookcases, 2), the 
 batches) and the three cars (glass: see-through parts are never merged). Shadow draws don't change: the shadow proxies
 already merged every still prop's shadow, and they still do.
 
-### St. John's, Medium
+### St. Jasper's, Medium
 
 | View | Draws before → after | Active meshes |
 |---|---|---|
@@ -90,14 +90,14 @@ already merged every still prop's shadow, and they still do.
 
 Shadow-map draws on Maple Court: 159-172 → 150-163 (the static shadow batches merge into the proxies a little better
 than the per-copy instances did). Triangles drawn go up a little (Maple Court far 0.69 → 0.73 M, the house kitchen
-0.81 → 0.90 M; St. John's 2.36 → 2.45 M at the middle spawn): a merged mesh is culled by its 128 m square, not copy by
+0.81 → 0.90 M; St. Jasper's 2.36 → 2.45 M at the middle spawn): a merged mesh is culled by its 128 m square, not copy by
 copy. The frame is bound by the main thread, not by the graphics card's triangles (docs/PERF_DRAWS_2026-11-23.md).
 
 ### Memory and size
 
 Measured in the page after loading (High; `stats()` of the prop batches and the scene's geometry):
 
-| | St. John's off → on | Maple Court off → on |
+| | St. Jasper's off → on | Maple Court off → on |
 |---|---|---|
 | Scene meshes | 2,297 → **1,931** | 1,197 → **812** |
 | Copies merged / merged meshes | 0 → 1,101 / 60 | 0 → 280 / 19 |
@@ -113,7 +113,7 @@ heavy, often repeated models (the 124 sinks, the desks with hutches, tall bookca
 vertices are not kept in the page (as the shadow proxies do): only the index lists are, which a level change rebuilds.
 
 - **Prop files**: `public/props` 74.7 → 80.3 MB (+5.6 MB, +7.5 %: the vertex colours; a map loads only its own props).
-  St. John's 30 prop files 1.83 → 1.94 MB (its kit props are untouched), Maple Court's 56 files 2.35 → 2.67 MB;
+  St. Jasper's 30 prop files 1.83 → 1.94 MB (its kit props are untouched), Maple Court's 56 files 2.35 → 2.67 MB;
   every file still under its budget (400 KB; the metro car, the largest, 334 → 365 KB).
 - **Menu bundle**: 2,779 kB of 2,800 (after merging main; this change adds about 3 kB of script).
 - **Palette pictures**: 1,760 KB in 77 atlases (index 107 KB), within their budgets.
@@ -122,14 +122,14 @@ vertices are not kept in the page (as the shadow proxies do): only the index lis
 ## The look
 
 Pictures of each view, before and after, at 1280 × 720: the scratchpad's `propatlas/shots/<map>-<graphics>-<set>-before|after/`
-and side by side (before | after | difference × 4) in `propatlas/side/`. St. John's, High: the dorm room at the sink, the
+and side by side (before | after | difference × 4) in `propatlas/side/`. St. Jasper's, High: the dorm room at the sink, the
 bathroom, the mess kitchen, the dorm block from above and the campus overview: mean difference 0.16-0.52 / 255, at most
 0.8 % of pixels over 24, all of it trees and grass moving in the wind and a spinning pickup; the props, their colours,
 their shadows and the light on them are the same. Medium: 0.00-0.15 / 255. Maple Court, High and Medium (the house
 kitchen and bathroom, the hall stair, the town from above): 0.00-0.54 / 255, the trees outside a window and in the town.
 
 **Against main's own files** (flat colours still in the materials; the build of `wip/draws-1123`, which shares main's
-props): St. John's dorm room and bathroom, Maple Court's house kitchen and bathroom: mean 0.19-0.53 / 255, at most 13
+props): St. Jasper's dorm room and bathroom, Maple Court's house kitchen and bathroom: mean 0.19-0.53 / 255, at most 13
 steps on any pixel off the moving trees: the colours moved into the vertices draw the same (16 bits where 8 would
 shift a near-black). Close up, the sink's white cabinet, black top and grey tap read the same.
 
@@ -214,11 +214,11 @@ the same (65.4, 63.9 s on this machine).
 ## What's left
 
 - **Textured props with several pictures** stay a draw per picture (a car: paint and glass; the cannon). Repacking
-  pictures into one would break repeating coordinates and mix mip sizes; few of them stand on St. John's.
+  pictures into one would break repeating coordinates and mix mip sizes; few of them stand on St. Jasper's.
 - **The heavy repeated models** (the sinks, 5 draws; desks with hutches, 3) stay thin-instance batches. Levels of detail
   for the household pack (generated at build time, as the nature props have) would let them merge cheaply.
 - **Culling**: a merged mesh is drawn whole when any of its 128 m square is in view (more triangles, fewer draws). A
   smaller square would cull better and draw more; indoors, props behind walls are still drawn
   (SCALING_STUDY_2026-11-15, item 3).
-- **The draws left on St. John's** are now mostly the trees and grass (110-120 a view), the level and paths (50-65), the
+- **The draws left on St. Jasper's** are now mostly the trees and grass (110-120 a view), the level and paths (50-65), the
   water's mirror pass (36) and the sun shafts' pass at eye level (100-118).

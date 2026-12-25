@@ -169,7 +169,7 @@ export const PATH_MERGE_SQUARE = 128;
 
 /**
  * The game's paths merged: every path was its own mesh (and an asphalt road four, with its paint lines), a draw each
- * in the view (St. John's 31 paths were about 50). Ribbons with the same material (style and rank, so their order on
+ * in the view (St. Jasper's 31 paths were about 50). Ribbons with the same material (style and rank, so their order on
  * the ground is kept) in the same PATH_MERGE_SQUARE square, by their middle, become one mesh: the same triangles and
  * material. MapMaker keeps one mesh a path (it picks and redraws them one by one).
  */

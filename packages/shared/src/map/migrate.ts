@@ -129,8 +129,8 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // v44 -> v45: the ground's base layer (docs/MAPMAKER_PAINTING_PLAN.md, "Format change A"; painting Phase 4):
   // groundLayersV45.
   [44, groundLayersV45],
-  // v45 -> v46: a wall style `windows_school` (Classroom windows) and the facade `collegiate_fieldstone` (St. John's
-  // step 5, Stangeland / Cord). Nothing an older map says changes meaning: v45 data is valid as is. The bump is for the
+  // v45 -> v46: a wall style `windows_school` (Classroom windows) and the facade `collegiate_fieldstone` (St. Jasper's
+  // step 5, Brennock). Nothing an older map says changes meaning: v45 data is valid as is. The bump is for the
   // other direction: an older build refuses a v46 map outright instead of failing on a style it has never heard of.
   [45, (doc) => ({ ...doc })],
   // v46 -> v47: the map's own looks, `lookDefs` (docs/MAPMAKER_PAINTING_PLAN.md, "Format change B"; painting Phase 5:
@@ -141,7 +141,7 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // valid as is. The bump is for the other direction: an older build refuses a v48 map outright (it could hold more
   // entities than that build's schema takes) instead of failing on its entity count.
   [47, (doc) => ({ ...doc })],
-  // v48 -> v49: a wall style `arch_twin` (Twin arches: two round arches on a middle pier, St. John's step 7a) and a set
+  // v48 -> v49: a wall style `arch_twin` (Twin arches: two round arches on a middle pier, St. Jasper's step 7a) and a set
   // piece part's `when` naming several choices of an option (a list). v48 data is valid as is. The bump is for the
   // other direction: an older build refuses a v49 map outright instead of failing on a style it has never heard of.
   [48, (doc) => ({ ...doc })],

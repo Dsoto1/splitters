@@ -88,7 +88,7 @@ export function mergesModel(vertices: number, copies: number): boolean {
 export const PROP_SECTOR = 128;
 /**
  * Lighter levels of detail are batched by wider squares: twice as wide a level, at most four times (128, 256, 512 m).
- * Far copies are small and few to a square: St. John's beds, dressers and chairs at range were a draw for every few.
+ * Far copies are small and few to a square: St. Jasper's beds, dressers and chairs at range were a draw for every few.
  */
 export function propSectorSize(level: number): number {
   return PROP_SECTOR * Math.min(4, 2 ** Math.max(0, level));
@@ -621,7 +621,7 @@ export class PropBatches {
       const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(part.material)}_${cell.key}`, this.scene);
       data.applyToMesh(mesh, false);
       // Its vertices are on the graphics card now and nothing reads them back (a rebuild starts again from the models'
-      // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. John's: 1.1
+      // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. Jasper's: 1.1
       // million merged vertices, about 85 MB of script heap kept otherwise).
       if (!this.keepMergedData && mesh.geometry) {
         mesh.geometry.clearCachedData();

@@ -11,7 +11,7 @@ What the page spends in script (ms; frame drawing taken off), built client, soft
 `node tools/perf/editor-edit.mjs` on main cff59ef and on the branch. Runs vary by about 15%. "Longest" is the longest
 single stretch of MapMaker's own work: the hang that is felt.
 
-| St. John's (3,395 entities, 2,500 blocks) | before | after | longest before | longest after |
+| St. Jasper's (3,395 entities, 2,500 blocks) | before | after | longest before | longest after |
 |---|---|---|---|---|
 | click to select | 348 | 170 | 327 | 178 |
 | move a prop (drag, 8 pointer steps) | 1,467 | 482 | 922 | 247 |
@@ -28,17 +28,17 @@ single stretch of MapMaker's own work: the hang that is felt.
 | undo that | 287 | 92 | 234 | 61 |
 
 - **Cause.** Every edit clipped all level faces again (`visibleFaces`) and rebuilt every level mesh: about 440 ms on
-  St. John's, even for a moved prop, which draws no level geometry.
+  St. Jasper's, even for a moved prop, which draws no level geometry.
 - **Now.** Faces are kept between edits and only the boxes near a change are clipped again
   (`packages/shared/src/map/facesUpdate.ts`; its test checks the result equals a full pass after runs of edits on
-  St. John's, Iron Maw and the coverage map). Level meshes are cut by style and 48 m ground square and only the touched
+  St. Jasper's, Iron Maw and the coverage map). Level meshes are cut by style and 48 m ground square and only the touched
   ones rebuilt (`mapMeshes.ts` `buildBoxes`, only with the `keep` argument MapMaker passes; the game's path is as it
   was). Entity markers are put again only when the entity or what it stands on changed. `validateMap` and the
   overlaps check run in a second worker (a `check` job in `mapTestWorkerCore.ts`). One pick per hover update; blocks
   and props well clear of the pointer ray are skipped before their meshes are tried.
 - **Behaviour change.** The issues list and the status pill update a moment after an edit (about 0.15 s plus the
   worker), not in the same frame. `__editor.issues` and Test still work them out on the spot.
-- **Still on the page per edit (St. John's).** About 15 ms per pointer step of a drag (the marker pass and the
+- **Still on the page per edit (St. Jasper's).** About 15 ms per pointer step of a drag (the marker pass and the
   flush-lift check), the inspector rebuild (20 to 55 ms), the draft write (12 to 20 ms, 0.4 s later), sending the map
   to each worker (about 10 ms). The first use of an editor material (selection ring, gizmo) compiles a shader: 0.4 to
   0.8 s once in software rendering.
@@ -53,7 +53,7 @@ single stretch of MapMaker's own work: the hang that is felt.
   **Length (m)** by number (longer runs straight on from the last point with one more point; shorter ends where the
   path was that far along: `packages/shared/src/editor/pathEdit.ts`) and **Add points at the end / at the start**.
   Dragging a point, Shift-click to insert and right-click or Del to remove are as they were.
-- **Looked at** (St. John's and the test map): the card and the pane read well.
+- **Looked at** (St. Jasper's and the test map): the card and the pane read well.
 - **Weak.** The lit line is thin and white, hard to see on an asphalt road's own white markings. A path under a block
   or a prop cannot be picked this way (the thing on top wins). Length works on the last point only (Reverse direction
   for the other end). A loop has no Length field.
@@ -64,7 +64,7 @@ single stretch of MapMaker's own work: the hang that is felt.
   default 6 m) and in the selection menu; the same two for a path in the Paths pane. Stored heights only (a
   `setTerrain` command), one undo step each (`packages/shared/src/editor/groundFit.ts`). Nothing in `settle.ts`,
   `groundBore.ts`, `geometry.ts` or `terrain*.ts`.
-- **Looked at.** On St. John's a 16-block build: 38 terrain points raised, up to 0.72 m. The picture taken was steeply
+- **Looked at.** On St. Jasper's a 16-block build: 38 terrain points raised, up to 0.72 m. The picture taken was steeply
   top-down and does not show the before and after clearly: nobody has yet seen a closed gap from eye level on a real
   map. The unit test and the e2e checks measure the heights.
 - **Limits.** A second Fit on a build the ground already meets is refused (undo, then fit with another Blend). One
@@ -132,7 +132,7 @@ single stretch of MapMaker's own work: the hang that is felt.
    change to `hover.ts` now runs inside this branch's one-pick-per-hover wrapper).
 2. Then it is a merge candidate: `pnpm prepush`, a check branch, land under the lock. HANDOFF on main still names this
    branch at 599955a4 with early numbers; this file has the final ones.
-3. Look at Fit ground on a real building from eye level (St. John's), and put the questions above to the owner.
+3. Look at Fit ground on a real building from eye level (St. Jasper's), and put the questions above to the owner.
 
 ### Notes for running things in a cloud container
 - The repo pins Playwright 1.56.1, which looks for a browser build the container does not have. Without touching the

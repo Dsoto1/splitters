@@ -6,7 +6,7 @@ QUEUE Features (owner, 2026-11-23: "make the game run better", step 2: fewer dra
 
 ## Owner's M1 profile, 2026-11-23
 
-St. John's, Team Deathmatch, 63 players, High, build ffab1e8, M1 Pro, Chrome (a game recording, the in-game trace and a
+St. Jasper's, Team Deathmatch, 63 players, High, build ffab1e8, M1 Pro, Chrome (a game recording, the in-game trace and a
 44 s Chrome DevTools profile).
 
 - **35 fps, 28.5 ms a frame** (p95 39). Render: the main pass 12.0 ms (of it mesh evaluation 3.6), shadows and depth
@@ -49,7 +49,7 @@ between runs of one build on this box. The same build each time, before = `?perf
   hits: one mesh and material each), **doors 45** (28 gates: oak doors 4 draws each, portcullises 2), **buttons 24**
   (8 × post, plate, cap), props 38-51 (batches per model, material and 128 m square), the level 19-26, pickups 8.
   Held guns: 1-4 draws for the whole crowd.
-- **St. John's, empty (Medium):** 375-513 draws, nearly all in the main pass; a long tail of prop models per square (the
+- **St. Jasper's, empty (Medium):** 375-513 draws, nearly all in the main pass; a long tail of prop models per square (the
   cupboard sink 15, gravestones, desks, doors of the kit), paths (18: each rank its own depth offset), glass panes 13,
   flowers and grass per sector, trees per species and square.
 - **Held weapons are one material already.** 72 of the 73 gun models in `public/models/guns/` have one material (the
@@ -117,9 +117,9 @@ Close views (High, 1280 × 720): an oak door 109 → 109 (one door in view) and 
 
 (A third run before the change, with 56-61 characters in view: doors and buttons 48-75 of 321-342 draws.)
 
-### St. John's, still cameras, High
+### St. Jasper's, still cameras, High
 
-Draws 602 → 602 (mean of 4; 572 / 577 / 606 / 653 each, the same before and after): St. John's has no door entities
+Draws 602 → 602 (mean of 4; 572 / 577 / 606 / 653 each, the same before and after): St. Jasper's has no door entities
 (its doors are kit props, already batched), so its gain is the per-frame chores, timed in the page over 40 frames a view
 (`PERF_SPLIT=1`, both builds at once on the same box, ms a frame on SwiftShader):
 
@@ -137,7 +137,7 @@ it); it is kept, behind its switch, for the owner's next recording to say.
 
 Pictures of every still view, before and after, High: the scratchpad's `draws/shots/before/`, `after/` and `side/`
 (before | after | difference × 4). Flavius Rule: mean difference 0.1-0.9 / 255, at most 0.4 % of pixels over 24, all of it a spinning pickup and its
-ring (they turn with time) and swaying plants; the doors, gates, buttons and every shadow are the same. St. John's: 0.1-2.7 /
+ring (they turn with time) and swaying plants; the doors, gates, buttons and every shadow are the same. St. Jasper's: 0.1-2.7 /
 255, the trees' leaves and the grass swaying in the wind (the eye view at the middle spawn, under an oak); nothing else.
 Close views of an oak door (near and from above) and towards a portcullis, High: `draws/shots2/` (mean 0.3-0.8 / 255,
 no pixel over 24 but a handful at a pickup's edge).
@@ -148,9 +148,9 @@ no pixel over 24 but a handful at a pickup's edge).
   only baked vertex animation would instance them, a big change), effects (each playing effect its own mesh and material;
   one batch per effect kind and shader would cut 30-50 draws in a fight) and props (per model, material and 128 m square).
 - **Props' materials per kit**: a per-kit palette atlas exists for the generated kit; packs like the household props
-  (`hh_*`) are still a draw per material per square (the cupboard sink alone 15 on St. John's). Atlasing those packs in the
+  (`hh_*`) are still a draw per material per square (the cupboard sink alone 15 on St. Jasper's). Atlasing those packs in the
   content pipeline would make them one draw per model per square.
-- **Indoor props drawn only when relevant** (SCALING_STUDY_2026-11-15, item 3): most of St. John's prop batches are
+- **Indoor props drawn only when relevant** (SCALING_STUDY_2026-11-15, item 3): most of St. Jasper's prop batches are
   furniture behind walls.
 - **`_bindLight`** (1.5 s of the owner's 43): every lit draw binds the sun, the ambient light and the light container.
   Keeping the container off meshes no lamp reaches would cut a light per draw, but changes the shaders; measure first.

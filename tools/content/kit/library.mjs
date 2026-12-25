@@ -1,4 +1,4 @@
-// Library pieces (docs/map-briefs/st_johns, step 8b: Memorial Hall as the owner described it): kit-prop families
+// Library pieces (docs/map-briefs/st_johns, step 8b: Lantern Hall as the owner described it): kit-prop families
 // `roof` (a faceted spire with a flared eave, a ridge roof's bay on arch-braced trusses, a swept gable roof),
 // `bookcase` (a bookcase press with its bench and reading ledge, a double-sided bookcase), `window` (leaded lights),
 // `wall` (a parabolic stone arch), `lamp` (a hanging lantern), `library` (a globe on its stand, rugs) and `monument`
@@ -260,7 +260,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
     // (Under the plate's foot, from it out to the soffit: the plate's underside. The soffit stops at the wall's outer
     // face and the plate stands at the inner face of a 0.5 m wall, so over a thinner wall (the Gable Annex's 0.3 m)
     // the hollow behind the flared eave was open from below: from the room, sky showed along both wall tops through
-    // the shingles' backs (owner, 2026-11-24, St. John's). Closed at any wall thickness.)
+    // the shingles' backs (owner, 2026-11-24, St. Jasper's). Closed at any wall thickness.)
     quadN(m, [s * wi, s0 + 0.002, -Z], [s * wi, s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, Z], [s * (X - oh - 0.05), s0 + 0.002, -Z], [0, -1, 0], scale3(timber, 0.8));
     if (level < 2) {
       const n = Math.max(2, Math.round((g.rafters ?? 12) / (level === 0 ? 1 : 2)));
@@ -327,7 +327,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
     // gap between the gable's inner face and the wall's showed the outer face's back, so sky, along the wall's top.)
     const yf = Math.max(0, s0 - 0.02);
     quadN(m, [-xg, yf, zi], [xg, yf, zi], [xg, yf, zo], [-xg, yf, zo], [0, -1, 0], scale3(inner, 0.7));
-    // The verge (owner, 2026-11-23, St. John's Memorial Hall: "the roofline edges look strange; you can almost see
+    // The verge (owner, 2026-11-23, St. Jasper's Lantern Hall: "the roofline edges look strange; you can almost see
     // through them"). The slopes are a skin: the shingles, the panel 0.12 m under them and the soffit, with nothing
     // closing their ends, and the gable wall stops 6 cm under the shingles; along a gable that left a slit open from
     // the eave to the ridge, through which the room's panels and the sky showed against the roof's edge. A barge board
@@ -841,7 +841,7 @@ export function leadedMesh(seed, size, g, look, level) {
     // The four bars are boxes through the wall's depth, both faces and the reveal's lining one solid. (They were the
     // two faces' bars and a lining quad set 2 cm inside the wall's cut: the 2 cm channel between the lining and the
     // wall's reveal was closed at the outer end only by the outer bar, drawn facing out, so from the room a slit of
-    // sky ran up both jambs and along the head: owner, 2026-11-24, St. John's Memorial Hall.) A bar's faces against
+    // sky ran up both jambs and along the head: owner, 2026-11-24, St. Jasper's Lantern Hall.) A bar's faces against
     // the wall (its outer side) are left out.
     const tone = (k) => (p, n) => (Math.abs(n[2]) > 0.5 ? frame : scale3(frame, k));
     // (The far look keeps the bars' two faces: no lining.)

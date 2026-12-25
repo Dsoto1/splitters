@@ -93,7 +93,7 @@ branch. The order is at the end.
 - **Two things to watch:**
   - Every KTX2 map is transcoded again in the same pool at once. On st_johns that is about 350 maps instead of about
     126, inside Babylon's 1–4 s restore freeze. GR01 measured that restore adds 129–292 ms on Maple Court and about 1.8 s
-    on St. John's. The §2 throttle must not apply while `_contextWasLost` (restore wants throughput), or restore would
+    on St. Jasper's. The §2 throttle must not apply while `_contextWasLost` (restore wants throughput), or restore would
     get slower still.
   - CPU-side memory. A JPEG keeps its decoded image for a restore (`texture._buffer = img`); a KTX2 map keeps its
     file bytes. That is probably smaller per map (a 2048 ETC1S map is about 1–1.5 MB of bytes against a 16 MiB decoded

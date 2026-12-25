@@ -148,7 +148,7 @@ numbers are read from the draws).
 
 ## Ambience beds in split screen (2026-12-21 ~06:15 UTC, main e29992f50)
 
-St. John's is the only main map with an indoor bed (`ambience.campus` outside, `ambience.indoor.hall` inside). Medium, two
+St. Jasper's is the only main map with an indoor bed (`ambience.campus` outside, `ambience.indoor.hall` inside). Medium, two
 views, bots held off the map. A stand inside (the listener's room test, `view.roomShape`) at (−32.1, 0.1, 61.2) and one
 outside 111 m off. Each case was read after 3.5 s (`__cs.interiors()`). Probe, numbers and pictures:
 docs/ancient-suns/as-b6/beds/.

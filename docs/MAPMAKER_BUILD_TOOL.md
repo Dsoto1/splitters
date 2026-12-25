@@ -455,7 +455,7 @@ switches (`placementWithOption`, `placementWithPart` in `editor/setPieceEdit.ts`
 
     node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out | -> <steps.json> [more…]
 
-(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Smythe's
+(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Aldergrove's
 south front runs in 60 ms; the browser replay (`tools/maps/replay-steps.mjs`, kept to check a list against the real
 MapMaker) took minutes.
 
@@ -530,7 +530,7 @@ They run what the card runs. Both ways were compared on 24 December: seventeen c
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
 and a map with painted and left-out parts written headless came back the same from Save and Open.
 
-**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
+**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. Jasper's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
 that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without
 ids). Set pieces, tiles and map fields match exactly; things too, except under a Flatten: the browser's held brush

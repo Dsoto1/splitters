@@ -625,7 +625,7 @@ const facingOf = (a: Avatar): Vec3 => ({ x: Math.sin(a.root.rotation.y), y: 0, z
  * (BODY_POOL_PER_LOOK) and, in all, bodyPoolTotal (bodyPool.ts): 16, or one for every two players up to 32 in a big
  * match. Past the total the longest-kept body goes: Roulette deals every life another look, so two a look came to
  * some 160 hidden bodies by mid-match, each with its paused clips still on the scene's list of running animations
- * (about 30,000 entries, which every clip start and stop searches: St. John's, 2026-11-10).
+ * (about 30,000 entries, which every clip start and stop searches: St. Jasper's, 2026-11-10).
  */
 /**
  * Time (ms) a frame may spend putting away going characters (View.retireAvatar: back to the body pool, or disposed),

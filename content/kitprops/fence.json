@@ -186,7 +186,7 @@
       "displayName": "Stair Railing",
       "category": "Gothic",
       "assetVersion": 1,
-      "notes": { "1": "First version (St. John's step 7c: the dormitory stairwells' black metal railings): a railing 3.5 m long and 1 m high for a stair or a landing's edge, slim square bars between a low rail and a flat handrail the piece's depth wide, a post at each end, no kerb and no points. The size of the Stair End Bays' wooden rail (their Stair rails option). It collides as its posts, rails and each bar." },
+      "notes": { "1": "First version (St. Jasper's step 7c: the dormitory stairwells' black metal railings): a railing 3.5 m long and 1 m high for a stair or a landing's edge, slim square bars between a low rail and a flat handrail the piece's depth wide, a post at each end, no kerb and no points. The size of the Stair End Bays' wooden rail (their Stair rails option). It collides as its posts, rails and each bar." },
       "size": [3.5, 1.0, 0.1],
       "surface": "sheet_metal",
       "detail": "metal",

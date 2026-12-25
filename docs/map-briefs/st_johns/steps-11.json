@@ -1,5 +1,5 @@
 {
-  "$comment": "St. John's step 11 (the Memorial Hall pass, owner 2026-11-23, screenshot from the lane; answers \"all recs\"): the ordered MapMaker steps, as a driver replays them on the map (Import; the Outliner's search and a click on the row; Delete; the Set pieces tab with R and a click on the cell; the set piece inspector's Options, one a selection; Export). Ids are the map's as it stood on main at 0cf8feeb. `coverage`: the steps on the coverage map (maps/test_coverage.json): the same options on its copies of the two pieces, so the rounded plan's tiles and props are on it too. Steps in group `annex` and `welles` are the lead's notes of 2026-11-23 (the owner after seeing the map in play).",
+  "$comment": "St. Jasper's step 11 (the Lantern Hall pass, owner 2026-11-23, screenshot from the lane; answers \"all recs\"): the ordered MapMaker steps, as a driver replays them on the map (Import; the Outliner's search and a click on the row; Delete; the Set pieces tab with R and a click on the cell; the set piece inspector's Options, one a selection; Export). Ids are the map's as it stood on main at 0cf8feeb. `coverage`: the steps on the coverage map (maps/test_coverage.json): the same options on its copies of the two pieces, so the rounded plan's tiles and props are on it too. Steps in group `annex` and `wexcombe` are the lead's notes of 2026-11-23 (the owner after seeing the map in play).",
   "steps": [
     {
       "group": "hall",
@@ -49,15 +49,15 @@
       "what": "the same wing as the Gable Annex, moved over (4 m east) to stand on the middle of the hall's north end: in at its red door, down two steps and through its back into the library"
     },
     {
-      "group": "welles",
+      "group": "wexcombe",
       "op": "option",
       "id": "setpiece_y3ydm1n5nx",
       "name": "room",
       "value": "closed",
-      "what": "Welles's Dorm Bay End at (2, -11), ground floor: closed (no room, no door to the lane by the Carriageway; walled and filled)"
+      "what": "Wexcombe's Dorm Bay End at (2, -11), ground floor: closed (no room, no door to the lane by the Carriageway; walled and filled)"
     },
     {
-      "group": "welles",
+      "group": "wexcombe",
       "op": "option",
       "id": "setpiece_ibntkot7vo",
       "name": "room",
@@ -65,7 +65,7 @@
       "what": "its 2nd floor: a washroom (two toilet stalls, two showers, two sinks with mirrors)"
     },
     {
-      "group": "welles",
+      "group": "wexcombe",
       "op": "option",
       "id": "setpiece_zw3189sk6p",
       "name": "room",

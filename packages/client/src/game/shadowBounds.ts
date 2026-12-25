@@ -29,7 +29,7 @@ export function stillCaster(m: AbstractMesh): boolean {
 
 /**
  * The cascades fit their depth range to a box round every shadow caster (`_computeShadowCastersBoundingInfo`), which
- * Babylon works out afresh every frame from every caster on the map: 1.5 % of a 63-player St. John's frame on the owner's
+ * Babylon works out afresh every frame from every caster on the map: 1.5 % of a 63-player St. Jasper's frame on the owner's
  * M1 (docs/PERF_DRAWS_2026-11-23.md), nearly all of it the level and the props, which never move. Here the still casters'
  * box is kept (worked out again when the list changes and every STILL_BOUNDS_FRAMES frames) and only the moving ones are
  * added each frame: the same box. `?perfoff=casterbounds` leaves Babylon's.

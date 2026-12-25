@@ -555,7 +555,7 @@ Library 1's walk, jog and sprint.
 
 ### The pose check (owner, 2026-11-22)
 
-A third-person body standing in its bind pose (a T-pose) was seen once (St. John's, Team Deathmatch, spectating with the free camera: a green-hooded ranger, no gun, on a white ring) and couldn't be reproduced (`wip/fix-tpose-1122`). So the game watches for it quietly (`game/poseCheck.ts`): four times a second GameView hands it every third-person character body (the living and corpses; not your own hidden one), and a body that is on screen and
+A third-person body standing in its bind pose (a T-pose) was seen once (St. Jasper's, Team Deathmatch, spectating with the free camera: a green-hooded ranger, no gun, on a white ring) and couldn't be reproduced (`wip/fix-tpose-1122`). So the game watches for it quietly (`game/poseCheck.ts`): four times a second GameView hands it every third-person character body (the living and corpses; not your own hidden one), and a body that is on screen and
 
 - drawn in its bind pose for 0.6 s (its drawn skin matrices: the upper and lower arms turned exactly as the chest is, which no clip's pose does; `CharacterAnimator.drawnBindPose`), or
 - alive and never given an evaluated pose (`CharacterAnimator.poses`) for 1 s since it was shown or given to a player,
@@ -1525,7 +1525,7 @@ not at hand) keep the plain cut until they are; HANDOFF.md lists which.
 
 ### Hand fitting: the same fit for less (owner, 2026-11-23, "start 2")
 
-The owner's profile of St. John's TDM at 63 players (M1 Pro, High, build ffab1e8) had the main thread about 100% busy
+The owner's profile of St. Jasper's TDM at 63 players (M1 Pro, High, build ffab1e8) had the main thread about 100% busy
 and `CharacterAnimator.pose` at 4.2 s of 43.4 s; 2.7 s of it (6% of the frame) was `gripPlaced`, and 0.9 s
 `placeWeapon`. Read through the build's source map, `gripPlaced` is **your own** hands on the first-person gun (full
 body, or the arms), one call a frame; other characters are `placeWeapon`, and they already have a level of detail by
@@ -1545,7 +1545,7 @@ none off screen). So the saving had to keep the fit exactly as it was, up close 
   (docs/perf/2026-12-07-hands-cost.md).
 
 Measured (headless, SwiftShader; relative only): your own first-person hands 7.5-8.8 ms → 1.9 ms a call in a 62-bot
-St. John's match, 5.1 → 0.9 ms on the grip page (-80 to -85%); other characters' `placeWeapon` -48% in the match,
+St. Jasper's match, 5.1 → 0.9 ms on the grip page (-80 to -85%); other characters' `placeWeapon` -48% in the match,
 -82% on the grip page; `pose` as a whole -51%. Arms only (under the camera) was unchanged then; it is since 2026-12-07
 (the grip page's arms-only rifle 0.98 → 0.19 ms a frame). On the owner's profile that is
 about 2.6 s of 43.4 s back (6% of the main thread). The overlay's `systems` line shows it as `hands` (of the clips).

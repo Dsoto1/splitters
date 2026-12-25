@@ -57,7 +57,7 @@ function halfTurn(m) {
 }
 
 /**
- * A bunk bed with a footlocker at its foot (St. John's dorm rooms, owner 2026-11-21: "one black chest with grey edging at
+ * A bunk bed with a footlocker at its foot (St. Jasper's dorm rooms, owner 2026-11-21: "one black chest with grey edging at
  * the foot of each bunk"; folded into the bunk so a room gains no prop). `chest`: [width, height, depth] of the trunk,
  * `chestGap` (m between the bunk's foot and the trunk). The bunk is the plain bunk (`size` less the trunk and the gap
  * along z) at the −z end; the trunk stands on the floor centred on x at +z, its back to the ladder. `look.chest`,

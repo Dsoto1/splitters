@@ -428,7 +428,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4): the two Built-in Closet Fronts either side of a dorm room's doorway (centres 2.94 m apart, the doorway between) as one prop: what were two props a room is one (a map as played holds at most 4,096 entities). 3.74 × 2.3 m, 12 mm thick, no collision: the wall behind is the closets."
+        "1": "First version (St. Jasper's step 4): the two Built-in Closet Fronts either side of a dorm room's doorway (centres 2.94 m apart, the doorway between) as one prop: what were two props a room is one (a map as played holds at most 4,096 entities). 3.74 × 2.3 m, 12 mm thick, no collision: the wall behind is the closets."
       },
       "size": [
         3.74,
@@ -482,7 +482,7 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 9): a pipe organ 3 m wide and 4.5 m tall: a dark wood case with three towers of front pipes, a cornice, the console (two manuals, a music desk) and its bench standing out in front (+z). Collides as its box."
+        "1": "First version (St. Jasper's step 9): a pipe organ 3 m wide and 4.5 m tall: a dark wood case with three towers of front pipes, a cornice, the console (two manuals, a music desk) and its bench standing out in front (+z). Collides as its box."
       },
       "size": [
         3.0,
@@ -526,7 +526,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7, DeKoven Hall: glass cases of trophies and awards): a wood cabinet 2 m wide, its upper part a glass-fronted display lined in dark purple with two glass shelves of cups and shields (gold and silver, no words). Front +z. Collides as its box."
+        "1": "First version (St. Jasper's step 7, DeVarne Hall: glass cases of trophies and awards): a wood cabinet 2 m wide, its upper part a glass-fronted display lined in dark purple with two glass shelves of cups and shields (gold and silver, no words). Front +z. Collides as its box."
       },
       "size": [
         2.0,
@@ -572,7 +572,7 @@
       "category": "Furniture",
       "assetVersion": 2,
       "notes": {
-        "1": "First version (St. John's dorm rooms; owner, 2026-11-21: \"every dorm room had a small mirror cabinet above their sinks\", folded into the sink, 2026-11-22, so a room gains no prop): a vanity unit 0.95 m wide and 0.9 m high (the Sink Unit's footprint) under a grey counter with a white basin and a tap, two doors; on the wall over it a small cabinet 0.6 m wide from 1.25 to 1.95 m with a mirror door. The mirror is a plain pale colour: it reflects nothing. Collides as the vanity's box (the cabinet over the counter, out of reach, collides as nothing: a room's collision boxes stay within the dorm bay's budget).",
+        "1": "First version (St. Jasper's dorm rooms; owner, 2026-11-21: \"every dorm room had a small mirror cabinet above their sinks\", folded into the sink, 2026-11-22, so a room gains no prop): a vanity unit 0.95 m wide and 0.9 m high (the Sink Unit's footprint) under a grey counter with a white basin and a tap, two doors; on the wall over it a small cabinet 0.6 m wide from 1.25 to 1.95 m with a mirror door. The mirror is a plain pale colour: it reflects nothing. Collides as the vanity's box (the cabinet over the counter, out of reach, collides as nothing: a room's collision boxes stay within the dorm bay's budget).",
         "2": "Plain glass and a plain white body (owner, 2026-11-24: the mirror and the white body showed wood grain): the family's detail is `glazed` (content/surfaces.json: no picture, a soft sheen) instead of `wood`; the mirror a pale silver, lighter at the top, with two soft slanting highlights across it (level 0), so it reads as a mirror; the white body's grime 0.2 → 0.08 (no blotches). The oak variant keeps its colour, smooth (varnished)."
       },
       "size": [

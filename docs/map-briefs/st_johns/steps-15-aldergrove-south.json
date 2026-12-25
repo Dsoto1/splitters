@@ -1,5 +1,5 @@
 {
-  "$comment": "St. Jasper's: Smythe Hall's south front (the owner, 2026-12-01, photo 5: \"looks pretty flat and not matching the entrance in the ref\", \"the wall part that juts out, i think thats where the stairs is inside\"). The ordered MapMaker steps as the driver replays them (Import; select as the Outliner would and the inspector's Delete; the Set pieces tab, R to turn it, a click on the cell, the inspector's X / Y / Z, Face and Options; select and the inspector's X / Y / Z, Face, Scale and Variant; Export). Things are named by what and where they are (`find`), not by id, so it replays on any base; replay without ?test=1.",
+  "$comment": "St. Jasper's: Aldergrove Hall's south front (the owner, 2026-12-01, photo 5: \"looks pretty flat and not matching the entrance in the ref\", \"the wall part that juts out, i think thats where the stairs is inside\"). The ordered MapMaker steps as the driver replays them (Import; select as the Outliner would and the inspector's Delete; the Set pieces tab, R to turn it, a click on the cell, the inspector's X / Y / Z, Face and Options; select and the inspector's X / Y / Z, Face, Scale and Variant; Export). Things are named by what and where they are (`find`), not by id, so it replays on any base; replay without ?test=1.",
   "steps": [
     {
       "op": "delpiece",
@@ -9,7 +9,7 @@
         "y": 0,
         "z": 0
       },
-      "what": "Smythe's south Stair End Bay (its flat end wall)"
+      "what": "Aldergrove's south Stair End Bay (its flat end wall)"
     },
     {
       "op": "piece",

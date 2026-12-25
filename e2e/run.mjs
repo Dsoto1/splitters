@@ -16325,7 +16325,7 @@ async function teamKillCheck(page) {
  * before suggestions, at the old 40 points and 10 minutes, follows the size.
  */
 async function setupLimitsFlow(browser) {
-  // The curve's values for St. John's layouts (the 4v4 chip, the Map's pick 12v12, the 32v32 chip): points and minutes.
+  // The curve's values for St. Jasper's layouts (the 4v4 chip, the Map's pick 12v12, the 32v32 chip): points and minutes.
   const EXPECT = { '4v4': [40, 10], '12v12': [180, 15], '32v32': [650, 20] };
   const errors = [];
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
@@ -16443,7 +16443,7 @@ async function botCastFlow(browser) {
   await page.context().close();
 }
 
-/** The owner's St. John's setup (2026-11-06): Team Deathmatch 24v24 with nine rules changed. */
+/** The owner's St. Jasper's setup (2026-11-06): Team Deathmatch 24v24 with nine rules changed. */
 const OWNER_SETUP = { map: 'st_johns', mode: 'core.tdm', bots: 11, skill: 'hard', scoreLimit: 40, minutes: 10, teams: [24, 24], squadSpawn: false, killstreaks: false, randomChars: true, gravity: 0.4, fallDamage: true, lethality: 'tactical', ballistics: 'advanced', vehicleDamage: 'tough', botStyle: 'tactical' };
 
 /**
@@ -16976,7 +16976,7 @@ async function setupLayoutFlow(browser) {
   await page.waitForSelector('#map-about[open] #setup-fit-list', { timeout: T(10000) });
   const details = await page.evaluate(() => [...document.querySelectorAll('#setup-fit-list li')].map((li) => ({ topic: li.dataset.topic, level: li.dataset.level, fix: li.querySelector('button')?.textContent ?? null })));
   const size = details.find((d) => d.topic === 'size');
-  check(owner.fit === 'crowded' && size?.level === 'warn' && size.fix === 'Use 12v12' && details.some((d) => d.topic === 'spawns') && details.some((d) => d.topic === 'performance'), `St. John's at 24v24 is Crowded; its details: spawns, the map's size with "Use 12v12", performance (${JSON.stringify(details)})`);
+  check(owner.fit === 'crowded' && size?.level === 'warn' && size.fix === 'Use 12v12' && details.some((d) => d.topic === 'spawns') && details.some((d) => d.topic === 'performance'), `St. Jasper's at 24v24 is Crowded; its details: spawns, the map's size with "Use 12v12", performance (${JSON.stringify(details)})`);
   await page.evaluate(() => document.getElementById('setup-fit-fix-size').click());
   await page.click('#map-about-close');
   await page.waitForFunction(() => !document.getElementById('map-about'), null, { timeout: T(5000) });
@@ -24776,7 +24776,7 @@ async function gripsInPlay(browser) {
   check(misses.length === 0, `in a match, your own hands are drawn on the gun through switches, looking up and down, third person and a respawn (${misses.join('; ') || 'all'})`);
   // Scoped when the gun's sharper held copy comes in (Medium and High fetch it once you hold the gun; on a big map that
   // can land while you are already looking through the scope, or in third person): the gun is back in your hands when
-  // the scope comes down (owner, 2026-11-07: Count Bonesworth's gun vanished after a sniper on a St. John's roof; the
+  // the scope comes down (owner, 2026-11-07: Count Bonesworth's gun vanished after a sniper on a St. Jasper's roof; the
   // copy took "off" from the view's root, switched off while scoped).
   // The give puts the marksman in your hands itself (matchHost.give sets it current). The view draws it a frame or
   // more later: pressing 3 while only the view lagged cycled on to the rifle (the same slot), and on a 1-2 fps CI page
@@ -27384,7 +27384,7 @@ async function splitposeshadowFlow(browser) {
 
 /**
  * SS-BEDS (AS-B6, docs/ancient-suns/AS-B6.md "Ambience beds in split screen"): the map's ambience beds on a shared
- * screen. St. John's has an outdoor bed (campus) and an indoor one (hall). Before, the beds followed the first player
+ * screen. St. Jasper's has an outdoor bed (campus) and an indoor one (hall). Before, the beds followed the first player
  * alone: with the second player in the hall and the first outside, the hall was silent. The screen keeps one listener
  * (the room echo is still the first player's); the beds take every view's indoor level, and none plays louder than solo.
  * Two flows since 2026-12-22 (SPLITBEDS-SPLIT: one of the longest on CI): `splitbeds`, both players in the same place,
@@ -27396,7 +27396,7 @@ async function bedsRide(browser) {
   const IN = [-32.08, 0.1, 61.2];
   const OUT = [-143.08, -1.31, 70.88];
   const spots = await page.evaluate(([a, b]) => ({ in: !!window.__cs.view.roomShape({ x: a[0], y: a[1] + 1.6, z: a[2] }), out: !!window.__cs.view.roomShape({ x: b[0], y: b[1] + 1.6, z: b[2] }) }), [IN, OUT]);
-  check(spots.in && !spots.out, `St. John's hall stand is a room and the campus stand isn't (${JSON.stringify(spots)})`);
+  check(spots.in && !spots.out, `St. Jasper's hall stand is a room and the campus stand isn't (${JSON.stringify(spots)})`);
   const beds = () => page.evaluate(() => window.__cs.interiors());
   // The page's pulse, for a read that fails: frames drawn and the match's tick over the placement, and how long since
   // the last frame. A seat that hasn't arrived on a page still drawing and ticking is the test's; no frames or no ticks

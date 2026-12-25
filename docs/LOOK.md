@@ -564,7 +564,7 @@ vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples ris
 
 ## Splats (oil, goo, blood and scorch wrapped over what they land on; game/splatDecals.ts)
 
-Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. John's, only their edges showing on the
+Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. Jasper's, only their edges showing on the
 grass beside it): "ground splats become wrapped splats, with a better look". Before, a splat was a flat disc (blood's
 thin instances in bloodVisuals.ts, the hazards' discs in arsenalVisuals.ts) laid at the physics ground's height: roads
 and paths are drawn a few centimetres over the terrain (their ribbons, `pathDrawLevels`), so a splat on a road lay under
@@ -606,7 +606,7 @@ it, and on a slope or over a kerb a disc floated or cut in.
   flash), the highlight is a modest one (a flat wet patch's normals all alike would otherwise catch the sun all at once,
   as a white sheet), and the fades are slow. No new kind of bright moment, so no new flicker-check moment.
 - **Pictures**, before (the discs) and after, close and from 10 m: oil, goo and blood on a grass slope and a paved floor
-  (St. John's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
+  (St. Jasper's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
   (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
 
 ## Burning patches (lit oil, a molotov's fire; game/patchFire.ts, game/fireSpread.ts)
