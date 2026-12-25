@@ -1,5 +1,5 @@
 {
- "$comment": "NOT APPLIED: the pale strip along the foot of the pool's and the lockers' walls and the thin dark line under the south lockers' ceiling (Athletics session, 25 December 2026, asked for by lane B's lead). Paint only: no block, prop or light, so it needs no seed. After steps-ways.json, with the gym's landing.",
+ "$comment": "NOT APPLIED: the pale strip along the foot of the pool's and the lockers' walls and the thin dark line under the south lockers' ceiling, painted like what is round them. Paint only: no block, prop or light. After the gym's landing. SEED=137.",
  "steps": [
   {"op": "paint", "what": "South side: the ground lies 22 cm under the floor there and the floor slab's white side shows. In red brick, a shade darker because on Low nothing shades it, the wall goes on down to the grass. The gym's entry", "id": "setpiece_dwneft6nfh", "part": 13, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},
   {"op": "paint", "what": "The south lockers", "id": "setpiece_n1ivu5wo3p", "part": 43, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},

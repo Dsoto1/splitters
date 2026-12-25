@@ -24,6 +24,35 @@ know: the gym's two props are the two the first list gives back. If the gym goes
 
 ![High, before and after: Brennock, Wexcombe, the arch](pictures/24-indoors-high-2.jpg)
 
+## How they land
+
+**One landing for all thirteen lists,** after the gym's and after the outdoor places, as you decided on 25 December, 08:42 UTC, and once the owner has said yes to them.
+In a checkout of main with those landings on it:
+
+```
+OWNER_YES="<where and when the owner said it>" bash …/scripts/landing-indoors.sh <checkout>
+```
+
+It takes a minute and a half. It writes the map, the two records every map step rewrites, the lists under the next step numbers with the owner's yes in each, and two lines
+for the changelog. It commits nothing. No piece and no test has to come along. Without the owner's yes it stops; `OWNER_YES=rehearsal` tries it.
+
+| What is on the map before, each time with the two maples moved | Its number | Map after the landing |
+|---|---|---|
+| the gym with Tide's flag | `109cb06a6b35` | `cd008bce22f3` |
+| the gym without the flag | `71cccebc7599` | `2dad4c7c5942` |
+| the gym with the flag, all six outdoor places | `bbc2467d09fa` | `8aefcf7691bf` |
+| the gym without the flag, all six outdoor places | `dd664097b7c9` | `3aebbe1bfc68` |
+| DeVarne's rooms, the gym with the flag | `8aa41c6e9f1e` | `06b91e04d43e` |
+| the starts let down, the gym with the flag | `09db3b8c9980` | `f83187ed5eb3` |
+
+**On any other map it stops, and says which of two things is new.** What the lists change has a number of its own, `0ca447235d91`: every thing they touch, as it was and as it
+is afterwards. It is the same on all six maps. If it is right, only what came before differs, say five outdoor places instead of six. Then
+`landing-indoors.sh <checkout> table <map.json>` adds that map's line, or `ANYWAY=1` goes on. If it is wrong, something the lists touch has changed, and somebody has to look.
+
+**Rehearsed** in a throwaway checkout of main (41e6e0ed), after the campus session's own script had made the three landings before it: first buildings, Harlan Pryce, the gym
+with flag and maples. Every number came out as announced, and the map is, thing by thing, the one checked below. I also tried three ways it must stop: without a yes; on a map
+with only the walks; and with one of Aldergrove's showers turned by 6 degrees. It stopped each time, named the right reason and wrote nothing.
+
 ## On the chain that lands
 
 You asked for the lists' numbers on the map as it will be: the first buildings, Harlan Pryce, then the gym and the pool with the flag and the two trees, `109cb06a6b35`.

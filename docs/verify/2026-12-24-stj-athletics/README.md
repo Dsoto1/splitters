@@ -12,7 +12,7 @@ It waits for the owner's yes.
 
 **[A walk through the halls](WALK-INSIDE.md):** the ten weakest places indoors, with an idea and its cost for each. What you chose from it is built on
 a copy, one list for each building: **[seven lists for the halls, indoors](INDOORS.md),** with the washrooms' and their numbers on the map as it
-will be after the gym's landing. And, finished as a patch: **[the cadet rooms' washstands, two rooms' as one prop](SINKS.md),** 50 props back.
+will be after the gym's landing, and [one command that lands them](INDOORS.md#how-they-land). And, finished as a patch: **[the cadet rooms' washstands, two rooms' as one prop](SINKS.md),** 50 props back.
 
 **What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked. The last row has another reason: bots now
 take the north lockers' new door and walk along the deck, though through the hall it would be 9.8 m.
