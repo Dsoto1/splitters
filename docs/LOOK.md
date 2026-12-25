@@ -1037,7 +1037,8 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   you. One light a fighter, whichever way their gun is drawn: in their own hands, in the others' views of a shared screen,
   in a crowd (guns there have no attachments, but the light is there, also while its carrier's body isn't drawn), or not
   at all while they look through a scope (then it goes from the eye).
-- **On and off:** `GameView.railLightOn(slot)`; off means off for whoever looks.
+- **On and off:** `GameView.railLightOn(slot)`; off means off for whoever looks. A cloaked fighter's light is out for everybody
+  else, as their gun is, and a fallen one's goes out.
 - **Never a flash, with Reduce flashing off too.** A light shaken at a white wall changed it 15 times a second. One that
   turns back on itself three times within 0.9 s (its way, or its carrier's steps from side to side) goes down to a fifth
   within a tenth of a second, too little for a change that counts, and comes back once it has been steady for 0.6 s. Your

@@ -6044,13 +6044,13 @@ export class GameView {
     else pair.muzzle?.node.dispose();
   }
 
-  /** Whose the Rail Light on a character's gun is: out when they fall; out of a crowd's picture (their body isn't drawn or moved then) where they stand and look. */
+  /** Whose the Rail Light on a character's gun is: out when they fall and, for the others, while they are nearly invisible; out of a crowd's picture (their body isn't drawn or moved then) where they stand and look. */
   private railLightOf(a: Avatar): RailOwner {
     const at = new Vector3();
     const way = new Vector3();
     return {
       slot: () => a.slot,
-      lit: () => !!a.wasAlive && !a.ragdoll,
+      lit: () => !!a.wasAlive && !a.ragdoll && (a.shown ?? 1) > 0.5,
       stand: () => {
         if (!a.culled) return null;
         const { position: p, rotation: r } = a.root;

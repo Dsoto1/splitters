@@ -1,0 +1,6 @@
+[
+{"name": "the room, the light on the desk and the far wall", "eye": [-2.6, 1.6, 1.2], "target": [-2.6, 1.1, 9], "fov": 1.25},
+{"name": "through the doorway into the next room", "eye": [-2.4, 1.6, 6.9], "target": [6, 1.35, 6.9], "fov": 1.25},
+{"name": "out of the window, over the street", "eye": [-2.6, 1.6, 5], "target": [-2.6, 1.4, -12], "fov": 1.25},
+{"name": "a white wall 2.6 m off", "eye": [-2.6, 1.6, 4.8], "target": [0, 1.55, 4.8], "fov": 1.25}
+]
