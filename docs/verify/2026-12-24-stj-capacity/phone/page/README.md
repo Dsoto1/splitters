@@ -18,6 +18,7 @@ It is private to the owner's account. Its address isn't written down here, becau
 | `results.mjs` | Turns what the store holds into a `results.json` for `../compare.py` |
 | `tests/` | What each test plays, row by row (`--rows`) |
 | `stand-in-store.js` | A store like the page's own, for trying the page here (`../drive.mjs --init`) |
+| `pictures/` | How the page looks |
 
 ## What such a page may hold, and what that means here
 
@@ -51,25 +52,41 @@ It is private to the owner's account. Its address isn't written down here, becau
 - **Then with the real game at a phone's size** (fewer places, one round, 9 minutes): flashlight and furniture one after the other, 8 of 8 steps at the first try, no file missing. The record says 0, 0, 1, 0 and
   2 lights lit for the five versions, and the pictures show it. The furniture's new way draws 271 and 207 instead of 309 and 238. Drawing in software takes so long for a picture (140 to 390 ms) that
   the light doesn't show in the time at all: what it costs, only a phone can say.
+- **And as a computer at High, 13:17 to 13:47 UTC** (640 × 360 points, 2 of the places, one round): all eight versions of the flashlight, four players on one screen among them, then the forest: 12 of 12
+  steps at the first try. Lit: 0, 0, 1, 0, 4, 0 (today's cone isn't a light), and 0 and 4 with four players. Every picture looked at: the scenes are the ones meant, and the forest looks the same both ways.
+  The new forest draws 157 and 262 instead of 596 and 453, with two players 648 and 719 instead of 842 and 912. It found two faults, both mended:
+  - The table said the new forest "couldn't be measured". It was so much quicker (in software by 77 %, with two players by 39 %) that the rule against the machine's own fast moments threw it out. That rule
+    now holds only for versions that differ by a few percent, the furniture's; the timed arithmetic beside each place guards the others.
+  - Two small pictures were missing, a portrait and a weapon's icon. Which ones a match shows is chance, so the page now holds all 369.
+- **The way through once more, with the lead's wishes, 13:48 to 14:03 UTC,** again with made-up times and this morning's two runs in the stand-in store: phone, computer, and a computer stopped after the
+  flashlight and opened again later (it then offers the forest alone). No fault left.
+
+### How it looks
+
+The start page [on a phone](pictures/1-start-phone.png) and [on a computer](pictures/2-start-computer.png), [while it measures](pictures/3-measuring-phone.png), and
+[this morning's two runs](pictures/7-first-test.png), as the page shows them. With **made-up numbers**, marked in orange: the end [on a phone](pictures/4-tables-phone.png), a computer
+[between its two tests](pictures/5-between-computer.png) and [at the end](pictures/6-tables-computer.png).
 
 Before it goes up: hint texts and names in the scripts are checked against `NAMES.md`, and every picture in the packs is looked at.
 
 ## What it holds now
 
-**One tap plays every test that isn't done yet on that machine, one after the other.** On a phone that is the flashlight, then the furniture: about ten minutes. On a computer it is the flashlight, then the forest.
+**One tap plays every test that isn't done yet on that machine, one after the other.** On a phone that is the flashlight, then the furniture: about ten minutes. On a computer it is the flashlight (about six
+minutes), then the forest (about four). There the flashlight's table stands first: the forest begins by itself after 30 seconds, or one stops and has answered what the flashlight waits for.
 
 | Test | On | What it draws | What it answers |
 |---|---|---|---|
-| St. Jasper's, first test | a phone | done: [results](../results-2026-12-25.md). Its table stays on the phone that made it, its game made room | what the chapel, the front and the finished campus cost |
+| St. Jasper's, first test | a phone | done: [results](../results-2026-12-25.md). Its game made room; its runs stay in the store, and the page shows them on every machine | what the chapel, the front and the finished campus cost |
 | **The flashlight** | a phone as the game sets it; a computer at High | a small dark house, 4 places, each twice a round: nobody has a light; yours off; yours on; three others beside you without and with light (a phone draws two lights at once, a computer four; how many were lit is kept with each place). On a computer today's pale cone and four players on one screen as well | what the light on the rifle costs, before it goes out |
 | **St. Jasper's furniture** | a phone | the first test's 34 places: with the front as it lands, with Harlan Pryce Hall as well, and that with the furniture [in one material](../../one-kit-material.md) | whether counted draws are milliseconds on a phone; what Harlan Pryce costs by itself |
-| **Market Town's forest** | a computer at High | 16 places, the forest's shadows as they are and the new way (the performance session's mixed forest), for one player and for two on one screen | whether that saves time, and with two players too |
+| **Market Town's forest** | a computer at High | 16 places, the forest's shadows drawn the old way and the new way (the performance session's mixed forest, in the game since 25 December, 13:06 UTC), for one player and for two on one screen | what it saves on a real computer, and whether it stays as it is |
 
 The flashlight and the forest are the performance session's: its scenes, places and rows (`docs/perf/2026-12-24-rail-light/phone/` on `wip/rail-light`), played as its README there asks. The
 light is `wip/rail-light-round` 7f7a0e9b1, with each player's own switch. The forest: a704714fa and 6e1a79ca0 (`wip/fix-forest-mixed`). The furniture: main 7d4212bc6 with
 [the patch](../../kit-one/kit-one-material.patch). What each test plays, row by row, is in `tests/`.
 
-- **Power saving.** The start page asks for it to be off, and starting is the answer: "Yes, it is off", "No, it is on" or "I don't know". The answer is kept with the run.
+- **Power saving.** The start page asks for it to be off, in one line with Wi-Fi, and starting is the answer: "Yes, it is off", "No, it is on" or "I don't know". The answer is kept with the run.
+  So is the kind of connection, Wi-Fi or cellular, where the phone tells it: after the first test nobody could say which run was which.
 - **The phone's own pace.** In the first test every picture suddenly took half to three quarters of its usual time, once for a minute and a half. So the measuring part now times a fixed piece of
   arithmetic before and after each place. Where that runs fast, the place is left out of the table, on the page and in `compare.py`. So is a picture that took under 0.8 of what the place usually takes, in a
   test whose versions are almost alike (`--alike 1`): only versions that are compared with each other count for "usually".
@@ -80,14 +97,16 @@ Each one is a folder with its own build, versions and places. `parts.json` lists
 
     node make.mjs … --part <name> --title <text> --out <the folder that holds the page>
       --about <a few words for the list>  --intro <a sentence>  --note <a line under the list>  --places-file <json>  --map <id>  --map-file <json>
-      --on phone (or desk: the other never sees it)  --level high (a computer's)  --load <seconds>  --alike 1 (versions of one map, almost alike)
+      --on phone (or desk: the other never sees it)  --level high (a computer's)  --load <seconds>  --about-desk <text> (on a computer, where that is more)
+      --alike 1 (versions that differ by a few percent only; never where one may be a good deal quicker)
       --scene <script> (sets a scene of its own)  --also <name>=<build> (a second build in the same test)  --share map
 
 - **The page may hold 256 MiB in all.** A test that plays St. Jasper's too takes `--share map`: what is the same it reads from the first test's packs, and a phone
   that ran the first test has those already.
 - **What differs between two rows goes into the row's `query`.** The game reads it like its own address: a light that is on or off, four views on one screen. What a
   row may say besides (`stage`, `others`, `own`, `on`, `against`, `game`) stands at the top of `make.mjs`.
-- **A test that is done** gets `"over": true` in `parts.json` when its room is needed: its game and maps go, its `kit.json` and packs stay.
+- **A test that is done** gets `"over": true` in `parts.json` when its room is needed: its game and maps go, its `kit.json` and packs stay. The page then shows its runs from the store, with
+  the line `"note"` above them: what they came to when they were read properly.
 - **The page's folder lies with the capacity session.** The easiest way: send it the build's commit, the rows and the places; it puts the test together, looks at the pictures and
   puts it up. Whoever does it alone sends only the new folder and `parts.json`, **with the other tests' lines before their own,** or those are gone from the page.
 - **Never while the owner may be measuring.** A page that is open moves to the new version by itself and begins the version it was at once more.

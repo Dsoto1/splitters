@@ -14,14 +14,15 @@
  * rows.json as for pack.mjs: [{ "id", "label", "map": <map.json>, "query"?: "perfoff=…" }], in the order they are played; the first one is
  * what the others are compared with. --places <n>: only the first n places, --rounds 1: each copy only once, for a try.
  * --map <id>, --places-file <json>: another map, other places than the kit's. --note <text>: a line under the start page's list; --intro <text>:
- * its first sentence; --about <text>: what it draws, a few words for the list of a page that plays several parts after one tap; --load <seconds>:
+ * its first sentence; --about <text>: what it draws, a few words for the list of a page that plays several parts after one tap; --about-desk <text>: the same on a computer, where that is more; --load <seconds>:
  * about what a version takes to load on a phone. --on phone or --on desk: this part is for a phone or for a computer only, the other never sees it. --share <part>: files which that part's packs (in --out) hold already are not packed again.
  *
  * A part with scenes of its own (the flashlight): --scene <script> runs in the game's page before measure.js and gives it window.SCENE =
  * { before(), stage(word), tell?() }; what `tell` gives is kept with each place. A row may then say "stage" (the word), "others": true (the other players stay in the picture), "own": true
  * (the players' own cameras, one place), "on": ["desk"] (not on a phone) and "against": the row it is compared with. --level high: what a
  * computer draws at. A row without "map" plays --map-file.
- * --alike 1: the copies are almost alike (two versions of a map): a value far under what its place usually takes is the phone's doing (table.mjs).
+ * --alike 1: the copies are almost alike (two versions of a map): a value far under what its place usually takes is the phone's doing (table.mjs). Never where a
+ * copy may well be a good deal quicker: its own success would be thrown out.
  * Two builds of the game in one part: --also <folder>=<dist>; a row says "game": "<folder>". Models and pictures are packed once, from --dist.
  */
 import { createHash } from 'node:crypto';
@@ -168,7 +169,7 @@ if (!args.asked) {
 const sizes = (dir) => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => ({ name: path.relative(SITE, path.join(e.parentPath, e.name)), size: fs.statSync(path.join(e.parentPath, e.name)).size }));
 const sum = (list) => list.reduce((n, f) => n + f.size, 0);
 const kit = {
-  made: new Date().toISOString(), commit: args.commit, map: MAP, rounds, ...(args.intro ? { intro: args.intro } : {}), ...(args.about ? { about: args.about } : {}), ...(args.load ? { load: Number(args.load) } : {}), ...(args.note ? { note: args.note } : {}), ...(args.on ? { on: args.on } : {}), ...(args.alike ? { alike: true } : {}), ...(args.level ? { level: args.level } : {}), places, rows: rows.map(({ map, ...r }) => ({ ...r, file: `maps/${r.id}.json` })), packs,
+  made: new Date().toISOString(), commit: args.commit, map: MAP, rounds, ...(args.intro ? { intro: args.intro } : {}), ...(args.about ? { about: args.about } : {}), ...(args['about-desk'] ? { aboutDesk: args['about-desk'] } : {}), ...(args.load ? { load: Number(args.load) } : {}), ...(args.note ? { note: args.note } : {}), ...(args.on ? { on: args.on } : {}), ...(args.alike ? { alike: true } : {}), ...(args.level ? { level: args.level } : {}), places, rows: rows.map(({ map, ...r }) => ({ ...r, file: `maps/${r.id}.json` })), packs,
   // (What the part has to load besides its packs: scripts, maps.)
   scripts: sum(sizes(OUT)) - packs.filter((p) => !p.shelf).reduce((n, p) => n + fs.statSync(path.join(OUT, p.file)).size, 0),
 };

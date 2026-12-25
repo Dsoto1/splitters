@@ -31,15 +31,16 @@ async function get(file) {
   }
 }
 const kept = (p) => { try { const r = JSON.parse(localStorage.getItem(`phone-test.${p.id}`)); return r?.kit === p.made ? r : null; } catch { return null; /* nothing kept, or not allowed to look */ } };
-// (`over`: measured, its game has made room for the next parts. Its table is still shown where it was made.)
-const ALL = JSON.parse(await get('parts.json')).filter((p) => !p.over || kept(p)?.ended);
-const PARTS = ALL.filter((p) => !p.on || p.on === HERE);
-if (!PARTS.length) PARTS.push(...ALL);
-/** The part that was chosen, else one that stopped halfway, else the first one not yet done, else (all done) the newest ones' tables. */
+// (`over`: measured, its game has made room for the next parts. Its runs are still shown, on every machine: earlier().)
+const ALL = JSON.parse(await get('parts.json'));
+const OVER = ALL.filter((p) => p.over);
+const PARTS = ALL.filter((p) => !p.over && (!p.on || p.on === HERE));
+if (!PARTS.length) PARTS.push(...ALL.filter((p) => !p.over));
+/** The part that was chosen, else one that stopped halfway, else the first one not yet done, else (all done) the first. */
 const asked = new URL(import.meta.url).searchParams;
 /** This part begins by itself: the one before it has just ended, after the same tap. */
 const GOES_ON = asked.has('on');
-const PART = PARTS.find((p) => p.id === asked.get('part')) ?? PARTS.find((p) => kept(p) && !kept(p).ended) ?? PARTS.find((p) => !kept(p)) ?? PARTS.find((p) => !p.over) ?? PARTS[0];
+const PART = PARTS.find((p) => p.id === asked.get('part')) ?? PARTS.find((p) => kept(p) && !kept(p).ended) ?? PARTS.find((p) => !kept(p)) ?? PARTS[0];
 const AT = `${PART.id}/`;
 const KIT = JSON.parse(await get(`${AT}kit.json`));
 const ROWS = KIT.rows.filter((r) => !r.on || r.on.includes(HERE));
@@ -49,7 +50,7 @@ const placesOf = (row) => (row.own ? OWN : KIT.places);
 /** One table for each kind of place: only what was measured at the same places stands side by side. */
 const tables = () => [[KIT.places, ROWS.filter((r) => !r.own)], [OWN, ROWS.filter((r) => r.own)]].flatMap(([places, rows]) => (rows.length ? table({ ...KIT, places, rows }, run) : []));
 const rowOf = (id) => ROWS.find((r) => r.id === id);
-const due = (p) => !p.over && !kept(p)?.ended;
+const due = (p) => !kept(p)?.ended;
 /** What one tap on Start plays, one part after the other: this one, then every other that isn't done yet. */
 const KITS = [KIT, ...await Promise.all(PARTS.filter((p) => p !== PART && due(p)).map(async (p) => JSON.parse(await get(`${p.id}/kit.json`))))];
 /** About how long a part takes: what a phone needed for a load and for a place (results-2026-12-25.md). */
@@ -106,6 +107,12 @@ async function send() {
     }
   }
 }
+/** The finished runs the store holds, from every machine, the oldest first. (Nothing: no store, or no answer.) */
+const stored = (async () => {
+  const db = await Promise.race([store, sleep(60_000)]);
+  const got = await Promise.race([db?.collection('runs').get(), sleep(15_000)]);
+  return (got?.docs ?? []).map((d) => d.data()).filter((r) => r?.ended && Array.isArray(r.steps) && Array.isArray(r.table)).sort((a, b) => String(a.started).localeCompare(String(b.started)));
+})().catch(() => []);
 function keepRun(r = run) {
   const { steps, ...rest } = r;
   return keep(`runs/${r.id}`, { ...rest, steps: steps.map(({ places, ...s }) => ({ ...s, places: places.length })) });
@@ -230,8 +237,7 @@ const pace = () => new Promise((ok) => {
 
 const t0 = { at: 0, places: 0 };
 /** Which of the page's parts this is, when there are more. */
-const LIST = PARTS.filter((p) => !p.over);
-const WHICH = LIST.length > 1 && LIST.includes(PART) ? `test ${LIST.indexOf(PART) + 1} of ${LIST.length}` : '';
+const WHICH = PARTS.length > 1 ? `test ${PARTS.indexOf(PART) + 1} of ${PARTS.length}` : '';
 /** Places measured before step `i`, or in all steps. */
 const placesUpTo = (i = run.steps.length) => run.steps.slice(0, i).reduce((n, s) => n + placesOf(rowOf(s.row)).length, 0);
 function show(i, at, state) {
@@ -250,41 +256,72 @@ function show(i, at, state) {
 function fetching(part) {
   sheet.innerHTML = `<h1>Loading the game</h1><p>${WHICH ? `${esc(PART.title)}, ${WHICH}. ` : ''}Only once. After that the ${ME} works alone.</p><div class="bar"><i style="width:${(100 * part).toFixed(0)}%"></i></div>`;
 }
-/** The page's other parts, a button each. (The same script under another address: it starts afresh.) At the start only those that are done: the tap plays the rest. */
+/** Stops the count to the next part (results()): whatever is chosen, it no longer begins by itself. */
+let halt = () => {};
+const button = (text, does) => {
+  const b = document.createElement('button');
+  b.className = 'quiet';
+  b.textContent = text;
+  b.addEventListener('click', () => { halt(); does(); });
+  sheet.append(document.createElement('p'), b);
+};
+/** Another part of the page, or this one afresh. (The same script under another address: it starts anew.) `on`: it begins by itself. */
+const turnTo = (p, on = false) => import(`./run.js?part=${p.id}${on ? '&on=1' : ''}&n=${Date.now()}`);
+/** The page's other parts, a button each (at the start only those that are done: the tap plays the rest), and what was measured in a part that is over. */
 function others(starting) {
-  for (const p of PARTS) {
-    if (p === PART || (starting && !kept(p)?.ended)) continue;
-    const b = document.createElement('button');
-    b.className = 'quiet';
-    b.textContent = `${p.title}${kept(p)?.ended ? ' (done)' : ''}`;
-    b.addEventListener('click', () => import(`./run.js?part=${p.id}&n=${Date.now()}`));
-    sheet.append(document.createElement('p'), b);
-  }
+  for (const p of PARTS) if (p !== PART && (!starting || kept(p)?.ended)) button(`${p.title}${kept(p)?.ended ? ' (done)' : ''}`, () => turnTo(p));
+  const here = sheet.firstElementChild;
+  stored.then((all) => {
+    for (const p of OVER) {
+      const runs = all.filter((r) => (r.part ?? 'map') === p.id);
+      if (!runs.length && kept(p)?.ended) runs.push(kept(p));
+      // (Only while the page still shows what it showed when it asked.)
+      if (runs.length && sheet.firstElementChild === here) button(`${p.title}: ${runs.length === 1 ? 'one run' : `${runs.length} runs`}`, () => earlier(p, runs));
+    }
+  });
+}
+/** What was measured in a part that is over, run by run. */
+function earlier(p, runs) {
+  sheet.innerHTML = `<h1>${esc(p.title)}</h1>${p.note ? `<p>${esc(p.note)}</p>` : ''}${runs.map((r) => `<h2>${esc(new Date(r.started).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}, on a ${r.phone?.finger === false ? 'computer' : 'phone'}</h2>${report(r)}`).join('')}`;
+  button('Back', () => turnTo(PART));
 }
 const pc = (x) => `${Math.abs(x) < 0.005 ? '' : x > 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
 /** A finished run's tables, or that nothing came of it and why. */
 function report(r) {
-  if (!r.steps.some((s) => s.places.length)) {
-    const why = r.steps.flatMap((s) => s.notes).findLast((n) => / start lost: /.test(n))?.replace(/^.*? start lost: /, '');
-    return `<p class="warn">The game didn't start on this ${ME}${why ? ` (${esc(why)})` : ''}. Please tell us; there is nothing more to do here.</p>`;
+  const machine = r.phone?.finger === false ? 'computer' : 'phone';
+  if (!r.steps.some((s) => s.places.length ?? s.places)) {
+    const why = r.steps.flatMap((s) => s.notes ?? []).findLast((n) => / start lost: /.test(n))?.replace(/^.*? start lost: /, '');
+    return `<p class="warn">The game didn't start on this ${machine}${why ? ` (${esc(why)})` : ''}. Please tell us; there is nothing more to do here.</p>`;
   }
+  // (Without a name of its own a row stands beside the first one. That is said where other rows stand beside others.)
+  const beside = (t, q, i) => q.against ?? (i && t.rows.some((x) => x.against) ? t.rows[0].label : null);
   return (r.table ?? []).map((t) => t.places ? `
-    <p class="dim">${esc(t.level)}, ${t.places} ${t.places === 1 ? 'place' : 'places'}. How long the ${ME} needs for one finished picture. 60 a second need 16.7 ms or less.${t.fast ? ` ${t.fast} of the measurements are left out: the ${ME} itself ran faster for a moment.` : ''}</p>
-    <div class="wide"><table><tr><th></th><th>ms</th><th>change</th><th>slowest place</th><th>below 60 a second</th></tr>${t.rows.map((q, i) => !q.ms ? `<tr><td>${esc(q.label)}</td><td colspan="4">couldn't be measured</td></tr>` : `<tr><td>${esc(q.label)}${q.against ? `<br><span class="dim">beside "${esc(q.against)}"</span>` : ''}</td><td>${q.ms.toFixed(1)}</td><td>${q.against || i ? pc(q.more) : ''}</td><td>${q.worst.ms.toFixed(1)}</td><td>${q.over60} of ${t.places}</td></tr>`).join('')}</table></div>` : `<p>${esc(t.level)}: not every version could be measured.</p>`).join('');
+    <p class="dim">${esc(t.level)}, ${Number(t.places)} ${t.places === 1 ? 'place' : 'places'}. How long the ${machine} needs for one finished picture. 60 a second need 16.7 ms or less.${t.fast ? ` ${Number(t.fast)} of the measurements are left out: the ${machine} itself ran faster for a moment.` : ''}</p>
+    <div class="wide"><table><tr><th></th><th>ms</th><th>change</th><th>slowest place</th><th>below 60 a second</th></tr>${t.rows.map((q, i) => !q.ms ? `<tr><td>${esc(q.label)}</td><td colspan="4">couldn't be measured</td></tr>` : `<tr><td>${esc(q.label)}${beside(t, q, i) ? `<br><span class="dim">beside "${esc(beside(t, q, i))}"</span>` : ''}</td><td>${q.ms.toFixed(1)}</td><td>${q.against || i ? pc(q.more) : ''}</td><td>${q.worst.ms.toFixed(1)}</td><td>${Number(q.over60)} of ${Number(t.places)}</td></tr>`).join('')}</table></div>` : `<p>${esc(t.level)}: not every version could be measured.</p>`).join('');
 }
-function results() {
+/** The tables of what this machine has measured. `more`: the part that comes next by itself, on a computer: somebody may stop here and has answered this one. */
+function results(more) {
   sheet.style.background = '#0b0f1a';
-  const done = PART.over ? [[PART, run]] : LIST.map((p) => [p, p === PART ? run : kept(p)]).filter(([, r]) => r?.ended);
+  const done = PARTS.map((p) => [p, p === PART ? run : kept(p)]).filter(([, r]) => r?.ended);
   const some = done.some(([, r]) => r.steps.some((s) => s.places.length));
-  sheet.innerHTML = `<h1>${some ? 'Done' : 'Nothing could be measured'}</h1><p id="saved">Saving the numbers.</p>${done.map(([p, r]) => `${done.length > 1 ? `<h2>${esc(p.title)}</h2>` : ''}${report(r)}`).join('')}
-    <button id="again" class="quiet">${LIST.length > 1 ? `Measure "${esc(PART.title)}" once more` : 'Measure once more'}</button>`;
-  if (PART.over) document.getElementById('again').remove();
-  else document.getElementById('again').addEventListener('click', () => { alone = true; start(false); });
+  sheet.innerHTML = `<h1>${some ? 'Done' : 'Nothing could be measured'}</h1>${more ? `<div id="next"><p>${esc(more.title)} comes next${KITS[1] ? `, about ${minutes(KITS[1])}` : ''}. It begins by itself in <span>30</span> seconds. You can also stop here.</p>
+    <p><button id="now">Go on now</button> <button id="stop" class="quiet">Stop here</button></p></div>` : ''}<p id="saved">Saving the numbers.</p>${done.map(([p, r]) => `${done.length > 1 || more ? `<h2>${esc(p.title)}</h2>` : ''}${report(r)}`).join('')}
+    <button id="again" class="quiet">${PARTS.length > 1 ? `Measure "${esc(PART.title)}" once more` : 'Measure once more'}</button>`;
+  let count = null;
+  halt = () => { clearInterval(count); document.getElementById('next')?.remove(); };
+  if (more) {
+    let left = 30;
+    const goOn = () => { halt(); turnTo(more, true); };
+    count = setInterval(() => { if (--left <= 0) return goOn(); const n = document.querySelector('#next span'); if (n) n.textContent = left; }, 1000);
+    document.getElementById('now').addEventListener('click', goOn);
+    document.getElementById('stop').addEventListener('click', () => { halt(); film.pause(); });
+  }
+  document.getElementById('again').addEventListener('click', () => { halt(); alone = true; start(false); });
   others();
   const said = () => {
     const p = document.getElementById('saved');
     if (!p) return;
-    if (!post.unsent.size) return void (p.textContent = `The numbers are saved, there is nothing to send. You can close this page${finger ? ' and put the phone away' : ''}.`);
+    if (!post.unsent.size) return void (p.textContent = `The numbers are saved, there is nothing to send. ${document.getElementById('next') ? '' : `You can close this page${finger ? ' and put the phone away' : ''}.`}`);
     p.innerHTML = `<span class="warn">The numbers could not be saved (${esc(post.trouble)}). Please try again, or take a picture of this table.</span><br><button id="save" class="quiet">Save again</button>`;
     document.getElementById('save').addEventListener('click', () => { p.textContent = 'Saving the numbers.'; deliver().then(said); });
   };
@@ -370,7 +407,7 @@ async function go(again) {
     if (s?.state === 'running') stumble(s, `the page was opened again, ${s.places.length} of ${placesOf(rowOf(s.row)).length} places were measured`);
     // (What was saved before may not have reached the store.)
     run.steps.forEach((s, i) => s.places.length && keepStep(i));
-  } else run = fresh({ agent: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, page: [innerWidth, innerHeight], pace: hz, finger, ...(finger ? { saving: saving() } : {}), cores: navigator.hardwareConcurrency ?? null, secure: isSecureContext });
+  } else run = fresh({ agent: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, page: [innerWidth, innerHeight], pace: hz, finger, ...(finger ? { saving: saving(), net: navigator.connection?.type ?? null } : {}), cores: navigator.hardwareConcurrency ?? null, secure: isSecureContext });
   save();
   sheet.style.background = '';
   fetching(0);
@@ -401,12 +438,14 @@ async function go(again) {
   for (const f of files.values()) URL.revokeObjectURL(f.url);
   files.clear();
   const more = alone ? null : PARTS.find((p) => p !== PART && due(p));
-  if (more) return void import(`./run.js?part=${more.id}&on=1&n=${Date.now()}`);
-  film.pause();
-  results();
+  // (The phone lies there and goes on. At a computer somebody may want to stop: the first table stands before the next part begins.)
+  if (more && finger) return void turnTo(more, true);
+  if (!more) film.pause();
+  results(more);
 }
 const start = (again) => go(again).catch((e) => begin(`It stopped: ${e?.message ?? e}. Look whether the ${ME} is online, then start again.`));
 
+const minutes = (kit) => { const n = Math.max(1, Math.round(seconds(kit) / 60)); return `${n} ${n === 1 ? 'minute' : 'minutes'}`; };
 /** Packs this phone has on its shelf already, from an earlier test. */
 const shelved = new Set((await onShelf('readonly', (s) => s.getAllKeys())) ?? []);
 /** How much the parts still have to load, in MB. */
@@ -419,14 +458,14 @@ const megabytes = () => {
 const begun = () => run && !run.ended && Date.now() - run.heard < 3600e3;
 function begin(warning) {
   sheet.style.background = '#0b0f1a';
-  const minutes = Math.max(2, Math.ceil(KITS.reduce((n, k) => n + seconds(k), 0) / 60) + 1);
+  const all = Math.max(2, Math.ceil(KITS.reduce((n, k) => n + seconds(k), 0) / 60) + 1);
   const count = ['', 'one', 'two', 'three', 'four', 'five'][KITS.length] ?? KITS.length;
   const mb = megabytes();
   // (Asked once, at the start: a run that goes on after a break has its answer.)
   const asks = finger && !begun();
   sheet.innerHTML = `<h1>${KITS.length > 1 ? 'Phone test' : esc(PART.title)}</h1>
-    ${KITS.length > 1 ? `<p>The ${ME} draws and measures ${count} things by itself, one after the other:</p><ol>${KITS.map((k) => `<li>${esc(k.about ?? k.intro)}</li>`).join('')}</ol><p>` : `<p>${esc(KIT.intro)} `}It takes about ${minutes} minutes in all; that is a guess.</p>
-    <ul>${finger ? `<li>Use Wi-Fi: it first loads ${mb} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Switch power saving off (Settings, Battery) and close the other apps.</li><li>Then start, put it down and leave it alone.</li>` : `<li>It first loads ${mb} MB.</li><li>Make this window as large as the screen, close other programs, plug a laptop in.</li><li>After Start, leave the window in front and the mouse alone.</li>`}</ul>${KIT.note ? `<p class="dim">${esc(KIT.note)}</p>` : ''}
+    ${KITS.length > 1 ? `<p>The ${ME} draws and measures ${count} things by itself, one after the other:</p><ol>${KITS.map((k) => `<li>${esc((finger ? null : k.aboutDesk) ?? k.about ?? k.intro)}: about ${minutes(k)}</li>`).join('')}</ol><p>` : `<p>${esc(KIT.intro)} `}It takes about ${all} minutes in all, with loading; that is a guess.${!finger && KITS.length > 1 ? ' After the first you see its numbers and can stop.' : ''}${finger ? '' : ' On the phone this page plays a test of its own.'}</p>
+    <ul>${finger ? `<li>Switch power saving off (Settings, Battery), and Wi-Fi is better: it first loads ${mb} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Close the other apps. Then start, put the phone down and leave it alone.</li>` : `<li>It first loads ${mb} MB.</li><li>Make this window as large as the screen, close other programs, plug a laptop in.</li><li>After Start, leave the window in front and the mouse alone.</li>`}</ul>${KIT.note ? `<p class="dim">${esc(KIT.note)}</p>` : ''}
     <p id="warn" class="warn" ${warning ? '' : 'hidden'}>${esc(warning ?? '')}</p>${asks ? `<p><b>Is power saving off now?</b></p>
     <p><button id="start" data-saving="off">Yes, it is off: start</button></p><p><button class="quiet" data-saving="on">No, it is on: start anyway</button></p><p><button class="quiet" data-saving="unknown">I don't know: start</button></p>` : `<button id="start">${begun() ? 'Go on' : 'Start'}</button>`}`;
   if (!finger && !warning && !KIT.level) {
@@ -443,7 +482,7 @@ function begin(warning) {
 if (GOES_ON) start(!!begun());
 else if (run?.ended) {
   // (What was saved before may not have reached the store.)
-  for (const r of PART.over ? [] : LIST.map(kept)) if (r?.ended) { r.steps.forEach((_, i) => keepStep(i, r)); keepRun(r); }
+  for (const r of PARTS.map(kept)) if (r?.ended) { r.steps.forEach((_, i) => keepStep(i, r)); keepRun(r); }
   results();
 } else begin();
 // Opened again in the middle of a run (a phone that runs out of memory loads its page again by itself): on, without a finger.
