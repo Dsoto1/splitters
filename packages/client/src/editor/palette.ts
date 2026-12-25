@@ -114,8 +114,16 @@ export class Palette {
 
   // ------------------------------------------------------------ building
 
-  /** A collapsible group in a pane; returns the grid to add pieces to. */
-  group(container: HTMLElement, id: string, title: string, opts: { open?: boolean; grid?: string; note?: string } = {}): HTMLElement {
+  /** The notes that can change (a key's name in them), each with what it says now. */
+  private readonly notes: { el: HTMLElement; says: () => string }[] = [];
+
+  /** Write the notes that can change again (MapMaker coming back into view: a key may be another one since). */
+  renewNotes(): void {
+    for (const { el, says } of this.notes) el.textContent = says();
+  }
+
+  /** A collapsible group in a pane; returns the grid to add pieces to. A `note` that can change is given as what says it (renewNotes). */
+  group(container: HTMLElement, id: string, title: string, opts: { open?: boolean; grid?: string; note?: string | (() => string) } = {}): HTMLElement {
     const sec = document.createElement('section');
     sec.className = 'ed-group';
     sec.dataset.group = id;
@@ -133,7 +141,9 @@ export class Palette {
     if (opts.note) {
       const n = document.createElement('p');
       n.className = 'ed-note';
-      n.textContent = opts.note;
+      const says = opts.note;
+      if (typeof says === 'function') this.notes.push({ el: n, says });
+      n.textContent = typeof says === 'function' ? says() : says;
       body.append(n);
     }
     const grid = document.createElement('div');

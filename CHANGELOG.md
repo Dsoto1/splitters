@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
 - Fixed: a hip roof from MapMaker's Build tool has straight edges with a board along each, no longer teeth like a saw, and is closed at the eaves. Houses already on a map get it with their next edit and keep their paint.
 - Fixed: in MapMaker, Twin windows and Twin sash windows stay whole where an inner wall meets the wall between them; they were cut to half windows without frames. Classroom windows and a Shopfront leave no room for a wall there, and the tool now says so. A building saved before is mended at its next edit.
 - Changed: MapMaker no longer offers the last building and street tiles in the older models by Kenney and Quaternius (Brownstone, Midrise, Office Block, City Street and City Crossroads, Neon Megacity's towers, shop and apartment block). Take Street and Intersection, or rooms with a facade. A map that has them opens, plays and saves as before.

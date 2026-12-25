@@ -621,7 +621,7 @@ export class PaletteBuilder {
   /** Vehicles and turrets in the Entities tab (pictures from the atlas), then parked vehicles (props). */
   buildMountPalette(): void {
     const groups = {
-      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
+      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: () => `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
       turret: this.app.palette.group($('ed-mounts'), 'vehicles:turrets', 'Turrets & Sentries'),
     };
     for (const id of MOUNT_MODELS) {

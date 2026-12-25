@@ -711,6 +711,9 @@ export class EditorApp {
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
+    // A key may be another one since (Options, or the account's own): what names one is written again (the inspector was, just now).
+    this.palette?.renewNotes();
+    this.sayTool();
     // Working without the maps library (no IndexedDB here, or it would not open): said once.
     this.saving.sayIfNoLibrary();
     // A navigation check stopped (or held) while a Test ran.
@@ -928,6 +931,15 @@ export class EditorApp {
     }
     this.palette?.syncActive();
     $('ed-tb-place-what').textContent = this.lastPlace ? this.toolName(this.lastPlace) : '';
+    this.sayTool();
+    this.toolBar.syncTool();
+    this.styles.render();
+    this.hover.updateHover();
+  }
+
+  /** The line on the tool in hand: its name, and what the mouse and the keys do. */
+  private sayTool(): void {
+    const tool = this.tool;
     const hints: Record<Tool['kind'], [string, string]> = {
       // One line per tool, in the same order: left-click · right-click (takes back what the tool does) · R · modifiers.
       select: ['Select', 'Click picks (a road or path opens in Paths) · right-click: menu · drag moves · Ctrl+drag (⌘ on a Mac) draws a selection box anywhere, over tiles and floors too · R turns (Shift+R a little), or drag the ring round it · Shift+click adds · Alt+click one piece of a build · Del deletes'],
@@ -965,9 +977,6 @@ export class EditorApp {
     const parts = hint.split(' · ');
     hintEl.innerHTML = `<b>${escapeHtml(name + what)}</b> ${escapeHtml(parts.slice(0, TOOL_HINT_ITEMS).join(' · '))}${parts.length > TOOL_HINT_ITEMS ? ' <span class="more" aria-hidden="true">…</span>' : ''}`;
     hintEl.title = parts.length > TOOL_HINT_ITEMS ? hint : '';
-    this.toolBar.syncTool();
-    this.styles.render();
-    this.hover.updateHover();
   }
 
   /**
