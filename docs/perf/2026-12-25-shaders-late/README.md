@@ -15,7 +15,7 @@ Watched: whole bot matches, up to 200 s after the warm-up (on Low Breakyard, Pan
 every one of the 40 kinds of projectile the game has, made one by one in a match whose warm-up was over; and 90 s in which the
 player does in turn all that hands and feet do (walk, sprint, aim, fire, line up a throw and throw, reload, hit, jump, crouch, lie
 down, the second trigger), on Breakyard at Low and Market Town at High: nothing after the warm-up but the arms a seat or a shield
-will show, built out of sight.
+will show, built out of sight (since ARMS-BEHIND, below, they are part of the warm-up).
 
 | shader | when | why the warm-up missed it | now |
 |---|---|---|---|
@@ -88,8 +88,14 @@ say: a shader costs more there, a drawn frame less.
   the list should be empty after the first second. Loading with and without `?perfoff=askdrawn` gives the time saved.
 - **A machine as slow as these** still opens the game on High before its warm-up is over (the gate's 25 s stay). What comes then is
   bodies and guns, the same as before, only sooner.
-- **The arms alone** (a vehicle's seat, a shield's guard) are fetched and drawn out of sight 4 s after the warm-up, and only in a match
-  that has one of the two. They used to come by accident, with your first death.
+- **The arms alone** (a vehicle's seat, a shield's guard) are made behind the loading screen, and only in a match that has one of the two
+  (33 of 90 maps have a seat). They used to come by accident, with your first death. **ARMS-BEHIND (2026-12-25):** for a day they were
+  made out of sight 4 s after the warm-up. That built a shader in play on High for some looks (`warmvariants2`, on a machine where it
+  fell into the fight), and on every quality held one frame up for about 200 ms: the first arms made are dyed on the page, pixel by
+  pixel (`content/dye.ts`). Measured on St. Jasper's with the graphics card's work left out (a usual frame: 17 ms on Low, 19 on High):
+  the longest frame round them 207 and 236 ms, 197 and 231 without `KHR_parallel_shader_compile`. Now nothing is left for play. The
+  first seat you get into then takes one frame of 107 to 124 ms on Low (226 before SHADERS-LATE), 199 on High; the shader built there is
+  the vehicle's cockpit, not the arms.
 - Not touched: the order of the warm-up, its waits and the gate's limits.
 
 Tests: `askedAsDrawn`, `indexSize`, `newInScene`, `lateShaders`, `armsAlone` (each fails on the old code), `glassVisuals`,

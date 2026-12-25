@@ -3,9 +3,6 @@ import { PLAYER } from '@tiletrigger/shared';
 import type { CharacterInstance } from '../content/characters.ts';
 import type { FirstPersonMode } from './graphicsSettings.ts';
 
-/** The arms a seat or a shield will show are fetched this long after the warm-up (ms; GameView.armsBehind). */
-export const ARMS_BEHIND_MS = 4000;
-
 /**
  * Whether first person shows your arms alone, not your whole character seen from its eyes: you chose Arms only
  * (Options), your look or the shield on your arm keeps the arms (`body` false), you sit in a vehicle, or you wear a
