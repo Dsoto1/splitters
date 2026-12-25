@@ -96,12 +96,21 @@ export interface SideTrim {
 const ARCH_SOFFIT = 0.2;
 /** The joint between two voussoirs, along the curve. */
 const ARCH_JOINT = 0.025;
+/**
+ * How far below its curve an arch's stones are drawn. They are straight and the wall behind them steps along the curve:
+ * with their undersides on the curve's chords, this much lower, none of the wall's steps shows through them (the one at
+ * the crown lay in one plane with the keystone, corners of others stuck out by up to 2 cm).
+ */
+const ARCH_COVER = 0.01;
+/** How far the plates of an arch's underside reach past their joints, behind the next plate (touching, they left hairlines). */
+const ARCH_LAP = 0.004;
 
 /**
  * A segmental arch's dressing on one face: its voussoirs (the keystone `key` m taller in the middle of an odd count)
  * on the circle through the springing points and the crown, each standing off the face from `v0` by its depth (the
  * keystone `keyDepth` more, 0.04 m unless the style says), and (`soffit`) the arch's underside through the wall's
- * thickness `t`, tangent to the curve; all of `surface`, when the style gives the arch a material of its own.
+ * thickness `t`; the stones' corners a centimetre under the curve (ARCH_COVER), so that no step of the wall shows; all of
+ * `surface`, when the style gives the arch a material of its own.
  */
 function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}): SideTrim[] {
   const [u0, u1] = a.u;
@@ -114,7 +123,8 @@ function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, sur
   const centre = crown - r;
   const sweep = Math.asin(Math.min(1, c / r));
   const step = (2 * sweep) / a.count;
-  const halfLen = r * Math.tan(step / 2);
+  const inner = r * Math.cos(step / 2) - ARCH_COVER;
+  const halfLen = inner * Math.tan(step / 2);
   const depth = a.depth ?? 0.06;
   const out: SideTrim[] = [];
   const piece = (at: number, radius: number, along: number, band: number, va: number, vb: number, depth?: number) => {
@@ -127,8 +137,8 @@ function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, sur
     const key = a.count % 2 === 1 && i === (a.count - 1) / 2;
     const band = a.band + (key ? (a.key ?? 0) : 0);
     const d = key ? depth + (a.keyDepth ?? 0.04) : depth;
-    piece(at, r, halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
-    if (soffit > 0) piece(at, r, halfLen, ARCH_SOFFIT, 0, soffit);
+    piece(at, inner, halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
+    if (soffit > 0) piece(at, inner, halfLen + ARCH_LAP, ARCH_SOFFIT, 0, soffit);
   }
   return out;
 }

@@ -18,9 +18,11 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
+- Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
 - Fixed: with three or four players in a low window, armour or crouching made the health panel grow onto the line that says what Use does.
+- The grain on furniture, crates and other props (wood, stone, metal, fabric) has its right size on every piece. Before, whichever kind of prop loaded first set the size for all, and on the others it came out ten times too small or too large.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.
@@ -64,6 +66,7 @@ made only on a commit that passed CI on a check branch.
 - Every other match's card says so too: Match won, lost or drawn, with the final score.
 - The card after a match keeps its buttons in sight in a small window, however much it unlocked.
 - Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
+- Fixed: walls of a building that stands at an angle no longer show a thin dark line where two of their blocks meet.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
@@ -298,6 +301,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: one lost request no longer leaves the sleeves on your own arms in the wrong colour for the rest of the visit (in split screen, in a vehicle's seat, or with First person set to Arms only), or a match without its quicker drawing of the level.
 - Fixed: a character whose model didn't download at first (a lost connection) stood there as a plain capsule until the match ended, and you were offered a crash report; now it comes a little later. Creatures and your own arms too.
 - Fixed: a gun, vehicle, pickup or piece of the map whose model didn't download at first (a lost connection) stayed missing until the match ended, so you bumped into walls and crates you couldn't see; now it comes a little later.
+- Fixed: a character holding a Spear in both hands now has the front hand on the shaft, as other players see them and in Character Select; it used to float about 11 cm beside it. A few with very short arms (Axel Gainz, Gorilla G) still don't quite reach it, and fourteen (Chilly Flakes, T-350 and others) hold it as before.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

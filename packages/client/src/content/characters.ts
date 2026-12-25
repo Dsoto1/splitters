@@ -131,6 +131,8 @@ export interface CharacterInstance {
   clips: Map<Clip, AnimationGroup>;
   meshes: AbstractMesh[];
   body: BodyType | 'mannequin';
+  /** The look this body is (its id); none for an NPC's mannequin. */
+  look?: string;
   /** Each hand as measured from its model at import (Meshy characters; tools/content/hands.mjs), when the file has it. */
   hands: { l?: HandData; r?: HandData };
   /** This body's own long-gun hold against everyone's (model metres at a 1.8 m body; the look's `whole.hold`). */
@@ -555,6 +557,7 @@ export class CharacterLibrary {
       clips,
       meshes,
       body,
+      ...(spec.npc ? {} : { look: getLook(spec.look).id }),
       hands,
       ...(hold ? { hold } : {}),
       ...(holdPistol ? { holdPistol } : {}),
