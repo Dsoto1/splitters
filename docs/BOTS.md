@@ -1819,6 +1819,19 @@ carrier, whose `mounts` are left out. When no way round is clear (a hull pluggin
 before. `bot-report` prints hulls walked round and stuck recoveries within a metre of a still hull; `BOT_OFF=hulls`
 plays without it. Measured: BOT_AI_PLAN.md, "Phase C, measured".
 
+**A place it jams at again and again, and standing on top of things (2026-12-24, JAM-SPOTS).** Two rules in the stuck
+recovery, for what the navmesh doesn't know of:
+- *Closed to that bot for half a minute* (`closePlace`, `pastJams`): stuck three times in ten seconds within 4 m, outside
+  a fight, it closes the place just ahead on its way (1.1 m, or the ground of the still hull that stands there: `hullDiscs`) to
+  itself alone for 30 s. A route that crosses it is planned round it (`NavWorld.findPathClear`); with no other way it keeps
+  the old one and the place is open again. Never where it is going (the hill, a flag, the bomb). Iron Tide: a wrecked or
+  parked tank plugs a passage, and the way round is 103 m instead of 19.
+- *Down first* (`planStepDown`): stuck on top of a thing (0.7 m or more over the floor its route is on), it steps down to
+  that floor beside it: a spot within 2.2 m where a body of its size fits, reached clear over the top, not deep in water
+  (`BotWorldView.deepAt`), not a hole or a drop that hurts, with a way on from there. Undergate Transit's generator, 0.8 m
+  before a doorway: a large body hopped on it for minutes, its head against the lintel.
+`botJamSpots.test.ts`; the places one by one: docs/bots/2026-12-24-jam-spots.md.
+
 **Cover beside a parked hull (December 2026).** Sky Islands' worst stuck spot was beside the skyfighter parked on its west
 island (-34.5, 6.8): bots in a fight took cover behind it, and cover behind a hull was mostly under it (findCover takes
 any navmesh point, and the navmesh doesn't know of mounts), and on the way to a spot beside it they walked into its

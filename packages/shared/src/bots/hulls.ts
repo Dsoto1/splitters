@@ -79,6 +79,25 @@ export function segmentEntersBox(ax: number, az: number, bx: number, bz: number,
   return t1 - t0 > 1e-6 ? t0 : -1;
 }
 
+/** A hull's ground as discs in a row along it, a little wider than it: what a route has to keep off to go round it (a body at its side stands outside them). */
+export function hullDiscs(h: MountView): { pos: Vec3; r: number }[] {
+  const half = h.half ?? [1, 1, 1];
+  const w = Math.min(half[0]!, half[2]!);
+  const long = Math.max(half[0]!, half[2]!) - w;
+  const r = w + HULL_MARGIN;
+  const n = Math.ceil(long / r);
+  // Its length runs along its nose (yaw), or across it for one wider than it is long.
+  const x = half[2]! >= half[0]! ? Math.sin(h.yaw) : Math.cos(h.yaw);
+  const z = half[2]! >= half[0]! ? Math.cos(h.yaw) : -Math.sin(h.yaw);
+  return Array.from({ length: 2 * n + 1 }, (_, i) => {
+    const d = n ? ((i - n) / n) * long : 0;
+    return { pos: { x: h.pos.x + x * d, y: h.pos.y, z: h.pos.z + z * d }, r };
+  });
+}
+
+/** How much wider than the hull those discs are (m): less than a body's radius. */
+const HULL_MARGIN = 0.25;
+
 /** What hullDetour needs besides the hulls and the way. */
 export interface HullWay {
   /** The side chosen last time for a hull, kept unless the other is clearly shorter. */

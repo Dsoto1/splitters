@@ -58,6 +58,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots that drop off a roof no longer stop on its curb, right over where they wanted to land.
 - Fixed: bots get off roofs with battlements (gothic and collegiate stone, desert fronts) over the wall, as a player does; a player up there no longer counts as out of play.
 - Fixed: bots that stood for good on a wall's top, a ledge, a ladder's landing or in a gap beside a deck get off it and back into play.
+- Fixed: bots no longer push for minutes against a tank that fills a passage when there is another way, and a large bot stuck on top of a generator before a doorway steps down.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.
