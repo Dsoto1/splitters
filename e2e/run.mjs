@@ -82,6 +82,35 @@ const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.jso
 /** The props by Kenney and Quaternius (content/legacy-packs.json): on maps that have one, never offered for a new placement. */
 const LEGACY_PROPS = Object.values(JSON.parse(readFileSync(new URL('../content/legacy-packs.json', import.meta.url), 'utf8')).packs).flat().flatMap((f) => (f.startsWith('props/') ? [`prop.${f.slice(6, -4)}`] : []));
 
+/**
+ * Which of `pairs` (selector, selector) lie on one another in the page, at each window size [w, h] (the size it had comes
+ * back after). Each size: a drawn frame, then the look. A selector that shows nothing is told too.
+ */
+async function overlapsAt(page, sizes, pairs) {
+  const was = page.viewportSize();
+  const out = [];
+  for (const [w, h] of sizes) {
+    await page.setViewportSize({ width: w, height: h });
+    out.push(...(await page.evaluate(([w, h, pairs]) => new Promise((done) => {
+      const look = () => {
+        if (innerWidth !== w || innerHeight !== h) return requestAnimationFrame(look);
+        const box = (q) => {
+          const r = document.querySelector(q)?.getBoundingClientRect();
+          return r?.width && r.height ? r : null;
+        };
+        done(pairs.flatMap(([p, q]) => {
+          const [a, b] = [box(p), box(q)];
+          if (!a || !b) return [`${w}x${h}: ${a ? q : p} isn't shown`];
+          return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 ? [`${w}x${h}: ${p} on ${q}`] : [];
+        }));
+      };
+      requestAnimationFrame(() => requestAnimationFrame(look));
+    }), [w, h, pairs])));
+  }
+  await page.setViewportSize(was);
+  return out;
+}
+
 async function sim(page, fn, arg) {
   return page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
 }
@@ -17855,6 +17884,15 @@ async function breakthroughFlow(browser) {
     await shoot('breakthrough-fallback');
     await page.evaluate(() => clearInterval(self.__btHold));
   }
+  // Down for a while: the wait, the box about your death and whom you watch, each readable, clear of the objectives.
+  await sim(page, (m, me) => {
+    const c = m.slots[me.slot];
+    m.kill(c, m.combatants().find((x) => x.alive && x.faction !== c.faction), 'core.rifle');
+    c.respawnTick = Infinity;
+  });
+  const watching = await page.waitForFunction(() => document.querySelector('#spectating:not([hidden])') && document.querySelector('#death-recap:not([hidden])') && document.getElementById('banner').textContent, null, { timeout: T(30000) }).then(() => true, () => false);
+  const downOn = await overlapsAt(page, [[640, 360], [844, 390], [960, 540], [1280, 720]], [['#banner', '#mode-status'], ['#banner', '#death-recap'], ['#banner', '#spectating'], ['#spectating', '#death-recap'], ['#death-recap', '#mode-status']]);
+  check(watching && downOn.length === 0, `down in Breakthrough, the wait, the death's box, whom you watch and the objectives lie apart (${watching}, ${JSON.stringify(downOn)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -17896,6 +17934,9 @@ async function fortsFlow(browser) {
   const ghost = await page.evaluate(() => ({ why: window.__cs.forts.why, ghost: window.__cs.view.scene.transformNodes.some((n) => n.name === 'fort_ghost' && n.isEnabled()) }));
   check(ghost.ghost && ghost.why === '', `the ghost shows where the wall will go, and it can (${JSON.stringify(ghost)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/forts-build.png`, timeout: T(60000) }).catch(() => {});
+  // Low windows: the building list lies under the crosshair, clear of the flags' lines, the health and the gun.
+  const listOn = await overlapsAt(page, [[640, 360], [844, 390], [960, 540], [1280, 720]], ['#crosshair', '#mode-status', '#vitals', '#ammo', '#weapon-bar'].map((q) => ['#fort-panel', q]));
+  check(listOn.length === 0, `the building list lies on nothing else in a low window (${JSON.stringify(listOn)})`);
   // One click can land before the ghost settles on a loaded runner: click again until the piece is built.
   for (let tries = 0; tries < 3; tries++) {
     await page.evaluate(() => (window.__autoInput = { once: 2 }));
@@ -26228,6 +26269,48 @@ async function splitscreen4Flow(browser) {
     await compactLook(page, 2, [[1600, 900, 'stacked'], [1280, 720, 'stacked'], [844, 390, 'stacked'], [1600, 900, 'side'], [1280, 720, 'side'], [844, 390, 'auto'], [1280, 720, 'auto']]);
     await context.close();
   }
+  // A phone or a tablet with controllers: Player 1 plays by touch beside them. Neither hand's buttons cover a player's
+  // health, rounds, minimap or badge, and the panels keep their size (the phone's own places stretched them over half the
+  // view). Two players on a phone, then the same match on a tablet (one above the other); four on a large tablet.
+  for (const [leftHanded, seats, sizes] of [[false, 2, [[844, 390], [1180, 820]]], [true, 2, [[844, 390], [1180, 820]]], [false, 4, [[1366, 1024]]]]) {
+    const [width, height] = sizes[0];
+    const context = await browser.newContext({ viewport: { width, height }, screen: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    livePages.add(page);
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(([left, seats]) => {
+      const pads = Array.from({ length: 4 }, (_, i) => (i < seats - 1 ? { id: 'e2e pad', index: i, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) } : null));
+      navigator.getGamepads = () => pads;
+      localStorage.setItem('tiletrigger.touchLayout', JSON.stringify({ opacity: 1, leftHanded: left }));
+    }, [leftHanded, seats]);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=arena&gamemode=core.tdm&god=1&seats=${seats}`);
+    await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((s) => s.seat.local?.alive), seats, { timeout: T(60000) }).catch(() => {});
+    await page.touchscreen.tap(width / 2, 150);
+    const shown = await page.waitForFunction(() => [...document.querySelectorAll('#touch-ui button')].some((b) => b.textContent === 'Fire' && b.getBoundingClientRect().width), null, { timeout: T(20000) }).then(() => true, () => false);
+    for (const [w, h] of sizes) {
+      await page.setViewportSize({ width: w, height: h });
+      const off = await page.evaluate(([w, h, seats]) => new Promise((done) => {
+        const seen = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+        const name = (e) => (e.id ? `#${e.id}` : `.${e.className}`);
+        const look = () => {
+          if (innerWidth !== w || innerHeight !== h) return requestAnimationFrame(look);
+          const panels = seen('#vitals, #ammo');
+          const buttons = seen('#touch-ui button, #touch-ui .tc-pad').filter(([b]) => b.textContent);
+          done([
+            ...(buttons.some(([b]) => b.matches('.tc-pad')) ? [] : ['no move pad']),
+            ...(panels.length === seats * 2 ? [] : [`${panels.length} panels`]),
+            ...panels.filter(([, r]) => r.width > (w < 1000 ? 180 : 230) || r.height > 60).map(([e, r]) => `${name(e)} ${Math.round(r.width)} x ${Math.round(r.height)}`),
+            ...seen('#vitals, #ammo, #minimap, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
+          ]);
+        };
+        requestAnimationFrame(() => requestAnimationFrame(look));
+      }), [w, h, seats]);
+      check(shown && off.length === 0 && errs.length === 0, `a touch player beside ${seats === 2 ? 'a controller' : `${seats - 1} controllers`}, ${leftHanded ? 'left' : 'right'}-handed at ${w} x ${h}: every player's panels keep their size, clear of the buttons (${shown}, ${JSON.stringify(off)}, ${errs.join('; ')})`);
+      if (pics) await page.screenshot({ path: `${pics}/splitscreen-touch-${seats}-${w}-${leftHanded ? 'left' : 'right'}.png` });
+    }
+    await context.close();
+  }
 }
 
 /**
@@ -30384,6 +30467,20 @@ async function firstlaunchFlow(browser) {
     await menu(page);
     const next = await page.evaluate(() => ({ note: !!document.getElementById('setup-note'), offer: !!document.getElementById('first-run') }));
     check(gone && !next.note && !next.offer, `${label}: Not now closes the line, and the next launch shows neither (${gone}, ${JSON.stringify(next)})`);
+    // The featured map's buttons stand inside its card in a narrow window too (Edit a copy ran out of it).
+    if (w === 1280) {
+      const out = [];
+      for (const [nw, nh] of [[600, 900], [700, 900], [1280, 720]]) {
+        await page.setViewportSize({ width: nw, height: nh });
+        await page.waitForFunction((x) => innerWidth === x, nw, { timeout: T(20000) }).catch(() => {});
+        out.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+          const card = document.querySelector('#menu .featured').getBoundingClientRect();
+          const all = [...document.querySelectorAll('#menu .featured-acts button')].map((b) => [b.textContent, b.getBoundingClientRect()]);
+          done(all.length === 3 ? all.filter(([, b]) => !b.width || b.left < card.left || b.right > card.right || b.bottom > card.bottom).map(([t, b]) => [innerWidth, t, Math.round(b.right), Math.round(card.right)]) : [[innerWidth, all.length]]);
+        })))));
+      }
+      check(out.length === 0, `the featured map's three buttons stand inside its card at 600, 700 and 1280 px wide (${JSON.stringify(out)})`);
+    }
     await context.close();
   }
   {

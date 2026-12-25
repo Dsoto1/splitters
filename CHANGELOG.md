@@ -28,6 +28,10 @@ made only on a commit that passed CI on a check branch.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
 - Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
 - Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
+- While you wait to come back, whom you are watching is no longer hidden behind the box about your death.
+- Coming into a running match to watch, or while down in Deathmatch, you follow a player after a moment; you were left with a free camera outside the walls.
+- Small windows: Fort Wars' building list stands under the crosshair, not over it; Breakthrough's "Respawning…" no longer covers the objectives; the featured map's buttons stay inside its card.
+- Split screen on a phone or tablet beside controllers, two to four players: health, ammo, minimaps and player numbers keep their size and stand clear of the touch buttons and the move pad.
 - On a phone the kill feed no longer covers the score, in either hand: it keeps to the room beside it and shortens the names. Chat stands beside the minimap instead of on it.
 - On a phone or tablet, power-ups, the kill streak and the jetpack's fuel stand beside the move pad instead of under it.
 - The line under your ammo names the button that fires a gun's second trigger: middle mouse, not right mouse, which aims. On a controller or a phone, which have no button for it, it only says what the trigger does.
