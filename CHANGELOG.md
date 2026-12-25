@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.
 - Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
 - Fixed: a hip roof from MapMaker's Build tool has straight edges with a board along each, no longer teeth like a saw, and is closed at the eaves. Houses already on a map get it with their next edit and keep their paint.
 - Fixed: in MapMaker, Twin windows and Twin sash windows stay whole where an inner wall meets the wall between them; they were cut to half windows without frames. Classroom windows and a Shopfront leave no room for a wall there, and the tool now says so. A building saved before is mended at its next edit.
