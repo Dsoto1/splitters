@@ -270,8 +270,8 @@ meant. The bots keep 0.8 m from everything: leave about 1.9 m between two solid 
 place where no step works any more, in no direction. For a small body that is 0.63 to 0.67 m, for a large one 0.95 to 0.99 m. In test pens (`gap-widths.mts`) 3 of 132 who
 got into so narrow a gap were still held at the end; from 5 cm on nobody was, and into a gap narrower than the body hardly anybody came. **So leave 0.85 m or more, or less than 0.80 m.**
 Found behind the open front door of the old cottage at (59.3, 1.0, 125.8): 0.826 m between the leaf and the wall. Of 432 bodies let loose in and round it, in three runs, 6 stayed for good; of 57 who
-walked in from the room and moved about for ten seconds, none did. A board 10 cm thick on the wall behind the door cures it: 283 bodies, nobody stuck. Moving the door doesn't: it is exactly as
-wide as its opening. `narrow.mts` names all such gaps of a map; `walks.ts` with a small box round one says whether bodies stay in it.
+walked in from the room and moved about for ten seconds, none did. The campus session boxed the corner in, 0.56 m are left: 598 bodies of three sizes, nobody stuck. Moving the door
+would not do: it is exactly as wide as its opening. `narrow.mts` names all such gaps of a map; `walks.ts` with a small box round one says whether bodies stay in it.
 
 `headroom.mts` began as Athletics' own. A trunk beside a way read as a low ceiling; that is named apart now and is no fault. A 1.95 m doorway still
 fails for the large body.
