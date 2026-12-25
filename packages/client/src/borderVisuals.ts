@@ -21,6 +21,7 @@ import {
   coastSides,
   getProp,
   resolveBackdrop,
+  shoreSeaLevel,
   mapTimeOfDay,
   sunAt,
   type BorderEdge,
@@ -107,15 +108,16 @@ export class BorderVisuals {
     private readonly models?: ModelLibrary,
   ) {}
 
-  /** (Re)build for this map; cheap to call again when nothing changed. */
-  update(doc: MapDocument, boxes: readonly WorldBox[]): void {
+  /** (Re)build for this map, a forest on the land outside as the backdrop drew it (build that first); cheap to call again when nothing changed. */
+  update(doc: MapDocument, boxes: readonly WorldBox[], land: DrawnLand | null = null): void {
     const edges = borderEdges(doc);
     const floorY = edges.length ? borderFloor(doc, boxes) : 0;
     const backdrop = resolveBackdrop(doc);
     // At a time of day, the sky it looks like then (night at 22:00 under a day sky: lit windows).
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
-    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges)]);
+    const onLand = land?.landShape && edges.some((e) => e.style === 'forest') ? land : null;
+    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges), onLand?.landShape]);
     if (key === this.key) return;
     const wooded = doc.metadata.id === this.map && edges.some((e) => e.style === 'forest' || e.style === 'coast');
     const keep = !wooded ? [] : this.standing ? this.scatters : this.leaving;
@@ -156,7 +158,7 @@ export class BorderVisuals {
     const waits: Promise<unknown>[] = [];
     if (of('cliffs').length) this.cliffs(of('cliffs'), ctx);
     if (of('skyline').length) waits.push(this.skyline(of('skyline'), ctx, build));
-    if (of('forest').length) waits.push(this.forest(of('forest'), ctx, build));
+    if (of('forest').length) waits.push(this.forest(of('forest'), onLand ? { ...ctx, ground: (x, z) => onLand.landAt(x, z) ?? ctx.ground(x, z), groundOut: true } : ctx, build));
     if (of('fence').length) this.fence(of('fence'), ctx);
     if (of('water').length) this.water(of('water'), ctx);
     if (of('coast').length) waits.push(this.coast(ctx, build));
@@ -421,9 +423,13 @@ export class BorderVisuals {
     const dark = Color3.FromHexString(ctx.snowy ? '#3a4a44' : ctx.sandy ? '#4f5a2e' : '#24361f');
     const darker = dark.scale(0.7);
     const species = !!this.models;
+    // (Round the corner from a shore the land goes down under the sea: nothing grows there.)
+    const shores = borderEdges(ctx.doc).flatMap((e) => (e.style === 'water' ? [{ e, sea: shoreSeaLevel(ctx.doc, e, ctx.floorY) }] : []));
+    const wet = (x: number, y: number, z: number) => shores.some(({ e, sea }) => y < sea && (x - e.a[0]) * e.out[0] + (z - e.a[1]) * e.out[1] > 0);
     const put = (list: readonly (readonly [string, number])[], x: number, y: number, z: number, s: number) => {
       const [model, size] = list[Math.floor(rand() * list.length)]!;
-      copies.push({ model, x, y, z, yaw: rand() * Math.PI * 2, scale: s * size });
+      const yaw = rand() * Math.PI * 2;
+      if (!wet(x, y, z)) copies.push({ model, x, y, z, yaw, scale: s * size });
     };
     for (const e of edges) {
       const [prev, next] = ctx.neighbours(e);
@@ -679,6 +685,12 @@ function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
   );
 }
 
+/** The land outside as it is drawn (BackdropVisuals): its height at a place (null: none there), and a word that changes with its shape. */
+export interface DrawnLand {
+  readonly landShape: string;
+  landAt(x: number, z: number): number | null;
+}
+
 /** The order of the sides going round (each edge runs from its previous side to its next). */
 const SIDE_RING: readonly BorderSide[] = ['north', 'west', 'south', 'east'];
 
@@ -692,7 +704,7 @@ interface Ctx {
   sandy: boolean;
   /** Desert country: cliffs in red sandstone. */
   redRock: boolean;
-  /** The ground changes going out from the line (a coast's land): the forest's canopy band follows it. */
+  /** `ground` is the land out there (as drawn, or a coast's), not the line's own height: the forest's canopy band follows it. */
   groundOut?: boolean;
   /** Styles of the sides before and after this edge (round the corners at its a and b ends). */
   neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle];

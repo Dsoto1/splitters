@@ -141,6 +141,7 @@ export class BackdropVisuals {
 
   /** The land past the border and what stands close by on it. */
   private buildLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, rand: () => number, key: string): void {
+    this.ground = null;
     if (backdrop.ground !== 'none') {
       this.buildGround(doc, backdrop, area);
       if (backdrop.ground !== 'water') this.buildBelt(doc, area, rand);
@@ -450,7 +451,8 @@ export class BackdropVisuals {
       lines.push({ inner: edge(from), outer: a + rings.length - 1, first, end: indices.length });
     });
     // (The belt stands at the places it always did, on the ground as it is drawn: seat.)
-    this.ground = { per, points: positions, triangles: indices, lines, at: 0 };
+    const shape = water ? '' : JSON.stringify([area, this.profile.berm, this.profile.hills, landKey(doc)]);
+    this.ground = { area, per, points: positions, triangles: indices, lines, at: 0, coasts, shape };
     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
     if (!t && !water) {
       const c = positions.length / 3;
@@ -481,8 +483,33 @@ export class BackdropVisuals {
     this.meshes.push(mesh);
   }
 
-  /** The ground past the border: the belt's places along the edge, its mesh's points and triangles, its lines of points outwards, and the line looked at last. */
-  private ground: { per: [number, number][]; points: readonly number[]; triangles: readonly number[]; lines: readonly GroundLine[]; at: number } | null = null;
+  /**
+   * The ground past the border (null: none is drawn): the map's footprint, the belt's places along its edge, the mesh's
+   * points and triangles, its lines of points outwards, the line looked at last, the coasts that draw land of their own
+   * over it, and what gives the land its shape (nothing: it is water).
+   */
+  private ground: {
+    area: PlayArea;
+    per: [number, number][];
+    points: readonly number[];
+    triangles: readonly number[];
+    lines: readonly GroundLine[];
+    at: number;
+    coasts: ReturnType<typeof coastSides>;
+    shape: string;
+  } | null = null;
+
+  /** Another word whenever the land past the border has another shape (the border's forest stands on it); '' without land. */
+  get landShape(): string {
+    return this.ground?.shape ?? '';
+  }
+
+  /** How high the land past the border lies at (x, z) as it is drawn there; null over the map itself, and where none is drawn. */
+  landAt(x: number, z: number): number | null {
+    const g = this.ground;
+    if (!g?.shape || (x > g.area.min[0] && x < g.area.max[0] && z > g.area.min[1] && z < g.area.max[1])) return null;
+    return (g.coasts.length ? coastHeightAt(g.coasts, x, z) : null) ?? this.drawnAt(x, z);
+  }
 
   /**
    * How far the ground past the border rises at a point `d` metres out: a
