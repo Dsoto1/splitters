@@ -11,9 +11,13 @@ All times are the page's script in software drawing. The gate starts three explo
   shaders were built after the loading gate, inside the timed explosions** (69.7 ms the first, 42.4 the middle one). Its
   second try passed. The warm-up waits at most three frames or two seconds for what it draws; at that speed that is one frame.
 - Since then, 80 starts on GitHub (22 to 24 Dec, Medium and Low): the first 4.2 and 3.5 ms at the median; the middle one never
-  over 30.4. The four slowest middle ones (26 to 30) came with shaders built late or a garbage collection beside them.
-- So: nothing to mend in the game for this one, and no reason to touch the limit. A machine that slow can fail the gate again;
-  its second try is for that.
+  over 30.4. The four slowest middle ones (17.6 to 30.4) all came with shaders built late.
+- So: nothing to mend in the explosion, and no reason to touch the limit. A machine that slow can fail the gate again; its
+  second try is for that.
+- **Seen, not begun:** in 56 of those 80 starts between 1 and 16 effect shaders were still built after the gate; on Pantry Raid,
+  with nobody else in the match, in none of 78. So the warm-up's two seconds are short for a full match on a machine as slow as
+  GitHub's, and may be on a slow phone too. Worth a look of its own: which effects, and whether the warm-up can go on for them
+  behind the first seconds of play.
 
 ## Pantry Raid: a real cost, every time: the scorch mark
 
