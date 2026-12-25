@@ -14,6 +14,8 @@
 #   stall-gaps      Harlan Pryce's new middle: two gaps beside the washrooms and a sofa that could hold a large body; on no map but the coverage map
 #   chapel-bulbs    the chapel's side aisles keep their light without the bare bulb; shows at once
 #   painted-door    the Painted Doors in smooth gloss paint (the Architecture session's); shows at once on one door of today's map and on the houses'
+# Only by its name, until lane A has read it:
+#   tower-door      the Square Corner Tower's door in a round arch of stones instead of steps; shows at once at Aldergrove's corner and Brennock's west end
 # Then pnpm content:rebuild (tables, the new pictures in MapMaker's palette, provenance, the whole content check), the three records the tests
 # compare with (the tiles, the part index, the looks' colours) and the changelog's lines.
 set -eo pipefail
@@ -37,6 +39,7 @@ for p in "${P[@]}"; do
     room-ways) log "St. Jasper's Military Academy: the rows in the classrooms stand far enough apart for every body size.";;
     stair-end-window) log "MapMaker: the Stair End Bay has a sash window over its door, in line with the one above, instead of one wide bare pane; St. Jasper's halls show it.";;
     painted-door) log "MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.";;
+    tower-door) log "MapMaker: the Square Corner Tower's door has a true round arch of stones; St. Jasper's two towers show it.";;
     chapel-bulbs) log "St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.";;
   esac
 done

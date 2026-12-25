@@ -15,4 +15,5 @@ the same view after that hall's landing. Pictures of the game itself (High, 15:0
 - **Drawn anew at 15:03 UTC.** "Today" is main since the first buildings landed (13:39 UTC, map content `962feb370edd`). "New" is the copy that has every landing up to Lantern Hall on it, on lane A's joined paths.
 - **The rings of stone round the arches** are the Architecture session's repair (`arch-ring.patch`, with lane A, not on main yet). Without it a stair of small stones climbs along every arch, as the "Today" side shows at Aldergrove's door and beside the clock tower. Brick
   runs round Aldergrove's and DeVarne's wide windows with it, as round their straight neighbours.
+- **One door still climbs in steps** on both sides of Aldergrove's sheet, at the far left: the square corner tower's. It is a piece of its own and no part of these landings; a ready patch lays a true ring there ([request 44](../2026-12-25-tower-door/README.md), for lane A to read).
 - **The doors stand open** in the pictures of the rooms, as they do when somebody is near.
