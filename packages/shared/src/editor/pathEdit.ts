@@ -2,9 +2,10 @@ import { endJoin, pathJoins } from '../map/pathJoins.ts';
 import { pathDrawn } from '../map/paths.ts';
 import { MapPath as PathSchema, type MapDocument, type MapPath } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
-import { pathGeometry, trackPointAt } from '../map/track.ts';
+import { DEFAULT_RACE, pathGeometry, trackPointAt } from '../map/track.ts';
 import { hypot } from '../math.ts';
 import type { EditCommand } from './commands.ts';
+import { newId } from './ids.ts';
 
 type PathPoint = MapPath['points'][number];
 
@@ -15,6 +16,23 @@ export function setPathsCommand(doc: MapDocument, after: readonly MapPath[]): Ed
     if (!ok.success) return { error: ok.error.issues[0]?.message ?? 'invalid path' };
   }
   return { kind: 'setPaths', before: doc.paths ?? null, after: after.length ? [...after] : null };
+}
+
+/** What a new path is drawn as: the Paths pane's choice, or the palette card (Shift+G) that opened the tool. */
+export type PathKind = 'road' | 'race' | 'route' | 'river';
+/** A new path of each kind: its uses, style, width, and whether it starts closed (a track is a circuit at once). */
+export const NEW_PATHS: Readonly<Record<PathKind, Pick<MapPath, 'uses' | 'style' | 'width' | 'closed' | 'lay'>>> = {
+  road: { uses: ['road'], style: 'dirt', width: 3, closed: false, lay: true },
+  race: { uses: ['road', 'race'], style: 'asphalt', width: 12, closed: true, lay: true },
+  route: { uses: ['route'], style: 'dirt', width: 3, closed: false, lay: false },
+  // A river (terrain T5): 6 m of water, its bed gravel, carved at load from its first point down to its last.
+  river: { uses: ['river'], style: 'gravel', width: 6, closed: false, lay: true },
+};
+
+/** A new path of a kind through these points; `look`: the style and width chosen for it (absent: the kind's own). */
+export function newPath(kind: PathKind, points: readonly PathPoint[], look: Partial<Pick<MapPath, 'style' | 'width'>> = {}, id = newId(kind === 'road' ? 'path' : kind)): MapPath {
+  const k = NEW_PATHS[kind];
+  return PathSchema.parse({ ...k, id, points, style: look.style ?? k.style, width: look.width ?? k.width, ...(kind === 'race' ? { race: { ...DEFAULT_RACE } } : {}) });
 }
 
 /** A path with its point `index` at `at` (a point dragged). */

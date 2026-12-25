@@ -14,7 +14,7 @@ import {
   GROUND_FIT_BLEND_RANGE,
   fitGroundToPathCommand,
   settlePathOnGroundCommand,
-  MapPath as PathSchema,
+  NEW_PATHS,
   PATH_GRAB_M,
   PATH_LOOKS,
   PATH_STYLES,
@@ -23,7 +23,7 @@ import {
   isRetiredMount,
   liveMount,
   replaceRetiredMountCommand,
-  newId,
+  newPath,
   pathEndJoin,
   pathGeometry,
   pathStretchAt,
@@ -44,6 +44,7 @@ import {
   type MapDocument,
   type MapPath,
   type PathEndJoin,
+  type PathKind,
   type PathStyle,
   type PathUse,
   type RaceSettings,
@@ -91,17 +92,7 @@ interface DrawnPath {
   meshes: Mesh[];
 }
 
-/** What a new path is drawn as (the pane's choice, or the palette card / Shift+G that opened the tool). */
-export type PathKind = 'road' | 'race' | 'route' | 'river';
 const KIND_LABELS: Record<PathKind, string> = { road: 'Road, street or trail', race: 'Track (NPC traffic)', route: 'Route (AI guide line)', river: 'River (carves its bed, carries water)' };
-/** A new path of each kind: its uses, style, width, and whether it starts closed (a track is a circuit at once). */
-const KIND_DEFAULTS: Record<PathKind, { uses: PathUse[]; style: PathStyle; width: number; closed: boolean; lay: boolean }> = {
-  road: { uses: ['road'], style: 'dirt', width: 3, closed: false, lay: true },
-  race: { uses: ['road', 'race'], style: 'asphalt', width: 12, closed: true, lay: true },
-  route: { uses: ['route'], style: 'dirt', width: 3, closed: false, lay: false },
-  // A river (terrain T5): 6 m of water, its bed gravel, carved at load from its first point down to its last.
-  river: { uses: ['river'], style: 'gravel', width: 6, closed: false, lay: true },
-};
 const USE_LABELS: Record<PathUse, [string, string]> = {
   road: ['Road (drawn)', 'Drawn in the game in its style; laid into the ground if you like'],
   race: ['Track (NPC traffic)', 'NPC cars lap it in every mode (set how many below), and wrecked ones come back from its pit lane. One track per map'],
@@ -194,8 +185,8 @@ export class PathTool {
   /** The next new path is a road, the track or a route (palette cards, Shift+G); edits the track if there is one. */
   preset(kind: PathKind): void {
     this.kind = kind;
-    this.style = KIND_DEFAULTS[kind].style;
-    this.width = KIND_DEFAULTS[kind].width;
+    this.style = NEW_PATHS[kind].style;
+    this.width = NEW_PATHS[kind].width;
     const race = kind === 'race' ? racePath(this.host.doc()) : null;
     if (race) {
       this.current = race.id;
@@ -290,7 +281,8 @@ export class PathTool {
     const next = point ?? (path && path !== this.current ? { id: path, index: -1 } : null);
     // (As pointerDown has it: with Shift a click on another path, or on a point of it, puts a point in all the same.)
     const shift = !!this.host.adding?.();
-    const adds = p && !(shift ? this.pointAt(p, this.path?.id) : next) ? this.added(p, shift) : null;
+    // (A new path is only shown here: its id is taken with the click, so that hovering uses none up.)
+    const adds = p && !(shift ? this.pointAt(p, this.path?.id) : next) ? this.added(p, shift, 'path_shown') : null;
     const joins = adds ? this.joined(adds.path, adds.ends).joins : [];
     if (next?.id === this.hovered?.id && next?.index === this.hovered?.index && `${joins.map((j) => j.at)}` === `${this.joins.map((j) => j.at)}`) return;
     this.hovered = next;
@@ -400,10 +392,10 @@ export class PathTool {
     return trackPointAt(this.host.ground() ?? this.host.doc().terrain, p.x, p.y, p.z);
   }
 
-  /** The path with the point a click here puts in, that point's index, and which of its points are new `ends`: of a new path both. Null: this is a new path's first click. */
-  private added(p: Vec3, shift: boolean): { path: MapPath; index: number; ends: number[] } | null {
+  /** The path with the point a click here puts in, that point's index, and which of its points are new `ends`: of a new path both (`id`: its id; absent: a new one). Null: this is a new path's first click. */
+  private added(p: Vec3, shift: boolean, id?: string): { path: MapPath; index: number; ends: number[] } | null {
     const path = this.path;
-    if (!path) return this.pending && { path: this.newPath([this.pending, this.spot(p)]), index: 1, ends: [0, 1] };
+    if (!path) return this.pending && { path: newPath(this.kind, [this.pending, this.spot(p)], { style: this.style, width: this.width }, id), index: 1, ends: [0, 1] };
     let index = this.prepend ? 0 : this.selected >= 0 && this.selected < path.points.length ? this.selected + 1 : path.points.length;
     // Shift-click on the path: a point in the stretch under the pointer.
     if (shift) index = pathStretchAt(path, p.x, p.z) ?? index;
@@ -454,13 +446,6 @@ export class PathTool {
     if (this.commit('Add path point', this.replace(made))) this.selected = add.index;
     // (Still adding at the start: the next click goes in before this one.)
     this.prepend = before && !shift;
-  }
-
-  /** A new path of the pane's kind through these points. */
-  private newPath(points: [number, number, number][]): MapPath {
-    const k = KIND_DEFAULTS[this.kind];
-    const id = newId(this.kind === 'race' ? 'race' : this.kind === 'route' ? 'route' : this.kind === 'river' ? 'river' : 'path');
-    return PathSchema.parse({ id, points, uses: k.uses, style: this.style, width: this.width, closed: k.closed, lay: k.lay, ...(this.kind === 'race' ? { race: { ...DEFAULT_RACE } } : {}) });
   }
 
   pointerMove(p: Vec3 | null): void {
