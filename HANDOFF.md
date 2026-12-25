@@ -43,7 +43,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-25 16:30 UTC, the architecture session for lane B's lead): SKYLINE-FRONTS, our own fronts for the skyline's front row (QUEUE, "Kenney and Quaternius out of the game")
 - Files: `packages/client/src/borderVisuals.ts` only `FACADE_KIT`, `thinFacades` and the front row's lines in `skyline` (core-feel holds the file; agreed by the lead for these); a new generator `tools/content/prepare-fronts.mjs`, its model under `packages/client/public/city/` with lock and provenance; a test. Not touched: ground, forest, coast, `city/facades.glb`, `game/cityVisuals.ts` and the rooms' fronts (lane A's half; the pieces keep the same bay, 2.67 m wide and 4 m high, so one set can serve both).
-- First a proposal: pictures of today and two looks with their numbers in docs/verify/2026-12-25-skyline-fronts/ on `wip/stj-architecture`, code as a patch. No map file, no format number, no check, nothing lands before the owner's word on final art.
+- First a proposal: pictures of today and two looks with their numbers in docs/verify/2026-12-25-skyline-fronts/README.md on `wip/stj-architecture`, code as a patch. No map file, no format number, no check, nothing lands before the owner's word on final art.
 
 ## Claim (2026-12-24 14:39 UTC, lane B's lead for four St. Jasper's sessions): STJ-RESTORE-PLAN in four roles
 - **Owner, direct, 14:08 UTC 12-24.** Rules, the common copy (`wip/stj-baseline`), each role's share of the limits and the handover: docs/coordination/2026-12-24-stj-team/README.md. No check, no prepush and no landing by any of the four; no map format number; nothing in packages/server or infra; nothing on the map before the owner's yes to pictures.
