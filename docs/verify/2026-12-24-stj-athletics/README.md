@@ -252,22 +252,14 @@ leads. Closing them cleanly means a second roof model with solid gables.
 
 ## For whoever joins this
 
-- **Against main 5b25bd824b** my work goes on cleanly, on a checkout of main:
-  `git diff a79ad675 origin/wip/stj-athletics -- content/setpieces/campus.json packages/shared/test | git apply --3way`, then
-  `node tools/content/setpieces.mjs`. The roof isn't in it, main has it. My branch itself holds no main, and I ran no `content:rebuild`; the
-  palette pictures of Pool Hall, Pool Locker Wing, Gym Entrance, Gym Front and the new Stone Portal want making again. The campus session's
-  `pryce-offices.patch` changes the same file: first theirs, then mine, and both go on cleanly (tried for `campus.json` and the tests only).
-- Then the three lists in this order: `steps-ways.json` with SEED 200, `steps-gym-front.json` with 201, `gym-starts-six.steps.json` with 202.
-- **Leave the last ten steps of `draft-old-showers.json` out (20 to 29, "The pool's locker rooms …").** My locker wing brings its own stalls. With
-  all 29 steps there are four pairs in the two rooms, two of them 27 cm apart, one inside the other. With the first 19 everything fits: I applied
-  both to my finished copy, and only without those ten the bots' ways stay as long as they are.
-- **For other lists too:** a `move` across the ground lifts a prop to the ground under a building's floor. A toilet floated 15 cm that way on my
-  copy until this evening. A second `move` with only the height, `[null, 0, null]`, puts it back.
-- The Stone Portal is a new piece, so the coverage map needs one: `steps-portal-coverage.json`, SEED 27. **Until then
-  `coverageMap.test.ts` fails on my branch,** and only that among the 62 test files I ran on an earlier version.
-- **Tests of the finished version:** on main 5b25bd824b with my patch 17 files, 459 tests, all green; on my branch the 14 files that see the new
-  parts. One of them failed there: the bots' way through the south locker room asked for a point 1.28 m from where their floor ends, 1.2 is allowed.
-  Their floor there is the same with and without the wall beside the toilet, so I moved the test's point to the start of the aisle (d6d154c7).
+- **The building is joined:** its pieces are in the second set (`wip/campus-pieces-2` b553868a) with one Stone Portal on the coverage map, and its three
+  lists are on the common copy (seeds 131, 132 and 133). Only the washrooms' four lists, below, wait to go on.
+- **For other lists too:** a `move` across the ground lifts a prop to the ground under a building's floor. A toilet floated 15 cm that way on an
+  earlier copy. A second `move` with only the height, `[null, 0, null]`, puts it back.
+- **Bots' floor goes by squares of 20 cm.** A handle 3 cm deep that reached into the next square closed a lane of 1.83 m for them; shifted by
+  9 cm the same lane is open and 2 m wide. When a way closes for no visible reason, try the piece a few centimetres to either side.
+- **Tests of the finished building:** on main 5b25bd824b with my patch 17 files, 459 tests, all green. On my branch, now with the common copy's code, the
+  four files that see the pieces and the coverage map (134 tests) are green.
 - **`botPoolLadder.test.ts` reads the live map,** so its second case fails once this building is on it: from the ladder's old place a bot
   now jumps out over the edge instead of climbing. With its two points at the new ladder, from (169, 0.05, 29.5) to (165.6, 1.5, 29.5), it
   passes; I played both cases on the copy. The file isn't mine, so I left it.
@@ -276,58 +268,54 @@ leads. Closing them cleanly means a second roof model with solid gables.
 
 ## The washrooms of the other halls (four step lists)
 
-**Built on the common copy only: no piece changed, nothing on the map.** One family in four halls, eight rooms: white tile 2.2 m high behind
-stalls, showers and sinks, one stall shut and one open, our cabinet with the mirror, light in every room.
-[Before and after, ten rows on one sheet](pictures/9-washrooms.jpg), nine on High, the last on Low.
+**Built on the common copy of 24 December, 23:44 UTC (1ee9ff6f, content b39e97c6f9f0). No piece changed, nothing on the map.** One family in four
+halls, eight rooms: white tile 2.2 m high behind stalls, showers and sinks, one stall shut and one open, navy doors with pale handles, our
+cabinet with the mirror. [Before and after on one sheet](pictures/9-washrooms.jpg), all on High but the last two rows.
 
-| List | Seed | What it does | Blocks | Props | Kinds | Lights |
-|---|---|---|---|---|---|---|
-| `steps-washroom-wexcombe.json`, 44 steps | 203 | **Wexcombe, second and third floor.** A tiled wall between the two windows: on its west side the stalls and a bench, on its east side the new showers and two sinks | 0 | −2 | −1 | +4 |
-| `steps-washroom-aldergrove.json`, 60 | 204 | **Aldergrove, ground and second floor.** Stalls and showers in one row on one tiled wall, three sinks on another, a bench. The thin west wall runs to the end now, so no bare stone shows in the corner | +6 | +2 | −1 | +2 |
-| `steps-washroom-pryce.json`, 48 | 205 | **Harlan Pryce, three floors.** A door on each stall. The sinks stand a metre further from the stalls, on white tile | +9 | 0 | 0 | 0 |
-| `steps-washroom-brennock.json`, 20 | 206 | **Brennock, top floor.** A wall with a 2.1 m doorway across the empty end of the stair hall; behind it two stalls, two sinks and a window. The landing keeps its light and its east window | +8 | +4 | 0 | +1 |
-| **Together** | | | **+23 of 25** | **+4** | **−2** | **+7 of 8** |
+| List, seed | What it does | Blocks | Props | Kinds | Lights |
+|---|---|---|---|---|---|
+| `steps-washroom-wexcombe.json`, 48 steps, 200 | **Wexcombe, second and third floor.** A tiled wall between the two windows: on its west side the stalls and a bench, on its east side the showers and two sinks | +4 | −2 | −1 | 0 |
+| `steps-washroom-aldergrove.json`, 68, 201 | **Aldergrove, ground and second floor.** Stalls and showers in one row on one tiled wall, three sinks on another, a bench. The thin west wall runs to the end now, so no bare stone shows in the corner | +10 | +2 | −1 | +2 |
+| `steps-washroom-pryce.json`, 60, 202 | **Harlan Pryce, three floors.** A door on each stall. The sinks stand a metre further from the stalls, on white tile | +15 | 0 | 0 | 0 |
+| `steps-washroom-brennock.json`, 27, 203 | **Brennock, top floor.** A wall with a doorway 2.1 m wide in a walnut frame across the empty end of the stair hall; behind it two stalls, two sinks and a window. The landing keeps its lamp and its east window | +13 | +4 | 0 | +1 |
+| **Together, of what I may spend** | | **+42 of 45** | **+4 of 5** | **−2** | **+3 of 3** |
 
-**They go on after `draft-old-showers.json` (its 19 steps),** because Aldergrove's list moves the showers which that one brings a metre to the west.
-With the gym's 45 blocks and 2 lights my share stands at 68 of 70 and 9 of 10.
+**One wish more than my share: a lamp for each of Wexcombe's two rooms.** You wrote "light in every one", and three lights are Aldergrove's two
+and Brennock's one. By day the two windows and the corridor's lamp light them, but the stall doors stand nearly black in the shade (last
+High row of the sheet). `steps-washroom-wexcombe-lamps.json` (2 steps, seed 204, after the four) hangs one before the stalls on each floor. It isn't in
+any number here.
 
 **How the stalls work**
 
 - **The open one can be used.** Bodies of all three sizes walk in and out again, walking and running, in all eight rooms.
-- **No toilet is in sight from a corridor,** from none of 5,591 places on a 25 cm grid. In Harlan Pryce it was 130 of 807 on the ground floor.
+- **No toilet is in sight from a corridor,** from none of 5,687 places on a 25 cm grid. In Harlan Pryce it was 130 of 839 on the ground floor.
   Only the foot of one shows there through the gap under the open door. From inside a room one does see the toilet of the open stall.
 - **The shut one is solid behind its door, so nobody can be caught in it.** Over a thin door of the same height the usual body got in, in 5 to 8
   of 96 tries, jumping with its legs tucked up, and a large one set down in Brennock's didn't get out in 96. The price: standing on a sink one
   sees a navy lid.
 - **The doors are painted navy,** the blue of our shower curtains. Walnut's grain would run across on a block, and MapMaker can't turn it.
   It is one more colour on the map, on a material that is there already.
+- **2 m lanes and 1.5 m free before every door** hold in all eight rooms, measured on the solids.
 
-**Checked** with the capacity session's `check.sh` (99958070, with `closed.mts`) on the common copy with the showers' list and these four, content
-0198302f2604:
+**Checked** with the capacity session's `check.sh` (44e4bff9) on that common copy with the four lists, content 6991fb55cdcd:
 
-| | Common copy | With the showers' list and these four |
+| | Common copy | With the four lists |
 |---|---|---|
-| Solid blocks, props, kinds, lights | 2,746, 1,491, 116, 216 | 2,779 (10 of them the showers' list), 1,491, 114, 223 |
-| Model files, its estimate of draws | 206, 127 | 204, 125 |
+| Solid blocks, props, kinds, lights | 2,823, 1,492, 118, 225 | 2,865, 1,496, 116, 228 |
+| Model files, its estimate of draws | 212, 131 | 210, 129 |
 | Walks from the lawn to the corridors and from there to every stall, sink, shower and bench, both ways | | 156 of 156 for each of the three bodies; least headroom 2.59 m |
 | Bodies let loose for 20 s, 144 of each size in one room of each hall | | none caught, none shut in |
 | Bots | 1,888 ways | the same ways, none longer; no trap; no new floor out of their reach. They come up to every stall, sink and shower, but not into a stall |
-| Double partitions | 81 of 96 | 81 of 96, **the one thing it calls FAILED,** and the common copy alone gives the same (see "What it costs") |
+| Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
 
-**With everything joined** (the second set of pieces b553868a, the campus session's lists of 577bd4c1 with the new offices and the chapel's outside,
-Architecture's windows, my three lists) the four go on without a refusal: 2,782 blocks, **1,494 of 1,500 props,** 115 kinds, 230 lights. There too
-no toilet is in sight, all three bodies get in and out of the open stalls, and bots reach every spot. The options for Aldergrove's and
-Brennock's fronts go on before or after them.
+It ends with "nothing failed".
 
 **What I don't like in the pictures, and left:**
 
-- The doors have no handles. That would be 16 blocks, and 2 are left.
-- Brennock's doorway has no frame, unlike the others on that floor. That would be 3.
-- **Between the bench and the stalls in Wexcombe there are 1.8 m, not your 2.** Moving the tiled wall 20 cm further east would give them, but it
-  cuts the bots off from the showers and the sinks. Without the two steps for the bench it is 2.3 m.
-- Wexcombe's shut stall is 78 cm wide, narrower than the others, to leave 2.1 m of room round the wall's end.
-- In Aldergrove the open door stands hard beside the front of the shut stall.
+- Wexcombe's stall doors are dark without the two lamps.
+- Wexcombe's shut stall is 78 cm wide, narrower than the others, to leave 2.1 m of room round the tiled wall's end.
 - The walls opposite Aldergrove's sinks and round Wexcombe's windows are bare plaster.
+- The partitions' and doors' paint is quite even, without wear.
 - The toilets are the household pack's until lane A's own come.
 
 **For a later set of pieces.** The lists hide these parts, so nothing of them shows on the copy:
