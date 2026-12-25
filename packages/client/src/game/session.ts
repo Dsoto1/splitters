@@ -1861,8 +1861,8 @@ export class GameSession {
     // how far off someone is counts from that line, or the pull takes a crosshair that is on them half a metre off. All
     // else stays the eye's, where the rounds leave from. (In first person nothing lies between the two.)
     const local = slot === this.slot ? this.local : this.others.find((o) => o.slot === slot)?.seat.local;
-    const cameraAt = (yaw: number, pitch: number): Vec3 | null =>
-      local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, yaw, pitch, local.shoulder, cameraRoom(local, this.knowsShoulder), local.cameraReach).pos;
+    const cameraAt = (yaw: number, pitch: number, reach?: number): Vec3 | null =>
+      local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, yaw, pitch, local.shoulder, cameraRoom(local, this.knowsShoulder), reach).pos;
     /** The crosshair's line beside the eye's, looking along `yaw` and `pitch` with the camera at `cam`. */
     const besideEye = (cam: Vec3 | null, yaw: number, pitch: number): Vec3 => {
       if (!cam) return { x: 0, y: 0, z: 0 };
@@ -1879,7 +1879,7 @@ export class GameSession {
       const dp = pitch - fromPitch;
       return { dy, dp, off: Math.hypot(dy, dp) };
     };
-    const cam = cameraAt(input.yaw, input.pitch);
+    const cam = cameraAt(input.yaw, input.pitch, local?.cameraReach);
     const beside = besideEye(cam, input.yaw, input.pitch);
     let best: { dy: number; dp: number; score: number; dist: number; chest: Vec3 } | null = null;
     for (const p of this.interp.sample(now)) {
@@ -1907,8 +1907,9 @@ export class GameSession {
     const pull = aimAssistPull(dt, best.score, cone, level);
     const yaw = input.yaw + best.dy * pull;
     const pitch = input.pitch + best.dp * pull;
-    // (At a wall's end the camera jumps in or out as the view turns, and the crosshair with it. Where a pull would leave
-    // it no closer and the next one would pull back, it isn't made, or the view would swing to and fro there by itself.)
+    // (At a wall's end the camera comes in or goes out as the view turns, and the crosshair with it. Where a pull would
+    // leave it no closer once the camera is as far out as it gets there, and the next one would pull back, it isn't made,
+    // or the view would swing to and fro there by itself.)
     const then = cam && turnTo(best.chest, besideEye(cameraAt(yaw, pitch), yaw, pitch), yaw, pitch);
     if (!then || then.off < best.score || then.dy * best.dy + then.dp * best.dp > 0) {
       input.yaw = yaw;

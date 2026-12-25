@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PhysicsWorld, initPhysics, lookAngles, thirdPersonCamera, viewDirection, type RoomQuery, type Vec3 } from '@tiletrigger/shared';
+import { PhysicsWorld, initPhysics, lookAngles, stepReach, thirdPersonCamera, viewDirection, type RoomQuery, type Vec3 } from '@tiletrigger/shared';
 import { ASSIST_CONE, aimAssistPull, onTargetCone, stickSlowdown } from '../src/game/aimAssist.ts';
 
 /**
@@ -15,8 +15,8 @@ interface Look { yaw: number; pitch: number; padSlow: number; padOnly: boolean; 
 const DT = 1 / 60;
 const EYE: Vec3 = { x: 3, y: 1.62, z: -2 };
 const open: Ray = () => null;
-/** What the camera meets: the level along a ray, and (from a host that knows the shoulder) the room its near edge keeps. */
-interface World { behind?: Ray; room?: RoomQuery | undefined }
+/** What the camera meets: the level along a ray, and (from a host that knows the shoulder) the room its near edge keeps; how far out it is by now. */
+interface World { behind?: Ray; room?: RoomQuery | undefined; reach?: number | undefined }
 
 /** An enemy standing `d` m from the eye, `turn` radians round from north: where their feet and their chest are. */
 const enemy = (d: number, turn = 0.4) => ({ slot: 7, alive: true, stance: 0, x: EYE.x + Math.sin(turn) * d, y: 0, z: EYE.z + Math.cos(turn) * d });
@@ -24,7 +24,7 @@ const chestOf = (p: { x: number; y: number; z: number }): Vec3 => ({ x: p.x, y: 
 
 /** A bare session with player 0 and a second player on the screen (slot 1); `side`: the shoulder of whoever aims (undefined: first person). */
 function assist(slot: 0 | 1, side: number | undefined, people: object[], o: World & { knows?: boolean; level?: (from: Vec3, d: Vec3, max: number) => { dist: number } | null } = {}) {
-  const player = (s: number | undefined) => ({ shoulder: s, physics: { raycastWorld: o.behind ?? open, roomWorld: o.room } });
+  const player = (s: number | undefined) => ({ shoulder: s, get cameraReach() { return o.reach; }, physics: { raycastWorld: o.behind ?? open, roomWorld: o.room } });
   const other = side === undefined ? 1 : undefined;
   const s = Object.assign(Object.create(GameSession.prototype) as object, {
     seats: [{ slot: 0, hud: { team: () => undefined }, local: player(slot === 0 ? side : other) }], others: [{ slot: 1, seat: { local: player(slot === 1 ? side : other) } }],
@@ -123,6 +123,30 @@ describe('aim assist in third person', () => {
           expect([swing, jumps <= 1, miss(look, chest, side, there) <= from], `side ${side}, start ${start}, ${knows ? 'this' : 'an older'} host: ${jumps} jumps`).toEqual([0, true, true]);
         }
     }
+  });
+
+  it('comes to rest at a wall\'s end too where the camera comes in at once and goes out step by step', async () => {
+    await initPhysics();
+    // Walls that begin a little behind you, someone five metres on just between: turned onto them from the camera beside
+    // the wall it clears the wall's end and goes out past them, turned back it comes in again.
+    for (const [off, end, turn] of [[0.6, -2, 0], [1.2, -2, -0.25], [0.5, -1, -0.25]] as const)
+      for (const side of [1, -1])
+        for (const start of [0, -0.04, 0.04]) {
+          const world = new PhysicsWorld([{ min: [EYE.x + Math.min(side * off, side * (off + 0.3)), 0, EYE.z + end], max: [EYE.x + Math.max(side * off, side * (off + 0.3)), 3, 40] }] as never);
+          const there: World = { behind: (o, d, max) => world.raycastWorld(o, d, max), room: (at, rot, half, d, max) => world.roomWorld(at, rot, half, d, max) };
+          const p = enemy(5, side * turn);
+          const look = lookAt(chestOf(p), side, there);
+          look.yaw += side * start;
+          const step = assist(0, side, [p], Object.assign(there, { knows: true }));
+          let swing = 0;
+          for (let i = 0; i < 90; i++) {
+            const yaw = look.yaw;
+            there.reach = stepReach(there.reach, thirdPersonCamera(there.behind!, EYE, look.yaw, look.pitch, side, there.room).share);
+            step(look);
+            if (i >= 60) swing += Math.abs(look.yaw - yaw);
+          }
+          expect(swing, `${off} m beside you from ${end}, side ${side}, start ${start}`).toBeLessThan(0.001);
+        }
   });
 
   it('pulls as strongly as in first person: the same share of the way each frame, from either side', () => {
