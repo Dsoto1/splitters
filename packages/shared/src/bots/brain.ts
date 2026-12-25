@@ -5261,8 +5261,9 @@ export class BotBrain {
       // player would; it lands crouched behind the cover, which is where the hide phase wants it.
       if (sprint && underFire && me.sprinting && me.grounded && d > 3.4 && d < 7 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
         this.slidFor = c;
-        // (Not over a mine: a slide neither stops nor turns, and saw it only once it was under way.)
-        if (this.rng() < 0.4 + this.tactical * 0.4 && !this.mineOnSlide(view, moveYaw)) {
+        // (Not over a mine: a slide neither stops nor turns, and saw it only once it was under way. It goes off the way
+        // it is moving, which after a turn isn't yet the way it wants.)
+        if (this.rng() < 0.4 + this.tactical * 0.4 && !this.mineOnSlide(view, moveYaw) && !this.mineOnSlide(view, Math.atan2(this.moveX, this.moveZ))) {
           this.slideUntil = tick + Math.round(TICK_RATE * SLIDE.maxSeconds);
           return { moveYaw, sprint: false, stance: 1, moveScale: 1, shoot: false };
         }
