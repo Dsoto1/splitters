@@ -18,8 +18,8 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import type { EditRect, FaceCache, MapDocument, MapEntity, MapPath, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
+import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, drawnLine, pathDrawLevels, pathJoins, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -28,7 +28,7 @@ import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
-import { buildGuideLines, buildPathMeshes, disposePathMeshes, movePathMeshes, pathOfMesh } from '../pathMeshes.ts';
+import { buildGuideLines, disposePathMeshes, madeFrom, movePathMeshes, pathOfMesh, redrawPathMeshes, sameMade } from '../pathMeshes.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
@@ -158,6 +158,8 @@ export class EditorView {
   private mapMeshes: Mesh[] = [];
   /** The race track's road, curbs and arches (rebuilt with the map). */
   private roadMeshes: Mesh[] = [];
+  /** What those were made from (madeFrom). */
+  private roadMade: readonly unknown[] = [];
   private dimMeshes: Mesh[] = [];
   /** What the meshes were last built from: an edit rebuilds only what it changed (a prop moved: no tile, terrain or road meshes). */
   private builtTheme = '';
@@ -169,14 +171,10 @@ export class EditorView {
   private drawnBores: readonly GroundCut[] = [];
   /**
    * What edits made again and what they kept, since MapMaker opened (tests, tools/perf/mapmaker-times): paths drawn
-   * again and kept when the ground changed; the ground's meshes built, and moved where they are; entities' visuals made,
-   * and brought back as they were.
+   * again and kept when one of them or the ground changed; the ground's meshes built, and moved where they are; entities'
+   * visuals made, and brought back as they were.
    */
   readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0, nodes: 0, nodesKept: 0 };
-  /** The paths the last ground change reached (moved with the ground), or null. */
-  private pathsUnder: Set<string> | null = null;
-  /** Where that change was. */
-  private pathsMoved: EditRect[] | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
@@ -609,26 +607,21 @@ export class EditorView {
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
     // (A buried tunnel that moves under a hill changes no height, only what it cuts out of the ground: groundBore.ts.)
     const cutsKey = this.shownTerrain ? boresKey : '';
+    /** The paths the ground changed under, and where it did (null: it didn't, or they are all drawn anew). */
+    let bedded: Set<string> | null = null;
+    let relaid: EditRect[] | null = null;
     if (this.shownTerrain !== this.drawnTerrain || doc.classicStructure.theme !== this.builtTheme || cutsKey !== this.drawnCuts) {
       // The paths and roads lie on the ground: drawn again with it, but only those it changed under (a structure's
       // Save reshapes the ground round its copies: redrawing all of a big map's roads and paths with it was a sixth of
-      // the Save's redraw; docs/FLAKES.md "Save with 10 copies"). A new ground of another size, a theme or the paths
-      // themselves changed: all of them.
+      // the Save's redraw; docs/FLAKES.md "Save with 10 copies"). A new ground of another size, or another theme: all of
+      // them.
       const shownBores = this.shownTerrain ? bores : [];
-      let only: Set<string> | null = null;
-      if (this.drawnPaths === doc.paths && doc.classicStructure.theme === this.builtTheme && this.drawnTerrain && this.shownTerrain) {
-        const changed = groundRegion(this.drawnTerrain, this.shownTerrain, 0);
-        if (changed) {
-          const where = [...changed, ...cutsRegion(this.drawnBores, shownBores)];
-          this.pathsMoved = changed;
-          only = new Set();
-          // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
-          for (const p of doc.paths ?? []) {
-            const g = pathGeometry(p);
-            if (pathsMeet(where, [{ points: g.samples.map((q) => [q.x, q.y, q.z]), width: p.width, closed: g.loop }], PATH_KEEP_MARGIN)) only.add(p.id);
-          }
-        }
-      }
+      if (doc.classicStructure.theme === this.builtTheme) relaid = groundRegion(this.drawnTerrain ?? null, this.shownTerrain ?? null, 0);
+      if (relaid) {
+        const [where, joins] = [[...relaid, ...cutsRegion(this.drawnBores, shownBores)], pathJoins(doc.paths)];
+        // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
+        bedded = new Set((doc.paths ?? []).filter((p) => p.points.length >= 2 && pathsMeet(where, [{ points: drawnLine(p, joins).map((q) => [q.x, q.y, q.z]), width: p.width }], PATH_KEEP_MARGIN)).map((p) => p.id));
+      } else this.drawnPaths = null;
       // (The ground's own meshes stay, moved and cut where they are, unless more than heights and cuts changed.)
       const moves = doc.classicStructure.theme === this.builtTheme;
       this.drawnCuts = cutsKey;
@@ -640,50 +633,11 @@ export class EditorView {
         this.styler.buildTerrain(shown, 'edmap');
         this.redraws.ground++;
       }
-      if (only) this.pathsUnder = only;
-      else {
-        this.drawnPaths = null;
-        this.pathsMoved = null;
-      }
     }
     this.shownLevel = level;
     this.shownLevelHeight = doc.classicStructure.levelHeight;
     this.showBuried(shown, level);
-    if (doc.paths !== this.drawnPaths) {
-      this.drawnPaths = doc.paths;
-      this.pathsUnder = null;
-      this.pathsMoved = null;
-      this.redraws.paths += doc.paths?.length ?? 0;
-      disposeRoadMeshes(this.roadMeshes);
-      disposePathMeshes(this.pathMeshes);
-      this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
-      this.pathMeshes = buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath');
-      for (const m of this.guideLines) m.dispose();
-      this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
-      // (Rivers' water: read from the ground as made, where their paths still lay.)
-      this.scenario.rivers(doc, doc.terrain, 'edriver');
-    } else if (this.pathsUnder) {
-      // Only the paths the ground changed under are moved with it; the rest stay as they are.
-      const ids = this.pathsUnder;
-      const inside = regionTest(this.pathsMoved);
-      this.pathsUnder = null;
-      this.pathsMoved = null;
-      this.redraws.paths += ids.size;
-      this.redraws.pathsKept += (doc.paths?.length ?? 0) - ids.size;
-      if (ids.size) {
-        const race = racePath(doc);
-        if (race && ids.has(race.id)) {
-          disposeRoadMeshes(this.roadMeshes);
-          this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
-        }
-        if (this.shownTerrain) movePathMeshes(this.pathMeshes.filter((m) => ids.has(pathOfMesh(m) ?? '')), this.shownTerrain, inside);
-        if ((doc.paths ?? []).some((p) => ids.has(p.id) && pathRiver(p))) this.scenario.rivers(doc, doc.terrain, 'edriver');
-        if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
-          for (const m of this.guideLines) m.dispose();
-          this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
-        }
-      }
-    }
+    if (doc.paths !== this.drawnPaths || bedded) this.drawPaths(doc, shown, bedded, regionTest(relaid));
     // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
     this.backdrop.build(shown, boxes);
     this.breakMarks.update(boxes);
@@ -718,6 +672,42 @@ export class EditorView {
     }
     // Trim is pickable too, so it can be painted.
     return drawn;
+  }
+
+  /**
+   * The paths after an edit: drawn again are those it changed and those joined with them (redrawPathMeshes); the others
+   * the ground changed `under` (`inside`: where it did) are moved with it. All of them at first, in another theme or on a
+   * ground of another size (drawnPaths null).
+   */
+  private drawPaths(doc: MapDocument, shown: MapDocument, under: ReadonlySet<string> | null, inside: (x: number, z: number) => boolean): void {
+    const [was, now] = [this.drawnPaths, doc.paths ?? []];
+    this.drawnPaths = doc.paths;
+    if (!was) disposePathMeshes(this.pathMeshes.splice(0));
+    let again: ReadonlySet<string> = new Set();
+    if (was !== doc.paths) ({ meshes: this.pathMeshes, again } = redrawPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', this.pathMeshes));
+    if (under && this.shownTerrain) movePathMeshes(this.pathMeshes.filter((m) => under.has(pathOfMesh(m)!) && !again.has(pathOfMesh(m)!)), this.shownTerrain, inside);
+    /** Whether the edit changed one of these, or the ground under it. */
+    const changed = (which: (paths: readonly MapPath[]) => readonly MapPath[]): boolean => {
+      const [a, b] = [which(was ?? []), which(now)];
+      return !was || a.length !== b.length || b.some((p, i) => p !== a[i] || under?.has(p.id));
+    };
+    // (The race road, also where another comes to lie over it or under it, or to open into it.)
+    const race = racePath(doc);
+    const made = race ? madeFrom(race, pathJoins(now), pathDrawLevels(now)) : [];
+    if (changed((paths) => [racePath({ paths })].flatMap((p) => p ?? [])) || !sameMade(made, this.roadMade)) {
+      this.roadMade = made;
+      disposeRoadMeshes(this.roadMeshes);
+      this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
+    }
+    if (changed((paths) => paths.filter((p) => !pathDrawn(p)))) {
+      for (const m of this.guideLines) m.dispose();
+      this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
+    }
+    // (Rivers' water: read from the ground as made, where their paths still lay.)
+    if (changed((paths) => paths.filter(pathRiver))) this.scenario.rivers(doc, doc.terrain, 'edriver');
+    const redrawn = now.filter((p) => !was || again.has(p.id) || under?.has(p.id)).length;
+    this.redraws.paths += redrawn;
+    this.redraws.pathsKept += now.length - redrawn;
   }
 
   /** The tiles the window glass was last built from (setMap). */

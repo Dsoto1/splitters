@@ -1871,6 +1871,63 @@ async function editoruxFlow(browser) {
   await page.keyboard.press('Control+z');
   await page.waitForFunction((n) => window.__editor.doc.paths?.at(-1)?.points.length === n, was.points.length, { timeout: T(5000) }).catch(() => {});
   {
+    // An end by another path: a ring shows where the map is drawn with the two joined, and a click or a drag puts the end
+    // right there; with Alt held it stays under the pointer. One undo step each.
+    const before = (await doc()).paths.length;
+    await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 30 }));
+    await page.selectOption('#ed-path-list', '');
+    for (const [x, z] of [[18, 33], [42, 33]]) await clickAt(x, 0, z);
+    await page.selectOption('#ed-path-list', '');
+    await clickAt(30, 0, 20);
+    const by = (await doc()).paths.at(-1);
+    // (60 cm before that path's edge.)
+    const edge = by.points[0][2] - by.width / 2;
+    const near = await at(30, 0, edge - 0.6);
+    const ringSays = (says) => page.waitForFunction((says) => {
+      const [ring, line] = [window.__editor.view.scene.getMeshByName('pathRing'), document.getElementById('ed-target').textContent];
+      return ring && new RegExp(says).test(line) && { x: ring.position.x, z: ring.position.z, line };
+    }, says, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
+    const end = async () => (await doc()).paths.at(-1).points[1];
+    await page.mouse.move(near.x, near.y);
+    const shown = await ringSays('^Click: the end joins Path \\d+');
+    await shot('path-join-ring');
+    await page.mouse.click(near.x, near.y);
+    await page.waitForFunction((n) => window.__editor.doc.paths.length === n, before + 2, { timeout: T(5000) }).catch(() => {});
+    const clicked = await end();
+    check(shown && Math.abs(shown.z - edge) < 0.02 && Math.hypot(clicked[0] - shown.x, clicked[2] - shown.z) < 0.02, `a path's end put by another path goes to that one's edge, where a ring showed it before the click (${JSON.stringify({ edge, shown, clicked })})`);
+    // Taken hold of again: with Alt it stays 60 cm off, without it goes to the edge.
+    const dragEnd = async (held) => {
+      const from = await end();
+      const h = await at(from[0], from[1], from[2]);
+      if (held) await page.keyboard.down(held);
+      await page.mouse.move(h.x, h.y);
+      await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: T(5000) }).catch(() => {});
+      await page.mouse.down();
+      await page.mouse.move(near.x + 40, near.y + 20, { steps: 3 });
+      await page.mouse.move(near.x, near.y, { steps: 3 });
+      const says = await ringSays(held ? '^Stays here \\(Alt\\).*Path \\d+' : '^Joins Path \\d+');
+      await page.mouse.up();
+      if (held) await page.keyboard.up(held);
+      return { says, put: await end() };
+    };
+    const free = await dragEnd('Alt');
+    check(free.says && Math.abs(free.says.z - edge) < 0.02 && Math.abs(free.put[2] - (edge - 0.6)) < 0.15, `with Alt held a dragged end stays under the pointer, the ring and the line below telling that it is drawn joined (${JSON.stringify(free)})`);
+    const snapped = await dragEnd('');
+    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && !(await page.evaluate(() => window.__editor.view.scene.getMeshByName('pathRing'))), `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify(snapped)})`);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction((z) => window.__editor.doc.paths.at(-1).points[1][2] === z, free.put[2], { timeout: T(5000) }).catch(() => {});
+    check(JSON.stringify(await end()) === JSON.stringify(free.put), 'one undo puts the end back where it was');
+    // (The map as it was, its path open in the pane again.)
+    for (let n = 0; n < 6 && (await doc()).paths.length > before; n++) {
+      const rev = await page.evaluate(() => window.__editor.history.revision);
+      await page.keyboard.press('Control+z');
+      await page.waitForFunction((r) => window.__editor.history.revision !== r, rev, { timeout: T(5000) }).catch(() => {});
+    }
+    await page.selectOption('#ed-path-list', road.id);
+    await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 40 }));
+    await settle();
+  }
+  {
     // Fit ground to a path, and the path onto the ground (the Paths pane's Ground buttons): one undo step each.
     // The ground as made at a point (between the terrain's vertices), and the edit count.
     const groundAt = (x, z) => page.evaluate(([x, z]) => {
