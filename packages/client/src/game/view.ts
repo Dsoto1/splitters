@@ -1578,9 +1578,9 @@ export class GameView {
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
     // Characters are built one a frame (game/buildTurns.ts).
-    const turns = new BuildTurns(performance.now(), () => {
+    const turns = (this.turns = new BuildTurns(performance.now(), () => {
       if (perfProbe.on) perfProbe.n[COUNT.built]!++;
-    });
+    }));
     this.characters.turn = (alive) => turns.turn(alive);
     this.scene.onBeforeRenderObservable.add(() => turns.frame());
     this.creatures = new CreatureLibrary(this.scene);
@@ -8402,6 +8402,8 @@ export class GameView {
   /** The loading screen is up (the session says so). */
   behindVeil = false;
   private readonly veilDraws = new VeilDraws();
+  /** Characters are built one a frame (buildTurns.ts). */
+  private readonly turns: BuildTurns;
   /** How many wait for frames to be drawn (afterFrames): meanwhile none is put off. */
   private framesWanted = 0;
 
@@ -8453,7 +8455,11 @@ export class GameView {
       }
     }
     // Behind the loading screen drawing makes room for the files that are still coming (veilDraws.ts).
-    if (!this.veilDraws.due(now, this.behindVeil && !this.framesWanted, this.scene.getWaitingItemsCount())) return;
+    if (!this.veilDraws.due(now, this.behindVeil && !this.framesWanted, this.scene.getWaitingItemsCount())) {
+      // (A body a frame is built as before: they don't wait for the drawing.)
+      this.turns.between();
+      return;
+    }
     this.veilDraws.draws(performance.now());
     try {
       this.scene.render();

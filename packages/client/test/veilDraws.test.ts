@@ -1,7 +1,7 @@
 // VEIL-DRAWS: behind the loading screen every frame was drawn as fast as it went, and on a slow machine the pictures still
 // coming in waited for them.
 import { describe, expect, it } from 'vitest';
-import { VEIL_GAP_MS, VEIL_SHARE, VeilDraws } from '../src/game/veilDraws.ts';
+import { VEIL_GAP_MS, VEIL_SHARE, VEIL_SLOW_MS, VeilDraws } from '../src/game/veilDraws.ts';
 
 /** `ms` of a page whose drawn frames take `cost` (ms until the browser gives the next one), 16 ms else; how much of it was drawing. */
 function run(cost: number, up: boolean, waiting: number, ms = 20000) {
@@ -32,6 +32,11 @@ describe('drawing behind the loading screen', () => {
   it('is held back nowhere else: no files on their way, or the loading screen gone', () => {
     expect(run(300, true, 0).share).toBe(1);
     expect(run(300, false, 5).share).toBe(1);
+  });
+  it('puts nothing off where frames are quick, however many files are on their way', () => {
+    expect(run(16, true, 50).share).toBe(1);
+    expect(run(VEIL_SLOW_MS - 1, true, 50).share).toBe(1);
+    expect(run(VEIL_SLOW_MS, true, 50).share).toBeLessThan(0.3);
   });
   it('goes on at once when the loading screen goes or the last file is in', () => {
     const v = new VeilDraws();

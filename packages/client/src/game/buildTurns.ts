@@ -56,7 +56,19 @@ export class BuildTurns {
    */
   frame(now = performance.now()): number {
     const dt = now - this.last;
-    let permits = this.usual < BUILD_CATCH_UP_MS ? 1 : Math.max(1, Math.floor(dt / 16));
+    const built = this.let(this.usual < BUILD_CATCH_UP_MS ? 1 : Math.max(1, Math.floor(dt / 16)));
+    this.usual += (dt - this.usual) * SMOOTHING;
+    this.last = now;
+    return built;
+  }
+
+  /** A moment in which the page draws no frame (behind the loading screen, veilDraws.ts): one build goes. No frame, so the usual frame time stays. */
+  between(): number {
+    return this.let(1);
+  }
+
+  /** The next builds go, `permits` of them at most; how many there were. */
+  private let(permits: number): number {
     let built = 0;
     while (permits > 0 && this.waiting.length) {
       const w = this.waiting.shift()!;
@@ -69,8 +81,6 @@ export class BuildTurns {
       built++;
       permits--;
     }
-    this.usual += (dt - this.usual) * SMOOTHING;
-    this.last = now;
     return built;
   }
 }

@@ -2,12 +2,14 @@
  * Drawing behind the loading screen (VEIL-DRAWS, `?perfoff=veildraws`). Nobody sees those frames; they are drawn because
  * drawing is what readies the first ones of play. But while files are still coming in, a frame is also what holds them up:
  * a picture is unpacked in a worker and has to come back to the page between two frames, two to four at a time, and on a
- * slow machine a frame behind the loading screen takes half a second. So as long as something is on its way, drawing gets
- * a quarter of the time.
+ * slow machine a frame behind the loading screen takes half a second. So there, as long as something is on its way,
+ * drawing gets a quarter of the time. Where frames are quick nothing is put off: they hold nothing up.
  */
 
 /** Drawing's share of the time while files are coming in behind the loading screen. */
 export const VEIL_SHARE = 0.25;
+/** Frames that take less than this (ms) put none off. */
+export const VEIL_SLOW_MS = 100;
 /** No frame is put off longer than this (ms). */
 export const VEIL_GAP_MS = 1500;
 
@@ -23,7 +25,8 @@ export class VeilDraws {
    */
   due(now: number, up: boolean, waiting: number): boolean {
     if (this.drawnAt !== null) {
-      this.from = now + Math.min(VEIL_GAP_MS, (now - this.drawnAt) * (1 / VEIL_SHARE - 1));
+      const took = now - this.drawnAt;
+      this.from = took < VEIL_SLOW_MS ? now : now + Math.min(VEIL_GAP_MS, took * (1 / VEIL_SHARE - 1));
       this.drawnAt = null;
     }
     return !up || waiting === 0 || now >= this.from;
