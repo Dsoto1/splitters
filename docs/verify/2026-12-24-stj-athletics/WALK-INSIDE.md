@@ -1,7 +1,7 @@
 # A walk through the halls: the ten weakest places indoors
 
 25 December 2026, Athletics session, for lane B's lead. A list to choose from. **What the lead chose stands as step lists on a copy since:
-[six lists for the halls, indoors](INDOORS.md).** Nothing is on the map.
+[seven lists for the halls, indoors](INDOORS.md).** Nothing is on the map.
 
 I walked the common copy with the five washroom lists on it (`4c4740eced74`) at eye height, 1.65 m: the corridors, landings and rooms of
 Harlan Pryce, Ravelstone, Brennock, Wexcombe and Aldergrove, Lantern Hall, the mess hall and its kitchen, the gym and the pool, the old hall,

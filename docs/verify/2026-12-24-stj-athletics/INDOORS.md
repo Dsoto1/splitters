@@ -1,10 +1,10 @@
-# Six lists for the halls, indoors
+# Seven lists for the halls, indoors
 
-25 December 2026, Athletics session, for lane B's lead. What you chose from [the walk](WALK-INSIDE.md), one step list per building.
-**Built on a copy only; nothing is on the map, and no piece is changed.**
+25 December 2026, Athletics session, for lane B's lead. What you chose from [the walk](WALK-INSIDE.md), one step list per building, with
+the gym's office and Lantern Hall's north door, which you added at 04:44 UTC. **Built on a copy only; nothing is on the map, and no piece is changed.**
 
 "Before" on this page is the common copy (1ee9ff6f, content b39e97c6f9f0) with my five washroom lists and Architecture's lists 201 to 205 as they
-stood in 407692bb. "After" is the same with the six lists below, content c79415884f1e.
+stood in 407692bb. "After" is the same with the seven lists below, content bf24d53ac539.
 
 | List, seed | What it does | Blocks | Props | Lights |
 |---|---|---|---|---|
@@ -12,11 +12,12 @@ stood in 407692bb. "After" is the same with the six lists below, content c794158
 | `steps-inside-gym.json`, 3, 212 | **The gym's entry hall:** a trophy case and an honours board | 0 | +2 | 0 |
 | `steps-inside-brennock.json`, 23, 213 | **Brennock:** the ground corridor's street side in the hall's sage (`#cde0c1`, the campus session's). The crest and an honours board in the entry for the two single chairs. Four strings of pennants from classrooms | 0 | 0 | 0 |
 | `steps-inside-wexcombe.json`, 12, 214 | **Wexcombe:** white tiles for the kitchen, a lamp at the clock tower's foot, two window seats over the arch | +2 | 0 | +1 |
-| `steps-inside-lantern-hall.json`, 2, 215 | **Lantern Hall:** a cross beam under the ends of the three ceiling beams, a board over the strip of lawn inside the north door | +2 | 0 | 0 |
+| `steps-inside-lantern-hall.json`, 5, 215 | **Lantern Hall:** a cross beam under the ends of the three ceiling beams, a board over the strip of lawn inside the north door, and that doorway 15 cm higher | +2 | 0 | 0 |
 | `steps-inside-wexcombe-arch.json`, 8, 216 | **Wexcombe's arch:** the brick walk goes on through it to the street | 0 | 0 | 0 |
+| `steps-inside-gym-office.json`, 5, 217 | **The gym's office:** the desk's front against the tower, the bookcase 1.4 m further along its wall | 0 | 0 | 0 |
 | **Together** | 2,892 blocks, 1,498 props, 116 kinds, 231 lights | **+4** | **0** | **+1** |
 
-**Each can go on alone, with its hall, in any order.** I tried each on the stage of its own building as well as all six in a row. One thing to
+**Each can go on alone, with its hall, in any order.** I tried each alone on the plain common copy as well as all in a row. One thing to
 know: the gym's two props are the two the first list gives back. If the gym goes on first, it costs two props until then.
 
 ![High, before and after: Harlan Pryce, the arcade, the gym, Lantern Hall](pictures/23-indoors-high-1.jpg)
@@ -42,42 +43,54 @@ stone. For shots the floor stays what it was: 4,000 rounds fired through it from
 
 ![Low, before and after: ten of the same places](pictures/25-indoors-low.jpg)
 
+## Lantern Hall's north door, 15 cm higher
+
+**At least 2.15 m overhead there now, for every body; it was 2.00 m.** Three steps in list 215: the annex's lintel is hidden, a block of the same
+plaster stands 15 cm higher, and its inner side has the wall's colour. No block, prop or piece more. The hall's stone now shows evenly all round the
+doorway, as it did at its sides.
+
+**It doesn't make the way easier, and I had written something wrong here:** that the largest body has to duck. It doesn't. The steps begin right
+behind the lintel, and on the middle one a body of 2.12 m reckons as too tall by 12 cm; but its head is round and slips past the edge. In a match all 40 walks of
+each body arrived before too, and straight through, up and down, walking and running on seven lanes, it takes the same time to a hundredth of a second.
+What you get is a clean check and a better doorway.
+
+If the owner of `setpiece.gable_annex` changes that piece anyway: the same is its part 6 with `y` 2.55 for 2.4 and a height of 1.25 for 1.4. Then
+these three steps can go.
+
+![Lantern Hall's north door before and after, High and Low](pictures/29-lantern-door.jpg)
+
+## The gym's office
+
+The largest body got into the 80 cm between the desk and the round tower and came out only by jumping crouched, on the state before too. Now the
+desk's front stands against the tower, the bookcase 1.4 m further along its wall. None of 144 bodies of each size is caught. All three walk to the desk
+and the window and back, and not one of the bots' ways changes. The same could be three numbers in `setpiece.gym_front` (parts 114 to 116) when that piece
+is next changed.
+
+![The gym's office, before and after](pictures/26-gym-office.jpg)
+
+The sheet is High. On Low I looked at the same two places: the desk stands against the stone, everything on the floor.
+
 ## Checked
 
-With the capacity session's `check.sh` (8f86b310) on the common copy with all sixteen lists, against the state without my six:
+With the capacity session's `check.sh` (8f86b310) on the common copy with all seventeen lists: **nothing failed.**
 
 | | Before | After |
 |---|---|---|
 | Solid blocks, props, kinds, lights | 2,888, 1,498, 116, 230 | 2,892, 1,498, 116, 231 |
 | Its estimate of draws | 130 | 130 |
-| Three bodies, both ways, walking and running, between 80 pairs of places at the changes | | all 320 arrive, for each body; least room overhead 2.25 m |
-| Bodies let loose for 20 s, 144 of each size, on seven floors of the changed buildings | | none shut in; the largest caught twice, in the gym's office, as before |
+| Three bodies, both ways, walking and running, between 80 pairs of places at the changes | | all 320 arrive, for each body |
+| Room overhead on those ways | 2.00 m at the least | 2.15 m |
+| Bodies let loose for 20 s, 144 of each size | the largest caught twice, in the gym's office | none caught, none shut in |
 | Bots | 1,888 ways, 342.4 km | the same ways, 342.4 km; no trap, no floor newly out of reach |
 | Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
 
 52 of the bots' ways change by more than 0.3 m, 22 m more in all. The eight that get 4 to 13 m longer take another route across the campus
-for most of their length; none goes round something new. (`check.sh` gives the lists its own seeds, so its copy has the number
-22074352cb4d. The crest lay the other way round in that run; it has no collision.)
+for most of their length; none goes round something new. (`check.sh` gives the lists its own seeds, so its copy has the number 811d32efced8.)
 
-**It says "failed" twice, and both are older than these lists:**
+**Loose bodies:** in the last run in the gym and in Lantern Hall; on the other five floors in the run before it, without the office and the higher door.
 
-1. **The largest body and the desk in the gym's office.** It gets into the 80 cm between the desk and the round tower and comes out only by
-   jumping crouched. The state before does the same at the same two spots. This one I can mend: next section.
-2. **Lantern Hall's north door is 2.00 m high over its steps.** The largest body stands 2.12 m and has to duck. The same on today's map.
-
-A third, which `check.sh` counts as arrived: in Wexcombe's mess hall the largest body has to duck where it passes close to a pillar. The arcade's
+One thing `check.sh` counts as arrived: in Wexcombe's mess hall the largest body has to duck where it passes close to a pillar. The arcade's
 arches begin 1.90 m above that floor (`kit.wall.arcade` in `setpiece.refectory_bay`). The same on today's map, and not in my ground.
-
-## One list more, my proposal: the gym's office
-
-`steps-inside-gym-office.json`, 5 steps, seed 217, **costs nothing**. The desk's front stands against the tower, the bookcase 1.4 m
-further along its wall. With it none of 144 bodies of each size is caught. All three walk to the desk and the window and back, and not one of
-the bots' ways changes. It is in no number above. The same could be three numbers in `setpiece.gym_front` (parts 114 to 116) when that
-piece is next changed; I'd take the list, because it needs nobody else.
-
-![The gym's office, before and after](pictures/26-gym-office.jpg)
-
-The sheet is High. On Low I looked at the same two places: the desk stands against the stone, everything on the floor.
 
 ## Draws at the changes
 
@@ -99,6 +112,8 @@ are on this map already, and the sage is its white plaster with a tint. Triangle
 | 216, Wexcombe's arch | from the green 170 → 171; in the arch 157 → 158; its north mouth 201 → 202; its south mouth 314, the same; the corner 343 → 342; at the kerb 399 → 401; from the street 356, the same |
 | from outside | the gym's front 195, the same; Brennock 178, the same; the arch from the green 176, the same; the arch from the street 396, the same |
 
+Counted before the office and the higher door came in. Both use what stands there already, and the estimate stays 130.
+
 These are the draws the game really makes, counted with the capacity session's `draws.sh`; the 130 of 136 further up is an estimate of another
 kind and stays the same. The places are in `scripts/inside-draw-views.json`.
 
@@ -116,7 +131,7 @@ kind and stays the same. The places are in `scripts/inside-draw-views.json`.
 
 ## For whoever joins this
 
-- Order: any. Seeds 211 to 216 (217 for the office). `steps-inside-gym.json` needs two free props if it goes on before
+- Order: any. Seeds 211 to 217. `steps-inside-gym.json` needs two free props if it goes on before
   `steps-inside-pryce-ravelstone.json`.
 - **Tried on the campus session's newest drafts too** (6a9ccede, with the thicker partitions in Wexcombe's old showers): the common copy built
   with them takes my five washroom lists and all seven of these without a refusal.
