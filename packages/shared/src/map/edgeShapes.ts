@@ -20,6 +20,9 @@ export type ResolvedEdge = Exclude<EdgeStyle, 'auto' | 'open'> | 'none';
 /** The shape of a built edge style (content/tiles/edges.json); none for `none`. */
 export const shapeOf = (style: ResolvedEdge): EdgeShape | undefined => (style === 'none' ? undefined : EDGE_SHAPES[style]);
 
+/** The arches of a style: its openings with a curved head, whose collision climbs along the curve in steps. */
+export const edgeArches = (style: ResolvedEdge): EdgeArch[] => (shapeOf(style)?.trim ?? []).flatMap((t) => ('arch' in t ? [t.arch] : []));
+
 /** The surface a style's segments and trim are drawn in instead of the walls' and trim's: `metal` (bars, gates, railings). */
 export const edgePaint = (style: ResolvedEdge): 'metal' | undefined => shapeOf(style)?.paint;
 
@@ -104,15 +107,18 @@ const ARCH_JOINT = 0.025;
 const ARCH_COVER = 0.01;
 /** How far the plates of an arch's underside reach past their joints, behind the next plate (touching, they left hairlines). */
 const ARCH_LAP = 0.004;
+/** How much farther back every other stone of a ring without joints stands: they overlap towards the curve. */
+const ARCH_STAGGER = 0.005;
 
 /**
  * A segmental arch's dressing on one face: its voussoirs (the keystone `key` m taller in the middle of an odd count)
  * on the circle through the springing points and the crown, each standing off the face from `v0` by its depth (the
  * keystone `keyDepth` more, 0.04 m unless the style says), and (`soffit`) the arch's underside through the wall's
  * thickness `t`; the stones' corners a centimetre under the curve (ARCH_COVER), so that no step of the wall shows; all of
- * `surface`, when the style gives the arch a material of its own.
+ * `surface`, when the style gives the arch a material of its own. `closed`: a ring without joints (brick), each stone
+ * reaching the next at the ring's outer edge.
  */
-function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}): SideTrim[] {
+export function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'> = {}, closed = false): SideTrim[] {
   const [u0, u1] = a.u;
   const [spring, crown] = a.y;
   const c = (u1 - u0) / 2;
@@ -136,8 +142,8 @@ function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, sur
     const at = -sweep + (i + 0.5) * step;
     const key = a.count % 2 === 1 && i === (a.count - 1) / 2;
     const band = a.band + (key ? (a.key ?? 0) : 0);
-    const d = key ? depth + (a.keyDepth ?? 0.04) : depth;
-    piece(at, inner, halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
+    const d = key ? depth + (a.keyDepth ?? 0.04) : closed && i % 2 ? depth - ARCH_STAGGER : depth;
+    piece(at, inner, closed ? halfLen + a.band * Math.tan(step / 2) : halfLen - ARCH_JOINT / 2, band, outward ? v0 - d : v0, outward ? v0 : v0 + d, outward ? undefined : d);
     if (soffit > 0) piece(at, inner, halfLen + ARCH_LAP, ARCH_SOFFIT, 0, soffit);
   }
   return out;
