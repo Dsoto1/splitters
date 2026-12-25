@@ -1,0 +1,4 @@
+[
+ { "op": "note", "text": "Optional, after steps-rappel-tower.json: the start nearest the tower stands 16 m from it in plain sight of the platform; 8.1 m north, close behind the course's climbing wall, it is hidden." },
+ { "op": "move", "what": "the start behind the climbing wall", "id": "spawn_2896", "to": [-175.8, null, -15.1] }
+]
