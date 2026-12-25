@@ -1,0 +1,13 @@
+{"$comment": "NOT APPLIED: the long hall Harlan Pryce and Ravelstone, inside: floorboards on the second floor of both halls, and in the arcade of the low west wing one door instead of two, which gives two props back, with the lawn up to its sill. SEED=211.", "steps": [
+  {"op": "paint", "what": "Harlan Pryce, second floor: floorboards in the corridor and its cadet rooms, so one knows the storey by its floor", "id": "setpiece_u2ewet59uc", "part": 69, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "id": "setpiece_u2ewet59uc", "part": 70, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "what": "Harlan Pryce, second floor: floorboards in the corridor and its cadet rooms, so one knows the storey by its floor", "id": "setpiece_jc0zvl1blx", "part": 75, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "id": "setpiece_jc0zvl1blx", "part": 76, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "what": "Ravelstone, second floor: floorboards in the corridor and its cadet rooms, so one knows the storey by its floor", "id": "setpiece_4z3im1onkr", "part": 75, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "id": "setpiece_4z3im1onkr", "part": 76, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "what": "Ravelstone, second floor: floorboards in the corridor and its cadet rooms, so one knows the storey by its floor", "id": "setpiece_r9njdxq9rt", "part": 69, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "paint", "id": "setpiece_r9njdxq9rt", "part": 70, "surface": "floor", "scope": "part", "material": "core.pbr_floorboards"},
+  {"op": "delete", "what": "The low west wing's arcade: the oak pair that stood open in and behind the door that opens by itself", "find": {"model": "kit.door.oak_slim_open_pair", "near": [-147.33, -70.75], "r": 0.5}},
+  {"op": "delete", "find": {"model": "kit.door.oak_slim_open_pair_left", "near": [-147.33, -69.25], "r": 0.5}},
+  {"op": "plateau", "what": "and the ground under the arcade 7 cm below its floor instead of 3. At less than 5 the game presses it half a metre down, which left a drop of 41 cm before that door: no bot could step up there, a player had to jump", "from": [-147.4, -74.9], "to": [-142.6, -70.1], "y": -0.07, "blend": 0, "snap": false}
+]}

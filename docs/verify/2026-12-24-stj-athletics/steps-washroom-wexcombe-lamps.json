@@ -1,4 +1,4 @@
-{"$comment": "Two more lights, for Wexcombe's washrooms: one a floor, before the stalls. Only if the lead gives them; after the four washroom lists. SEED=204.", "steps": [
+{"$comment": "Two more lights, for Wexcombe's washrooms: one a floor, before the stalls. Only if the lead gives them; after the four washroom lists. SEED=225.", "steps": [
   {"op": "place", "what": "Wexcombe's washroom, second floor: a light before the stalls", "pick": "scenario:light:ceiling", "x": 14.0, "z": -89.2, "pos": [14.0, 7.3, -89.2], "facing": 0, "fields": {"Brightness": 0.8, "Reach": 8, "Colour": "#ffe9c4"}},
   {"op": "place", "what": "Wexcombe's washroom, third floor: a light before the stalls", "pick": "scenario:light:ceiling", "x": 14.0, "z": -89.2, "pos": [14.0, 11.3, -89.2], "facing": 0, "fields": {"Brightness": 0.8, "Reach": 8, "Colour": "#ffe9c4"}}
 ]}

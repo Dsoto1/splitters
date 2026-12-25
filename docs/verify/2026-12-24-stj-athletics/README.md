@@ -276,15 +276,18 @@ cabinet with the mirror. [Before and after on one sheet](pictures/9-washrooms.jp
 
 | List, seed | What it does | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|---|
-| `steps-washroom-wexcombe.json`, 48 steps, 200 | **Wexcombe, second and third floor.** A tiled wall between the two windows: on its west side the stalls and a bench, on its east side the showers and two sinks | +4 | −2 | −1 | 0 |
-| `steps-washroom-aldergrove.json`, 68, 201 | **Aldergrove, ground and second floor.** Stalls and showers in one row on one tiled wall, three sinks on another, a bench. The thin west wall runs to the end now, so no bare stone shows in the corner | +10 | +2 | −1 | +2 |
-| `steps-washroom-pryce.json`, 60, 202 | **Harlan Pryce, three floors.** A door on each stall. The sinks stand a metre further from the stalls, on white tile | +15 | 0 | 0 | 0 |
-| `steps-washroom-brennock.json`, 27, 203 | **Brennock, top floor.** A wall with a doorway 2.1 m wide in a walnut frame across the empty end of the stair hall; behind it two stalls, two sinks and a window. The landing keeps its lamp and its east window | +13 | +4 | 0 | +1 |
+| `steps-washroom-wexcombe.json`, 48 steps, 221 | **Wexcombe, second and third floor.** A tiled wall between the two windows: on its west side the stalls and a bench, on its east side the showers and two sinks | +4 | −2 | −1 | 0 |
+| `steps-washroom-aldergrove.json`, 68, 222 | **Aldergrove, ground and second floor.** Stalls and showers in one row on one tiled wall, three sinks on another, a bench. The thin west wall runs to the end now, so no bare stone shows in the corner | +10 | +2 | −1 | +2 |
+| `steps-washroom-pryce.json`, 60, 223 | **Harlan Pryce, three floors.** A door on each stall. The sinks stand a metre further from the stalls, on white tile | +15 | 0 | 0 | 0 |
+| `steps-washroom-brennock.json`, 27, 224 | **Brennock, top floor.** A wall with a doorway 2.1 m wide in a walnut frame across the empty end of the stair hall; behind it two stalls, two sinks and a window. The landing keeps its lamp and its east window | +13 | +4 | 0 | +1 |
 | **Together, of what I may spend** | | **+42 of 45** | **+4 of 5** | **−2** | **+3 of 3** |
+
+**New seeds since 25 December:** 221 to 225 instead of 200 to 204. Architecture's lists for the grounds use 201 to 205, and two lists with the same
+seed give their pieces the same names, so the second one stopped. With these numbers all ten apply one after the other.
 
 **One wish more than my share: a lamp for each of Wexcombe's two rooms.** You wrote "light in every one", and three lights are Aldergrove's two
 and Brennock's one. By day the two windows and the corridor's lamp light them, but the stall doors stand nearly black in the shade (the
-sheet's tenth row shows it without and with them). `steps-washroom-wexcombe-lamps.json` (2 steps, seed 204, after the four) hangs one before
+sheet's tenth row shows it without and with them). `steps-washroom-wexcombe-lamps.json` (2 steps, seed 225, after the four) hangs one before
 the stalls on each floor. It isn't in any number here.
 
 **How the stalls work**

@@ -1,6 +1,7 @@
 # A walk through the halls: the ten weakest places indoors
 
-25 December 2026, Athletics session, for lane B's lead. **Nothing here is built and nothing is on the map:** it is a list to choose from.
+25 December 2026, Athletics session, for lane B's lead. A list to choose from. **What the lead chose stands as step lists on a copy since:
+[six lists for the halls, indoors](INDOORS.md).** Nothing is on the map.
 
 I walked the common copy with the five washroom lists on it (`4c4740eced74`) at eye height, 1.65 m: the corridors, landings and rooms of
 Harlan Pryce, Ravelstone, Brennock, Wexcombe and Aldergrove, Lantern Hall, the mess hall and its kitchen, the gym and the pool, the old hall,
@@ -26,7 +27,7 @@ went through the step tool on that throwaway copy.
 | 6 | **Brennock's ground corridor and entry** | 61 and 31 | Four doorways in 32 m and up to 6.5 m of blank wall; behind the front door an empty white room with two single chairs | One side in Brennock's sage; four of the classrooms' eight pennant strings moved into the corridor; the crest on the entry's floor and an honours board for the two chairs | 0. Works today: these walls are blocks. |
 | 7 | **The kitchen** | 49 | Its south half, where one comes in, is the mess hall's red floor with two shop shelves under the window. The stoves stand behind one's back. | White tiles on the floor and the two long walls; the shelves beside the mess hall's opening | 0, 9 steps |
 | 8 | **The clock tower's foot and the room over the arch** | 26 and 13 | No lamp hangs below 6.9 m: beside the stair is a dark dead end. The room over the arch is 8 × 8 m with one lamp and nothing else. | A lamp on the tower's wall. Two window seats and the sand table in the room. | 1 light, 2 blocks, 1 prop |
-| 9 | **Ravelstone's arcade** | 13 | Two doors in one doorway: an open oak pair stands 40 cm behind the door that opens by itself, and sticks out through it. | The oak pair out | **Gives back 2 props** |
+| 9 | **The arcade in the low west wing** (Harlan Pryce's end) | 13 | Two doors in one doorway: an open oak pair stands 40 cm behind the door that opens by itself, and sticks out through it. | The oak pair out | **Gives back 2 props** |
 | 10 | **Brennock's classrooms** | 0 | In 13 rooms the teacher's desk stands 26 cm from the board, front first: no chair and no room for one. | The desk into the corner by the door, facing the class | 0. In the piece it is one place for all (`classroom_bay`, not mine). |
 
 **All ten come to 6 blocks, 1 prop and 1 light;** no new kind, and the estimate stays at 129. All 1,888 ways are still found with everything in
@@ -42,6 +43,8 @@ place.
 
 ## What the trial pictures say against my own ideas
 
+- **The walk through the arch (4) lifted the street.** Measured afterwards: by 31 cm where it ends, and before the south mouth the ground still lay 17 cm
+  below the paving. "The ground raised to the paving" was too much said. The step list does it differently.
 - **Colour in the corridors (1, 5, 6).** Right under the lamps cream and ochre turn greenish. The light blue the campus session gives Wexcombe's stair
   halls washes out to white in the corridor; a deeper one (`#a3bace`) shows. The paint also covers the rooms behind that wall, and in their shade the
   cream turns olive.

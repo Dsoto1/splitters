@@ -1,0 +1,14 @@
+{"$comment": "NOT APPLIED: Wexcombe, inside: white tiles for the kitchen, a lamp at the clock tower's foot, two window seats in the room over the arch. One light and two blocks. SEED=214.", "steps": [
+  {"op": "paint", "what": "The kitchen: white tiles on the floor", "id": "setpiece_gdvtd7lork", "part": 2, "surface": "floor", "scope": "part", "material": "core.white_tiles"},
+  {"op": "paint", "id": "setpiece_gdvtd7lork", "part": 3, "surface": "floor", "scope": "part", "material": "core.white_tiles"},
+  {"op": "paint", "what": "and on its two long walls", "id": "setpiece_gdvtd7lork", "part": 8, "scope": "part", "material": "core.white_tiles"},
+  {"op": "paint", "id": "setpiece_gdvtd7lork", "part": 9, "scope": "part", "material": "core.white_tiles"},
+  {"op": "paint", "id": "setpiece_gdvtd7lork", "part": 15, "scope": "part", "material": "core.white_tiles"},
+  {"op": "paint", "id": "setpiece_gdvtd7lork", "part": 16, "scope": "part", "material": "core.white_tiles"},
+  {"op": "hide", "what": "The two shelves under the south window", "id": "setpiece_gdvtd7lork", "parts": [38, 39]},
+  {"op": "place", "what": "stand on the west wall, beside the opening to the mess hall", "pick": "prop:kit.shelf.end", "x": 60.72, "z": -87.4, "pos": [60.72, -0.5, -87.4], "facing": 90, "rowSelects": {"Variant": 2}},
+  {"op": "place", "pick": "prop:kit.shelf.end", "x": 60.72, "z": -89.1, "pos": [60.72, -0.5, -89.1], "facing": 90, "rowSelects": {"Variant": 2}},
+  {"op": "place", "what": "The clock tower's foot: a lamp on the wall; until now none hung below 6.9 m", "pick": "scenario:light:wall", "x": 19.3, "z": -75.6, "pos": [19.3, 2.5, -75.6], "facing": 270, "fields": {"Brightness": 0.8, "Reach": 8, "Colour": "#ffe9c4"}},
+  {"op": "place", "what": "The room over the arch: a window seat in the floor's dark wood, north", "pick": "scenario:block:solid", "x": 8, "z": -76.75, "pos": [8, 4, -76.75], "facing": 0, "fields": {"Width": 7.0, "Thickness": 0.45, "Depth": 0.5}, "selects": {"Material": "core.pbr_floorboards"}},
+  {"op": "place", "what": "and south", "pick": "scenario:block:solid", "x": 8, "z": -83.25, "pos": [8, 4, -83.25], "facing": 0, "fields": {"Width": 7.0, "Thickness": 0.45, "Depth": 0.5}, "selects": {"Material": "core.pbr_floorboards"}}
+]}

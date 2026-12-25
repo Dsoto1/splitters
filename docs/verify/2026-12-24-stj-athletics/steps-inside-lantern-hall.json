@@ -1,0 +1,4 @@
+{"$comment": "NOT APPLIED: Lantern Hall, ground floor: a cross beam that takes the three ceiling beams' ends, and a board over the strip of lawn inside the north door. Two blocks. SEED=215.", "steps": [
+  {"op": "place", "what": "Lantern Hall: a cross beam under the ends of the three ceiling beams", "pick": "scenario:block:solid", "x": -44.15, "z": -56.0, "pos": [-44.15, 3.2, -56.0], "fields": {"Width": 0.3, "Thickness": 0.3, "Depth": 5.94}, "selects": {"Material": "core.dark_wood"}},
+  {"op": "place", "what": "the north door: a threshold over the strip of lawn between the step and the floor", "pick": "scenario:block:solid", "x": -44.0, "z": -36.12, "pos": [-44.0, -0.08, -36.12], "fields": {"Width": 2.02, "Thickness": 0.1, "Depth": 0.34}, "selects": {"Material": "core.dark_wood"}}
+]}

@@ -1,0 +1,5 @@
+{"$comment": "NOT APPLIED: the gym's entry hall says whose hall it is: a trophy case on the right-hand wall and an honours board opposite. Two props, the two that steps-inside-pryce-ravelstone.json gives back. SEED=212.", "steps": [
+  {"op": "place", "what": "The gym's entry hall: a trophy case against the south wall", "pick": "prop:kit.cabinet.trophy", "x": 113.4, "z": 13.82, "pos": [113.4, 0, 13.82], "facing": 0},
+  {"op": "move", "what": "down onto the floor: beside a skirting a prop is set on the skirting's edge", "find": {"model": "kit.cabinet.trophy", "near": [113.4, 13.82]}, "to": [null, 0, null]},
+  {"op": "place", "what": "an honours board on the wall opposite", "pick": "prop:kit.sign.honours", "x": 110.3, "z": 18.39, "pos": [110.3, 1.0, 18.39], "facing": 180}
+]}

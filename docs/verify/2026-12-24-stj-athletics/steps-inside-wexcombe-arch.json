@@ -1,0 +1,10 @@
+{"$comment": "NOT APPLIED: the brick walk from the green goes on through Wexcombe's arch to the street. The ground first: a walk takes the average height of 6 m to either side of a place and presses it on past its own end, so without these two steps it lifted the street by 31 cm. The walk's end lies under the asphalt. SEED=216.", "steps": [
+  {"op": "plateau", "what": "The ground under the passage goes 30 cm down, out of sight: the walk is drawn 7 cm over its ground and must stay under the paving there", "from": [7.6, -82.4], "to": [9.9, -77.6], "y": -0.3, "blend": 0, "snap": false},
+  {"op": "ramp", "what": "and before the south mouth it slopes down to the street. Under the walk only, which evens it out: there its brick ends 1 to 7 cm below the paving at the two mouths", "from": [8.75, -85.1], "to": [8.75, -92.4], "width": 2.3, "fromY": 0.35, "toY": -0.75, "blend": 0},
+  {"op": "pathadd", "what": "The brick walk goes on through the arch", "id": "osm_992045162_17", "end": "end", "at": [7.6, -67.6]},
+  {"op": "pathadd", "id": "osm_992045162_17", "end": "end", "at": [8, -71]},
+  {"op": "pathadd", "id": "osm_992045162_17", "end": "end", "at": [8, -80]},
+  {"op": "pathadd", "id": "osm_992045162_17", "end": "end", "at": [8, -89]},
+  {"op": "pathadd", "what": "and ends under the edge of the street", "id": "osm_992045162_17", "end": "end", "at": [8, -96.6]},
+  {"op": "move", "what": "The lamp post that stood in its line stands on the lawn west of it (east of it the bots had to go round it)", "find": {"model": "prop.lantern_post", "near": [7.85, -93.37], "r": 1}, "to": [5.4, null, null]}
+]}
