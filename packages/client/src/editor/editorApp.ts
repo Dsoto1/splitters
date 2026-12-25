@@ -462,7 +462,7 @@ export class EditorApp {
     this.mapTest = new MapTestPanel({ doc: () => this.doc, played: () => {
         const r = loadMap(this.doc);
         return r.ok ? r.map : this.doc;
-      }, errors: () => this.checks.allIssues().filter((i) => i.severity === 'error').length, issuesChanged: () => this.checks.renderIssues(), toast: (t, bad) => this.toast(t, bad), root: $('editor'), overlay: { scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor') } });
+      }, errors: (again) => this.errorsFor(again)?.length ?? null, issuesChanged: () => this.checks.renderIssues(), toast: (t, bad) => this.toast(t, bad), root: $('editor'), overlay: { scene: this.view.scene, project: (p) => this.view.projectInView(p), overlay: $('editor') } });
     this.env = new EnvTools({
       doc: () => this.doc,
       run: (label, cmd) => this.run(label, cmd),
@@ -1337,8 +1337,20 @@ export class EditorApp {
     this.test({ pos: spot.position, yaw: spot.yaw, pitch: spot.pitch });
   }
 
-  test(startAt?: TestRequest['startAt']): void {
+  /**
+   * The map's errors, for what a map with errors can't do: Test, a bot test run, Play with friends. Null: the only ones
+   * are the navigation check's of the map before the last edit; it is checked now, and `again` is called with the answer.
+   */
+  errorsFor(again: () => void): ValidationIssue[] | null {
     const errors = this.checks.allIssues().filter((i) => i.severity === 'error');
+    if (!this.checks.askAgain(errors, again)) return errors;
+    this.toast('Checking your last edit first…');
+    return null;
+  }
+
+  test(startAt?: TestRequest['startAt']): void {
+    const errors = this.errorsFor(() => this.test(startAt));
+    if (!errors) return;
     if (errors.length) {
       this.toast(`Fix ${errors.length} error${errors.length > 1 ? 's' : ''} before testing: ${this.checks.say(errors[0]!)}`, true);
       return;
