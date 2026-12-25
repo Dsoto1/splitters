@@ -6,6 +6,7 @@ Lane B's core-feel session, 24 December 2026. **Matches on copies; this session 
 
 The owner, 24 December, 18:02 UTC: "if nothing changed, move it into the gym, it would make sense visibly and thematically, not just leaving it in a random spot. maybe also the other team could be on the ground floor instead of 3rd?" (This page had advised to keep today's places, since the gym plays as well as they do, not better. The look decides.)
 
+- **The list that will be run (25 Dec) is Athletics' own, seven moves: the flag and six starts** (`GYM-LANDING.md` on `wip/stj-athletics`). Against the eight moves below, the start at (109.7, 52.5) stays where it is, and the one at (157, −4.4) stands at (163, −1) instead, by the gym's new street door.
 - **Tide's flag stands in the painted centre circle of the gym's court,** under the scoreboard, **and seven of Tide's twelve starts move to the gym with it.** The two belong together: with moved starts the matches are as even as today (25 : 23; today 23 : 25), with today's starts Embers win 19 of 24.
 - **`gym-starts.steps.json` is the step list for MapMaker** (eight moves). Run on main's map of 6a523e4c2 and on the finished campus, it moves the flag and the seven starts, and nothing else.
 - **Two things in it are newer than the 25 : 23.** The matches had the flag at (132, 16), 4 m beside the circle; it now stands in the circle's middle, (128, 16). And a seventh start moves, the one at (109.7, 52.5), where every fifth arrival was hit within 5 s; another stands 3 m aside, so that it no longer looks at a tree trunk.
