@@ -267,7 +267,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 - **Eleven maps' own Ambience, set in MapMaker** (Map properties → Time of day and weather → Ambience; the steps in `docs/map-briefs/ambience/steps-2026-12-01.json`): Sunstone Crag, Atomic Court and Flavius Rule → Desert; Capitol Mall, Glasswork Office, Grand Marquee and Serene City → City; Cradle of Idols, Serpent Gorge, Vinefall Sanctum and Primeval Park → Jungle.
 - **The owner's picks** (2026-12-01, "all bold"; fix batch 2026-12-02, the steps in `docs/map-briefs/ambience/steps-2026-12-02.json`): Bunker Cross and Coldwater Gulch → Desert; Eagle Spires → Arctic; Dead Reel → City; Pantry Raid → None (silent); Outpost Siege → Industrial. Iron Compound, Mercy Ward and The Spillway keep the bed of their theme.
 
-`packages/shared/test/soundPass2.test.ts` holds every map to this table (a new map adds its line).
+`packages/shared/test/soundPass2.test.ts` holds every map to this table (a new map adds its line), but for the ones the owner is replacing (`test/ownerSlots.ts`), whose bed is the owner's pick.
 
 | Map | Theme | Bed | How |
 |---|---|---|---|

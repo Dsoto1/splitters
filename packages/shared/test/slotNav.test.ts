@@ -32,13 +32,17 @@ describe("a slot's bots", () => {
     expect(check((m) => void m.entities.push(block('crate_1', 8, 8, [2, 1, 2])))).toEqual([]);
   });
 
-  it('one fault each: a trap, a start cut off, a start in something solid, a start off the ground', () => {
+  it('one fault each: a trap, a start cut off, a start in something solid, a start off the ground, a jump pad that throws into a beam', () => {
     expect(check(pit)).toEqual([['error', 'nav.trap', '']]);
     // Walled in on all four sides, 6 m high.
     const cell = (m: MapDocument) => void m.entities.push(block('wall_n', 16, 12, [8, 6, 0.5]), block('wall_w', 12, 16, [0.5, 6, 8]), block('wall_s', 16, 20, [8, 6, 0.5]), block('wall_e', 20, 16, [0.5, 6, 8]));
     expect(check(cell)).toContainEqual(['error', 'nav.disconnected', expect.stringMatching(/^spawn_[01]$/)]);
     expect(check((m) => void m.entities.push(block('rock_1', 16, 16, [3, 3, 3])))).toContainEqual(['error', 'spawn.blocked', 'spawn_1']);
     expect(check((m) => void ((m.entities[1] as { position: number[] }).position = [60, 0, 60]))).toContainEqual(['error', 'nav.spawn_off_mesh', 'spawn_1']);
+    // (A beam with a slot on the arc: the predicted line passes it, a body doesn't.)
+    const pad = { id: 'pad_1', kind: 'pad', position: [2, 0, 10], yaw: Math.PI / 2, power: 14, push: 6 } as unknown as MapEntity;
+    expect(check((m) => void m.entities.push(pad))).toEqual([]);
+    expect(check((m) => void m.entities.push(pad, block('beam_a', 5, 7.925, [1, 8, 3.85], 1.5), block('beam_b', 5, 12.075, [1, 8, 3.85], 1.5)))).toContainEqual(['error', 'pad.flight', 'pad_1']);
   });
 
   it('tells only what is new, and lets a slot keep what is known of it: a map of ours under a private ID', () => {

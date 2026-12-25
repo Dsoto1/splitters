@@ -170,6 +170,10 @@ describe('the slot check', () => {
   const faults: [what: string, change: (m: MapDocument) => void, severity: string, code: string, says: RegExp][] = [
     ['a validation error', (m) => void m.entities.push({ ...find(m, 'health') }), 'error', 'id.duplicate', /health/],
     ['a validation warning', (m) => void (m.botCast = ['nobody.here'] as never), 'warning', 'bots.cast_unknown', /nobody\.here/],
+    ['stairs too low to walk standing (which no map of ours may have)', (m) => {
+      m.classicStructure.tiles.find((t) => t.id === 'yard_21')!.tile = 'core.stairs_open';
+      m.entities.push({ id: 'slab', kind: 'block', position: [16, 4.5, 8], size: [2, 0.3, 4], yaw: 0, material: 'core.concrete', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: null, health: 100 } as unknown as MapEntity);
+    }, 'error', 'stairs.headroom', /too low to walk standing/],
     ['a mode lost with its pieces', (m) => drop(m, 'hill_1', 'hill_2'), 'error', 'slot.mode_lost', /King of the Hill.*pieces.*The rotation Hills plays it here/],
     ['a mode off its list', (m) => void (m.metadata.supportedModes = ['core.tdm']), 'error', 'slot.mode_lost', /Deathmatch.*not among its modes/],
     ['a mode more', (m) => void m.entities.push({ id: 'site', kind: 'bombsite', position: [30, 0, 8], radius: 3, label: 'A' } as unknown as MapEntity), 'suggestion', 'slot.mode_new', /Bomb/],

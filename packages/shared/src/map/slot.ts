@@ -200,11 +200,15 @@ interface Side {
   partOf: ReadonlyMap<string, string>;
 }
 
+/** What MapMaker only warns about and the tests over every map of ours refuse (test/headroom, pads, allMapsCheck): errors here. */
+const REFUSED = new Set(['stairs.headroom', 'pad.flight', 'nav.spawn_off_mesh']);
+
 /**
  * The findings that are new: an error the other list doesn't have, and a warning there are more of than there; several
  * of a kind in one line.
  */
-export function newIssues(was: readonly ValidationIssue[], now: readonly ValidationIssue[]): ValidationIssue[] {
+export function newIssues(before: readonly ValidationIssue[], after: readonly ValidationIssue[]): ValidationIssue[] {
+  const [was, now] = [before, after].map((list) => list.map((i) => (REFUSED.has(i.code) ? { ...i, severity: 'error' as const } : i))) as [ValidationIssue[], ValidationIssue[]];
   const same = (i: ValidationIssue) => `${i.severity}|${i.code}|${i.message}`;
   const known = new Set(was.map(same));
   const kinds = new Map<string, ValidationIssue[]>();

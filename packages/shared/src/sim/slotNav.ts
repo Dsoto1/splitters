@@ -12,7 +12,7 @@ import { validateMapPlay } from './padFlight.ts';
 export function slotNavCheck(official: MapDocument, map: MapDocument): ValidationIssue[] {
   const found = (doc: MapDocument): ValidationIssue[] =>
     // Under the slot's ID: what is left as it is on a map of ours goes by it (nav/auditKnown.ts).
-    validateMapPlay(mapAsPlayed({ ...doc, metadata: { ...doc.metadata, id: official.metadata.id } }), true).issues.map((i) => (i.code === 'nav.spawn_off_mesh' ? { ...i, severity: 'error' as const } : i));
+    validateMapPlay(mapAsPlayed({ ...doc, metadata: { ...doc.metadata, id: official.metadata.id } }), true).issues;
   const now = found(map);
   // (Nothing to tell: the official map needn't be looked at.)
   return now.length ? newIssues(found(official), now) : [];
