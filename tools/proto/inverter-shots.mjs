@@ -1,5 +1,6 @@
 // PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on dark and pale floors.
-// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | wide | lifts
+// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | wide | lifts | light (cue + light alone)
+// IV_SKIP="Lift_02|Upward" IV_TAG=-lean: those shells of the light left out (as an entry's `skip` in content/vfx.json does), the pictures named so.
 // IV_QUERY=&perfoff=clouds: the same light in every picture (on Medium and High a cloud's shade passes over the floor).
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -33,9 +34,10 @@ for (const job of E.IV_JOBS.split(',')) {
       window.__floor = (x, z) => { const h = v.raycastLevel({ x, y: 20, z }, { x: 0, y: -1, z: 0 }, 40); return h ? 20 - h.dist : 0; };
       // Every planted one gone, then one at (x, z), its picture made anew in the look and trigger set.
       window.__plant = (list, spec) => { const me = m.combatants().find((c) => c.kind === 'human'); window.__inv.set(spec); m.projectiles.length = 0; for (const [x, z] of list) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: { ...window.__spec, mine: { ...window.__spec.mine, triggerRadius: window.__inv.trial.trigger === 'today' ? 1.4 : 2, ...(window.__inv.trial.trigger === 'square' ? { corner: 0.6 } : {}) } }, weapon: 'core.inverter', pos: { x, y: window.__floor(x, z) + 0.06, z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 540000, age: 0, stuck: true, armAt: 1e12 }); }; }, MAP === 'runway_nine' ? [0, 90] : [fx, fz - 90]);
+    if (E.IV_SKIP) await page.evaluate((out) => { const sc = window.__cs.view.scene, gone = new RegExp(`^gv_(${out})_`); sc.onBeforeRenderObservable.add(() => { for (const x of sc.meshes) if (gone.test(x.name)) x.isVisible = false; }); }, E.IV_SKIP);
     await page.evaluate((spec) => { window.__spec = spec; }, JSON.parse(readFileSync(new URL('../../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile);
-    const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'wide' ? ['today,today', 'cueglow,today', 'cueglow,circle', 'cueglow,square', 'cue,today', 'cue,circle', 'cue,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
-    const shot = async (name) => { await frames(page, 3); await sleep(700); await frames(page, 2); await page.screenshot({ path: `${OUT}/${quality}-${n}-${calm}-${name}.png`, timeout: 300000 }); };
+    const LOOKS = what === 'light' ? ['cueglow,today'] : what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'wide' ? ['today,today', 'cueglow,today', 'cueglow,circle', 'cueglow,square', 'cue,today', 'cue,circle', 'cue,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
+    const shot = async (name) => { await frames(page, 3); await sleep(700); await frames(page, 2); await page.screenshot({ path: `${OUT}/${quality}-${n}-${calm}-${name}${E.IV_TAG ?? ''}.png`, timeout: 300000 }); };
     // lifts: three enemies in the air at once, each on an Inverter of its own (its middle, its edge), the match held still 0.35 s and 1.2 s into it.
     for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of floors(['dark', 'brown'])) {
       const [x, z] = FLOORS[floor], tag = `${floor}-${spec.replace(',', '-')}-lifts`;
