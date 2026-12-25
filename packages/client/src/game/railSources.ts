@@ -1,6 +1,16 @@
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { V3 } from './railLightPlan.ts';
 
+/**
+ * How the Rail Light is drawn (`?rail=`, for tests and pictures): `sheet`, as the flat pieces everywhere; `off`, not at all;
+ * `cone`, the pale see-through cone it was before, that lights nothing (the two side by side on a real phone). railLight.ts.
+ */
+export type RailLook = 'light' | 'sheet' | 'off' | 'cone';
+export function railLook(): RailLook {
+  const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location?.search ?? '').get('rail');
+  return q === 'sheet' || q === 'off' || q === 'cone' ? q : 'light';
+}
+
 /** Whose gun a light is on. */
 export interface RailOwner {
   /** Their slot in the match (-1: nobody's yet). */

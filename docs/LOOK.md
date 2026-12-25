@@ -1057,7 +1057,8 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   the brake (client/test/railLight.test.ts).
 - **Known limits:** people throw no shadow; what is narrower than the rays are apart (24 cm at 3 m) throws none; two
   openings one behind the other can cost a corner of the light for a third of a second.
-- `?rail=sheet` draws the flat pieces everywhere, `?rail=off` nothing. Unit tests: client/test/railLight.test.ts,
+- `?rail=sheet` draws the flat pieces everywhere, `?rail=off` nothing, `?rail=cone` the pale cone it was before RAIL-LIGHT
+  (to set the two side by side on a real device). Unit tests: client/test/railLight.test.ts,
   client/test/railLightPlan.test.ts (`seenAt` is the shader's sum in TypeScript).
 
 ## Light from glowing surfaces (game/glowLights.ts, game/glowLightPlan.ts; Look pass 1)

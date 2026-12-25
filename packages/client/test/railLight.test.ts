@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error (the browser flows' own measure, plain JavaScript)
 import { fieldPerSecond } from '../../../e2e/flicker.mjs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
@@ -12,6 +12,9 @@ import { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
 import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import { RAIL_DEFINE, RailLights, patchLamps, railFunctions, railLamps } from '../src/game/railLight.ts';
+import type { WeaponDefinition } from '@tiletrigger/shared';
+import { attachmentKey, attachmentsOn } from '@tiletrigger/shared/attachments';
+import { attachAttachments } from '../src/game/attachments.ts';
 import { railLightAt, railSources, type RailOwner } from '../src/game/railSources.ts';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import { LAMP_INCLUDES, lampsPerView } from '../src/game/clusteredLights.ts';
@@ -206,6 +209,31 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     expect(seen()).toEqual({ lit: 1, lamp: 1, sheet: false });
     lights.dispose();
     gun.dispose();
+    engine.dispose();
+  });
+});
+
+describe('RAIL-LIGHT on a gun', () => {
+  it('in somebody\'s hands it is a light and no cone; on a gun nobody holds, and with `?rail=cone` on every gun, the pale cone it was, which lights nothing', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const carried = attachmentsOn('core.rifle', { [attachmentKey('core.rifle', 'side')]: 'raillight' });
+    const build = (owner?: RailOwner) => {
+      const gun = new TransformNode('gun', scene);
+      attachAttachments(gun, { id: 'core.rifle' } as WeaponDefinition, false, carried, () => new Promise(() => {}), owner);
+      const seen = { cone: scene.meshes.some((m) => m.name === 'beam_light'), lights: railSources.size };
+      gun.dispose();
+      return seen;
+    };
+    expect(build(of(1))).toEqual({ cone: false, lights: 1 });
+    expect(build()).toEqual({ cone: true, lights: 0 });
+    vi.stubGlobal('window', { location: { search: '?rail=cone' } });
+    try {
+      expect(build(of(1))).toEqual({ cone: true, lights: 0 });
+      expect(new RailLights(scene).look).toBe('off');
+    } finally {
+      vi.unstubAllGlobals();
+    }
     engine.dispose();
   });
 });

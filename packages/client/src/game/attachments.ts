@@ -10,7 +10,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods, type GunAttachmentSlot } from '@tiletrigger/shared/attachments';
 import { everyonesPicks, picksFor } from './optics.ts';
-import { railLightAt, type RailOwner } from './railSources.ts';
+import { railLightAt, railLook, type RailOwner } from './railSources.ts';
 
 /**
  * Weapon attachments on the gun as drawn (QUEUE Features "Weapon attachments"; content/attachments.json; shared
@@ -136,7 +136,7 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
       put(legs, k.deployed);
     }
     // (A light in a match lights it: railLight.ts. On a gun nobody holds, in the Armory, it is the pale cone alone.)
-    if (k.beam === 'light' && owner) railLightAt(holder, k.half[2], own, owner);
+    if (k.beam === 'light' && owner && railLook() !== 'cone') railLightAt(holder, k.half[2], own, owner);
     else if (k.beam) beamOn(holder, k, own, scene);
   }
   return root;

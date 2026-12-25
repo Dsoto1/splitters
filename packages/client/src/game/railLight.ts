@@ -17,7 +17,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
-import { railSources, type RailSource } from './railSources.ts';
+import { railLook, railSources, type RailSource } from './railSources.ts';
 import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
@@ -32,13 +32,8 @@ import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_
  *   ends joined into flat pieces that lie on what they met and brighten it, a draw a beam.
  *
  * In clear air no beam is seen, only the lens and what it lights; in fog, dust or smoke a pale cone.
- * `?rail=sheet` draws the sheet everywhere, `?rail=off` nothing (tests, pictures).
+ * `?rail=sheet` draws the sheet everywhere, `?rail=off` nothing (railSources.ts `railLook`).
  */
-export type RailLook = 'light' | 'sheet' | 'off';
-export function railLook(): RailLook {
-  const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location?.search ?? '').get('rail');
-  return q === 'sheet' || q === 'off' ? q : 'light';
-}
 
 const FETCH = 'ClusteredLight light=getClusteredLight(lightDataTexture,batchOffset+maskOffset+position);';
 const PBR_AFTER = 'preInfo.roughness=adjustRoughnessFromLightProperties(';
@@ -227,7 +222,7 @@ export class RailLights {
   day: () => number = () => 0;
   /** How much more light the sky gives than the map's own (indoorFill.ts: a phone on Low under a roof); 0: none. */
   fill: () => number = () => 0;
-  readonly look = railLook();
+  readonly look = railLook() === 'cone' ? 'off' : railLook();
   /** Places in the container this holds (0: it carries no beams). */
   reserved = 0;
   readonly stats = { asked: 0, lit: 0, rays: 0, castMs: 0, sheets: 0, lenses: 0 };
