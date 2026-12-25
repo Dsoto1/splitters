@@ -1,0 +1,93 @@
+{
+  "$comment": "Stone ruins (tools/content/kit/ruin.mjs): walls, columns and obelisks laid stone by stone, each the size of the old pack piece it is to replace. The same four finishes everywhere: 0 pale limestone, 1 grey fieldstone, 2 sandstone, 3 mossy.",
+  "type": "ruin",
+  "props": [
+    {
+      "id": "kit.ruin.wall",
+      "displayName": "Stone Wall",
+      "category": "Ruins",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a free-standing wall of squared stone, 4 m long: a plinth, courses of blocks set back from it and a coping of slabs right through, its ends dressed so two walls stand end to end. Four finishes: pale limestone, grey fieldstone in mortar, banded sandstone, mossy grey stone. The size of the Ruins pack's stone wall (3.995 × 4 × 0.572 m); like it, it collides as its box and stops rounds as concrete." },
+      "size": [3.995, 4, 0.572],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": { "kind": "ruinwall", "work": "ashlar", "plinth": 0.46, "coping": 0.27, "courses": [1.12, 1.0, 1.06, 0.94, 0.9], "set": 0.024, "stones": [4, 3, 4], "quoin": [0.55, 0.95], "edge": 0.018, "deep": 0.02, "arris": 0.02, "lean": 0.01, "soft": 0.12, "wear": 0.3, "chips": 0.34, "cracks": 0.08, "sink": 0.02, "dips": 0.6, "mids": 1 },
+      "lods": [
+        { "distance": 0 },
+        { "distance": 34 },
+        { "distance": 95 }
+      ],
+      "variants": [
+        { "index": 0, "name": "limestone", "seed": 9162, "look": { "stones": ["#cdc3ab", "#c6bba0", "#d5ccb8", "#bfb49b", "#cabb9c"], "edge": "#e2dbc9", "joint": "#4f483b", "dirt": "#8a7d64", "worn": 0.6, "jitter": 0.05 } },
+        { "index": 1, "name": "fieldstone", "seed": 9158, "set": { "work": "rubble", "courses": [1.05, 1, 1, 0.95, 1], "quoin": [0.42, 0.72], "stones": [4, 3, 4], "edge": 0.024, "deep": 0.026, "mortar": 0.012, "arris": 0.03, "lean": 0.012, "soft": 0.2, "wear": 0.12, "chips": 0.1, "cracks": 0, "fill": { "stone": 0.72, "pairs": 0.4, "stray": 0.05, "gap": 0.004, "belly": 0.022, "small": 0.3, "top": 0.68, "blunt": 0.045 }, "dips": 0.15, "far": 0.88 }, "look": { "stones": ["#8d8a83", "#9a968d", "#7c7a75", "#a29c90", "#85807a", "#93908b"], "edge": "#b3afa6", "joint": "#4d4a44", "mortar": "#6b665c", "dirt": "#5f594d", "worn": 0.4, "jitter": 0.09 } },
+        { "index": 2, "name": "sandstone", "seed": 9133, "set": { "work": "bedded", "plinth": 0.4, "coping": 0.24, "courses": [1.18, 0.86, 1.1, 0.9, 1.02], "quoin": [0.55, 0.95], "stones": [4, 3, 3], "edge": 0.03, "deep": 0.026, "arris": 0.03, "lean": 0.012, "soft": 0.18, "wear": 0.12, "chips": 0, "cracks": 0, "rib": 0.016, "sink": 0.03, "ribs": 0.5, "dips": 0.25, "far": 0.92 }, "look": { "stones": ["#cdb692", "#c2a881", "#d6c3a1", "#bfa27c", "#c9ae88"], "edge": "#e2d2b4", "joint": "#54432f", "bed": "#a97f52", "dirt": "#8d7553", "worn": 0.5, "jitter": 0.05 } },
+        { "index": 3, "name": "mossy", "seed": 9149, "set": { "edge": 0.026, "deep": 0.03, "arris": 0.03, "lean": 0.02, "soft": 0.2, "wear": 0.08, "chips": 0.25, "cracks": 0.1, "moss": 0.84, "sink": 0.03, "filled": 0.42, "fringe": 1.4, "dips": 0.2, "mids": 9, "far": 0.94 }, "look": { "stones": ["#8f8f80", "#87877a", "#99978a", "#7d7f72", "#939082"], "edge": "#a9a899", "joint": "#33352a", "dirt": "#55553f", "moss": ["#323d1f", "#61713a"], "worn": 0.4, "jitter": 0.07 } }
+      ]
+    },
+    {
+      "id": "kit.ruin.column",
+      "displayName": "Stone Column",
+      "category": "Ruins",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a squat column on a square plinth under a square slab: a fluted shaft in drums (limestone, mossy), a pier of curved blocks (fieldstone) or plain banded drums (sandstone). The size of the Medieval column (1.545 × 3.4 × 1.545 m), with its collision boxes; it stops rounds as concrete." },
+      "size": [1.545, 3.4, 1.545],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": { "kind": "ruincolumn", "work": "fluted", "plinth": 0.25, "foot": 0.47, "slab": 0.38, "head": 0.3, "shaft": [0.605, 0.53], "drums": [1.1, 1.0, 0.95], "flutes": 16, "cut": 0.036, "turn": 20, "edge": 0.014, "deep": 0.016, "arris": 0.022, "bite": 0.04, "wear": 0.45, "chips": 0.3, "lean": 0.004, "soft": 0.12, "dips": 0.3, "far": 0.57,
+        "boxes": [
+          [-0.4, 0, -0.773, 0.4, 0.6, 0.773],
+          [-0.7, 0, -0.7, 0.7, 0.7, 0.7],
+          [-0.773, 0, -0.4, 0.773, 0.6, 0.4],
+          [-0.2, 0.7, -0.6, 0.2, 3.4, 0.6],
+          [-0.5, 0.7, -0.5, 0.5, 3.4, 0.5],
+          [-0.6, 0.7, -0.2, 0.6, 3.4, 0.2],
+          [-0.3, 2, -0.6, 0.3, 3.4, 0.6],
+          [-0.6, 2, -0.3, 0.6, 3.4, 0.3],
+          [-0.6, 2.6, -0.6, 0.6, 3.4, 0.6],
+          [-0.7, 2.7, -0.7, 0.7, 3.4, 0.7],
+          [-0.4, 2.8, -0.773, 0.4, 3.4, 0.773],
+          [-0.773, 2.8, -0.4, 0.773, 3.4, 0.4]
+        ] },
+      "lods": [
+        { "distance": 0 },
+        { "distance": 34 },
+        { "distance": 95 }
+      ],
+      "variants": [
+        { "index": 0, "name": "limestone", "seed": 9111, "look": { "stones": ["#cdc3ab", "#c6bba0", "#d5ccb8", "#bfb49b", "#cabb9c"], "edge": "#e2dbc9", "joint": "#4f483b", "dirt": "#8a7d64", "worn": 0.6, "jitter": 0.05 } },
+        { "index": 1, "name": "fieldstone", "seed": 9112, "set": { "work": "rubble", "halves": true, "inner": 0.69, "plinth": 0.3, "foot": 0.52, "head": 0.24, "slab": 0.36, "shaft": [0.6, 0.56], "drums": [1.1, 1, 1, 0.95, 0.95], "ring": 4, "edge": 0.026, "deep": 0.026, "arris": 0.03, "bite": 0.05, "lean": 0.014, "soft": 0.24, "wear": 0.35, "chips": 0.15, "far": 0.82 }, "look": { "stones": ["#8d8a83", "#9a968d", "#7c7a75", "#a29c90", "#85807a", "#93908b"], "edge": "#b3afa6", "joint": "#4d4a44", "mortar": "#6b665c", "dirt": "#5f594d", "worn": 0.4, "jitter": 0.09 } },
+        { "index": 2, "name": "sandstone", "seed": 9113, "set": { "work": "bedded", "far": 0.88, "turn": 15, "wear": 0.35, "shaft": [0.62, 0.52], "drums": [1.15, 0.95, 1.0], "rib": 0.009, "dip": 0.02, "rough": 0.007, "edge": 0.026, "deep": 0.022, "arris": 0.034, "bite": 0.05, "soft": 0.2 }, "look": { "stones": ["#cdb692", "#c2a881", "#d6c3a1", "#bfa27c", "#c9ae88"], "edge": "#e2d2b4", "joint": "#54432f", "bed": "#a97f52", "dirt": "#8d7553", "worn": 0.5, "jitter": 0.05 } },
+        { "index": 3, "name": "mossy", "seed": 9114, "set": { "moss": 0.82, "filled": 0.42, "fringe": 1.4, "edge": 0.02, "deep": 0.022, "arris": 0.028, "bite": 0.06, "wear": 0.4, "chips": 0.5, "slip": 0.012, "far": 0.6 }, "look": { "stones": ["#8f8f80", "#87877a", "#99978a", "#7d7f72", "#939082"], "edge": "#a9a899", "joint": "#33352a", "dirt": "#55553f", "moss": ["#323d1f", "#61713a"], "worn": 0.4, "jitter": 0.07 } }
+      ]
+    },
+    {
+      "id": "kit.ruin.obelisk",
+      "displayName": "Stone Obelisk",
+      "category": "Ruins",
+      "assetVersion": 1,
+      "notes": { "1": "First version: an obelisk laid in courses on a stepped base, its joints made to read at up to four times its size too (its near model is kept to 75 m for that). The size of the Gothic obelisk (1.107 × 3.2 × 1.107 m), with its collision boxes; it stops rounds as concrete." },
+      "size": [1.107, 3.2, 1.107],
+      "surface": "concrete",
+      "detail": "stone",
+      "generator": { "kind": "ruinobelisk", "work": "ashlar", "steps": [[0.2, 0.5535], [0.38, 0.47]], "die": [0.68, 0.392], "collar": [0.92, 0.474], "shaft": [0.378, 0.258, 2.72], "courses": [1.2, 1.08, 1, 0.92, 0.84], "split": 3, "tip": 0.02, "edge": 0.011, "deep": 0.013, "arris": 0.013, "bite": 0.022, "wear": 0.2, "chips": 0.2, "lean": 0.004, "soft": 0.12, "dips": 0.35,
+        "boxes": [
+          [-0.553, 0, -0.553, 0.553, 0.4, 0.553],
+          [-0.4, 0.4, -0.4, 0.4, 1.9, 0.4],
+          [-0.474, 0.6, -0.474, 0.474, 1, 0.474],
+          [-0.295, 1.9, -0.295, 0.295, 2.9, 0.295],
+          [-0.165, 2.9, -0.165, 0.165, 3.2, 0.165]
+        ] },
+      "lods": [
+        { "distance": 0 },
+        { "distance": 75 },
+        { "distance": 130 }
+      ],
+      "variants": [
+        { "index": 0, "name": "limestone", "seed": 9121, "look": { "stones": ["#cdc3ab", "#c6bba0", "#d5ccb8", "#bfb49b", "#cabb9c"], "edge": "#e2dbc9", "joint": "#4f483b", "dirt": "#8a7d64", "worn": 0.6, "jitter": 0.05 } },
+        { "index": 1, "name": "fieldstone", "seed": 9122, "set": { "courses": [1.15, 1.1, 1.05, 1, 0.95, 0.9], "split": 3, "dieParts": 2, "dips": 0.1, "edge": 0.018, "deep": 0.018, "arris": 0.02, "bite": 0.03, "lean": 0.01, "soft": 0.24, "wear": 0.25, "chips": 0.15 }, "look": { "stones": ["#8d8a83", "#9a968d", "#7c7a75", "#a29c90", "#85807a", "#93908b"], "edge": "#b3afa6", "joint": "#4d4a44", "mortar": "#6b665c", "dirt": "#5f594d", "worn": 0.4, "jitter": 0.09 } },
+        { "index": 2, "name": "sandstone", "seed": 9123, "set": { "work": "bedded", "courses": [1.25, 1.1, 1, 0.95], "split": 2, "rib": 0.01, "edge": 0.018, "deep": 0.016, "arris": 0.022, "bite": 0.032, "soft": 0.2 }, "look": { "stones": ["#cdb692", "#c2a881", "#d6c3a1", "#bfa27c", "#c9ae88"], "edge": "#e2d2b4", "joint": "#54432f", "bed": "#a97f52", "dirt": "#8d7553", "worn": 0.5, "jitter": 0.05 } },
+        { "index": 3, "name": "mossy", "seed": 9124, "set": { "moss": 0.82, "filled": 0.42, "fringe": 1.4, "edge": 0.015, "deep": 0.018, "arris": 0.018, "bite": 0.036, "lean": 0.007, "dips": 0.15, "wear": 0.25, "chips": 0.4 }, "look": { "stones": ["#8f8f80", "#87877a", "#99978a", "#7d7f72", "#939082"], "edge": "#a9a899", "joint": "#33352a", "dirt": "#55553f", "moss": ["#323d1f", "#61713a"], "worn": 0.4, "jitter": 0.07 } }
+      ]
+    }
+  ]
+}

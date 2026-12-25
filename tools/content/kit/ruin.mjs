@@ -1,0 +1,1311 @@
+// In-house stone (docs/CONTENT_PIPELINE.md, "Kit props"; families in content/kitprops/ruin.json): walls, columns and
+// obelisks put together the way a mason puts them together. A piece is a list of stones, not a box with lines on it:
+// every stone has its worked face, a worn edge that rounds down into the joint, its own tone and its own small lean, and
+// stones that turn a corner carry on round it. The finish (`g.work`) is a way of working stone as much as a colour:
+//
+//   ashlar  squared blocks in level courses, fine joints (pale limestone; the mossy grey stone, its joints grown full)
+//   rubble  rough stones fitted together in mortar between dressed corners (grey fieldstone)
+//   bedded  long blocks rounded by wind, the softer beds of the stone standing back as darker bands (sandstone)
+//
+// (A column's shaft: `fluted`, `rubble` or `bedded`.) Everything is drawn in vertex colours (a joint is dark, an edge
+// pale, the foot dirty) over the shared stone detail picture, so a piece reads the same on Low, where there are no
+// shadows and no detail picture. The lighter levels are made from the same list of stones in the same tones, as plain
+// blocks: a joint is about a pixel wide where they take over.
+
+import { Mesh, clamp01, hex, mix3, scale3 } from './geom.mjs';
+import { noise3 } from '../env/noise.mjs';
+import { rng } from '../env/rng.mjs';
+
+const unit = (a) => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const smooth = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+
+/** A vertex with its own place in the grain (the shared detail picture, in metres), so the grain stops at a stone's joints. */
+function vertex(m, p, n, colour, u, v) {
+  (m.detail ??= []).push(u, v);
+  return m.vertex(p, n, [0, 0], colour);
+}
+/** Where in the picture a stone's own grain starts. */
+const grain = (rand) => [rand.range(0, 1.6), rand.range(0, 1.6)];
+
+// ---------------------------------------------------------------- the sides stones are laid on
+
+/** A flat side: `o` a point of it, `U` across and `V` up it (unit vectors at right angles). It faces U × V. */
+function plane(o, U, V) {
+  const N = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]];
+  return {
+    at: (u, v, w = 0) => [0, 1, 2].map((k) => o[k] + U[k] * u + V[k] * v + N[k] * w),
+    dir: (a, b, c) => unit([0, 1, 2].map((k) => U[k] * a + V[k] * b + N[k] * c)),
+  };
+}
+
+/** The side of a round pier about the y axis, `r(v)` its radius at height v: `u` runs round it, in metres at radius `R`. */
+function round(R, r) {
+  return {
+    at: (u, v, w = 0) => {
+      const a = u / R;
+      const q = r(v) + w;
+      return [Math.sin(a) * q, v, Math.cos(a) * q];
+    },
+    dir: (a, b, c, u = 0) => {
+      const s = Math.sin(u / R);
+      const k = Math.cos(u / R);
+      return unit([a * k + c * s, b, -a * s + c * k]);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- what a stone's edge meets
+
+// `in`: how far the worked face stops short of the edge; `out`, `w`: where the edge itself lies (in from the joint's
+// middle, and under the face); `lean`: how far its normal turns away from the face (radians); `set`: how far behind this
+// stone's face the next one's lies (under a coping, over a plinth).
+
+/** The next stone: `b` metres of worn edge down into a joint `d` deep, whose middle the two share; `gap`: half its open width. */
+const joint = (b, d, gap = 0) => ({ in: gap + b, out: gap, w: -d, lean: 1.05 });
+/** An outside corner, worn round to about `a` metres: the stone's other face shares the edge. */
+const arris = (a) => ({ in: a, out: a * 0.293, w: -a * 0.293, lean: Math.PI / 4, arris: true });
+/** Nothing: the ground, or a face that carries on. */
+const OPEN = { in: 0, out: 0, w: 0, lean: 0, open: true };
+/** A corner broken off: a slanting break `b` wide. */
+const broken = (b, d, gap = 0) => ({ in: gap + b, out: gap, w: -d, lean: 0.75, broken: true });
+
+/** The outline `c` ([u, v] corners, counter-clockwise) with the edge from corner k on moved in by off[k]. */
+function inset(c, off) {
+  const n = c.length;
+  const nor = c.map((p, k) => {
+    const q = c[(k + 1) % n];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
+  });
+  return c.map((p, k) => {
+    const j = (k + n - 1) % n;
+    const [a, b] = [nor[j], nor[k]];
+    const det = a[0] * b[1] - a[1] * b[0];
+    if (Math.abs(det) < 0.35) {
+      // Nearly straight on: move square to it.
+      const l = Math.hypot(a[0] + b[0], a[1] + b[1]) || 1;
+      const o = (off[j] + off[k]) / 2;
+      return [p[0] + ((a[0] + b[0]) / l) * o, p[1] + ((a[1] + b[1]) / l) * o];
+    }
+    return [p[0] + (off[j] * b[1] - off[k] * a[1]) / det, p[1] + (off[k] * a[0] - off[j] * b[0]) / det];
+  });
+}
+
+/**
+ * One stone's face on side `S`. `cell`: its corners { u, v, e }, counter-clockwise, in the middle of the joints; `e` is
+ * the edge from there to the next corner. A corner may also have `x` (worn back this much further, m), `bite` (on an
+ * arris: knocked in this deep), `q` (where an arris meets a joint: how deep the joint is on the stone's other face; `set`:
+ * how far the next stone's corner stands back from this one's there),
+ * `lift`/`tone` (a rib of the stone standing proud, paler or darker), `kind` (its place, for the ink) and `turn` (the
+ * edge goes on round a corner here, that way across). `o`: `grain` (where its grain starts), `lift`, `tilt` [across, up]
+ * (how the face sits), `soft` (how far its edge leans over: a pillowed face; under 0 a hollowed one), `mid` (a corner in
+ * the middle of the face, for its tone; `midKind` its kind), `belly` (how far that stands out), `fill` (its own triangles
+ * between the corners), `proud` (how far moss in its joints stands out). `ink(kind, p, n, tone)`: the colour at a point:
+ * 'mid', 'face' (the face's edge), 'rim' (down in the joint), 'arris', 'broken'.
+ */
+function stone(m, S, cell, o, ink) {
+  const n = cell.length;
+  const P = cell.map((c) => [c.u, c.v]);
+  const E = cell.map((c) => c.e);
+  const flat = inset(P, E.map((e) => e.in));
+  const rim = inset(P, E.map((e) => e.out));
+  const out = P.map((p, k) => {
+    const q = P[(k + 1) % n];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
+  });
+  const cu = sum(flat.map((p) => p[0])) / n;
+  const cv = sum(flat.map((p) => p[1])) / n;
+  const [tu, tv] = o.tilt ?? [0, 0];
+  const soft = o.soft ?? 0;
+  const [gu, gv] = o.grain ?? [0, 0];
+  const put = (u, v, w, a, b, c, kind, tone = 1) => {
+    const p = S.at(u, v, w);
+    const nn = S.dir(a, b, c, u);
+    return vertex(m, p, nn, ink(kind, p, nn, tone), u + gu, v + gv);
+  };
+  // Where moss grows in a joint, it fills it: the joint's edge comes up to the face (the further back one of the two that
+  // meet there, `set` behind this one) and a little proud of it.
+  const full = (u, v, w, set) => {
+    const t = ink.fill?.(S.at(u, v, w)) ?? 0;
+    return [w + ((set ? 0.005 : o.proud ?? 0.005) - set - w) * t, 1 - 0.75 * t];
+  };
+  const height = (u, v) => (o.lift ?? 0) + tu * (u - cu) + tv * (v - cv);
+  const F = [];
+  const G = [];
+  const first = [];
+  const second = [];
+  for (let k = 0; k < n; k++) {
+    const j = (k + n - 1) % n;
+    const [a, b, c] = [E[j], E[k], cell[k]];
+    // The worked face's corner, worn back towards the middle where it says so.
+    let [fu, fv] = flat[k];
+    const away = [0, 0];
+    for (const [e, d] of [[a, out[j]], [b, out[k]]]) if (!e.open) for (const i of [0, 1]) away[i] += d[i];
+    if (c.turn) away[0] += c.turn;
+    const al = Math.hypot(away[0], away[1]) || 1;
+    const worn = (c.x ?? 0) + (c.bite ?? 0) * 1.5;
+    if (worn) {
+      fu -= (away[0] / al) * worn;
+      fv -= (away[1] / al) * worn;
+    }
+    const s = al > 0.1 ? soft / al : 0;
+    G.push([fu, fv]);
+    F.push(put(fu, fv, height(fu, fv) + (c.lift ?? 0), away[0] * s - tu, away[1] * s - tv, 1, c.kind ?? (a.broken || b.broken ? 'broken' : 'face'), c.tone));
+    // Where its edge goes down: one corner, or two where an outside corner of the stone meets a joint.
+    const rimAt = (u, v, w, list, kind) => {
+      let r = [0, 0];
+      let lean = 0;
+      for (const [e, d] of list) {
+        r = [r[0] + d[0], r[1] + d[1]];
+        lean = Math.max(lean, e.lean);
+      }
+      const l = Math.hypot(r[0], r[1]) || 1;
+      // Round an outside corner both faces have the one normal, half way between them (or between all three).
+      if (list[0][0].arris) return put(u, v, w, r[0] / (l > 1.9 ? l : 1) + (c.turn ?? 0), r[1] / (l > 1.9 ? l : 1), 1, kind, c.tone);
+      const [level, k2] = kind === 'rim' || kind === 'broken' ? full(u, v, w, Math.max(...list.map(([e]) => e.set ?? 0))) : [w, 1];
+      return put(u, v, level, (r[0] / l) * Math.sin(lean * k2), (r[1] / l) * Math.sin(lean * k2), Math.cos(lean * k2), kind === 'corner' ? 'rim' : kind, c.tone);
+    };
+    if (a.open && b.open) {
+      first.push(F[k]);
+      second.push(F[k]);
+    } else if (a.arris !== b.arris && !a.open && !b.open) {
+      // The joint's edge runs on into the corner at its own depth; the arris starts level with the face's corner.
+      const [e, d, f] = a.arris ? [a, out[j], b] : [b, out[k], a];
+      // (It gets shallower towards the corner, so that nobody looks through it; full of moss, it runs round the corner level
+      // with the stones.)
+      const t = Math.max(0.6, ink.fill?.(S.at(c.u, c.v, 0)) ?? 0);
+      const deep = (c.q ?? -f.w) * (1 - t) + (e.out + (c.set ?? 0)) * t;
+      const onArris = rimAt(flat[k][0] + d[0] * (e.in - e.out), flat[k][1] + d[1] * (e.in - e.out), e.w, [[e, d]], 'arris');
+      const inJoint = rimAt(P[k][0] - d[0] * deep, P[k][1] - d[1] * deep, f.w * (1 - t) + (e.w - (f.set ?? 0)) * t, [[f, a.arris ? out[k] : out[j]]], 'corner');
+      first.push(a.arris ? onArris : inJoint);
+      second.push(a.arris ? inJoint : onArris);
+    } else {
+      const list = [];
+      if (!a.open) list.push([a, out[j]]);
+      if (!b.open) list.push([b, out[k]]);
+      const edge = list[0][0].arris;
+      const bite = (c.bite ?? 0) * 0.75;
+      const w = Math.min(...list.map(([e]) => e.w)) - bite;
+      const along = bite * (al < 1.9 ? 1 : 0.5);
+      const id = rimAt(rim[k][0] - away[0] * along, rim[k][1] - away[1] * along, w, list, edge ? 'arris' : a.broken || b.broken ? 'broken' : 'rim');
+      first.push(id);
+      second.push(id);
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    const l = (k + 1) % n;
+    if (first[k] !== second[k]) m.tri(first[k], second[k], F[k]);
+    if (E[k].open) continue;
+    m.quad(second[k], first[l], F[l], F[k]);
+  }
+  if (o.fill) for (const t of o.fill) m.tri(F[t[0]], F[t[1]], F[t[2]]);
+  else if (o.mid) {
+    const c = put(cu + (o.mid[0] ?? 0), cv + (o.mid[1] ?? 0), height(cu, cv) + (o.belly ?? 0), -tu, -tv, 1, o.midKind ?? 'mid');
+    for (let k = 0; k < n; k++) m.tri(c, F[k], F[(k + 1) % n]);
+  } else for (const [a, b, c] of ears(G)) m.tri(F[a], F[b], F[c]);
+}
+
+/** Triangles that fill the outline `p` ([u, v] corners, counter-clockwise, dents and all), the fattest first. */
+function ears(p) {
+  const side = (a, b, c) => (p[b][0] - p[a][0]) * (p[c][1] - p[a][1]) - (p[b][1] - p[a][1]) * (p[c][0] - p[a][0]);
+  const long = (a, b) => (p[b][0] - p[a][0]) ** 2 + (p[b][1] - p[a][1]) ** 2;
+  const left = [...p.keys()];
+  const list = [];
+  while (left.length > 3) {
+    let [best, most] = [0, -Infinity];
+    for (let i = 0; i < left.length; i++) {
+      const [a, b, c] = [left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]];
+      const s = side(a, b, c);
+      const clear = s > 1e-9 && !left.some((q) => q !== a && q !== b && q !== c && side(a, b, q) >= 0 && side(b, c, q) >= 0 && side(c, a, q) >= 0);
+      const fat = clear ? s / Math.max(long(a, b), long(b, c), long(c, a)) : -1;
+      if (fat > most) [best, most] = [i, fat];
+    }
+    list.push([left[(best + left.length - 1) % left.length], left[best], left[(best + 1) % left.length]]);
+    left.splice(best, 1);
+  }
+  list.push(left);
+  return list;
+}
+
+/** How far the outline `c` ({ u, v } corners) turns at corner k (radians). */
+function bend(c, k) {
+  const [a, p, b] = [c[(k + c.length - 1) % c.length], c[k], c[(k + 1) % c.length]];
+  const [x0, y0, x1, y1] = [p.u - a.u, p.v - a.v, b.u - p.u, b.v - p.v];
+  return Math.abs(Math.atan2(x0 * y1 - y0 * x1, x0 * x1 + y0 * y1));
+}
+
+/**
+ * A rough stone set in mortar: `cell`, its outline (corners { u, v }, counter-clockwise, in the middle of the joints).
+ * Its corners are blunted (`blunt`, m), its edge goes under the mortar (`under`, m), and a smaller blunt face stands
+ * `belly` proud, nowhere more than `most` (`top`: how much of the outline it takes; 0: the stone comes to one low crown).
+ */
+function boulder(m, S, cell, o, ink, rand) {
+  const n = cell.length;
+  const P = inset(cell.map((c) => [c.u, c.v]), cell.map(() => o.gap));
+  const cu = sum(P.map((p) => p[0])) / n;
+  const cv = sum(P.map((p) => p[1])) / n;
+  const [tu, tv] = o.tilt ?? [0, 0];
+  const [gu, gv] = grain(rand);
+  const put = (u, v, w, lean, kind) => {
+    const l = Math.hypot(u - cu, v - cv) || 1;
+    const p = S.at(u, v, w);
+    const nn = S.dir(((u - cu) / l) * Math.sin(lean) - tu, ((v - cv) / l) * Math.sin(lean) - tv, Math.cos(lean), u);
+    return vertex(m, p, nn, ink(kind, p, nn, 1), u + gu, v + gv);
+  };
+  // A corner that turns becomes two; a joint that only just bends the outline is left out.
+  const rim = [];
+  const corners = [];
+  P.forEach((p, k) => {
+    const a = P[(k + n - 1) % n];
+    const b = P[(k + 1) % n];
+    const [la, lb] = [Math.hypot(a[0] - p[0], a[1] - p[1]) || 1, Math.hypot(b[0] - p[0], b[1] - p[1]) || 1];
+    const [da, db] = [[(a[0] - p[0]) / la, (a[1] - p[1]) / la], [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]];
+    const turns = bend(cell, k);
+    if (turns > 0.7) {
+      const [ra, rb] = [Math.min(la * 0.4, o.blunt * rand.range(0.6, 1.5)), Math.min(lb * 0.4, o.blunt * rand.range(0.6, 1.5))];
+      corners.push({ at: p, from: rim.length });
+      rim.push([p[0] + da[0] * ra, p[1] + da[1] * ra], [p[0] + db[0] * rb, p[1] + db[1] * rb]);
+    } else if (turns > 0.25) rim.push(p);
+  });
+  const R = rim.map(([u, v]) => put(u, v, o.under, 1.0, 'set'));
+  const r = R.length;
+  if (!o.top || corners.length < 3) {
+    const c = put(cu, cv, o.belly, 0, 'mid');
+    for (let k = 0; k < r; k++) m.tri(c, R[k], R[(k + 1) % r]);
+    return;
+  }
+  const T = corners.map(({ at }) => {
+    const [u, v] = [cu + (at[0] - cu) * o.top * rand.range(0.88, 1.06), cv + (at[1] - cv) * o.top * rand.range(0.88, 1.06)];
+    return put(u, v, Math.min(o.most, o.belly + tu * (u - cu) + tv * (v - cv)), o.soft ?? 0.3, 'face');
+  });
+  corners.forEach(({ from }, i) => {
+    const j = (i + 1) % corners.length;
+    const to = corners[j].from;
+    m.tri(T[i], R[from], R[from + 1]);
+    // Along the edge to the next corner: the first half hangs from this one, the rest from that.
+    const span = (to - from - 1 + r) % r;
+    const half = Math.floor(span / 2);
+    for (let k = 0; k < span; k++) m.tri(k < half ? T[i] : T[j], R[(from + 1 + k) % r], R[(from + 2 + k) % r]);
+    m.tri(T[i], R[(from + 1 + half) % r], T[j]);
+  });
+  for (let k = 1; k + 1 < T.length; k++) m.tri(T[0], T[k], T[k + 1]);
+}
+
+// ---------------------------------------------------------------- the stone's colour
+
+/**
+ * The colours of a piece `H` metres tall. `look`: `stones` (the tones its blocks come in), `edge` (a worn edge), `joint`
+ * (down in a joint), `mortar` (what rough stones are set in), `bed` (the softer beds of a bedded stone), `dirt` (what
+ * gathers at the foot), `moss` [dark, light], `worn` (0–1: how pale the edges are worn), `jitter` (how far one stone's
+ * tone strays). `g.moss` (0–1): how much of it is green; `g.filled` (0–1): how green a joint is before it grows full (the
+ * lower, the more do). Returns `tone(rand)`, one stone's own tone; `ink(T)`, the colours of a stone of that tone by place;
+ * `heart`, what shows behind the stones; and `fill(p)`, how full of moss a joint is there.
+ */
+function stoneInk(seed, look, g, H) {
+  const nz = noise3(seed * 13 + 5);
+  const tones = look.stones.map(hex);
+  const [edge, seam, dirt, bed] = [look.edge, look.joint, look.dirt, look.bed ?? look.joint].map(hex);
+  const moss = look.moss?.map(hex);
+  const worn = look.worn ?? 0.5;
+  const k = 4 / H;
+  /** How green a point is, 0–1: in the joints and on what faces up first, more at the foot and under the coping. */
+  const green = (kind, p, n) => {
+    if (!moss) return 0;
+    const patch = nz(p[0] * 1.3 * k + 11, p[1] * 1.1 * k, p[2] * 1.3 * k) * 0.9 + nz(p[0] * 4.3 * k, p[1] * 4.3 * k + 3, p[2] * 4.3 * k) * 0.55;
+    const wet = 0.45 * clamp01(n[1]) + 0.42 * clamp01(1 - p[1] / (H * 0.24)) + 0.2 * smooth(0.7, 1, p[1] / H);
+    const low = { rim: 0.55, face: 0.02, mid: -0.34, flute: 0.05, foot: 0.4, far: -0.12, beds: -0.12, broken: 0.05 }[kind] ?? 0;
+    return clamp01((patch + wet + low - (1 - g.moss)) * 1.5);
+  };
+  /** How full of moss a joint is at `p`, 0–1: the same for every stone that meets there. */
+  const fill = moss && g.filled ? (p) => smooth(g.filled, g.filled + 0.3, green('rim', p, [0, 0, 0])) : undefined;
+  const ink = (T, wash = 1) => Object.assign((kind, p, n, tone = 1) => {
+    // Slow stains across the whole piece, and a little life within each stone.
+    const slow = nz(p[0] * 0.75 * k + 3, p[1] * 0.9 * k, p[2] * 0.75 * k);
+    const fine = nz(p[0] * 4.1 * k, p[1] * 4.1 * k + 9, p[2] * 4.1 * k);
+    let c = scale3(T, wash * tone * (1 + 0.09 * slow + 0.08 * fine));
+    if (kind === 'face' || kind === 'arris') c = mix3(c, scale3(edge, tone), worn * clamp01(0.55 + 0.7 * fine) * (kind === 'arris' ? 1 : 0.7));
+    if (kind === 'broken') c = mix3(c, scale3(edge, 0.86), 0.55);
+    if (kind === 'flute') c = scale3(c, 0.84);
+    if (kind === 'far' || kind === 'beds') c = mix3(c, scale3(edge, tone), worn * 0.3);
+    if (kind === 'beds') c = mix3(c, scale3(bed, tone), 0.2);
+    const foot = smooth(0.13 * H, 0, p[1]);
+    c = mix3(c, dirt, 0.42 * foot * (0.75 + 0.5 * fine));
+    if (kind === 'rim') c = mix3(seam, c, 0.16);
+    if (kind === 'foot') c = mix3(seam, c, 0.5);
+    if (kind === 'set') c = mix3(seam, c, 0.72);
+    if (kind === 'bed') c = mix3(c, scale3(bed, tone), 0.62);
+    if (moss) {
+      const deep = kind === 'rim' ? 0.5 + 0.5 * (fill?.(p) ?? 0) : 1;
+      c = mix3(c, scale3(mix3(moss[0], moss[1], clamp01(0.45 + 0.9 * fine)), deep), green(kind, p, n) * (kind === 'rim' || kind === 'foot' ? 0.95 : 0.72));
+    }
+    return c;
+  }, { fill });
+  const mortar = hex(look.mortar ?? look.joint);
+  return {
+    nz,
+    moss,
+    green,
+    fill,
+    ink,
+    /** A stone's own tone: one of the finish's, strayed a little. `wash`: darker or paler (under a coping, say). */
+    tone: (rand, wash = 1) => scale3(rand.pick(tones), wash * (1 + rand.jitter(look.jitter ?? 0.07))),
+    /** What shows behind the stones: the dark in an open joint, or the mortar they are set in. */
+    heart: (p, n) => {
+      const c = scale3(mortar, 1 + 0.12 * nz(p[0] * 2.3 * k, p[1] * 2.3 * k, p[2] * 2.3 * k + 5));
+      return mix3(mix3(c, dirt, 0.4 * smooth(0.13 * H, 0, p[1])), moss ? scale3(moss[0], 0.7) : c, 0.8 * green('rim', p, n));
+    },
+  };
+}
+
+// ---------------------------------------------------------------- laying courses
+
+/**
+ * Cut a course from x0 to x1 into `count` stones, their joints at least `lap` from the joints `under` them where that can be had.
+ * `ends`: the first and last stone's own lengths (0: as it falls). Returns every joint, both ends included.
+ */
+function cut(rand, x0, x1, count, lap, under, ends = [0, 0], even = 0.6) {
+  let best = null;
+  let most = -Infinity;
+  const inner = count - ends.filter(Boolean).length;
+  for (let t = 0; t < 90; t++) {
+    const w = Array.from({ length: inner }, () => even + rand.next());
+    const k = (x1 - x0 - ends[0] - ends[1]) / sum(w);
+    const xs = [x0];
+    if (ends[0]) xs.push(x0 + ends[0]);
+    for (const q of w) xs.push(xs[xs.length - 1] + q * k);
+    if (ends[1]) xs.push(x1);
+    xs[xs.length - 1] = x1;
+    const joints = xs.slice(1, -1);
+    const near = Math.min(9, ...joints.map((x) => Math.min(9, ...under.map((u) => Math.abs(u - x)))));
+    const score = Math.min(1, near / lap) + rand.next() * 0.15;
+    if (score > most) {
+      most = score;
+      best = xs;
+    }
+  }
+  return best;
+}
+
+/** `total` split as `parts` say (their share of it), each strayed by up to `stray`. */
+function heights(rand, parts, total, stray) {
+  const w = parts.map((p) => p * (1 + rand.jitter(stray)));
+  const k = total / sum(w);
+  return w.map((p) => p * k);
+}
+
+// ---------------------------------------------------------------- the wall
+
+/**
+ * A wall of stone, `size` [length, height, depth]: a plinth, a body of courses set back from it and a coping of slabs
+ * right through it. Its ends are finished corners (a stone through the wall, then two side by side, course about) and
+ * flush, so two walls end to end meet in one more joint. `g`: `work` (the finish, above), `plinth` and `coping` (their
+ * heights, m), `courses` (the body's, their share of its height), `set` (how far the body stands back, m), `stones`
+ * [body, plinth, coping] (to a course), `quoin` [short, long] (the end stones' lengths, m), `edge` (worn edge, m),
+ * `deep` (a joint's depth, m), `arris` (outside corners, m), `lean` (how unevenly the blocks sit, m), `soft` (how rounded
+ * their faces are), `sink` (how far the coping's slabs have settled, m).
+ * Wear: `wear` (0–1: how many outside corners are knocked), `dips` (places to a metre where a joint's edge is worn
+ * back), `chips` (0–1: broken corners), `cracks` (0–1: long blocks cracked through), `mids` (blocks longer than this many
+ * metres have a corner in the middle of their face); with moss `moss`, `filled` (stoneInk) and `fringe` (places to a metre
+ * where it creeps over an edge). For bedded stone `ribs` (0–1: how many blocks stand in bands, the others are hollowed)
+ * and `rib` (how far a soft bed stands back, m). For rubble `mortar` (how deep that lies, m) and `fill`: `stone` (their
+ * length, m), `pairs` (0–1: two small ones for a large one), `stray` (how crooked, m), `gap`, `belly`, `blunt` (m), `top`
+ * (the flat of a face, a share of it) and `small` (m²: smaller stones come to a low crown). `far`: how bright the body is
+ * from afar, its joints counted in.
+ */
+export function ruinWallMesh(seed, size, g, look, level) {
+  const plan = wallPlan(seed, size, g, look);
+  return level ? farWall(plan, level) : wallStones(plan);
+}
+
+/** Where every stone of the wall lies, and its tone: every level of detail draws this one plan. */
+function wallPlan(seed, size, g, look) {
+  const [W, H, D] = size;
+  const rand = rng(seed);
+  const inks = stoneInk(seed, look, g, H);
+  const [hx, hz] = [W / 2, D / 2];
+  const body = heights(rand, g.courses, H - g.plinth - g.coping, 0.06);
+  const [short, long] = g.quoin;
+  const rows = [];
+  const lay = (h, kind) => {
+    const i = rows.length;
+    const last = rows[i - 1];
+    const under = (k) => last?.[k].slice(1, -1) ?? [];
+    const count = g.stones[kind === 'body' ? 0 : kind === 'plinth' ? 1 : 2];
+    const through = i % 2 === 1;
+    const single = through || kind !== 'body' || g.work === 'rubble';
+    const end = () => (through ? short * rand.range(0.88, 1.15) : long * rand.range(0.86, 1.14));
+    const [l, r] = [end(), end()];
+    const front = cut(rand, -hx, hx, count, 0.24, under('front'), kind === 'coping' ? [0, 0] : [l, r]);
+    // A slab of the coping, and a stone through the wall, is as long on the back as on the front.
+    const back = kind === 'coping' ? front.map((x) => -x).reverse() : cut(rand, -hx, hx, count, 0.24, under('back'), single && kind === 'body' ? [r, l] : [end(), end()]);
+    const z = hz - (kind === 'body' ? g.set : 0);
+    const pair = () => (single ? [-z, z] : [-z, rand.range(-0.05, 0.05), z]);
+    const y0 = last?.y1 ?? 0;
+    const row = { kind, y0, y1: kind === 'coping' ? H : y0 + h, z, front, back, right: pair(), left: pair() };
+    // Under the coping the stone is darker: the rain runs off it there.
+    const wash = kind === 'body' && i === g.courses.length ? 0.93 : 1;
+    const tone = () => inks.tone(rand, wash);
+    const n = front.length - 1;
+    row.tones = { front: Array.from({ length: n }, tone), right: [], left: [] };
+    row.tones.back = kind === 'coping' ? [...row.tones.front].reverse() : Array.from({ length: back.length - 1 }, tone);
+    // The corner stones keep their tone round the corner: [the wall's end, its stones from the front round to the back].
+    const T = row.tones;
+    T.right = row.right.length > 2 ? [T.front[n - 1], T.back[0]] : [T.front[n - 1]];
+    T.left = row.left.length > 2 ? [T.back[back.length - 2], T.front[0]] : [T.front[0]];
+    if (single) [T.back[0], T.back[back.length - 2]] = [T.front[n - 1], T.front[0]];
+    // Slabs settle by a little; one stands at the wall's full height.
+    if (kind === 'coping') row.drop = front.slice(1).map((_, k) => (k === 1 ? 0 : -rand.range(0.15, 1) * g.sink));
+    rows.push(row);
+  };
+  lay(g.plinth, 'plinth');
+  for (const h of body) lay(h, 'body');
+  lay(g.coping, 'coping');
+  // Rough stones: between the corner stones of each course, on each face.
+  const fill = g.work === 'rubble' ? { front: rubble(rand.fork('front'), inks, rows, 'front', g), back: rubble(rand.fork('back'), inks, rows, 'back', g) } : null;
+  const face = {
+    front: (z) => plane([0, 0, z], [1, 0, 0], [0, 1, 0]),
+    back: (z) => plane([0, 0, -z], [-1, 0, 0], [0, 1, 0]),
+    right: (x = hx) => plane([x, 0, 0], [0, 0, -1], [0, 1, 0]),
+    left: (x = hx) => plane([-x, 0, 0], [0, 0, 1], [0, 1, 0]),
+    top: (y) => plane([0, y, 0], [1, 0, 0], [0, 0, -1]),
+  };
+  return { rows, fill, face, inks, g, H, hx, hz, rand: rand.fork('wear') };
+}
+
+/**
+ * Rough stones between the corner stones of a rubble wall: every course a row of stones of uneven length, about half of
+ * them two small ones, one on the other, their beds and joints wandering (`stray`, m) but shared by the stones that
+ * meet there. Returns [{ cell (corners { u, v }, counter-clockwise), tone }].
+ */
+function rubble(rand, inks, rows, name, g) {
+  const f = g.fill;
+  const body = rows.filter((r) => r.kind === 'body');
+  const key = rand.range(0, 90);
+  // The corner stones' inner edges: where the rubble of a course starts and stops.
+  const reach = body.map((r) => [r[name][1], r[name][r[name].length - 2]]);
+  const wander = (u, i, a) => {
+    // Straight against the corner stones, the plinth and the coping.
+    const near = Math.min(...[i - 1, i].filter((q) => q >= 0 && q < body.length).flatMap((q) => [u - reach[q][0], reach[q][1] - u]));
+    return i === 0 || i === body.length ? 0 : a * smooth(0, 0.22, near) * inks.nz(u * 2.9 + key, i * 7.7, key) * 1.7;
+  };
+  const lines = body.map((r, i) => {
+    const [a, b] = reach[i];
+    return { a, b, y0: r.y0, y1: r.y1, joints: null };
+  });
+  const cells = [];
+  let under = [];
+  lines.forEach((l, i) => {
+    const count = Math.max(2, Math.round((l.b - l.a) / f.stone));
+    const xs = cut(rand, l.a, l.b, count, 0.13, under, [0, 0], 0.45);
+    // Each joint leans: its foot and its head stray apart.
+    l.joints = xs.map((u, k) => {
+      const free = k > 0 && k < xs.length - 1 ? 1 : 0;
+      const p = [u + free * rand.jitter(f.stray), u + free * rand.jitter(f.stray)];
+      return { foot: { u: p[0], v: l.y0 + wander(p[0], i, f.stray) }, head: { u: p[1], v: l.y1 + wander(p[1], i + 1, f.stray) } };
+    });
+    // Which stones are two, one on the other, and where they part.
+    l.beds = xs.slice(1).map((_, k) => (rand.chance(f.pairs) ? 0.5 + rand.jitter(0.14) : 0));
+    under = l.joints.slice(1, -1).map((j) => j.head.u);
+  });
+  const along = (j, t) => ({ u: j.foot.u + (j.head.u - j.foot.u) * t, v: j.foot.v + (j.head.v - j.foot.v) * t });
+  lines.forEach((l, i) => {
+    for (let k = 0; k + 1 < l.joints.length; k++) {
+      const [L, R] = [l.joints[k], l.joints[k + 1]];
+      // The joints of the courses below and above that meet this stone's beds, and its neighbours' beds that meet its joints.
+      const feet = (lines[i - 1]?.joints.slice(1, -1) ?? []).map((j) => j.head).filter((p) => p.u > L.foot.u + 0.05 && p.u < R.foot.u - 0.05).sort((p, q) => p.u - q.u);
+      const heads = (lines[i + 1]?.joints.slice(1, -1) ?? []).map((j) => j.foot).filter((p) => p.u > L.head.u + 0.05 && p.u < R.head.u - 0.05).sort((p, q) => q.u - p.u);
+      const [bl, br] = [l.beds[k - 1] ?? 0, l.beds[k + 1] ?? 0];
+      const bed = l.beds[k];
+      const parts = bed ? [[0, bed], [bed, 1]] : [[0, 1]];
+      for (const [t0, t1] of parts) {
+        const slant = bed * 0;
+        const side = (j, t) => (t > t0 + 0.12 && t < t1 - 0.12 ? [along(j, t)] : []);
+        const cell = [t0 ? along(L, t0 - slant) : L.foot, ...(t0 ? [] : feet), t0 ? along(R, t0 + slant) : R.foot, ...(br ? side(R, br) : []), t1 < 1 ? along(R, t1 + slant) : R.head, ...(t1 < 1 ? [] : heads), t1 < 1 ? along(L, t1 - slant) : L.head, ...(bl ? side(L, bl) : [])];
+        cells.push({ cell, tone: inks.tone(rand), belly: rand.range(0.4, 1) * f.belly, tilt: [rand.jitter(0.04), rand.jitter(0.04)] });
+      }
+    }
+  });
+  return cells;
+}
+
+/** The wall near by: every stone. */
+function wallStones({ rows, fill, face, inks, g, H, hx, hz, rand }) {
+  const m = new Mesh();
+  const { edge: b, deep: d, set } = g;
+  const J = joint(b, d);
+  const A = arris(g.arris);
+  // The foot of the coping and the head of the plinth reach back to the body behind them.
+  const ledge = { ...joint(b * 1.2, d + set), set };
+  // Behind the joints: the dark, or the mortar the stones are set in.
+  // (Further back where faces are hollowed.)
+  const bed = g.mortar ?? d + (g.work === 'bedded' ? 0.014 : 0.004);
+  const top = H - d - 0.05;
+  const core = [hx - Math.max(bed, d + 0.004), hz - set - bed];
+  heart(m, 0, top, core, core, 0.05, inks);
+  sheet(m, face.top(top), -core[0], -core[1], core[0], core[1], inks.heart);
+  for (const name of fill ? ['front', 'back'] : [])
+    for (const q of fill[name]) {
+      const [us, vs] = [q.cell.map((c) => c.u), q.cell.map((c) => c.v)];
+      const small = (Math.max(...us) - Math.min(...us)) * (Math.max(...vs) - Math.min(...vs)) < g.fill.small;
+      boulder(m, face[name](hz - set), q.cell, { gap: g.fill.gap, under: -bed - 0.005, belly: q.belly * (small ? 0.8 : 1), tilt: q.tilt, top: small ? 0 : g.fill.top, blunt: g.fill.blunt, soft: 0.28, most: set - 0.002 }, inks.ink(q.tone), rand);
+    }
+  rows.forEach((row, i) => {
+    const { kind, y0, y1, z, tones, drop } = row;
+    const n = row.front.length - 1;
+    const flush = kind !== 'body';
+    const [below, above] = [i === 0 ? OPEN : kind === 'coping' ? ledge : J, kind === 'plinth' ? ledge : J];
+    // Where an outside corner is knocked: both faces of the stone share it (along it from the bottom, or from the left).
+    const knocks = (len) => (rand.chance(g.wear * 0.9) ? [{ s: rand.range(0.2, 0.8) * len, bite: 0.006 + 0.026 * rand.next() ** 1.6 }] : []);
+    const corner = { right: [knocks(y1 - y0), knocks(y1 - y0)], left: [knocks(y1 - y0), knocks(y1 - y0)] };
+    const crest = drop?.map((_, k) => [knocks(row.front[k + 1] - row.front[k]), knocks(row.front[k + 1] - row.front[k])]);
+    for (const [name, xs] of [['front', row.front], ['back', row.back]]) {
+      const S = face[name](z);
+      const full = inks.fill && ((u, v) => inks.fill(S.at(u, v)));
+      const isBack = name === 'back';
+      for (let k = 0; k + 1 < xs.length; k++) {
+        if (fill && kind === 'body' && k > 0 && k + 2 < xs.length) continue;
+        const [u0, u1] = [xs[k], xs[k + 1]];
+        const [atL, atR] = [k === 0, k === xs.length - 2];
+        // (Seen from behind, the wall's right end is on the left.)
+        const slab = drop ? (isBack ? n - 1 - k : k) : 0;
+        const t = y1 + (drop ? drop[slab] : 0);
+        const [endL, endR] = isBack ? [corner.right[1], corner.left[1]] : [corner.left[0], corner.right[0]];
+        // (`q`: on the wall's end the joints are as deep as anywhere, under the coping and over the plinth too.)
+        const cell = [{ u: u0, v: y0, e: below, q: d }, { u: u1, v: y0, e: atR ? A : J, q: d }];
+        if (atR) for (const q of endR) cell.push({ u: u1, v: y0 + q.s, e: A, bite: q.bite });
+        cell.push({ u: u1, v: t, e: drop ? A : above, q: d });
+        if (drop) for (const q of crest[slab][isBack ? 1 : 0]) cell.push({ u: isBack ? u1 - q.s : u0 + q.s, v: t, e: A, bite: q.bite });
+        cell.push({ u: u0, v: t, e: atL ? A : J, q: d });
+        if (atL) for (const q of endL) cell.push({ u: u0, v: y0 + q.s, e: A, bite: q.bite });
+        const ink = inks.ink(tones[name][k]);
+        const sit = () => ({
+          lift: flush ? -rand.range(0, 0.003) : rand.range(-0.7, 0.35) * g.lean,
+          tilt: flush ? [0, 0] : [rand.jitter(g.lean * 0.7), rand.jitter(g.lean * 1.1)],
+          soft: g.soft,
+          grain: grain(rand),
+          proud: flush ? -0.001 : 0.005,
+        });
+        if (kind === 'body' && !atL && !atR && u1 - u0 > 0.85 && rand.chance(g.cracks ?? 0)) {
+          for (const part of crack(rand, cell)) stone(m, S, worn(rand, part, g, full), sit(), ink);
+          continue;
+        }
+        const o = sit();
+        if (g.work === 'bedded' && kind === 'body') {
+          // Some blocks stand in ribs, the others are hollowed by the wind.
+          if (rand.chance(g.ribs)) stone(m, S, ...ribs(rand, cell, g, o), ink);
+          else stone(m, S, worn(rand, cell, g), { ...o, soft: -0.1, mid: [rand.jitter((u1 - u0) * 0.2), rand.jitter((t - y0) * 0.2)], belly: -Math.min(g.rib * rand.range(0.6, 1.5), d + o.lift), midKind: rand.chance(0.6) ? 'bed' : 'mid' }, ink);
+          continue;
+        }
+        if (kind === 'body' && !fill && u1 - u0 > g.mids) o.mid = [rand.jitter((u1 - u0) * 0.14), rand.jitter((t - y0) * 0.14)];
+        stone(m, S, worn(rand, cell, g, full), o, ink);
+      }
+    }
+    for (const name of ['right', 'left']) {
+      const zs = row[name];
+      for (let k = 0; k + 1 < zs.length; k++) {
+        const t = y1 + (drop ? drop[name === 'right' ? n - 1 : 0] : 0);
+        const [atL, atR] = [k === 0, k === zs.length - 2];
+        // (The right end's left edge is the front corner; the left end's is the back one.)
+        const [endL, endR] = name === 'right' ? corner.right : [corner.left[1], corner.left[0]];
+        const foot = drop ? { q: d + set, set } : {};
+        const head = kind === 'plinth' ? { q: d + set, set } : {};
+        const cell = [{ u: zs[k], v: y0, e: i === 0 ? OPEN : J, ...(atL ? foot : {}) }, { u: zs[k + 1], v: y0, e: atR ? A : J, ...(atR ? foot : {}) }];
+        if (atR) for (const q of endR) cell.push({ u: zs[k + 1], v: y0 + q.s, e: A, bite: q.bite });
+        cell.push({ u: zs[k + 1], v: t, e: drop ? A : J, ...(atR ? head : {}) }, { u: zs[k], v: t, e: atL ? A : J, ...(atL ? head : {}) });
+        if (atL) for (const q of endL) cell.push({ u: zs[k], v: y0 + q.s, e: A, bite: q.bite });
+        stone(m, face[name](), cell, { lift: i % 3 === 0 ? 0 : -rand.range(0, 0.003), soft: g.soft, grain: grain(rand), proud: -0.001 }, inks.ink(tones[name][k]));
+      }
+    }
+    if (!drop) return;
+    for (let k = 0; k < n; k++) {
+      const [u0, u1] = [row.front[k], row.front[k + 1]];
+      const cell = [{ u: u0, v: -z, e: A }];
+      for (const q of crest[k][0]) cell.push({ u: u0 + q.s, v: -z, e: A, bite: q.bite });
+      cell.push({ u: u1, v: -z, e: k === n - 1 ? A : J }, { u: u1, v: z, e: A });
+      for (const q of crest[k][1]) cell.push({ u: u0 + q.s, v: z, e: A, bite: q.bite });
+      cell.push({ u: u0, v: z, e: k === 0 ? A : J });
+      stone(m, face.top(H + drop[k]), cell, { mid: [rand.jitter(0.12), rand.jitter(0.05)], belly: -rand.range(0.002, 0.007), soft: g.soft, grain: grain(rand), proud: -0.001 }, inks.ink(tones.front[k]));
+    }
+  });
+  return m;
+}
+
+/**
+ * The dark heart behind a piece's joints from `y0` (half its width and depth: `a`) up to `y1` (`b`), its corners cut off by
+ * `c` so that no knocked corner stone bares it.
+ */
+function heart(m, y0, y1, a, b, c, inks) {
+  const round = (y, [x, z]) => [[x - c, z], [x, z - c], [x, c - z], [x - c, -z], [c - x, -z], [-x, c - z], [-x, z - c], [c - x, z]].map(([u, v]) => [u, y, v]);
+  const [low, high] = [round(y0, a), round(y1, b)];
+  low.forEach((p, i) => {
+    const j = (i + 1) % 8;
+    const [q, t, r] = [low[j], high[j], high[i]];
+    const n = unit([(q[2] - p[2]) * (r[1] - p[1]) * -1 + 0, 0, (q[0] - p[0]) * (r[1] - p[1])]);
+    m.quad(...[p, q, t, r].map((x) => vertex(m, x, n, inks.heart(x, n), 0, 0)));
+  });
+}
+
+/** A flat rectangle on side `S` from (u0, v0) to (u1, v1), `w` out from it, coloured by `colour(p, n)`. */
+function sheet(m, S, u0, v0, u1, v1, colour, w = 0) {
+  const n = S.dir(0, 0, 1);
+  const i = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => {
+    const p = S.at(u, v, w);
+    return vertex(m, p, n, colour(p, n), u, v);
+  });
+  m.quad(i[0], i[1], i[2], i[3]);
+}
+
+/**
+ * The weather's work on a stone's outline: corners and edges worn back, now and then a corner broken off. `full(u, v)`:
+ * how full of moss a joint is there (0–1): it creeps in over the stone's edge in a ragged fringe.
+ */
+function worn(rand, cell, g, full) {
+  const n = cell.length;
+  const plain = (e) => !e.open && !e.arris;
+  let list = cell.map((c) => (rand.chance(0.7) && !c.bite ? { ...c, x: rand.next() ** 2 * g.edge * 2.4 } : c));
+  // A corner between two joints breaks off: two take its place, with a slanting break between them.
+  if (rand.chance(g.chips ?? 0)) {
+    const free = [...cell.keys()].filter((k) => plain(cell[k].e) && plain(cell[(k + n - 1) % n].e) && !cell[k].hair);
+    if (free.length) {
+      const k = rand.pick(free);
+      const c = cell[k];
+      const back = (to, s) => {
+        const l = Math.hypot(to.u - c.u, to.v - c.v);
+        return { u: c.u + ((to.u - c.u) / l) * s, v: c.v + ((to.v - c.v) / l) * s };
+      };
+      const s = rand.range(0.02, 0.05);
+      const slant = rand.range(0.6, 1.7);
+      list = [...list.slice(0, k), { ...back(cell[(k + n - 1) % n], s * slant), e: broken(rand.range(0.035, 0.08), g.deep) }, { ...back(cell[(k + 1) % n], s / slant), e: c.e }, ...list.slice(k + 1)];
+    }
+  }
+  // Long edges aren't ruled lines: here and there they are worn further back, and moss creeps down over them.
+  return list.flatMap((c, k) => {
+    const q = list[(k + 1) % list.length];
+    const long = Math.hypot(q.u - c.u, q.v - c.v);
+    if (!plain(c.e) || c.e.broken || c.hair || long < 0.25) return [c];
+    const bed = q.u - c.u > Math.abs(q.v - c.v);
+    const green = !bed && full && full(c.u + (q.u - c.u) / 2, c.v + (q.v - c.v) / 2) > 0.4;
+    const count = Math.min(3, Math.floor(long * (green ? g.fringe : g.dips) + rand.next()));
+    return [c, ...Array.from({ length: count }, (_, i) => {
+      const s = (i + 0.5 + rand.jitter(count > 1 ? 0.3 : 0.32)) / count;
+      return { u: c.u + (q.u - c.u) * s, v: c.v + (q.v - c.v) * s, e: c.e, x: (green ? 0.09 : 0.05) * rand.next() ** 1.6 + 0.005 };
+    })];
+  });
+}
+
+/**
+ * A block of bedded stone: its softer beds weathered back, so the face stands in ribs. `cell`: four corners, from the
+ * bottom left round (knocks on an outside corner are left out). Returns stone()'s cell and its settings.
+ */
+function ribs(rand, cell, g, o, count = 2) {
+  const [bl, br, tr, tl] = cell.filter((c) => !c.bite);
+  const soft = rand.int(0, 1);
+  // One thin soft bed between two hard ones, or a hard one between soft ones.
+  const at = count === 1 ? [rand.range(0.35, 0.65)] : soft ? [rand.range(0.28, 0.42), rand.range(0.54, 0.72)] : [rand.range(0.2, 0.36), rand.range(0.62, 0.8)];
+  const side = (a, b, t, e, i) => {
+    const low = (i + soft) % 2 === 1 || (count === 1 && soft);
+    return { u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t, e, lift: low ? -g.rib * rand.range(0.7, 1.25) : g.rib * 0.2, tone: low ? 0.9 : 1.05, kind: low ? 'bed' : undefined, x: low ? rand.range(0.006, 0.024) : 0 };
+  };
+  const slant = rand.jitter(0.05);
+  const right = at.map((t, i) => side(br, tr, t + slant, br.e, i));
+  const left = at.map((t, i) => side(bl, tl, t - slant, tl.e, i)).reverse();
+  const list = [bl, br, ...right, tr, tl, ...left].map((c) => (c.x === undefined ? { ...c, x: rand.next() ** 1.5 * g.edge * 1.6 } : c));
+  // Strips from side to side, bed by bed.
+  const n = list.length;
+  const row = (i) => [i === 0 ? 0 : n - i, i + 1];
+  const fill = [];
+  for (let i = 0; i <= count; i++) {
+    const [l0, r0] = row(i);
+    const [l1, r1] = row(i + 1);
+    fill.push([l0, r0, r1], [l0, r1, l1]);
+  }
+  return [list, { ...o, fill }];
+}
+
+/** A stone cracked through from top to bottom: the two parts of `cell` (four corners, from the bottom left round), a hair apart. */
+function crack(rand, [bl, br, tr, tl]) {
+  const hair = joint(0.007, 0.014);
+  const s = rand.range(0.32, 0.68);
+  const at = (a, b, t) => ({ u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t });
+  const foot = at(bl, br, s);
+  const head = at(tl, tr, s + rand.jitter(0.14));
+  const mid = at(foot, head, rand.range(0.35, 0.65));
+  mid.u += rand.jitter(0.06);
+  return [
+    [bl, { ...foot, e: hair, hair: true }, { ...mid, e: hair, hair: true }, { ...head, e: tr.e, hair: true }, tl],
+    [{ ...foot, e: bl.e, hair: true }, br, tr, { ...head, e: hair, hair: true }, { ...mid, e: hair, hair: true }],
+  ];
+}
+
+/**
+ * The wall from far off. Level 1: the same stones, flat, a finger's width apart over one darker face (a joint is under a
+ * pixel wide here, but the courses still read). Level 2: its bands, each in its stones' mean tone.
+ */
+function farWall({ rows, fill, face, inks, g, H, hx, hz }, level) {
+  const m = new Mesh();
+  const { set } = g;
+  const [plinth, coping] = [rows[0], rows[rows.length - 1]];
+  const body = rows.slice(1, -1);
+  // How bright each part reads, its dark joints and the shadow under the coping counted in (`g.far`: the body's).
+  const wash = { plinth: 0.97, body: g.far ?? 0.97, coping: 0.92 };
+  const kind = g.work === 'bedded' ? 'beds' : 'far';
+  const flat = (S, u0, v0, u1, v1, T, w = 1, k = 'far') => sheet(m, S, u0, v0, u1, v1, (p, n) => inks.ink(T, w)(k, p, n));
+  if (level === 1) {
+    const [gap, back] = [g.edge, 0.012];
+    const [y0, y1] = [plinth.y1, coping.y0];
+    const between = (p, n) => mix3(scale3(inks.heart(p, n), fill ? 0.6 : 1), inks.ink(body[0].tones.front[1], wash.body)('far', p, n), 0.25);
+    for (const [name, w, x] of [['front', hz - set, hx], ['back', hz - set, hx], ['right', hx, hz - set], ['left', hx, hz - set]]) sheet(m, face[name](w - back), -x + back, y0, x - back, y1, between);
+    for (const row of rows) {
+      const inside = row.kind === 'body';
+      for (const name of ['front', 'back', 'right', 'left']) {
+        const S = face[name](name === 'front' || name === 'back' ? row.z : hx);
+        const xs = name === 'front' || name === 'back' ? row[name] : [row[name][0], row[name][row[name].length - 1]];
+        const n = xs.length - 1;
+        const j = inside ? gap : 0;
+        for (let k = 0; k < n; k++) {
+          if (fill && inside && n > 1 && k > 0 && k < n - 1) continue;
+          flat(S, xs[k] + (k ? j : 0), row.y0 + j, xs[k + 1] - (k < n - 1 ? j : 0), row.y1 - j, row.tones[name][k], wash[row.kind], inside ? kind : 'far');
+        }
+      }
+    }
+    for (const name of fill ? ['front', 'back'] : [])
+      for (const { cell, tone } of fill[name]) {
+        // Its corners only, drawn in to leave the mortar showing.
+        const S = face[name](hz - set);
+        const n = S.dir(0, 0, 1);
+        const ink = inks.ink(tone, wash.body);
+        const ids = inset(cell.map((c) => [c.u, c.v]), cell.map(() => gap * 1.4)).filter((_, k, all) => all.length <= 4 || bend(cell, k) > 0.7).map(([u, v]) => {
+          const p = S.at(u, v);
+          return vertex(m, p, n, ink('far', p, n), u, v);
+        });
+        for (let k = 1; k + 1 < ids.length; k++) m.tri(ids[0], ids[k], ids[k + 1]);
+      }
+    coping.front.slice(1).forEach((u1, k) => flat(face.top(H), coping.front[k], -hz, u1, hz, coping.tones.front[k]));
+    // The plinth's ledge, and the coping's underside.
+    for (const s of [-1, 1]) {
+      const [a, b] = s < 0 ? [-hz, -hz + set + back] : [hz - set - back, hz];
+      flat(face.top(y0), -hx, a, hx, b, plinth.tones.front[1], 0.9);
+      flat(plane([0, y1, 0], [1, 0, 0], [0, 0, 1]), -hx, a, hx, b, coping.tones.front[1], 0.6);
+    }
+    return m;
+  }
+  const half = Math.ceil(body.length / 2);
+  const bands = [[plinth], body.slice(0, half), body.slice(half), [coping]];
+  for (const list of bands) {
+    const [y0, y1] = [list[0].y0, list[list.length - 1].y1];
+    for (const name of ['front', 'back']) flat(face[name](hz), -hx, y0, hx, y1, mean([...list.flatMap((r) => r.tones[name]), ...(fill && list[0].kind === 'body' ? fill[name].map((q) => q.tone) : [])]), wash[list[0].kind] * { plinth: 0.97, body: 0.92, coping: 0.84 }[list[0].kind], list[0].kind === 'body' ? kind : 'far');
+  }
+  for (const name of ['right', 'left']) for (const list of [rows.slice(0, half + 1), rows.slice(half + 1)]) flat(face[name](), -hz, list[0].y0, hz, list[list.length - 1].y1, mean(list.flatMap((r) => r.tones[name])), wash.body * 0.95);
+  flat(face.top(H), -hx, -hz, hx, hz, mean(coping.tones.front));
+  return m;
+}
+
+const mean = (list) => [0, 1, 2].map((k) => sum(list.map((c) => c[k])) / list.length);
+
+// ---------------------------------------------------------------- square courses (a pier's plinth, an obelisk)
+
+/** The four sides of a square course from `y0` (half as wide as `h0`) up to `y1` (`h1`): 0 front, then right, back, left. `v` runs up its slope, 0 to `run`. */
+function stage(y0, y1, h0, h1) {
+  const run = Math.hypot(y1 - y0, h1 - h0);
+  const [up, out] = [(y1 - y0) / run, (h1 - h0) / run];
+  const sides = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([c, s]) => {
+    const turn = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c];
+    return plane(turn([0, y0, h0]), turn([1, 0, 0]), turn([0, up, out]));
+  });
+  return { run, sides, half: (v) => h0 + ((h1 - h0) * v) / run };
+}
+
+/**
+ * One course of square stones: `y0`–`y1`, half as wide as `h0` at its bed and `h1` at its head. `cuts[k]`: the joints
+ * across side k (as a share of its width, −1 to 1); `tones`: a tone for each part of each side. `below`, `above`: what
+ * its bed and its head meet (an arris: the course's top shows). Returns the knocks on its head's corners, for the top.
+ */
+function course(m, { y0, y1, h0, h1, cuts = [[], [], [], []], tones, below, above }, g, inks, rand, o = {}) {
+  const { run, sides, half } = stage(y0, y1, h0, h1);
+  const full = inks.fill && sides.map((S) => (u, v) => inks.fill(S.at(u, v)));
+  // (On a side that leans in, the corner it shares with the next lies a little further out along it.)
+  const A = arris(g.arris);
+  A.out *= (y1 - y0) / run;
+  const J = joint(g.edge, g.deep);
+  const knock = (len, much = 1) => (rand.chance(g.wear * 1.2 * much) ? [{ s: rand.range(0.22, 0.78) * len, bite: (0.25 + 0.75 * rand.next() ** 1.5) * g.bite }] : []);
+  const corners = [0, 1, 2, 3].map(() => knock(run));
+  const crest = [0, 1, 2, 3].map(() => (above.arris ? knock(h1 * 2) : []));
+  // The corner at the right of side k's head, broken off here and there: the edges are whole again a little way along.
+  crest.off = [0, 1, 2, 3].map(() => (above.arris && rand.chance(g.wear * 0.8) ? rand.range(0.6, 1.5) * g.bite : 0));
+  crest.off.forEach((bite, k) => {
+    if (!bite) return;
+    const far = () => bite * rand.range(2, 3.6) + g.arris;
+    corners[k].push({ s: run - Math.min(far(), run * 0.7), bite: 0 });
+    crest[k].push({ s: h1 * 2 - far(), bite: 0 });
+    crest[(k + 1) % 4].unshift({ s: far(), bite: 0 });
+  });
+  for (const list of [...corners, ...crest]) list.sort((a, b) => a.s - b.s);
+  for (let k = 0; k < 4; k++) {
+    const at = [-1, ...cuts[k], 1];
+    const n = at.length - 1;
+    for (let i = 0; i < n; i++) {
+      const u = (e, v) => at[e] * half(v);
+      const cell = [{ u: u(i, 0), v: 0, e: below }, { u: u(i + 1, 0), v: 0, e: i === n - 1 ? A : J }];
+      if (i === n - 1) for (const q of corners[k]) cell.push({ u: half(q.s), v: q.s, e: A, bite: q.bite });
+      const inside = (q) => q.s - h1 > u(i, run) + (i ? 0.05 : 0) && q.s - h1 < u(i + 1, run) - (i < n - 1 ? 0.05 : 0);
+      cell.push({ u: u(i + 1, run), v: run, e: above, bite: i === n - 1 ? crest.off[k] : 0 });
+      for (const q of [...crest[k]].reverse()) if (inside(q)) cell.push({ u: q.s - h1, v: run, e: above, bite: q.bite });
+      cell.push({ u: u(i, run), v: run, e: i ? J : A, bite: i ? 0 : crest.off[(k + 3) % 4] });
+      if (!i) for (const q of [...corners[(k + 3) % 4]].reverse()) cell.push({ u: -half(q.s), v: q.s, e: A, bite: q.bite });
+      const sit = { lift: o.flush ? 0 : -rand.range(0, 1) * g.lean, soft: g.soft, grain: grain(rand), proud: o.flush ? -0.001 : 0.005 };
+      if (o.ribs && !above.arris) stone(m, sides[k], ...ribs(rand, cell, g, sit), inks.ink(tones[k][i]));
+      else {
+        if (o.mid) sit.mid = [rand.jitter(h1 * 0.12), rand.jitter(run * 0.12)];
+        stone(m, sides[k], worn(rand, cell, g, full?.[k]), sit, inks.ink(tones[k][i]));
+      }
+    }
+  }
+  // (A knock at a joint of the head belongs to neither stone: leave it out of the top too.)
+  const seen = crest.map((list, k) => list.filter((q) => cuts[k].every((c) => Math.abs(q.s - h1 - c * h1) > 0.05)));
+  seen.off = crest.off;
+  return seen;
+}
+
+/**
+ * What shows of the top of a square course at height `y` (half as wide as `h`) round what stands on it (`hole`: half its
+ * width): the same stones as its sides' (`cuts`, `tones`, `crest`: course()'s; a course of one or two stones is drawn
+ * whole), darker towards the foot of the next. `down`: its underside, where it juts out over the course below.
+ */
+function tread(m, y, h, hole, { cuts, tones }, crest, g, inks, rand, down = false) {
+  const A = arris(g.arris);
+  const J = joint(g.edge, g.deep);
+  let marks = [[], [], [], []];
+  if (down || cuts.some((c) => !c.length)) {
+    // Drawn whole over a joint of its sides: its edge laps over theirs by a millimetre, so nothing shows between them, and
+    // where theirs is knocked it comes back to its full height where theirs does, at the joint.
+    if (cuts.some((c) => c.length)) [A.out, A.w] = [A.out - 0.001, A.w - 0.0005];
+    if (!down) marks = cuts.map((list, k) => list.flatMap((c) => [-1, 1].filter((s) => crest[k].some((q) => q.bite && (q.s - h - c * h) * s > 0)).map((s) => ({ s: h + c * h + s * J.in, bite: 0 }))));
+    [cuts, tones] = [[[], [], [], []], tones.map((t) => [mean(t)])];
+  }
+  const up = down ? 1 : -1;
+  [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([c, s], k) => {
+    const turn = ([x, z]) => [x * c + z * s, 0, -x * s + z * c];
+    const S = plane([0, y, 0], turn([1, 0]), turn([0, up]));
+    const at = [-1, ...cuts[k], 1];
+    const n = at.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [l, r] = [i > 0, i < n - 1];
+      const outer = [{ u: at[i] * h, v: up * h, e: A, turn: l ? 0 : -1, bite: l || down ? 0 : crest.off[(k + 3) % 4] }];
+      const edge = down ? [] : [...crest[k], ...marks[k]].sort((a, b) => a.s - b.s);
+      for (const q of edge) if (q.s - h > at[i] * h && q.s - h < at[i + 1] * h) outer.push({ u: q.s - h, v: up * h, e: A, bite: q.bite });
+      outer.push({ u: at[i + 1] * h, v: up * h, e: r ? J : OPEN, turn: r ? 0 : 1, bite: r || down ? 0 : crest.off[k] });
+      const inner = [{ u: r ? at[i + 1] * h : hole, v: up * hole, e: OPEN, kind: 'foot' }, { u: l ? at[i] * h : -hole, v: up * hole, e: l ? J : OPEN, kind: 'foot' }];
+      // From below the corners run the other way round, so each edge's kind moves one corner on.
+      const cell = down
+        ? [{ ...inner[1], e: OPEN }, { ...inner[0], e: r ? J : OPEN }, { ...outer[outer.length - 1], e: A }, { ...outer[0], e: l ? J : OPEN }]
+        : [...outer, ...inner];
+      stone(m, S, cell, { grain: grain(rand), soft: 0.04 }, inks.ink(tones[k][i], down ? 0.8 : 1));
+    }
+  });
+}
+
+/** The whole top of a square course, one stone: height `y`, half as wide as `h`, its corners worn as its sides' are (`crest`). */
+function lid(m, y, h, crest, T, g, inks, rand) {
+  const A = arris(g.arris);
+  const ends = [[-h, -h], [h, -h], [h, h], [-h, h]];
+  const cell = ends.flatMap(([u, v], k) => {
+    const [a, b] = ends[(k + 1) % 4];
+    return [{ u, v, e: A, bite: crest.off[(k + 3) % 4] }, ...crest[k].map((q) => ({ u: u + ((a - u) * q.s) / (h * 2), v: v + ((b - v) * q.s) / (h * 2), e: A, bite: q.bite }))];
+  });
+  stone(m, plane([0, y, 0], [1, 0, 0], [0, 0, -1]), cell, { mid: [rand.jitter(h * 0.15), rand.jitter(h * 0.15)], belly: -g.lean, soft: g.soft, grain: grain(rand) }, inks.ink(T));
+}
+
+// ---------------------------------------------------------------- round courses
+
+/**
+ * A turned length of stone about the y axis: `rows` from the bottom up { y, r, lean (how far its normal looks up,
+ * radians), kind, T (its tone), x, z (how far its drum has slid), dip [x, z] (its bed's slope, m) }, in `seg` sides; two
+ * rows at one place make a sharp edge. `rough`: how uneven its round is (m).
+ */
+function turned(m, rows, seg, inks, { rough = 0, turn = 0 } = {}) {
+  let run = 0;
+  const rings = rows.map((q, k) => {
+    run += k ? Math.hypot(q.y - rows[k - 1].y, q.r - rows[k - 1].r) : 0;
+    const v = run;
+    return Array.from({ length: seg + 1 }, (_, i) => {
+      const a = turn + ((i % seg) / seg) * Math.PI * 2;
+      const [s, c] = [Math.sin(a), Math.cos(a)];
+      const r = q.r + (rough && q.kind !== 'rim' ? rough * inks.nz(s * 2.2 + 7, q.y * 4.5, c * 2.2) * 1.6 : 0);
+      const n = unit([s * Math.cos(q.lean ?? 0), Math.sin(q.lean ?? 0), c * Math.cos(q.lean ?? 0)]);
+      const p = [s * r + (q.x ?? 0), q.y + (q.dip ? q.dip[0] * s + q.dip[1] * c : 0), c * r + (q.z ?? 0)];
+      return vertex(m, p, n, inks.ink(q.T)(q.kind ?? 'mid', p, n, q.tone), (i / seg) * Math.PI * 2 * rows[0].r + (q.grain ?? 0), v);
+    });
+  });
+  for (let k = 0; k + 1 < rows.length; k++) {
+    if (Math.abs(rows[k].y - rows[k + 1].y) < 1e-6 && Math.abs(rows[k].r - rows[k + 1].r) < 1e-6) continue;
+    for (let i = 0; i < seg; i++) m.quad(rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i]);
+  }
+}
+
+/**
+ * A fluted shaft of `n` flutes: `rows` as in turned(), each with `cut` (how deep the flutes are there, m), `chip` (an
+ * arris knocked back at the edge of a drum: metres for each of them, by its number) and `deep` (a joint's depth, m).
+ */
+function fluted(m, rows, n, inks) {
+  const step = (Math.PI * 2) / n;
+  const rings = rows.map((q) => {
+    const lean = Math.atan2(q.cut * 3.4, q.r * step) * 0.95;
+    const put = (a, inner, tip, kind) => {
+      const [s, c] = [Math.sin(a), Math.cos(a)];
+      // (A joint full of moss is filled up to the stone.)
+      const r = inner + (kind === 'rim' && q.deep ? q.deep * (inks.fill?.([s * q.r, q.y, c * q.r]) ?? 0) : 0);
+      const p = [s * r + (q.x ?? 0), q.y, c * r + (q.z ?? 0)];
+      const nn = unit([Math.sin(a + tip) * Math.cos(q.lean ?? 0), Math.sin(q.lean ?? 0), Math.cos(a + tip) * Math.cos(q.lean ?? 0)]);
+      return vertex(m, p, nn, inks.ink(q.T)(kind, p, nn, q.tone), a * rows[0].r + (q.grain ?? 0), q.y);
+    };
+    return Array.from({ length: n }, (_, k) => {
+      const a = (q.turn ?? 0) + k * step;
+      const [c0, c1] = [q.chip?.[k] ?? 0, q.chip?.[(k + 1) % n] ?? 0];
+      const edge = q.kind === 'rim' ? 'rim' : 'arris';
+      return [put(a, q.r - c0, lean, c0 > 0.008 && edge !== 'rim' ? 'broken' : edge), put(a + step / 2, q.r - q.cut, 0, q.kind === 'rim' ? 'rim' : 'flute'), put(a + step, q.r - c1, -lean, c1 > 0.008 && edge !== 'rim' ? 'broken' : edge)];
+    });
+  });
+  for (let i = 0; i + 1 < rows.length; i++)
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [rings[i][k], rings[i + 1][k]];
+      m.quad(a[0], a[1], b[1], b[0]);
+      m.quad(a[1], a[2], b[2], b[1]);
+    }
+}
+
+// ---------------------------------------------------------------- the column
+
+/**
+ * A column on a square plinth, `size` [width, height, width]: base, shaft and capital under a square slab. `g`: `boxes`
+ * (what it collides as, m), `plinth`, `slab` (their heights, m), `foot` (where the shaft starts, m), `head` (the
+ * capital's height, m), `shaft` [radius at the foot, at the neck], `drums` (their share of the shaft's height), `slip`
+ * (how far a drum has slid, m), `turn` (the sides a round is drawn in), `bite` (how deep the square stones' corners are
+ * knocked, m). `work` fluted: `flutes` and `cut` (how deep, m), `chips` (0–1: knocked arrises at a drum's edge); bedded:
+ * `rib` (how far a soft bed stands back, m), `dip` (the beds' slope, m) and `rough` (how uneven a drum is, m); rubble: the
+ * shaft in curved stones, `ring` to a course, on a square course of half width `inner`, with `halves` (the plinth and the
+ * slab in two stones). `edge`, `deep`, `arris`, `wear`, `dips`, `lean`, `soft`, `moss`, `filled`, `fringe`: as the
+ * wall's; `far`: how bright the shaft is from afar, its flutes and joints counted in.
+ */
+export function ruinColumnMesh(seed, size, g, look, level) {
+  const [W, H] = size;
+  const h = W / 2;
+  const rand = rng(seed);
+  const inks = stoneInk(seed, look, g, H);
+  const m = new Mesh();
+  const tone = (wash) => inks.tone(rand, wash);
+  const [foot, neck] = [g.foot ?? 0.48, H - g.slab - (g.head ?? 0.3)];
+  const [plinth, slab] = [tone(), tone()];
+  const drums = heights(rand, g.drums, neck - foot, 0.06).map((d) => ({ d, T: tone(), x: rand.jitter(g.slip ?? 0.005), z: rand.jitter(g.slip ?? 0.005), turn: rand.jitter(0.03) }));
+  // The shaft swells a little on its way up, then draws in.
+  const radius = (y) => {
+    const t = clamp01((y - foot) / (neck - foot));
+    return g.shaft[0] + (g.shaft[1] - g.shaft[0]) * t ** 1.7;
+  };
+  const [base, cap] = [mix3(plinth, drums[0].T, 0.5), mix3(slab, drums[drums.length - 1].T, 0.5)];
+  const r1 = g.shaft[0];
+  const r2 = g.shaft[1];
+  if (level > 0) return farColumn(m, { drums, radius, plinth, slab, base, cap, foot, neck, h, H }, inks, g, level);
+  m.boxes = g.boxes.map((b) => [...b]);
+
+  // The plinth and the slab on top: square, worn at their corners, the round parts standing on the one and carrying the other.
+  const A = arris(g.arris);
+  const J = joint(g.edge, g.deep);
+  const square = (y0, y1, half, T, below, above, parts = 1, k = 0) => {
+    const c = stones(rand, inks, T, parts, k);
+    const crest = course(m, { y0, y1, h0: half, h1: half, ...c, below, above }, g, inks, rand, { flush: half === h });
+    return { ...c, crest };
+  };
+  const base1 = square(0, g.plinth, h, plinth, OPEN, A, g.halves ? 2 : 1);
+  const slab1 = square(H - g.slab, H, h, slab, A, A, g.halves ? 2 : 1);
+  if (g.halves) tread(m, H, h, 0.02, slab1, slab1.crest, g, inks, rand);
+  else lid(m, H, h, slab1.crest, slab, g, inks, rand);
+  // What stands on the plinth and under the slab: a square course for a pier of blocks, else something round.
+  const [w1, w2] = g.inner ? [g.inner - g.deep, g.inner - g.deep] : [h * 0.6, h * 0.6];
+  tread(m, g.plinth, h, w1, base1, base1.crest, g, inks, rand);
+  tread(m, H - g.slab, h, w2, slab1, null, g, inks, rand, true);
+  if (g.inner) {
+    const a = square(g.plinth, foot, g.inner, drums[0].T, J, A, 2, 1);
+    tread(m, foot, g.inner, r1 * 0.66, a, a.crest, g, inks, rand);
+    const b = square(neck, H - g.slab, g.inner, drums[drums.length - 1].T, A, J, 2, 0);
+    tread(m, neck, g.inner, r2 * 0.66, b, null, g, inks, rand, true);
+    // The dark behind their joints.
+    const w = [g.inner - g.deep - 0.005, g.inner - g.deep - 0.005];
+    heart(m, 0, foot - 0.05, w, w, g.bite * 1.3, inks);
+    heart(m, neck + 0.05, H - 0.05, w, w, g.bite * 1.3, inks);
+  }
+
+  // The base's round and the capital's, each one stone.
+  const seg = g.turn;
+  const p = g.plinth;
+  const q = H - g.slab;
+  if (!g.inner) {
+    const [s, t] = [foot - p, q - neck];
+    const deep = g.cut ?? 0;
+    const o = { grain: rand.range(0, 1.6) };
+    turned(m, [
+      { y: p, r: h * 0.92, lean: -0.6, kind: 'foot', T: base, ...o },
+      { y: p + s * 0.34, r: h * 0.98, lean: -0.1, kind: 'mid', T: base, ...o },
+      { y: p + s * 0.78, r: h * 0.955, lean: 0.75, kind: 'face', T: base, ...o },
+      { y: foot + 0.006, r: r1 - deep - 0.012, lean: 1.2, kind: 'foot', T: base, ...o },
+    ], seg, inks, { rough: g.rough ?? 0 });
+    const bell = g.cut ? 0.62 : 0.86;
+    turned(m, [
+      { y: neck - 0.012, r: r2 - deep - 0.012, lean: -1.2, kind: 'foot', T: cap, ...o },
+      { y: neck + t * 0.06, r: r2 + 0.032, lean: -0.6, kind: 'face', T: cap, ...o },
+      { y: neck + t * 0.55, r: r2 + (h * 0.97 - r2) * bell, lean: g.cut ? -0.7 : -0.35, kind: 'mid', T: cap, ...o },
+      { y: q, r: h * (g.cut ? 0.965 : 0.93), lean: g.cut ? -0.15 : 0.5, kind: g.cut ? 'face' : 'foot', T: cap, ...o },
+    ], seg, inks, { rough: g.rough ?? 0 });
+  }
+
+  // The shaft, drum on drum.
+  const b = g.edge;
+  let y = foot;
+  if (g.work === 'fluted') {
+    const n = g.flutes;
+    const chips = () => Array.from({ length: n }, () => (rand.chance(g.chips) ? rand.range(0.006, 0.02) : rand.range(0, 0.003)));
+    const rows = [];
+    drums.forEach((d, i) => {
+      const [y0, y1] = [y, y + d.d];
+      const o = { T: d.T, x: d.x, z: d.z, turn: d.turn };
+      if (i) rows.push({ y: y0 + b, r: radius(y0), cut: g.cut, kind: 'face', lean: -0.3, chip: chips(), ...o });
+      else rows.push({ y: y0, r: radius(y0) + 0.008, cut: g.cut, kind: 'rim', lean: 0.15, ...o });
+      if (i < drums.length - 1) {
+        rows.push({ y: y1 - b, r: radius(y1), cut: g.cut, kind: 'face', lean: 0.3, chip: chips(), ...o });
+        const e = drums[i + 1];
+        rows.push({ y: y1, r: radius(y1) - g.deep, cut: g.cut * 0.95, kind: 'rim', deep: g.deep, T: d.T, x: (d.x + e.x) / 2, z: (d.z + e.z) / 2, turn: (d.turn + e.turn) / 2 });
+      } else rows.push({ y: y1, r: radius(y1), cut: g.cut, kind: 'rim', lean: -0.2, ...o });
+      y = y1;
+    });
+    fluted(m, rows, n, inks);
+  } else if (g.work === 'rubble') {
+    // Laid in curved stones, the joints of one course over the middle of the stones under it.
+    const S = round(r1, radius);
+    drums.forEach((d, i) => {
+      const n = g.ring;
+      const at = Array.from({ length: n }, (_, k) => ((k + (i % 2) / 2 + rand.jitter(0.13)) / n) * Math.PI * 2 * r1);
+      for (let k = 0; k < n; k++) {
+        const [u0, u1] = [at[k], k + 1 < n ? at[k + 1] : at[0] + Math.PI * 2 * r1];
+        const parts = 3;
+        const along = (t) => u0 + (u1 - u0) * t;
+        const low = Array.from({ length: parts + 1 }, (_, q) => ({ u: along(q / parts), v: y, e: J, x: rand.next() ** 2 * 0.02 }));
+        const high = Array.from({ length: parts + 1 }, (_, q) => ({ u: along(1 - q / parts), v: y + d.d, e: J, x: rand.next() ** 2 * 0.02 }));
+        const fill = Array.from({ length: parts }, (_, q) => [[q, q + 1, 2 * parts - q], [q, 2 * parts - q, 2 * parts + 1 - q]]).flat();
+        stone(m, S, [...low, ...high], { lift: rand.range(-1, 0.4) * g.lean, soft: g.soft, fill, grain: grain(rand) }, inks.ink(k ? tone() : d.T));
+      }
+      y += d.d;
+    });
+    turned(m, [{ y: foot, r: r1 - g.deep - 0.012, kind: 'rim', T: d0(drums) }, { y: neck + 0.01, r: r2 - g.deep - 0.012, kind: 'rim', T: d0(drums) }], 10, inks);
+  } else {
+    // Plain drums, their softer beds weathered back.
+    const rows = [];
+    drums.forEach((d, i) => {
+      const [y0, y1] = [y, y + d.d];
+      const o = { T: d.T, x: d.x, z: d.z, grain: rand.range(0, 1.6) };
+      if (i) rows.push({ y: y0 + b, r: radius(y0) - 0.002, lean: -0.35, kind: 'face', ...o });
+      else rows.push({ y: y0, r: radius(y0) + 0.004, lean: 0.1, kind: 'foot', ...o });
+      // Two soft beds between harder ones, all dipping the way the stone lay in its quarry.
+      const dip = [rand.jitter(g.dip), rand.jitter(g.dip)];
+      const at = [rand.range(0.14, 0.24), rand.range(0.32, 0.42), rand.range(0.58, 0.68), rand.range(0.76, 0.86)];
+      const soft = rand.int(0, 1) ? [0, 3] : [1, 2];
+      at.forEach((t, k) => {
+        const low = soft.includes(k);
+        rows.push({ y: y0 + (y1 - y0) * t, r: radius(y0 + (y1 - y0) * t) + (low ? -g.rib * rand.range(0.7, 1.2) : g.rib * 0.35), lean: 0, tone: low ? 0.93 : 1.05, kind: low ? 'bed' : 'mid', dip, ...o });
+      });
+      if (i < drums.length - 1) {
+        rows.push({ y: y1 - b, r: radius(y1) - 0.002, lean: 0.35, kind: 'face', ...o });
+        rows.push({ y: y1, r: radius(y1) - g.deep, kind: 'rim', ...o });
+      } else rows.push({ y: y1, r: radius(y1), lean: -0.1, kind: 'foot', ...o });
+      y = y1;
+    });
+    turned(m, rows, seg, inks, { rough: g.rough });
+  }
+  return m;
+}
+
+const d0 = (drums) => mean(drums.map((d) => d.T));
+
+/** The column from far off: its drums in three lengths at most, each in its own tone (level 1), then one plain shaft (level 2). */
+function farColumn(m, { drums, radius, plinth, slab, base, cap, foot, neck, h, H }, inks, g, level) {
+  const far = (T, wash = 0.87) => (p, n) => inks.ink(T, wash)('far', p, n);
+  const block = (y0, y1, w, T, top, under) => {
+    const s = stage(y0, y1, w, w);
+    for (const S of s.sides) sheet(m, S, -w, 0, w, s.run, far(T));
+    if (top) sheet(m, plane([0, y1, 0], [1, 0, 0], [0, 0, -1]), -w, -w, w, w, far(T, 1));
+    if (under) sheet(m, plane([0, y0, 0], [1, 0, 0], [0, 0, 1]), -w, -w, w, w, far(T, 0.55));
+  };
+  block(0, g.plinth, h, plinth, true);
+  block(H - g.slab, H, h, slab, true, true);
+  const q = H - g.slab;
+  // (Drawn in few sides, a round is as wide as it was between its corners.)
+  const row = (y, r, lean, T, wash, kind = 'far') => ({ y, r: r * (level === 1 ? 1.03 : 1.05), lean, kind, T: scale3(T, wash) });
+  // How bright the shaft reads, its flutes and joints counted in.
+  const [dim, kind] = [g.far ?? 0.9, g.work === 'bedded' ? 'beds' : 'far'];
+  if (level > 1) {
+    turned(m, [row(g.plinth, radius(foot) * 1.08, 0, base, dim, kind), row(q, radius(neck) * 1.12, 0, cap, dim, kind)], 6, inks);
+    return m;
+  }
+  if (g.inner) {
+    block(g.plinth, foot, g.inner, drums[0].T, true);
+    block(neck, q, g.inner, drums[drums.length - 1].T, false, true);
+  }
+  // A drum is darker at its bed, paler at its head, so the joint between two still reads as a line.
+  const rows = g.inner ? [] : [row(g.plinth, h * 0.96, 0.1, base, 0.86), row(foot, radius(foot), 0.7, base, 0.86)];
+  const groups = [[], [], []];
+  drums.forEach((d, i) => groups[Math.floor((i * 3) / drums.length)].push(d));
+  let y = foot;
+  for (const list of groups.filter((l) => l.length)) {
+    const y1 = y + sum(list.map((d) => d.d));
+    const T = mean(list.map((d) => d.T));
+    rows.push(row(y, radius(y), 0, T, dim * 0.82, kind), row(y1, radius(y1), 0, T, dim * 1.12, kind));
+    y = y1;
+  }
+  if (!g.inner) rows.push(row(neck, radius(neck), -0.6, cap, 0.7), row(q, h * 0.95, -0.35, cap, 0.86));
+  turned(m, rows, 8, inks);
+  return m;
+}
+
+/**
+ * How a square course is made: the joints across each of its sides (as shares of their half width) and each stone's tone.
+ * `parts`: 1 whole (its tone `T`), 2 halves (their joint on two sides, turned a quarter by odd `k`), 4 round its corners.
+ */
+function stones(rand, inks, T, parts, k = 0) {
+  const tones = [T, inks.tone(rand), inks.tone(rand), inks.tone(rand)];
+  if (parts === 1) return { cuts: [[], [], [], []], tones: [[T], [T], [T], [T]] };
+  if (parts === 2) {
+    const a = rand.range(0.08, 0.3) * (rand.chance(0.5) ? 1 : -1);
+    const [p, q] = tones;
+    return { cuts: [0, 1, 2, 3].map((s) => (s % 2 === k % 2 ? [s < 2 ? a : -a] : [])), tones: k % 2 ? [[p], [p, q], [q], [q, p]] : [[p, q], [q], [q, p], [p]] };
+  }
+  return { cuts: [0, 1, 2, 3].map(() => [k % 2 ? rand.range(0.12, 0.34) : rand.range(-0.34, -0.12)]), tones: [0, 1, 2, 3].map((s) => [tones[(s + 3) % 4], tones[s]]) };
+}
+
+// ---------------------------------------------------------------- the obelisk
+
+/**
+ * An obelisk on a stepped base, `size` [width, height, width], built in courses: steps, a pedestal under a collar, a
+ * shaft drawn in as it rises and its point. `g`: `boxes` (what it collides as, m), `steps` [[height, half its width],
+ * …], `die` [its top, half its width], `collar` [its top, half its width], `shaft` [half its width at the foot, at the
+ * head, the head's height], `courses` (the shaft's, their share of its height), `split` (how many of them, from the
+ * bottom, are two stones, turned a quarter from course to course), `dieParts`, `collarParts` (stones in each), `tip`
+ * (half the width of the point's end, m); `edge`, `deep`, `arris`, `bite`, `wear`, `dips`, `chips`, `lean`, `soft`,
+ * `rib`, `moss`, `filled`, `fringe`: as the wall's and the column's. It is placed at up to four times its size, so its
+ * joints are sized to read at 10 m tall too.
+ */
+export function ruinObeliskMesh(seed, size, g, look, level) {
+  const [W, H] = size;
+  const h = W / 2;
+  const rand = rng(seed);
+  const inks = stoneInk(seed, look, g, H);
+  const m = new Mesh();
+  const tone = (wash) => inks.tone(rand, wash);
+  const [s0, s1, head] = g.shaft;
+  const lay = [];
+  let y = 0;
+  const add = (kind, y1, h0, h1, parts, k = 0) => {
+    lay.push({ kind, y0: y, y1, h0, h1, ...stones(rand, inks, tone(), parts, k) });
+    y = y1;
+  };
+  g.steps.forEach(([t, w], i) => add('step', t, w, w, i ? 2 : 4, i));
+  add('die', g.die[0], g.die[1] + 0.006, g.die[1], g.dieParts ?? 1);
+  add('collar', g.collar[0], g.collar[1], g.collar[1], g.collarParts ?? 1);
+  const wide = (v) => s0 + ((s1 - s0) * (v - g.collar[0])) / (head - g.collar[0]);
+  heights(rand, g.courses, head - g.collar[0], 0.05).forEach((c, i, all) => {
+    const t = i === all.length - 1 ? head : y + c;
+    add('shaft', t, wide(y), wide(t), i < g.split ? 2 : 1, i);
+  });
+  add('point', H, s1, g.tip ?? 0.02, 1);
+  if (level > 0) return farObelisk(m, lay, inks, g, H, h, level);
+  m.boxes = g.boxes.map((b) => [...b]);
+
+  const A = arris(g.arris);
+  const J = joint(g.edge, g.deep);
+  // Two dark hearts behind the joints: one under the base, one up the shaft.
+  const dark = (y0, y1, h0, h1) => {
+    const [a, b] = [h0 - g.deep - 0.005, h1 - g.deep - 0.005];
+    heart(m, y0, y1, [a, a], [b, b], g.bite * 1.3, inks);
+  };
+  dark(0, g.collar[0] - 0.05, g.die[1], g.die[1]);
+  dark(g.collar[0], head, s0, s1);
+  lay.forEach((c, i) => {
+    const shows = c.kind === 'step' || c.kind === 'collar';
+    const crest = course(m, { ...c, below: i === 0 ? OPEN : c.kind === 'collar' ? A : J, above: shows ? A : c.kind === 'point' ? OPEN : J }, g, inks, rand, { flush: i === 0, ribs: g.work === 'bedded' && c.kind === 'shaft' });
+    if (shows) tread(m, c.y1, c.h1, lay[i + 1].h0 - g.deep, c, crest, g, inks, rand);
+    if (c.kind === 'collar') tread(m, c.y0, c.h0, lay[i - 1].h1 - 0.001, c, null, g, inks, rand, true);
+  });
+  const t = lay[lay.length - 1].h1;
+  sheet(m, plane([0, H, 0], [1, 0, 0], [0, 0, -1]), -t, -t, t, t, (p, n) => inks.ink(lay[lay.length - 1].tones[0][0])('face', p, n));
+  return m;
+}
+
+/** A side of a square course, drawn whole: half as wide as `h0` at v0 and `h1` at v1. */
+function tapered(m, S, h0, h1, v0, v1, colour) {
+  const n = S.dir(0, 0, 1);
+  const i = [[-h0, v0], [h0, v0], [h1, v1], [-h1, v1]].map(([u, v]) => {
+    const p = S.at(u, v);
+    return vertex(m, p, n, colour(p, n), u, v);
+  });
+  m.quad(i[0], i[1], i[2], i[3]);
+}
+
+/** The obelisk from far off: its courses as plain blocks (level 1), then base, collar, shaft and point (level 2). */
+function farObelisk(m, lay, inks, g, H, h, level) {
+  const [bright, kind] = [g.far ?? 0.92, g.work === 'bedded' ? 'beds' : 'far'];
+  const far = (T, wash = bright, k = 'far') => (p, n) => inks.ink(T, wash)(k, p, n);
+  const lid = (y, w, T, wash, down) => sheet(m, plane([0, y, 0], [1, 0, 0], [0, 0, down ? 1 : -1]), -w, -w, w, w, far(T, wash));
+  const block = (y0, y1, h0, h1, tones, wash) => {
+    const s = stage(y0, y1, h0, h1);
+    s.sides.forEach((S, k) => tapered(m, S, h0, h1, 0, s.run, far(mean(tones.map((t) => mean(t[k]))), wash)));
+  };
+  // A course of the shaft: darker at its bed, paler at its head, so the joint between two still reads as a line.
+  const laid = (y0, y1, h0, h1, tones) => {
+    const s = stage(y0, y1, h0, h1);
+    s.sides.forEach((S, k) => {
+      const T = mean(tones.map((t) => mean(t[k])));
+      tapered(m, S, h0, h1, 0, s.run, (p, n) => far(T, bright * (p[1] < (y0 + y1) / 2 ? 0.72 : 1.2), kind)(p, n));
+    });
+  };
+  const steps = lay.filter((c) => c.kind === 'step');
+  const [die, collar, point] = ['die', 'collar', 'point'].map((k) => lay.find((c) => c.kind === k));
+  const shaft = lay.filter((c) => c.kind === 'shaft');
+  if (level === 1) {
+    for (const c of steps) {
+      block(c.y0, c.y1, c.h0, c.h1, [c.tones]);
+      lid(c.y1, c.h1, c.tones[0][0], 0.95);
+    }
+    block(die.y0, die.y1, die.h0, die.h1, [die.tones]);
+    lid(collar.y0, collar.h0, collar.tones[0][0], 0.55, true);
+  } else {
+    const last = steps[steps.length - 1];
+    block(0, last.y1, h, h, steps.map((c) => c.tones), 0.8);
+    lid(last.y1, h, last.tones[0][0], 0.95);
+  }
+  const from = level === 1 ? collar.y0 : lay[steps.length].y0;
+  block(from, collar.y1, collar.h0, collar.h1, [collar.tones]);
+  lid(collar.y1, collar.h1, collar.tones[0][0], 0.95);
+  // Level 1 keeps the shaft's courses, each in its own tone, in four lengths at most (the top ones two and two).
+  const groups = [[]];
+  shaft.forEach((c, i) => {
+    if (level === 1 && i && (i < 4 - (shaft.length - 4) || (i - shaft.length) % 2 === 0)) groups.push([]);
+    groups[groups.length - 1].push(c);
+  });
+  for (const c of groups) (level === 1 ? laid : block)(c[0].y0, c[c.length - 1].y1, c[0].h0, c[c.length - 1].h1, c.map((q) => q.tones));
+  // The point comes to its top.
+  const s = stage(point.y0, H, point.h0, 0.0001);
+  s.sides.forEach((S, k) => {
+    const n = S.dir(0, 0, 1);
+    const i = [[-point.h0, 0], [point.h0, 0], [0, s.run]].map(([u, v]) => {
+      const p = S.at(u, v);
+      return vertex(m, p, n, far(point.tones[k][0])(p, n), u, v);
+    });
+    m.tri(i[0], i[1], i[2]);
+  });
+  return m;
+}
