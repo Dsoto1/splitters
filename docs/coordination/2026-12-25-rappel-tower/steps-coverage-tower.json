@@ -1,0 +1,6 @@
+{
+ "$comment": "maps/test_coverage.json (one of everything), not St. Jasper's: one rappelling tower on free ground. It goes on when the piece lands; the palette picture comes with pnpm content:rebuild.",
+ "steps": [
+  { "op": "place", "what": "The Rappelling Tower on free cells", "pick": "setpiece:setpiece.rappel_tower", "x": 4, "y": 3, "z": 0 }
+ ]
+}
