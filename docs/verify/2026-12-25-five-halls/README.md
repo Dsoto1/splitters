@@ -12,6 +12,8 @@ the same view after that hall's landing. Pictures of the game itself (High, 15:0
 | [Lantern Hall](lantern-hall.jpg) | the upper storey in dark red boards, from two sides; the blind stone arch on the annex's blank wall | nothing | `lantern` |
 
 - **How each lands:** one command a hall, tried in a row on main and on top of the third set of pieces ([how, and the numbers](../../map-briefs/st_johns/BUILDINGS.md)).
+- **Three outside views in the morning, the same hour on both sides** (drawn 15:42 UTC; at 15:00 these walls lie in the shade): DeVarne's front and Wexcombe's east end at 8:00, the clock tower's door at 9:00. DeVarne's porch and the clock tower's door look north, and in this game the sun never
+  reaches a north wall: there only the sides, the walk and the lawn get lighter.
 - **Drawn anew at 15:03 UTC.** "Today" is main since the first buildings landed (13:39 UTC, map content `962feb370edd`). "New" is the copy that has every landing up to Lantern Hall on it, on lane A's joined paths.
 - **The rings of stone round the arches** are the Architecture session's repair (`arch-ring.patch`, with lane A, not on main yet). Without it a stair of small stones climbs along every arch, as the "Today" side shows at Aldergrove's door and beside the clock tower. Brick
   runs round Aldergrove's and DeVarne's wide windows with it, as round their straight neighbours.

@@ -20,12 +20,12 @@ Same places, same light on both maps. Each was looked at.
 
 | Sheet | What it shows |
 |---|---|
-| [1-approved-angle.jpg](1-approved-angle.jpg) | the approved picture, the map today and the new outside, from the picture's angle, at 9:30 in the morning |
+| [1-approved-angle.jpg](1-approved-angle.jpg) | the approved picture, the map today and the new outside, from the picture's angle, at noon (its headline says 9:30, see 6) |
 | [2-eye-level.jpg](2-eye-level.jpg) | from the walk, straight before the rear door, from the road, from the lawn and from above, today and new |
 | [3-side-door.jpg](3-side-door.jpg) | the closed side door and the barred window in its place, from both sides, and along the right aisle toward it |
 | [4-details.jpg](4-details.jpg) | from near: a corner, the rear door in its pointed front, the rose window in its arch, the roof round the corner, the gable where two roofs meet, the altar inside |
 | [5-low.jpg](5-low.jpg) | the same on Low, as a phone draws it |
-| [6-morning.jpg](6-morning.jpg) | the rear at 9:30 in the morning; at 3 pm it lies in its own shade |
+| [6-morning.jpg](6-morning.jpg) | the rear at noon; at 3 pm it lies in its own shade. The headline says 9:30: the picture script couldn't go back before 12:00 (found and mended 25 December) |
 | [7-corner-tile.jpg](7-corner-tile.jpg) | the rounded corner as a tile: from above, from near, on two plain houses, and the rooms behind both corners |
 
 ## The rounded corners

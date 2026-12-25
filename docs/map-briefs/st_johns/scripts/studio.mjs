@@ -18,6 +18,8 @@ await ctx.route(new RegExp(`/assets/${id}-[^/]+\\.js|/maps/${id}\\.json`), async
   await route.fulfill({ response: res, body: `const m=JSON.parse(${JSON.stringify(text)});export default m;${named.map(([, as]) => `export const ${as}=m[${JSON.stringify(as)}];`).join('')}` });
 });
 const src = (f) => readFileSync(f, 'utf8');
+// The day cycle starts at 12:00 and doesn't count backwards: an hour before noon is the next day's (8 = 32), else the picture shows noon.
+const hourOn = (h) => (h < 12 ? h + 24 : h);
 for (let n = Number(process.env.START ?? 1); ; n++) {
   const f = `${D}/request-${n}.json`; while (!existsSync(f)) { if (existsSync(`${D}/stop`)) { await browser.close(); console.log('studio closed'); process.exit(0); } await new Promise((r) => setTimeout(r, 500)); }
   await new Promise((r) => setTimeout(r, 200)); const q = JSON.parse(src(f)); const t0 = Date.now(), el = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
@@ -37,7 +39,7 @@ for (let n = Number(process.env.START ?? 1); ; n++) {
     const f0 = await page.evaluate(() => window.__cs.view.scene.getFrameId()); await page.waitForFunction((f0) => window.__cs.view.scene.getFrameId() > f0 + 3, f0, { timeout: 60000 }).catch(() => {});
     await page.evaluate(() => { const view = window.__cs.view; view.scene.getEngine().stopRenderLoop(); view.scene.getEngine().resize(); for (const a of view.avatars?.values() ?? []) { a.root.setEnabled(false); a.placeholder?.setEnabled(false); a.ragdoll?.root?.setEnabled?.(false); } view.clearCorpses?.(); window.__photo = view.photoCamera(); });
     await page.evaluate(src(`${HERE}page-render.js`)); await page.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__cs.view.scene.getEngine().resize(true); });
-    await page.evaluate(src(`${HERE}page-camera.js`)); await page.evaluate(src(`${HERE}page-hour.js`).replaceAll('(12-12)', `(${Number(q.hour ?? 15)}-12)`)); await page.evaluate(src(`${HERE}page-levels.js`));
+    await page.evaluate(src(`${HERE}page-camera.js`)); await page.evaluate(src(`${HERE}page-hour.js`).replaceAll('(12-12)', `(${hourOn(Number(q.hour ?? 15))}-12)`)); await page.evaluate(src(`${HERE}page-levels.js`));
     console.log('loaded', el(), 'entities', await page.evaluate(() => window.__match.map?.entities?.length ?? null));
     open = key;
     } else console.log('page kept');
