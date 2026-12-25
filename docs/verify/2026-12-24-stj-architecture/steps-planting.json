@@ -82,7 +82,12 @@
  },
  {
   "op": "pathdelete",
-  "what": "the drive east of the post office ends where the front loop meets it, and the loop makes the turn",
+  "what": "the drive east of the post office goes, and the front loop runs to the street by itself",
+  "id": "osm_625326679_13",
+  "point": "first"
+ },
+ {
+  "op": "pathdelete",
   "id": "osm_625326679_13",
   "point": "first"
  },
@@ -104,10 +109,19 @@
  {
   "op": "pathadd",
   "id": "osm_990215779_8",
-  "end": "first",
+  "end": "start",
   "at": [
    180.65,
-   -106.6
+   -107.4
+  ]
+ },
+ {
+  "op": "pathadd",
+  "id": "osm_990215779_8",
+  "end": "start",
+  "at": [
+   180.78,
+   -102.03
   ]
  },
  {
