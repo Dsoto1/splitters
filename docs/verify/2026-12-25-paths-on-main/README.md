@@ -26,4 +26,4 @@ Not looked at: the 36 views on Low, and the night. How bodies walk over the plac
 
 Beside each stair tower in the chapel, at the foot of the wall at x = −36.5, 45 cm of pale skirting showed (z near 51.8 and 60.2), where the walls on either side have none. On the landing above, a stone jamb covers exactly that strip; downstairs it was missing. [`patches/chapel-skirting.patch`](../../map-briefs/st_johns/patches/chapel-skirting.patch) lets both jambs start at the floor instead of 4 m up. Two numbers a jamb, no block more, nothing changes outside. It rides with the third set of pieces.
 
-Checked on main's map: no two faces in one plane, 1,888 of 1,888 ways for bots (one way to a pickup is 3.8 m longer, no other changes by half a metre), both corners and the landing looked at on High and Low.
+Checked on main's map: no two faces in one plane, 1,888 of 1,888 ways for bots (one way to a pickup is 3.8 m longer, no other changes by half a metre), both corners and the landing looked at on High and Low. The pieces' own test files hold.
