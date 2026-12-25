@@ -141,13 +141,6 @@ export function underfoot(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' |
     .sort((a, b) => off(a) - off(b));
 }
 
-/**
- * Props standing over terrain with a visible gap under them: nothing below
- * (floor, block, another prop) holds them up and they sit more than
- * FLOAT_TOLERANCE above the lowest ground under their footprint. Props well
- * above the ground (more than 3 m) are taken to be deliberate (hung lamps,
- * signs) and left alone.
- */
 /** Everything a prop can stand on: floors, blocks and other props (a set piece's floors: only of the map with its set pieces expanded). */
 export function supportBoxes(map: MapDocument): WorldBox[] {
   return [...buildMapGeometry(map), ...blockBoxes(map), ...blockBoxes(map, true), ...propBoxes(map), ...propBoxes(map, true)];
@@ -193,7 +186,54 @@ export class BoxesByPlace {
   }
 }
 
-export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map)): { id: string; gap: number }[] {
+/** What is fastened to a wall lies this close to it or closer; what hangs from a ceiling, its top (metres). */
+const WALL_REACH = 0.1;
+const CEILING_REACH = 0.3;
+/** What has a body of its own hangs only if it is as flat as a board (metres). */
+const FLAT = 0.2;
+
+/**
+ * Whether a prop is fastened where it is, by its place alone: its back or its face against something upright (a banner, a
+ * board, a lamp on a wall), both its ends (a window in its opening), or its top at a ceiling. Only what is walked through or
+ * flat: a crate, a bed or a bush with its back to a wall stands there. (Counted 2026-12-25: of the 740 props on our maps
+ * with nothing under them within half a metre this knows 555; of 11,378 that stand, lifted by as much, it takes 521 for
+ * hung, half of them doors, closet fronts and rails.)
+ */
+export function hangsThere(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'model' | 'position' | 'yaw' | 'scale'>): boolean {
+  const def = getProp(e.model);
+  if (!def || isEnvModel(e.model) || (def.collision && Math.min(def.size[0], def.size[2]) * e.scale > FLAT)) return false;
+  const [x, y, z] = e.position;
+  const top = y + def.size[1] * e.scale;
+  if (ceilingOver(boxes, x, z, top - 0.05, HANGING_PROPS.has(e.model) ? HANG_REACH : CEILING_REACH, e.id) !== null) return true;
+  // (isOver has 5 cm to spare of its own.)
+  const out = WALL_REACH - 0.05;
+  const hx = (def.size[0] * e.scale) / 2 + out;
+  const hz = (def.size[2] * e.scale) / 2 + out;
+  const c = Math.cos(e.yaw);
+  const s = Math.sin(e.yaw);
+  const mid = (y + top) / 2;
+  let left = false;
+  let right = false;
+  for (const b of boxes) {
+    if (b.min[1] > mid || b.max[1] < mid || b.kind === 'barrier' || b.sourceId === e.id) continue;
+    if (isOver(b, x - hz * s, z - hz * c) || isOver(b, x + hz * s, z + hz * c)) return true;
+    // Between two walls, not between two others of its kind (a row of rails).
+    if (b.kind === 'prop') continue;
+    left ||= isOver(b, x - hx * c, z + hx * s);
+    right ||= isOver(b, x + hx * c, z - hx * s);
+    if (left && right) return true;
+  }
+  return false;
+}
+
+/**
+ * Props standing over terrain with a visible gap under them: nothing below
+ * (floor, block, another prop) holds them up and they sit more than
+ * FLOAT_TOLERANCE above the lowest ground under their footprint. Props well
+ * above the ground (more than 3 m) are taken to be deliberate (hung lamps,
+ * signs) and left alone, and so is what hangs on something (`hung`: that too).
+ */
+export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map), hung = false): { id: string; gap: number }[] {
   const t = map.terrain;
   if (!t) return [];
   const out: { id: string; gap: number }[] = [];
@@ -206,6 +246,7 @@ export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = sup
     const gap = e.position[1] - (ground + 0.03);
     if (gap <= FLOAT_TOLERANCE || gap > 3) continue;
     if (supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id) > e.position[1] - FLOAT_TOLERANCE) continue;
+    if (!hung && hangsThere(boxes, e)) continue;
     out.push({ id: e.id, gap: Math.round(gap * 100) / 100 });
   }
   return out;

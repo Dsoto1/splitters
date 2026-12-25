@@ -1,0 +1,139 @@
+// HUNG-FLOATS (2026-12-25): MapMaker's problem list called whatever hangs on a wall "floating" ("3 props float above the
+// ground") and its button "Settle them on the ground" took banners, boards and lamps off their wall and laid them down; one
+// in a room went under the room's floor, onto the ground below it. What is fastened to something hangs there on purpose now,
+// and what does float comes down onto the floor, block or thing under it.
+import { describe, expect, it } from 'vitest';
+import {
+  EditHistory,
+  MapEntity,
+  applyCommand,
+  builtInSetPieces,
+  expandSetPieces,
+  floatingProps,
+  getProp,
+  issueFix,
+  loadMap,
+  newMapDocument,
+  newTerrain,
+  openingCommand,
+  roomCommand,
+  serializeMap,
+  settledPropY,
+  settlePropsCommand,
+  supportBoxes,
+  validateMap,
+  type EditCommand,
+  type MapDocument,
+  type PropEntity,
+} from '../src/index.ts';
+import { block } from './kit20.ts';
+
+const lib = builtInSetPieces();
+const prop = (id: string, model: string, position: [number, number, number], yaw = 0): PropEntity => ({ id, kind: 'prop', model, position, yaw, scale: 1, solid: true, tint: null });
+const run = (d: MapDocument, r: { command: EditCommand } | { error: string }): MapDocument => {
+  if ('error' in r) throw new Error(r.error);
+  return applyCommand(d, r.command);
+};
+/** A room of the Build tool's (x and z from -4 to 4, floor at 0, ceiling at 3.5) on open ground 15 cm lower. */
+function house(...entities: PropEntity[]): MapDocument {
+  const doc = newMapDocument('Hung', new Date(0));
+  const t = newTerrain(96, 2);
+  t.baseY = -0.15;
+  let d: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [] }, terrain: t, entities };
+  d = run(d, roomCommand(d, { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+  return run(d, openingCommand(d, { bay: [1, 1], side: 'N' }, 0, 'window'));
+}
+const played = (d: MapDocument): MapDocument => expandSetPieces(d, lib).map;
+const floats = (d: MapDocument): string[] => floatingProps(played(d)).map((f) => f.id);
+const at = (d: MapDocument, id: string) => d.entities.find((e) => e.id === id)!.position;
+const settled = (d: MapDocument, ids?: string[]): MapDocument => applyCommand(d, settlePropsCommand(d, ids, supportBoxes(played(d))));
+
+/** Hung by hand: on the house's walls outside and inside, whichever way they face, and from its ceiling. */
+const HUNG = [
+  prop('board_n', 'kit.board.chalk', [-2, 1, 4.05]),
+  prop('shelf_n', 'kit.shelf.wall', [0, 1.4, 4.08]),
+  prop('board_e', 'kit.board.chalk', [4.05, 1, 0], Math.PI / 2),
+  prop('board_s', 'kit.board.chalk', [0, 1, -4.05], Math.PI),
+  prop('board_w', 'kit.board.chalk', [-4.05, 1, 0], -Math.PI / 2),
+  prop('board_in', 'kit.board.chalk', [0, 1, -3.45]),
+  prop('shelf_off', 'kit.shelf.wall', [2.5, 1.6, -3.36]), // 7 cm off its wall
+  prop('turned_in', 'kit.shelf.wall', [-3.4, 1, 1], -Math.PI / 2), // its face to the wall
+  prop('lamp', 'kit.lamp.chandelier_bowl', [1, 3.4 - getProp('kit.lamp.chandelier_bowl')!.size[1], 1]),
+];
+
+describe('what hangs', () => {
+  it('on a wall, whichever way it faces, or from a ceiling, does not float: no line in the problem list', () => {
+    const d = house(...HUNG);
+    expect(floats(d)).toEqual([]);
+    expect(validateMap(played(d)).filter((i) => i.code === 'prop.floating')).toEqual([]);
+  });
+
+  it('“Settle all props on ground” leaves it where it hangs', () => {
+    const d = house(...HUNG);
+    expect(settlePropsCommand(d, undefined, supportBoxes(played(d)))).toMatchObject({ after: [] });
+  });
+
+  it('picked and settled by hand it does come down: outside to the ground, inside onto the floor', () => {
+    const d = house(...HUNG);
+    const after = settled(d, ['shelf_n', 'board_in']);
+    expect(at(after, 'shelf_n')[1]).toBe(settledPropY(d.terrain!, HUNG[1]!));
+    expect(at(after, 'board_in')[1]).toBe(0);
+    expect(at(after, 'board_e')).toEqual(at(d, 'board_e'));
+  });
+
+  it('only what is flat or walked through, not a crate or a bush with its back to a wall', () => {
+    const bush = getProp('env.shrub.broadleaf')!.size[2] / 2;
+    const d = house(prop('crate', 'kit.crate.wood', [-2, 1, 4.31]), prop('bush', 'env.shrub.broadleaf', [-3, 1, 4.02 + bush]), prop('frames', 'kit.school.pictures', [-2, 1, 4.04]), ...HUNG);
+    expect(floats(d)).toEqual(['crate', 'bush']);
+    expect(getProp('kit.school.pictures')!.collision).not.toBeNull();
+  });
+
+  it('a lamp drawn hanging from the ceiling (its chain reaches up to it) hangs as far down as it is drawn', () => {
+    const lamp = getProp('prop.hp_ceiling_light')!;
+    const d = house(prop('light', lamp.id, [1, 2.4 - lamp.size[1], 1]), prop('light_out', lamp.id, [20, 2.4 - lamp.size[1], 1]), prop('bowl', 'kit.lamp.chandelier_bowl', [-1, 2.8 - getProp('kit.lamp.chandelier_bowl')!.size[1], -1]));
+    expect(floats(d)).toEqual(['light_out', 'bowl']);
+  });
+
+  it('only on something: the same board in the open air floats, and so does one 30 cm off its wall or over the top of a low one', () => {
+    const d = house(prop('open', 'kit.board.chalk', [20, 1, 20]), prop('frames', 'kit.school.pictures', [30, 1, 20]), prop('off', 'kit.board.chalk', [-2, 1, 4.35]), prop('low', 'kit.wall.fieldstone', [12, -0.18, 0]), prop('high', 'kit.board.chalk', [12, 1.2, 0.3]), ...HUNG);
+    expect(floats(d)).toEqual(['open', 'frames', 'off', 'high']);
+  });
+
+  it('in an opening, both ends at its jambs (a window), but not beside one wall or in a row of its own kind', () => {
+    const jamb = (id: string, x: number, z: number) => block(id, [x, -0.15, z], { size: [0.5, 3, 0.5] });
+    const d = house(prop('between', 'kit.board.chalk', [20, 1, 0]), prop('beside', 'kit.board.chalk', [20, 1, 10]), prop('row_1', 'kit.fence.rail', [30, 1, 0]), prop('row_2', 'kit.fence.rail', [31.17, 1, 0]), prop('row_3', 'kit.fence.rail', [32.34, 1, 0]));
+    d.entities.push(jamb('w', 18.25, 0), jamb('e', 21.75, 0), jamb('w2', 18.25, 10));
+    expect(floats(d)).toEqual(['beside', 'row_1', 'row_2', 'row_3']);
+  });
+});
+
+describe('what floats comes down onto what is under it', () => {
+  it('in a room onto its floor, not under it; on a crate; outside on the ground', () => {
+    const d = house(prop('in', 'kit.crate.wood', [1, 1.5, 0]), prop('base', 'kit.crate.wood', [-1, 0, -1]), prop('over', 'kit.board.notice', [-1, 1.4, -1]), prop('out', 'kit.crate.wood', [20, 1.5, 0]));
+    expect(floats(d)).toEqual(['in', 'over', 'out']);
+    const fix = issueFix(d, { code: 'prop.floating', message: '3 props float' })!.run();
+    if ('error' in fix) throw new Error(fix.error);
+    const after = applyCommand(d, fix.command);
+    expect(at(after, 'in')).toEqual([1, 0, 0]);
+    expect(at(after, 'base')).toEqual([-1, 0, -1]);
+    expect(at(after, 'over')[1]).toBeCloseTo(supportBoxes(played(d)).find((b) => b.sourceId === 'base')!.max[1], 3);
+    expect(at(after, 'out')[1]).toBe(settledPropY(d.terrain!, prop('x', 'kit.crate.wood', [20, 0, 0])));
+    expect(floats(after)).toEqual([]);
+  });
+
+  it('the button beside hung things: they stay, one undo puts the rest back, saved and opened again all hang as before', () => {
+    const d = house(...HUNG, prop('outside', 'kit.crate.wood', [20, 1.5, 0]));
+    d.entities.push(MapEntity.parse({ id: 'spawn', kind: 'spawn', position: [20, 0, -20], yaw: 0, faction: null }));
+    const history = new EditHistory(d);
+    const fix = issueFix(d, { code: 'prop.floating', message: '1 prop floats' })!.run();
+    if ('error' in fix) throw new Error(fix.error);
+    history.execute('Settle', fix.command);
+    for (const h of HUNG) expect(at(history.doc, h.id)).toEqual(h.position);
+    const opened = loadMap(serializeMap(history.doc), undefined, { forEditing: true });
+    if (!opened.ok) throw new Error(JSON.stringify(opened.issues));
+    for (const h of HUNG) expect(at(opened.map, h.id)).toEqual(h.position);
+    expect(floats(opened.map)).toEqual([]);
+    history.undo();
+    expect(history.doc.entities).toEqual(d.entities);
+  });
+});

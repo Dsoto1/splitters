@@ -171,9 +171,13 @@ Props no longer float on hillsides:
   buildings, crates and furniture stay upright.
 - **Settle on ground** (inspector, with props selected) and **Settle all props
   on ground** (Map properties) fix older maps in one undo step. Props standing
-  on floors (a set piece's too), blocks or other props stay put.
+  on floors (a set piece's too), blocks or other props stay put; one floating
+  over such a thing comes down onto it, not onto the ground below.
 - The validator warns about props floating more than 20 cm over the terrain
-  (`prop.floating`), and map scripts settle props when they save.
+  (`prop.floating`), and map scripts settle props when they save. What hangs
+  doesn't float (`hangsThere`): a banner, board or lamp with its back or face at
+  a wall, a window between its jambs, a lamp under a ceiling. Settle all leaves
+  those; with one selected, Settle on ground takes it down.
 
 (`packages/shared/src/map/settle.ts`)
 

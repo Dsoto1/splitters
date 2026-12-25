@@ -15,7 +15,7 @@ import { getProp } from '../content/props.ts';
 import { envVariant, getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { DEFAULT_TEAMS, mapTeams } from '../sim/npc.ts';
-import { BoxesByPlace, FLOAT_TOLERANCE, carriedOn, floatingProps, settledPropY, supportBoxes, underfoot } from '../map/settle.ts';
+import { BoxesByPlace, FLOAT_TOLERANCE, carriedOn, floatingProps, settledPropY, supportBoxes, supportUnder, underfoot } from '../map/settle.ts';
 import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
@@ -564,7 +564,9 @@ export function moveEntitiesCommand(
 /**
  * Bed props into the terrain under them (the given ones, or every prop on the
  * terrain): base at the lowest ground under the footprint. Props on a floor,
- * block or another prop stay put (`boxes`: those, the set pieces' floors among them).
+ * block or another prop stay put (`boxes`: those, the set pieces' floors among them),
+ * and one floating over such a thing comes down onto it. What hangs on a wall or
+ * from a ceiling stays there, unless it is one of the given ones.
  */
 export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], boxes: readonly WorldBox[] = supportBoxes(doc)): EditCommand {
   const t = doc.terrain;
@@ -572,7 +574,7 @@ export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], bo
   const after: MapEntity[] = [];
   if (!t) return { kind: 'updateEntities', before, after };
   const want = ids ? new Set(ids) : null;
-  const floating = new Set(floatingProps(doc, boxes).map((f) => f.id));
+  const floating = new Set(floatingProps(doc, boxes, !!want).map((f) => f.id));
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || (want && !want.has(e.id))) continue;
     const y = settledPropY(t, e);
@@ -582,8 +584,10 @@ export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], bo
     // Only props near the ground (or reported floating), never ones up on a roof or a crate.
     const near = e.position[1] - y < FLOAT_TOLERANCE + 0.05 && e.position[1] - y > -1.5;
     if (!near && !floating.has(e.id)) continue;
+    // Onto what is under it: a room's floor lies over the ground.
+    const under = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
     before.push(e);
-    after.push({ ...e, position: [e.position[0], y, e.position[2]] });
+    after.push({ ...e, position: [e.position[0], under > y + 0.05 ? Math.round(under * 1000) / 1000 : y, e.position[2]] });
   }
   return { kind: 'updateEntities', before, after };
 }
