@@ -32,6 +32,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
 - Crossbow bolts, harpoons, flechettes, nails, flak and thrown spears now damage what they hit, as bullets do: sandbags, foam walls, crates, barrels, vehicles, turrets and Fort Wars pieces.
 - Fixed: a bolt or thrown spear no longer hangs in the air when somebody breaks the crate, wall or block it is stuck in, or opens that door: it falls, and the spear can be picked up.
+- Weapon pickups that change are more varied: a match opens with as many different guns as its map allows, and a new gun is rarely one that lies or is carried close by.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.
