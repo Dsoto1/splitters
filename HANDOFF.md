@@ -45,6 +45,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-25 09:42 UTC, lane B's lead for the split-screen session): IDLE-HELD-BUTTONS (QUEUE, Bugs)
 - Branch `wip/fix-idle-held`. `packages/shared/src/sim/match.ts` (`noteActivity` only), `sim/inputs.ts` (the three kinds of button, the words at `sp`), `packages/client/src/game/{input,session,seatPlayer}.ts` (the page says that a hand turned the view), the idle lines in docs/HOSTING.md, `packages/shared/test/idleHeldButtons.test.ts`, a line in CHANGELOG. `packages/server` stays as it is; `AFK_SECONDS` too.
+- **12:05 UTC 12-25: built and pushed, 2d09e77cf.** Beyond the claim: new `packages/client/src/game/handSign.ts` and `packages/client/test/handSign.test.ts`, `packages/shared/src/net/clientMessages.ts` (takes `sp: 0`), and in `e2e/run.mjs` the helper `hereAgain` with its calls in `chat`, `chathost` and `hostcontrols`, and the way `chat` opens the pause menu.
 
 ## Claim (2026-12-25 09:42 UTC, lane B's lead for the weapons session): PROJ-OWN-KICK (QUEUE, Bugs)
 - Branch `wip/fix-own-kick`. `packages/shared/src/sim/match.ts` (`fireNow`, `launch` and the new `toss`), new `packages/shared/test/ownKick.test.ts`, one call each in `botOwnEye.test.ts` and `teamKill.test.ts`, docs/GUNPLAY_SPEC.md, CHANGELOG. Recoil stays at 1x, R3 stays held, no sight is retuned.
