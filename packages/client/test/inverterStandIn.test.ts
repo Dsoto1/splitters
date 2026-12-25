@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { reachEdge } from '@tiletrigger/shared';
 import { edgeStones, standIn } from '../src/game/view.ts';
 
-/** PROTOTYPE (proto/inverter-cues): the ring stands in where the Inverter's light is left out (two lasting effects at once on Low). */
+/** PROTOTYPE (proto/inverter-cues): the ring stands in where the Inverter's light is left out (four lasting effects at once on Low). */
 const run = (from: number, wanted: boolean, ms: number, calm = false) => {
   const at = [from];
   for (let t = 0; t < ms; t += 16) at.push(standIn(at.at(-1)!, wanted, 16, calm));
