@@ -3,8 +3,8 @@
 # the order they would land; after each stage the counts against the limits (about 6 minutes from main's map). Nothing in the checkout changes.
 #   bash docs/map-briefs/st_johns/scripts/join-all.sh <checkout> <checkout>/maps/st_johns.json /tmp/all          everything
 #   bash docs/map-briefs/st_johns/scripts/join-all.sh <checkout> after-gym.json /tmp/all yard                     from a stage on
-# The checkout needs the pieces the lists use: main since c986655dc, with patches/headstones.patch (yard), corridor-paint.patch (corridors) and
-# step-hint.patch (look-outs), and then node tools/content/tiles.mjs, setpieces.mjs and kitprops.mjs. A list that is refused is named and left out.
+# The checkout needs the pieces the lists use: main since c986655dc with the third set (pieces.sh; or patches/headstones.patch for the yard and
+# corridor-paint.patch for the corridors, then node tools/content/tiles.mjs, setpieces.mjs and kitprops.mjs), and patches/step-hint.patch (look-outs). A list that is refused is named and left out.
 # The Architecture and the Athletics session's lists are read from their branches as fetched (git fetch first). Seeds: one a list, never twice.
 # Each stage's map lies in the out folder as <number>-<stage>.json, the last one as end.json.
 T=$(cd "${1:?a checkout}" && pwd); MAP=$(realpath "${2:?a map}"); mkdir -p "${3:?a folder for the copies}"; O=$(cd "$3" && pwd); FIRST=$4
@@ -25,6 +25,8 @@ stage() { local n=$1 x; shift; K=$((K+1)); [ -z "$FIRST" ] || [ "$FIRST" = "$n" 
 # Approved, in the owner's order.
 stage front 31:own/old-buildings 61:own/capacity 101:own/room-pair 91:own/front-rooms 32:own/rectory-windows 33:own/front-two-cars
 stage pryce 11:own/pryce-hall 121:own/old-showers 122:own/old-showers-pool
+stage mends 157:own/small-mends
+[ ! -f packages/shared/src/map/pathJoins.ts ] || stage lamp 158:own/lamp-down # where the paths join (PATH-JUNCTIONS)
 # Ready or drafted, each waiting for the owner's yes.
 stage gym 123:own/old-showers-pool-off 131:own/gym-ways 132:own/gym-stone 133:own/gym-flag 134:own/gym-maples
 stage yard 34:own/churchyard 228:own/north-east-gate
@@ -47,6 +49,5 @@ stage roof-stair 151:own/wexcombe-roof-stair
 stage indoors 137:ath/gym-lines 211:ath/inside-pryce-ravelstone 212:ath/inside-gym 213:ath/inside-brennock 214:ath/inside-wexcombe 215:ath/inside-lantern-hall 210:arch/places-lantern-door 216:ath/inside-wexcombe-arch 217:ath/inside-gym-office
 stage washrooms 221:ath/washroom-wexcombe 222:ath/washroom-aldergrove 223:ath/washroom-pryce 224:ath/washroom-brennock 225:ath/washroom-wexcombe-lamps
 stage starts 155:own/starts-down
-stage mends 156:own/pryce-pier
 stage look-outs 154:own/lookouts
 rm -f "$O/list.json" "$O/next.json" "$O/last.log"

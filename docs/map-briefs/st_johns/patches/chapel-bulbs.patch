@@ -1,0 +1,11 @@
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index 57a86835e6..a5f82578fd 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -1879,4 +1879,4 @@
+         {"kind":"block","name":"Pulpit, rim","position":[-2.0,1.938,11.3],"size":[1.9,0.12,0.787],"yaw":2.3562,"material":{"role":"trim"},"when":{"inside":"altar"}},
+-        {"kind":"light","position":[0.0,3.3,0.0],"fixture":"bulb","color":"#ffe9c4","intensity":0.6,"range":8,"when":{"south":["side_door","side_window","east_door"]}},
+-        {"kind":"light","position":[0.0,3.3,32.0],"fixture":"bulb","color":"#ffe9c4","intensity":0.6,"range":8,"when":{"north":["side_door","side_window","east_door"]}},
++        {"kind":"light","position":[0.0,3.3,0.0],"fixture":"none","color":"#ffe9c4","intensity":0.6,"range":8,"when":{"south":["side_door","side_window","east_door"]}},
++        {"kind":"light","position":[0.0,3.3,32.0],"fixture":"none","color":"#ffe9c4","intensity":0.6,"range":8,"when":{"north":["side_door","side_window","east_door"]}},
+         {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:W":"arch","0,0,0:E":"wall","0,0,0:S":"window_arched"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"south":"side_window"}},

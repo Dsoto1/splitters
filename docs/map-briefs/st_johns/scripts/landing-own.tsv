@@ -1,6 +1,24 @@
-# landing	its lists' own number	how many maps it was worked out on
-aldergrove	b92b63ce84d8	4
+# landing	its lists' own number	worked out on so many maps	when it is this one
+aldergrove	60d5b923aa9c	4	
 brennock	0b3d193a44b2	4
 devarne	6451796cd780	4
+front	44de65fea26f	1	two stairs in the houses end exactly at their bay's line (POST-OUTSIDE)
+front	8e86bb9d277c	1	
+gym	1727aae1be2b	2	one point of a walk lies 6 cm otherwise (PATH-JUNCTIONS)
+gym	4863770b2758	2	
+gym+flag	4cffc6e7eaee	2	
+gym+flag	ba30dd2a02c6	2	one point of a walk lies 6 cm otherwise (PATH-JUNCTIONS)
+gym+flag+maples	1283b23f3399	2	
+gym+flag+maples	b6fa260c5f70	2	one point of a walk lies 6 cm otherwise (PATH-JUNCTIONS)
+gym+maples	ac0f5af9028b	2	one point of a walk lies 6 cm otherwise (PATH-JUNCTIONS)
+gym+maples	fb5853811706	2	
+lamp	797437aa0a33	3	only on a main with PATH-JUNCTIONS
 lantern	af275a769285	4
+mends	430ecd0ce020	3	the chapel's stair down ends exactly at its bay's line (POST-OUTSIDE)
+mends	b948007d48f3	3	
+pryce	08649dcaf490	2	
+pryce	173145e995aa	2	two ends of its walks lie 1 and 4 cm otherwise (PATH-JUNCTIONS)
+starts	3d0c296c411f	3	
 wexcombe	bef6f842b834	4
+yard	01c66cba3f83	4	
+yard+gate	8a8e3e58fd46	4	

@@ -269,8 +269,8 @@ The owner has approved placing it as the third step, once its checks pass (25 De
 | 2 | `draft-old-showers.json` | 19 | 121 |
 | 3 | `draft-old-showers-pool.json`; out again with the gym (`draft-old-showers-pool-off.json`, one step, 123) | 10 | 122 |
 
-**In one command** (a minute; tried on top of the two others, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> pryce`, from a checkout of this branch. It stops if the map before
-or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers and the changelog's line. It commits nothing.
+**In one command** (a minute; tried on top of the two others, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> pryce`, from a checkout of this branch. It stops if its lists change
+anything else than they did on the map these checks were made on, and writes the map, both records, the lists under the next free step numbers and the changelog's line. It commits nothing.
 
 The result, with the tennis court's fence on the map since the chapel (25 December, 03:50 UTC): 2,782 solid blocks, 1,444 props, 120 kinds of prop, 221 lights, 258 tiles; the content number the Capacity session's counter gives it
 is `9b5f34d45962` (`f8795200bcff` without the court: 2,780 blocks, 1,443 props, 119 kinds). 93 of the 96 double partitions stand, as the owner decided. MapMaker's audit finds no trap, and every start's way to every goal

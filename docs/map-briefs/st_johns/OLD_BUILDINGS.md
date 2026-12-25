@@ -230,9 +230,9 @@ drive and in the garage was a kind this landing brought itself, for two pieces; 
 All 72 bots' ways round them are there, every walk arrives in three body sizes (432 of 432), and nobody of 120 let loose there stays caught. The four steps were taken in MapMaker's own page as well, each by hand: the same map (25 December, 04:50 UTC). The Architecture session found another way (`steps-court-pier.json`: the one plain gate pier
 before Harlan Pryce becomes the kind with a lamp); it frees a second kind should one be needed.
 
-**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
-before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line, the number in `indoors.test.ts` and the menu's picture with its card. If another small
-step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing.
+**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if its lists
+change anything else than they did on the map these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line, the number in `indoors.test.ts` and the menu's picture with its card. What else
+has gone on the map in between doesn't matter to it (`BUILDINGS.md`, "How it knows"). It commits nothing.
 
 **The starts stay where they are** (lane B's lead and the oversight list, 25 December). Three starts and the small health pickup east of the pool hang about a metre over the ground today; `draft-starts-down.json` (4 steps, `SEED=155`, the Athletics
 session's find) lets them come straight down onto it, and nothing else moves. It waits until the owner has seen it, and is a landing of its own then, any time after these buildings: `landing.sh <a checkout of main> starts`. One more start beside that
