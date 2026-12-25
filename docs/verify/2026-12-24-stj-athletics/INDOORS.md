@@ -114,7 +114,8 @@ lockers had changed: **nothing failed.** The one point of ground in the gym's fr
 
 **And on the fullest map,** tomorrow's main with every landing and every proposal of the four sessions and my lists last (12:08 UTC): **nothing failed.** The same 476 walks arrive for each body, with 2.15 m overhead
 at the least; 44 runs of loose bodies, none caught, none shut in; the bots' 1,888 ways come to 342.1 km instead of 342.3, none more than 1.4 m longer; no trap. Two gaps there could hold a body fast and aren't on today's
-map. Both are in the east house in the hollow, not in these lists.
+map. Both are in the east house in the hollow, not in these lists. Every test file that reads the campus map is green there too (955 tests, 12:21 UTC), and no face
+flickers against another.
 
 With the starts let down as well I ran it this morning, on the lists as they were then, without the walks: nothing failed either.
 
