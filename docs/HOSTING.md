@@ -1007,7 +1007,9 @@ Publishing it as a new map would add a second map beside the old one.
    asks for a tick to go on), **Look at**, and **Changes**.
 3. **Publish in the place of …**. Your own map stays as it is, its ID and its
    versions too; MapMaker remembers the place for the next version (in this
-   browser).
+   browser). From then on work on one of the two, your own map or the official
+   one (which now opens as the new version): publishing the other brings its
+   older state back.
 4. To undo it: the same dialog, **Go back to the built-in version**.
 
 What goes out is a copy (`packages/shared/src/map/slot.ts`, `intoSlot`) with the
@@ -1019,7 +1021,8 @@ it had until it is loaded again; in a match everyone plays the host's version.
 "Go back to the built-in version" brings the old map back only while it is still
 the built-in one. Once the daily workflow's commit is on `main` and the site is
 built from it, the new version *is* the built-in one; the old one is then in
-git, and going back to it is a change to `maps/<id>.json` like any other.
+git, and going back to it is a change to `maps/<id>.json` like any other (one
+revision further, or the published one still wins).
 
 The check (`slotCheck`, and `sim/slotNav.ts` `slotNavCheck` for what only the
 navmesh knows) says only what the new version brings, a map against itself has
@@ -1039,7 +1042,7 @@ node --experimental-transform-types --no-warnings tools/maps/slot-check.ts <file
 | | |
 | --- | --- |
 | Name, description, author, players and modes on the card; the plan; the map itself | at once, for whoever loads the page |
-| `maps/<id>.json` in the repository | the daily workflow, once its check is green |
+| `maps/<id>.json` in the repository | the daily workflow puts it on `check/published-maps` and runs CI there; once that is green, we land it like any branch (it doesn't land by itself) |
 | Its tab and tier, and what is used of it before it has loaded (its match defaults, the players it recommends, its size for the vote on the next map) | with the site's next build after that |
 | Story's mission, rotations, playlists, favourites, unlocks | nothing to do: they go by the ID |
 | The card's picture | us: `tools/content/capture-map-shots.mjs <site> <id>`, then `tools/content/map-cards.mjs` |
