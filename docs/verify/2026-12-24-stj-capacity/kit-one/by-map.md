@@ -1,7 +1,7 @@
 # Our own furniture on every map: merged meshes, a surface each and in one material
 
 Capacity and validation, 25 December 2026, main 7d4212bc6. A mesh is one draw where its square of 128 m is in view, so these are the most a picture can hold. Worked out from the map files by the game's own rules
-(`kit-by-map.mts`: opaque models under 120,000 vertices times their copies; a weathered piece's surface is a material of its own today). Counted in the game on `iron_maw` (37 → 13) and on the stage of `st_johns` with the front (69 → 12): the same numbers. Of the 90 maps four were left unopened.
+(`kit-by-map.mts`: opaque models under 120,000 vertices times their copies; a weathered piece's surface is a material of its own today). Counted in the game on `iron_maw`, `test_coverage`, `runway_nine`, `breakyard`, `riot_junction`, `capitol_mall` and on the stage of `st_johns` with the front (69 → 12): the same numbers. Of the 90 maps four were left unopened.
 
 **69 maps hold such furniture: 645 meshes → 234 on Low. None has more than before, 9 stay as they are (one surface a square).**
 

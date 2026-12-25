@@ -1,6 +1,6 @@
 # The table of all maps out of kit-by-map.mts's rows (OUT=rows.json): python3 by-map.py rows.json > by-map.md
 import json, sys
-COUNTED = '`iron_maw` (37 → 13) and on the stage of `st_johns` with the front (69 → 12)'
+COUNTED = '`iron_maw`, `test_coverage`, `runway_nine`, `breakyard`, `riot_junction`, `capitol_mall` and on the stage of `st_johns` with the front (69 → 12)'
 rows = json.load(open(sys.argv[1])); held = [r for r in rows if r['before']]; none = sorted(r['map'] for r in rows if not r['before'])
 print(f"""# Our own furniture on every map: merged meshes, a surface each and in one material
 

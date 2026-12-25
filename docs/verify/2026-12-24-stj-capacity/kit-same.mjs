@@ -26,8 +26,9 @@ await ctx.addInitScript((g) => {
 }, quality);
 const page = await ctx.newPage(), errors = [], t0 = Date.now();
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${URL0}/?offline=${id}&test=1&god=1${SEATS > 1 ? `&seats=${SEATS}` : ''}`, { waitUntil: 'commit', timeout: 120000 });
-await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__cs.view.environment && window.__cs.view.propBatches?.live, null, { timeout: 400000 });
+// (Deathmatch everywhere, so that every map begins the same way. Not every map has surroundings of its own, Runway Nine has none: nothing to wait for.)
+await page.goto(`${URL0}/?offline=${id}&gamemode=core.deathmatch&test=1&god=1${SEATS > 1 ? `&seats=${SEATS}` : ''}`, { waitUntil: 'commit', timeout: 120000 });
+await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__cs.view.propBatches?.live, null, { timeout: 400000 });
 await sleep(4000);
 await page.evaluate(() => {
   const view = window.__cs.view, scene = view.scene, engine = scene.getEngine(), pb = view.propBatches, own = window.__cs.slot, m = window.__match;
