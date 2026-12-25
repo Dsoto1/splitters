@@ -548,7 +548,10 @@ The main menu's **Play** starts Quick Play's next match in one tap, and the menu
   when it has it, else built, kept in the worker's navCache and the store); the match takes the worker and finds the
   navmesh ready (`navReused`); a Play during the build waits only for the rest of it;
 - the weapon files the match starts with (and the sharper copies for your hands) and its pickups hold, fetched at low
-  priority into the browser's cache (`game/matchPreload.ts`, in the match chunk).
+  priority into the browser's cache (`game/matchPreload.ts`, in the match chunk). Not for a pickup the match deals (the
+  map's weapon set, a random category, the host's mix-up): only the host says what it holds. In the match such a pickup
+  is drawn from the host's first word on (`dealtPickups`, `GameView.pickupsDealt`; 2026-12-25). Drawn as the map places
+  it until then, it had 4 to 10 MB of guns fetched on 13 maps that nobody could get.
 
 The menu's first JS gains only the button and the pick (inside the 810 kB gzip budget). Measured on one build
 (Sandgate, Team Deathmatch, the menu left 20 s first; SwiftShader on a shared 4-core box, 3 runs each, interleaved):

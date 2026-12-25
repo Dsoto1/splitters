@@ -182,8 +182,31 @@ for any hub code change). Step 3 moves the relay to
   | `/lobby*`, `/broker*` (WebSocket), `/api/*`, `/auth-config.js` | the hub's | never cached; every header, cookie and query string passed to the box |
 
   Every static file now carries an **ETag** (its content hash): before, an expired model was downloaded
-  again in full; now it costs a ~200-byte 304. Query strings are part of the cache key (the `?v=` on weapon
-  icons). Error answers are not cached (a box restarting isn't remembered).
+  again in full; now it costs a ~200-byte 304. Query strings are part of the cache key. Error answers are not
+  cached (a box restarting isn't remembered).
+- **An update makes players fetch only what it changed** (2026-12-25). Models, pictures and sounds are asked for as
+  `<file>?v=t<name>`, the name being what the file's folder in `public/` holds: git's id of the folder, read when the
+  site is built (`packages/client/assetFolders.ts`, `src/assetUrl.ts`). It stays the same until something in that folder
+  changes, so browsers and the edge keep their copies from one update to the next. Until then the version was the
+  build's commit, every file had a new address after every update, and a match on St. Jasper's was 81 MB again on a
+  phone; in the two weeks before, main had landed 136 times, and with it the characters had changed once, the guns seven
+  times, our kit four times, the textures never. The box
+  serves its own file whatever the version says; the `t` keeps a version from being taken for a commit.
+  - Measured (`tools/perf/visit-bytes.mjs` with `VISIT_NEXT`, 2026-12-25; the menu and one match on Sandgate, 81 MB the
+    first time), what the next visit fetches: with no update nothing; after an update by commit 76.2 MB; by folder 2.5 MB
+    (the code) if it changed no model, picture or sound, 31.4 MB if it changed one gun: a folder is the grain, so a new
+    gun makes a player fetch all the guns of their match again. (A browser that has thrown its copies away fetches them
+    as ever.)
+  - A page left open over an update asks for a changed file by its old address and gets the new file. If a later update
+    puts the old content back, that address is right again, and a browser or the edge may still hold the other file
+    under it, for at most an hour after it was fetched (`max-age=3600`, the edge's time counted in; then the ETag sorts
+    it out). It takes a revert within that hour, and landing one alone takes about as long, or
+    `tiletrigger-update --rollback`, which had the same hour with the commit in the address. Left as it is: an hour of a
+    gun's or a fighter's other version, against 74 MB after every update. It holds only while these files are fresh for
+    an hour and no longer: don't raise their `max-age` in `packages/server/src/site.ts` (a test there pins it).
+  - The site job's checkout (one commit deep, `CI`, `VITE_HUB=self`) names the folders as the full history does, and a
+    build there without the names stops. The box installs that build; `--build-here` names them too, and doesn't stop
+    if it can't (every file then has the commit, as before).
 - **The hub and the relay stay on the box:** the hub's paths go through CloudFront uncached (same origin for
   the page, so nothing changes in the game); TURN is on `turn.trigger.toshiroplay.com` (an A record to the
   static IP, made by the stack whenever the CDN is on) and never touches CloudFront.

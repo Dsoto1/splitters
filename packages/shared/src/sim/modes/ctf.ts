@@ -2,6 +2,7 @@ import { horizontalDistance, type Vec3 } from '../../math.ts';
 import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type FlagAction, type ModeSnapshot, type RoundWinWhy } from '../../protocol.ts';
 import { CTF_SPAWN_CLEAR, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { REWIND_TICKS } from '../rewind.ts';
 import { CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfBotTookFlag, type SquadOf, type SquadRole } from './ctfBots.ts';
 import { playbookFor } from '../../bots/playbooks.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
@@ -57,6 +58,14 @@ export interface FlagRt {
   returnAt: number;
   /** The carrier's jetpack fuel, put aside while they carry the flag. */
   savedJet: number | null;
+  /** The tick this carry began (take): a Rewind Mine leaves the flag with whoever has had it for 3 s without a break. */
+  since: number;
+  /**
+   * Who dropped it by a Rewind Mine and hasn't been out of its reach since: they can't take it until they have (owner,
+   * 2026-12-22, F12; no cooldown, and nobody else is held up). By the person, not the slot. More than one: a teammate
+   * who takes it may step on a second mine beside the first.
+   */
+  readonly barred: Set<Combatant>;
 }
 
 /**
@@ -93,7 +102,7 @@ export class CtfMode implements ModeLogic {
       // A map without a base for this team (CTF is not offered for those) falls back to the team's first spawn.
       const at = e?.position ?? host.map.entities.find((x) => x.kind === 'spawn' && x.faction === t.id)?.position ?? [0, 0, 0];
       const base = { x: at[0], y: at[1], z: at[2] };
-      return { team: t.id, base, pos: { ...base }, state: FLAG_HOME, carrier: null, returnAt: 0, savedJet: null };
+      return { team: t.id, base, pos: { ...base }, state: FLAG_HOME, carrier: null, returnAt: 0, savedJet: null, since: 0, barred: new Set() };
     });
     this.reset();
   }
@@ -112,7 +121,10 @@ export class CtfMode implements ModeLogic {
   }
 
   reset(): void {
-    for (const f of this.flags) this.sendHome(f);
+    for (const f of this.flags) {
+      this.sendHome(f);
+      f.barred.clear();
+    }
     this.captures.clear();
     for (const t of this.host.teams) this.captures.set(t.id, 0);
     this.overtimeEnd = null;
@@ -225,6 +237,8 @@ export class CtfMode implements ModeLogic {
         this.event('return', f, null);
       }
     }
+    // Out of its reach, wherever it now is: they may take it again.
+    for (const f of this.flags) for (const c of f.barred) if (!c.alive || byslot.get(c.slot) !== c || !touching(c.move.pos, f.pos, FLAG_TOUCH_RADIUS)) f.barred.delete(c);
     // Same-tick touches (owner, 2026-12-15; audit ME02): every return and theft of this tick first, then the captures,
     // then the clock and overtime's tie-break, so the players' slot order never decides a capture at a deadline.
     const players = host.combatants().filter((c) => c.alive && !c.mount && !!c.faction);
@@ -236,7 +250,7 @@ export class CtfMode implements ModeLogic {
             this.sendHome(f);
             this.event('return', f, c.slot);
           }
-        } else if (this.flagOf(c.faction) && !this.carried(c)) this.take(f, c);
+        } else if (this.flagOf(c.faction) && !this.carried(c) && !f.barred.has(c)) this.take(f, c);
       }
     }
     for (const c of players) {
@@ -252,6 +266,17 @@ export class CtfMode implements ModeLogic {
   onKill(victim: Combatant): void {
     const f = this.carried(victim);
     if (f) this.drop(f, victim.move.pos, victim.slot);
+  }
+
+  /**
+   * A carry of 3 s or more goes back with its carrier (owner, 2026-12-22): they had the flag there. A shorter one drops
+   * it at the mine, and they must be out of its reach once before they can take it again. A lost flag is never given back.
+   */
+  rewound(c: Combatant, at: Vec3): void {
+    const f = this.carried(c);
+    if (!f || this.host.tick - f.since >= REWIND_TICKS) return;
+    f.barred.add(c);
+    this.drop(f, at, c.slot);
   }
 
   onLeave(c: Combatant): void {
@@ -358,6 +383,7 @@ export class CtfMode implements ModeLogic {
   private take(f: FlagRt, c: Combatant): void {
     f.state = FLAG_CARRIED;
     f.carrier = c.slot;
+    f.since = this.host.tick;
     f.pos = { ...c.move.pos };
     f.savedJet = c.jetFuel;
     c.jetFuel = null;
@@ -403,6 +429,7 @@ export class CtfMode implements ModeLogic {
 
   private capture(f: FlagRt, c: Combatant): void {
     this.sendHome(f);
+    f.barred.clear();
     this.captures.set(c.faction!, (this.captures.get(c.faction!) ?? 0) + 1);
     this.event('capture', f, c.slot);
   }
