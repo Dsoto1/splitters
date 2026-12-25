@@ -15,7 +15,7 @@ import { getProp } from '../content/props.ts';
 import { envVariant, getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { DEFAULT_TEAMS, mapTeams } from '../sim/npc.ts';
-import { BoxesByPlace, FLOAT_TOLERANCE, carriedOn, floatingProps, settledPropY, supportBoxes, supportUnder, underfoot } from '../map/settle.ts';
+import { BoxesByPlace, FLOAT_TOLERANCE, OVER_BED, carriedOn, floatingProps, restsAcross, settledPropY, supportBoxes, supportUnder, underfoot } from '../map/settle.ts';
 import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
@@ -564,7 +564,7 @@ export function moveEntitiesCommand(
 /**
  * Bed props into the terrain under them (the given ones, or every prop on the
  * terrain): base at the lowest ground under the footprint. Props on a floor,
- * block or another prop stay put (`boxes`: those, the set pieces' floors among them),
+ * block or another prop, or resting across two of them, stay put (`boxes`: those, the set pieces' floors among them),
  * and one floating over such a thing comes down onto it. What hangs on a wall or
  * from a ceiling stays there, unless it is one of the given ones.
  */
@@ -575,19 +575,24 @@ export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], bo
   if (!t) return { kind: 'updateEntities', before, after };
   const want = ids ? new Set(ids) : null;
   const floating = new Set(floatingProps(doc, boxes, !!want).map((f) => f.id));
+  const places = new BoxesByPlace(boxes);
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || (want && !want.has(e.id))) continue;
     const y = settledPropY(t, e);
     if (y === null || Math.abs(y - e.position[1]) < 0.01) continue;
-    // Held up by a floor, block or another prop above the ground: it stays where it stands.
-    if (carriedOn(boxes, e, y) !== null) continue;
+    // Held up by a floor, block or another prop above the ground: it stays where it stands (a little over it, too: a rug,
+    // a chair on one).
+    const on = carriedOn(boxes, e, y);
+    if (on !== null && e.position[1] - on < 0.05) continue;
     // Only props near the ground (or reported floating), never ones up on a roof or a crate.
     const near = e.position[1] - y < FLOAT_TOLERANCE + 0.05 && e.position[1] - y > -1.5;
     if (!near && !floating.has(e.id)) continue;
+    // Nor one that rests across two things (what floats doesn't).
+    if (near && restsAcross(places, e, y)) continue;
     // Onto what is under it: a room's floor lies over the ground.
     const under = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
     before.push(e);
-    after.push({ ...e, position: [e.position[0], under > y + 0.05 ? Math.round(under * 1000) / 1000 : y, e.position[2]] });
+    after.push({ ...e, position: [e.position[0], under > y + OVER_BED ? Math.round(under * 1000) / 1000 : y, e.position[2]] });
   }
   return { kind: 'updateEntities', before, after };
 }

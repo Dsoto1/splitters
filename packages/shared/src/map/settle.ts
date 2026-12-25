@@ -2,7 +2,7 @@ import { getProp } from '../content/props.ts';
 import { envTilts, getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import type { Vec3 } from '../math.ts';
 import { coreCatalog, type TileCatalog } from './catalog.ts';
-import { blockBoxes, buildMapGeometry, propBoxes, type WorldBox } from './geometry.ts';
+import { blockBoxes, boxFootprint, buildMapGeometry, propBoxes, type WorldBox } from './geometry.ts';
 import { withPathsLaid } from './paths.ts';
 import { PLAYER } from '../sim/constants.ts';
 import type { LightEntity, LightFixture, MapDocument, PropEntity } from './schema.ts';
@@ -28,6 +28,8 @@ export const MAX_PROP_TILT = (25 * Math.PI) / 180;
 export const FLOAT_TOLERANCE = 0.2;
 /** How far a prop's base may be sunk into what it stands on (metres). */
 const SUNK = 0.1;
+/** How far over a prop's bed what carries it ends at least (metres): a floor level with the ground does (settledPropY beds 3 cm under that). */
+export const OVER_BED = 0.02;
 
 /** The centre and the four corners of a prop's footprint (corners pulled in a little: models rarely fill their box). */
 export function propFootprint(e: Pick<PropEntity, 'model' | 'position' | 'yaw' | 'scale'>): [number, number][] {
@@ -126,7 +128,7 @@ export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y
  */
 export function carriedOn(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'position'>, bed: number, may?: (b: WorldBox) => boolean): number | null {
   const top = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id, may);
-  return top > bed + 0.05 && top >= e.position[1] - FLOAT_TOLERANCE ? top : null;
+  return top > bed + OVER_BED && top >= e.position[1] - FLOAT_TOLERANCE ? top : null;
 }
 
 /**
@@ -137,7 +139,7 @@ export function underfoot(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' |
   const [x, y, z] = e.position;
   const off = (b: WorldBox) => Math.abs(b.max[1] - y);
   return boxes
-    .filter((b) => b.sourceId !== e.id && b.kind !== 'barrier' && b.max[1] <= y + SUNK && b.max[1] >= y - FLOAT_TOLERANCE && b.max[1] > bed + 0.05 && isOver(b, x, z))
+    .filter((b) => b.sourceId !== e.id && b.kind !== 'barrier' && b.max[1] <= y + SUNK && b.max[1] >= y - FLOAT_TOLERANCE && b.max[1] > bed + OVER_BED && isOver(b, x, z))
     .sort((a, b) => off(a) - off(b));
 }
 
@@ -163,6 +165,16 @@ export class BoxesByPlace {
     return this.cells.get(placeKey(Math.floor(x / PLACE), Math.floor(z / PLACE))) ?? [];
   }
 
+  /** Those that can be within `r` of a point; one may come twice. (Sorted at once: who asks for them goes over them again and again.) */
+  round(x: number, z: number, r: number): readonly WorldBox[] {
+    const cells = (this.cells ??= this.sorted());
+    const out: WorldBox[] = [];
+    for (let i = Math.floor((x - r) / PLACE); i <= Math.floor((x + r) / PLACE); i++) {
+      for (let j = Math.floor((z - r) / PLACE); j <= Math.floor((z + r) / PLACE); j++) out.push(...(cells.get(placeKey(i, j)) ?? []));
+    }
+    return out;
+  }
+
   private sorted(): Map<number, WorldBox[]> {
     const cells = new Map<number, WorldBox[]>();
     for (const b of this.boxes) {
@@ -184,6 +196,53 @@ export class BoxesByPlace {
     }
     return cells;
   }
+}
+
+/** The part two outlines on the ground share (both convex, corners in order; `into`'s sides cut `shape`), as its corners. */
+function shared(shape: readonly [number, number][], into: readonly [number, number][]): [number, number][] {
+  let out = [...shape];
+  // (Which way round `into` goes.)
+  const turn = Math.sign(into.reduce((sum, [x, z], i) => sum + x * into[(i + 1) % into.length]![1] - into[(i + 1) % into.length]![0] * z, 0)) || 1;
+  into.forEach(([ax, az], i) => {
+    const [bx, bz] = into[(i + 1) % into.length]!;
+    const inside = ([x, z]: [number, number]) => turn * ((bx - ax) * (z - az) - (bz - az) * (x - ax));
+    out = out.flatMap((p, k) => {
+      const q = out[(k + 1) % out.length]!;
+      const [d, f] = [inside(p), inside(q)];
+      const cut: [number, number][] = d * f < 0 ? [[p[0] + ((q[0] - p[0]) * d) / (d - f), p[1] + ((q[1] - p[1]) * d) / (d - f)]] : [];
+      return d >= 0 ? [p, ...cut] : cut;
+    });
+  });
+  return out;
+}
+
+/**
+ * Whether a prop rests on things to either side of it with nothing under its middle (a roof on two walls, a plank on two
+ * crates): places where its own boxes lie on another's top (within FLOAT_TOLERANCE; more than the ground: over `bed`) all
+ * round its middle, so that it can't tip. On one side only it would.
+ */
+export function restsAcross(places: BoxesByPlace, e: Pick<PropEntity, 'id' | 'model' | 'position' | 'scale'>, bed: number): boolean {
+  const def = getProp(e.model);
+  if (!def?.collision) return false;
+  const [x, , z] = e.position;
+  const boxes = places.round(x, z, (Math.hypot(def.size[0], def.size[2]) * e.scale) / 2 + 0.1);
+  // (What slopes carries nothing here: a box's top and underside are read as if it lay level.)
+  const own = boxes.filter((b) => b.sourceId === e.id && !b.pitch && !b.roll);
+  const round: number[] = [];
+  for (const o of own) {
+    const under = boxFootprint(o);
+    const reach = Math.hypot(o.max[0] - o.min[0], o.max[2] - o.min[2]) / 2;
+    for (const b of boxes) {
+      const top = b.max[1];
+      if (Math.abs(top - o.min[1]) > FLOAT_TOLERANCE || top <= bed + OVER_BED || b.kind === 'barrier' || b.sourceId === e.id || b.pitch || b.roll) continue;
+      const far = reach + Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]) / 2;
+      if (Math.hypot((b.min[0] + b.max[0] - o.min[0] - o.max[0]) / 2, (b.min[2] + b.max[2] - o.min[2] - o.max[2]) / 2) > far) continue;
+      for (const [px, pz] of shared(under, boxFootprint(b))) round.push(Math.atan2(pz - z, px - x));
+    }
+  }
+  // Its middle lies among those places if no half of what is round it is without one.
+  round.sort((a, b) => a - b);
+  return round.length > 2 && round.every((a, i) => (i ? a - round[i - 1]! : a + 2 * Math.PI - round[round.length - 1]!) < Math.PI - 1e-6);
 }
 
 /** What is fastened to a wall lies this close to it or closer; what hangs from a ceiling, its top (metres). */
@@ -230,14 +289,16 @@ export function hangsThere(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' 
 
 /**
  * Props standing over terrain with a visible gap under them: nothing below
- * (floor, block, another prop) holds them up and they sit more than
- * FLOAT_TOLERANCE above the lowest ground under their footprint. Props well
- * above the ground (more than 3 m) are taken to be deliberate (hung lamps,
- * signs) and left alone, and so is what hangs on something (`hung`: that too).
+ * (floor, block, another prop) or to either side (restsAcross) holds them up
+ * and they sit more than FLOAT_TOLERANCE above the lowest ground under their
+ * footprint. Props well above the ground (more than 3 m) are taken to be
+ * deliberate (hung lamps, signs) and left alone, and so is what hangs on
+ * something (`hung`: that too).
  */
 export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map), hung = false): { id: string; gap: number }[] {
   const t = map.terrain;
   if (!t) return [];
+  const places = new BoxesByPlace(boxes);
   const out: { id: string; gap: number }[] = [];
   for (const e of map.entities) {
     if (e.kind !== 'prop') continue;
@@ -248,7 +309,7 @@ export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = sup
     const gap = e.position[1] - (ground + 0.03);
     if (gap <= FLOAT_TOLERANCE || gap > 3) continue;
     if (supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id) > e.position[1] - FLOAT_TOLERANCE) continue;
-    if (!hung && hangsThere(boxes, e)) continue;
+    if (restsAcross(places, e, ground) || (!hung && hangsThere(boxes, e))) continue;
     out.push({ id: e.id, gap: Math.round(gap * 100) / 100 });
   }
   return out;

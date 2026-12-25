@@ -115,10 +115,65 @@ describe('what hangs', () => {
   });
 });
 
+describe('what rests on things to either side of it, with nothing under its middle', () => {
+  const crate = getProp('kit.crate.wood')!.size;
+  /** Stands on the open ground, `top` its top (a wall 8 m long, unless `size` says; `z` its middle). */
+  const wall = (id: string, x: number, top: number, [w, d] = [0.6, 8], z = 0) => block(id, [x, -0.15, z], { size: [w!, top + 0.15, d!] });
+  /** A roof's bay, 17.4 m across: it lies on its walls 1.7 m over its own base, and that is 2 m up in the air. */
+  const roof = (...walls: ReturnType<typeof wall>[]): MapDocument => {
+    const d = house(prop('bay', 'kit.roof.ridge_bay', [-30, 1.9, 0]));
+    d.entities.push(...walls);
+    return d;
+  };
+
+  it('a roof on two walls does not float, and stays there, by the button for all and picked by hand', () => {
+    const d = roof(wall('west', -37.7, 3.7), wall('east', -22.3, 3.7));
+    expect(floats(d)).toEqual([]);
+    expect(settlePropsCommand(d, undefined, supportBoxes(played(d)))).toMatchObject({ after: [] });
+    expect(settlePropsCommand(d, ['bay'], supportBoxes(played(d)))).toMatchObject({ after: [] });
+  });
+
+  it('on one wall alone, or with the other too low or beside it, it would tip: it floats and comes down', () => {
+    const west = wall('west', -37.7, 3.7);
+    for (const walls of [[west], [west, wall('low', -22.3, 3.3)], [west, wall('beside', -22.3, 3.7, [0.6, 2], 5.02)], []]) {
+      const d = roof(...walls);
+      expect(floats(d)).toEqual(['bay']);
+      expect(at(settled(d), 'bay')[1]).toBe(settledPropY(d.terrain!, d.entities[0] as PropEntity));
+    }
+  });
+
+  it('a crate over the gap between two others stays; one with its middle past the only one under it does not', () => {
+    const [w, h] = [crate[0], crate[1]];
+    const d = house(prop('one', 'kit.crate.wood', [20, -0.18, 0]), prop('two', 'kit.crate.wood', [20 + w * 1.4, -0.18, 0]), prop('over', 'kit.crate.wood', [20 + w * 0.7, h - 0.18, 0]), prop('past', 'kit.crate.wood', [20 - w * 0.7, h - 0.18, 0]));
+    expect(floats(d)).toEqual(['past']);
+    expect(at(settled(d), 'over')).toEqual(at(d, 'over'));
+  });
+
+  it('near the ground too: across two kerbs it is not bedded between them', () => {
+    const kerbs = (...ids: string[]) => ids.map((id, i) => wall(id, i ? 20.3 : 19.7, -0.05, [0.2, 4]));
+    const slab = prop('slab', 'prop.hp_floor_tile', [20, -0.05, 0]);
+    const on = house(slab);
+    on.entities.push(...kerbs('left', 'right'));
+    expect(settlePropsCommand(on, undefined, supportBoxes(played(on)))).toMatchObject({ after: [] });
+    const off = house(slab);
+    off.entities.push(...kerbs('left'));
+    expect(at(settled(off), 'slab')[1]).toBe(-0.18);
+  });
+});
+
 describe('what floats comes down onto what is under it', () => {
-  it('in a room onto its floor, not under it; on a crate; outside on the ground', () => {
-    const d = house(prop('in', 'kit.crate.wood', [1, 1.5, 0]), prop('base', 'kit.crate.wood', [-1, 0, -1]), prop('over', 'kit.board.notice', [-1, 1.4, -1]), prop('out', 'kit.crate.wood', [20, 1.5, 0]));
-    expect(floats(d)).toEqual(['in', 'over', 'out']);
+  it('not onto what lies buried there: a crate a little over the lawn is bedded into the lawn', () => {
+    for (const top of [-0.17, -0.25]) {
+      const d = house(prop('crate', 'kit.crate.wood', [20, -0.1, 0]));
+      d.entities.push(block('buried', [20, top - 0.5, 0], { size: [8, 0.5, 8] }));
+      expect(at(settled(d), 'crate')[1]).toBe(-0.18);
+    }
+  });
+
+  it('in a room onto its floor, not under it; on a crate; outside on the ground, or on a floor just over that', () => {
+    const d = house(prop('in', 'kit.crate.wood', [1, 1.5, 0]), prop('base', 'kit.crate.wood', [-1, 0, -1]), prop('over', 'kit.board.notice', [-1, 1.4, -1]), prop('out', 'kit.crate.wood', [20, 1.5, 0]), prop('low', 'kit.crate.wood', [30, 1.5, 0]));
+    d.entities.push(block('slab', [30, -0.63, 0], { size: [4, 0.5, 4] })); // 2 cm over the ground
+    expect(floats(d)).toEqual(['in', 'over', 'out', 'low']);
     const fix = issueFix(d, { code: 'prop.floating', message: '3 props float' })!.run();
     if ('error' in fix) throw new Error(fix.error);
     const after = applyCommand(d, fix.command);
@@ -126,6 +181,7 @@ describe('what floats comes down onto what is under it', () => {
     expect(at(after, 'base')).toEqual([-1, 0, -1]);
     expect(at(after, 'over')[1]).toBeCloseTo(supportBoxes(played(d)).find((b) => b.sourceId === 'base')!.max[1], 3);
     expect(at(after, 'out')[1]).toBe(settledPropY(d.terrain!, prop('x', 'kit.crate.wood', [20, 0, 0])));
+    expect(at(after, 'low')[1]).toBe(-0.13);
     expect(floats(after)).toEqual([]);
   });
 

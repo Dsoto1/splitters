@@ -8,7 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: in MapMaker's palette the Side Stair shows its flights, no longer the wall behind them.
-- Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor.
+- Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", nor a roof that rests on its walls, and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor, and things on a floor level with the lawn are no longer pressed into it.
 - Fixed: MapMaker's posts along an open side stand in one line with those at its corners, inside the building; and a straight stair or a dug basement no longer leaves "outside the footprint" in the problem list.
 - The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.
 - Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
