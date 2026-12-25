@@ -31,7 +31,18 @@ The four black walls were 3.5 m high and hid what lay behind them. The mesh hide
 - **Starts:** no start sees a flag, a hill or another start it didn't see before, but for two pairs more than 220 m apart.
 - **The cloth at the south end** is the only thing there that hides anybody (1.75 m high; rounds go through).
 
-**24 matches with bots,** without and with the court, are still running; their table comes here.
+## How bots play it
+
+24 matches on the server, team deathmatch, flags and hill, seeds 1 to 4, 12 without the court and 12 with it:
+
+| Mean of 12 (least to most of one match) | Without | With |
+|---|---|---|
+| Kills a minute | 30.1 (17.0 to 39.7) | 30.1 (17.3 to 43.3) |
+| Stuck for a moment, a bot an hour | 27.8 | 26.5 |
+| Stuck for good, a bot an hour | 1.67 (0 to 4.17) | 1.94 (0 to 5.00) |
+| Share of the time within 25 m of the court | 0.2 % | 0.4 % |
+
+No difference beyond chance. **But bots hardly go there and nobody died there, so these matches say nothing about how the open lawn plays.** Only people can.
 
 ## The rest of the check
 
