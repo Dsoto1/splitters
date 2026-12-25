@@ -28617,21 +28617,36 @@ async function quarters(browser, n) {
   check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
   if (n === 3) {
     // A resize that changes nothing, with nobody moving: the map stays drawn. (Setting a canvas's size empties it.)
-    const still = await page.evaluate(() => new Promise((done) => {
+    // The match goes on meanwhile, and an arrow a pixel further on is another picture: the map is given the same arrows
+    // and marks from the first frame to the last.
+    const still = await page.evaluate(async () => {
       const cv = document.getElementById('couch-panel-map');
+      const { scene } = window.__cs.view;
+      const { minimap } = window.__cs.hud;
       const lit = () => {
         const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
         let k = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) k++;
         return k;
       };
+      const frames = (n) =>
+        new Promise((on) => {
+          const last = scene.getFrameId() + n;
+          const look = () => (scene.getFrameId() < last ? requestAnimationFrame(look) : on());
+          requestAnimationFrame(look);
+        });
+      const draw = minimap.drawShared;
+      let held = null;
+      minimap.drawShared = (canvas, k, arrows, marks) => draw.call(minimap, canvas, k, ...(held ??= structuredClone([arrows, marks])));
+      await frames(3);
       const before = lit();
       window.dispatchEvent(new Event('resize'));
-      const drawn = window.__cs.view.scene.getFrameId() + 3;
-      const look = () => (window.__cs.view.scene.getFrameId() < drawn ? requestAnimationFrame(look) : done({ before, after: lit() }));
-      requestAnimationFrame(look);
-    }));
-    check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
+      await frames(3);
+      const after = lit();
+      delete minimap.drawShared;
+      return { before, after, held: held?.map((a) => a.length) };
+    });
+    check(still.held && still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
