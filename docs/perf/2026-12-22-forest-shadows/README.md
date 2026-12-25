@@ -57,27 +57,33 @@ without a renderer). With the map's own sun, 56-88 % of the trees and bushes thr
 furthest that does stands 20 m out); over the day cycle's hours, 24-59 % never do, and trees up to about 80 m out can.
 Heights are taken from flat ground. Leaving them out would still show: their shadows on the forest floor are seen from inside.
 
-## Third form, mixed: the light sets for the first view alone (`wip/fix-forest-mixed` baf8d19db, on main a704714fa): it pays
+## Third form, mixed: light sets for the first view alone, the front row in full (`wip/fix-forest-mixed` 6e1a79ca0, on main a704714fa): it pays
 
-On High the first view's shadow map takes each border tree from its lightest casting shape, in batches that never change, so
-the still-shadow cache keeps them; further views and Medium take the drawn batches as today. Switch: `?perfoff=forestshadows`.
-Counted on today's main (23:08 UTC 24 Dec; Market Town, High, 10 s standing and 30 s walking, day cycle on, the same build with
-the switch off and on; shadow triangles a frame, software, no times):
+On High the first view's shadow map takes the border's trees from batches that never change, so the still-shadow cache keeps
+them: the front row (2.6 to 4.8 m out, its crowns hang over the edge) in its full shape near by, everything behind it in its
+lightest casting shape. Further views and Medium take the drawn batches as today. Switch: `?perfoff=forestshadows`. Counted on
+25 Dec on that main (Market Town, High, 10 s standing and 30 s walking, day cycle on, the same build with the switch off and on;
+shadow triangles a frame, software, no times):
 
 | | before | after |
 |---|---|---|
 | one player, typical frame | 1,024,775 | **45,234** |
-| one player, heaviest frame | 1,184,805 | 472,506 |
+| one player, heaviest frame | 1,184,805 | 548,551 |
 | two players, typical frame, both maps | 3,032,283 | 1,810,027 |
-| two players, heaviest frame | 3,369,503 | 2,305,163 |
-| ... the first player's map, average | 1,372,555 | 108,358 |
-| ... the second player's map, average | 1,702,257 | 1,702,360 |
+| two players, heaviest frame | 3,369,503 | 2,401,436 |
+| ... the first player's map, average | 1,372,555 | 114,066 |
+| ... the second player's map, average | 1,702,257 | 1,702,311 |
 
-228 meshes and 2.8 MB more for 1,898 trees. The heaviest frame is the one in which the cache draws its still casters anew.
-The second player's map is as it was: that view has no cache of its own, and drawn anew each frame the light sets came out 6 %
-above today's batches (second form). With a cache for the further views it could take the same sets and save as much.
-120 client tests that name a shadow, a cascade or the border pass; types clean. Pictures along the border, one and two players,
-High and Medium, are being made.
+330 meshes and 11.5 MB more on the graphics card for 1,898 trees (228 and 2.8 MB without the front row's full shape). The
+heaviest frame is the one in which the cache draws its still casters anew. The second player's map is as it was: that view has
+no cache of its own, and drawn anew each frame the light sets came out 6 % above today's batches (second form). With a cache
+for the further views it could take the same sets and save as much. 118 client tests that name a shadow, a cascade or the
+border pass; types clean.
+
+**Pictures (16 places along Market Town's border, before and after, one and two players, looked at; `mixed-before-after.jpg`).**
+With light shapes for every tree the shadow of a branch that hangs over the wall was gone, and a tree's shadow on the paving
+had another pattern: hence the front row in full. With it both are as today; one player: 1.2 % of the points differ at most, half
+a point in a hundred or less at eleven places of sixteen; two players: 0.6 % at most. Medium, where nothing changes: 0.4 % at most.
 
 ## Next
 Pickups: only the near copies cast (lead).
