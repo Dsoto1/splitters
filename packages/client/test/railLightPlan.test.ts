@@ -441,10 +441,10 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     }
     expect(lit.wall).toBeGreaterThan(90000);
     // Too far; not far enough (a wall no ray of the net met: a strip between the doorway and the room's corner, a corner of the window's light).
-    expect(lit.wrong / lit.wall).toBeLessThan(0.04);
-    expect(lit.missing / (lit.wall + lit.missing)).toBeLessThan(0.12);
+    expect(lit.wrong / lit.wall).toBeLessThan(0.02);
+    expect(lit.missing / (lit.wall + lit.missing)).toBeLessThan(0.08);
     // (Without looking for doorways a tenth of it lies in the doorway, from some places in the whole of it, 1.9 m².)
-    expect(lit.open / lit.wall).toBeLessThan(0.02);
+    expect(lit.open / lit.wall).toBeLessThan(0.01);
     expect(most).toBeLessThan(0.7);
   });
 
