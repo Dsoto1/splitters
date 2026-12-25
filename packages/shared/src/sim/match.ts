@@ -85,7 +85,7 @@ import {
   MOON_GRAVITY, MOON_JUMP, OVERDRIVE_SPEED, OVERDRIVE_DAMAGE, OVERDRIVE_KNOCK_EVERY_TICKS, OVERDRIVE_LIFT, OVERDRIVE_PUSH, OVERDRIVE_WEAPON, PHANTOM_REVEAL_TICKS, RAPID_RELOAD, REGEN_PER_TICK, VAMPIRE_SHARE,
   fillMagazine, noPowers, powersWire, rapidFireRate, rapidSteps, tickPowers, type PowerTicks,
 } from './powerups.ts';
-import { dealPickup, rollPickup } from './pickupRoll.ts';
+import { dealOpening, dealPickup, pickupsNear, rollPickup, rollVaried } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
 import { SHIELD_BLAST_WEAR, SHIELD_CRACKED, SHIELD_FALLBACK, SHIELD_RAISE_MOVE, SHIELD_SPLINTERED, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
@@ -689,6 +689,8 @@ interface Projectile {
   /** Mines: stuck in place, and the tick they arm. */
   stuck?: boolean;
   armAt?: number;
+  /** A bolt, dart or spear stuck in a thing: which (its collider), and the way into it (Match.loosened). */
+  in?: { handle: number; dir: Vec3 };
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
   bounces?: number;
@@ -1241,8 +1243,8 @@ export class Match {
       const p: PickupState = { id: e.id, item, placed: item, pool: null, rolls: 0, entity: { item: e.item, random: e.random, keepFixed: e.keepFixed }, pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, respawnTicks: Math.round((e.respawnSeconds ?? item.respawnSeconds) * TICK_RATE), availableAt: 0, enabled: true };
       if (item.effect.kind === 'powerup' && powerupOff(rules, item.effect.powerup)) p.ruledOut = true;
       this.pickups.push(p);
-      this.repool(p);
     }
+    this.repool();
     for (const e of map.entities) {
       if (e.kind !== 'prop') continue;
       // Environment species carry their own concealment cylinder (content/environment.ts); props read their size.
@@ -2366,7 +2368,7 @@ export class Match {
     (this as { rules: MatchRules }).rules = { ...this.rules, ...patch };
     // "Mix up weapon pickups" turned on or off, or another weapon set: every pickup it touches rolls (or goes back to
     // what was placed) now; everyone's next life spawns with the set's loadout.
-    if ('mixPickups' in patch || 'weaponSet' in patch) for (const p of this.pickups) this.repool(p);
+    if ('mixPickups' in patch || 'weaponSet' in patch) this.repool();
     // Weapon drops turned off: the ones lying about go too.
     if (!dropsInPlay(this.rules)) this.drops.length = 0;
   }
@@ -5796,11 +5798,39 @@ export class Match {
     }
   }
 
+  /** The level's shape the last time stuck things were looked at (PhysicsWorld.structureVersion). */
+  private stuckVersion = -1;
+
+  /** What a bolt, dart or spear was stuck in is gone: broken, blown up, taken down, a door that opened. Asked only when something went. */
+  private loosened(p: Projectile): boolean {
+    if (!p.in || this.physics.stands(p.in.handle)) return false;
+    // (The same surface under another collider: it still holds.)
+    const on = this.physics.raycastHit(p.pos, p.in.dir, 0.2);
+    if (on) p.in.handle = on.handle;
+    return !on;
+  }
+
+  /** A stuck thing onto the ground beneath it, held by what it lies on. (With none there it stays.) */
+  private dropStuck(p: Projectile): void {
+    p.in = undefined;
+    const dir = { x: 0, y: -1, z: 0 };
+    const down = this.physics.raycastHit(p.pos, dir, 60);
+    if (!down) return;
+    p.pos = { x: p.pos.x, y: p.pos.y - down.dist + 0.1, z: p.pos.z };
+    p.in = { handle: down.handle, dir };
+  }
+
   private stepProjectiles(): void {
     const keep: Projectile[] = [];
+    const went = this.physics.structureVersion !== this.stuckVersion;
+    if (went) {
+      this.stuckVersion = this.physics.structureVersion;
+      if (this.projectiles.some((p) => p.in)) this.physics.commit();
+    }
     for (const p of this.projectiles) {
       const spec = p.spec;
       p.age++;
+      if (went && this.loosened(p)) this.dropStuck(p);
       // Whose rules it goes by (`by`: who it strikes, trips on, hurts and how), and its shooter while still here
       // (`owner`: credit, ammo back, steering). Not whoever has their slot now (audit A3 / BT04-P).
       const by = this.firedBy(p);
@@ -5936,9 +5966,25 @@ export class Match {
           keep.push(p);
           continue;
         }
+        let broke = false;
+        // What sticks or bounces and has no blast of its own (bolts, nails, flak, a thrown spear) hurts what it strikes as a
+        // bullet does (fireBullets): armour, materials and all. Once, at its first strike.
+        if (!victim && wall && spec.impactDamage && !spec.splashRadius && (spec.sticky || spec.bounce !== undefined) && !p.bounces) {
+          const on = add(p.pos, scale(dir, wall.dist));
+          const raw = this.boosted(by, spec.impactDamage);
+          const share = MATERIAL_BALLISTICS[this.materialAt(wall.handle, on)].destruction;
+          if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', p.weapon) && share > 0) this.scenario.damageBody(wall.handle, raw * share, owner ? p.owner : null, { at: on, dir });
+          if (spec.sticky) {
+            this.physics.commit();
+            broke = !this.physics.raycastHit(p.pos, dir, wall.dist + 0.1);
+          }
+        }
         if (!victim && wall && spec.sticky) {
           this.landEvent(p, at, null);
           p.pos = add(at, scale(wall.normal, 0.06));
+          // (Its own strike broke the thing it would stick in: onto the ground beneath.)
+          if (broke) this.dropStuck(p);
+          else if (!spec.splashRadius && !spec.mine) p.in = { handle: wall.handle, dir: scale(wall.normal, -1) };
           p.stuck = true;
           keep.push(p);
           continue;
@@ -8924,23 +8970,50 @@ export class Match {
     return this.drops.map((d) => (d.fromY !== undefined && d.fellAt !== undefined && this.tick - d.fellAt < DROP_FALL_TICKS ? [d.id, d.item.id, r3(d.pos.x), r3(d.pos.y), r3(d.pos.z), r3(d.yaw), r3(d.fromY)] : [d.id, d.item.id, r3(d.pos.x), r3(d.pos.y), r3(d.pos.z), r3(d.yaw)]));
   }
 
-  /** Work out what a pickup rolls from (the weapon set, its own category, or the host's mix-up), and roll it afresh when that changed. */
-  private repool(p: PickupState): void {
-    const pool = setPickupPool(this.weaponSet, p.entity, !!this.rules.mixPickups);
-    // Pools are shared per category (categoryItems), so the same pool is the same array.
-    if (pool === p.pool) return;
-    p.pool = pool;
-    if (pool) this.reroll(p);
-    else p.item = p.placed;
+  /**
+   * Work out what each pickup rolls from (the weapon set, its own category, or the host's mix-up), and roll those afresh
+   * whose pool changed: guns together, spread out (dealOpening).
+   */
+  private repool(): void {
+    const guns: PickupState[] = [];
+    for (const p of this.pickups) {
+      const pool = setPickupPool(this.weaponSet, p.entity, !!this.rules.mixPickups);
+      // Pools are shared per category (categoryItems), so the same pool is the same array.
+      if (pool === p.pool) continue;
+      p.pool = pool;
+      if (!pool) p.item = p.placed;
+      else if (this.varied(p)) guns.push(p);
+      else this.reroll(p);
+    }
+    if (!guns.length) return;
+    const lying = this.pickups.filter((p) => p.item.effect.kind === 'weapon' && !guns.includes(p));
+    const items = dealOpening(this.seed, guns.map((p) => ({ id: p.id, pos: p.pos, pool: p.pool!, placed: p.placed })), lying);
+    guns.forEach((p, i) => {
+      p.item = items[i]!;
+      p.rolls++;
+    });
+  }
+
+  /** Whether a pickup's guns are spread out: rolled by the weapon set or the host's mix-up. (Standard without it stays as it was.) */
+  private varied(p: PickupState): boolean {
+    return p.pool?.[0]?.effect.kind === 'weapon' && (!!this.rules.mixPickups || this.weaponSet?.weapons !== undefined);
   }
 
   /**
-   * The next roll of a random pickup (deterministic: the match seed, its ID and its roll count). A grenade pickup in a
-   * set with grenades of its own is dealt from a deck of them (every kind before a repeat), and never the one that lay there.
+   * The next roll of a random pickup (deterministic: the match seed, its ID and its roll count; for guns also who holds
+   * and what lies near: rollVaried). A grenade pickup in a set with grenades of its own is dealt from a deck of them
+   * (every kind before a repeat), and never the one that lay there.
    */
   private reroll(p: PickupState): void {
     const pool = p.pool;
     if (!pool) return;
+    if (this.varied(p)) {
+      const by = this.combatants().filter((c) => c.alive && pickupsNear(c.move.pos, p.pos));
+      const beside = this.pickups.filter((q) => q !== p && q.enabled && pickupsNear(q.pos, p.pos));
+      const holds = (c: Combatant, i: ItemDefinition) => i.effect.kind === 'weapon' && c.weapons.has(weaponCode(getWeapon(i.effect.weapon)));
+      p.item = rollVaried(this.seed, p.id, p.rolls++, pool, p.item, (i) => by.reduce((n, c) => n + (holds(c, i) ? 1 : 0), 0), (i) => beside.some((q) => q.item === i));
+      return;
+    }
     if (pool[0]?.effect.kind !== 'throwable') {
       p.item = rollPickup(this.seed, p.id, p.rolls++, pool, p.item);
       return;
