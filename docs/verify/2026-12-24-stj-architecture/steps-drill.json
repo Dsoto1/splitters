@@ -1,0 +1,851 @@
+[
+ {
+  "op": "note",
+  "text": "The drill field: three oaks off it, and an assault course along its west side; the rest stays a parade ground. Goes on last and alone."
+ },
+ {
+  "op": "note",
+  "text": "The three oaks stand in a row behind the north wall"
+ },
+ {
+  "op": "move",
+  "what": "an oak off the field, to the row behind the north wall",
+  "id": "prop_2745",
+  "to": [
+   -176.5,
+   -1.4,
+   50.5
+  ]
+ },
+ {
+  "op": "move",
+  "id": "prop_2746",
+  "to": [
+   -165.0,
+   -1.31,
+   50.5
+  ]
+ },
+ {
+  "op": "move",
+  "id": "prop_2747",
+  "to": [
+   -153.5,
+   -1.25,
+   50.5
+  ]
+ },
+ {
+  "op": "note",
+  "text": "The track the course stands on: the mulch of the beds, five metres wide, open in the middle where one comes in from the street"
+ },
+ {
+  "op": "place",
+  "what": "the track, south half",
+  "pick": "scenario:block:solid",
+  "x": -177.55,
+  "z": -22.9,
+  "pos": [
+   -177.55,
+   -1.34,
+   -22.9
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 5.0,
+   "Thickness": 0.3,
+   "Depth": 29.0
+  },
+  "rowSelects": {
+   "Material": "core.pbr_gravel"
+  }
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -177.55,
+    -22.9
+   ],
+   "r": 0.3
+  },
+  "surface": "solids",
+  "material": "core.pbr_gravel",
+  "tint": "#5a4030"
+ },
+ {
+  "op": "place",
+  "what": "the track, north half",
+  "pick": "scenario:block:solid",
+  "x": -176.79,
+  "z": 20.4,
+  "pos": [
+   -176.79,
+   -1.34,
+   20.4
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 5.0,
+   "Thickness": 0.3,
+   "Depth": 29.6
+  },
+  "rowSelects": {
+   "Material": "core.pbr_gravel"
+  }
+ },
+ {
+  "op": "paint",
+  "find": {
+   "kind": "block",
+   "near": [
+    -176.79,
+    20.4
+   ],
+   "r": 0.3
+  },
+  "surface": "solids",
+  "material": "core.pbr_gravel",
+  "tint": "#5a4030"
+ },
+ {
+  "op": "note",
+  "text": "South half, from the pickup in the corner to the gate"
+ },
+ {
+  "op": "place",
+  "what": "a hurdle of logs, a metre high",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.88,
+  "z": -34.38,
+  "pos": [
+   -178.88,
+   -1.05,
+   -34.38
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -176.62,
+  "z": -34.41,
+  "pos": [
+   -176.62,
+   -1.05,
+   -34.41
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.88,
+  "z": -34.38,
+  "pos": [
+   -178.88,
+   -0.53,
+   -34.38
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -176.62,
+  "z": -34.41,
+  "pos": [
+   -176.62,
+   -0.53,
+   -34.41
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "a low hedge to jump",
+  "pick": "prop:env.hedge.privet",
+  "x": -177.66,
+  "z": -29.0,
+  "pos": [
+   -177.66,
+   -1.09,
+   -29.0
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.9
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "a log to balance along",
+  "pick": "prop:env.deadwood.log",
+  "x": -179.09,
+  "z": -25.12,
+  "pos": [
+   -179.09,
+   -1.09,
+   -25.12
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -179.06,
+  "z": -23.22,
+  "pos": [
+   -179.06,
+   -1.09,
+   -23.22
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -179.07,
+  "z": -24.17,
+  "pos": [
+   -179.07,
+   -0.79,
+   -24.17
+  ],
+  "facing": 1,
+  "fields": {
+   "Scale": 1.35
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -179.03,
+  "z": -21.92,
+  "pos": [
+   -179.03,
+   -1.09,
+   -21.92
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -179.0,
+  "z": -20.02,
+  "pos": [
+   -179.0,
+   -1.09,
+   -20.02
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -179.02,
+  "z": -20.97,
+  "pos": [
+   -179.02,
+   -0.79,
+   -20.97
+  ],
+  "facing": 1,
+  "fields": {
+   "Scale": 1.35
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "the climbing wall, two metres high",
+  "pick": "scenario:block:solid",
+  "x": -177.43,
+  "z": -16.2,
+  "pos": [
+   -177.43,
+   -1.19,
+   -16.2
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 4.0,
+   "Thickness": 2.1,
+   "Depth": 0.4
+  },
+  "rowSelects": {
+   "Material": "core.pbr_weathered_planks"
+  }
+ },
+ {
+  "op": "place",
+  "what": "its posts",
+  "pick": "scenario:block:solid",
+  "x": -179.58,
+  "z": -16.16,
+  "pos": [
+   -179.58,
+   -1.39,
+   -16.16
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 0.3,
+   "Thickness": 2.65,
+   "Depth": 0.5
+  },
+  "rowSelects": {
+   "Material": "core.oak_beam"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -175.28,
+  "z": -16.24,
+  "pos": [
+   -175.28,
+   -1.39,
+   -16.24
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 0.3,
+   "Thickness": 2.65,
+   "Depth": 0.5
+  },
+  "rowSelects": {
+   "Material": "core.oak_beam"
+  }
+ },
+ {
+  "op": "place",
+  "what": "a hurdle of logs by the gate",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.46,
+  "z": -10.58,
+  "pos": [
+   -178.46,
+   -1.05,
+   -10.58
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -176.21,
+  "z": -10.62,
+  "pos": [
+   -176.21,
+   -1.05,
+   -10.62
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.46,
+  "z": -10.58,
+  "pos": [
+   -178.46,
+   -0.53,
+   -10.58
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -176.21,
+  "z": -10.62,
+  "pos": [
+   -176.21,
+   -0.53,
+   -10.62
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "note",
+  "text": "North half, from the gate to the pickup in the corner"
+ },
+ {
+  "op": "place",
+  "what": "a hurdle of logs by the gate",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.15,
+  "z": 7.42,
+  "pos": [
+   -178.15,
+   -1.05,
+   7.42
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -175.89,
+  "z": 7.38,
+  "pos": [
+   -175.89,
+   -1.05,
+   7.38
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.15,
+  "z": 7.42,
+  "pos": [
+   -178.15,
+   -0.53,
+   7.42
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -175.89,
+  "z": 7.38,
+  "pos": [
+   -175.89,
+   -0.53,
+   7.38
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "the ramp up",
+  "pick": "scenario:block:solid",
+  "x": -176.94,
+  "z": 12.3,
+  "pos": [
+   -176.94,
+   -0.421,
+   12.3
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 4.0,
+   "Thickness": 0.15,
+   "Depth": 2.6,
+   "Pitch": 32
+  },
+  "rowSelects": {
+   "Material": "core.pbr_weathered_planks"
+  }
+ },
+ {
+  "op": "place",
+  "what": "the ramp down",
+  "pick": "scenario:block:solid",
+  "x": -176.9,
+  "z": 14.5,
+  "pos": [
+   -176.9,
+   -0.421,
+   14.5
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 4.0,
+   "Thickness": 0.15,
+   "Depth": 2.6,
+   "Pitch": -32
+  },
+  "rowSelects": {
+   "Material": "core.pbr_weathered_planks"
+  }
+ },
+ {
+  "op": "place",
+  "what": "a log to balance along",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.32,
+  "z": 18.87,
+  "pos": [
+   -178.32,
+   -1.09,
+   18.87
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.29,
+  "z": 20.77,
+  "pos": [
+   -178.29,
+   -1.09,
+   20.77
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.3,
+  "z": 19.82,
+  "pos": [
+   -178.3,
+   -0.79,
+   19.82
+  ],
+  "facing": 1,
+  "fields": {
+   "Scale": 1.35
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.27,
+  "z": 22.07,
+  "pos": [
+   -178.27,
+   -1.09,
+   22.07
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.23,
+  "z": 23.97,
+  "pos": [
+   -178.23,
+   -1.09,
+   23.97
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.7
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -178.25,
+  "z": 23.02,
+  "pos": [
+   -178.25,
+   -0.79,
+   23.02
+  ],
+  "facing": 1,
+  "fields": {
+   "Scale": 1.35
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "a wall of logs, a metre and a half",
+  "pick": "prop:env.deadwood.log",
+  "x": -177.79,
+  "z": 28.02,
+  "pos": [
+   -177.79,
+   -1.05,
+   28.02
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -175.53,
+  "z": 27.98,
+  "pos": [
+   -175.53,
+   -1.05,
+   27.98
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -177.79,
+  "z": 28.02,
+  "pos": [
+   -177.79,
+   -0.53,
+   28.02
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -175.53,
+  "z": 27.98,
+  "pos": [
+   -175.53,
+   -0.53,
+   27.98
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -177.79,
+  "z": 28.02,
+  "pos": [
+   -177.79,
+   -0.02,
+   28.02
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "pick": "prop:env.deadwood.log",
+  "x": -175.53,
+  "z": 27.98,
+  "pos": [
+   -175.53,
+   -0.02,
+   27.98
+  ],
+  "facing": 271,
+  "fields": {
+   "Scale": 1.2
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ },
+ {
+  "op": "place",
+  "what": "its posts",
+  "pick": "scenario:block:solid",
+  "x": -179.26,
+  "z": 28.04,
+  "pos": [
+   -179.26,
+   -1.39,
+   28.04
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 0.3,
+   "Thickness": 2.1,
+   "Depth": 0.5
+  },
+  "rowSelects": {
+   "Material": "core.oak_beam"
+  }
+ },
+ {
+  "op": "place",
+  "pick": "scenario:block:solid",
+  "x": -174.06,
+  "z": 27.95,
+  "pos": [
+   -174.06,
+   -1.39,
+   27.95
+  ],
+  "facing": 1,
+  "fields": {
+   "Width": 0.3,
+   "Thickness": 2.1,
+   "Depth": 0.5
+  },
+  "rowSelects": {
+   "Material": "core.oak_beam"
+  }
+ },
+ {
+  "op": "place",
+  "what": "a low hedge to jump",
+  "pick": "prop:env.hedge.privet",
+  "x": -176.58,
+  "z": 32.8,
+  "pos": [
+   -176.58,
+   -1.09,
+   32.8
+  ],
+  "facing": 91,
+  "fields": {
+   "Scale": 0.9
+  },
+  "rowSelects": {
+   "Variant": 0
+  }
+ }
+]
