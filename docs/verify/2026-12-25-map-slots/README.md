@@ -76,16 +76,17 @@ are. So do those that ask the same of every map (allMaps, savedMaps, headroom, p
 What follows by itself, and what we do (the card's picture, sound bed, category…): docs/HOSTING.md, the table at the end
 of "A new version in an official map's place".
 
-## Left, or to decide
+## Left
 
 - **Not tried:** the owner's own files, the real hub and its sign-in, two machines, a phone, other browsers than
   Chromium, the packaged Host Service (only the code it takes maps with).
 - **Before the first publish:** this branch on main, and the site and the hub on a build that has it. An older hub
   refuses format 79 (nothing changes then); without the freed tests the workflow's check is red.
-- **Who lands `check/published-maps`:** the workflow makes it and checks it, nothing lands it by itself. Until then the
-  site plays the published version all the same.
-- **Any other official map published again** turns that check red at `paintLooks.json`, which the workflow doesn't renew
-  (`tools/maps/paint-looks.ts --write`). Should it?
+- **After each publish** (GPT's answer, 25 Dec): lane A's lead follows that very revision of `check/published-maps`
+  through the normal checks and the landing. The workflow only puts the maps there and starts CI. Until then the site
+  plays the published version all the same.
+- **Any other official map published again** turns that check red at `paintLooks.json`, and that stays so (GPT's answer):
+  a changed look is looked at before it is written down (`tools/maps/paint-looks.ts --write`).
 - **Once the three maps are settled:** empty `ownerSlots.ts` and write down their look, sound bed and category again.
-- **Starts that hold a large character** (`tightStarts`) are found by a check that waits on `wip/fix-nav-escape-below`;
-  once that is on main, the slot check tells them too, with nothing more to do.
+- **Starts that hold a large character** (`tightStarts`) are found by a check that waits on `wip/fix-nav-escape-below`.
+  They are looked at again once that is on main; the slot check tells them then, with nothing more to do.

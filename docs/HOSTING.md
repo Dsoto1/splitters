@@ -1043,7 +1043,7 @@ node --experimental-transform-types --no-warnings tools/maps/slot-check.ts <file
 | | |
 | --- | --- |
 | Name, description, author, players and modes on the card; the plan; the map itself | at once, for whoever loads the page |
-| `maps/<id>.json` in the repository | the daily workflow puts it on `check/published-maps` and runs CI there; once that is green, we land it like any branch (it doesn't land by itself) |
+| `maps/<id>.json` in the repository | the daily workflow puts it on `check/published-maps` and runs CI there; lane A's lead then lands that very revision like any branch (it doesn't land by itself) |
 | Its tab and tier, and what is used of it before it has loaded (its match defaults, the players it recommends, its size for the vote on the next map) | with the site's next build after that |
 | Story's mission, rotations, playlists, favourites, unlocks | nothing to do: they go by the ID |
 | The card's picture | us: `tools/content/capture-map-shots.mjs <site> <id>`, then `tools/content/map-cards.mjs` |

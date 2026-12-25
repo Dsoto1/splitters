@@ -68,10 +68,11 @@ export async function publishMap(unstamped: MapDocument): Promise<PublishedEntry
  * and is the version after its newest, built in or published. `map` stays as it is, its ID and its own versions too.
  */
 export async function publishInPlace(map: MapDocument, slot: string): Promise<PublishedEntry> {
-  // What the hub has now: this page may have asked long ago.
-  forgetPublished();
-  const published = (await hubPublishedMaps()).get(slot);
-  return send(intoSlot(map, { id: slot, release: slotRelease(await builtInRecordOf(slot), published?.release) }));
+  // What the hub has now, past what this page or the browser kept. With no answer nothing goes: which version is the
+  // newest isn't known then (the page's own list, hubPublishedMaps, reads as empty).
+  const { maps } = (await (await call('maps', { cache: 'reload' })).json()) as { maps: PublishedEntry[] };
+  const published = maps.find((m) => m.id === slot)?.release;
+  return send(intoSlot(map, { id: slot, release: slotRelease(await builtInRecordOf(slot), published) }));
 }
 
 export async function mapVersions(id: string): Promise<PublishedVersion[]> {

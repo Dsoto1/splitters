@@ -61,10 +61,13 @@ vi.stubGlobal('confirm', () => true);
 // A browser gives an answer it may keep (Cache-Control: max-age) again without asking, unless it is told to ask.
 const ask = globalThis.fetch;
 const browserCache = new Map<string, { until: number; text: string }>();
+/** The hub's list of maps doesn't come (a slow or broken line; the rest does). */
+let noList = false;
 vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
   const read = (init.method ?? 'GET') === 'GET';
   const held = browserCache.get(url);
   if (read && held && held.until > Date.now() && (init.cache ?? 'default') === 'default') return new Response(held.text);
+  if (noList && url.endsWith('/api/v1/maps')) throw new Error('Failed to fetch');
   const res = await ask(url, init);
   const age = /max-age=(\d+)/.exec(res.headers.get('Cache-Control') ?? '')?.[1];
   if (read && res.ok && age) browserCache.set(url, { until: Date.now() + Number(age) * 1000, text: await res.clone().text() });
@@ -92,6 +95,7 @@ beforeEach(() => {
   store = new PublishedMaps(dir, new Set(['old_yard', 'far_yard']));
   kept.clear();
   browserCache.clear();
+  noList = false;
   forgetPublished();
 });
 
@@ -200,6 +204,26 @@ describe('the Publish dialog', () => {
     next.button('Restore')!.click();
     await until(() => next.text().includes('Restored the'));
     expect(store.list().map((e) => [e.id, e.release?.revision, e.description])).toEqual([['old_yard', 9, 'A yard.']]);
+  });
+
+  it("goes nowhere while the hub's list doesn't come: which version is the newest isn't known then", async () => {
+    const first = await open(mine());
+    first.inPlaceOf('old_yard');
+    await until(() => !first.go.disabled);
+    first.go.click();
+    await until(() => store.list().length);
+    const next = await open(mine((m) => void (m.metadata.description = 'A yard, again.')));
+    await until(() => !next.go.disabled);
+    noList = true;
+    next.go.click();
+    await until(() => /Published New|Not published/.test(next.text()));
+    expect(next.text()).toContain('Not published: Failed to fetch');
+    expect(store.list().map((e) => [e.release?.revision, e.description])).toEqual([[9, 'A yard.']]);
+    // The same button, once it comes again.
+    noList = false;
+    next.go.click();
+    await until(() => next.text().includes('Published New Yard in the place'));
+    expect(store.list().map((e) => [e.release?.revision, e.description])).toEqual([[10, 'A yard, again.']]);
   });
 
   it('what it would break is named and waits for a tick; an error of the map itself never goes', async () => {
