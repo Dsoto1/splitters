@@ -254,7 +254,7 @@ import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
-import { ARMS_BEHIND_MS, armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
+import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
@@ -2586,28 +2586,17 @@ export class GameView {
     return armsAlone(this.fpMode, { body: getLook(look).whole?.body !== false, creature: !!role && !!NPC_ROLE_SPECS[role].creature });
   }
 
-  /** Your own arms on the warm-up's stage where first person shows the arms alone: their shader was built in play, for the first thing you see. */
-  private async warmArms(look: string | undefined, stage: TransformNode): Promise<CharacterInstance | undefined> {
-    return look && this.armsFromStart(look) ? this.armsOn(look, stage) : undefined;
+  /** Whether a match can show this look's arms alone: from the start, or in a vehicle's seat or behind a shield (their gun files: `guns`). */
+  private armsMayShow(look: string, guns: readonly string[]): boolean {
+    return this.armsFromStart(look) || this.seatsHere || WEAPONS_BY_SLOT.some((w) => w.guard && guns.includes(w.view.model));
   }
 
   /**
-   * The arms a vehicle's seat or a shield will show, fetched and drawn out of sight for a few frames once play is under way:
-   * else you'd wait for their file and their shader as you get in. With neither in the match, nothing is fetched.
+   * Your own arms on the warm-up's stage, where the match can show them alone. Not left for play: the first ones made are
+   * dyed on the page, pixel by pixel (some 150 ms in one frame), and may need a shader of their own.
    */
-  private async armsBehind(look: string | undefined, guns: readonly string[]): Promise<void> {
-    if (!look || this.armsFromStart(look) || !(this.seatsHere || WEAPONS_BY_SLOT.some((w) => w.guard && guns.includes(w.view.model)))) return;
-    await new Promise((r) => setTimeout(r, ARMS_BEHIND_MS));
-    // (Shown already: somebody got in at once, or shares the screen.)
-    if (this.scene.isDisposed || this.fpArms) return;
-    const stage = new TransformNode('prewarm_arms_stage', this.scene);
-    stage.position.set(0, -10000, 0);
-    const arms = await this.armsOn(look, stage);
-    for (const m of arms?.meshes ?? []) m.alwaysSelectAsActiveMesh = true;
-    if (arms) await this.afterFrames(3, 2000);
-    if (this.scene.isDisposed) return;
-    arms?.dispose();
-    stage.dispose();
+  private async warmArms(look: string | undefined, guns: readonly string[], stage: TransformNode): Promise<CharacterInstance | undefined> {
+    return look && this.armsMayShow(look, guns) ? this.armsOn(look, stage) : undefined;
   }
 
   /** A look's arms under `stage` as first person draws them: over the world and in nobody's shadow (buildFpArms). */
@@ -2672,7 +2661,7 @@ export class GameView {
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
     const gunCopies = this.warmGuns(guns, stage, spot);
-    const ownArms = this.warmArms(o.own, stage);
+    const ownArms = this.warmArms(o.own, guns, stage);
     // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
     const endAuras = warmAuras(this.scene, stage);
     // A shot's tracer (a line: its own shader, first built by the first tracer drawn in view).
@@ -2800,7 +2789,6 @@ export class GameView {
       if (!r.includes(far ? 'far' : 'near')) r.push(far ? 'far' : 'near');
     });
     this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
-    void this.armsBehind(o.own, guns);
     return this.prewarmed.shaders;
   }
 
