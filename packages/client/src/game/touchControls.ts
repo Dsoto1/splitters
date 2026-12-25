@@ -15,6 +15,8 @@ export interface TouchContext {
   mode?: boolean;
   /** A shield that plants is in hand with another weapon to hold: Reload plants it (the button reads Plant). */
   plant?: boolean;
+  /** The gun in hand carries a Rail Light: whether it is switched on; null, no light. */
+  light?: boolean | null;
 }
 
 /** A context button that has been wanted this recently (ms) stays: no blinking in and out at the edge of a door's reach. */
@@ -82,6 +84,8 @@ export class TouchControls {
   private readonly reloadBtn: HTMLButtonElement;
   /** The second trigger: its word, and under it its own rounds or the seconds of its cooldown. */
   private readonly altBtn: HTMLButtonElement;
+  /** The gun's Rail Light on or off, shown only while the one in hand carries it. */
+  private readonly lightBtn: HTMLButtonElement;
   /** Over the ammo panel, as wide as it and at least a finger high: the fire mode. */
   private readonly modeBtn: HTMLButtonElement;
   private readonly panel = document.getElementById('ammo');
@@ -122,6 +126,8 @@ export class TouchControls {
     const thrw = btn('tc-throw', 'Throw', 'Hold to aim a throw, let go to throw');
     this.altBtn = btn('tc-alt', '', 'Second trigger (drag to aim)');
     this.altBtn.append(document.createElement('span'), document.createElement('small'));
+    this.lightBtn = btn('tc-light', 'Light', 'Rail Light on or off');
+    this.lightBtn.hidden = true;
     this.modeBtn = btn('tc-mode', '', 'Switch the fire mode');
     this.modeBtn.hidden = true;
     // Shown when they can act (update): until the first frame says so, out of the way.
@@ -144,7 +150,7 @@ export class TouchControls {
     this.scoresBtn = btn('tc-scores', '', 'Scores: tap to show or hide the scoreboard');
     // The action buttons in one cluster (scaled together from its bottom corner; left-handed puts it on the left).
     const cluster = div('tc-cluster');
-    cluster.append(fire, this.aimBtn, this.altBtn, melee, dodge, reload, use, thrw, this.wheelBtn, this.ordersBtn);
+    cluster.append(fire, this.aimBtn, this.altBtn, melee, dodge, reload, use, thrw, this.wheelBtn, this.ordersBtn, this.lightBtn);
     this.el.append(look, pad, cluster, pause, this.chatBtn, this.pingBtn, this.scoresBtn, this.modeBtn);
     // Watching (dead, or spectating): previous / next player, follow or free camera, and Join (spectators).
     this.watchBar = div('tc-watch');
@@ -268,6 +274,10 @@ export class TouchControls {
     holdKey(use, 'use');
     holdKey(thrw, 'throw');
     holdKey(this.modeBtn, 'fireMode');
+    track(this.lightBtn, {
+      down: () => this.input.virtualAction('light', true),
+      up: () => this.input.virtualAction('light', false),
+    });
     // Aim holds the aim action while pressed: the input's own latch makes it a toggle when Aim is set to Toggle (combatPrefs.ts).
     track(this.aimBtn, {
       down: () => this.input.virtualAction('aim', true),
@@ -474,6 +484,10 @@ export class TouchControls {
         if (count.textContent !== under) count.textContent = under;
         if (this.altBtn.classList.contains('out') === ready) this.altBtn.classList.toggle('out', !ready);
       }
+      const light = ctx.light ?? null;
+      if (this.lightBtn.hidden !== (light === null)) this.lightBtn.hidden = light === null;
+      this.lightBtn.classList.toggle('on', light === true);
+      this.lightBtn.setAttribute('aria-pressed', String(light === true));
       const mode = !!ctx.mode;
       if (this.modeBtn.hidden === mode) {
         this.modeBtn.hidden = !mode;

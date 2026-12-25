@@ -101,7 +101,7 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { BUTTON_LIGHT_OFF, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -592,6 +592,8 @@ export interface Combatant {
   shoulder?: number;
   /** Their page keeps that camera's near edge clear of walls (BUTTON_CAMERA_ROOM), so their rounds are aimed from there. */
   cameraRoom?: boolean;
+  /** The light on their guns is switched off (BUTTON_LIGHT_OFF in the last input taken): only passed on (PlayerSnapshot `lo`). */
+  lightOff?: boolean;
   /** How far out that camera is by now, 0 to 1 (sim/thirdPerson.ts stepReach); undefined in first person, seated or down. */
   cameraReach?: number;
   /** The life (PlayerInput `lf`) that way out belongs to: a new one starts as far out as there is room. */
@@ -2006,6 +2008,7 @@ export class Match {
       thirdPerson: undefined,
       shoulder: undefined,
       cameraRoom: undefined,
+      lightOff: undefined,
       cameraReach: undefined,
       cameraLife: undefined,
       outsideTicks: undefined,
@@ -3006,7 +3009,8 @@ export class Match {
     for (const i of inputs) {
       const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
       // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
-      if (i.forward || i.right || i.buttons || i.sp || i.say || turned) active = true;
+      // (A light switched off is held in every input: it says nothing about anyone being there.)
+      if (i.forward || i.right || i.buttons & ~BUTTON_LIGHT_OFF || i.sp || i.say || turned) active = true;
       yaw = i.yaw;
       pitch = i.pitch;
     }
@@ -4412,6 +4416,7 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
+      if (c.kind === 'human') c.lightOff = (input.buttons & BUTTON_LIGHT_OFF) !== 0;
       // The third-person camera's side, from every input there is (down or seated too): the page steps it from the same ones.
       c.shoulder = stepShoulder(c.shoulder, input.buttons);
       // Frozen solid (by chill, sim/frost.ts, or held in a freeze blast's ice; not in a seat): the look holds, no
@@ -9986,6 +9991,7 @@ export class Match {
       if (c.move.chute) s.ch = c.move.chute;
       if (c.move.drop) s.dr = 1;
       if (this.scopeUp(c)) s.zm = 1;
+      if (c.lightOff) s.lo = 1;
       if (this.pairDrawn(c)) s.dw = 1;
       // A shield on the left arm beside the blade in hand (sim/offhand.ts): its code, so others draw it there.
       if (c.alive && !c.mount) {

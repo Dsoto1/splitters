@@ -69,8 +69,13 @@ export const BUTTON_SHOULDER_CUT = 1048576;
  * camera, and lets it out again step by step after a wall (stepReach). Sent with BUTTON_THIRD_PERSON to a host whose welcome has `sh`; without it (an older page) the host keeps the older rule.
  */
 export const BUTTON_CAMERA_ROOM = 2097152;
+/**
+ * The light on your guns is switched off (held as long as it is; client game/lightSwitch.ts). The host only passes it on
+ * (PlayerSnapshot `lo`): nothing in the match reads it, bots included. Without it, and on older hosts, the light is on.
+ */
+export const BUTTON_LIGHT_OFF = 4194304;
 /** Every button a host takes (sanitizeInput masks the rest off). */
-export const ALL_BUTTONS = BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_ZOOM | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_RESPAWN | BUTTON_MELEE;
+export const ALL_BUTTONS = BUTTON_LIGHT_OFF | BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_ZOOM | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_RESPAWN | BUTTON_MELEE;
 
 /** One tick of player intent. Humans and Player Bots produce exactly the same structure. */
 export interface PlayerInput {

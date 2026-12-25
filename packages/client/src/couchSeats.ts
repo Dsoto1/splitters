@@ -55,7 +55,7 @@ export interface CouchSeat {
   guest?: string;
   /** A guest's class to start as, and their controller settings (couchGuests.ts GuestControls). */
   cls?: string;
-  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean; shoulder?: { left: boolean; keep: boolean; slide: boolean } };
+  controls?: { look: number; aim: number; deadzone: number; invert: boolean; assist: string; rumble: boolean; shoulder?: { left: boolean; keep: boolean; slide: boolean }; light?: boolean };
   /** A guest's sight (couchGuests.ts SIGHT_CHOICES; absent: each gun's own). */
   sight?: string;
   /** A guest's own sight per gun, over `sight` (couchGuests.ts GuestRecord.picks). */
