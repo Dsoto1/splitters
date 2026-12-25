@@ -605,8 +605,14 @@ function rubble(rand, inks, rows, name, g) {
       const p = [u + free * rand.jitter(f.stray), u + free * rand.jitter(f.stray)];
       return { foot: { u: p[0], v: l.y0 + wander(p[0], i, f.stray) }, head: { u: p[1], v: l.y1 + wander(p[1], i + 1, f.stray) } };
     });
-    // Which stones are two, one on the other, and where they part.
-    l.beds = xs.slice(1).map((_, k) => (rand.chance(f.pairs) ? 0.5 + rand.jitter(0.14) : 0));
+    // Which stones are two, one on the other, and where they part: never three in a row, nor level with the pair beside them.
+    l.beds = [];
+    for (let k = 0; k + 1 < xs.length; k++) {
+      const [a, b] = [l.beds[k - 2] ?? 0, l.beds[k - 1] ?? 0];
+      const pair = rand.chance(f.pairs) && !(a && b);
+      const bed = 0.5 + rand.jitter(0.16);
+      l.beds.push(!pair ? 0 : b && Math.abs(bed - b) < 0.13 ? b + (b > 0.5 ? -1 : 1) * rand.range(0.14, 0.24) : bed);
+    }
     under = l.joints.slice(1, -1).map((j) => j.head.u);
   });
   const along = (j, t) => ({ u: j.foot.u + (j.head.u - j.foot.u) * t, v: j.foot.v + (j.head.v - j.foot.v) * t });
