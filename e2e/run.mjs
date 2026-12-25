@@ -28511,11 +28511,13 @@ async function quarters(browser, n) {
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
+    await shieldInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
     await killCamInViews(page, 4);
     await altLineInViews(page, 4);
+    await shieldInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29893,6 +29895,114 @@ async function altLineInViews(page, n) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
+}
+
+/** A shield in hand (what plants it, its count, its wear) or on the arm beside another gun: the panel whole in each view, clear of health and the crosshair, and the use prompt clear of all three. */
+async function shieldInViews(page, n) {
+  const before = await sim(page, (m) => m.slots.map((c) => c?.current ?? null));
+  const seats = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
+  // Everyone takes `ids` with the last in hand and puts `gone` down, until `ok` of what `read` says. (Given again while
+  // waiting: a new round gives everyone their first gun.)
+  const taken = async (ids, read, ok, gone = []) => {
+    let got = null;
+    for (const until = Date.now() + T(20000); Date.now() < until; await sleep(100)) {
+      await sim(page, (m, me, { seats, ids, gone }) => {
+        for (const c of seats.map((s) => m.slots[s])) {
+          const slotOf = (id) => [...c.weapons.entries()].find(([, w]) => w.def.id === id)?.[0];
+          for (const id of ids) if (slotOf(id) === undefined) m.give(c, id);
+          c.current = slotOf(ids.at(-1)) ?? c.current;
+          for (const id of gone) if (slotOf(id) !== undefined && slotOf(id) !== c.current) c.weapons.delete(slotOf(id));
+        }
+      }, { seats, ids, gone });
+      if (ok((got = await read()))) break;
+    }
+    return got;
+  };
+  // A Riot Shield in hand: each player's own view names its wear and the key that plants it.
+  const told = (said) => said.length === n && said.every(([wear, plant]) => wear === 'Riot Shield' && plant.startsWith('Plant'));
+  const said = await taken(['core.riot_shield'], () => page.evaluate(() => [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud) => ['#shield-wear', '#plant-hint'].map((q) => { const e = hud.root.querySelector(q); return e.hidden ? '' : e.textContent; }))), told);
+  check(told(said), `${n} players: with a shield in hand each view names its wear and the key that plants it (${JSON.stringify(said)})`);
+  // A blade beside a shield: the shield is on the left arm in each player's own view.
+  const blade = ['core.gladiator_shield', 'core.gladius'];
+  const worn = (arms) => arms.length === n && arms.every((id) => id === 'core.gladiator_shield');
+  const arms = await taken(blade, () => page.evaluate(() => window.__cs.view.seats.map((s) => (s.shieldView?.isEnabled(false) && s.shieldUp > 0 && s.shieldModel?.node ? s.shieldModel.id : null))), worn, ['core.riot_shield']);
+  check(worn(arms), `${n} players: a shield carried beside a blade is on the left arm in each view (${JSON.stringify(arms)})`);
+  // Its second trigger: each player's LT raises their own shield, for as long as it is held, and nobody else's; with no
+  // shield it aims, as it did.
+  const guests = await page.evaluate(() => window.__couch.seats.map((o) => o.seat.input.padChoice));
+  const pads = [[0, 1, 2, 3].find((p) => !guests.includes(p)), ...guests];
+  const trigger = (who, on) => page.evaluate(([pads, on]) => { for (const p of pads) window.__pads[p].buttons[6] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [who.map((i) => pads[i]), on]);
+  // (8: the host's aim button, BUTTON_ZOOM.)
+  const host = () => sim(page, (m, me, seats) => seats.map((s) => (m.slots[s].shieldUp ? 'up' : m.slots[s].prevButtons & 8 ? 'aims' : '')), seats);
+  const lt = [];
+  for (let i = 0; i < n; i++) {
+    const seen = new Set();
+    const look = async () => { const h = await host(); h.forEach((v, k) => v === 'up' && seen.add(k)); return h; };
+    await trigger([i], true);
+    const held = await taken(blade, look, (h) => h[i] === 'up');
+    await trigger([i], false);
+    const after = await taken(blade, look, (h) => h.every((v) => !v));
+    lt.push({ held, after, raised: [...seen] });
+  }
+  check(lt.every(({ held, after, raised }, i) => held[i] === 'up' && after.every((v) => !v) && raised.join() === `${i}`), `${n} players: LT held raises that player's own shield and nobody else's, and letting go lowers it (${JSON.stringify({ pads, lt })})`);
+  const all = Array.from({ length: n }, (_, i) => i);
+  await trigger(all, true);
+  const aims = await taken(['core.gladius'], host, (h) => h.every((v) => v === 'aims'), blade.slice(0, 1));
+  await trigger(all, false);
+  check(aims.every((v) => v === 'aims'), `${n} players: with no shield on the arm LT still aims (${JSON.stringify(aims)})`);
+  await sim(page, (m, me, was) => {
+    m.slots.forEach((c, i) => {
+      for (const [slot, w] of c ? [...c.weapons.entries()] : []) {
+        if (!['core.riot_shield', 'core.gladiator_shield', 'core.gladius'].includes(w.def.id) || slot === was[i] || !c.weapons.has(was[i])) continue;
+        c.current = was[i];
+        c.weapons.delete(slot);
+      }
+    });
+  }, before);
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written by the HUD itself, read and taken back in one step: the game writes both every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
+      const out = [];
+      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+        const root = hud.root;
+        const [panel, prompt, wear, plant, name, line, fire] = ['#ammo', '#prompt', '#shield-wear', '#plant-hint', '#weapon-name', '#ammo-alt', '#fire-mode'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short ?? '', line.dataset.left ?? '', fire.style.display];
+        panel.style.display = 'grid';
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        hud.setShield('Gladiator Shield', 40);
+        for (const hold of [{ ready: true }, { ready: false }, null]) {
+          hud.setPlantHint(hold);
+          // The rows that stand with a shield: no fire mode, and a second trigger only on the spear beside one.
+          name.textContent = hold ? 'Riot Shield' : 'Spear';
+          line.textContent = line.dataset.short = hold ? '' : 'LT Throw';
+          line.dataset.left = '';
+          fire.style.display = 'none';
+          for (const open of [true, false]) {
+            panel.classList.toggle('named', open);
+            const [rounds, bar, health, said, view] = [panel, wear.querySelector('.bar'), root.querySelector('#vitals'), prompt, root].map(box);
+            const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+            const middle = [x - 10, y - 10, x + 10, y + 10];
+            const inside = (e) => e[2] > e[0] && e[3] > e[1] && e[0] >= rounds[0] && e[2] <= rounds[2] && e[1] >= rounds[1] && e[3] <= rounds[3];
+            const whole = inside(bar) && rounds[0] >= view[0] && rounds[1] >= view[1] && rounds[3] <= view[3] && (!hold || (inside(box(plant)) && plant.scrollWidth <= plant.clientWidth + 1));
+            if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, open, whole, prompt: said, rounds, health, view });
+          }
+        }
+        [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short, line.dataset.left, fire.style.display] = kept;
+        hud.setShield(null, 100);
+        hud.setPlantHint(null);
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad)})`);
 }
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
