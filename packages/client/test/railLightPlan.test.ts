@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -38,7 +38,7 @@ const beam = (o: V3, d: V3, boxes: readonly Box[]) => {
   const cells = grid(f, boxes);
   return { f, cells, at: (x: number, y: number, z: number) => seenAt(f, cells, { x, y, z }) };
 };
-const grid = (f: ReturnType<typeof beamFrame>, boxes: readonly Box[], exact = false, met = new Float32Array(RAIL_CELLS)) => {
+const grid = (f: ReturnType<typeof beamFrame>, boxes: readonly Box[], exact = false, met = new Float32Array(RAIL_MET)) => {
   const cells = new Float32Array(RAIL_NUMBERS);
   castGrid(f, rays(boxes), met, cells, 0, exact);
   return cells;
@@ -272,7 +272,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     const pos = new Float32Array(SHEET_POINTS * 3);
     const col = new Float32Array(SHEET_POINTS * 4).fill(1);
     const index = new Uint16Array(SHEET_POINTS * 3);
-    const met = new Float32Array(RAIL_CELLS);
+    const met = new Float32Array(RAIL_MET);
     const used = sheetOf(f, grid(f, DOORWAY, true, met), 0, 1, 47, pos, col, index, met);
     expect(used).toBeGreaterThan(300);
     const p = (i: number): V3 => ({ x: pos[i * 3]! - f.o.x, y: pos[i * 3 + 1]! - f.o.y, z: pos[i * 3 + 2]! - f.o.z });
@@ -321,7 +321,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     const f = beamFrame({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 });
     const brighter = (strong: number, linear: boolean, cupboard: boolean) => {
       const [pos, col] = [new Float32Array(SHEET_POINTS * 3), new Float32Array(SHEET_POINTS * 4)];
-      const [index, met, cells] = [new Uint16Array(SHEET_POINTS * 3), new Float32Array(RAIL_CELLS * 2), new Float32Array(RAIL_NUMBERS)];
+      const [index, met, cells] = [new Uint16Array(SHEET_POINTS * 3), new Float32Array(RAIL_MET), new Float32Array(RAIL_NUMBERS)];
       castGrid(f, (o, d, max, n) => {
         const t = cast(o, d, max, n);
         if (n) n.prop = cupboard && t !== null && n.z < 0 && t * d.z < 3.5;
@@ -360,7 +360,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
       const f = beamFrame({ x, y: 1.42, z }, { x: ahead, y: 0.1, z: 5 });
       const pos = new Float32Array(SHEET_POINTS * 3);
       const index = new Uint16Array(SHEET_POINTS * 3);
-      const met = new Float32Array(RAIL_CELLS);
+      const met = new Float32Array(RAIL_MET);
       const used = sheetOf(f, grid(f, house, true, met), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index, met);
       // The triangles on that wall (they stand a little off it), seen along it: z to the right, y up.
       const on: [number, number][][] = [];
@@ -382,13 +382,52 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(twice / once).toBeLessThan(0.0005);
   });
 
+  it('for phones: through a window at a wall with an open doorway in it, the wall is lit and the doorway holds no pane of light', () => {
+    // The window's two edges, the wall that runs away behind it, and 6.3 m along that wall the doorway, 1 m wide.
+    const t = 0.12;
+    const wall = [box(-t, 0, t, t, 3, 6.4), box(-t, 0, 7.4, t, 3, 9), box(-t, 2.2, 6.4, t, 3, 7.4)];
+    const house = [GROUND, box(-20, 0, -t, -3.4, 3, t), box(-1.8, 0, -t, 20, 3, t), box(-3.4, 0, -t, -1.8, 0.9, t), box(-3.4, 2.2, -t, -1.8, 3, t), ...wall, box(-20, 0, 9, 20, 3, 9.2), box(6, 0, 0, 6.2, 3, 9)];
+    const pos = new Float32Array(SHEET_POINTS * 3);
+    const index = new Uint16Array(SHEET_POINTS * 3);
+    const met = new Float32Array(RAIL_MET);
+    const lit = { wall: 0, open: 0 };
+    let most = 0;
+    for (let x = -7.4; x <= -1.8; x += 0.1) {
+      const f = beamFrame({ x, y: 1.42, z: -4.4 }, { x: -2.6 - x, y: 0.1, z: 5 });
+      const used = sheetOf(f, grid(f, house, true, met), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index, met);
+      // The triangles on that wall (they stand a little off it), seen along it: z to the right, y up; 5 cm squares.
+      const on: [number, number][][] = [];
+      for (let i = 0; i < used; i += 3) {
+        const p = [index[i]!, index[i + 1]!, index[i + 2]!];
+        if (p.every((k) => Math.abs(pos[k * 3]! + t) < 0.1)) on.push(p.map((k) => [pos[k * 3 + 2]!, pos[k * 3 + 1]!]));
+      }
+      let open = 0;
+      for (let y = 0.05; y < 2.1; y += 0.05)
+        for (let z = 0.4; z < 8.8; z += 0.05) {
+          const covered = on.some((c) => {
+            const [a, b, d] = [0, 1, 2].map((i) => (c[(i + 1) % 3]![0] - c[i]![0]) * (y - c[i]![1]) - (c[(i + 1) % 3]![1] - c[i]![1]) * (z - c[i]![0])) as [number, number, number];
+            return (a > 0 && b > 0 && d > 0) || (a < 0 && b < 0 && d < 0);
+          });
+          if (!covered) continue;
+          if (z > 6.4 && z < 7.3) open++;
+          else lit.wall++;
+        }
+      lit.open += open;
+      most = Math.max(most, open * 0.05 ** 2);
+    }
+    expect(lit.wall).toBeGreaterThan(80000);
+    // (What is left is a strip at its foot from some places. Without looking for doorways a tenth, and from some places the whole of it, 1.9 m².)
+    expect(lit.open / lit.wall).toBeLessThan(0.03);
+    expect(most).toBeLessThan(0.6);
+  });
+
   it('for phones: a doorway far off that falls between two rays holds no pane of light', () => {
     // A wall 13 m off: its rays meet it about a metre apart, one straight ahead and the next at 1.02 m; the doorway is between them.
     const wall = [GROUND, box(-20, 0, 13, 0.08, 4, 13.2), box(0.94, 0, 13, 20, 4, 13.2), box(0.08, 2.1, 13, 0.94, 4, 13.2), box(-20, 0, 19, 20, 6, 19.2)];
     const f = beamFrame({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 });
     const pos = new Float32Array(SHEET_POINTS * 3);
     const index = new Uint16Array(SHEET_POINTS * 3);
-    const met = new Float32Array(RAIL_CELLS);
+    const met = new Float32Array(RAIL_MET);
     const used = sheetOf(f, grid(f, wall, true, met), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index, met);
     /** Whether a piece on that wall lies where the gun sees it at x, y. */
     const on = (x: number, y: number): boolean => {

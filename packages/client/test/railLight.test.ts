@@ -300,6 +300,47 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     engine.dispose();
   });
 
+  it('shaken faster than its rays go out it keeps its round edge (cut off there, half of it would come and go)', () => {
+    const calm = reduceFlashing();
+    saveReduceFlashing(false);
+    try {
+      const { engine, scene, gun, lights } = setUp();
+      const mine = new TransformNode('mine', scene);
+      mine.position.set(0, 1.4, 0);
+      railLightAt(mine, 0.05, true, of(0));
+      let rays = 0;
+      const cast = lights.cast!;
+      lights.cast = (o, d, max, n) => (rays++, cast(o, d, max, n));
+      let worst = 0;
+      // A phone at 30 frames a second, yours and somebody else's light, both swung to and fro four times a second.
+      for (let k = 0; k < 100; k++) {
+        const now = (k / 30) * 4 * 2 * Math.PI;
+        const yaw = 0.5 * Math.sin(now);
+        gun.rotation.y = mine.rotation.y = yaw;
+        rays = 0;
+        lights.update([{ x: 0, y: 1.6, z: 0 }], k / 30);
+        if (k < 50) continue;
+        // (One light's rays a frame, in turns: never none while they swing.)
+        if (Math.abs(Math.cos(now)) > 0.5) expect(rays).toBeGreaterThan(RAIL_CELLS * 0.8);
+        // Your own is the brighter one: how bright its outermost pieces are beside its brightest.
+        const [bright] = scene.meshes.filter((m) => m.name === 'rail_sheet' && m.isEnabled()).map((m) => {
+          const [pos, col] = [m.getVerticesData('position')!, m.getVerticesData('color')!];
+          const seen = [...new Set(Array.from(m.getIndices()!))].filter((i) => col[i * 4]! > 0).map((i) => [Math.atan2(pos[i * 3]!, pos[i * 3 + 2]!), col[i * 4]!] as const);
+          const [left, right] = [Math.min(...seen.map((p) => p[0])), Math.max(...seen.map((p) => p[0]))];
+          return { most: Math.max(...seen.map((p) => p[1])), edge: Math.max(...seen.filter((p) => p[0] < left + 0.01 || p[0] > right - 0.01).map((p) => p[1])) };
+        }).sort((a, b) => b.most - a.most);
+        worst = Math.max(worst, bright!.edge / bright!.most);
+      }
+      expect(worst).toBeLessThan(0.35);
+      lights.dispose();
+      gun.dispose();
+      mine.dispose();
+      engine.dispose();
+    } finally {
+      saveReduceFlashing(calm);
+    }
+  });
+
   it('in clear air no beam is seen, in smoke a cone, no longer than to the wall; somebody else\'s lens is a steady point', () => {
     const { engine, scene, gun, lights } = setUp();
     for (let k = 0; k < 60; k++) lights.update([{ x: 0.5, y: 1.6, z: 4 }], k / 60);

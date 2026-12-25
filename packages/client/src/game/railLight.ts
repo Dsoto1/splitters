@@ -18,7 +18,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { railSources, type RailSource } from './railSources.ts';
-import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT (owner, 2026-12-25; docs/LOOK.md, "The Rail Light"; railLightPlan.ts has the reasoning): a weapon's Rail
@@ -198,6 +198,13 @@ const POKE = 0.7;
 
 /** Whether a gun has moved since its light's rays went out, or turned by about half the way between two of them. */
 const moved = (b: Beam, now: Vector3): boolean => Vector3.DistanceSquared(b.castAt, now) > 0.015 ** 2 || Vector3.Dot(b.castDir, b.dir) < 0.9993;
+/** The way `to`, but turned from `from` by RAIL.lead at the most. */
+function led(from: V3, to: V3): V3 {
+  const far = Math.acos(Math.min(1, from.x * to.x + from.y * to.y + from.z * to.z));
+  if (far <= RAIL.lead) return to;
+  const [p, q] = [Math.sin(far - RAIL.lead) / Math.sin(far), Math.sin(RAIL.lead) / Math.sin(far)];
+  return far > 3 ? from : { x: from.x * p + to.x * q, y: from.y * p + to.y * q, z: from.z * p + to.z * q };
+}
 
 export class RailLights {
   /** The map's clustered light container (scenarioVisuals.ts), or null: then the sheet. */
@@ -346,7 +353,9 @@ export class RailLights {
         if (p.key === null || p.level <= 0 || (due >> i) & 1) continue;
         const b = this.beam(i);
         const s = stands.get(p.key);
-        if (s && this.frameNo - b.cast >= (moved(b, s.at) ? RAIL.waits.moving : RAIL.waits.still) && (next < 0 || b.cast < this.beams[next]!.cast)) next = i;
+        // (The flat pieces end where the rays did: turned on from there by much, new ones go out at once.)
+        const far = !this.hostUsed && Vector3.Dot(b.castDir, s?.way ?? b.castDir) < Math.cos(RAIL.lead);
+        if (s && this.frameNo - b.cast >= (far ? 1 : moved(b, s.at) ? RAIL.waits.moving : RAIL.waits.still) && (next < 0 || b.cast < this.beams[next]!.cast)) next = i;
       }
       if (next < 0) break;
       due |= 1 << next;
@@ -428,7 +437,7 @@ export class RailLights {
     if (!rays && b.frame) {
       b.ahead += (b.wall - b.ahead) * ease;
       // (Looking steeply up or down the rays go with the gun: then the light keeps last time's way too.)
-      if (this.cells[at + RAIL_NUMBERS - 4] !== GUN) b.frame = beamFrame(b.frame.o, b.dir);
+      if (this.cells[at + RAIL_NUMBERS - 4] !== GUN) b.frame = beamFrame(b.frame.o, this.hostUsed ? b.dir : led(b.castDir, b.dir));
       return 0;
     }
     b.cast = this.frameNo;
@@ -630,7 +639,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS * 2), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_MET), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, lamps: 0, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;
