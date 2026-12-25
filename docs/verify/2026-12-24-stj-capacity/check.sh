@@ -54,7 +54,7 @@ if [ -n "$BUILDINGS" ]; then
   fi
   for n in $BUILDINGS; do [ -f "$OUT/buildings/$n.json" ] || { echo "STOPPED: buildings.mts knows no building $n"; exit 1; }; done
 fi
-export OUT V A B AB PLACES R T
+export OUT V A B AB PLACES R T HERE
 SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
 { # the long ones first
   [ -z "$PLACES" ] || for z in large small; do echo "loose-$z|$R $V/walks.ts $B $PLACES $z loose"; done
@@ -62,7 +62,7 @@ SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
   [ -z "$BUILDINGS" ] || echo "narrow|$R $V/narrow.mts $B $OUT/buildings $OUT/maps/0-today.json"
   echo "ways|$R $V/ways.ts $OUT/ways $AB$([ "$A" = "$B" ] || echo " && $R $V/ways.ts compare $OUT/ways/$(basename "$A" .json).ways.json $OUT/ways/$(basename "$B" .json).ways.json")"
   echo "closed|$R $V/closed.mts $B $OUT/buildings $OUT/maps/0-today.json$([ "$A" = "$B" ] || echo " $A")"
-  echo "traps|$SERVER/nav-audit.ts $B | grep -v '^$' | tee /dev/stderr | tail -1 | grep -q ': 0 traps, 0 errors\|^1 maps: 0 traps, 0 errors'"
+  echo "traps|bash $HERE/traps.sh $B"
   echo "map-check|$SERVER/validate-map.ts $B"
   [ -z "$PLACES" ] || for z in large standard small; do echo "walks-$z|$R $V/walks.ts $B $PLACES $z"; done
   [ -z "$PLACES" ] || echo "headroom|$R $V/headroom.mts $T $B $PLACES"
