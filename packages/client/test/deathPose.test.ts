@@ -7,7 +7,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
-import { EffectsWorld, initPhysics } from '@tiletrigger/shared';
+import { EffectsWorld, createRng, initPhysics } from '@tiletrigger/shared';
 import type { CharacterLibrary } from '../src/content/characters.ts';
 import type { CharacterAnimator as Animator } from '../src/game/characterAnimator.ts';
 import { PosedBody, Ragdoll } from '../src/game/ragdoll.ts';
@@ -90,9 +90,9 @@ describe('a fallen body lies on the ground', () => {
       }),
     );
   /** As GameView runs them: the world's step, the body's update, the pose frozen once it stops. */
-  const run = (b: Body, seconds: number): void => {
+  const run = (b: Body, seconds: number, on = world): void => {
     for (let i = 0; i < seconds * 60 && !b.ragdoll?.frozen; i++) {
-      world.step(1 / 60);
+      on.step(1 / 60);
       scene.render();
       if (b.ragdoll?.update()) b.anim.freezePose();
     }
@@ -122,6 +122,28 @@ describe('a fallen body lies on the ground', () => {
         }
         b.root.dispose();
       }
+    }, 60000);
+
+  // (25 Dec: 9 of 4,800 far bodies came down sitting and stayed so, 75 degrees up: tipping over, its middle hardly moves, and
+  // that counted as lying still. Falls found by their chance numbers, each in a world of its own.)
+  for (const [look, seed, push] of [
+    ['core.dale', 1077201, PUSHES[0]!],
+    ['core.ember', 1750633, PUSHES[3]!],
+    ['core.greyfang', 2305004, PUSHES[3]!],
+  ] as const)
+    it(`${look}, coming down sitting (${seed}): it tips over before it stops`, async () => {
+      const own = new EffectsWorld([{ min: [-60, -1, -60], max: [60, 0, 60] }] as unknown as ConstructorParameters<typeof EffectsWorld>[0]);
+      const b = await stand(look);
+      const random = vi.spyOn(Math, 'random').mockImplementation(createRng(seed));
+      b.anim.ragdoll('limp');
+      b.ragdoll = new Ragdoll(own, b.anim.ch.joints, b.anim.skeletonRoot!, push, 'cheap', { x: 0, y: 0, z: 1 });
+      run(b, 16, own);
+      random.mockRestore();
+      expect(b.ragdoll.frozen).toBe(true);
+      const h = heights(b);
+      expect(Math.max(...Object.values(h)), JSON.stringify(h)).toBeLessThan(0.36);
+      expect(Math.min(...Object.values(h)), JSON.stringify(h)).toBeGreaterThan(-0.02);
+      b.root.dispose();
     }, 60000);
 
   it('giving up its room before it is down (a mass death): laid on the ground, not left standing', async () => {

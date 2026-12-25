@@ -25,6 +25,7 @@ made only on a commit that passed CI on a check branch.
 - The grain on furniture, crates and other props (wood, stone, metal, fabric) has its right size on every piece. Before, whichever kind of prop loaded first set the size for all, and on the others it came out ten times too small or too large.
 - Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
 - Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
+- Fixed: now and then a fighter killed far off stayed half sitting up; it lies down before it goes still.
 - Fixed: fighters killed far off lay stiff, an arm in the air or through the floor; their arms and legs now lie on the ground.
 - Fixed: when many die at once, one of them no longer stays standing, dead.
 - Fixed: in matches of more than 24, a fighter killed behind you left no body; it lies there when you turn round.
