@@ -6,10 +6,10 @@ Capacity and validation, 25 December 2026. CI holds St. Jasper's to 650 draws a 
 **In short.** **Three of Tide's starts, at the campus's east rim with the whole campus in view, are over the limit: 679 to 736.** All of Embers' and the other nine of Tide's are under it. The seventeen without a side, and the columns still thin below, are being measured this morning.
 
 - **It is old.** Those three read 679 to 683 on main's map of now, which has only the chapel and the tennis court of our work, and the same before the chapel.
-- **The front adds about 43 there, Harlan Pryce nothing more.** What is added is mostly furniture: 25 of the 40 draws between main's map and Harlan Pryce's.
+- **The front adds about 43 there, Harlan Pryce nothing more.** What is added is mostly furniture: 25 of the 37 draws between main's map and Harlan Pryce's.
 - **Low isn't touched,** so phones aren't: the limit and these counts are High's.
 - **Two things help.** The pool's mirror picture, drawn through walls, costs 40 to 44 draws at each of the three; without it main's map is under the limit there (639 to 643), Harlan Pryce's is not (671 to 679). And the
-  gym's list, which the owner has not approved, moves exactly these starts to the gym, where they read 468 to 567.
+  gym's list, which the owner has not approved, takes exactly these starts off the rim, down to the ground beside the gym, where they read 468 to 567.
 
 ## All starts, dearest first
 

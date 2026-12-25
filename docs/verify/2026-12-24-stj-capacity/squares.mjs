@@ -7,6 +7,7 @@
 // tools/perf/client-perf.mjs, 14 starts, the six fullest beds from 9 m, three looks into the sun, two starts at water.
 // TIME=1 takes the time of scene.render() instead, the browser's draw calls left empty (so: the engine's own work on the processor, not the
 // graphics chip's), narrow and wide in turns, ten rounds of 80 pictures a place. Nothing else may run beside it.
+// NAMES=1 counts each place once, as it is, and keeps the draws of every mesh by pass and name in <out.json> (kit-draws.mjs reads them).
 // WHO=1 names what else differs between two readings of a place (things that move come and go by themselves).
 // SHOTS=<folder> takes pictures instead: at each place as it is, with wide squares, and as it is again (what differs by itself), the wind held. LOOKS=now takes only the
 // first of the three: enough, and three times as quick, where only the map is to be seen.
@@ -202,6 +203,19 @@ for (const arg of maps) {
     await browser.close();
     continue;
   }
+  /** Every draw of one picture by pass and mesh: [draws, triangles]. */
+  const who = () => page.evaluate(() => new Promise((done) => { const S = window.__sq; S.who = {}; const n = S.count; const wait = () => (S.count > n + 1 ? (done(S.whoWas), (S.who = null)) : setTimeout(wait, 10)); wait(); }));
+  if (process.env.NAMES) {
+    for (const v of views) {
+      await page.evaluate(look, v);
+      rows.push({ name: v.name, now: await read(), who: await who() });
+    }
+    results.push({ map: id, quality, size: [W, H], rows, errors });
+    writeFileSync(out, JSON.stringify(results));
+    console.log(`${id}, ${quality}, ${rows.length} places: ${mean(rows.map((r) => r.now.draws)).toFixed(1)} draws, of them named ${mean(rows.map((r) => Object.values(r.who).reduce((n, [d]) => n + d, 0))).toFixed(1)}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    await browser.close();
+    continue;
+  }
   if (process.env.WHO) {
     for (const v of views) {
       await page.evaluate(look, v);
@@ -209,7 +223,7 @@ for (const arg of maps) {
       for (const wide of [false, true, false]) {
         await page.evaluate((w) => window.__sq.swap(w), wide);
         const r = await read();
-        seen.push({ r, who: await page.evaluate(() => new Promise((done) => { const S = window.__sq; S.who = {}; const n = S.count; const wait = () => (S.count > n + 1 ? (done(S.whoWas), (S.who = null)) : setTimeout(wait, 10)); wait(); })) });
+        seen.push({ r, who: await who() });
       }
       const sum = (who, flowers) => Object.entries(who).filter(([k]) => /flower|grass|fern|pebbles|agave|eelgrass/.test(k) === flowers).reduce((a, [, [d, n]]) => [a[0] + d, a[1] + n], [0, 0]);
       console.log(`${id}, ${quality}, ${v.name}: draws ${seen.map((s) => s.r.draws).join(' -> ')}, triangles ${seen.map((s) => s.r.tris).join(' -> ')} (narrow, wide, narrow again)`);

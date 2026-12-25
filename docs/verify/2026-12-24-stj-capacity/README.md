@@ -15,6 +15,7 @@ map. Times and pictures are this container's (4 cores, drawn in software): they 
 | Handover 3, the tennis court's fence | holds; it opens the ground to sight | [page](handover-3-tennis-court.md) |
 | **Handover 4, the nine front buildings as they will land** | holds: nothing failed, about a tenth more draws than today, 605 of 650 at the dearest of 18 starts at night (three others are over it) | [page](handover-4-front-stage.md) |
 | **Handover 5, Harlan Pryce as it will land** | holds: no dearer than the front, 607 of 650 at the dearest of 18 starts at night (three others are over it), one small flaw in the west wing | [page](handover-5-harlan-pryce.md) |
+| **Handover 6, the gym and the pool as they would land** | holds, not yet approved by the owner: nothing more to draw, flags taken almost three times as often, three starts off the dear east rim; one bare step to mend | [page](handover-6-gym.md) |
 | **Every start at night** | three of Tide's at the east rim are over the limit of 650 draws, on today's map already; CI's gate can't see them | [page](night-starts.md) |
 | Flowers and tufts in squares of 256 m instead of 64 | fewer draws; on main since 24 December | [wide-squares.md](wide-squares.md) |
 | The first count, 24 December: where the extra draws come from, and the wash basin that saved nothing | closed | [first-count.md](first-count.md) |
