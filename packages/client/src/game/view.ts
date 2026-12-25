@@ -3100,6 +3100,7 @@ export class GameView {
     a.tag?.node.dispose(false, a.tag.node instanceof MeshClass);
     a.tag = undefined;
     a.aura?.setEnabled(false);
+    this.unlight(a);
     a.jet?.setEnabled(false);
     a.trolley?.setEnabled(false);
     // The team leader's gold marker goes with the tag (it stayed up over the body: the avatar's own update, which hides
@@ -3114,6 +3115,16 @@ export class GameView {
     clearNeverStill(a.root);
     this.corpses.push({ a, slot, born: performance.now() });
     while (this.corpses.length > (this.keepBodies ? MAX_CORPSES_KEPT : MAX_CORPSES)) this.retireAvatar(this.corpses.shift()!.a);
+  }
+
+  /**
+   * A power-up's colour and the spawn shield's blue off its figure: only the avatar's own update takes them off, and that
+   * has ended for one that is handed over as a body or put away, whose figure the pool gives to the next of its look.
+   */
+  private unlight(a: Avatar): void {
+    if (!a.charGlow) return;
+    a.charGlow = false;
+    if (a.anim instanceof CharacterAnimator) for (const m of a.anim.ch.meshes) if (m.material && 'emissiveColor' in m.material) setGlow(m.material as unknown as { emissiveColor: Color3 }, Color3.Black());
   }
 
   /** Ray test against the level's static shapes (null before the map is built). */
@@ -6209,6 +6220,7 @@ export class GameView {
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
+    this.unlight(a);
     if (!perfOn('bodyspread') || this.scene.isDisposed) return this.disposeAvatar(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     this.atmosphere.shadowless.delete(a.root);
