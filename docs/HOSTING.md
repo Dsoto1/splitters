@@ -937,12 +937,14 @@ click **Copy my account ID**. In AWS CloudShell, run
 
 **Then, any time:** open MapMaker signed in. Open… lists the official maps as
 **Official map** (not "Template"): they open as they are, with their own ID,
-instead of as a remix. Change what you like, then **Publish** (top bar, orange):
+instead of as a remix. Change what you like, then **File → Publish…** (orange):
 it says whether this replaces an official map or adds a new one, refuses a map
 with errors, and lists every version published before with **Restore**. **Go
 back to the built-in version** stops using the published one. A map of your own
-(a new ID) published this way becomes an official map in everyone's list; a
-community map you like can be imported and published the same way.
+(a new ID) published this way becomes an official map in everyone's list, or
+takes the place of one that is there (below, "A new version in an official
+map's place"); a community map you like can be imported and published the same
+way.
 
 What happens:
 - The hub (`packages/server/src/publish.ts`) checks the map itself (it loads,
@@ -988,6 +990,71 @@ the files (and read the published file's release block when the hub doesn't
 list it). The workflow skips such a map and logs why ("skipped, the
 repository's map is kept (…)"). MapMaker's Publish dialog, and opening the
 official map, say "the game's version is newer than your last publish".
+
+### A new version in an official map's place
+
+For a map of your own that is the next version of an official one (made as a
+remix, or anew): it goes out **under the official map's ID**, its slot, so
+everything that goes by the ID stays with it: favourites, Story's wins and
+unlocks, the rotations and playlists, links, the card's place in the list.
+Publishing it as a new map would add a second map beside the old one.
+
+1. MapMaker, signed in: **File → Import file…**, the exported file (or **Open…**,
+   your map), then **File → Publish…**.
+2. Under "Publish it" choose **In the place of an official map** and the map.
+   The dialog says what it replaces and checks yours against it: **Would break**
+   (what the slot would lose, or what the tests over our own maps refuse; it
+   asks for a tick to go on), **Look at**, and **Changes**.
+3. **Publish in the place of …**. Your own map stays as it is, its ID and its
+   versions too; MapMaker remembers the place for the next version (in this
+   browser). From then on work on one of the two, your own map or the official
+   one (which now opens as the new version): publishing the other brings its
+   older state back.
+4. To undo it: the same dialog, **Go back to the built-in version**.
+
+What goes out is a copy (`packages/shared/src/map/slot.ts`, `intoSlot`) with the
+official map's ID and a higher revision than any before it, built in or
+published, undone ones too, so rule 3 above picks it on the site, on hosts and in
+the workflow; nothing of your map's own ID or versions is in it. A page that was
+open before keeps the version it had until it is loaded again (another browser
+may keep the hub's list for 30 s); in a match everyone plays the host's version.
+
+If no answer comes back from the hub, look at the list of versions in the dialog
+and press again, also after loading the page anew: the hub has all of a map or
+nothing of it, and one it has already stays the version it is.
+
+"Go back to the built-in version" brings the old map back only while it is still
+the built-in one. Once the daily workflow's commit is on `main` and the site is
+built from it, the new version *is* the built-in one; the old one is then in
+git, and going back to it is a change to `maps/<id>.json` like any other (one
+revision further, or the published one still wins).
+
+The check (`slotCheck`, and `sim/slotNav.ts` `slotNavCheck` for what only the
+navmesh knows) says only what the new version brings, a map against itself has
+nothing to say: map format, the validator's errors and warnings, a core map's
+gates, modes lost and gained, players, teams and their starts at the sizes Story
+plays there, fewer objectives, the Experimental tier, category, name, author,
+its own picture, its makers' notes (they go out in the file), set pieces and
+looks of its own, retired pieces, and the bots' map (starts cut off or off the
+ground, traps, jump pads that miss). It changes nothing. For a file, without
+MapMaker:
+
+```
+node --experimental-transform-types --no-warnings tools/maps/slot-check.ts <file> --slot <official map's ID>
+```
+
+**What follows by itself, and what we do after it:**
+
+| | |
+| --- | --- |
+| Name, description, author, players and modes on the card; the plan; the map itself | at once, for whoever loads the page |
+| `maps/<id>.json` in the repository | the daily workflow puts it on `check/published-maps` and runs CI there; lane A's lead then lands that very revision like any branch (it doesn't land by itself) |
+| Its tab and tier, and what is used of it before it has loaded (its match defaults, the players it recommends, its size for the vote on the next map) | with the site's next build after that |
+| Story's mission, rotations, playlists, favourites, unlocks | nothing to do: they go by the ID |
+| The card's picture | us: `tools/content/capture-map-shots.mjs <site> <id>`, then `tools/content/map-cards.mjs` |
+| What our tests have written down of a map by hand: its look (`tools/maps/paint-looks.ts --write`), its sound bed (docs/AUDIO.md), its category (docs/map-briefs/categories/steps.json) | us, or the workflow's check is red; not for a map in `packages/shared/test/ownerSlots.ts` |
+| Where it is said what a map is like: `map/inspirations.ts`, a style pack's demo map (`editor/stylePacks.ts`) | us, if it is no longer true |
+| Measurements made on it (the art baseline, docs/perf) | us, before they are compared again |
 
 ## 2. Official servers (later)
 

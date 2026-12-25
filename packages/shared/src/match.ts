@@ -23,6 +23,7 @@ export * from './nav/walkable.ts';
 export * from './nav/corridors.ts';
 export * from './sim/mapNav.ts';
 export * from './sim/padFlight.ts';
+export * from './sim/slotNav.ts';
 export * from './sim/encounters.ts';
 export * from './sim/modes/index.ts';
 export * from './sim/profile.ts';

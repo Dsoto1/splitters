@@ -21128,21 +21128,23 @@ async function storyFlow(browser) {
   await page.waitForSelector('#story-detail-jade_empire');
   const after = await page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent, next: !document.querySelector('#story-launch-vinefall_sanctum').disabled, won: document.querySelector('#story-launch-jungle_steps').textContent }));
   check(/In Progress/.test(after.status) && after.next && after.won === 'Replay', `the next map opens and the sector reads In Progress (${JSON.stringify(after)})`);
-  // Match Setup: Vinefall Sanctum is open in Story, but not won, so it can't be hosted yet; Cradle of Idols can.
+  // Match Setup: the sector's second map is open in Story, but not won, so it can't be hosted yet; the first can.
+  // (By the names the maps have: the flow asks for the sector's maps, not for what is on them.)
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.click('#nav-play');
   await page.waitForSelector('#map-cards');
+  const [wonMap, nextMap] = await page.evaluate(() => ['jungle_steps', 'vinefall_sanctum'].map((id) => window.__front.maps.find((m) => m.key === id)?.metadata.name));
   const locked = await page.$$eval('.map-card.locked', (cs) => cs.map((c) => c.querySelector('b')?.textContent));
   // (Its tile, then Start Match: why not stands by the button that would start it.)
   await page.evaluate(() => document.querySelector('#map-cards .map-card[data-map="vinefall_sanctum"]').click());
-  await page.waitForFunction(() => document.getElementById('setup-map-name')?.textContent === 'Vinefall Sanctum' && !document.querySelector('#match-setup.d-wait'), null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction((name) => document.getElementById('setup-map-name')?.textContent === name && !document.querySelector('#match-setup.d-wait'), nextMap, { timeout: T(20000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('arcade-start').click());
-  const refused = await page.waitForFunction(() => /Win Vinefall Sanctum in Story/.test(document.getElementById('arcade-refused')?.textContent ?? ''), null, { timeout: T(10000) }).then(() => true, () => false);
+  const refused = await page.waitForFunction((name) => (document.getElementById('arcade-refused')?.textContent ?? '').includes(`Win ${name} in Story`), nextMap, { timeout: T(10000) }).then(() => true, () => false);
   const stillMenu = await page.evaluate(() => !document.getElementById('menu').hidden && !window.__cs);
-  check(refused && stillMenu && locked.length >= 5 && !locked.includes('Cradle of Idols'), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
-  // The Story collection (in the Filter window): a row per sector from the data: Cradle of Idols won, Vinefall Sanctum next in Story (still
-  // locked for hosting until won), Step Temple locked; the other sectors' first maps open; an Unknown tile each.
+  check(refused && stillMenu && locked.length >= 5 && locked.includes(nextMap) && !locked.includes(wonMap), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
+  // The Story collection (in the Filter window): a row per sector from the data: its first map won, the second next in Story (still
+  // locked for hosting until won), the third locked; the other sectors' first maps open; an Unknown tile each.
   await page.click('#map-filter');
   await page.click('#map-kind-story');
   await page.click('#mf-done');

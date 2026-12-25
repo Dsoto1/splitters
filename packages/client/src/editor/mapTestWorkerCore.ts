@@ -1,6 +1,6 @@
 // Everything MapMaker's test worker runs (mapTestWorker.ts loads it with a dynamic import, for the reason
 // game/simWorkerCore.ts gives: Safari gives a chunk imported from a module worker's entry file a second Rapier).
-import { buildMapGeometry, cachedWallSections, initPhysics, mapAsPlayed, shapeChecks, validateMap, type CoplanarSpot, type MapDocument, type ValidationIssue } from '@tiletrigger/shared';
+import { buildMapGeometry, cachedWallSections, initPhysics, mapAsPlayed, shapeChecks, slotCheck, validateMap, type CoplanarSpot, type MapDocument, type SlotCheckOptions, type ValidationIssue } from '@tiletrigger/shared';
 import type { BotTestOptions, BotTestResult, ExposureResult, FightsResult, PrebuiltNav, SoloBuildReport, validateMapNavigation } from '@tiletrigger/shared/match';
 import { breakableApart, drawLevel, levelBoxes, levelBuffers, levelPrint, type LevelDrawing } from '../levelDrawing.ts';
 
@@ -11,6 +11,8 @@ export type NavCheck = ReturnType<typeof validateMapNavigation>;
 export type ToMapTest =
   | { k: 'bots'; map: MapDocument; opts: BotTestOptions }
   | { k: 'exposure'; map: MapDocument }
+  /** The owner's Publish (publishSlot.ts): what would break or change if `map` took the place of `official`, both as made. */
+  | { k: 'slot'; official: MapDocument; map: MapDocument; opts: SlotCheckOptions }
   /**
    * View → Fights (MapMaker 2d, fightsOverlay.ts): lines of sight in bays, cover heights and spawn exposure of `doc`
    * as played, on `prebuilt` (the navigation check's navmesh of that document) when there is one. This worker stays.
@@ -41,6 +43,7 @@ export type FromMapTest =
   | { k: 'progress'; share: number; seconds: number }
   | { k: 'bots'; result: BotTestResult }
   | { k: 'exposure'; result: ExposureResult }
+  | { k: 'slot'; issues: ValidationIssue[] }
   | { k: 'fights'; token: number; result: FightsResult }
   | { k: 'fightsFailed'; token: number; error: string }
   /** `build`: the navmesh build's input and Recast's memory (nav/solo.ts lastSoloReport; the memory readout shows it). */
@@ -116,6 +119,10 @@ export async function runMapTest(m: ToMapTest, post: (m: FromMapTest, transfer?:
   }
   if (m.k === 'exposure') {
     post({ k: 'exposure', result: mod.mapExposure(m.map) });
+    return;
+  }
+  if (m.k === 'slot') {
+    post({ k: 'slot', issues: [...slotCheck(m.official, m.map, m.opts), ...mod.slotNavCheck(m.official, m.map)] });
     return;
   }
   if (m.k === 'fights') {

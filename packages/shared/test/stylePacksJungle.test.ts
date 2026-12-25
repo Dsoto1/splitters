@@ -158,11 +158,11 @@ describe('Jungle Ruins refresh navigation', () => {
 /** Every map in maps/ that uses a Jungle Ruins tile, prop or theme. */
 const jungleMaps = readdirSync(new URL('../../../maps/', import.meta.url))
   .filter((f) => f.endsWith('.json'))
-  .filter((f) => /"jungle\.|prop\.jg_|prop\.jt_|core\.jungle_temple|core\.ancient_temple/.test(read(`maps/${f}`)) || f === 'jungle_steps.json');
+  .filter((f) => /"jungle\.|prop\.jg_|prop\.jt_|core\.jungle_temple|core\.ancient_temple/.test(read(`maps/${f}`)));
 
 describe('maps using Jungle Ruins pieces still load', () => {
-  it('finds them (Verdant Ziggurat, Erosion, Cradle of Idols and the rest)', () => {
-    for (const f of ['verdant_ziggurat.json', 'erosion.json', 'jungle_steps.json', 'sunken_kingdom.json']) expect(jungleMaps, f).toContain(f);
+  it('finds them (Verdant Ziggurat, Erosion and the rest)', () => {
+    for (const f of ['verdant_ziggurat.json', 'erosion.json', 'sunken_kingdom.json']) expect(jungleMaps, f).toContain(f);
   });
   for (const f of jungleMaps) {
     it(`${f} loads and validates with no errors`, () => {
@@ -176,24 +176,53 @@ describe('maps using Jungle Ruins pieces still load', () => {
   }
 });
 
-describe('The pack\'s demo map', () => {
-  it('validates with no issues, navigation included, and has the pack\'s landmarks', { timeout: 180_000 }, () => {
-    const pack = getStylePack('jungle')!;
-    const r = loadMap(read(`maps/${pack.demo}.json`));
+describe("the pack's landmarks in one map", () => {
+  /** Two sides of eight with a flag each, and between them the stairs up to a rope bridge, the temple, the watch tower, and a gorge with its bridge and the falls. */
+  const landmarks = (): MapDocument => {
+    const tiles = [
+      t('stair', 'jungle.terrace_stair', 1, 1), t('rope', 'jungle.rope_bridge', 1, 3, 1), t('under', 'jungle.chasm', 1, 3), t('terrace', 'jungle.terrace', 1, 4),
+      t('temple', 'jungle.temple', 3, 1),
+      t('tower', 'jungle.watch_tower', 6, 1),
+      t('gorge_w', 'jungle.chasm', 7, 3), t('bridge', 'jungle.chasm_bridge', 8, 3), t('gorge_e', 'jungle.chasm', 9, 3),
+      t('falls', 'jungle.waterfall_wall', 8, 5),
+    ];
+    // (The stair and the temple are two cells each.)
+    const taken = new Set([...tiles.map((p) => `${p.x},${p.y}`), '1,2', '4,1']);
+    for (let x = 0; x <= 10; x++) for (let y = 0; y <= 5; y++) if (!taken.has(`${x},${y}`)) tiles.push(t(`yard_${x}_${y}`, 'core.yard', x, y));
+    const map = makeMap(tiles, []);
+    for (const [team, x] of [['embers', 0], ['tide', 80]] as const) {
+      for (let i = 0; i < 8; i++) map.entities.push({ id: `${team}_${i}`, kind: 'spawn', position: [x + (i % 2 ? 2 : -2), 0, Math.floor(i / 2) * 8 + 4], yaw: 0, faction: team });
+      map.entities.push({ id: `flag_${team}`, kind: 'flag', position: [x, 0, 40], yaw: 0, team });
+    }
+    map.entities.push({ id: 'health', kind: 'pickup', position: [40, 0, 24], item: 'core.health_small', respawnSeconds: null });
+    Object.assign(map.metadata, { supportedModes: ['core.tdm', 'core.ctf'], recommendedPlayers: { min: 2, max: 16 } });
+    return map;
+  };
+
+  it('has no issues, navigation included, and bots have a way to each', () => {
+    const r = loadMap(landmarks());
     if (!r.ok) throw new Error(JSON.stringify(r.issues));
     expect(r.issues).toEqual([]);
     const map = r.map;
-    const tiles = new Set(map.classicStructure.tiles.map((x) => x.tile));
-    for (const id of ['jungle.temple', 'jungle.terrace', 'jungle.terrace_stair', 'jungle.rope_bridge', 'jungle.waterfall_wall', 'jungle.watch_tower', 'jungle.chasm_bridge']) expect(tiles.has(id), id).toBe(true);
-    const spawns = map.entities.filter((e) => e.kind === 'spawn');
-    for (const team of ['embers', 'tide']) expect(spawns.filter((e) => e.faction === team).length, team).toBeGreaterThanOrEqual(8);
-    expect(map.entities.filter((e) => e.kind === 'flag')).toHaveLength(2);
-    for (const e of map.entities) if (e.kind === 'pickup') expect(getItem(e.item), e.item).toBeDefined();
     const geometry = buildMapGeometry(map);
     const physics = new PhysicsWorld(geometry, mapTerrainMesh(map));
     const nav = NavWorld.build([...geometry, ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map), [...navLinks(map.entities, physics), ...liftLinks(map)]);
     physics.free();
     expect(validateNavigation(map, nav)).toEqual([]);
+    const spots: Record<string, [number, number, number]> = { 'over the rope bridge': [8, 4, 32], "the temple's roof": [30, 4, 8], "the tower's lookout": [48, 7, 5.4], 'over the gorge': [64, 0, 30], 'behind the falls': [64, 0, 43.5] };
+    for (const [what, [x, y, z]] of Object.entries(spots)) {
+      const end = nav.findPath({ x: 0, y: 0, z: 4 }, { x, y, z })?.at(-1);
+      expect(end && Math.hypot(end.x - x, end.y - y, end.z - z), what).toBeLessThan(1.2);
+    }
     nav.destroy();
+  });
+});
+
+describe("the pack's demo map", () => {
+  // (Which map it is, not what is on it: its next version is the owner's.)
+  it('is one of ours and opens with no errors', () => {
+    const r = loadMap(read(`maps/${getStylePack('jungle')!.demo}.json`));
+    expect(r.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    expect(r.ok).toBe(true);
   });
 });

@@ -34,6 +34,7 @@ import {
 import { WALL_THICKNESS } from '../src/map/edgeShapes.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
+import { OWNER_SLOTS } from './ownerSlots.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -343,13 +344,15 @@ describe('doors turned off the grid', () => {
       const gate = f === 'test_coverage.json' ? ((JSON.parse(readFileSync(new URL(f, mapDir), 'utf8')).setPieces ?? []) as { id: string; piece: string }[]).find((p) => p.piece === 'setpiece.arena_corner_gate') : undefined;
       for (const e of loaded.map.entities) {
         if (e.kind !== 'door') continue;
-        if ((gate && e.id === `sp_${gate.id}_5`) || (f === 'sandfall_colosseum.json' && /^Gate [1-4]$/.test(e.name ?? ''))) {
+        const turned = (gate && e.id === `sp_${gate.id}_5`) || (f === 'sandfall_colosseum.json' && /^Gate [1-4]$/.test(e.name ?? ''));
+        // (A map the owner is replacing may hang its doors either way.)
+        if (turned || (OWNER_SLOTS.has(f.slice(0, -5)) && offGrid(e.yaw))) {
           expect(offGrid(e.yaw)).toBe(true);
           // Its oriented slab, not the 45° square round it, is what blocks and keeps spawns out.
           const way = doorway(e);
           const plane = { ...way, half: { ...way.half, z: DOOR.thickness } };
           expect(orientedAabb(plane).obox).toBeTruthy();
-          gates++;
+          if (turned) gates++;
           continue;
         }
         doors++;
