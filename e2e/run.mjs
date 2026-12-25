@@ -23,7 +23,7 @@ import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
-import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
+import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, summary as flickerSummary, whiteLine } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
@@ -23923,8 +23923,10 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       const { frames, errors: grabErrors } = await takeFrames(page, W, H);
       clockErrors.push(...grabErrors);
       const r = analyseFrames(frames, FPS);
-      // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+      // (One brightening or darkening of a wide part of the screen, however rare: reported, not judged yet.)
+      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, oneChange(stats, FPS)));
+      // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       let activity = 0;
       // (Each frame's count of samples that moved, in the report: where in the recording the moment showed, and how much.)
       const movedPer = [];
