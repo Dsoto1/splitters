@@ -2215,7 +2215,9 @@ export class EditorView {
 
   /** Draw this frame only if the view needs it (renderGate.ts); `busy` and `key` as RenderGate.frame takes them. */
   renderIfNeeded(busy: boolean, key: readonly number[]): void {
-    if (this.gate.frame(performance.now(), busy, key)) this.render();
+    if (!this.gate.frame(performance.now(), busy, key)) return;
+    this.render();
+    this.gate.drawn();
   }
 }
 

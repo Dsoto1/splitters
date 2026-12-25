@@ -9,11 +9,12 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, buildMapDecor, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, faceSlot, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
+import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
-import { sunSkirtMesh } from './game/sunSkirts.ts';
+import { drawLevel, faceArrays, faceStyle, levelBoxes, takeLevel, type FaceArrays } from './levelDrawing.ts';
+import { sunSkirtMesh } from './game/sunSkirtMesh.ts';
 import { perfOn } from './game/perfSwitches.ts';
 
 /**
@@ -88,48 +89,6 @@ class FaceBuffer {
     vd.indices = this.indices;
     return vd;
   }
-}
-
-/**
- * FaceBuffer's vertex data for a list of faces, written straight into arrays of the right size: MapMaker makes the
- * meshes an edit touched again (a hundred of them after a structure's Save), and lists grown a number at a time took
- * several times as long and left as much again for the next garbage collection.
- */
-function faceVertexData(faces: readonly RenderFace[], uvScale: number, wrap = false): VertexData {
-  let n = 0;
-  for (const f of faces) n += f.corners.length;
-  const positions = new Float32Array(n * 3);
-  const normals = new Float32Array(n * 3);
-  const uvs = new Float32Array(n * 2);
-  const indices = new Uint32Array((n - 2 * faces.length) * 3);
-  let v = 0;
-  let o = 0;
-  for (const { corners, normal, flat, flatNormal: fn } of faces) {
-    const base = v;
-    for (let i = 0; i < corners.length; i++, v++) {
-      const c = corners[i]!;
-      const f = flat[i]!;
-      positions[v * 3] = c[0];
-      positions[v * 3 + 1] = c[1];
-      positions[v * 3 + 2] = c[2];
-      normals[v * 3] = normal[0];
-      normals[v * 3 + 1] = normal[1];
-      normals[v * 3 + 2] = normal[2];
-      uvs[v * 2] = (wrap && fn[1] === 0 ? f[0] + f[2] : fn[0] !== 0 ? f[2] : f[0]) * uvScale;
-      uvs[v * 2 + 1] = (fn[1] !== 0 ? f[2] : f[1]) * uvScale;
-    }
-    for (let k = 1; k < corners.length - 1; k++) {
-      indices[o++] = base;
-      indices[o++] = base + k + 1;
-      indices[o++] = base + k;
-    }
-  }
-  const vd = new VertexData();
-  vd.positions = positions;
-  vd.normals = normals;
-  vd.uvs = uvs;
-  vd.indices = indices;
-  return vd;
 }
 
 /** Plain vertex data for a set of boxes (ghost previews, outlines). */
@@ -432,13 +391,6 @@ function blendCellSurface(positions: Float32Array, normals: Float32Array, first:
   }
 }
 
-/** The terrain's vertices, in world space (none without terrain). */
-function* groundPoints(doc: MapDocument): Iterable<[number, number, number]> {
-  const t = doc.terrain;
-  if (!t) return;
-  for (let j = 0; j < t.rows; j++) for (let i = 0; i < t.cols; i++) yield [t.origin[0] + i * t.spacing, vertexY(t, i, j), t.origin[1] + j * t.spacing];
-}
-
 export class MapStyler {
   private readonly textures: Map<string, RawTexture>;
   private readonly materials: Map<string, StandardMaterial>;
@@ -467,30 +419,24 @@ export class MapStyler {
 
   /** `apart`: boxes drawn elsewhere (play's breakable walls, game/breakWallVisuals.ts), left out here with their trim. */
   build(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', apart?: (b: WorldBox) => boolean): Mesh[] {
-    // Trim (baseboards, cornices, frames) is drawn with the structure but never collides.
-    const all = [...boxes, ...buildMapDecor(doc)];
-    const list = apart ? all.filter((b) => !apart(b)) : all;
-    // (A Test from MapMaker: from the faces its check worked out, facesUpdate.ts handPackedFaces.)
-    const faces = facesFromHanded(list, all);
-    this.buildBoxes(doc, list, name, faces);
-    this.buildSkirts(name, doc);
+    const list = levelBoxes(doc, boxes, apart);
+    const sun = !!this.scene.getLightByName('sun')?.getShadowGenerator() && perfOn('sunskirts');
+    // (A Test from MapMaker: as its check drew it, else from the faces MapMaker drew last.)
+    const level = takeLevel(doc, list) ?? drawLevel(doc, list, facesFromHanded(list), sun);
+    const old = this.meshes;
+    this.meshes = level.parts.map((p) => this.levelMesh(name, { material: coreMaterials.get(p.material)!, tint: p.tint }, p));
+    for (const m of old) this.drop(m);
+    this.boxMeshes = new Map();
+    this.groups = null;
+    this.skirts?.dispose();
+    const like = this.meshes[0];
+    this.skirts = sun && like && level.skirts ? sunSkirtMesh(this.scene, level.skirts, `${name}_skirts`, like) : null;
     this.buildTerrain(doc, name);
     return this.meshes;
   }
 
   /** The level's sun skirts (game/sunSkirts.ts), where the sun casts shadows (Medium and High). */
   private skirts: Mesh | null = null;
-  private buildSkirts(name: string, doc: MapDocument): void {
-    this.skirts?.dispose();
-    this.skirts = null;
-    if (!this.scene.getLightByName('sun')?.getShadowGenerator() || !perfOn('sunskirts')) return;
-    // (See-through faces cast nothing: atmosphere.ts sortPending.)
-    const like = this.meshes[0];
-    if (like) this.skirts = sunSkirtMesh(this.scene, this.built.filter((g) => g.solid).flatMap((g) => g.faces), `${name}_skirts`, like, groundPoints(doc));
-    this.built = [];
-  }
-  /** The faces last built, by mesh, and whether its material casts (buildSkirts). */
-  private built: { faces: readonly RenderFace[]; solid: boolean }[] = [];
 
   /**
    * Style exactly these boxes (no trim, no terrain), replacing this styler's previous box meshes.
@@ -524,7 +470,6 @@ export class MapStyler {
     const kept = new Map<string, { mesh: Mesh; sig: string }>();
     const old = this.meshes;
     this.meshes = [...groups.entries()].map(([key, g]) => this.groupMesh(key, g, name, keep, kept));
-    this.built = keep === false ? [...groups.values()].map((g, i) => ({ faces: g.faces, solid: (this.meshes[i]!.material?.alpha ?? 1) >= 0.99 })) : [];
     const staying = new Set(this.meshes);
     for (const m of old) if (!staying.has(m)) this.drop(m);
     this.boxMeshes = kept;
@@ -594,10 +539,7 @@ export class MapStyler {
     let info = keep !== false ? this.faceInfo.get(f.corners) : undefined;
     if (info) return info;
     const b = boxes[f.box]!;
-    const tile = tiles.get(b.sourceId);
-    // Free blocks carry their own material on every face.
-    const own = b.surface ? { material: coreMaterials.get(b.surface.material), tint: b.surface.tint } : null;
-    const style = own?.material ? (own as ResolvedStyle) : resolveSurface(doc, tile, faceSlot(b, f.normal));
+    const style = faceStyle(doc, tiles.get(b.sourceId), b, f.normal);
     let key = styleKey(style);
     let a = 0x811c9dc5;
     let c = 0x01000193;
@@ -627,13 +569,24 @@ export class MapStyler {
       into.set(key, had);
       return had.mesh;
     }
+    const mesh = this.levelMesh(name, g.style, faceArrays(g.faces, 1 / g.style.material.scale, g.style.material.wrap), key);
+    into.set(key, { mesh, sig });
+    return mesh;
+  }
+
+  /** A mesh of the level: vertices worked out before (levelDrawing.ts), in one style. */
+  private levelMesh(name: string, style: ResolvedStyle, { positions, normals, uvs, indices }: FaceArrays, key = styleKey(style)): Mesh {
     const mesh = new Mesh(`${name}_${key}`, this.scene);
-    faceVertexData(g.faces, 1 / g.style.material.scale, g.style.material.wrap).applyToMesh(mesh);
-    mesh.material = this.material(g.style);
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.normals = normals;
+    vd.uvs = uvs;
+    vd.indices = indices;
+    vd.applyToMesh(mesh);
+    mesh.material = this.material(style);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
-    this.styleOf.set(mesh, g.style);
-    into.set(key, { mesh, sig });
+    this.styleOf.set(mesh, style);
     return mesh;
   }
 

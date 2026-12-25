@@ -398,11 +398,12 @@ few runs (`bench_ms=` on the `MAPMAKER_TIMES` line).
 (median of 5; setMap 490 → 37). A set piece's breakable walls 367 → ~105 ms; a one-bay room 675 → ~230 ms; a 1 m
 move 883 → ~510 ms (the plants regrow when a piece's outline moves: phase 1 left that as it was). Test ready **5.5 s →
 ~3.5–3.9 s** (match ready on a busy machine; the check's navmesh taken: 0.7 s of it):
-- The game view's drawn faces (a whole `visibleFaces` pass, 2.3 s of the start on the page) come from the navigation
-  check's worker, which works them out for the map as played after its navmesh (`packFaces`, sent as one buffer).
-  Test hands them over (`handPackedFaces`) and the game view takes them when its box list is the same
-  (`boxesPrint`), clipping again only what play draws apart (breakable walls): 0.2 s. Otherwise the editor's own
-  faces (when it shows every level), else a full pass.
+- The game view's level (a whole `visibleFaces` pass, 2.3 s of the start on the page) comes from the navigation check's
+  worker, which draws it for the map as played after its navmesh. Until 24 December it sent the faces; now it sends the
+  finished vertices of every level mesh and the strips that keep the sun out (`levelDrawing.ts`, no engine in it:
+  docs/perf/2026-12-24-test-start.md). Test hands them over (`handLevel`) and the game view takes them when they are of
+  the same drawn boxes, paint and ground (`levelPrint`). Otherwise the editor's own faces (when it shows every level),
+  else a full pass.
 - Test makes the map as played with `mapAsPlayed`, not `loadMap` (the checks validated it, and the match validates it
   as it loads), without its release block, whose check hashed the whole map twice once edited: 0.6 s → 0.2 s.
 
