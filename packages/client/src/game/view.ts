@@ -2667,6 +2667,8 @@ export class GameView {
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
     const gunCopies = this.warmGuns(guns, stage, spot);
     const ownArms = this.warmArms(o.own, stage);
+    // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
+    const endAuras = warmAuras(this.scene, stage);
     // A shot's tracer (a line: its own shader, first built by the first tracer drawn in view).
     const tracer = CreateLines('prewarm_tracer', { points: [new Vector3(0, 1, 0), new Vector3(0, 1.5, 3)] }, this.scene);
     tracer.color = Color3.White();
@@ -2688,8 +2690,6 @@ export class GameView {
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
     const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
-    // The outline of a burning fighter, the ice round a frozen one (arsenalVisuals.ts).
-    warmDraws.push(warmAuras(this.scene, stage));
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -2778,6 +2778,7 @@ export class GameView {
       releaseCanopy(this.scene, c.node, c.kind);
     }
     this.pickupsToBe.clear();
+    endAuras();
     for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
