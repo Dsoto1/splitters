@@ -24,6 +24,8 @@ doors' drawing (`scenarioVisuals.ts`) and the flags (STJ-FLAGS) are core-feel's.
 
 ## The common copy
 
+**Since 10:17 UTC on 25 December the common copy is what `docs/map-briefs/st_johns/scripts/join-all.sh` makes at a commit the campus session names** (`claude/cool-allen-ckicpb`, about six minutes; every list of all four sessions in landing order, with what each stage costs). Below is the copy before that, which the older pages stand on.
+
 `wip/stj-baseline`, moved on by the lead on 24 December, 23:10 UTC. The map is main's with **every finished list on it, in the order they go on the map**:
 
 1. the first buildings with every room furnished, and the rectory's two mended windows;
