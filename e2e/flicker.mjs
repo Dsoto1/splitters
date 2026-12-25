@@ -175,6 +175,66 @@ export function fieldPerSecond(stats, fps, limits = FLICKER_LIMITS) {
 }
 
 /**
+ * FLICKER-WHITE's measure (reported, not judged): one brightening of a wide part of the screen, or one darkening,
+ * however rare. The rule above counts flashes a second, and a single white-out is one flash. Between any two frames at
+ * most `windowMs` apart:
+ * - `up`: per share of the screen in WHITE_AREAS, the largest rise that share made, and how bright the dimmest of it
+ *   then was (`to`); `down` the same for falls, `to` how bright the dimmest of it had been.
+ * - `upShare`, `downShare`: per [change, level] in WHITE_LEVELS, the largest share of the screen that changed by at
+ *   least `change` and ended at `level` or brighter (fell from there).
+ * - `at`: the frame the largest rise (fall) of WHITE_AREAS' middle one ended at.
+ */
+export const WHITE_WINDOW_MS = 250;
+export const WHITE_AREAS = Object.freeze([0.25, 0.4, 0.8]);
+export const WHITE_LEVELS = Object.freeze([[0.2, 0.3], [0.2, 0.5], [0.4, 0.5], [0.4, 0.7], [0.6, 0.7]]);
+
+export function oneChange(stats, fps, windowMs = WHITE_WINDOW_MS) {
+  const span = Math.max(1, Math.round((windowMs / 1000) * fps));
+  const make = () => ({ by: WHITE_AREAS.map(() => ({ change: 0, to: 0 })), share: WHITE_LEVELS.map(() => 0), at: 0 });
+  const out = { up: make(), down: make() };
+  const n = stats[0]?.L.length ?? 0;
+  const hist = new Uint32Array(BINS + 1);
+  // From the dimmer state `a` to the brighter `b`: a rise when `b` is the later, a fall when it is the earlier.
+  const look = (a, b, o, frame) => {
+    const wide = WHITE_LEVELS.map(() => 0);
+    hist.fill(0);
+    for (let k = 0; k < n; k++) {
+      const d = b[k] - a[k];
+      if (d <= 0) continue;
+      hist[Math.min(BINS, Math.floor(d * BINS))]++;
+      for (let j = 0; j < WHITE_LEVELS.length; j++) if (d >= WHITE_LEVELS[j][0] && b[k] >= WHITE_LEVELS[j][1]) wide[j]++;
+    }
+    for (let j = 0; j < wide.length; j++) o.share[j] = Math.max(o.share[j], wide[j] / n);
+    WHITE_AREAS.forEach((area, j) => {
+      const need = Math.max(1, Math.ceil(area * n));
+      let count = 0;
+      let bin = BINS;
+      for (; bin > 0 && (count += hist[bin]) < need; bin--);
+      const change = bin / BINS;
+      if (change <= o.by[j].change) return;
+      let to = 1;
+      for (let k = 0; k < n; k++) if (Math.floor((b[k] - a[k]) * BINS) >= bin) to = Math.min(to, b[k]);
+      o.by[j] = { change, to };
+      if (j === 1) o.at = frame;
+    });
+  };
+  for (let i = 1; i < stats.length; i++) {
+    for (let k = Math.max(0, i - span); k < i; k++) {
+      look(stats[k].L, stats[i].L, out.up, i);
+      look(stats[i].L, stats[k].L, out.down, i);
+    }
+  }
+  return out;
+}
+
+/** `oneChange` in one line of the log (a green run on GitHub keeps no files): one name per line, to be read back. */
+export function whiteLine(name, seats, on, r) {
+  const n = (x) => +x.toFixed(3);
+  const of = (o) => ({ by: o.by.map((x) => [n(x.change), n(x.to)]), share: o.share.map(n), at: o.at });
+  return `FLICKER-WHITE ${JSON.stringify({ name, seats, calm: on, up: of(r.up), down: of(r.down) })}`;
+}
+
+/**
  * Measure a recorded moment. `frames`: [{ px, w, h, channels? }] in order at `fps`; or already `frameStats` results
  * ({ L, red, meanL, redArea }). Returns the numbers and the verdict:
  * { frames, seconds, meanL: [..], change: [..] (per frame, signed), transitions, perSecond (most in any second),

@@ -1,6 +1,6 @@
 // The flicker check's measure (e2e/flicker.mjs): WCAG 2.3.1's general and red flash thresholds on synthetic frames.
 import { describe, expect, it } from 'vitest';
-import { FLICKER_LIMITS, analyseFrames, areaChange, luminance, mostInWindow, redness, transitionsOf } from '../../../e2e/flicker.mjs';
+import { FLICKER_LIMITS, WHITE_AREAS, WHITE_LEVELS, analyseFrames, areaChange, frameStats, luminance, mostInWindow, oneChange, redness, transitionsOf, whiteLine } from '../../../e2e/flicker.mjs';
 
 const W = 40;
 const H = 20;
@@ -106,5 +106,39 @@ describe('the flicker measure', () => {
     const slow = analyseFrames(clip(3, (i) => [Math.round(150 + 50 * Math.cos((2 * Math.PI * i) / FPS)), 0, 0]), FPS);
     expect(slow.red.onsets).toEqual([]);
     expect(slow.pass).toBe(true);
+  });
+});
+
+describe("one white-out's measure (reported, not judged)", () => {
+  const of = (frames) => oneChange(frames.map((f) => frameStats(f.px, f.w, f.h)), FPS);
+  const white = (seconds, from = 40, where = () => true) => clip(2, (i, x, y) => grey(where(x, y) && i >= 20 && i < 20 + seconds * FPS ? 255 : from));
+
+  it('sees one of 0.1 s and one of 1 s, from day and from night, over the whole screen and over one of two views', () => {
+    for (const seconds of [0.1, 1]) for (const from of [10, 120]) {
+      const r = of(white(seconds, from));
+      expect(r.up.by.every((b) => b.change > 0.75 && b.to > 0.99)).toBe(true);
+      expect(r.up.share).toEqual(WHITE_LEVELS.map(() => 1));
+      expect(r.down.share).toEqual(WHITE_LEVELS.map(() => 1));
+      expect(r.up.at).toBe(20);
+      const half = of(white(seconds, from, (_x, y) => y < H / 2));
+      expect(half.up.share).toEqual(WHITE_LEVELS.map(() => 0.5));
+      expect(half.up.by.map((b) => b.change > 0.7)).toEqual(WHITE_AREAS.map((a) => a <= 0.5));
+      // The rule on flashes a second lets each of them through.
+      expect(analyseFrames(white(seconds, from), FPS).pass).toBe(true);
+    }
+  });
+
+  it('counts a brightening eased in within a quarter of a second whole, and a slow one only in part', () => {
+    const ease = (seconds) => of(clip(2, (i) => grey(Math.round(255 * Math.min(1, Math.max(0, (i - 5) / (seconds * FPS))))))).up.by[1].change;
+    expect(ease(0.2)).toBeGreaterThan(0.99);
+    expect(ease(1.5)).toBeLessThan(0.5);
+  });
+
+  it('a steady picture has none; the line in the log reads back', () => {
+    const r = of(clip(1, () => grey(90)));
+    expect(r.up.by.every((b) => b.change === 0)).toBe(true);
+    const line = whiteLine('rocket', 2, true, of(white(0.1)));
+    expect(line).not.toContain('\n');
+    expect(JSON.parse(line.replace('FLICKER-WHITE ', ''))).toMatchObject({ name: 'rocket', seats: 2, calm: true, up: { share: WHITE_LEVELS.map(() => 1), at: 20 } });
   });
 });
