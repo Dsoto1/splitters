@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_zymcuspwez5mxcjz",
-      "revision": 113,
-      "contentHash": "sha256:36ac039e5294edf626551ef9827b700e911d7e58b0f7c6c903565571d307fd8f",
+      "versionId": "v_r2lyzwrykddu47il",
+      "revision": 115,
+      "contentHash": "sha256:cb209aa6755600f5ad6b5b063773b6012b65ee58768d8b243dc5f67bfd337137",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-25T21:12:22.504Z"
+      "releasedAt": "2026-12-25T21:12:52.696Z"
     },
     "category": "modern"
   },
@@ -10447,15 +10447,15 @@
     {
       "id": "block_hbz1lysllp",
       "position": [
-        92.3,
+        92.28,
         2.4,
-        -59.7
+        -59.72
       ],
       "kind": "block",
       "size": [
-        0.66,
+        0.7,
         11.5,
-        0.66
+        0.7
       ],
       "yaw": 0,
       "material": "core.paint_matte",
@@ -10469,15 +10469,15 @@
     {
       "id": "block_j5zgwec9zo",
       "position": [
-        95.7,
+        95.72,
         2.4,
-        -59.7
+        -59.72
       ],
       "kind": "block",
       "size": [
-        0.66,
+        0.7,
         11.5,
-        0.66
+        0.7
       ],
       "yaw": 0,
       "material": "core.paint_matte",
@@ -10491,15 +10491,15 @@
     {
       "id": "block_jb255komc3",
       "position": [
-        92.3,
+        92.28,
         2.4,
-        -56.3
+        -56.28
       ],
       "kind": "block",
       "size": [
-        0.66,
+        0.7,
         11.5,
-        0.66
+        0.7
       ],
       "yaw": 0,
       "material": "core.paint_matte",
@@ -10513,15 +10513,15 @@
     {
       "id": "block_99ql6x2ji0",
       "position": [
-        95.7,
+        95.72,
         2.4,
-        -56.3
+        -56.28
       ],
       "kind": "block",
       "size": [
-        0.66,
+        0.7,
         11.5,
-        0.66
+        0.7
       ],
       "yaw": 0,
       "material": "core.paint_matte",
@@ -16173,7 +16173,241 @@
       "position": [
         -140.41,
         0,
-        -75.51
+        -75.55
+      ],
+      "kind": "block",
+      "size": [
+        0.74,
+        3.44,
+        0.86
+      ],
+      "yaw": 0,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_wvguc94r5u",
+      "position": [
+        -150.889,
+        -0.29,
+        122.791
+      ],
+      "kind": "block",
+      "size": [
+        0.07,
+        2.5,
+        1.848
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_86bl8wy25j",
+      "position": [
+        -22.889,
+        0.66,
+        130.791
+      ],
+      "kind": "block",
+      "size": [
+        0.07,
+        2.5,
+        1.848
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ft27spx9yy",
+      "position": [
+        61.111,
+        1.01,
+        130.791
+      ],
+      "kind": "block",
+      "size": [
+        0.07,
+        2.5,
+        1.848
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_30cegu92qq",
+      "position": [
+        101.209,
+        0.31,
+        105.111
+      ],
+      "kind": "block",
+      "size": [
+        1.848,
+        2.5,
+        0.07
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_idzse66szw",
+      "position": [
+        153.111,
+        2.36,
+        126.791
+      ],
+      "kind": "block",
+      "size": [
+        0.07,
+        2.5,
+        1.848
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_425ttjkekj",
+      "position": [
+        170.889,
+        2.36,
+        126.791
+      ],
+      "kind": "block",
+      "size": [
+        0.07,
+        2.5,
+        1.848
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_r9ccsmcpfw",
+      "position": [
+        189.111,
+        -6.84,
+        -77.209
+      ],
+      "kind": "block",
+      "size": [
+        0.07,
+        2.5,
+        1.848
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_8gs2pocraw",
+      "position": [
+        -104.9,
+        4,
+        -62.8
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.two_seat",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_6pit8g0jkr",
+      "position": [
+        -105.05,
+        8,
+        -61.27
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.armchair",
+      "yaw": -2.356,
+      "scale": 1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "light_osxbi37le5",
+      "position": [
+        -108,
+        7.3,
+        -64.7
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe9c4",
+      "intensity": 0.9,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_x8r2ajqiur",
+      "position": [
+        -108,
+        11.3,
+        -64.7
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe9c4",
+      "intensity": 0.9,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "block_iywu1l1pe2",
+      "position": [
+        -140.41,
+        0,
+        -68.49
       ],
       "kind": "block",
       "size": [
@@ -16191,158 +16425,18 @@
       "health": 120
     },
     {
-      "id": "block_wvguc94r5u",
-      "kind": "block",
+      "id": "light_kzih3uygo2",
       "position": [
-        -150.889,
-        -0.29,
-        122.791
+        -113.4,
+        -0.9,
+        -71.2
       ],
+      "kind": "light",
       "yaw": 0,
-      "size": [
-        0.07,
-        2.5,
-        1.848
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_86bl8wy25j",
-      "kind": "block",
-      "position": [
-        -22.889,
-        0.66,
-        130.791
-      ],
-      "yaw": 0,
-      "size": [
-        0.07,
-        2.5,
-        1.848
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_ft27spx9yy",
-      "kind": "block",
-      "position": [
-        61.111,
-        1.01,
-        130.791
-      ],
-      "yaw": 0,
-      "size": [
-        0.07,
-        2.5,
-        1.848
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_30cegu92qq",
-      "kind": "block",
-      "position": [
-        101.209,
-        0.31,
-        105.111
-      ],
-      "yaw": 0,
-      "size": [
-        1.848,
-        2.5,
-        0.07
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_idzse66szw",
-      "kind": "block",
-      "position": [
-        153.111,
-        2.36,
-        126.791
-      ],
-      "yaw": 0,
-      "size": [
-        0.07,
-        2.5,
-        1.848
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_425ttjkekj",
-      "kind": "block",
-      "position": [
-        170.889,
-        2.36,
-        126.791
-      ],
-      "yaw": 0,
-      "size": [
-        0.07,
-        2.5,
-        1.848
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_r9ccsmcpfw",
-      "kind": "block",
-      "position": [
-        189.111,
-        -6.84,
-        -77.209
-      ],
-      "yaw": 0,
-      "size": [
-        0.07,
-        2.5,
-        1.848
-      ],
-      "material": "core.dark_wood",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
+      "color": "#ffe9c4",
+      "intensity": 0.8,
+      "range": 8,
+      "fixture": "none"
     }
   ],
   "factions": [],
@@ -18572,7 +18666,7 @@
         "road"
       ],
       "width": 3,
-      "style": "flagstone",
+      "style": "cobble",
       "lay": true
     },
     {
@@ -20677,6 +20771,12 @@
         "roles": {
           "facade": "collegiate_red"
         },
+        "hide": [
+          115,
+          120,
+          125,
+          130
+        ],
         "options": {
           "offices": "double"
         }
@@ -20689,7 +20789,12 @@
       "y": -9,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "hide": [
+          18
+        ]
+      }
     }
   ],
   "setPieceDefs": [
