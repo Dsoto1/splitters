@@ -161,7 +161,7 @@ const edges = pair();
 const steps = pair();
 const before = pair();
 const after = pair();
-/** The sheet's: where between two rays the further surface begins, if not at the edge (behind a window's edge there may be a doorway in the wall it is on). */
+/** The sheet's: where between two rays the further surface begins, if not at the edge: behind a window's edge comes its reveal, and there may be a doorway in the wall behind (then 2 more). */
 const begins = pair();
 const way: V3 = { x: 0, y: 0, z: 0 };
 const normal: V3 & { prop?: boolean } = { x: 0, y: 0, z: 0 };
@@ -306,10 +306,11 @@ function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k:
   let hi = 1;
   before[axis][k] = run[k]!;
   after[axis][k] = run[n]!;
-  /** The further one's ray, how far on from there it was met, and the first that went past it. */
+  /** The further one's ray; how far on from there it was met last, and the first ray that was off it: past it, or (`side`) on the edge's own side, a window's reveal, all the way to the edge. */
   const end = b < a ? 1 : 0;
   let met: number = end;
   let past = -1;
+  let side = false;
   if (more)
     for (let i = 0; i < HALVE; i++) {
       const m = (lo + hi) / 2;
@@ -321,9 +322,11 @@ function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k:
       // (The sheet's pieces are seen from everywhere: what lies behind the nearer one's plane, a window's far side through a
       // thick wall, goes with the further one, or the wall's face would hang on into the opening.)
       const first = exact && w < Math.max(mine, next) - same / 2 ? mine < next : Math.abs(w - mine) < Math.abs(w - next);
-      if (exact && past < 0 && first === (end === 0)) {
-        if (w < Math.min(mine, next) * (1 - SAME / 2)) past = m;
-        else met = m;
+      if (exact && (past < 0 || side) && first === (end === 0)) {
+        const far = Math.min(mine, next);
+        if (w < far * (1 - SAME / 2)) [past, side] = [m, false];
+        else if (w < far * (1 + SAME / 2)) [met, past] = [m, -1];
+        else if (past < 0) [past, side] = [m, true];
       }
       if (first) {
         lo = m;
@@ -336,28 +339,28 @@ function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k:
   const edge = (lo + hi) / 2;
   edges[axis][k] = edge;
   if (!exact || !more) return rays;
-  /** The further surface `m` of the way; and whether a ray there goes past it. */
+  /** The further surface `m` of the way; and whether a ray there goes past it (or is stopped before it). */
   const at = (m: number): number => (end ? b - run[n]! * (1 - m) : a + run[k]! * m);
-  const gone = (m: number): boolean => {
+  const gone = (m: number, before = false): boolean => {
     const w = shoot(f, net, cast, x + (axis ? 0 : m), y + (axis ? m : 0));
     rays++;
-    return w !== null && w < at(m) * (1 - SAME / 2);
+    return w !== null && (w < at(m) * (1 - SAME / 2) || (before && w > at(m) * (1 + SAME / 2)));
   };
   // (Along a wall the edge may be so far from its ray that a doorway fits in between.)
-  if (past < 0 && !axis && net.yaw !== GUN && at(end) > 1 / RAIL.reach)
+  if ((past < 0 || side) && !axis && net.yaw !== GUN && at(end) > 1 / RAIL.reach)
     for (const look of LOOKS) {
       const [p, q] = [end + (edge - end) * look[0], end + (edge - end) * look[1]];
       if (metres(at(p), at(q), Math.abs(q - p) * net.turn) < WIDE || !gone((p + q) / 2)) continue;
-      [met, past] = [end, (p + q) / 2];
+      [met, past, side] = [end, (p + q) / 2, false];
       break;
     }
   if (past < 0) return rays;
   for (let i = 0; i < HALVE - 2; i++) {
     const m = (met + past) / 2;
-    if (gone(m)) past = m;
+    if (gone(m, side)) past = m;
     else met = m;
   }
-  begins[axis][k] = met;
+  begins[axis][k] = side ? (met + past) / 2 : met + 2;
   return rays;
 }
 
@@ -548,6 +551,7 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   third(out, o, more[1]);
   /** Which side begins further on than at the edge (1 the first ray's, 2 the other), and its own four places. */
   let late = 0;
+  let door = -1;
   if (exact)
     for (let i = 0; i < 4; i++) {
       const at = begins[i < 2 ? 0 : 1][i === 1 ? k + N : i === 3 ? k + 1 : k]!;
@@ -557,7 +561,8 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
       const side = (mine >> (w4[q]! < w4[p]! ? q : p)) & 1 ? 1 : 2;
       if (late && side !== late) continue;
       late = side;
-      begin4[i] = at;
+      begin4[i] = at >= 2 ? at - 2 : at;
+      if (at >= 2) door = door < 0 ? i : 4;
     }
   const later = RAIL_CELLS * 2 + k * 3;
   if (exact) g[later] = late;
@@ -565,10 +570,8 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   if (low === up) {
     straight(edge4, low, out, o + 1);
     if (!late) return 0;
-    // (Seen on one side only it is taken to go through: over a doorway's head no light rather than a pane under it.)
-    const [p, q] = low ? [0, 1] : [2, 3];
-    if (begin4[p] === edge4[p]) begin4[p] = begin4[q]!;
-    else if (begin4[q] === edge4[q]) begin4[q] = begin4[p]!;
+    // (A doorway seen on one side only is taken to go through: over its head no light rather than a pane under it.)
+    if (door >= 0 && door < 4) begin4[door ^ 1] = begin4[door]!;
     straight(begin4, low, g, later + 1);
     return 0;
   }

@@ -308,7 +308,8 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
         // (Where a floor meets a wall the piece goes straight from one to the other, a hand's breadth or two off the corner.)
         if (got !== null && Math.abs(got - true_) < 0.08 * true_) on++;
       }
-    expect(on / all).toBeGreaterThan(0.97);
+    // (The narrow sides of the doorway itself stay dark.)
+    expect(on / all).toBeGreaterThan(0.96);
     // Bright in the middle, nothing outside the round beam.
     let most = 0;
     for (let i = 0; i < used; i++) most = Math.max(most, col[index[i]! * 4]!);
@@ -382,7 +383,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(twice / once).toBeLessThan(0.0005);
   });
 
-  it('for phones: through a window at a wall with an open doorway in it, the wall is lit and the doorway holds no pane of light', () => {
+  it('for phones: through a window at a wall with an open doorway in it, the wall is lit as far as the light gets and no further, and the doorway holds no pane of light', () => {
     // The window's two edges, the wall that runs away behind it, and 6.3 m along that wall the doorway, 1 m wide.
     const t = 0.12;
     const wall = [box(-t, 0, t, t, 3, 6.4), box(-t, 0, 7.4, t, 3, 9), box(-t, 2.2, 6.4, t, 3, 7.4)];
@@ -390,8 +391,9 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     const pos = new Float32Array(SHEET_POINTS * 3);
     const index = new Uint16Array(SHEET_POINTS * 3);
     const met = new Float32Array(RAIL_MET);
-    const lit = { wall: 0, open: 0 };
+    const lit = { wall: 0, open: 0, wrong: 0, missing: 0 };
     let most = 0;
+    const cast = rays(house);
     for (let x = -7.4; x <= -1.8; x += 0.1) {
       const f = beamFrame({ x, y: 1.42, z: -4.4 }, { x: -2.6 - x, y: 0.1, z: 5 });
       const used = sheetOf(f, grid(f, house, true, met), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index, met);
@@ -408,14 +410,25 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
             const [a, b, d] = [0, 1, 2].map((i) => (c[(i + 1) % 3]![0] - c[i]![0]) * (y - c[i]![1]) - (c[(i + 1) % 3]![1] - c[i]![1]) * (z - c[i]![0])) as [number, number, number];
             return (a > 0 && b > 0 && d > 0) || (a < 0 && b < 0 && d < 0);
           });
-          if (!covered) continue;
-          if (z > 6.4 && z < 7.3) open++;
-          else lit.wall++;
+          if (z > 6.35 && z < 7.4) {
+            if (covered && z > 6.4 && z < 7.3) open++;
+            continue;
+          }
+          // (Within the round beam, with a hand's breadth to spare at its edge.)
+          const d = { x: -t - f.o.x, y: y - f.o.y, z: z - f.o.z };
+          const l = Math.hypot(d.x, d.y, d.z);
+          if ((d.x * f.d.x + d.y * f.d.y + d.z * f.d.z) / l < Math.cos(RAIL.half * 0.9)) continue;
+          const there = (cast(f.o, { x: d.x / l, y: d.y / l, z: d.z / l }, 60) ?? 60) > l - 0.03;
+          if (covered) lit[there ? 'wall' : 'wrong']++;
+          else if (there) lit.missing++;
         }
       lit.open += open;
       most = Math.max(most, open * 0.05 ** 2);
     }
     expect(lit.wall).toBeGreaterThan(80000);
+    // (A window's reveal taken for a part of the wall behind it: 10 % too far.)
+    expect(lit.wrong / lit.wall).toBeLessThan(0.04);
+    expect(lit.missing / (lit.wall + lit.missing)).toBeLessThan(0.2);
     // (What is left is a strip at its foot from some places. Without looking for doorways a tenth, and from some places the whole of it, 1.9 m².)
     expect(lit.open / lit.wall).toBeLessThan(0.03);
     expect(most).toBeLessThan(0.6);

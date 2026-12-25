@@ -1035,8 +1035,12 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   is made anew in the middle of a fight. People in the beam aren't lit then. How much brighter (`RAIL.strong`,
   `sheetShade`) is a wall's own sum: its shader adds lights up as screen colours and makes light of the total at the end.
   Furniture takes more of the sky's light and less of a lamp's: 0.15 of that (`RAIL.prop`; the rays know a prop from a
-  wall). Where a lamp of the map shines on the spot already, as much less. Under the material's colours lies no curve of
-  the picture's (its own image processing is off): what is added is a number, not a colour.
+  wall). Where a lamp of the map shines on the spot already, as much less; and in a phone's rooms, which get twice the
+  sky's light, as much less that a wall ends up as bright as on High (`RAIL.sky`). Under the material's colours lies no
+  curve of the picture's (its own image processing is off): what is added is a number, not a colour. The pieces end where
+  the rays did: turned on by more than 3 degrees a light gets new rays in the next frame, yours first, and waits for them
+  (`RAIL.lead`). Where a doorway may lie behind another opening's edge, or between two rays far apart on a wall, a few
+  more rays look for it: a pane of light would hang in it.
 - **How many:** Low and Medium two, High four; a shared screen as many as High. The page's own players' first, then the
   nearest within 60 m; the others show their lens (the eight nearest), a steady point, brighter the straighter it looks at
   you. One light a fighter, whichever way their gun is drawn: in their own hands, in the others' views of a shared screen,
@@ -1056,7 +1060,8 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   and two, held to six changes a second within any ten degrees with the setting on and off. The same wall is a unit test of
   the brake (client/test/railLight.test.ts).
 - **Known limits:** people throw no shadow; what is narrower than the rays are apart (24 cm at 3 m) throws none; two
-  openings one behind the other can cost a corner of the light for a third of a second.
+  openings one behind the other can cost a corner of the light for a third of a second; as flat pieces a doorway behind a
+  window can keep a strip of light at its foot.
 - `?rail=sheet` draws the flat pieces everywhere, `?rail=off` nothing, `?rail=cone` the pale cone it was before RAIL-LIGHT
   (to set the two side by side on a real device). Unit tests: client/test/railLight.test.ts,
   client/test/railLightPlan.test.ts (`seenAt` is the shader's sum in TypeScript).
