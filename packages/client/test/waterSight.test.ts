@@ -240,6 +240,29 @@ describe('whether any of a water can be seen (WaterSight)', () => {
     expect(frames / 12).toBeLessThan(5);
   });
 
+  it("over a wall's top the water's far rim shows first: a slit that shows only that is met within a few frames", () => {
+    // A cabin 7 m over the sea; in the wall before the eye a slit 3 m wide and 7 cm high, just under the height of the horizon.
+    const slit = box([-1.5, 7.1, 3], [1.5, 7.17, 3.3]);
+    const front = [box([-12, 5.7, 3], [-1.5, 9, 3.3]), box([1.5, 5.7, 3], [12, 9, 3.3]), box([-1.5, 5.7, 3], [1.5, 7.1, 3.3]), box([-1.5, 7.17, 3], [1.5, 9, 3.3])];
+    const world = new PhysicsWorld([box([-12.3, -3, -12.3], [12.3, 5.7, 3.3]), ...front, slit, box([-12.3, 5.7, -12], [-12, 9, 3]), box([12, 5.7, -12], [12.3, 9, 3]), box([-12, 5.7, -12.3], [12, 9, -12]), box([-12.3, 9, -12.3], [12.3, 9.3, 3.3])]);
+    worlds.push(world);
+    const sea: WaterSheet = { x0: -160, x1: 160, z0: -160, z1: 160, y: -1.5 };
+    const eye = { x: 0, y: 5.7 + 1.62, z: 0 };
+    const shut = wallAt(world, 0, 7.13, 3.1);
+    const sight = new WaterSight();
+    let frames = 0;
+    for (let round = 0; round < 12; round++) {
+      expect(stand(sight, world, eye, HIDDEN_AFTER + 3 * round, NORTH, sea)).toBe(false);
+      world.setBoxEnabled(shut, false);
+      world.commit();
+      while (!sight.look(drawn(world), eye, sea, NORTH)) frames++;
+      world.setBoxEnabled(shut, true);
+      world.commit();
+      stand(sight, world, eye, HIDDEN_AFTER, NORTH, sea);
+    }
+    expect(frames / 12).toBeLessThan(4);
+  });
+
   it('water in a room under the ground has land over all of it, and is seen all the same', () => {
     const under = { ...POOL, land: () => true };
     const world = hall({ doorway: true });

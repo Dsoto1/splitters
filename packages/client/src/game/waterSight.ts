@@ -99,6 +99,9 @@ function even(n: number, b: number): number {
   return r;
 }
 
+/** `u` (0 to 1) drawn towards both ends: over a wall's top or a ship's side a water's far rim shows first, under a lintel its near one. */
+const rimmed = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
+
 /** The point on the water the last ray went to. */
 const TO: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -164,7 +167,7 @@ class Start {
 
   /**
    * Whether a ray from here to the next point on the water (TO) gets there (null: that point is dry, under land, or off the water).
-   * The points lie as evenly in the picture as they can; with `about`, close round that one.
+   * The points lie evenly in the picture, closer together towards the water's far and near rim; with `about`, close round that one.
    */
   reaches(world: SightWorld, s: WaterSheet, about: Vec3 | null): boolean | null {
     const { x, y, z } = this.at;
@@ -184,7 +187,7 @@ class Start {
     if (!(far > near)) return null;
     const r0 = 1 / Math.hypot(far, h);
     const r1 = 1 / Math.hypot(near, h);
-    const r = about ? (1 + (even(n, 3) * 2 - 1) * NEAR_SHARE) / Math.hypot(about.x - x, about.z - z, h) : r0 + (r1 - r0) * even(n, 3);
+    const r = about ? (1 + (even(n, 3) * 2 - 1) * NEAR_SHARE) / Math.hypot(about.x - x, about.z - z, h) : r0 + (r1 - r0) * rimmed(even(n, 3));
     if (r < r0 || r > r1) return null;
     const t = Math.sqrt(Math.max(0, 1 / (r * r) - h * h));
     TO.x = x + dx * t;
