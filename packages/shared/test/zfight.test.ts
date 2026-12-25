@@ -334,13 +334,14 @@ describe('visibleFaces on real maps', () => {
 });
 
 /**
- * The pieces that keep a quarter turn to three decimals (1.571), so that they miss what stands beside them by a few hundredths
- * of a millimetre and both draw: the tunnel kit's curved linings and the bandstand's roof (COARSE-TURNS in docs/QUEUE.md).
+ * The pieces that draw sides twice because they keep a quarter turn to three decimals (1.571) and so miss what stands beside
+ * them by a few hundredths of a millimetre: four of the tunnel kit's and the bandstand's roof (COARSE-TURNS in docs/QUEUE.md).
  */
+const COARSE = ['core.tunnel_road_wide_t', 'core.tunnel_concrete_t', 'core.tunnel_concrete_to_cave', 'core.tunnel_brick_to_concrete', 'setpiece.bandstand'];
 const coarseTurns = (id: string): RegExp => {
   const map = JSON.parse(readFileSync(new URL(`${id}.json`, MAPS), 'utf8')) as { classicStructure: { tiles: { id: string; tile: string }[] }; setPieces?: { id: string; piece: string }[] };
-  const tiles = map.classicStructure.tiles.filter((t) => t.tile.startsWith('core.tunnel_')).map((t) => t.id);
-  const pieces = (map.setPieces ?? []).filter((p) => p.piece === 'setpiece.bandstand').map((p) => `sp_${p.id}_\\d+`);
+  const tiles = map.classicStructure.tiles.filter((t) => COARSE.includes(t.tile)).map((t) => t.id);
+  const pieces = (map.setPieces ?? []).filter((p) => COARSE.includes(p.piece)).map((p) => `sp_${p.id}_\\d+`);
   return new RegExp(`^(${[...tiles, ...pieces].join('|') || '-'})$`);
 };
 
