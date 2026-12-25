@@ -52,6 +52,11 @@ are the same in all of them. The second Test took the ready level too; the one r
 check wasn't back yet. What differs from picture to picture on both builds is what moves: grass, clouds, smoke, bots. The grain on
 props differed as well, by which prop had loaded first: a fault of main's own, mended by itself (GRAIN-SCALE).
 
+Low and Medium, looked at the same way after the landing (25 December, 00:20 UTC): ten places on each, MapMaker before, two Tests,
+a Test right after an edit, MapMaker after. Walls, floors, roofs and doors are the same in every pair. On Low between none and
+0.3 % of a picture's dots differ, all on things that move: a pickup turning, puffs of smoke, somebody walking by. On Medium up to
+3 %, nearly all of it grass and trees in the wind.
+
 ## The time
 
 St. Jasper's opened in MapMaker, its check back, then Test with 3 bots, each time in a fresh browser, the three builds in turn, in
