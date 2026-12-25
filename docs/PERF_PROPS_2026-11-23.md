@@ -211,6 +211,80 @@ in one after it.) Two differences, both the merged look's:
 has vertices of its own), 317 → 320 MB of arrays in the page, the script heap the same (390, 388 MB), the time to play
 the same (65.4, 63.9 s on this machine).
 
+## Our own furniture in one material (KIT-ONE-MATERIAL, 25 December 2026)
+
+A piece of our own kit is one material, named after its surface (`content/surfaces.json`: wood, metal, fabric …), with
+its colours in its vertices. So a furnished square was a merged mesh, and a draw, for each of nine surfaces: 36 of the
+225 draws a picture with St. Jasper's nine front buildings furnished, on Low (the Capacity session's count at 34 places,
+`docs/verify/2026-12-24-stj-capacity/one-kit-material.md`).
+
+**On Low nothing but two numbers tells the surfaces apart**, how rough and how metallic they are: their grain is left
+off there (`content/propSurfaces.ts`). Now a square's furniture is **one mesh in one material** (`game/kitOne.ts`;
+`?perfoff=kitone`: a mesh a surface, as before). The material reads both numbers from a table of 16 × 1 texels, one a
+surface, as the characters' gear does. Where in the table a vertex reads is its second texture coordinate, the grain's,
+which nothing uses on Low. Medium and High are as they were.
+
+- **Only what may share it does.** Everything else a material carries stays in the key: colour, transparency, glow,
+back   faces, whatever is set on it one day. See-through glass stays a draw of its own (and isn't merged at all). -
+**Only the merged squares draw with it.** The models keep their materials: a copy dithering between levels, a model
+too   heavy to merge, MapMaker and its palette's pictures are drawn as before. - **Changing the level in Options**
+counts from the next match, as Options says: that match makes its squares by the   new level, nine meshes or one
+(`docs/verify/2026-12-24-stj-capacity/kit-level.mjs`). The pause menu has no such setting. - **After a lost graphics
+context, a late model or a round's reset** a square is made again in the same material. What a   running match changes
+on a material (the scene's exposure, a settled material frozen) is no difference of look.
+
+**Draw calls on Low**, one build with the switch off and on, 844 × 390, nobody else on the map. At none of these places
+does it draw more; triangles rise by half a percent, since a square is drawn whole:
+
+| St. Jasper's, Low | The phone test's 34 places, mean | of it our merged furniture | The dearest of them | All 47 places, mean | Triangles, mean of the 34 |
+|---|---|---|---|---|---|
+| Main's map now | 205 → **189** | 23 → 7 | 378 → **345** | 204 → 188 | 868,684 → 874,030 |
+| With the nine front buildings | 225 → **198** | 36 → 9 | 412 → **358** | 223 → 197 | 939,638 → 944,013 |
+
+| Map, Low | Places | Kit meshes in its squares | Draws, mean | Places with more | Points that differ, at the worst place |
+|---|---|---|---|---|---|
+| `st_johns` with the front | 12 | 69 → 12 | 224 → **198** | 0 | 0.68 % by at most 3 of 255 |
+| the same, two views | 6 | 69 → 12 | 342 → **302** | 0 | 0.55 % by at most 2 of 255 |
+| `iron_maw` | 8 | 37 → 13 | 271 → **253** | 0 | 1.54 % by at most 1 of 255 |
+| `runway_nine` | 8 | 22 → 4 | 214 → **204** | 0 | 5.17 % by at most 1 of 255 |
+| `breakyard` | 6 | 21 → 4 | 87 → **77** | 0 | 2.43 % by at most 1 of 255 |
+| `riot_junction` | 8 | 18 → 4 | 197 → **190** | 0 | 1.47 % by at most 1 of 255 |
+| `capitol_mall` | 8 | 18 → 6 | 183 → **177** | 0 | 0.33 % by at most 1 of 255 |
+| `test_coverage` | 8 | 66 → 17 | 328 → **304** | 0 | 0.96 % by at most 1 of 255 |
+
+Over the 69 maps with such furniture that were counted, the squares' kit meshes fall from 645 to 234; on none do they
+rise, on nine they stay (one surface a square): `docs/verify/2026-12-24-stj-capacity/kit-one/by-map.md`.
+
+**What it costs** is a longer index list. When a copy changes its level of detail, or breaks, its square's list is
+made again: that was its surface's list, now it is all the furniture of the square. Measured past the two fullest
+squares there are, St. Jasper's dormitories and school with the front furnished (148,000 and 134,000 triangles drawn
+at once), at a sprint, three rounds each way in turns, the middle one taken. Only the page's own work is in the times
+(the draw calls themselves were left out, there is no graphics card here), so a phone's are other ones:
+
+| Past the fullest squares | Draws | A picture, mean | The longest picture | of it the furniture's own update | Lists sent in a picture that sends any |
+|---|---|---|---|---|---|
+| The dormitory's middle floor, 174 m | 249 → **220** | 10.3 → **9.3 ms** | 17.1 → **16.1 ms** | 0.63 → 0.67 ms, longest 3.4 → 4.5 | 1.4 → 1.9 MB, at most 2.2 → 2.8 |
+| The school's rooms, 122 m | 314 → **277** | 11.2 → **10.5 ms** | 18.2 → **16.1 ms** | 0.63 → 0.70 ms, longest 3.2 → 3.4 | 1.2 → 1.8 MB, at most 2.1 → 2.5 |
+
+| The square with the most furniture that can break | One piece | Ten at once |
+|---|---|---|
+| `st_johns`: 53 pieces | 1.0 ms, 1 list, 1,260 KB → 1.2 ms, 1 list, 1,662 KB | 1.0 ms, 2 lists, 1,363 KB → 1.2 ms, 1 list, 1,662 KB |
+| `breakyard`: 16 pieces | 0.2 ms, 1 list, 30 KB → 0.2 ms, 1 list, 75 KB | 0.3 ms, 4 lists, 75 KB → 0.2 ms, 1 list, 75 KB |
+
+Whatever breaks in one frame is one list now, the whole square's.
+
+**Memory** is the same: the same vertices and as many indices, in fewer buffers. On that stage: 12 squares in 12
+meshes instead of 69, 68.7 MB of vertices and 2.7 MB of lists on the graphics card, 8.7 MB in the page (before: 68.7,
+2.7 and 8.7). The fullest square: 521,290 vertices, 25.0 + 0.7 MB in 1 mesh, before 25.0 + 0.7 MB in 9. One more
+shader is compiled on Low, and a pixel of furniture looks once into the table.
+
+**The picture is the same:** 12 places on the front's stage, 6 with two views and 46 on six other maps, near and far,
+indoors and out, the game's clock held so that only the change can differ. At the worst place 17,013 of 329,160 points
+differ, by one step of 255 at most; the largest difference anywhere is 3 steps, and never more than 11 points of a
+picture are over two. (The table's numbers are 8-bit, off by 0.002 at most.) Pieces that break are gone from the
+picture at once and back in the next round, the same to the point. After a lost graphics context the squares are made
+again in the same material, the same to the point.
+
 ## What's left
 
 - **Textured props with several pictures** stay a draw per picture (a car: paint and glass; the cannon). Repacking
