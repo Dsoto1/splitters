@@ -1,7 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
@@ -590,7 +590,8 @@ export class PathTool {
       order.push(meshes);
     };
     const ball = (into: Mesh[], name: string, at: Vec3, size: number, mat: StandardMaterial) => {
-      const s = CreateSphere(name, { diameter: size, segments: 8 }, scene);
+      const s = new Mesh(name, scene);
+      this.ballShape(size).geometry!.applyToMesh(s);
       s.position.set(at.x, at.y, at.z);
       s.material = mat;
       s.isPickable = false;
@@ -686,6 +687,23 @@ export class PathTool {
       this.lineMats.set(hex, holder);
     }
     return holder.material!;
+  }
+
+  /**
+   * One ball per size, whose shape every handle of that size shares: after an edit that lays the ground again all paths'
+   * handles are drawn again (St. Jasper's has 306), and a ball made from nothing each time took a quarter of the edit.
+   */
+  private readonly balls = new Map<number, Mesh>();
+
+  private ballShape(size: number): Mesh {
+    let holder = this.balls.get(size);
+    if (!holder) {
+      holder = CreateSphere(`pathBall_${size}`, { diameter: size, segments: 8 }, this.host.scene);
+      holder.isPickable = false;
+      holder.setEnabled(false);
+      this.balls.set(size, holder);
+    }
+    return holder;
   }
 
   /** The Paths pane: the list, a new path, and the selected one's uses and settings. */

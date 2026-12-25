@@ -1,6 +1,7 @@
 // MapMaker's Paths tool under the pointer: which point a click takes hold of, where Shift-click puts a new one, and where an end by another path goes.
 import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { applyCommand, endJoin, newMapDocument, pathJoins, type MapDocument, type MapPath } from '@tiletrigger/shared';
 import { PathTool } from '../src/editor/pathTool.ts';
@@ -44,8 +45,29 @@ function maker(paths = [path('a', [[0, 0, 0], [20, 0, 0], [40, 0, 0]]), path('b'
     tool.pointerDown({ x: from[0]!, y: 0, z: from[1]! }, false);
     tool.hover({ x, y: 0, z });
   };
-  return { tool, click, drag, drop: () => tool.pointerUp(), spots, rings, labels, held, paths: () => doc.paths! };
+  /** The balls on the paths' points. */
+  const balls = () => scene.meshes.filter((m) => /^pathPt\d+$/.test(m.name)) as Mesh[];
+  return { tool, click, drag, drop: () => tool.pointerUp(), spots, rings, balls, labels, held, paths: () => doc.paths! };
 }
+
+describe('the balls on the points of the paths', () => {
+  it('of one size share one shape, drawn again too: every edit that lays the ground anew draws them all again', () => {
+    const m = maker();
+    const seen = m.balls();
+    const shapes = new Set(seen.map((b) => b.geometry));
+    expect(seen).toHaveLength(5);
+    expect(shapes.size).toBe(2);
+    // (Half a metre round the edited path's points, 35 cm round the other's, each where its point is.)
+    const half = (b: Mesh) => b.getBoundingInfo().boundingBox.extendSizeWorld.x;
+    expect(seen.map((b) => [b.position.x, b.position.z, Math.round(half(b) * 100)])).toEqual([[0, 0, 50], [20, 0, 50], [40, 0, 50], [0, 10, 35], [30, 2, 35]]);
+    m.tool.edit('b');
+    const again = m.balls();
+    expect(again).toHaveLength(5);
+    expect(again.some((b) => seen.includes(b))).toBe(false);
+    expect(again.every((b) => shapes.has(b.geometry))).toBe(true);
+    expect(again.map((b) => Math.round(half(b) * 100))).toEqual([35, 35, 35, 50, 50]);
+  });
+});
 
 describe('the Paths tool under the pointer', () => {
   it("Shift-click beside another path's point puts a point in the edited path; a plain click picks that path", () => {
