@@ -6,14 +6,15 @@
 # It writes the map, the two records every map step rewrites, the lists under the next free step numbers, the changelog's lines;
 # for the first buildings also the number in indoors.test.ts and the menu's picture (pictures/menu-chapel-rear.jpg, and its card);
 # for Harlan Pryce it takes the piece's own mends along (patches/stall-gaps.patch, with their test). It commits nothing.
-# Choices have to be said, yes or no. For the front, STARTS: three starts and a small health pack that hang about a metre over the ground come
-# down onto it, straight below where they are (the Athletics session's find; nothing else moves). With STARTS=no they can come down later, by a
-# landing of their own, starts, whenever it suits. For the gym, FLAG (Tide's flag on the court,
-# with six of its starts) and MAPLES (two steps of the grounds brought forward: the trees that hide the new street door stand aside).
-# The gym with the pool, and the churchyard (yard): the owner hasn't said yes to placing them yet. Both ask for OWNER_YES, where and when
+# Choices have to be said, yes or no. For the gym, FLAG (Tide's flag on the court, with six of its starts) and MAPLES (two steps of the
+# grounds brought forward: the trees that hide the new street door stand aside). For the churchyard, GATE (the north-east gate gets iron
+# leaves from four of the fence's panels left over there, a wall on either side, and pillars in the campus's stone).
+# The gym with the pool, the churchyard (yard) and the starts: the owner hasn't said yes to them yet. They ask for OWNER_YES, where and when
 # they did (the words go into the steps' comments); OWNER_YES=rehearsal tries it and writes "a rehearsal" there.
 # The gym takes the ladder test's two new points along (patches/pool-ladder-test.patch). The churchyard brings its own pieces along
-# (patches/headstones.patch and what the kit's generator makes of it), and goes any time after the first buildings.
+# (patches/headstones.patch and what the kit's generator makes of it), and goes any time after the first buildings. The starts: three starts and
+# a small health pickup that hang about a metre over the ground come down onto it, straight below where they are (the Athletics session's find;
+# nothing else moves), any time after the first buildings, by a landing of their own.
 # The chapel is on main since 25 December 2026, 06:44 UTC. The order from there is front, pryce, gym; what has to be on main first
 # stands in OLD_BUILDINGS.md and HALL_PIECES.md.
 #   landing.sh <checkout> table <map> [what went before]: works landing.tsv out again from that map, main's by default (about 7 minutes), after
@@ -23,10 +24,10 @@ T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, gym, yard or starts};
 RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_johns; M=maps/st_johns.json
 YES="the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC)"; LEFT="nothing is written"
 lists() { case $1 in # a landing with its choices: its lists as seed:file, in order
-  front*) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars"; [ "$1" = front ] || echo "155:starts-down";;
+  front) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars";;
   pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
-  yard) echo "34:churchyard";; starts) echo "155:starts-down";; esac; }
+  yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";; esac; }
 # What a map holds, without its version id and release time: the Capacity session's content number (weigh.ts).
 content() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const no=(k,v)=>k==="versionId"||k==="releasedAt"?undefined:v;console.log(require("crypto").createHash("sha256").update(JSON.stringify(d,no)).digest("hex").slice(0,12))' "$1"; }
 # apply <a landing with its choices> <map in> <map out>
@@ -38,10 +39,10 @@ cd "$T"
 if [ "$WHAT" = table ]; then
   # Every order: the front first, Harlan Pryce after it, the gym after Harlan Pryce, the churchyard and the starts anywhere after the front.
   grow() { # <map> <what is on it>
-    local w out c; for w in front front+starts starts pryce gym gym+flag gym+maples gym+flag+maples yard; do
-      case "$w" in front*) case " $2 " in *" front"*) continue;; esac;; *) case " $2 " in *" front"*) ;; *) continue;; esac;; esac
+    local w out c; for w in front starts pryce gym gym+flag gym+maples gym+flag+maples yard yard+gate; do
+      case "$w" in front) ;; *) case " $2 " in *" front "*) ;; *) continue;; esac;; esac
       case "$w" in gym*) case " $2 " in *" pryce "*) ;; *) continue;; esac; case " $2 " in *" gym"*) continue;; esac;; esac
-      if [ "$w" = starts ]; then case " $2 " in *starts*) continue;; esac; fi
+      case "$w" in yard*) case " $2 " in *" yard"*) continue;; esac;; esac
       case " $2 " in *" $w "*) continue;; esac
       out="$D/$(echo "$2 $w" | tr -d ' ').json"; apply "$w" "$1" "$out" || exit 1; c=$(content "$out"); printf '%s\t%s\t%s\t%s\n' "$(content "$1")" "$w" "$c" "$(echo $2 $w)" | tee -a "$D/table"
       grep -q "^$c	" "$D/table" || grow "$out" "$2 $w" # the same map by another order: its branch is done
@@ -54,12 +55,9 @@ asked() { [ -n "$OWNER_YES" ] || { echo "STOPPED: the owner has not said yes to 
   if [ "$OWNER_YES" = rehearsal ]; then YES="a rehearsal, the owner has not said yes to placing it"; else YES="the owner approved placing it ($OWNER_YES)"; fi; }
 choice() { case "${!1}" in yes) WITH="$WITH+$2"; LOG="$LOG$3";; no) ;; *) echo "STOPPED. Say $1=yes or $1=no (what it is: the head of this script)"; exit 1;; esac; }
 WITH=$WHAT
-GROUND="- St. Jasper's Military Academy: three starts and a small health pack stand on the ground now; they hung about a metre over it."
 case $WHAT in
   front) TITLE="the landing of the map's first buildings"
-    LOG="- St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in."
-    choice STARTS starts "
-$GROUND";;
+    LOG="- St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in.";;
   pryce) TITLE="Harlan Pryce's landing"
     LOG="- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.";;
   gym) TITLE="the landing of the gym and the pool"; asked "the gym and the pool"
@@ -68,10 +66,12 @@ $GROUND";;
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the painted circle of the gym's court, and six of Tide's starts are nearer to it."
     choice MAPLES maples "";;
   yard) TITLE="the churchyard's landing"; asked "the churchyard"
-    LOG="- St. Jasper's Military Academy: the churchyard by the old parish church is full again, with weathered headstones and obelisks of our own.
-- MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).";;
-  starts) TITLE="a small landing of its own"; YES="lane B's lead takes it along (25 December 2026, 06:55 UTC)"
-    LOG="$GROUND";;
+    LOG="- St. Jasper's Military Academy: the churchyard by the old parish church is full again, with weathered headstones and obelisks of our own, and its iron fence is one line with a gateway.
+- MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic)."
+    choice GATE gate "
+- St. Jasper's Military Academy: the north-east gate has iron leaves, a wall on either side and pillars in the campus's rough stone.";;
+  starts) TITLE="a small landing of its own"; asked "the three starts and the health pickup"
+    LOG="- St. Jasper's Military Academy: three starts and a small health pickup stand on the ground now; they hung about a metre over it.";;
   *) echo "front, pryce, gym, yard or starts"; exit 1;;
 esac
 [ -z "$(git status --porcelain -- $M CHANGELOG.md packages/shared/test $B)" ] || { echo "STOPPED: the map, the changelog, the tests or the map's folder already differ from the last commit"; exit 1; }
@@ -93,8 +93,8 @@ if [ $WHAT = gym ] && ! grep -q '{ x: 169, y: 0.05, z: 29.5 }' packages/shared/t
   echo "With it: patches/pool-ladder-test.patch (botPoolLadder.test.ts: the pool's ladder hangs on the west side now)."
 fi
 cp "$D/map.json" $M; k=0; i=$(lists "$WITH" | wc -w); N=$(ls $B | sed -nE 's/^steps-([0-9]+)-.*/\1/p' | sort -n | tail -1)
-for x in $(lists "$WITH"); do IFS=: read -r seed list <<< "$x"; k=$((k+1)); SAID=$YES; [ $list != starts-down ] || SAID="lane B's lead takes it along (25 December 2026, 06:55 UTC)"
-python3 - "$HERE/draft-$list.json" "$B/steps-$((N+k))-$list.json" $((N+k)) "$k" $i "$seed" "$TITLE" "$SAID" <<'PY'
+for x in $(lists "$WITH"); do IFS=: read -r seed list <<< "$x"; k=$((k+1))
+python3 - "$HERE/draft-$list.json" "$B/steps-$((N+k))-$list.json" $((N+k)) "$k" $i "$seed" "$TITLE" "$YES" <<'PY'
 import json,re,sys
 a,b,N,k,n,seed,title,yes=sys.argv[1:]; s=open(a).read(); d=json.loads(s)
 c=f"St. Jasper's step {N} (SEED={seed}), list {k} of {n} of {title}. As drafted and checked; {yes}."

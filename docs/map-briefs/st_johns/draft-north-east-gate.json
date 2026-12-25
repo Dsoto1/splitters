@@ -1,0 +1,19 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: the north-east gate gets leaves, a length of wall on either side, and pillars in the halls' stone (the Architecture session's find and draft, its second walk, place 8; here the leaves' kerb is let into the road and the walls run 10 cm into the pillars). After the churchyard's list, which leaves five iron panels over: four of them stand here. A small list of its own. SEED=228.",
+ "steps": [
+  {"op": "paint", "id": "block_2517", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "both pillars in the halls' rough stone"},
+  {"op": "paint", "id": "block_2524", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"},
+  {"op": "place", "what": "four of the churchyard's five left-over iron panels as two closed leaves between them, their kerb let into the road", "pick": "prop:kit.fence.iron", "x": 196, "z": 79.15, "pos": [196, 1.35, 79.151], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "move", "find": {"model": "kit.fence.iron", "near": [196, 79.15], "r": 0.1}, "to": [null, 1.35, null]},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 81.52, "pos": [196, 1.35, 81.517], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "move", "find": {"model": "kit.fence.iron", "near": [196, 81.52], "r": 0.1}, "to": [null, 1.35, null]},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 83.88, "pos": [196, 1.35, 83.883], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "move", "find": {"model": "kit.fence.iron", "near": [196, 83.88], "r": 0.1}, "to": [null, 1.35, null]},
+  {"op": "place", "pick": "prop:kit.fence.iron", "x": 196, "z": 86.25, "pos": [196, 1.35, 86.249], "facing": 90, "fields": {"Scale": 1.3}},
+  {"op": "move", "find": {"model": "kit.fence.iron", "near": [196, 86.25], "r": 0.1}, "to": [null, 1.35, null]},
+  {"op": "place", "what": "a wall of 9 m on the north side", "pick": "scenario:block:solid", "x": 195.8, "z": 93.95, "pos": [195.8, 1.3, 93.95], "facing": 0, "fields": {"Width": 0.5, "Thickness": 1.3, "Depth": 9.1}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}},
+  {"op": "place", "what": "and one on the south side", "pick": "scenario:block:solid", "x": 195.8, "z": 71.45, "pos": [195.8, 1.3, 71.45], "facing": 0, "fields": {"Width": 0.5, "Thickness": 1.3, "Depth": 9.1}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}},
+  {"op": "place", "what": "with their copings", "pick": "scenario:block:solid", "x": 195.8, "z": 94.0, "pos": [195.8, 2.6, 94.0], "facing": 0, "fields": {"Width": 0.66, "Thickness": 0.14, "Depth": 9.3}, "rowSelects": {"Material": "core.stone_trim"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 195.8, "z": 71.4, "pos": [195.8, 2.6, 71.4], "facing": 0, "fields": {"Width": 0.66, "Thickness": 0.14, "Depth": 9.3}, "rowSelects": {"Material": "core.stone_trim"}}
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: in Harlan Pryce's low west wing the back corner's pier, smooth cream stone with the old hall's red buttress cap before its foot, takes the walls' rough stone (the Capacity session's find; lane B's lead, 25 December 2026, 08:42 UTC: into a later list, not into the checked one). Looks only: one part of one piece. Any time after Harlan Pryce's landing; no SEED needed, it makes nothing new.",
+ "steps": [
+  {"op": "paint", "what": "the low west wing's corner pier in the walls' rough stone", "find": {"piece": "local.building_12", "at": [-18, -9, 0]}, "part": 18, "scope": "part", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"}
+ ]
+}

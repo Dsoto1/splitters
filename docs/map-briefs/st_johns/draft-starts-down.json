@@ -1,9 +1,9 @@
 {
- "$comment": "DRAFT, NOT APPLIED: three starts and a pickup that hang about a metre over the lawn on today's map come straight down onto it; x and z stay as they are. The Athletics session's find and list (steps-down-to-the-ground.json, wip/stj-athletics cb9254b62). A choice of the first buildings' landing (scripts/landing.sh, STARTS). SEED=155, which nothing uses: no step makes anything new.",
+ "$comment": "DRAFT, NOT APPLIED: three starts and a small health pickup that hang about a metre over the lawn on today's map come straight down onto it; x and z stay as they are. The Athletics session's find and list (steps-down-to-the-ground.json, wip/stj-athletics cb9254b62). It waits until the owner has seen it (lane B's lead, 25 December 2026, 08:42 UTC); then a landing of its own, any time after the first buildings (scripts/landing.sh, starts). SEED=155, which nothing uses: no step makes anything new.",
  "steps": [
   {"op": "move", "id": "spawn_2913", "what": "A Tide start north of the gym's front, 0.89 m down", "to": [null, 0.24, null]},
   {"op": "move", "id": "spawn_2914", "what": "A Tide start beside the pool's new street door, 1.01 m down", "to": [null, 0.13, null]},
   {"op": "move", "id": "spawn_2925", "what": "A start at (-37.7, -33.2), 1.19 m down", "to": [null, 0.06, null]},
-  {"op": "move", "id": "pickup_2893", "what": "The pickup east of the pool, 0.81 m down", "to": [null, 0.17, null]}
+  {"op": "move", "id": "pickup_2893", "what": "The small health pickup east of the pool, 0.81 m down", "to": [null, 0.17, null]}
  ]
 }

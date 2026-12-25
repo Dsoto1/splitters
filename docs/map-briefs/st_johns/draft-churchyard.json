@@ -1,5 +1,5 @@
 {
- "$comment": "DRAFT, NOT APPLIED: the churchyard by the old parish church as full as before the first buildings' refresh, with stones of our own (patches/headstones.patch): fourteen rows of three weathered headstones (kit.monument.headstones) take the places of the fourteen single ones, two old obelisks (kit.monument.obelisk) those of the two white angels, prop for prop. Each is let into the lawn by its lower end. And the old church's gables: their white boards 16 cm deeper, so that they cover the steps of the wall behind them (lane A's find). After the first buildings' lists, a list of its own. SEED=34.",
+ "$comment": "DRAFT, NOT APPLIED: the churchyard by the old parish church as full as before the first buildings' refresh, with stones of our own (patches/headstones.patch): fourteen rows of three weathered headstones (kit.monument.headstones) take the places of the fourteen single ones, two old obelisks (kit.monument.obelisk) those of the two white angels, prop for prop. Each is let into the lawn by its lower end. The yard's iron fence, which had a metre of air beside every panel, becomes one line from the church's corner with a gateway and a corner; five panels are left over (the Architecture session's find). And the old church's gables: their white boards 16 cm deeper, so that they cover the steps of the wall behind them (lane A's find). After the first buildings' lists, a list of its own. SEED=34.",
  "steps": [
   {"op": "delete", "what": "the fourteen single headstones of the first list give way to the rows", "findAll": [{"model": "prop.ge_headstone_tall", "near": [140.7, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [140.7, -63.54], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [145.93, -63.54], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [151.15, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [156.38, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [161.61, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [166.83, -58.34], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [180.05, -47.92], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [180.05, -37.52], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [180.05, -27.11], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [185.28, -37.52], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [185.28, -27.11], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [190.51, -47.92], "r": 0.5}, {"model": "prop.ge_headstone_tall", "near": [190.51, -27.11], "r": 0.5}]},
   {"op": "place", "what": "rows of three old headstones, where the graves were", "pick": "prop:kit.monument.headstones", "x": 138.2, "z": -61.3, "pos": [138.2, 1.87, -61.3], "facing": 180, "rowSelects": {"Variant": 0}},
@@ -28,6 +28,26 @@
   {"op": "set", "find": {"kind": "block", "near": [132.16, -55.796], "r": 0.1}, "fields": {"Thickness": 0.7}},
   {"op": "move", "find": {"kind": "block", "near": [132.16, -55.796], "r": 0.1}, "to": [null, 8.606, -55.84]},
   {"op": "set", "what": "the stained window under the east gable a little smaller, so that its tip keeps its distance from the deeper boards; outside", "find": {"model": "kit.window.stained", "near": [132.02, -60], "r": 0.1}, "fields": {"Scale": 0.73}},
-  {"op": "set", "what": "and inside", "find": {"model": "kit.window.stained", "near": [131.62, -60], "r": 0.1}, "fields": {"Scale": 0.73}}
+  {"op": "set", "what": "and inside", "find": {"model": "kit.window.stained", "near": [131.62, -60], "r": 0.1}, "fields": {"Scale": 0.73}},
+  {"op": "delete", "ids": ["prop_2837", "prop_2853", "prop_2854", "prop_2855", "prop_2856"], "what": "the yard's iron fence, 24 panels a metre apart, becomes one line (the Architecture session's idea, its second walk, place 5): five of them are left over"},
+  {"op": "move", "id": "prop_2833", "to": [132.91, 2.27, -67.7], "what": "four panels end to end from the church's corner, each let into the lawn by its lower end"},
+  {"op": "move", "id": "prop_2834", "to": [134.73, 2.13, -67.7]},
+  {"op": "move", "id": "prop_2835", "to": [136.55, 1.87, -67.7]},
+  {"op": "move", "id": "prop_2836", "to": [138.37, 1.63, -67.7]},
+  {"op": "move", "id": "prop_2838", "to": [142.91, 1.14, -67.7], "what": "then, past a gateway of 2.7 m, ten more down the slope"},
+  {"op": "move", "id": "prop_2839", "to": [144.73, 0.98, -67.7]},
+  {"op": "move", "id": "prop_2840", "to": [146.55, 0.82, -67.7]},
+  {"op": "move", "id": "prop_2841", "to": [148.37, 0.62, -67.7]},
+  {"op": "move", "id": "prop_2842", "to": [150.19, 0.38, -67.7]},
+  {"op": "move", "id": "prop_2843", "to": [152.01, 0.11, -67.7]},
+  {"op": "move", "id": "prop_2844", "to": [153.83, -0.18, -67.7]},
+  {"op": "move", "id": "prop_2845", "to": [155.65, -0.51, -67.7]},
+  {"op": "move", "id": "prop_2846", "to": [157.47, -0.87, -67.7]},
+  {"op": "move", "id": "prop_2847", "to": [159.29, -1.28, -67.7]},
+  {"op": "move", "id": "prop_2848", "to": [160.165, -1.27, -66.755], "facing": 90, "what": "and five round the corner, along the graves' east side"},
+  {"op": "move", "id": "prop_2849", "to": [160.165, -0.92, -64.935], "facing": 90},
+  {"op": "move", "id": "prop_2850", "to": [160.165, -0.59, -63.115], "facing": 90},
+  {"op": "move", "id": "prop_2851", "to": [160.165, -0.28, -61.295], "facing": 90},
+  {"op": "move", "id": "prop_2852", "to": [160.165, -0.03, -59.475], "facing": 90}
  ]
 }

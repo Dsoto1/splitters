@@ -27,7 +27,7 @@ stage front 31:own/old-buildings 61:own/capacity 101:own/room-pair 91:own/front-
 stage pryce 11:own/pryce-hall 121:own/old-showers 122:own/old-showers-pool
 # Ready or drafted, each waiting for the owner's yes.
 stage gym 123:own/old-showers-pool-off 131:own/gym-ways 132:own/gym-stone 133:own/gym-flag 134:own/gym-maples
-stage yard 34:own/churchyard
+stage yard 34:own/churchyard 228:own/north-east-gate
 stage devarne 71:own/devarne-rooms 72:arch/devarne-porch 73:arch/devarne-stair-head 74:arch/devarne-after-patches
 stage brennock 51:own/brennock
 stage aldergrove 81:own/aldergrove

@@ -230,13 +230,13 @@ drive and in the garage was a kind this landing brought itself, for two pieces; 
 All 72 bots' ways round them are there, every walk arrives in three body sizes (432 of 432), and nobody of 120 let loose there stays caught. The four steps were taken in MapMaker's own page as well, each by hand: the same map (25 December, 04:50 UTC). The Architecture session found another way (`steps-court-pier.json`: the one plain gate pier
 before Harlan Pryce becomes the kind with a lamp); it frees a second kind should one be needed.
 
-**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `STARTS=no bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
+**In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
 before or after isn't the one these checks were made on, and writes the map, both records, the lists under the next free step numbers, the changelog's line, the number in `indoors.test.ts` and the menu's picture with its card. If another small
-step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing. `STARTS=yes` takes one more list along, `draft-starts-down.json` (4 steps, `SEED=155`, the Athletics session's find): three starts and the
-small health pack east of the pool, which hang about a metre over the ground, come straight down onto it. Nothing else moves, and no later list changes by it; it is a choice to be said because the oversight list asks for the starts to stay where they are (25 December).
-With `STARTS=no` they can come down later by a landing of their own (`landing.sh <a checkout of main> starts`, whenever it suits): the same things stand on the map then, only
-listed in another order, so its number is another one; the table knows both. One more start beside that health pack hangs by 79 cm; the gym's flag
-list moves it to the west door anyway, so it is left out here.
+step has gone on the map in between, `ANYWAY=1` goes on and names the difference. It commits nothing.
+
+**The starts stay where they are** (lane B's lead and the oversight list, 25 December). Three starts and the small health pickup east of the pool hang about a metre over the ground today; `draft-starts-down.json` (4 steps, `SEED=155`, the Athletics
+session's find) lets them come straight down onto it, and nothing else moves. It waits until the owner has seen it, and is a landing of its own then, any time after these buildings: `landing.sh <a checkout of main> starts`. One more start beside that
+pickup hangs by 79 cm; the gym's flag list moves it to the west door anyway, so it is left out here.
 
 Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
 
