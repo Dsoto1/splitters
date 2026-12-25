@@ -29734,6 +29734,38 @@ async function altLineInViews(page, n) {
 
 /** A shield in hand (what plants it, its count, its wear) or on the arm beside another gun: the panel whole in each view, clear of health and the crosshair, and the use prompt clear of all three. */
 async function shieldInViews(page, n) {
+  const before = await sim(page, (m) => m.slots.map((c) => c?.current ?? null));
+  const seats = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
+  // Everyone takes `ids` with the last in hand and puts `gone` down, until `ok` of what `read` says. (Given again while
+  // waiting: a new round gives everyone their first gun.)
+  const taken = async (ids, read, ok, gone = []) => {
+    let got = null;
+    for (const until = Date.now() + T(20000); Date.now() < until; await sleep(100)) {
+      await sim(page, (m, me, { seats, ids, gone }) => {
+        for (const c of seats.map((s) => m.slots[s])) {
+          const slotOf = (id) => [...c.weapons.entries()].find(([, w]) => w.def.id === id)?.[0];
+          for (const id of ids) if (slotOf(id) === undefined) m.give(c, id);
+          c.current = slotOf(ids.at(-1)) ?? c.current;
+          for (const id of gone) if (slotOf(id) !== undefined && slotOf(id) !== c.current) c.weapons.delete(slotOf(id));
+        }
+      }, { seats, ids, gone });
+      if (ok((got = await read()))) break;
+    }
+    return got;
+  };
+  // A Riot Shield in hand: each player's own view names its wear and the key that plants it.
+  const told = (said) => said.length === n && said.every(([wear, plant]) => wear === 'Riot Shield' && plant.startsWith('Plant'));
+  const said = await taken(['core.riot_shield'], () => page.evaluate(() => [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud) => ['#shield-wear', '#plant-hint'].map((q) => { const e = hud.root.querySelector(q); return e.hidden ? '' : e.textContent; }))), told);
+  check(told(said), `${n} players: with a shield in hand each view names its wear and the key that plants it (${JSON.stringify(said)})`);
+  await sim(page, (m, me, was) => {
+    m.slots.forEach((c, i) => {
+      for (const [slot, w] of c ? [...c.weapons.entries()] : []) {
+        if (!['core.riot_shield', 'core.gladiator_shield', 'core.gladius'].includes(w.def.id) || slot === was[i] || !c.weapons.has(was[i])) continue;
+        c.current = was[i];
+        c.weapons.delete(slot);
+      }
+    });
+  }, before);
   const size = page.viewportSize();
   const bad = [];
   for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
