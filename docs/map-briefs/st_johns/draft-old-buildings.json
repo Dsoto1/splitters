@@ -325,7 +325,7 @@
   {"op": "place", "pick": "scenario:block:solid", "x": 67.6, "z": 121.8, "pos": [67.6, 0.98, 121.8], "facing": 180, "fields": {"Width": 0.2, "Thickness": 2.72, "Depth": 0.2}, "rowSelects": {"Material": "core.pbr_plaster_white"}},
   {"op": "place", "pick": "scenario:block:solid", "x": 60.0, "z": 121.8, "pos": [60.0, 3.7, 121.8], "facing": 180, "fields": {"Width": 15.6, "Thickness": 0.18, "Depth": 0.24}, "rowSelects": {"Material": "core.pbr_plaster_white"}},
   {"op": "place", "pick": "scenario:block:solid", "x": 60.0, "z": 122.625, "pos": [60.0, 4.065, 122.625], "facing": 180, "fields": {"Width": 16.0, "Thickness": 0.12, "Depth": 2.787, "Pitch": -9.3}, "rowSelects": {"Material": "core.pbr_roof"}},
-  {"op": "place", "pick": "prop:kit.door.painted_open", "x": 58.0, "z": 125.17, "pos": [58.0, 1.0, 125.17], "facing": 0, "rowSelects": {"Variant": 0}},
+  {"op": "place", "what": "its front door, a little larger: at its own size a player could get caught between the open leaf and the wall (0.83 m)", "pick": "prop:kit.door.painted_open", "x": 58.0, "z": 125.216, "pos": [58.0, 1.0, 125.216], "facing": 0, "fields": {"Scale": 1.05}, "rowSelects": {"Variant": 0}},
   {"op": "move", "find": {"model": "kit.door.painted_open", "near": [58.0, 125.17], "r": 0.3}, "to": [null, 1.0, null]},
   {"op": "place", "what": "a chimney", "pick": "scenario:block:solid", "x": 51.55, "z": 129.2, "pos": [51.55, 0.7, 129.2], "facing": 0, "fields": {"Width": 1.1, "Thickness": 8.2, "Depth": 0.9}, "rowSelects": {"Material": "core.pbr_brick_red"}},
   {"op": "place", "pick": "scenario:block:solid", "x": 51.55, "z": 129.2, "pos": [51.55, 8.9, 129.2], "facing": 0, "fields": {"Width": 1.34, "Thickness": 0.18, "Depth": 1.14}, "rowSelects": {"Material": "core.pbr_limestone"}},

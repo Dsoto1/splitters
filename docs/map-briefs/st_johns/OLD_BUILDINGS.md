@@ -212,9 +212,12 @@ Should these buildings go first after all, the old pieces' list runs between 3 a
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
 
 **The result, on top of the chapel's landing** (25 December, 00:34 UTC): 2,762 solid blocks, 1,414 props, 120 kinds of prop, 210 lights, 263 tiles, 131 draws of 136; the content number the Capacity session's
-counter gives it is `5d29b1c8080f`. All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing 0.24 m shorter in the
+counter gives it is `c4ba9b629534` (`5d29b1c8080f` until 01:41 UTC, when the cottage's front door changed: next line but one). All 96 double partitions stand. MapMaker's audit finds no trap. Every start's way to every goal is there (1,888 of 1,888): against the chapel's landing 0.24 m shorter in the
 mean, 55 more than 5 m longer and 109 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
 together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m. The largest changes are ways to one pickup, the explosive ammunition that now lies in the hall.
+
+**One place that could hold a player,** found by the Capacity session: behind the cottage's open front door 0.83 m were left to the wall, just wide enough to get in and too narrow to move. The door is 5 % larger now;
+0.78 m are left and nobody gets in (a small body walks through freely). Every way is as long as before to the centimetre. That one step differs from what was taken in MapMaker's page; the other 894 are the same.
 
 **On main before it:** `patches/face-frames.patch` (see "Tests" below), and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
 
@@ -231,7 +234,7 @@ together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m
 
 **Tests.** Every unit test that reads this map was run with this landing's map in its place, on top of the chapel and on the second set of pieces (25 December, 01:04 UTC): 54 files. 50 pass as they are.
 Two are the records above and pass once written anew; `indoors.test.ts` passes with its new number; and **`zfight.test.ts` needs `patches/face-frames.patch`** (request 39 in `MAPMAKER_REQUESTS.md`): the face
-check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. The mended content check passes too, but for the palette's pictures, which the second set
+check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. With the patch it passes, at its own start and at 12 others. The mended content check passes too, but for the palette's pictures, which the second set
 brings. (On 24 December, without the chapel, all but the first three passed; the Capacity session found no fault in the map with everything on it: 2,873 tests, `wip/stj-capacity`, `own-tests.md`.)
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.
