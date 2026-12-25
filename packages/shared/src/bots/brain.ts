@@ -2,6 +2,7 @@ import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
 import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
+import { crossable } from '../nav/crossable.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
 import { parkourAlong, parkourInput, stillOver, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
@@ -7332,9 +7333,10 @@ export class BotBrain {
         movingGoal = false;
       }
     }
-    // Made it across off a cut-off patch: ask for the route again straight away.
+    // Made it across off a cut-off patch: ask for the route again straight away. (Once it stands there: in mid-hop over a
+    // sill it planned from the patch behind it again, and turned back, time after time.)
     const esc = this.escape;
-    if (esc && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
+    if (esc && me.grounded !== false && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
       this.escape = null;
       this.noPath = null;
       this.pathFails = 0;
@@ -7372,7 +7374,7 @@ export class BotBrain {
     }
     // (On a ladder off the navmesh likewise: it carries on along it and plans again off it. Fernwood Moon's vine ladder
     // made hundreds of failed searches a match from bots on it whose goal changed.)
-    if (replan && (me.grounded === false || me.climbing) && !view.nav.closestPoint(me.pos)) {
+    if (replan && (me.grounded === false || me.climbing) && !this.landsOnMap(view)) {
       // (Still where it is going: a canopy steers for it.)
       this.goal = { ...goal };
       if (!this.path.length) this.pathMiss = true;
@@ -7388,11 +7390,13 @@ export class BotBrain {
       const offLifts = view.tick < this.offLiftsUntil ? LIFT_FLAG : 0;
       // Off the navmesh (knocked or fallen onto ground it doesn't cover, a narrow ledge, spawned badly): no route starts
       // there. The nearest place on it first, level or below, straight there (before, it asked for routes that couldn't
-      // start, and stood).
-      const onto = backedOff || me.grounded === false || me.climbing ? null : view.nav.wayOnto(me.pos, this.walkClear(view));
+      // start, and stood). Not off a lift's platform on its way: its ground comes to it.
+      const off = !backedOff && me.grounded !== false && !me.climbing && !this.onLift(view);
+      const walk = this.walkClear(view);
+      const onto = off ? view.nav.wayOnto(me.pos, walk) : null;
       // Off it with something in the straight way to every place on it (a trench behind a ladder's backing plate, Iron
       // Maw's pit slope: the bot stood there for the rest of the match): round in two legs.
-      const round = !onto && !backedOff && me.grounded !== false && !me.climbing && !view.nav.nearestPoly(me.pos) ? this.wayRound(view) : null;
+      const round = off && !onto && !view.nav.stands(me.pos, walk) ? this.wayRound(view) : null;
       // A goal no route reaches from here (a flag on a ledge or a roof, a pickup on a crate, a carrier in the air): as
       // near it as a route does get instead, no search for the goal itself. Known per component of routes and goal for
       // the match (NavWorld.standIn: a lookup, the second time).
@@ -7437,6 +7441,9 @@ export class BotBrain {
       // On a ladder's rungs, planned from the floor just over (or under) it: up to that floor first. (Its first corner counts
       // as where the bot stands: it pushed sideways after the second one and hung there under the floor.)
       if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
+      // In mid-hop past the navmesh's edge: a route starts at its first corner, not under the bot. There first, or a bot
+      // that hopped onto a stair from beside it runs along the stair and falls off its side again.
+      if (found?.length && me.grounded === false && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       // No route to the goal: cut off on a patch of navmesh players walk off (a step or a hop from the goal's part)?
       // Then off it first. Else as near the goal as a route gets (the stand-in), rather than standing.
@@ -7739,14 +7746,27 @@ export class BotBrain {
 
   /**
    * Whether a body walks straight from `a` toward `b` (a point on the navmesh near it) with nothing in the way at a
-   * knee's and a chest's height over the higher of the two (going down: off the edge, then falling to it).
+   * knee's and a chest's height over the higher of the two (going down: off the edge, then falling to it: nothing there
+   * either).
    */
   private walkClear(view: BotWorldView): (a: Vec3, b: Vec3) => boolean {
-    return (a, b) => {
-      const top = Math.max(a.y, b.y);
-      for (const h of [0.5, 1.2]) if (!view.physics.lineOfSight({ x: a.x, y: top + h, z: a.z }, { x: b.x, y: top + h, z: b.z })) return false;
-      return true;
-    };
+    return (a, b) => crossable((c, d) => view.physics.lineOfSight(c, d), a, b, [0.5, 1.2]);
+  }
+
+  /**
+   * In the air or on a ladder, whether a route may start here: the navmesh is near, and (in the air) not over the body or
+   * behind something. Hopping in a gap beside a wall, a bot planned its routes from behind that wall, or from the roof.
+   */
+  private landsOnMap(view: BotWorldView): boolean {
+    const me = view.self;
+    const near = view.nav.closestPoint(me.pos);
+    return !!near && (me.climbing || (near.y < me.pos.y + 0.6 && this.walkClear(view)(me.pos, near)));
+  }
+
+  /** Standing on a lift's platform, wherever that is on its run. */
+  private onLift(view: BotWorldView): boolean {
+    const me = view.self.pos;
+    return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
   }
 
   /**
@@ -7899,12 +7919,8 @@ export class BotBrain {
       if (failed.length > 6) failed.shift();
       esc = this.escape = null;
     }
-    const physics = view.physics;
-    // Straight across, nothing in the way at knee or head height.
-    const clear = (a: Vec3, b: Vec3) => {
-      const y = Math.max(a.y, b.y);
-      return physics.lineOfSight({ x: a.x, y: y + 0.5, z: a.z }, { x: b.x, y: y + 0.5, z: b.z }) && physics.lineOfSight({ x: a.x, y: y + 1.6, z: a.z }, { x: b.x, y: y + 1.6, z: b.z });
-    };
+    // Straight across, nothing in the way at knee or head height, nor on the way down.
+    const clear = (a: Vec3, b: Vec3) => crossable((c, d) => view.physics.lineOfSight(c, d), a, b, [0.5, 1.6]);
     const pick = view.nav.escapes(me, goal, clear).find((o) => !failed.some((f) => horizontalDistance(f.at, o.across) < 1));
     if (!pick) {
       this.escape = null;
