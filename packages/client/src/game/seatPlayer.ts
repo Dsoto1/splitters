@@ -959,7 +959,7 @@ export class SeatPlayer {
     const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];
     const reloadFrac = weapon && local.reloadTicks > 0 && turn1 ? Math.min(1, local.reloadTicks / 10, ((local.reload?.total ?? weapon.reloadTicks) - local.reloadTicks) / 10) : 0;
     const pairView = weapon && pairSpec ? { raise: akimboRaise(weapon, pairSpec) / TICK_RATE, reload: turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0 } : null;
-    // The shield they carry beside the blade in hand, as the first player's (session.ts).
+    // The shield arm, as the first player's (session.ts): a shield they carry, on the left arm beside the blade in hand.
     const shield = shieldy ? sideShield(weapon, shieldy) : null;
     view.updateViewmodel(dt, {
       moving,
@@ -970,8 +970,8 @@ export class SeatPlayer {
       speed: this.drawnSpeed,
       pair: pairView,
       braced: (local.state.stance ?? 0) > 0,
-      shield: null,
-      shieldUp: false,
+      shield: shield?.id ?? null,
+      shieldUp: local.alive && !this.ride && local.shieldUp,
       shieldLeft: this.shieldLeft,
     });
 

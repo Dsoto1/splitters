@@ -29757,6 +29757,11 @@ async function shieldInViews(page, n) {
   const told = (said) => said.length === n && said.every(([wear, plant]) => wear === 'Riot Shield' && plant.startsWith('Plant'));
   const said = await taken(['core.riot_shield'], () => page.evaluate(() => [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud) => ['#shield-wear', '#plant-hint'].map((q) => { const e = hud.root.querySelector(q); return e.hidden ? '' : e.textContent; }))), told);
   check(told(said), `${n} players: with a shield in hand each view names its wear and the key that plants it (${JSON.stringify(said)})`);
+  // A blade beside a shield: the shield is on the left arm in each player's own view.
+  const blade = ['core.gladiator_shield', 'core.gladius'];
+  const worn = (arms) => arms.length === n && arms.every((id) => id === 'core.gladiator_shield');
+  const arms = await taken(blade, () => page.evaluate(() => window.__cs.view.seats.map((s) => (s.shieldView?.isEnabled(false) && s.shieldUp > 0 && s.shieldModel?.node ? s.shieldModel.id : null))), worn, ['core.riot_shield']);
+  check(worn(arms), `${n} players: a shield carried beside a blade is on the left arm in each view (${JSON.stringify(arms)})`);
   await sim(page, (m, me, was) => {
     m.slots.forEach((c, i) => {
       for (const [slot, w] of c ? [...c.weapons.entries()] : []) {
