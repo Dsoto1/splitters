@@ -274,31 +274,31 @@ function layPlan(t: TerrainData, p: MapPath): LayPlan {
  * Where a path's ribbon leaves its own line at an end (pathLines.ts, endsTogether): the points of the one that aren't
  * points of the other as well, and how far (m) from them it may reach.
  */
-function bendOf(line: Line): Bend {
-  let bend = bends.get(line);
-  if (!bend) {
+function offLine(line: Line): OffLine {
+  let off = offLines.get(line);
+  if (!off) {
     const pts = drawnPoints(line);
     const key = (q: { s: number; x: number; z: number; half?: number }) => `${q.s} ${q.x} ${q.z} ${q.half ?? line.half}`;
     const mine = pathGeometry(line.path).samples;
     const [a, b] = [new Set(mine.map(key)), new Set(pts.map(key))];
-    bend = { points: [...pts.filter((q) => !a.has(key(q))), ...mine.filter((q) => !b.has(key(q)))], reach: Math.max(...pts.map((q) => q.half ?? line.half)) };
-    bends.set(line, bend);
+    off = { points: [...pts.filter((q) => !a.has(key(q))), ...mine.filter((q) => !b.has(key(q)))], reach: Math.max(...pts.map((q) => q.half ?? line.half)) };
+    offLines.set(line, off);
   }
-  return bend;
+  return off;
 }
-interface Bend {
+interface OffLine {
   points: readonly { x: number; z: number }[];
   reach: number;
 }
-const bends = new WeakMap<Line, Bend>();
+const offLines = new WeakMap<Line, OffLine>();
 
 /**
- * The painted and the bared cells (LayPlan) of a path whose ribbon leaves its own line at an end: about there (bendOf)
+ * The painted and the bared cells (LayPlan) of a path whose ribbon leaves its own line at an end: about there (offLine)
  * those under the ribbon, elsewhere its own. Its own ground showed as a square beside the bend, and the plants grew
  * through the road where it runs on past its end.
  */
 function cellsUnder(t: TerrainData, line: Line, own: LayPlan): Pick<LayPlan, 'paint' | 'bare'> {
-  const { points, reach } = bendOf(line);
+  const { points, reach } = offLine(line);
   const wide = reach + t.spacing;
   const w = t.cols - 1;
   const cell = (v: number, o: number, n: number) => Math.max(0, Math.min(n - 2, Math.floor((v - o) / t.spacing)));
@@ -467,7 +467,7 @@ export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: 
     // (Where it goes round a bend into another path, or runs on past its end, it paints there: cellsUnder.)
     const line = joins.lines.get(p.id);
     if (!line) continue;
-    const { points, reach } = bendOf(line);
+    const { points, reach } = offLine(line);
     near.push({ box: around(points, reach + 2 * sp), by: (x, z) => line.near(x, z).by < reach + sp });
   }
   const clear = (x: number, z: number) => !near.some((n) => x >= n.box[0]! && x <= n.box[2]! && z >= n.box[1]! && z <= n.box[3]! && n.by(x, z));
