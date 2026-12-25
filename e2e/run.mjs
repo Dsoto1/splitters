@@ -1205,8 +1205,12 @@ async function ziplineChecks(browser) {
   zip = (await doc()).entities.find((e) => e.kind === 'zipline');
   const far = zip && [zip.position[0] + zip.end[0], zip.position[1] + zip.end[1], zip.position[2] + zip.end[2]];
   check(!!far && Math.hypot(far[0] - 26, far[2] - 12) < 0.05 && Math.abs(far[1]) < 0.05 && Math.hypot(zip.position[0] - 24, zip.position[2] + 12) < 0.05, `"Place ends on the map" puts the far end where you click and drags the start (${JSON.stringify(zip && { at: zip.position, far })})`);
-  // (The level checks run a moment after each change: a line through the starter room is flagged until they catch up.)
-  const valid = await page.waitForFunction(() => !/zipline/i.test(document.getElementById('ed-issues')?.textContent ?? ''), null, { timeout: T(20000) }).then(() => true, () => false);
+  // (The level checks run a moment after each change, the navigation check about a second after it: a line through the
+  // starter room is flagged until they catch up, and Test refused for it. So the check of the map as it is now.)
+  const valid = await page.waitForFunction(() => {
+    const { checks, doc } = window.__editor;
+    return checks.prebuiltDoc === doc && !/zipline/i.test(document.getElementById('ed-issues')?.textContent ?? '');
+  }, null, { timeout: T(20000) }).then(() => true, () => false);
   const issues = await page.textContent('#ed-issues');
   check(valid, `the zipline validates (${(issues ?? '').slice(0, 200)})`);
 
@@ -1913,7 +1917,9 @@ async function editoruxFlow(browser) {
     const free = await dragEnd('Alt');
     check(free.says && Math.abs(free.says.z - edge) < 0.02 && Math.abs(free.put[2] - (edge - 0.6)) < 0.15, `with Alt held a dragged end stays under the pointer, the ring and the line below telling that it is drawn joined (${JSON.stringify(free)})`);
     const snapped = await dragEnd('');
-    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && !(await page.evaluate(() => window.__editor.view.scene.getMeshByName('pathRing'))), `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify(snapped)})`);
+    // (The ring goes as the view takes the edit up, with its next frame.)
+    const ringGone = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('pathRing'), null, { timeout: T(5000) }).then(() => true, () => false);
+    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && ringGone, `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify({ edge, ringGone, ...snapped })})`);
     await page.keyboard.press('Control+z');
     await page.waitForFunction((z) => window.__editor.doc.paths.at(-1).points[1][2] === z, free.put[2], { timeout: T(5000) }).catch(() => {});
     check(JSON.stringify(await end()) === JSON.stringify(free.put), 'one undo puts the end back where it was');
