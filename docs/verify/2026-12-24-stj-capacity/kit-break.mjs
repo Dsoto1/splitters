@@ -65,3 +65,4 @@ for (const id of maps) {
 }
 writeFileSync(out, JSON.stringify(results));
 await browser.close();
+process.exit(results.some((r) => r.errors.length) ? 1 : 0); // (the server beside it would keep it waiting)

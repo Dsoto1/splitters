@@ -22,6 +22,8 @@ await page.goto(`${URL0}/?test=1&god=1&name=Tester`, { waitUntil: 'commit', time
 await page.waitForSelector('#nav-options', { timeout: 200000 });
 const level = async (q) => {
   await page.click('#nav-options');
+  await page.waitForSelector('.opt-nav', { timeout: 20000 });
+  await page.click('.opt-nav button[data-tab="display"]');
   await page.waitForFunction(() => [...document.querySelectorAll('select')].some((s) => [...s.options].map((o) => o.value).join() === 'low,medium,high'), null, { timeout: 20000 });
   await page.evaluate((q) => { const s = [...document.querySelectorAll('select')].find((s) => [...s.options].map((o) => o.value).join() === 'low,medium,high'); s.value = q; s.dispatchEvent(new Event('change', { bubbles: true })); }, q);
   await page.keyboard.press('Escape');

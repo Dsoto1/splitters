@@ -103,11 +103,12 @@ for (const p of paths) {
   for (const way of ['nine', 'one']) {
     const R = rounds[way], at = (i, k) => mid(R.map((rows) => rows[i][k])), F = R[0].map((_, i) => [0, 1, 2, 3, 4].map((k) => at(i, k)));
     const top = (k) => F.map((f, i) => [f[k], i]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([v, i]) => [+v.toFixed(2), i, F[i][2], Math.round(F[i][3] / 1000)]);
-    const set = F.filter((f) => f[2] > 0), same = R.every((rows) => rows.every((q, i) => q[2] === R[0][i][2] && q[3] === R[0][i][3]));
-    walk[way] = { update: { mean: mean(F.map((f) => f[0])), longest: top(0) }, picture: { mean: mean(F.map((f) => f[1])), longest: top(1) }, lists: { pictures: set.length, set: F.reduce((n, f) => n + f[2], 0), kB: Math.round(F.reduce((n, f) => n + f[3], 0) / 1000), most: Math.round(Math.max(...F.map((f) => f[3])) / 1000) }, settingPictures: set.length ? mean(set.map((f) => f[1])) : 0, draws: mean(F.map((f) => f[4])), sameEachRound: same };
+    const set = F.filter((f) => f[2] > 0), other = F.filter((_, i) => R.some((rows) => rows[i][2] !== R[0][i][2] || rows[i][3] !== R[0][i][3])).length;
+    walk[way] = { update: { mean: mean(F.map((f) => f[0])), longest: top(0) }, picture: { mean: mean(F.map((f) => f[1])), longest: top(1) }, lists: { pictures: set.length, set: F.reduce((n, f) => n + f[2], 0), kB: Math.round(F.reduce((n, f) => n + f[3], 0) / 1000), most: Math.round(Math.max(...F.map((f) => f[3])) / 1000) }, settingPictures: set.length ? mean(set.map((f) => f[1])) : 0, draws: mean(F.map((f) => f[4])), otherLists: other };
     walk[`${way}Frames`] = F.map((f) => f.map((v) => +v.toFixed(3)));
   }
-  const show = (w) => `${w.draws.toFixed(1)} draws; a picture ${w.picture.mean.toFixed(2)} ms, the longest ${w.picture.longest.slice(0, 3).map((x) => `${x[0]} (picture ${x[1]}, ${x[2]} lists, ${x[3]} kB)`).join(', ')}; of it the batches ${w.update.mean.toFixed(3)} ms, longest ${w.update.longest[0][0]}; ${w.lists.set} lists in ${w.lists.pictures} pictures, ${w.lists.kB} kB, at most ${w.lists.most} kB in one; the pictures that set any ${w.settingPictures.toFixed(2)} ms${w.sameEachRound ? '' : ' (NOT the same lists every round)'}`;
+  const F0 = walk.pictures;
+  const show = (w) => `${w.draws.toFixed(1)} draws; a picture ${w.picture.mean.toFixed(2)} ms, the longest ${w.picture.longest.slice(0, 3).map((x) => `${x[0]} (picture ${x[1]}, ${x[2]} lists, ${x[3]} kB)`).join(', ')}; of it the batches ${w.update.mean.toFixed(3)} ms, longest ${w.update.longest[0][0]}; ${w.lists.set} lists in ${w.lists.pictures} pictures, ${w.lists.kB} kB, at most ${w.lists.most} kB in one; the pictures that set any ${w.settingPictures.toFixed(2)} ms${w.otherLists ? ` (in ${w.otherLists} of the ${F0} pictures the rounds didn't set the same lists: the middle one is taken)` : ''}`;
   console.log(`${id}, ${quality}, ${name}: ${walk.pictures} pictures, ${walk.metres} m, ${ROUNDS} rounds each way${SLOW > 1 ? `, processor slowed ${SLOW} times` : ''}\n  nine: ${show(walk.nine)}\n  one:  ${show(walk.one)}`);
   result.walks.push(walk);
 }

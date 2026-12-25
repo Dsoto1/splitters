@@ -31,7 +31,8 @@ await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory
 await sleep(4000);
 await page.evaluate(() => {
   const view = window.__cs.view, scene = view.scene, engine = scene.getEngine(), pb = view.propBatches, own = window.__cs.slot, m = window.__match;
-  const S = (window.__same = {}), base = window.__now() + 1e6;
+  const S = (window.__same = {});
+  let base = 0;
   const still = () => {
     for (const c of m.slots) if (c && c.slot !== own && c.alive) Object.assign(c, { alive: false, respawnTick: 1e12 });
     for (const [, a] of view.avatars ?? []) { a.root?.setEnabled(false); a.placeholder?.setEnabled(false); }
@@ -41,9 +42,8 @@ await page.evaluate(() => {
     engine.stopRenderLoop();
     still();
     scene.particlesEnabled = false;
-    window.__held = base;
+    window.__held = base ||= window.__now(); // (no leap ahead: the match would take it for a lost connection and end)
     for (const e of [view.eye, ...(view.seatEyes ?? [])]) if (e) e.enabled = false; // (no eye adapting: the brightness of the open everywhere)
-    m.step = () => {}; // (and the match stands: nobody walks, nothing opens)
     if (view.environment?.materials?.wind) Object.defineProperty(view.environment.materials.wind, 'time', { get: () => 0, set: () => {} });
   };
   S.look = (v) => {
@@ -59,6 +59,8 @@ await page.evaluate(() => {
     for (let i = 0; i < 400 && window.__now() - t < 60000 && !(i > 20 && scene.isReady()); i++) { S.frame(v); await new Promise((r) => setTimeout(r, 5)); }
     // From here the same moments for every picture (the last fade of a level ends 300 ms after it began).
     window.__held = base;
+    // (The clock goes back here. A smoke's haze counts from its last picture and would come up by a time that runs backwards.)
+    for (const q of view.seats) { q.smokeFogAt = base; q.smokeFog = 0; }
     pb.lastX = Infinity;
     for (let i = 0; i < 45; i++) { S.frame(v); await new Promise((r) => setTimeout(r, 1)); }
     window.__empty = false;
@@ -74,12 +76,14 @@ await page.evaluate(() => {
     drawn = 0;
     S.frame(v);
     const draws = drawn;
+    if (!draws || scene.isDisposed || pb.disposed) throw new Error('nothing was drawn: this picture proves nothing');
     flat.width = canvas.width; flat.height = canvas.height;
     const g = flat.getContext('2d', { willReadFrequently: true });
     g.drawImage(canvas, 0, 0);
     S.shots ??= {};
     S.shots[keep] = g.getImageData(0, 0, flat.width, flat.height).data;
-    return { meshes: S.kit().length, draws, png: flat.toDataURL('image/png') };
+    const air = `fog ${scene.fogMode} ${scene.fogDensity.toFixed(5)}, exposure ${scene.imageProcessingConfiguration.exposure.toFixed(3)}, sky light ${(view.hemi?.intensity ?? 0).toFixed(3)}`;
+    return { meshes: S.kit().length, draws, air, png: flat.toDataURL('image/png') };
   };
   /** How far two pictures are apart: points with a channel more than 2 of 255 off, the largest step, the mean. */
   S.apart = (a, b) => {
@@ -93,6 +97,10 @@ const views = JSON.parse(readFileSync(file, 'utf8')).filter((v) => !process.env.
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const save = (name, png) => SHOTS && writeFileSync(`${SHOTS}/${id}-${quality}${SEATS > 1 ? `-${SEATS}views` : ''}-${name.replace(/[^a-z0-9]+/gi, '_')}.png`, Buffer.from(png.split(',')[1], 'base64'));
 await page.evaluate(() => window.__same.stop());
+// (One picture thrown away first: the match's first moments are still in it.)
+const free = await page.evaluate(() => { const sc = window.__cs.view.scene; return `fog ${sc.fogMode} ${sc.fogDensity.toFixed(5)}, exposure ${sc.imageProcessingConfiguration.exposure.toFixed(3)}, sky light ${(window.__cs.view.hemi?.intensity ?? 0).toFixed(3)}`; });
+await page.evaluate((v) => { window.__same.make(true); return window.__same.take([v], 'thrown away').then(() => 0); }, views[0]);
+console.log(`the game's own air as it ran: ${free}`);
 const say = (d) => `${d.any} of ${d.points} points differ at all, ${d.far} by more than 2 of 255, the largest step ${d.most}`;
 for (const [i, v] of views.entries()) {
   const look = SEATS > 1 ? Array.from({ length: SEATS }, (_, k) => views[(i + k) % views.length]) : [v], got = {};
@@ -100,9 +108,11 @@ for (const [i, v] of views.entries()) {
     got[name] = await page.evaluate(async ({ look, one, name }) => { window.__same.make(one); return window.__same.take(look, name); }, { look, one, name });
     if (name !== 'again') save(`${v.name}-${name}`, got[name].png);
   }
+  if (got.nine.air !== got.one.air || got.nine.air !== got.again.air) console.log(`${v.name}: the air isn't the same: ${got.nine.air} | ${got.one.air} | ${got.again.air}`);
+  if (!got.nine.meshes || !got.one.meshes) throw new Error(`${v.name}: no kit meshes: nothing to compare`);
   const d = await page.evaluate(() => ({ change: window.__same.apart('nine', 'one'), itself: window.__same.apart('nine', 'again') }));
   rows.push({ name: v.name, meshes: [got.nine.meshes, got.one.meshes], draws: [got.nine.draws, got.one.draws], ...d });
-  console.log(`${v.name}: ${got.nine.draws} draws -> ${got.one.draws} (kit meshes on the map ${got.nine.meshes} -> ${got.one.meshes}); nine to one: ${say(d.change)}; nine to nine again: ${say(d.itself)}`);
+  console.log(`${v.name} (${got.nine.air}): ${got.nine.draws} draws -> ${got.one.draws} (kit meshes on the map ${got.nine.meshes} -> ${got.one.meshes}); nine to one: ${say(d.change)}; nine to nine again: ${say(d.itself)}`);
 }
 const mid = (k) => (rows.reduce((n, r) => n + r.draws[k], 0) / rows.length).toFixed(1);
 console.log(`${id}, ${quality}${SEATS > 1 ? `, ${SEATS} views` : ''}, ${rows.length} places: ${mid(0)} draws -> ${mid(1)}, more than before at ${rows.filter((r) => r.draws[1] > r.draws[0]).length}`);
@@ -146,12 +156,17 @@ if (spot) {
     S.frame(look);
     const drawn = await until(() => { S.frame(look); view.checkRebuilt(); return !view.contextState().restoring; }, 60000); // (the match's own frame asks that every tenth picture; it stands here)
     S.stop();
+    await S.take(look, 'after loss, thrown away');
     const png1 = (await S.take(look, 'after loss')).png;
-    return { went, back, drawn, meshes: S.kit().length, sameMaterial: S.kit().every((x) => mats.has(x.mesh.material)), change: S.apart('before loss', 'after loss'), png0, png1 };
+    const meshes = S.kit().length, sameMaterial = S.kit().every((x) => mats.has(x.mesh.material));
+    // (Against nine materials after the loss, which read no table: what the map's own weather did meanwhile is in both.)
+    S.make(false);
+    await S.take(look, 'nine after loss');
+    return { went, back, drawn, meshes, sameMaterial, change: S.apart('before loss', 'after loss'), nine: S.apart('nine after loss', 'after loss'), png0, png1 };
   }, { look });
   save(`${spot.name}-lost-before`, after.lost.png0); save(`${spot.name}-lost-after`, after.lost.png1);
   delete after.lost.png0; delete after.lost.png1;
-  console.log(`a lost graphics context (lost ${after.lost.went}, back ${after.lost.back}, drawn again ${after.lost.drawn}): ${after.lost.meshes} meshes, the same material ${after.lost.sameMaterial}; before to after: ${say(after.lost.change)}`);
+  console.log(`a lost graphics context (lost ${after.lost.went}, back ${after.lost.back}, drawn again ${after.lost.drawn}): ${after.lost.meshes} meshes, the same material ${after.lost.sameMaterial}; nine to one, both after it: ${say(after.lost.nine)}; one before to one after: ${say(after.lost.change)}`);
 } else console.log('no furniture that can break stands before any of these places');
 writeFileSync(out, JSON.stringify({ map: id, quality, seats: SEATS, rows, after, errors }));
 console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s; page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
