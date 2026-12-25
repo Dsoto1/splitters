@@ -33,7 +33,7 @@ That is close to 0.25, but no room in the game is pure black. Between any two of
 
 **My first line was wrong.** It failed at 20 % of the screen; the respawn into snow on High reaches 27 %. I had only measured Low then.
 
-**Effects** (30 moments, on this machine): with the setting on, B at most 0.004 on a whole screen and 0.013 in one view of four; A at most 0.006.
+**Effects** (27 moments on this machine, four of them in split screen): with the setting on, B at most 0.004 on a whole screen and 0.013 in one view of four; A at most 0.006.
 With it off, `inside` gives 0.12 and 0.33.
 
 **White laid over 114 pictures** (the recorded cuts and the maps' menu pictures), how many are caught:
