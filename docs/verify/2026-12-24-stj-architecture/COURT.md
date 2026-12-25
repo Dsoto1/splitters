@@ -1,7 +1,7 @@
 # The tennis court on Tamarack Street: a real fence
 
-25 December 2026, Architecture session, for lane B's lead. **The lead is putting the piece and its list on the map's next candidate, together with the
-chapel. It is checked on the chapel's stage with the court (content `fd3b1b76d7c4`), draws included.**
+25 December 2026, Architecture session, for lane B's lead. **On the map since 25 December, together with the chapel
+(content `fd3b1b76d7c4`), checked there, draws included. New and on no map yet: [wider white lines](#the-lines-wider).**
 
 **[Before and after, High and Low](88-court-fence.jpg)** · **[From near: gateway, mesh, net, cloth](89-court-near.jpg)**
 
@@ -21,6 +21,19 @@ found no way round the net: from one half to the other they left by one gateway,
 |---|---|---|---|---|---|---|---|---|
 | Chapel | 2,919 | 1,493 | 119 | 191 | 263 | 130 | 604 KB | `1f66898ac13c` |
 | with the court | 2,921 | 1,494 | 120 | 191 | 263 | 131 | 605 KB | `fd3b1b76d7c4` |
+
+## The lines, wider
+
+`steps-court-lines.json`, six steps. **[Today and with the list, from 35 m and from 5, Low and High](97-court-lines.jpg)**
+
+From 35 m the white lines broke into dashes on Low when seen flat (the campus session's walk of 25 December, number 9). At that distance 8 cm are a point and a half of the
+picture, and the fence's wires, a point wide, cut the line. The list makes the five lines 16 cm wide and the white border 18 cm in place of 10. The court keeps its true size.
+
+- **No patch and nothing to rebuild.** The lines aren't in the piece, they are blocks on the map (its step 24). Six sizes change: no block, prop or light more, and the ids stay. It
+  goes on any map with the court, alone, before or after the other lists, with any SEED. What it changes has the number `b74ca516fc56` on today's map and on five later ones.
+- **Why 16:** at 12 cm the lines' far ends still break; at 18 and 20 they hold no better than at 16, and from near they look like a road's.
+- **What stays:** a line that runs across the view stays thin and grey, because one sees little more than its edge. On High the far ends still break up behind the wires here; this
+  container draws High without smooth edges. From 5 m the lines look broad, though still a court's: a real one has 5 cm, its base line up to 10.
 
 ## What it is
 

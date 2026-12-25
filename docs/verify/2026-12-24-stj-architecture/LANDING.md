@@ -4,8 +4,8 @@
 main (chapel and court are there): first buildings `962feb370edd`, Harlan Pryce `9b5f34d45962`, Athletics' gym with its flag and maples `109cb06a6b35`. All
 three numbers came out as named. **Nothing is on the map, and the owner has not said yes to placing any of it.**
 
-**Every list applies without a refusal, in any choice of them, with the new gym or without it; one command lands them, and no test has to change.** All
-seven together cost 49 solid blocks and 2 props, no kind and no light; the draw estimate goes from 131 to 133 of the 136 it may be.
+**Every list applies without a refusal, in any choice of them, with the new gym or without it; one command lands them whatever landed before, and no test has to
+change.** All seven together cost 49 solid blocks and 2 props, no kind and no light; the draw estimate goes from 131 to 133 of the 136 it may be.
 
 ## List by list
 
@@ -88,13 +88,16 @@ APPROVED="25 December 2026, 09:00 UTC" docs/verify/2026-12-24-stj-architecture/s
 - After the checkout come any of the seven names; `grounds` is walks and beds, `all` is the seven. They always go on in the table's order.
 - It works like `landing.sh`: it applies the lists with their seeds, writes the map, its records, the lists under the next free step numbers and a changelog
   line each. All seven take a minute and a half. It commits nothing.
-- **The owner may say yes to some and no to others.** `scripts/landing-outdoors.tsv` holds the map's number before and after each landing, for all 95 choices on
-  three grounds: Harlan Pryce, the gym, and the gym without its flag (`71cccebc7599`). Is the map another one, the command stops and has written nothing;
-  `ANYWAY=1` goes on and says so.
-- **It sees by itself whether the gym's new street door is on the map** and then takes `steps-gym-portal.json` along with the beds. Lands the gym after
-  the beds instead, `ANYWAY=1 … gym-portal` right after it is that list alone.
-- `places` comes last. Goes `planting` or `drill` on after it, `ANYWAY=1` lets them, and they bring their walls' stone themselves.
-- Changes something before them, `landing-outdoors.sh <checkout> table` works the 95 out again (four and a half minutes a ground).
+- **It goes on whatever stands there by then.** It knows no whole maps any more: `scripts/landing-outdoors.tsv` holds one number for each list, made of what that list
+  changes and of nothing else (`landing-outdoors.mjs`): what comes, what goes, and of what stays each thing that differs, before and after. The number is the same in every
+  choice of the lists and on every ground tried ([below](#tested)). So `mends`, or another small landing before these, costs no new table.
+- **It stops and has written nothing** if a list changes something else than it was checked to change, if a count would go over the map's limits or the map check finds an error,
+  if MapMaker refuses a step, or if the checkout's map already differs from its last commit. `ANYWAY=1` goes on past the first two and says so.
+- **What the number doesn't tell:** whether something new stands beside or in the way of these things. After a landing that builds or plants on the same ground, somebody has to look.
+- **It sees by itself whether the gym's new street door is on the map** and then takes `steps-gym-portal.json` along with the beds. Lands the gym after the beds instead, `gym-portal`
+  right after it is that list alone.
+- `places` comes last. Go `planting` or `drill` on after it, they bring their walls' stone themselves.
+- After a change to a list: take its lines out of the table, then `landing-outdoors.sh <checkout> own <map.json> <what…>` notes the new number. The checkout stays as it is.
 - Without `APPROVED` it is a rehearsal: each list then says in its first line that it may not be committed.
 
 ## New in the lists since this page's first version
@@ -135,6 +138,19 @@ The map with all seven on (`773efbf1f535`), against the gym's landing without th
 
 **Each of the 95 choices, on Harlan Pryce's landing and on the gym's:** all 190 maps load and pass the map check. The three faults my first run had found are gone in every
 one: the buggy west of the old parish church drives its 78 m, no shrub stands off its ground, and the roof under the post office's cupola has room for the tallest player.
+
+**The command, on other grounds.** Each list has one and the same number on six: Harlan Pryce's landing, that with the pier's stone that comes with `mends`, the gym's, that without
+its flag, the first set with DeVarne and the halls before mine, and the gym's with all thirteen of the Athletics session's lists before mine; there with all seven and without `walks`. Taken
+together by landing, the numbers are also the same in all 95 choices on three of these grounds. Then the command itself, in a checkout:
+
+| | |
+|---|---|
+| `walks beds roads` on Harlan Pryce's landing; `all` on the gym's; `all` after the Athletics session's thirteen; `walks places`, then `planting drill` | go on; the second gives `773efbf1f535`, the map tested above |
+| `planting` without `walks`; `gym-portal` before the gym's landing; an oak of mine that somebody moved before; 170 blocks too many before; a changelog not committed | stops each time, and nothing is written |
+
+**On lane A's joined paths** (`wip/path-junctions`, `4a4f99f53`, put under the gym's landing in a scratch checkout): `all` goes on, every list with its number, and gives `5b6f4f7a33b4`. That branch shapes the ground anew
+when a map loads. I compared the ground under all 5,683 things of the map with my seven lists, old code and new: one thing of mine stands more than 6 cm otherwise, the lamp post at the drive's mouth (63.5, −12.5), 11 cm over the ground. The
+campus session's one step for it (`draft-lamp-down.json`) finds it after my `walks` too and sets it on the lawn.
 
 **The order with the gym doesn't matter.** Walks and beds first, then the gym with the rest gives the same map as the gym first (`9f21379335e2`).
 
