@@ -3,6 +3,7 @@ import { PATH_LOOKS, ROAD_MIN_WIDTH, pathDrawn, pathRoadTier } from './paths.ts'
 import type { RibbonPlan } from './pathTunnels.ts';
 import { racePath } from './racePath.ts';
 import { pathGeometry, pathRing, type TrackSample } from './track.ts';
+import { hypot } from '../math.ts';
 
 /**
  * Where drawn paths run into one another, and where one bends tighter than it is wide (a trial:
@@ -23,8 +24,8 @@ export const JOIN_REACH = 1;
  * wherever its line runs, and the ground may have been moved since that was drawn.
  */
 export const JOIN_STEP = 2;
-/** Paths that meet at a finer angle than this run beside one another. */
-const BESIDE = Math.sin((12 * Math.PI) / 180);
+/** Paths that meet at a finer angle than this run beside one another: the sine of 12° (written out: every browser reckons with the same number). */
+const BESIDE = 0.20791169081775934;
 /**
  * A joined ribbon goes down over its mouth to so much (m) under the other along that one's edge, more than two ribbons on the
  * same uneven ground may differ (ribbonTriangles.ts, FOLD_BEND); it runs on so far under it, and is this far down there.
@@ -37,8 +38,8 @@ const CROWD_DIP = 0.012;
 /** A rounded corner's pieces: so many, or one for so much (m) of it along the path, at most twice as many. */
 const PIECES = 6;
 const PIECE = 0.35;
-/** Where a path bends tighter than it is wide, no two of its rows differ by more than this. */
-const TURN = (12 * Math.PI) / 180;
+/** Where a path bends tighter than it is wide, no two of its rows differ by more than 12°: the cosine of that. */
+const TURN = 0.9781476007338057;
 /** A road's line along its middle ends this far (m) before the other road's edge. */
 const MIDDLE_STOP = 0.3;
 
@@ -119,7 +120,7 @@ class Line {
     const [a, b] = [this.pts[i]!, this.pts[i + 1]!];
     const t = Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s || 1)));
     let [dx, dz] = [a.dx + (b.dx - a.dx) * t, a.dz + (b.dz - a.dz) * t];
-    const l = Math.sqrt(dx * dx + dz * dz) || 1;
+    const l = hypot(dx, dz) || 1;
     [dx, dz] = [dx / l, dz / l];
     const on = s < 0 ? s : Math.max(0, s - this.long);
     return { x: a.x + (b.x - a.x) * t + dx * on + dz * off, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t + dz * on - dx * off, dx, dz };
@@ -152,7 +153,7 @@ class Line {
       }
     }
     const [a, b] = [pts[i]!, pts[i + 1]!];
-    const long = Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2) || 1e-9;
+    const long = hypot(b.x - a.x, b.z - a.z) || 1e-9;
     const [dx, dz] = [(b.x - a.x) / long, (b.z - a.z) / long];
     const [px, pz] = [x - a.x, z - a.z];
     const along = px * dx + pz * dz;
@@ -234,7 +235,7 @@ function crossings(lines: readonly Line[]): { a: Line; s: number; i: number; b: 
             // (Each piece with its first point, not its last; and once, where both lie in two squares.)
             if (f < 0 || f >= 1 || g < 0 || g >= 1 || cell(p.x + vx * g) !== x || cell(p.z + vz * g) !== z) continue;
             const [s, t] = [u.s + (v.s - u.s) * f, p.s + (q.s - p.s) * g];
-            const fine = Math.abs(turn) / (Math.hypot(wx, wz) * Math.hypot(vx, vz));
+            const fine = Math.abs(turn) / (hypot(wx, wz) * hypot(vx, vz));
             if (fine > BESIDE && inside(a, s, b.half / fine) && inside(b, t, a.half / fine) && Math.abs(a.at(s).y - b.at(t).y) <= JOIN_STEP) out.push({ a, s, i, b, t, k });
           }
           list?.push([b, k]);
@@ -441,7 +442,7 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     if (q.past) return null;
     if (was) {
       const by = on.round(q.s - was.s);
-      if (by * along < 0 || Math.abs(by) > 3 * Math.hypot(p.x - was.p.x, p.z - was.p.z) + 0.3 || !straight(p, was.p)) return null;
+      if (by * along < 0 || Math.abs(by) > 3 * hypot(p.x - was.p.x, p.z - was.p.z) + 0.3 || !straight(p, was.p)) return null;
       along = Math.sign(by) || along;
     }
     was = { s: q.s, p };
@@ -454,9 +455,9 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     const t = line.at(sT, j * line.half);
     const q = place(t.x, t.z);
     if (q.past) return null;
-    // Along the other's edge away from the path, and the angle of the ground between the two edges.
+    // Along the other's edge away from the path, and the angle of the ground between the two edges (the sine of half of it).
     const e = (q.dx * t.dz - q.dz * t.dx) * j > 0 ? 1 : -1;
-    const angle = Math.acos(Math.max(-1, Math.min(1, -way * e * (t.dx * q.dx + t.dz * q.dz))));
+    const angle = Math.sqrt(Math.max(0, 1 + way * e * (t.dx * q.dx + t.dz * q.dz)) / 2);
     const room = Math.min((way > 0 ? sT : line.long - sT) / 2, on.loop ? Infinity : e > 0 ? on.long - q.s : q.s);
     // (Nothing of the path left on this side of the edge: a short end that comes out beside the other.)
     if (room < 0) return null;
@@ -472,7 +473,7 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     const a = line.at(sT - way * long, j * line.half);
     // (Not rounded: right where the two edges meet, which at a bend isn't square to the other's line.)
     const b = { ...on.at(q.s + e * long, side * on.half), ...(long ? {} : { x: t.x, z: t.z }) };
-    const bow = (4 / 3) * Math.tan((Math.PI - angle) / 4) * Math.tan(angle / 2);
+    const bow = ((4 / 3) * angle) / (1 + angle);
     const h = bow * long;
     const [c, d] = [{ x: a.x + a.dx * way * h, z: a.z + a.dz * way * h }, { x: b.x - b.dx * e * h, z: b.z - b.dz * e * h }];
     const left = (u: number) => (1 - u) * (1 - u) * (1 - u + 3 * u * (1 - bow));
@@ -485,8 +486,8 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
         const mix = (k: 'x' | 'z') => v * v * v * a[k] + 3 * v * v * u * c[k] + 3 * v * u * u * d[k] + u * u * u * b[k];
         let [tx, tz] = [0, 0];
         for (const [p, r, w] of [[a, c, v * v], [c, d, 2 * v * u], [d, b, u * u]] as const) [tx, tz] = [tx + (r.x - p.x) * w, tz + (r.z - p.z) * w];
-        if (Math.hypot(tx, tz) < 1e-6) [tx, tz] = u < 0.5 ? [a.dx * way, a.dz * way] : [-b.dx * e, -b.dz * e];
-        const l = Math.hypot(tx, tz);
+        if (hypot(tx, tz) < 1e-6) [tx, tz] = u < 0.5 ? [a.dx * way, a.dz * way] : [-b.dx * e, -b.dz * e];
+        const l = hypot(tx, tz);
         // Into the paving: to the left of the right edge as it runs to the other path.
         const w = (way * j * inset) / l;
         return { x: mix('x') - tz * w, z: mix('z') + tx * w };
@@ -814,12 +815,19 @@ function bendRows(line: Line): number[] | null {
   line.pts.forEach((b, i) => {
     const a = line.pts[i - 1];
     if (a && nearBend(line, b.s)) {
-      const n = Math.ceil(Math.acos(Math.max(-1, Math.min(1, a.dx * b.dx + a.dz * b.dz))) / TURN);
+      const n = pieces(a.dx * b.dx + a.dz * b.dz);
       for (let k = 1; k < n; k++) s.push(a.s + ((b.s - a.s) * k) / n);
     }
     s.push(b.s);
   });
   return s;
+}
+
+/** In how many pieces of 12° at most a turn goes round, by its cosine. */
+function pieces(turn: number): number {
+  let [n, was, is] = [1, 1, TURN];
+  while (is > turn && n < 15) [n, was, is] = [n + 1, is, 2 * TURN * is - was];
+  return n;
 }
 
 /** A path's line `off` (m) to its right at each of its rows, cut where it crosses itself at a bend; null where it should and doesn't. */

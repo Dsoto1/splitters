@@ -1,7 +1,7 @@
 // Where drawn paths run into one another, and where one bends tighter than it is wide (pathJoins.ts), seen from above:
 // a path that ended on another's side lay over it up to its middle, cut off square, its edge line across the other's
 // lanes; the inside of a tight bend was drawn twice. (The trial of docs/design/2026-12-24-path-junctions.)
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bentRows, joinedPlan, onDrawnPath, pathDrawLevels, pathGeometry, pathJoins, pathRing, type MapPath, type RibbonPart, type RibbonPlan } from '../src/index.ts';
 
 const path = (id: string, points: [number, number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points, closed: false, uses: ['road'], width, style, lay: true }) as unknown as MapPath;
@@ -321,4 +321,15 @@ describe('a path that bends tighter than it is wide', () => {
     const rows = plain(p, -1.5, 1.5, 3);
     expect(joinedPlan(p, pathJoins([p]), () => 0.04, rows, -1.5, 1.5, 'paving').plan).toBe(rows);
   });
+});
+
+it('joins and bends are reckoned with sums, products and square roots alone: every browser has the same numbers (Math.tan and the like may differ in the last bit)', () => {
+  const { paths } = mouth(60, 7, 5, 3);
+  const all = [...paths, path('across', [[-20, 0, -15], [-16, 0, 15]], 'concrete', 5), path('sharp', [[30, 0, 20], [44, 0, 20], [30, 0, 24]], 'dirt', 6)];
+  const asked = (['hypot', 'acos', 'asin', 'atan', 'atan2', 'sin', 'cos', 'tan', 'pow', 'exp', 'log'] as const).map((f) => vi.spyOn(Math, f));
+  const made = all.map((p) => drawn(all, p));
+  const calls = asked.map((f) => f.mock.calls.length);
+  for (const f of asked) f.mockRestore();
+  expect(made.map((m) => m.gaps?.size ?? 0)).toEqual([0, 1, 1, 0]);
+  expect(calls).toEqual(asked.map(() => 0));
 });
