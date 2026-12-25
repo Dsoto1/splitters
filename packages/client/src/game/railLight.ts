@@ -18,7 +18,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { railLook, railSources, type RailSource } from './railSources.ts';
-import { CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { type Laid, CORNERS, EDGE, EDGE_SLACK, FAR_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT (owner, 2026-12-25; docs/LOOK.md, "The Rail Light"; railLightPlan.ts has the reasoning): a weapon's Rail
@@ -222,6 +222,8 @@ export class RailLights {
   day: () => number = () => 0;
   /** How much more light the sky gives than the map's own (indoorFill.ts: a phone on Low under a roof); 0: none. */
   fill: () => number = () => 0;
+  /** The beams laid in flat pieces so far in this frame. */
+  private readonly laid: Laid[] = [];
   readonly look = railLook() === 'cone' ? 'off' : railLook();
   /** Places in the container this holds (0: it carries no beams). */
   reserved = 0;
@@ -362,6 +364,7 @@ export class RailLights {
     }
     let lit = 0;
     let rays = 0;
+    this.laid.length = this.stats.sheets = 0;
     const t0 = performance.now();
     eyes.forEach((e, i) => e.way && (this.views[i] ??= new RailTurns()).look(e.way, now));
     this.views.length = Math.min(this.views.length, eyes.length);
@@ -511,7 +514,9 @@ export class RailLights {
     const sky = (1 + this.fill()) ** (RAIL.sky[0] + (RAIL.sky[1] - RAIL.sky[0]) * day);
     const strong = 1 / (sky / (night * (noon / night) ** day) + b.lamps / RAIL.intensity);
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
-    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid, linear);
+    const at = this.beams.indexOf(b) * RAIL_NUMBERS;
+    const used = sheetOf(f, this.cells, at, level, b.strong, pos, col, this.sheetIndex, b.grid, linear, this.laid);
+    this.laid.push({ f, at, strong: b.strong * level });
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
     this.sheetIndex.fill(0, used * SHEET_TIMES);
     b.sheet.setEnabled(used > 0);
@@ -609,6 +614,7 @@ export class RailLights {
     };
     const sheet = plain('rail_sheet');
     sheet.zOffset = -2;
+    sheet.zOffsetUnits = -16;
     // (What it brightens by is a number, not a colour: as it is, not made for the screen.)
     const raw = new ImageProcessingConfiguration();
     raw.isEnabled = false;

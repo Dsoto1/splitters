@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_MET, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, RailSway, RailTurns, SHEET_POINTS, SHEET_TIMES, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type Laid, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -347,6 +347,21 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(brighter(1, false, false).wall).toBeGreaterThan(1.5);
   });
 
+  it('for phones: two lights on one wall add up, they don\'t multiply each other', () => {
+    const f = beamFrame({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 });
+    const met = new Float32Array(RAIL_MET);
+    const cells = grid(f, [GROUND, box(-20, 0, 4, 20, 4, 4.2)], true, met);
+    const most = (strong: number, under: readonly Laid[] = []): number => {
+      const col = new Float32Array(SHEET_POINTS * 4);
+      const index = new Uint16Array(SHEET_POINTS * 3);
+      const used = sheetOf(f, cells, 0, 1, strong, new Float32Array(SHEET_POINTS * 3), col, index, met, true, under);
+      return Math.max(...[...index.subarray(0, used)].map((i) => (1 + col[i * 4]!) ** SHEET_TIMES));
+    };
+    const both = most(3) * most(3, [{ f, at: 0, strong: 3 }]);
+    expect(both / most(6)).toBeCloseTo(1, 1);
+    expect(most(3) ** 2 / most(6)).toBeGreaterThan(1.5);
+  });
+
   it('for phones: neighbouring pieces meet on a wall at a slant (an overlap would be a bright line)', () => {
     // From the street through a window onto a wall that runs away from it.
     const t = 0.12;
@@ -580,6 +595,14 @@ describe('RAIL-LIGHT: a light shaken at a wall', () => {
     expect(slow.at(0.75)).toBeCloseTo(RAIL.sway.floor, 5);
     expect(at(2.4)).toBeLessThan(0.3);
     expect(at(3.6)).toBe(1);
+    // While the view of somebody who looks on is shaken, one that sweeps goes down at once; one held still stays.
+    const shaken = new RailTurns();
+    for (let k = 0; k < 24; k++) shaken.look({ x: Math.sin(k / 3) / 2, y: 0, z: 0 }, 10 + k / 60);
+    for (const [turn, gain] of [[2, RAIL.sway.floor], [0.5, 1]] as const) {
+      const s = new RailSway();
+      for (let k = 24; k < 34; k++) s.step(beamFrame({ x: 0, y: 1.4, z: 0 }, { x: Math.sin((k / 60) * turn), y: 0, z: Math.cos((k / 60) * turn) }), 10 + k / 60, 1 / 60, [shaken]);
+      expect(s.gain, `${turn} radians a second`).toBeCloseTo(gain, 5);
+    }
     // Someone who steps from side to side four times a second moves it over the wall as much.
     expect(swayed(() => 0, 2, (t) => 0.3 * Math.sin(t * 2 * Math.PI * 4)).at(1)).toBeCloseTo(RAIL.sway.floor, 5);
   });

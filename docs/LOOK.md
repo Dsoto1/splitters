@@ -1041,7 +1041,8 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
   the rays did: turned on by more than 3 degrees a light gets new rays in the next frame, yours first, and waits for them
   (`RAIL.lead`). A few more rays look for what the net missed: what stands between an edge and the surface behind it (a
   window's reveal, the strip of wall beside a doorway: a piece of its own), and a doorway in a wall whose rays are far
-  apart (its outline is cut out, or a pane of light would hang in it).
+  apart (its outline is cut out, or a pane of light would hang in it). Where two lights fall on one spot the second adds
+  to the first: laid one over the other they would multiply.
 - **How many:** Low and Medium two, High four; a shared screen as many as High. The page's own players' first, then the
   nearest within 60 m; the others show their lens (the eight nearest), a steady point, brighter the straighter it looks at
   you. One light a fighter, whichever way their gun is drawn: in their own hands, in the others' views of a shared screen,
@@ -1050,8 +1051,8 @@ costs: docs/perf/2026-12-24-rail-light/. Bots don't notice it (shared/test/railL
 - **On and off:** `GameView.railLightOn(slot)`; off means off for whoever looks. A cloaked fighter's light is out for everybody
   else, as their gun is, and a fallen one's goes out.
 - **Never a flash, with Reduce flashing off too.** A light shaken at a white wall changed it 15 times a second. One that
-  turns back on itself twice within 0.45 s (its way, or its carrier's steps from side to side), or once while the view of
-  somebody who looks on is shaken, goes down to a tenth of its strength within a sixteenth of a second, too little for a
+  turns back on itself twice within 0.45 s (its way, or its carrier's steps from side to side), or that sweeps while the
+  view of somebody who looks on is shaken, goes down to a tenth of its strength within a sixteenth of a second, too little for a
   change that counts, and comes back once it has been steady for 0.6 s; lights shaken together share that tenth. Aiming, a
   corner cleared, a flick put right, recoil and a trembling hand don't set it off. Your own isn't held back in your own
   view, where it moves with you and nothing flashes. Off is off at once, but all the lights of a page together come on at

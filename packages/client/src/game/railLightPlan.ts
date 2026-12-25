@@ -58,11 +58,11 @@ export const RAIL = {
   calm: { gain: 0.6, turn: 0.14, near: 0.35, ease: 0.5, hold: 1 },
   /**
    * A light shaken at a wall flashes there, for whoever stands beside it. One that turns back on itself (by at least `turn`
-   * radians) twice `within` so many seconds, or once while the view of somebody who looks on is shaken (three times, taken
-   * together), goes down to `floor` of its strength (shared by all that are shaken), too little for a flash on a white wall,
-   * in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`.
+   * radians) twice `within` so many seconds, or that sweeps (`sweep` radians a second) while the view of somebody who looks
+   * on is shaken, goes down to `floor` of its strength (shared by all that are shaken), too little for a flash on a white
+   * wall, in `down` seconds; it comes back over `up` seconds once it has been steady for `rest`.
    */
-  sway: { turn: 0.04, within: 0.45, rest: 0.6, floor: 0.1, down: 0.06, up: 0.5 },
+  sway: { turn: 0.04, within: 0.45, sweep: 1.5, rest: 0.6, floor: 0.1, down: 0.06, up: 0.5 },
   /** Other people's lenses drawn, the nearest, and how far off (m). */
   lens: { most: 8, range: 90 },
   /** How fast the light follows somebody else's gun (s). */
@@ -136,8 +136,9 @@ export const SOFT = 0.12;
  * rays that far apart miss a thin post one moment and meet it the next, and its shadow would come and go as you walk by.
  */
 const THIN = 0.75;
-/** Two rays are on one thing if each lies on the other's surface but for this part of its number. */
+/** Two rays are on one thing if each lies on the other's surface but for this part of its number; and the sheet's ray between them, which goes by the surface's own bend. */
 const SAME = 0.012;
+const ON = 0.002;
 /** A step this small (a door's in its frame) is no edge where it ends inside a square. */
 const SMALL = 0.15;
 /** No edge between a ray and the next. (An edge lies 0 to 1 of the way, a vanishing one a little outside.) */
@@ -314,6 +315,9 @@ function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k:
     if (Math.abs(w - (a + run[k]! * m)) < 2 * same && Math.abs(v - (b - run[n]! * (1 - q))) < 2 * same) return 2;
     rays = 2;
   }
+  /** A flat thing's number `m` of the way on from a ray that met it with `w` (the headings go round: not quite a straight line). */
+  const bend = axis || net.yaw === GUN ? 0 : net.turn ** 2 / 2;
+  const ahead = (w: number, by: number, m: number): number => w * (1 - bend * m * m) + by * m;
   let lo = 0;
   let hi = 1;
   before[axis][k] = run[k]!;
@@ -329,12 +333,12 @@ function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k:
       const w = shoot(f, net, cast, x + (axis ? 0 : m), y + (axis ? m : 0));
       if (w === null) break;
       rays++;
-      const [mine, next] = [a + run[k]! * m, b - run[n]! * (1 - m)];
+      const [mine, next] = exact ? [ahead(a, run[k]!, m), ahead(b, -run[n]!, 1 - m)] : [a + run[k]! * m, b - run[n]! * (1 - m)];
       // (The sheet's pieces are seen from everywhere: what isn't on the nearer one's own plane goes with the further one, or a
       // wall's face would hang on into the opening beside it.)
-      const first = exact ? Math.abs(w - Math.max(mine, next)) < same / 2 === mine >= next : Math.abs(w - mine) < Math.abs(w - next);
+      const first = exact ? Math.abs(w / Math.max(mine, next) - 1) < ON === mine >= next : Math.abs(w - mine) < Math.abs(w - next);
       if (exact && first === (end === 0)) {
-        if (Math.abs(w / Math.min(mine, next) - 1) < SAME / 2) [met, short] = [m, -1];
+        if (Math.abs(w / Math.min(mine, next) - 1) < ON) [met, short] = [m, -1];
         else if (short < 0) short = m;
       }
       if (first) {
@@ -351,7 +355,7 @@ function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k:
     const m = (met + short) / 2;
     const w = shoot(f, net, cast, x + (axis ? 0 : m), y + (axis ? m : 0));
     rays++;
-    if (w !== null && Math.abs(w / (end ? b - run[n]! * (1 - m) : a + run[k]! * m) - 1) > SAME / 2) short = m;
+    if (w !== null && Math.abs(w / (end ? ahead(b, -run[n]!, 1 - m) : ahead(a, run[k]!, m)) - 1) > ON) short = m;
     else met = m;
   }
   begins[axis][k] = (met + short) / 2;
@@ -592,8 +596,10 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   let round = sx <= 0 || sx >= 1 || sy <= 0 || sy >= 1 || px * py < 0.02;
   let ray = 0;
   if (!round) {
-    const tx = ex + (sx - ex) * 0.72;
-    const ty = ey + (sy - ey) * 0.72;
+    // (Where that one's own surface is: the sheet's may begin further on than at the edge.)
+    const own = late === (alone ? 2 : 1) ? begin4 : edge4;
+    const tx = ex + (own[low ? 0 : 1]! - ex) * 0.72;
+    const ty = ey + (own[left ? 2 : 3]! - ey) * 0.72;
     const w = shoot(f, net, cast, x + tx, y + ty);
     ray = 1;
     /** Ray `c`'s surface there. */
@@ -848,6 +854,8 @@ function rect(x0: number, y0: number, x1: number, y1: number, to: Outline): Outl
   return to;
 }
 
+/** How far (m) its pieces lie before what they lie on. */
+const LIFT = 0.015;
 /** Times the sheet brightens the picture in its one draw. */
 export const SHEET_TIMES = 3;
 /** A wall's shader adds its lights up as screen colours and makes light of the sum at the end: to this power. */
@@ -866,9 +874,10 @@ export const sheetShade = (lit: number, strong: number, linear = false): number 
  * either side of it up to the line between them. Writes points, their colour (how bright: across, along and by the
  * surface's own angle, times `level`, `strong` times what is there: sheetShade) and triangles. Returns the indices used; those after them are left as they were.
  * `grid`: what the rays met (castGrid's), so that pieces that share a ray share that corner to the hair: a gap or an overlap
- * is a line of dots. By the same rays a piece is known to lie on furniture (RAIL.prop).
+ * is a line of dots. By the same rays a piece is known to lie on furniture (RAIL.prop). `under`: the beams laid before it
+ * in this frame, and how strong: where they shine it adds as much less, or two would multiply each other.
  */
-export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array, grid: Float32Array, linear = false): number {
+export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array, grid: Float32Array, linear = false, under: readonly Laid[] = []): number {
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
   let p = 0;
   let c = 0;
@@ -888,8 +897,7 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
           props += grid[RAIL_CELLS + (y + fy) * N + x + fx] ? 1 : -1;
         }
       }
-      // (A little this side of the surface: a piece behind it by a hand's breadth would be a hole in the light.)
-      const away = 0.99 / w;
+      const away = 1 / w;
       const a = yaw === GUN ? (x + fx - MID) * turn * RAIL_TAN : yaw + (x + fx - MID) * turn;
       const b = yaw === GUN ? (y + fy - MID) * climb * RAIL_TAN : rise + (y + fy - MID) * climb;
       const q = pts[i]!;
@@ -914,12 +922,23 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
       const z = q.x * f.d.x + q.y * f.d.y + q.z * f.d.z;
       const l = Math.hypot(q.x, q.y, q.z);
       const facing = Math.abs(n.x * q.x + n.y * q.y + n.z * q.z) / (nl * l);
+      // (A little this side of the surface: behind it by a hair it would be a hole in the light. No more than it takes, or
+      // from beside an opening's edge a line of light would stand out into it.)
+      const near = 1 - Math.min(0.01, LIFT / (Math.max(0.05, facing) * l));
       const r = z > 0.05 ? Math.sqrt(Math.max(0, l * l - z * z)) / (z * RAIL_TAN) : 1;
-      const lit = z >= RAIL.reach ? 0 : sheetShade(level * facing * beamAcross(r) * beamAlong(z), by, linear);
+      const bright = z >= RAIL.reach ? 0 : level * facing * beamAcross(r) * beamAlong(z);
+      let there = 1;
+      if (bright > 0)
+        for (const o of under) {
+          const at = { x: f.o.x + q.x * near, y: f.o.y + q.y * near, z: f.o.z + q.z * near };
+          const [x, y, z] = [at.x - o.f.o.x, at.y - o.f.o.y, at.z - o.f.o.z];
+          there += (o.strong * (by / strong) * beamAt(o.f, cells, at, o.at) * Math.abs(n.x * x + n.y * y + n.z * z)) / (nl * Math.hypot(x, y, z));
+        }
+      const lit = sheetShade(bright, by / there, linear);
       if (lit > 0) any = true;
-      pos[(p + i) * 3] = f.o.x + q.x;
-      pos[(p + i) * 3 + 1] = f.o.y + q.y;
-      pos[(p + i) * 3 + 2] = f.o.z + q.z;
+      pos[(p + i) * 3] = f.o.x + q.x * near;
+      pos[(p + i) * 3 + 1] = f.o.y + q.y * near;
+      pos[(p + i) * 3 + 2] = f.o.z + q.z * near;
       col[(p + i) * 4] = col[(p + i) * 4 + 1] = col[(p + i) * 4 + 2] = lit;
     }
     if (!any) return;
@@ -1041,6 +1060,12 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
   return c;
 }
 
+/** A beam as laid in flat pieces: its record from `at` on, and how many times over it outshines what is there. */
+export interface Laid {
+  f: BeamFrame;
+  at: number;
+  strong: number;
+}
 /** The light at `p` before the surface's own angle: seen, across and along. */
 export function beamAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number {
   const x = p.x - f.o.x;
@@ -1153,18 +1178,19 @@ export class RailSway {
   shaken = false;
   readonly turns = new RailTurns();
   private held = -Infinity;
+  private begun = false;
   private readonly at: V3 = { x: 0, y: 0, z: 0 };
 
   /** One frame of `f`, `now` in seconds. `views`: of those who look; `many`: how many lights are shaken now, which share what is left. */
   step(f: BeamFrame, now: number, dt: number, views: readonly RailTurns[] = [], many = 1): number {
     const { sway } = RAIL;
     // (A step aside of 30 cm moves the light on a wall 3 m off as a tenth of a radian does.)
-    this.at.x = f.d.x + f.o.x / 3;
-    this.at.y = f.d.y + f.o.y / 3;
-    this.at.z = f.d.z + f.o.z / 3;
+    const [x, y, z] = [f.d.x + f.o.x / 3, f.d.y + f.o.y / 3, f.d.z + f.o.z / 3];
+    const sweeps = this.begun && Math.hypot(x - this.at.x, y - this.at.y, z - this.at.z) > sway.sweep * dt;
+    this.begun = true;
+    Object.assign(this.at, { x, y, z });
     this.turns.look(this.at, now);
-    const mine = this.turns.lately(now);
-    if (mine > 1 || (mine && views.some((v) => v.lately(now) > 1))) this.held = now;
+    if (this.turns.lately(now) > 1 || (sweeps && views.some((v) => v.lately(now) > 1))) this.held = now;
     this.shaken = now - this.held < sway.rest;
     const all = 1 - sway.floor;
     this.gain = this.shaken ? Math.max(sway.floor / Math.max(1, many), this.gain - (all * dt) / sway.down) : Math.min(1, this.gain + (all * dt) / sway.up);
