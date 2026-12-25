@@ -195,9 +195,9 @@ const FLAT = 0.2;
 /**
  * Whether a prop is fastened where it is, by its place alone: its back or its face against something upright (a banner, a
  * board, a lamp on a wall), both its ends (a window in its opening), or its top at a ceiling. Only what is walked through or
- * flat: a crate, a bed or a bush with its back to a wall stands there. (Counted 2026-12-25: of the 740 props on our maps
- * with nothing under them within half a metre this knows 555; of 11,378 that stand, lifted by as much, it takes 521 for
- * hung, half of them doors, closet fronts and rails.)
+ * flat, and upright: a crate, a bed or a bush with its back to a wall stands there, a rug beside one lies there. (Counted
+ * 2026-12-25 on copies of the 49 maps with ground: "Settle all" moves none of the 113 props that hang; each of 3,542
+ * standing ones lifted by half a metre comes down again but 112: rails under a train, wall shelves, fences, some plants.)
  */
 export function hangsThere(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'model' | 'position' | 'yaw' | 'scale'>): boolean {
   const def = getProp(e.model);
@@ -205,6 +205,8 @@ export function hangsThere(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' 
   const [x, y, z] = e.position;
   const top = y + def.size[1] * e.scale;
   if (ceilingOver(boxes, x, z, top - 0.05, HANGING_PROPS.has(e.model) ? HANG_REACH : CEILING_REACH, e.id) !== null) return true;
+  // What lies flat (a rug, a grave) hangs on no wall.
+  if (def.size[1] < Math.min(def.size[0], def.size[2]) / 5) return false;
   // (isOver has 5 cm to spare of its own.)
   const out = WALL_REACH - 0.05;
   const hx = (def.size[0] * e.scale) / 2 + out;

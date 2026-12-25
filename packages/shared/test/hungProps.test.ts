@@ -88,6 +88,14 @@ describe('what hangs', () => {
     expect(getProp('kit.school.pictures')!.collision).not.toBeNull();
   });
 
+  it('what lies flat hangs on no wall: a rug in the air beside one floats, and Settle all lays it on the floor', () => {
+    const d = house(prop('rug', 'prop.rug', [0, 1, 3.4 - getProp('prop.rug')!.size[2] / 2]), prop('mirror', 'kit.cabinet.mirror_wall', [-2, 1, 3.45], Math.PI), ...HUNG);
+    expect(floats(d)).toEqual(['rug']);
+    const after = settled(d);
+    expect(at(after, 'rug')[1]).toBeCloseTo(0, 6);
+    expect(at(after, 'mirror')).toEqual(at(d, 'mirror'));
+  });
+
   it('a lamp drawn hanging from the ceiling (its chain reaches up to it) hangs as far down as it is drawn', () => {
     const lamp = getProp('prop.hp_ceiling_light')!;
     const d = house(prop('light', lamp.id, [1, 2.4 - lamp.size[1], 1]), prop('light_out', lamp.id, [20, 2.4 - lamp.size[1], 1]), prop('bowl', 'kit.lamp.chandelier_bowl', [-1, 2.8 - getProp('kit.lamp.chandelier_bowl')!.size[1], -1]));
