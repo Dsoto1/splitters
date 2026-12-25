@@ -1,0 +1,6 @@
+{
+ "what": "St. Jasper's, what goes with the Athletics session's higher north door of Lantern Hall (steps-inside-lantern-hall.json, 215): its new lintel in the stone the porch gets in steps-places.json. Only when 215 is on the map.",
+ "steps": [
+  {"op": "paint", "id": "block_10emf9as8e", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "what": "The lintel over Lantern Hall's north door"}
+ ]
+}

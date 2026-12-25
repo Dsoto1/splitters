@@ -1,0 +1,11 @@
+{
+ "what": "St. Jasper's, what goes with the planting list (steps-planting.json). Place 7 of the second walk outside, first half: the five low walls that close the streets' ends in the halls' rough stone, paint only, their copings stay. And one buggy 1.5 m further west: with the plants on DeVarne's east lawn a bot took it round the narrow side of the oak behind it and got stuck.",
+ "steps": [
+  {"op": "paint", "id": "block_vqkik1n6qa", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "Tamarack Street's east end"},
+  {"op": "paint", "id": "block_jfklwxzggi", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The middle road's east end"},
+  {"op": "paint", "id": "block_kgwm9gpwlu", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The west cross street's north end"},
+  {"op": "paint", "id": "block_u1d2ghtvnb", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The east cross street's north end"},
+  {"op": "paint", "id": "block_1h0svgxfv1", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The west street's north end"},
+  {"op": "move", "id": "mount_2860", "to": [93.7, 0.935, -34.913], "what": "The troop buggy west of the old parish church, 1.5 m west: a bot at its wheel reaches the farmhouse again (20 s) and now the north road too (12 s)"}
+ ]
+}

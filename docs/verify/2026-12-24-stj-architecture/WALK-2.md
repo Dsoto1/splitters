@@ -1,7 +1,23 @@
 # A second walk round the campus: the ten weakest places outdoors
 
-25 December 2026, Architecture session, for lane B's lead. **Nothing here is on the map:** it is a list to choose from. Each idea stands as a draft in
-`walk-2-drafts/`, tried only on a copy that I throw away.
+25 December 2026, Architecture session, for lane B's lead. **Nothing here is on the map.** It was a list to choose from, and the lead has chosen: seven of the ten are
+[the seventh outdoor list](LANDING.md#the-seventh-places) now.
+
+## What became of the ten
+
+| Place | |
+|---|---|
+| 1, 2, 3, 4, 6, 9 | One list, `steps-places.json`: [High](95-places-high.jpg), [Low](96-places-low.jpg) |
+| 7 | Two small files that go along with it, each only where its walls are: `steps-places-planting.json` for the low walls, `steps-places-field-walls.json` for the drill field |
+| 5, then 8 | The campus session's, with the churchyard. My drafts for them: `walk-2-drafts/5-churchyard-fence.json`, `8-north-east-gate.json` |
+| 10 | Waits for a door as wide as a house's (DOOR-NARROW). Draft: `walk-2-drafts/10-back-doors.json` |
+| The bricks' size | Lane A's, PATH-BRICKS |
+
+**Two look different from sheets 91 and 92.** The walk of place 1 ends at the edge of Tamarack Street, by the lamp, and no longer goes across: so the street has no hump. The
+slab before Brennock's west door lies 3 cm higher, because the lawn ran over its corner. The drafts of the seven are gone, the lists replace them. What follows is the page as I
+handed it over for choosing.
+
+## The walk
 
 I walked the last stage of the chain that lands (chapel with court, first buildings, Harlan Pryce) at eye height, 1.65 m: every street, yard and back side and
 the edge of the grounds, 237 standpoints, each at noon and at 15:00, on High and on Low. I looked at all 948 pictures. **All four show the same ten.** Left out is what a
@@ -39,12 +55,12 @@ finished list mends already, mine or another session's.
 
 ## What speaks against my own ideas
 
-- **1:** where the walk passes under Tamarack Street, the game lifts the road with it, 10 cm in the middle and 25 at its north edge. That low hump is on sheet 91. It goes with
-  PATH-JUNCTIONS (lane A); until then it is the price of this one.
+- **1:** where the walk passes under Tamarack Street, the game lifts the road with it, 10 cm in the middle and 25 at its north edge. That low hump is on sheet 91. **Solved since:**
+  the list's walk ends at the street's edge instead.
 - **2:** a slab is a step, not a walk: one still crosses the grass to it. Wexcombe's east one stands 28 cm out of the slope at its low corner. Wexcombe's south door opens on
   bare grass too, but on so steep a bank that a slab hangs in the air; it needs steps.
 - **3:** the stone covers the porch's inside as well, because its walls are single blocks. It looks right to me. If the Athletics session's higher doorway (215) goes on too,
-  its new block needs one step of paint more.
+  its new block needs one step of paint more (`steps-places-lantern-door.json`).
 - **4:** four trees give a little cover on a lawn that has none today. I first had two rows of five along the walk; they hid the main front from the flagpole, so they are gone.
 - **5:** the church's own south side has no fence any more, because the line moves on to the graves east of it. That ground is the campus session's list now: theirs to take or leave.
   My first draft was a closed line; then the bots climbed over it in three places, so it got the gateway. They still climb at one spot far to the east (158, −68).
