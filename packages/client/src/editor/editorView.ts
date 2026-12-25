@@ -718,6 +718,26 @@ export class EditorView {
   private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
 
+  /**
+   * Another map comes in for a while (the Structure Designer's scratch map): what is worked out for this one is put
+   * aside, to go on from when it is back (`unpark`). Without it, Back to map worked out every hidden face of the map
+   * again and made most of its props again (St. Jasper's: 2.4 s of work, 0.7 s with it).
+   */
+  park(): ParkedView {
+    const kept = { faces: this.faceCache, retiredMax: this.retiredMax };
+    this.faceCache = null;
+    // (Its markers wait among the retired ones, all of them, beside those an undo may want.)
+    this.retiredMax = this.markers.size + RETIRED_MAX;
+    return kept;
+  }
+
+  unpark(kept: ParkedView): void {
+    this.faceCache = kept.faces;
+    this.retiredMax = kept.retiredMax;
+    // (The meshes standing are the other map's: made anew, not patched.)
+    this.builtStyle = '';
+  }
+
   /** Faces of boxes on levels above the one being edited, cut away (drawn by neither styler): by their corners. */
   private cutFaces = new WeakSet<object>();
 
@@ -1270,6 +1290,7 @@ export class EditorView {
    */
   private readonly retired = new Map<string, EntityMarker[]>();
   private retiredCount = 0;
+  private retiredMax = RETIRED_MAX;
 
   private retire(id: string, m: EntityMarker): void {
     if (m.placed?.kind === 'water') return disposePropNode(m.node);
@@ -1284,7 +1305,7 @@ export class EditorView {
     this.retiredCount++;
     if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
     for (const [o, l] of this.retired) {
-      if (this.retiredCount <= RETIRED_MAX) break;
+      if (this.retiredCount <= this.retiredMax) break;
       for (const r of [...l]) this.unretire(o, r.key, true);
     }
   }
@@ -2266,6 +2287,11 @@ const PROP_REACH = 6;
  * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180), and each entity's last two looks.
  */
 const RETIRED_MAX = 1024;
+/** What `park` put aside. */
+export interface ParkedView {
+  faces: FaceCache | null;
+  retiredMax: number;
+}
 const RETIRED_EACH = 2;
 
 /** The boxes on the rectangle round a whole region: all that can be over, or under, a point of it. */

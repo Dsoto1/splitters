@@ -793,6 +793,42 @@ describe('only what an edit changed is made again', () => {
   }, 120_000);
 });
 
+describe('the map put away while a structure is designed (EditorView.park)', () => {
+  it('comes back as a fresh view draws it, its things and most of its faces as they were: untouched, after a Save, after the Save undone', async () => {
+    const show: Show = { level: 0, showAll: false };
+    const start = campus();
+    // (More things than are kept for an undo, as a big map has: without `park` the oldest of them were made again.)
+    const crates = Array.from({ length: 1100 }, (_, i) => ({ id: `crate_${i}`, kind: 'prop', model: 'prop.crate_large', position: [-90 + (i % 40) * 2, 0, 84 - Math.floor(i / 40) * 1.2], yaw: 0, scale: 1, solid: true }) as unknown as MapEntity);
+    const h = new EditHistory({ ...start, entities: [...start.entities, ...crates] });
+    const view = newView();
+    await draw(view, h.doc, show);
+    const all = view.redraws.nodes;
+    expect(all).toBeGreaterThan(1100);
+    const scratch = newMapDocument('A structure on its own ground');
+    // (The same rooms, some 40 m further on, painted alike: they'd stay standing if the map's own walls weren't made anew.)
+    const { tiles, ...rest } = h.doc.classicStructure;
+    const alike = { ...h.doc, entities: [], classicStructure: { ...rest, tiles: tiles.map((t) => ({ ...t, x: t.x + 5 })) } };
+    for (const [name, other, meanwhile, again] of [
+      ['untouched', scratch, () => undefined, 0],
+      ['untouched, from rooms like its own', alike, () => undefined, 0],
+      ['after a Save', scratch, () => h.execute('Save', save(h.doc)), 100],
+      ['after the Save undone', scratch, () => h.undo(), 0],
+    ] as const) {
+      const kept = view.park();
+      await draw(view, other, show);
+      meanwhile();
+      view.unpark(kept);
+      const nodes = view.redraws.nodes;
+      await draw(view, h.doc, show);
+      const fresh = newView();
+      await draw(fresh, h.doc, show);
+      expect(shown(view), name).toEqual(shown(fresh));
+      expect(view.redraws.nodes - nodes, `${name}: things made again`).toBeLessThanOrEqual(again);
+      expect((view as unknown as { faceCache: { full: boolean } }).faceCache.full, `${name}: the whole map's faces worked out again`).toBe(false);
+    }
+  }, 180_000);
+});
+
 describe('what is kept for an undo', () => {
   it('stays the same however long a slider is dragged or the ground beside a lake is sculpted', async () => {
     const d = newMapDocument('Lake');
