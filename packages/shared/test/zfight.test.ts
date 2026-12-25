@@ -27,6 +27,16 @@ const area = (f: RenderFace) => {
   const [a, b, , d] = f.corners;
   return Math.hypot(b![0] - a![0], b![1] - a![1], b![2] - a![2]) * Math.hypot(d![0] - a![0], d![1] - a![1], d![2] - a![2]);
 };
+/** The area of faces cut to any shape (area() is a rectangle's). */
+const drawnArea = (faces: readonly RenderFace[]) => faces.reduce((s, { corners: [p, ...rest] }) => {
+  for (let i = 0; i + 1 < rest.length; i++) {
+    const [a, b] = [rest[i]!, rest[i + 1]!].map((q) => q.map((v, k) => v - p![k]!)) as [number[], number[]];
+    s += Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!) / 2;
+  }
+  return s;
+}, 0);
+/** The boxes put somewhere else on the map. */
+const moved = (boxes: readonly WorldBox[], dx: number, dz: number) => boxes.map((b): WorldBox => ({ ...b, min: [b.min[0] + dx, b.min[1], b.min[2] + dz], max: [b.max[0] + dx, b.max[1], b.max[2] + dz], ...(b.texOrigin && { texOrigin: [b.texOrigin[0] + dx, b.texOrigin[1], b.texOrigin[2] + dz] }) }));
 const facesOf = (faces: RenderFace[], i: number, n: [number, number, number]) => faces.filter((f) => f.box === i && f.normal.every((v, k) => Math.abs(v - n[k]!) < 1e-6));
 const total = (faces: RenderFace[]) => faces.reduce((s, f) => s + area(f), 0);
 
@@ -167,6 +177,21 @@ describe('visibleFaces', () => {
     for (const yaw of [0.7, 0.700003, 0.0005, 0.1963, Math.PI / 4 + 2.1e-5, Math.PI / 4 - 2.1e-5, Math.PI / 2 + 2.1e-5, Math.PI / 2 - 2.1e-5]) expect(off(yaw), `${yaw}`).toBeLessThan(1e-9);
   });
 
+  it('a rail and the ramp\'s after it, turned as a map keeps a turn, draw once where both lie, however far out they stand', () => {
+    // (Iron Maw's walkways: 3 millionths apart in their turns, they counted as two planes 80 m from the middle.)
+    for (const [turn, yaw] of [[Math.PI, 3.14159], [Math.PI, 3.1416], [Math.PI / 2, 1.5708], [-Math.PI / 2, -1.5708], [Math.PI / 4, 0.7854], [0.7, 0.7]] as const) {
+      const at = (along: number, up: number, half: [number, number, number], extra: Partial<WorldBox> = {}) => {
+        const c = [Math.sin(turn) * along, up, Math.cos(turn) * along] as const;
+        return box([c[0] - half[0], c[1] - half[1], c[2] - half[2]], [c[0] + half[0], c[1] + half[1], c[2] + half[2]], 'floor', { yaw, ...extra });
+      };
+      const rails = [at(0, 5, [0.05, 0.5, 10]), at(18, 5.4, [0.05, 0.5, 9], { pitch: 0.05 })];
+      const once = drawnArea(visibleFaces(rails));
+      // (Something of one lies in the other: together they draw less than each alone.)
+      expect(once, `${yaw}`).toBeLessThan(rails.reduce((s, r) => s + drawnArea(visibleFaces([r])), 0) - 1);
+      for (const [x, z] of [[170, 80], [-80, 170], [250, 250]] as const) expect(drawnArea(visibleFaces(moved(rails, x, z))), `${yaw} at ${x}, ${z}`).toBeCloseTo(once, 3);
+    }
+  });
+
   it('faces of differently turned boxes in the same plane: the outranked one is cut by the other as a polygon', () => {
     // A floor slab and a block turned 30° on it, tops level (blocks are floors: the later box wins).
     const boxes = [box([0, -0.5, 0], [8, 0, 8], 'floor'), box([2, -0.3, 2], [4, 0, 4], 'floor', { yaw: Math.PI / 6 })];
@@ -289,6 +314,12 @@ describe('visibleFaces on real maps', () => {
   it.each(['phase0_arena', 'saltmarsh_harbor'])('%s: no two pieces of a surface only touch', { timeout: 60_000 }, (id) => {
     const boxes = drawnBoxes(id);
     expect(onlyTouching(boxes, visibleFaces(boxes))).toEqual([]);
+  });
+
+  it('Iron Maw draws the same wherever it stands: its walkways and ramps, 170 m from the middle, lie in one plane', { timeout: 60_000 }, () => {
+    const boxes = drawnBoxes('iron_maw');
+    const here = drawnArea(visibleFaces(boxes));
+    for (const [x, z] of [[-170, -80], [170, 80]] as const) expect(drawnArea(visibleFaces(moved(boxes, x, z))), `moved by ${x}, ${z}`).toBeCloseTo(here, 2);
   });
 
   it('leaves the boxes as they were (collision and navigation never see this pass)', () => {
