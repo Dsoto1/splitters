@@ -6,6 +6,6 @@ export const isPerson = (p: Pick<RosterEntry, 'bot' | 'aw'>): boolean => !p.bot 
 /** A roster entry's own name: an idle person's without the "(away)" the match shows them with (what Mute goes by). */
 export const ownName = (p: Pick<RosterEntry, 'name' | 'aw'>): string => p.aw ?? p.name;
 
-/** What an idle player's own page says for as long as a bot plays for them: how to take over, by what they play with. */
+/** What an idle player's own page says for as long as a bot plays for them: how to take over, by what they play with (a phone: in two rows). */
 export const awayLine = (by: 'keys' | 'pad' | 'touch'): string =>
-  `A bot plays for you. ${by === 'touch' ? 'Touch the screen' : by === 'pad' ? 'Move or press a button' : 'Move or press a key'} to take over.`;
+  by === 'touch' ? 'A bot plays for you.\nTouch the screen to take over.' : `A bot plays for you. Move or press a ${by === 'pad' ? 'button' : 'key'} to take over.`;

@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RULES, initPhysics, type RosterEntry } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, DEFAULT_RULES, initPhysics, type PlayerInput, type RosterEntry } from '@tiletrigger/shared';
 import { AWAY, BotFiller, Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { awardWho } from '../src/game/awardWho.ts';
+import { HandSigns } from '../src/game/handSign.ts';
+import { awayLine } from '../src/game/person.ts';
 
 /**
  * AWAY-SHOWN: whoever is idle, a bot playing for them, is still a person to everybody else (their card, Mute chat, Kick, the
@@ -112,6 +114,64 @@ describe('what the page tells an idle player to do is a hand to the idle rule', 
     fire('pointerdown', { pointerType: 'touch' });
     expect(input.takeHandLook()).toBe(true);
     input.dispose();
+  });
+
+  /** An idle player's page and its host's match: `press` after a second of nothing; the seconds until they are a player again (null: not within five). */
+  function backAfter(press: (input: InstanceType<typeof InputState>) => void, before: () => void = () => undefined): number | null {
+    listeners.clear();
+    const input = new InputState(new EventTarget() as unknown as HTMLCanvasElement);
+    input.setTouchEngaged(true);
+    before();
+    // (What was pressed before is sent and done with.)
+    for (let i = 0; i < 5; i++) (input.frame(1 / 60), input.sample());
+    const signs = new HandSigns();
+    const match = new Match(map, { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0 }, 6);
+    const filler = new BotFiller(match);
+    filler.join('Host', undefined, 4);
+    const eve = filler.join('Eve', undefined, 4)!;
+    input.takeHandLook();
+    filler.hold(eve.slot, 'afk', null, 4);
+    let at: number | null = null;
+    for (let i = 0; i < 360 && at === null; i++) {
+      if (i >= 60) press(input);
+      input.frame(1 / 60);
+      const cmd: PlayerInput = { seq: i + 1, ...input.sample(), yaw: input.yaw, pitch: input.pitch, lf: 1 };
+      cmd.buttons |= BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON;
+      const hand = signs.next(input.takeHandLook());
+      if (hand !== undefined) cmd.sp = hand;
+      filler.input(eve.slot, [cmd]);
+      match.step();
+      if (!match.slots[eve.slot]!.away) at = (i - 60) / 60;
+    }
+    input.dispose();
+    match.destroy();
+    return at;
+  }
+  const once = (act: () => void) => { let done = false; return () => { if (!done) act(); done = true; }; };
+
+  it('one tap brings them back within a second: keys that only the page acts on, a mouse button, the screen', () => {
+    vi.stubGlobal('navigator', { getGamepads: () => [] });
+    const tapped = (press: () => void, what: string) => {
+      const at = backAfter(press);
+      expect(at, what).not.toBeNull();
+      expect(at, what).toBeGreaterThanOrEqual(0);
+      expect(at, what).toBeLessThan(1);
+    };
+    for (const code of ['KeyV', 'KeyJ', 'Digit9', 'KeyM', 'Tab']) tapped(once(() => fire('keydown', { code })), code);
+    tapped(once(() => fire('pointerdown', { buttons: 4 })), 'middle button');
+    tapped(once(() => fire('pointerdown', { pointerType: 'touch', buttons: 1 })), 'the screen');
+  });
+
+  it('a key held since before does not, nor does what the page sends by itself', () => {
+    vi.stubGlobal('navigator', { getGamepads: () => [] });
+    expect(backAfter(() => fire('keydown', { code: 'KeyV', repeat: true }), () => fire('keydown', { code: 'KeyV' }))).toBeNull();
+    expect(backAfter(() => undefined)).toBeNull();
+  });
+
+  it('and it names what they play with', () => {
+    expect(awayLine('keys')).toBe('A bot plays for you. Move or press a key to take over.');
+    expect(awayLine('pad')).toBe('A bot plays for you. Move or press a button to take over.');
+    expect(awayLine('touch')).toBe('A bot plays for you.\nTouch the screen to take over.');
   });
 
   it("any button of a controller as it goes down, not one that stays down", () => {

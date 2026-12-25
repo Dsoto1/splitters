@@ -434,7 +434,7 @@ export class Hud {
     this.roster = new Map(players.map((p) => [p.slot, p]));
   }
 
-  /** You are idle and a bot plays for you: one calm line under the crosshair, for as long as it does (person.ts awayLine; null: gone). */
+  /** You are idle and a bot plays for you: one calm line, for as long as it does (person.ts awayLine; null: gone). */
   setAwayLine(text: string | null): void {
     let el = this.root.querySelector<HTMLElement>('.away-line');
     if (!el) {
