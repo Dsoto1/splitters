@@ -101,7 +101,7 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_LIGHT_OFF, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { BUTTON_LIGHT_OFF, PRESS_BUTTONS, STATE_BUTTONS, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -975,6 +975,9 @@ const pairOf = (w: WeaponState): AkimboSpec | null => (w.off && !w.off.away ? ak
 function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): Iterable<WeaponDefinition> {
   for (const w of c.weapons.values()) yield w.def;
 }
+
+/** How long a page's word on its hands holds (it says one every second: sim/inputs.ts `sp`); after that the view counts. */
+const HAND_SAID_TICKS = 5 * TICK_RATE;
 
 export class Match {
   readonly geometry: WorldBox[];
@@ -2993,7 +2996,7 @@ export class Match {
   }
 
   /** When each player last really played (moved, turned or pressed something), and where they last looked. */
-  private activity = new Map<number, { tick: number; yaw: number; pitch: number }>();
+  private activity = new Map<number, { tick: number; yaw: number; pitch: number; held?: number; life?: number; saidAt?: number }>();
 
   /**
    * Note what a player's inputs say about them being there: moving, a button, a
@@ -3006,17 +3009,23 @@ export class Match {
     if (c ? c.kind !== 'human' && !c.away : !this.spectators.has(slot)) return false;
     const was = this.activity.get(slot);
     let active = false;
-    let yaw = was?.yaw ?? NaN;
-    let pitch = was?.pitch ?? NaN;
+    let { yaw = NaN, pitch = NaN, held = 0, life, saidAt = -Infinity } = was ?? {};
     for (const i of inputs) {
-      const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
-      // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
-      // (A light switched off is held in every input: it says nothing about anyone being there.)
-      if (i.forward || i.right || i.buttons & ~BUTTON_LIGHT_OFF || i.sp || i.say || turned) active = true;
+      // Only what a hand does (sim/inputs.ts, the three kinds of button): an option's bit is sent all the while it is on,
+      // and of crouched, lying and aiming only the change counts. (`say` is a key pressed too: from an idle player
+      // standing still it brought nobody back, and the message was lost.)
+      const state = i.buttons & STATE_BUTTONS;
+      // The page says when a hand turned the view (`sp`). Only an older page, which says nothing, is gone by its view: input
+      // by input, and not by the turn to a new life's facing (`lf`), which the match made.
+      if (i.sp !== undefined) saidAt = this.tick;
+      const turned = this.tick - saidAt > HAND_SAID_TICKS && i.lf === life && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+      if (i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned) active = true;
       yaw = i.yaw;
       pitch = i.pitch;
+      held = state;
+      life = i.lf;
     }
-    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch });
+    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life, saidAt });
     return active;
   }
 
