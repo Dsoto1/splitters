@@ -8454,7 +8454,7 @@ export class GameView {
     }
     // Behind the loading screen drawing makes room for the files that are still coming (veilDraws.ts).
     if (!this.veilDraws.due(now, this.behindVeil && !this.framesWanted, this.scene.getWaitingItemsCount())) return;
-    const drawn = performance.now();
+    this.veilDraws.draws(performance.now());
     try {
       this.scene.render();
     } catch (e) {
@@ -8463,7 +8463,6 @@ export class GameView {
       if (!this.atmosphere.renderFailed(e)) throw e;
       this.scene.getEngine().restoreDefaultFramebuffer();
     }
-    this.veilDraws.drew(drawn, performance.now());
     // Split screen: between frames the scene's camera is the first seat's again (it is left on the last one drawn),
     // so the world's work that asks for "the camera" always gets the same one.
     if (split && this.scene.activeCamera !== this.seats[0]!.camera) this.scene.activeCamera = this.seats[0]!.camera;
