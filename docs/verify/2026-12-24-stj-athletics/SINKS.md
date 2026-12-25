@@ -1,73 +1,71 @@
-# The cadet rooms' washstands: two ways to give props back
+# The cadet rooms' washstands: two rooms' as one prop, 50 props back
 
-25 December 2026, Athletics session, for lane B's lead. **Tried on a throwaway copy only:** nothing is on the map, in the kit or in a building
-piece. Both ways lie here as patches, for role 4 and the campus session if you want one.
+25 December 2026, Athletics session, for lane B's lead. **Nothing is on the map or in the kit.** You chose way B (25 December, 04:44 UTC); it is
+finished here as a patch and a list, tried on a throwaway copy.
 
 ## In short
 
-- **Way B, my recommendation if you want room on the counter:** the washstands of two neighbouring rooms become one prop. **50 props back**, no code,
-  and nothing changes to look at or to walk into. It costs one kind of prop.
-- **Way A, what you asked me to try:** the washstand as part of the room's furniture, in the wood's surface. **108 props back** and no new kind. The
-  enamel is right in colour, shape and smoothness, but **the lamps' soft reflection on its top is gone.** Nothing is to be made plainer to win
-  room, so I stop there.
-- **Neither makes the game faster.** Both make room among the 1,500 props, 1,498 of which are used.
-
-**A correction first.** In [the walk](WALK-INSIDE.md) I called way A untried. Role 4 had built it the day before with the enamel in a second
-material (47a6d969 on `wip/stj-capacity`): 108 props fewer, one draw more on average, and you closed it at zero. What `set.mjs` must learn
-for two surfaces is written there, with tests. What it still lacks is the client's part: levels of detail for a model of two materials (`models.ts`,
-`propBatches.ts`).
+- **50 props back for one new kind.** Nothing changes to look at, to walk into or to shoot at.
+- **It doesn't make the game faster.** It makes room among the 1,500 props, 1,498 of which are used on the finished copy.
+- **It can't go on the map before DeVarne's rooms.** On the chain that lands, today's map and every landing up to and with the gym stand at 120 of 120 kinds.
+  DeVarne's rooms bring it to 117.
 
 ![High: today, way A, way B](pictures/27-sinks-high.jpg)
 
-(The same on Low is being taken.)
+![Low: today, way A, way B](pictures/28-sinks-low.jpg)
 
-## Side by side
+I looked at both sheets: today's and way B's can't be told apart, from 1 m, from 2 m or along the wall, and the corridor lamp's reflection wanders over the
+top as before. In the twelve pairs of pictures at most 0.23 % of the points differ by more than 8 of 255 levels, all along edges.
 
-On the common copy with all my lists and Architecture's 201 to 205 (content c79415884f1e):
+## What to take, in this order
 
-| | Today | A: in the room's set | B: two rooms' as one prop |
-|---|---|---|---|
-| Props (limit 1,500) | 1,498 | 1,390 | 1,448 |
-| Kinds of prop (120) | 116 | 116 | 117 |
-| Look on High and Low | | no reflection of the lamps on the top, else as today | as today: every triangle, colour and normal the same |
-| Collision | | the same to 5 mm; 28 more, all in shut rooms | the same to 3 mm |
-| Rounds, and the bots' 1,888 ways | | not run | 15,980 of 16,001 rounds meet the same within 3 mm; no way changes |
-| Triangles near / middle / far | washstand 144 / 42 / 36, set 1,416 / 654 / 216 | set 1,560 / 696 / 240 of 1,600 / 720 / 240 | 288 / 84 / 72 |
-| File | 18,580 and 163,080 bytes | 177,780 of 200,000 | 34,092 |
-| Draws, mean of eight places | being measured | being measured | being measured |
-| Triangles, mean of the eight | being measured | being measured | being measured |
+1. **`patches/washstand-pair.patch`** (applies on `wip/chapel-map-4` and on the common copy's branch):
+   - the kit piece `kit.room.sink_pair` in `room.json`, made of today's two washstands by the generator that makes the cadets' sets;
+   - a choice **Washstands** on the four dorm bays, "Each room its own" (as today, the default) or "Paired (lighter)". No map changes by itself, and no
+     part changes its number;
+   - the tests, in `setPieceLighter.test.ts` beside those of the bays' other lighter choices.
+2. The kit's own list of names, which differs from branch to branch, so it isn't in the patch:
+   ```
+   sed -i "s/'kit.room.office', 'kit.school.cabinet'/'kit.room.office', 'kit.room.sink_pair', 'kit.school.cabinet'/; s/'kit.room.cadet_mirrored', 'kit.room.office'\]/'kit.room.cadet_mirrored', 'kit.room.office', 'kit.room.sink_pair']/" tools/content/test/kitprops.test.mjs
+   ```
+3. `pnpm content:rebuild`.
+4. If you want the new kind on `maps/test_coverage.json` too: `steps-washstand-coverage.json`, one step. Its test passes without it.
+5. `steps-washstand-pairs.json`, 35 steps on the map, one for each bay that has both washstands of a pair. It makes no new thing, so it needs no seed.
 
-## Way A, and why I stop
+**Files that aren't mine:** `academy.json` is lane A's, `room.json` role 4's. That is why it is a patch.
 
-- **What works.** Every corner of the washstand reads the same quiet spot of the wood's picture, so no grain shows on the white. From 1 m, 2 m and along
-  the wall I couldn't tell it from today's in two rooms.
-- **What doesn't.** Today's enamel has a roughness of 0.24, the wood 0.74. Where a lamp stands at the right angle, today's top carries a soft bright patch,
-  and it wanders as one walks past. In the wood's surface it is gone. A brighter spot in the wood's picture can't bring it back: on High the engine lets
-  it go down to 0.58 at the least, and on Low there is no picture at all.
-- **The twelve triangles** that stopped role 4 (252 on the farthest level, the limit is 240) can go: that level, from 94 m on, needs neither the plinth
-  nor the top and bottom of the mirror cabinet. It is in the patch and would help role 4's version too.
-- **It would also need** a condition on 17 washstands in five building pieces, or they'd stand there twice, and the ten in `maps/test_coverage.json` taken out.
+## What I checked
 
-`patches/washstand-in-the-set.patch`: `room.json`, `set.mjs`, `kitprops.mjs`, `academy.mjs`.
+On the common copy with all my lists and Architecture's 201 to 205:
 
-## Way B, and what it needs
+| | Today | With the pairs |
+|---|---|---|
+| Props (limit 1,500) | 1,498 | 1,448 |
+| Kinds (120) | 116 | 117 |
+| Blocks, lights, tiles | 2,892, 231, 258 | the same |
+| Washstands | 129 | 129, each in its place and turned as it was: 50 pairs and 29 single ones |
+| Solid bodies of the four bays, every turn and mirrored | | the same to 1 mm, of the same stuff |
+| 12,800 rounds through the bays, from all sides | | the same ones meet the same |
+| Bots' 1,888 ways | | not one changes |
+| Triangles near / middle / far, of two washstands | 288 / 84 / 72 | 288 / 84 / 72, every corner, colour and normal the same |
+| Draws on Low, mean of eight places | 248.0 | 247.8; at most 2 fewer, nowhere more |
+| Triangles, mean of the eight | 0.934 M | 0.944 M, at most 13,000 more: a pair counts as a larger thing and keeps its full detail to 60 m instead of 28 |
+| File | 18,580 bytes | 34,092 |
 
-- **The rooms are 4 m wide and each washstand has the same place in its own**, so two neighbours always stand 4.00 m apart, facing the same way. 50
-  such pairs are on the copy, each inside one building piece. The other 29 white washstands stay as they are.
-- **In the kit:** one entry in `room.json`, `kit.room.sink_pair`, 40 lines of data (`patches/washstand-pair.patch`). The kit's own check takes it, no limit is
-  passed. Then the rebuild, and its name in the two lists in `kitprops.test.mjs`.
-- **In the pieces:** a choice, off by default, so no map changes by itself. New parts go at the end, so no part changes its number.
+**Tests on that copy, all passed:** the kit's own (17, with a real build of the kit: the file came out byte for byte the one in the pictures), the bays' lighter
+choices (28), the coverage map (11), and the six files round the kit and the set pieces (231). I ran the kit's build and the set pieces' build, not the whole
+`content:rebuild`: that is yours.
 
-  | Piece | Washstands today | The pair, at | Facing |
-  |---|---|---|---|
-  | `setpiece.dorm_bay` | 22, 31 | (−1.61, 0, 7.295) | 90° |
-  | the same, south side | 40, 49 | (1.61, 0, 0.705) | −90° |
-  | `setpiece.dorm_bay_closed` | 34, 43 | (1.61, 0, 0.705) | −90° |
-  | `setpiece.dorm_corner_bay` | 29, 38 | (−1.61, 0, 7.295) | 90° |
-  | `setpiece.dorm_entry_bay` | 20, 29 | (−1.61, 0, 7.295) | 90° |
+## Way A, for the record
 
-- **Not before the gym's stage.** Today's map and the first two stages stand at 120 of 120 kinds. From the gym on it is 117 and falling.
-- **A pair counts as a larger thing,** so it keeps its full detail to 60 m instead of 28 m. That is about 10,000 triangles more at the very most, of about a million.
+The washstand as part of the room's furniture, in the wood's surface: **108 props back, no new kind, 1.1 draws fewer.** Not taken, because the enamel
+(roughness 0.24) becomes as dull as the wood (0.74), and **the lamps' soft reflection on its top is gone,** on High and on Low. A brighter spot in the wood's
+picture can't bring it back: on High the engine lets it go down to 0.58 at the least, on Low there is no picture at all. The patch stays here
+(`patches/washstand-in-the-set.patch`). One thing in it helps role 4's version too: the farthest level, from 94 m on, needs neither the plinth nor the top and
+bottom of the mirror cabinet, which brings 252 triangles under the limit of 240.
+
+Role 4 had built way A the day before with the enamel in a second material (47a6d969 on `wip/stj-capacity`): 108 props fewer, one draw more on average, and you
+closed it at zero. In [the walk](WALK-INSIDE.md) I had called it untried; that was wrong.
 
 ## Nothing else comes close
 
@@ -78,4 +76,4 @@ shut doors of the closed bays, 14 for one kind, and the blackboard with the desk
 
 - A real graphics card. The pictures and the draws come from this container's software renderer.
 - A finished client doesn't know the new kind yet. For pictures and draws the pair's own file stood in for the oak washstand, which this map has none of.
-- No match was run. My trial steps put the pairs down to the millimetre and the degree; that is where the 3 mm come from.
+- No match was run with it.

@@ -1,0 +1,6 @@
+{
+ "$comment": "NOT APPLIED: for maps/test_coverage.json, with steps-washstand-pairs.json: its one dorm bay with the lighter choices takes the paired washstands too, so the new kit piece and the choice are on that map.",
+ "steps": [
+  {"op": "options", "what": "The Dorm Bay with the lighter choices: its washstands in pairs too", "id": "setpiece_wecckxjpuw", "options": {"washstands": "paired"}}
+ ]
+}
