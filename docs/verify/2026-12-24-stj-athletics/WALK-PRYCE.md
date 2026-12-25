@@ -41,8 +41,8 @@ The patch applies to today's main; the pieces' tables have to be made anew with 
 | | The stair halls at both ends | Empty but for a chair: 36 m² at each end on the ground floor, 34 m² on the top floor | An honours board and a bench or a trophy case in each of the four | About 8 props, an estimate, not tried. 56 are left on the map and other lists want some |
 
 The lists: the washroom's lamp is step 17 above; [`steps-walk-pryce-ceilings.json`](steps-walk-pryce-ceilings.json), 3 steps, `SEED=232`, holds the other three, so that they can be left out;
-[`steps-pryce-stair-halls.json`](steps-pryce-stair-halls.json), 16 steps, `SEED=233`, an honours board and a bench for each of the four stair halls: **8 props, no new kind,** the estimate of draws unchanged. No new gap
-just as wide as a body. [Pictures, High](pictures/41-pryce-stair-halls.jpg); I looked at Low too, with the same portrait in all four. It is modest: the rooms are still large and quiet, and one bench looks small on that wall. Two side by side would look better, for 4 props more.
+[`steps-pryce-stair-halls.json`](steps-pryce-stair-halls.json), 24 steps, `SEED=233`, an honours board and two benches side by side for each of the four stair halls: **12 props, no new kind,** the estimate of draws unchanged. No new gap
+just as wide as a body. [Pictures, High](pictures/41-pryce-stair-halls.jpg); I looked at Low too, with the same portrait in all four. It is modest: the rooms are still large and quiet, and one bench looks small on that wall. The pictures show one; you chose two side by side (17:38 UTC), which the list holds now and I haven't pictured.
 
 ## The count
 
@@ -57,7 +57,7 @@ Every planned list of the four sessions, one after another with the campus sessi
 | With everything | 2,932 | **1,499** | 116 | **235** | 129 |
 
 - **21 lights stay free, so the three lamps go in** (you asked for 8).
-- **The stair halls don't fit: one prop is free, they need eight.** The washstands two by two ([SINKS.md](SINKS.md)) would give 50 back for one kind.
+- **The stair halls don't fit: one prop is free, they need twelve. They wait until DeVarne has landed and the washstand pairs are in.** The washstands two by two ([SINKS.md](SINKS.md)) would give 50 back for one kind.
 - Not in the count: the short walks to the front doors (13 paths) and the bots' look-outs (13 hints). The checkout I counted in lacks what they need; neither holds a lamp or a prop.
 
 ## Two things on Low, for lane A
