@@ -3447,6 +3447,8 @@ export class GameSession {
         // (game/propShotMeshes.ts); the last map's go.
         this.detachShots?.();
         this.detachShots = attachPropShots(physics, loaded.map);
+        // (Walls that hide a pool keep its mirror from being drawn: waterSight.ts.)
+        this.view.scenario.liquids.world = physics;
         this.local.pads = mapPads(loaded.map.entities, msg.rules.lunar ? LUNAR_PAD_BOOST : 1);
         this.local.ladders = mapLadders(loaded.map.entities);
         this.local.ziplines = mapZiplines(loaded.map.entities);
