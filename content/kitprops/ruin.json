@@ -33,7 +33,7 @@
       "size": [1.545, 3.4, 1.545],
       "surface": "concrete",
       "detail": "stone",
-      "generator": { "kind": "ruincolumn", "work": "fluted", "half": 0.7, "plinth": 0.405, "slab": 0.405, "splay": [0.1, 0.635], "base": 0.12, "head": 0.16, "shaft": [0.541, 0.576], "flare": [0.022, 0.9], "eight": 0.035, "drums": [1.1, 1.0, 0.95], "flutes": 16, "cut": 0.034, "turn": 16, "edge": 0.014, "deep": 0.016, "arris": 0.022, "bite": 0.04, "round": 0.7, "wear": 0.45, "chips": 0.3, "lean": 0.004, "soft": 0.12, "dips": 0.3,
+      "generator": { "kind": "ruincolumn", "work": "fluted", "half": 0.7, "plinth": 0.405, "slab": 0.405, "splay": [0.1, 0.635], "base": 0.12, "head": 0.16, "shaft": [0.541, 0.576], "flare": [0.022, 0.9], "eight": 0.035, "drums": [1.1, 1.0, 0.95], "flutes": 16, "cut": 0.034, "turn": 16, "edge": 0.014, "deep": 0.016, "arris": 0.022, "bite": 0.04, "round": 0.95, "wear": 0.45, "chips": 0.3, "lean": 0.004, "soft": 0.12, "dips": 0.3,
         "boxes": [
           [-0.4, 0, -0.773, 0.4, 0.6, 0.773],
           [-0.7, 0, -0.7, 0.7, 0.7, 0.7],
@@ -55,9 +55,9 @@
       ],
       "variants": [
         { "index": 0, "name": "limestone", "seed": 9111, "look": { "stones": ["#ebe1cc", "#e6dac2", "#f0e8d8", "#ddd2bb", "#e8dabf"], "edge": "#f6f0e3", "joint": "#5e5546", "dirt": "#a69679", "worn": 0.6, "jitter": 0.05 } },
-        { "index": 1, "name": "fieldstone", "seed": 9145, "set": { "work": "rubble", "parts": 2, "base": 0, "head": 0, "shaft": [0.55, 0.594], "flare": [0.026, 0.9], "eight": 0.055, "splay": [0.12, 0.625], "drums": [1.1, 1, 1, 0.95, 0.95], "ring": 4, "edge": 0.026, "deep": 0.026, "arris": 0.03, "bite": 0.05, "lean": 0.01, "soft": 0.24, "wear": 0.35, "chips": 0.15, "round": 0.82 }, "look": { "stones": ["#9c9991", "#a9a59b", "#8a8882", "#b1ab9e", "#948f88", "#a29f99"], "edge": "#c0bcb3", "joint": "#55524b", "mortar": "#d3cbb9", "dirt": "#6d6657", "worn": 0.4, "jitter": 0.09 } },
-        { "index": 2, "name": "sandstone", "seed": 9194, "set": { "work": "bedded", "turn": 16, "shaft": [0.54, 0.574], "wear": 0.35, "round": 0.85, "drums": [1.15, 0.95, 1.0], "rib": 0.009, "dip": 0.09, "rough": 0.004, "edge": 0.026, "deep": 0.022, "arris": 0.034, "bite": 0.05, "soft": 0.2 }, "look": { "stones": ["#d6bf9a", "#cbb088", "#decba8", "#c8aa82", "#d2b78f"], "edge": "#e8d9bc", "joint": "#5a4833", "bed": "#b0855a", "dirt": "#957c5a", "worn": 0.5, "jitter": 0.05 } },
-        { "index": 3, "name": "mossy", "seed": 9160, "set": { "moss": 0.82, "filled": 0.42, "fringe": 1.4, "shaft": [0.542, 0.576], "edge": 0.02, "deep": 0.022, "arris": 0.028, "bite": 0.06, "round": 0.8, "wear": 0.4, "chips": 0.5, "slip": 0.004 }, "look": { "stones": ["#9c9c8c", "#949487", "#a6a496", "#8a8c7e", "#a09d8f"], "edge": "#b5b4a5", "joint": "#393b2f", "dirt": "#5e5e47", "moss": ["#3a4723", "#6b7d3f"], "worn": 0.4, "jitter": 0.07 } }
+        { "index": 1, "name": "fieldstone", "seed": 9145, "set": { "work": "rubble", "parts": 2, "base": 0, "head": 0, "shaft": [0.55, 0.594], "flare": [0.026, 0.9], "eight": 0.055, "splay": [0.12, 0.625], "drums": [1.1, 1, 1, 0.95, 0.95], "ring": 4, "edge": 0.026, "deep": 0.026, "arris": 0.03, "bite": 0.05, "lean": 0.01, "soft": 0.24, "wear": 0.35, "chips": 0.15 }, "look": { "stones": ["#9c9991", "#a9a59b", "#8a8882", "#b1ab9e", "#948f88", "#a29f99"], "edge": "#c0bcb3", "joint": "#55524b", "mortar": "#d3cbb9", "dirt": "#6d6657", "worn": 0.4, "jitter": 0.09 } },
+        { "index": 2, "name": "sandstone", "seed": 9194, "set": { "work": "bedded", "turn": 16, "shaft": [0.54, 0.574], "wear": 0.35, "drums": [1.15, 0.95, 1.0], "rib": 0.009, "dip": 0.09, "rough": 0.004, "edge": 0.026, "deep": 0.022, "arris": 0.034, "bite": 0.05, "soft": 0.2 }, "look": { "stones": ["#d6bf9a", "#cbb088", "#decba8", "#c8aa82", "#d2b78f"], "edge": "#e8d9bc", "joint": "#5a4833", "bed": "#b0855a", "dirt": "#957c5a", "worn": 0.5, "jitter": 0.05 } },
+        { "index": 3, "name": "mossy", "seed": 9160, "set": { "moss": 0.82, "filled": 0.42, "fringe": 1.4, "shaft": [0.542, 0.576], "edge": 0.02, "deep": 0.022, "arris": 0.028, "bite": 0.06, "wear": 0.4, "chips": 0.5, "slip": 0.004 }, "look": { "stones": ["#9c9c8c", "#949487", "#a6a496", "#8a8c7e", "#a09d8f"], "edge": "#b5b4a5", "joint": "#393b2f", "dirt": "#5e5e47", "moss": ["#3a4723", "#6b7d3f"], "worn": 0.4, "jitter": 0.07 } }
       ]
     },
     {

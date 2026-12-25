@@ -335,14 +335,15 @@ function boss(m, S, foot, out, soft, ink, from, rand) {
   for (const f of faces) {
     const [a, b, c] = f.map((k) => P[k]);
     const f0 = unit([(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]);
-    const tone = 1.04 + rand.jitter(0.05);
+    const tone = 1.03 + rand.jitter(0.1 * (1 - soft));
     m.tri(...f.map((k) => {
       const [u, v, d] = P[k];
       const at = S.at(u, v, d);
-      // Each facet has its own light, softened towards the lie of the whole; at its foot it turns into the dressed edge.
+      // Each facet has its own light, softened towards the lie of the whole; at its foot it lies flat with the dressed
+      // face, so that it swells out of it without a crease.
       const rim = k < n;
-      const q = rim ? 1 - (1 - soft) * 0.4 : soft;
-      const [lu, lv] = [((u - u0) / w - 0.5) * (rim ? 0.45 : 0.9), ((v - v0) / h - 0.5) * (rim ? 0.45 : 0.9)];
+      const q = rim ? 1 : soft;
+      const [lu, lv] = rim ? [0, 0] : [((u - u0) / w - 0.5) * 0.9, ((v - v0) / h - 0.5) * 0.9];
       const nn = S.dir(f0[0] * (1 - q) + lu * q, f0[1] * (1 - q) + lv * q, f0[2] * (1 - q) + q, u);
       return vertex(m, at, nn, rim ? ink('face', at, S.dir(0, 0, 1, u)) : ink('mid', at, nn, tone), ...lay(from, u, v));
     }));
@@ -1031,8 +1032,9 @@ function stage(y0, y1, h0, h1) {
  * One course of square stones: `y0`–`y1`, half as wide as `h0` at its bed and `h1` at its head. `cuts[k]`: the joints
  * across side k (as a share of its width, −1 to 1); `tones`: a tone for each part of each side. `below`, `above`: what
  * its bed and its head meet (an arris: the course's top shows). `o.whole`: no knocks; `o.sound`: no broken corners; `o.still`:
- * its head's corners stay where they are. `o.boss`: how far the rough middle of each face stands out,
- * and how far to either side of the course's middle it may reach (m). Returns the knocks on its head's corners, for the top.
+ * its head's corners stay where they are; `o.split`: its top has the joint of its two stones too (pairLid()). `o.boss`: how
+ * far the rough middle of each face stands out, and how far to either side of the course's middle it may reach (m).
+ * Returns the knocks on its head's corners, for the top.
  */
 function course(m, { y0, y1, h0, h1, cuts = [[], [], [], []], tones, below, above }, g, inks, rand, o = {}) {
   const { run, sides, half } = stage(y0, y1, h0, h1);
