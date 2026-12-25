@@ -1,10 +1,11 @@
 // The night gate on St. Jasper's draws (pnpm perf:stjaspers: High, 64 players, at most 650 draws a picture) at the same starts on every map
 // given, instead of at the one start the match draws by lot. It is the gate's own script, tools/perf/perf96.mjs, with one addition: a
 // scenario "startN" holds the player on the N-th start of the list, looking the way that start looks, with everybody else where the match has
-// them. The list: every STEP-th start with a side (3) that stands in the same place on both maps.
-//   [STEP=3] node gate-starts.mjs <a scratch checkout> <today's map.json> <other map.json> <out.json> <built client with today's map> <built client with the other>
-// Writes the counts (and what drew them, by pass and kind, in <out.json>.<build>.json) and prints them beside each other: all draws, those of the characters and what they hold, and the rest. Five minutes
-// of warming up a map, then ten seconds a start. (A copy of the script stands beside the original while it runs: hence a scratch checkout.)
+// them. The list: every STEP-th start with a side (3) that stands in the same place on the two maps named first.
+//   [STEP=3] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
+// Writes the counts, prints them beside each other (all draws, and those without the characters and what they hold) and leaves what drew them, by
+// pass and mesh, in <out.json>.<build>.json for gate-who.mjs. Five minutes of warming up a map, then ten seconds a start. (A copy of the script
+// stands beside the original while it runs: hence a scratch checkout.)
 import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';

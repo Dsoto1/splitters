@@ -310,7 +310,7 @@ fails for the large body.
 | `old-packs.mts` | pieces of the two old asset packs on a copy: none may be new |
 | `touched.mts` | where one copy differs from another, box for box and thing for thing: which buildings, and which squares outside them; `check.sh` with `BUILDINGS=touched` lets bodies loose just there |
 | `before-the-map.patch` | a finished commit for the content check, which took a side's anchor for a style; it goes into the second set of pieces ([page](own-tests.md)) |
-| `gate-starts.mjs` | the night gate on this map's draws (`pnpm perf:stjaspers`) at the same starts on two maps |
+| `gate-starts.mjs`, `gate-who.mjs` | the night gate on this map's draws (`pnpm perf:stjaspers`) at the same starts on every map; what draws there, and what is new |
 | `check.sh`, `stages.ts` | a handover checked in one go |
 | `plants-by-map.py` | how many hand-set flowers, tufts, ferns and pebbles each map holds |
 | `squares.mjs` | draws and triangles with narrow and wide squares, in one page, any map, Low or High |
