@@ -37,7 +37,7 @@
 
 On top of the table: the halls' colours, Wexcombe's roof stair, the Athletics session's indoor lists, stair halls and washrooms, the lowered starts and the look-outs. Together 2,932 blocks, **1,511 props, 11 over the limit**, 116 kinds, 232 lights, 129 draws. (Counted on a copy that also holds the tower door's patch, two blocks of these.) It passes the limit with the stair halls' twelve props (honours boards and benches in Harlan Pryce).
 
-**The cheapest cure nobody sees:** two things that stand side by side as twins become one piece of the same look. Eight pairs of washstands (`kit.cabinet.sink_mirror`, 0.95 to 1.12 m apart) and the four pairs of benches in those stair halls: twelve props fewer, 1,499. It takes a double washstand and a double bench in the kit, two new kinds of which the map then has four free. Not built; longer panels for the churchyard's iron fence would not do, since the fence steps down a slope and the steps would double.
+**The cure nobody sees exists already:** the Athletics session's `washstand-pairs` (35 steps, needs its `washstand-pair.patch`) makes one prop of the two washstands of neighbouring cadet rooms, with the same things in the same places: 50 props back by its own count (`SINKS.md` on `wip/stj-athletics`). It adds one kind, so it goes after DeVarne. Not laid on this sum.
 
 ## Not in the count
 

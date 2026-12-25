@@ -1,6 +1,7 @@
 # St. Jasper's: the live checklist
 
-Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-25, 20:25 UTC. Priority first in each list.
+Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-25, 20:29 UTC. Priority first in each list.
+**The next campus work is lane A's (owner, 25 December, 19:56 UTC): [`HANDOVER.md`](HANDOVER.md) first.**
 Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order and dependencies),
 `MAPMAKER_REQUESTS.md` (lane A), `RECHECK_2026-12-21_POOL_AND_CHAPEL.md` (the two shared fixes),
 `EVIDENCE_2026-12-22.md` (the measurements behind C2, C3 and the held lists), `BUILDINGS.md` (what each building can take now,
