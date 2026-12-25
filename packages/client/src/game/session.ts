@@ -219,6 +219,7 @@ import { SEAT_COLORS, layTwoHuds, splitHud, type CouchPanel } from './couch.ts';
 import { TWO_LAYOUTS, TWO_LAYOUT_EVENT, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, sideBySide, type TwoLayout } from './twoLayout.ts';
 import { shorterHalfTan } from './viewsProbe.ts';
 import { fourStrip, panelHtml, threeStrip, type StripInput } from './fourStrip.ts';
+import { dealtPickups } from './matchPreload.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -301,6 +302,8 @@ import { markerSetting } from './crosshair.ts';
 import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
+import { HandSigns } from './handSign.ts';
+import { awayLine, isPerson, ownName } from './person.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
@@ -657,7 +660,7 @@ export class GameSession {
   /** Where the free camera may fly. */
   private freeBounds: FreeBounds | null = null;
   /** The view angles sent last tick (turning while watching counts as activity). */
-  private sentLook = { yaw: NaN, pitch: NaN };
+  private readonly handSigns = new HandSigns();
 
   /** The name shown for whoever you just hit (targetLabel: in Roulette, with the character they wear this life). */
   private targetLabel(target: number): string {
@@ -762,7 +765,8 @@ export class GameSession {
   /** Pickups currently taken (hidden until they respawn). */
   private taken = new Set<string>();
   /** Random weapon pickups holding something other than what was placed (snapshot `pw`). */
-  private pickupItems = new Map<string, string>();
+  /** What each pickup holds that isn't what the map placed there; null until the host's first word in this match. */
+  private pickupItems: Map<string, string> | null = null;
   /** Weapons the fallen dropped, lying now (snapshot `dw`). */
   private drops: readonly (readonly [number, string, number, number, number, number, number?])[] = [];
   /** The weapon the player asked for, until the host has switched to it (weaponRequest.ts). */
@@ -1260,8 +1264,13 @@ export class GameSession {
     // Text chat: Enter (the last channel) or the team chat key (I); the box has the keyboard while it's open.
     this.input.onAction.set('chat', () => this.openChat());
     this.input.onAction.set('teamChat', () => this.openChat(true));
-    this.chatBox.onSend = (text, team) => this.opts.transport.sendChat?.(text, team);
+    // (Whoever writes is there: the idle rule hears of it with the next input, and an away player is back.)
+    this.chatBox.onSend = (text, team) => {
+      this.input.noteHand();
+      this.opts.transport.sendChat?.(text, team);
+    };
     this.chatBox.onOpen = (on) => {
+      this.input.noteHand();
       this.input.setTyping(on);
       this.chatLocked = on && this.input.locked;
     };
@@ -1290,6 +1299,8 @@ export class GameSession {
     signal.addEventListener('abort', offOptics);
     const lock = () => {
       opts.audio.unlock();
+      // (Whoever asks for play is there: the idle rule hears of it with the next input.)
+      this.input.noteHand();
       if (this.touch) {
         // A phone plays fullscreen (no browser bars over the controls) where it can, turned sideways.
         if (!this.input.touchEngaged && !isFullscreen() && !testMode()) void toggleFullscreen().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
@@ -2902,9 +2913,9 @@ export class GameSession {
   private travel: Travel | null = null;
   private dedicatedPanel = false;
   private lastRoster: RosterEntry[] | null = null;
-  /** The roster's people other than you, for the host's kick and ban buttons. */
+  /** The roster's people other than you (whoever is idle too), for the host's kick and ban buttons and its question before a restart. */
   private peopleIn(players: readonly RosterEntry[]): { slot: number; name: string }[] {
-    return players.filter((p) => !p.bot && p.slot !== this.slot).map((p) => ({ slot: p.slot, name: p.name }));
+    return players.filter((p) => isPerson(p) && p.slot !== this.slot).map((p) => ({ slot: p.slot, name: ownName(p) }));
   }
 
   /** The match's teams' IDs in order (team modes), for counting the people on each. */
@@ -3038,9 +3049,9 @@ export class GameSession {
     const npc = CARD_NPC_LOOKS.find((l) => l.id === p.look);
     return {
       slot,
-      name: row.name,
-      username: p.acct ? p.name : null,
-      kind: you ? 'you' : p.bot ? 'bot' : p.acct ? 'acct' : 'guest',
+      name: p.aw ?? row.name,
+      username: p.acct ? ownName(p) : null,
+      kind: you ? 'you' : !isPerson(p) ? 'bot' : p.acct ? 'acct' : 'guest',
       character: mine?.character ?? npc?.name ?? cardLook(p.look).name,
       emblem: you ? (mine?.emblem ?? p.em ?? null) : (p.em ?? null),
       title: you ? (mine?.title ?? null) : (p.tt ?? null),
@@ -3051,11 +3062,18 @@ export class GameSession {
     };
   }
 
+  /** Whether this device mutes whoever has `slot` (idle, they are still themselves). */
+  private mutedSlot(slot: number): boolean {
+    const p = this.hud.rosterOf(slot);
+    return this.mutes.has(p && ownName(p));
+  }
+
   /** The buttons on another person's card: Mute or Unmute their chat (this device), and Kick when you run the match. */
   private cardActions(p: PlayerCardSubject): PlayerCardAction[] {
     if (p.kind !== 'acct' && p.kind !== 'guest') return [];
-    const name = this.hud.rosterOf(p.slot)?.name;
-    if (!name) return [];
+    const entry = this.hud.rosterOf(p.slot);
+    if (!entry) return [];
+    const name = ownName(entry);
     const muted = this.mutes.has(name);
     const out: PlayerCardAction[] = [
       {
@@ -3356,6 +3374,9 @@ export class GameSession {
           }
           for (const id of ids) void this.view.models.load(getWeapon(id).view.model, true).catch(() => undefined);
         }
+        // Pickups the match deals are drawn once the host has said what they hold (its first snapshot).
+        this.pickupItems = null;
+        this.view.pickupsDealt = dealtPickups(loaded.map, msg.rules);
         // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
         if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
         // (The couch's views, for the view budget's terrain step: sitCouch lays them out after.)
@@ -3489,6 +3510,8 @@ export class GameSession {
       case 'roster':
         this.hud.setRoster(msg.players);
         this.lastRoster = msg.players;
+        // (Your own place as a bot's: you are idle, on an older host too. The warning's notice goes; this stays.)
+        this.hud.setAwayLine(msg.players.some((p) => p.slot === this.slot && p.bot) ? awayLine(this.touch ? 'touch' : this.input.padActive ? 'pad' : 'keys') : null);
         for (const o of this.others) o.roster(msg.players);
         this.hostPanel.setPeople(this.peopleIn(msg.players), this.teamPeople(msg.players));
         if (this.peerHost) {
@@ -4132,7 +4155,7 @@ export class GameSession {
         this.chatHeard++;
         this.chatLine(msg.s, msg.x, msg.tm === 1);
         // The others at this screen: each in their own view's log, a team line only for that team.
-        if (msg.s >= 0 && !this.mutes.has(this.hud.rosterOf(msg.s)?.name)) for (const o of this.others) o.chat(msg.s, msg.x, msg.tm === 1);
+        if (msg.s >= 0 && !this.mutedSlot(msg.s)) for (const o of this.others) o.chat(msg.s, msg.x, msg.tm === 1);
         break;
       case 'notice':
         this.hud.note(msg.text);
@@ -4665,7 +4688,7 @@ export class GameSession {
       mounts: () => this.mounts?.mounts ?? null,
       freeBounds: () => this.freeBounds,
       knowsShoulder: () => this.knowsShoulder,
-      muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
+      muted: (slot) => this.mutedSlot(slot),
       health: (slot) => this.hp.get(slot),
       hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
       sizeOf: (slot) => this.sizeOf(slot),
@@ -5159,7 +5182,7 @@ export class GameSession {
     let bestD = Infinity;
     for (const e of this.map.entities) {
       if (e.kind !== 'pickup' || this.taken.has(e.id)) continue;
-      const item = getItem(this.pickupItems.get(e.id) ?? e.item);
+      const item = getItem(this.pickupItems?.get(e.id) ?? e.item);
       if (item?.effect.kind !== 'health') continue;
       const d = Math.hypot(e.position[0] - eye.x, e.position[2] - eye.z);
       if (d < bestD) {
@@ -5371,7 +5394,7 @@ export class GameSession {
 
   /** A line in the chat log: text chat (`quick`: a quick message) from `from` (-1: the host's answer), unless muted. */
   private chatLine(from: number, text: string, team: boolean, quick = false): void {
-    if (from >= 0 && from !== this.slot && this.mutes.has(this.hud.rosterOf(from)?.name)) return;
+    if (from >= 0 && from !== this.slot && this.mutedSlot(from)) return;
     // (A team line this browser got for someone else at its screen is not this player's to read.)
     if (from >= 0 && team && !quick && !chatHears(true, this.hud.team(from)?.id, this.hud.team(this.slot)?.id)) return;
     this.chatBox.add({ from, name: from >= 0 ? this.hud.name(from) : '', color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });
@@ -5779,12 +5802,14 @@ export class GameSession {
           this.input.yaw += absorbed[1];
         }
         if (this.forts) cmd.build = this.forts.code;
+        const byHand = this.input.takeHandLook();
+        const hand = this.handSigns.next(byHand);
+        if (hand !== undefined) cmd.sp = hand;
         if (out) {
           // Camera input while watching is activity (the host's idle and away rules: PlayerInput.sp).
-          if (watched || cmd.yaw !== this.sentLook.yaw || cmd.pitch !== this.sentLook.pitch) cmd.sp = 1;
+          if (watched || byHand) cmd.sp = 1;
           watched = false;
         }
-        this.sentLook = { yaw: cmd.yaw, pitch: cmd.pitch };
         this.outbox.push(cmd);
         this.sfx.localStep(local, before, local.speedTicks > 0 ? SPEED_BOOST : 1, !!this.seat);
         const ammo = local.inventory.get(local.held);

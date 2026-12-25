@@ -1,3 +1,5 @@
+import { isPerson } from './person.ts';
+
 /**
  * Who an end-of-match award went to, for its highlight (owner, 2026-12-13: "show human players in different color
  * highlight … user is bright green, other human players darker green"): `you` (a player on this screen: in split
@@ -7,10 +9,10 @@
 export type AwardWho = 'you' | 'human' | 'bot';
 
 /** `slot`'s kind: one of `local` (this screen's players, first player first), else a person or a bot by the roster. */
-export function awardWho(slot: number, local: readonly number[], roster: (slot: number) => { bot: boolean } | undefined): AwardWho {
+export function awardWho(slot: number, local: readonly number[], roster: (slot: number) => { bot: boolean; aw?: string } | undefined): AwardWho {
   if (local.includes(slot)) return 'you';
   const p = roster(slot);
-  return p && !p.bot ? 'human' : 'bot';
+  return p && isPerson(p) ? 'human' : 'bot';
 }
 
 /** The tag beside the name: "You" (split screen: "You · P2"), "Human", or none for a bot. */

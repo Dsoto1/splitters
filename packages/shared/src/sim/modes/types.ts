@@ -105,6 +105,11 @@ export interface ModeLogic {
   step(): void;
   /** A player died (after the match has booked the death and set the respawn time). */
   onKill(victim: Combatant, killer: Combatant | null): void;
+  /**
+   * A Rewind Mine at `at` sends `c` back 3 s (Match.rewind; sim/rewind.ts): asked once their new place is certain, just
+   * before they are moved, so never on a rewind that fails. What they take along, and what they were doing there.
+   */
+  rewound?(c: Combatant, at: Vec3): void;
   /** A player is leaving the match. */
   onLeave(c: Combatant): void;
   /** A new round starts: back to the opening state. */

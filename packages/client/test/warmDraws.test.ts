@@ -63,8 +63,11 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const s = scene();
     const fx = new ImpactVisuals(s, () => null);
     const before = names(s);
-    const end = fx.warmDraw();
     const level = s.getMeshByName('bulletHoles') as Mesh;
+    // (Off while the level has none: at a count of 0 Babylon draws the disc itself, a hole at the map's middle.)
+    expect([level.thinInstanceCount, level.isVisible]).toEqual([0, false]);
+    const end = fx.warmDraw();
+    expect([level.thinInstanceCount, level.isVisible]).toEqual([1, true]);
     const prop = s.getMeshByName('bulletHolesWarm') as Mesh;
     expect(allZero(level)).toBe(true);
     expect(allZero(prop)).toBe(true);
@@ -72,7 +75,7 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     // As the holes of play are from their first frame (propHoles.test.ts): the same program.
     expect(prop.receiveShadows).toBe(true);
     end();
-    expect(level.thinInstanceCount).toBe(0);
+    expect([level.thinInstanceCount, level.isVisible]).toEqual([0, false]);
     // (The puff's mesh goes back to its pool, kept for the first puffs in play.)
     expect(names(s).filter((n) => n !== 'puff')).toEqual(before);
     expect(fx.holesInLevel).toBe(0);

@@ -304,7 +304,13 @@ export class ImpactVisuals {
     this.holes.alwaysSelectAsActiveMesh = true;
     this.holes.thinInstanceSetBuffer('matrix', this.holeMatrices, 16, false);
     this.holes.thinInstanceSetBuffer('color', this.holeColors, 4, false);
-    this.holes.thinInstanceCount = 0;
+    this.drawHoles(0);
+  }
+
+  /** The level's mesh draws `n` holes. With none it is off: at a count of 0 Babylon draws the disc itself, a hole at the map's middle. */
+  private drawHoles(n: number): void {
+    this.holes.thinInstanceCount = n;
+    this.holes.isVisible = n > 0;
   }
 
   /** Sources stay enabled (instances draw only while their source does) but shrunk away. */
@@ -511,7 +517,7 @@ export class ImpactVisuals {
     this.holeDirty = this.holeDirty ? [Math.min(this.holeDirty[0], this.holeNext), Math.max(this.holeDirty[1], this.holeNext)] : [this.holeNext, this.holeNext];
     this.holeNext = (this.holeNext + 1) % MAX_HOLES;
     this.holeCount = Math.min(MAX_HOLES, this.holeCount + 1);
-    this.holes.thinInstanceCount = this.holeCount;
+    this.drawHoles(this.holeCount);
     return { mesh: this.holes, buf: this.holeMatrices, stamps: this.holeStamps, slot, stamp, level: true, normal: { x: n.x, y: n.y, z: n.z } };
   }
 
@@ -582,6 +588,7 @@ export class ImpactVisuals {
     h.next = (h.next + 1) % MAX_BLOCK_HOLES;
     h.count = Math.min(MAX_BLOCK_HOLES, h.count + 1);
     h.mesh.thinInstanceCount = h.count;
+    h.mesh.isVisible = true;
     h.mesh.thinInstanceBufferUpdated('matrix');
     return { mesh: h.mesh, buf: h.buf, stamps: h.stamps, slot, stamp, level: false, normal: { x: n.x, y: n.y, z: n.z } };
   }
@@ -593,7 +600,10 @@ export class ImpactVisuals {
     h.count = 0;
     h.next = 0;
     h.stamps.fill(0);
-    if (!h.mesh.isDisposed()) h.mesh.thinInstanceCount = 0;
+    if (h.mesh.isDisposed()) return;
+    h.mesh.thinInstanceCount = 0;
+    // (At a count of 0 Babylon draws the disc itself.)
+    h.mesh.isVisible = false;
   }
 
   /** Bullet holes on a block the scenario drives (for tests). */
@@ -797,7 +807,7 @@ export class ImpactVisuals {
   warmDraw(): () => void {
     if (this.holes.isDisposed()) return () => undefined;
     // (Slot 0 of the level's matrices is all zeros while there is no hole.)
-    if (this.holeCount === 0) this.holes.thinInstanceCount = 1;
+    if (this.holeCount === 0) this.drawHoles(1);
     const prop = CreateDisc('bulletHolesWarm', { radius: 0.05, tessellation: 10 }, this.scene);
     const wood = holeLook('wood');
     prop.material = this.holeMaterial(wood.key, wood.tint);
@@ -812,7 +822,7 @@ export class ImpactVisuals {
     puff.scaling.setAll(0.001);
     puff.alwaysSelectAsActiveMesh = true;
     return () => {
-      if (!this.holes.isDisposed() && this.holeCount === 0) this.holes.thinInstanceCount = 0;
+      if (!this.holes.isDisposed() && this.holeCount === 0) this.drawHoles(0);
       prop.dispose();
       puff.alwaysSelectAsActiveMesh = false;
       puff.material = null;
@@ -830,7 +840,7 @@ export class ImpactVisuals {
     if (this.holes.isDisposed()) return;
     this.holes.thinInstanceSetBuffer('matrix', this.holeMatrices, 16, false);
     this.holes.thinInstanceSetBuffer('color', this.holeColors, 4, false);
-    this.holes.thinInstanceCount = this.holeCount;
+    this.drawHoles(this.holeCount);
     this.holeDirty = null;
   }
 

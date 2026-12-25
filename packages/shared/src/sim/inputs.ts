@@ -69,8 +69,18 @@ export const BUTTON_SHOULDER_CUT = 1048576;
  * camera, and lets it out again step by step after a wall (stepReach). Sent with BUTTON_THIRD_PERSON to a host whose welcome has `sh`; without it (an older page) the host keeps the older rule.
  */
 export const BUTTON_CAMERA_ROOM = 2097152;
+/**
+ * Every button is one of three kinds, and a new one has to say which (a host takes no other: ALL_BUTTONS): what it tells
+ * of somebody being there (Match.noteActivity) hangs on it.
+ * - PRESS_BUTTONS: a hand is on it for as long as it is sent.
+ * - STATE_BUTTONS: on for as long as the player stays so, by one press of a key (crouch and prone toggle by default, aiming does on a phone): only a change is a hand.
+ * - OPTION_BUTTONS: the page sends it by itself for as long as an option is on; it says nothing about anybody being there.
+ */
+export const PRESS_BUTTONS = BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_RESPAWN | BUTTON_MELEE;
+export const STATE_BUTTONS = BUTTON_CROUCH | BUTTON_PRONE | BUTTON_ZOOM;
+export const OPTION_BUTTONS = BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_CAMERA_ROOM;
 /** Every button a host takes (sanitizeInput masks the rest off). */
-export const ALL_BUTTONS = BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_ZOOM | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_RESPAWN | BUTTON_MELEE;
+export const ALL_BUTTONS = PRESS_BUTTONS | STATE_BUTTONS | OPTION_BUTTONS;
 
 /** One tick of player intent. Humans and Player Bots produce exactly the same structure. */
 export interface PlayerInput {
@@ -112,11 +122,13 @@ export interface PlayerInput {
    */
   rc?: [number, number];
   /**
-   * A spectator's camera input (or a dead player's while watching: kill cam, follow or free camera): they
-   * turned, moved the free camera or picked whom to watch this tick. Counts as activity for the idle and
-   * away rules (Match.noteActivity). Optional: hosts that don't know it go by turning alone.
+   * Whether a hand turned the view (or wrote in the chat), by the page's own word, for the idle and away rules (Match.noteActivity): 1 when one
+   * did, at most once a second; 0 once a second while none does (client game/handSign.ts). The view alone doesn't say:
+   * aim assist, the car somebody sits in and a new life turn it too. Whoever watches (a spectator, or the dead: kill cam,
+   * follow or free camera) sends 1 with every input in which they turned, moved the free camera or picked whom to watch.
+   * Absent for seconds (an older page): the host goes by the view. Older hosts take the 1 and pass over the 0.
    */
-  sp?: 1;
+  sp?: 0 | 1;
 }
 
 /**

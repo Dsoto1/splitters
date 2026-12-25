@@ -709,6 +709,25 @@ Players must be able to counter vertical recoil through input.
 
 Do not completely negate their input with animation.
 
+**Implementation note (2026-12-25, a repair): a round's kick is the next round's, for what is launched too.** `Match.fireNow`
+works out the aim, then the kick; a bullet flew by that aim, but a launched round asked for the aim anew and had its own
+kick in it (the Crossbow's 20 mrad: 30 cm at 15 m, the Harpoon Bolter's 40: 60 cm), and in third person aimed at enemies
+where they are now, not as the shooter saw them. `launch` now takes the aim the trigger was pulled with. Kick, spread, speed
+and drop are as they were. Against the crosshair, spread off, both views, cm up (- is below) at 5, 15 and 30 m:
+
+| | before | now (its drop alone) |
+|---|---|---|
+| Crossbow | 8, 16, 3 | -2, -14, -57 |
+| Scorpio Carbine | 7, 15, 17 | -1, -7, -28 |
+| Harpoon Bolter | 16, 20, -42 | -4, -40, -162 |
+| Hornet | 6, 18, 36 | 0, 0, 0 |
+| Heart Seeker | -4, -69, -307 | -8, -81, -331 |
+| Blaster X42 | 4, 12, 24 | 0, 0, 0 |
+| Stormvolt | 4, 11, 21 | 0, 0, 0 |
+
+They also flew up to 13 cm aside at 30 m. No sight, scope mark or drawn arc was set to the old flight. Test:
+`packages/shared/test/ownKick.test.ts`.
+
 **Implementation note (owner, 2026-12-12): climb that tapers.** A kick's `pitch` is a list, one value a round, the
 last repeating (`KickSpec`, `kickOf` in shared `sim/gunplay.ts`). The rifle family's was one kick and then 8.5 mrad a
 round with no end: held without pulling down, the Assault Rifle was 86 mrad up after 10 rounds and 257 after its
