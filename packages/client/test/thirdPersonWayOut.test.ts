@@ -8,7 +8,7 @@ import { EAST, TP, block, scene, wallBeside } from './thirdPersonScene.ts';
  * THIRD-PERSON-CORNER with ASSIST-, PING- and DISC-THIRD-PERSON: while the camera glides back out past a wall's end,
  * everything that asks what the crosshair is on starts where the picture is drawn from, not at the end of the way.
  */
-type Look = { yaw: number; pitch: number; padSlow: number; padOnly: boolean; mouse: { aimAssist: 'standard' } };
+type Look = { yaw: number; pitch: number; padSlow: number; padOnly: boolean; mouse: { aimAssist: 'standard' | 'off' } };
 let GameSession: { prototype: object };
 beforeAll(async () => {
   await Promise.all([initPhysics(), initNavigation()]);
@@ -94,6 +94,21 @@ describe('on the way out past a wall\'s end', () => {
         }
     });
 
+    it(`with aim assist off nothing turns the view, and host and page aim alike all the way (${side} shoulder)`, () => {
+      const s = onTheWay(side, bits, way, 0);
+      const cam = s.camera(EAST, 0).pos;
+      const step = assisted(s, 0, [{ slot: 7, alive: true, stance: 0, x: cam.x + 7, y: cam.y - 1.25, z: cam.z + 0.2 }], 'off');
+      for (let t = 0; t < 20; t++) {
+        const look = step({ yaw: EAST, pitch: 0 });
+        expect([look.yaw, look.pitch, look.padSlow]).toEqual([EAST, 0, 1]);
+        const input = s.make(look.yaw, look.pitch, bits);
+        s.play(input);
+        expect(s.me.cameraReach).toBe(s.local.cameraReach);
+        expect(s.apart(input), `input ${t + 1}`).toBeLessThan(1e-9);
+      }
+      s.match.destroy();
+    });
+
     it(`aim assist comes to rest there, the camera going in and out as it turns the view (${side} shoulder)`, () => {
       for (const start of [0.04, 0, -0.04]) {
         const s = onTheWay(side, bits, way, 1);
@@ -137,7 +152,7 @@ describe('on the way out past a wall\'s end', () => {
 });
 
 /** The session's own aim assist on a bare session whose player `slot` is the scene's: one frame of it from a view. */
-function assisted(s: ReturnType<typeof scene>, slot: number, people: object[]) {
+function assisted(s: ReturnType<typeof scene>, slot: number, people: object[], strength: 'standard' | 'off' = 'standard') {
   const other = { shoulder: undefined, physics: s.local.physics };
   const at = (n: number) => (n === slot ? s.local : other);
   const session = Object.assign(Object.create(GameSession.prototype) as object, {
@@ -146,7 +161,7 @@ function assisted(s: ReturnType<typeof scene>, slot: number, people: object[]) {
   }) as unknown as { aimAssist(input: Look, slot: number, eye: Vec3, dt: number, now: number): void };
   expect(ASSIST_CONE).toBeGreaterThan(0.05);
   return (v: { yaw: number; pitch: number }): Look => {
-    const look: Look = { ...v, padSlow: 1, padOnly: true, mouse: { aimAssist: 'standard' } };
+    const look: Look = { ...v, padSlow: 1, padOnly: true, mouse: { aimAssist: strength } };
     session.aimAssist(look, slot, s.local.eye, 1 / 60, 0);
     return look;
   };
