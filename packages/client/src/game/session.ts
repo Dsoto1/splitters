@@ -1167,6 +1167,8 @@ export class GameSession {
     // With Ranks & badges on, a player's marker is their rank badge (hud.rank; the roster has their look and name).
     this.view.insigniaOf = (slot) => (slot < NPC_ID_BASE ? this.hud.insignia(slot) : null);
     this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
+    // The light on a weapon's rail burns while its carrier's own switch says so (lightSwitch.ts).
+    this.view.railLightOn = (slot) => this.lightOn(slot);
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).
