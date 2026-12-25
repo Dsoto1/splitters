@@ -24,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - The first explosion of a match makes the picture catch less, most of all on maps with many props: part of its work is done while the match loads.
+- Bots at a look-out placed in MapMaker crouch or stand where a window sill or a parapet would block their view lying down.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
 - Fixed: with three or four players in a low window, armour or crouching made the health panel grow onto the line that says what Use does.

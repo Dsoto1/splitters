@@ -93,3 +93,25 @@ export function* postLook(spot: VantageSpot, size: number, land: readonly Vec3[]
   if (!best) yield* look(0, WAYS);
   return best ?? BLIND;
 }
+
+/**
+ * How a bot of `size` watches from a spot the map maker placed (a bot hint): where and which way are the maker's word; only
+ * how low it watches is worked out. The lowest stance that has at least half in view of what the best one has that way (the
+ * match's lanes first, then ground): behind a window sill or a parapet it crouches or stands instead of lying down in front
+ * of the wall. Null: as it was found (lying down sees as much, or no stance sees anything).
+ */
+export function* placedLook(spot: VantageSpot, size: number, land: readonly Vec3[], lanes: readonly Vec3[], sees: Sees): Generator<void, PostLook | null> {
+  const own = spot.kind === 'sniper' ? 2 : 1;
+  const [sin, cos] = [Math.sin(spot.yaw), Math.cos(spot.yaw)];
+  const ahead = (places: readonly Vec3[]) => places.filter((p) => (p.x - spot.pos.x) * sin + (p.z - spot.pos.z) * cos >= SIDE * Math.hypot(p.x - spot.pos.x, p.z - spot.pos.z));
+  const [l, g] = [ahead(lanes), ahead(land)];
+  const seen: { stance: 0 | 1 | 2; lanes: number; land: number }[] = [];
+  for (let stance = own; stance >= 0; stance--) {
+    const eye = { x: spot.pos.x, y: spot.pos.y + STANCES[stance]!.eye * size, z: spot.pos.z };
+    seen.push({ stance: stance as 0 | 1 | 2, lanes: (yield* inSight(eye, l, sees)).length, land: (yield* inSight(eye, g, sees)).length });
+  }
+  const by = seen.some((s) => s.lanes) ? 'lanes' : 'land';
+  const most = Math.max(...seen.map((s) => s[by]));
+  const low = seen.find((s) => most > 0 && s[by] * 2 >= most);
+  return !low || low.stance === own ? null : { yaw: spot.yaw, stance: low.stance, reach: spot.reach };
+}
