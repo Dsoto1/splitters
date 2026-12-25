@@ -494,6 +494,26 @@ async function viewItem(page, id) {
   if ((await page.getAttribute('#ed-view-btn', 'aria-expanded')) === 'true') await page.click('#ed-view-btn');
 }
 
+/**
+ * Where a place of the map is on MapMaker's page, for somebody who looks at it: once the view has been drawn from where the
+ * camera stands. A slow graphics card gets one picture at a time (editor/renderGate.ts), so a few animation frames after the
+ * view was moved the last picture, which `project` goes by, can still be the old one, and a click went beside its mark.
+ */
+async function drawnPlace(page, x, y, z) {
+  await page.waitForFunction(() => {
+    const { scene, camera } = window.__editor.view;
+    const drawn = scene.getTransformMatrix().m;
+    return camera.getViewMatrix().multiply(camera.getProjectionMatrix()).m.every((v, i) => Math.abs(v - drawn[i]) <= 1e-4 * Math.max(1, Math.abs(v)));
+  }, null, { timeout: T(10000) }).catch(() => {});
+  return page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+}
+
+/** MapMaker has drawn `n` more pictures (at rest a few a second, on a slow card fewer). */
+async function drawnMore(page, n) {
+  const drawn = await page.evaluate(() => window.__editor.view.gate.counts.full + window.__editor.view.gate.counts.idle);
+  await page.waitForFunction((until) => window.__editor.view.gate.counts.full + window.__editor.view.gate.counts.idle >= until, drawn + n, { timeout: T(10000) }).catch(() => {});
+}
+
 /** Click a MapMaker palette tool, opening the palette tab that holds it first. */
 async function clickTool(page, selector) {
   await page.evaluate((sel) => {
@@ -1302,7 +1322,7 @@ async function editoruxFlow(browser) {
   await newMap(page);
   await page.evaluate(() => window.__editor.view.focus({ x: 6, y: 0, z: 0 }));
   const doc = () => page.evaluate(() => window.__editor.doc);
-  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  const at = (x, y, z) => drawnPlace(page, x, y, z);
   const clickAt = async (x, y, z) => {
     const p = await at(x, y, z);
     await page.mouse.move(p.x, p.y);
@@ -1510,6 +1530,7 @@ async function editoruxFlow(browser) {
     return !!s.getTransformNodeByName(`edprop_${id}`)?.getChildMeshes().length && s.isReady();
   }, placedBarrel?.id, { timeout: T(30000) }).catch(() => {});
   await settle();
+  await drawnMore(page, 2);
   const barrelPx = await (async () => {
     const { PNG } = await import('pngjs');
     const png = PNG.sync.read(await page.screenshot());
@@ -4152,7 +4173,7 @@ async function editorbuildFlow(browser) {
     if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
   });
   const doc = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc)));
-  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  const at = (x, y, z) => drawnPlace(page, x, y, z);
   const look = (from, to) =>
     page.evaluate(
       ([f, t]) => {
@@ -26460,7 +26481,8 @@ async function splitscreen5Flow(browser) {
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-use-gate.png` });
 
   // An Ammo Box: their prompt says to hold; held, a ring fills in their view (not the first player's), then they are resupplied.
-  const boxSide = [place.boxAt[0] + 1.2, place.boxAt[1] + 0.2, place.boxAt[2]];
+  // (North of it, in the open. East of it a wall begins, and whoever is stuck in a wall is set free after six seconds.)
+  const boxSide = [place.boxAt[0], place.boxAt[1] + 0.2, place.boxAt[2] + 1.2];
   const empty = () => sim(page, (m, me, [who, at]) => {
     const p = m.slots[who];
     p.move = { pos: { x: at[0], y: at[1], z: at[2] }, velY: 0, grounded: false };
