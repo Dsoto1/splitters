@@ -201,6 +201,7 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
+import { OwnedAssets } from '../content/ownedAssets.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
@@ -3218,6 +3219,7 @@ export class GameView {
     a.tag?.node.dispose(false, a.tag.node instanceof MeshClass);
     a.tag = undefined;
     a.aura?.setEnabled(false);
+    this.asMade(a);
     a.jet?.setEnabled(false);
     a.trolley?.setEnabled(false);
     // The team leader's gold marker goes with the tag (it stayed up over the body: the avatar's own update, which hides
@@ -3232,6 +3234,42 @@ export class GameView {
     clearNeverStill(a.root);
     this.corpses.push({ a, slot, born: performance.now() });
     while (this.corpses.length > (this.keepBodies ? MAX_CORPSES_KEPT : MAX_CORPSES)) this.retireAvatar(this.corpses.shift()!.a);
+  }
+
+  /**
+   * Its figure as it was made: solid, in its own materials, without a power-up's colour or the spawn shield's blue. Only
+   * the avatar's own update puts these on and takes them off, and that has ended for one that is handed over as a body
+   * or put away, whose figure the pool gives to the next of its look.
+   */
+  private asMade(a: Avatar): void {
+    if ((a.shown ?? 1) !== 1) this.showBody(a, 1);
+    if (a.charGlow) this.glowBody(a, Color3.Black());
+    a.charGlow = false;
+  }
+
+  /** A glow on its figure, and on the blended copies its materials have (seeThrough): right whichever it wears next. */
+  private glowBody(a: Avatar, glow: Color3): void {
+    if (!(a.anim instanceof CharacterAnimator)) return;
+    for (const { material } of a.anim.ch.meshes) {
+      if (!material || !('emissiveColor' in material)) continue;
+      const own = ghostOf.get(material) ?? material;
+      for (const m of [own, ghostMaterials.get(own)]) if (m) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
+    }
+  }
+
+  /** How much of it is drawn, with all it holds and wears (1: solid). */
+  private showBody(a: Avatar, shown: number): void {
+    a.shown = shown;
+    // A crowd's held guns are GPU instances, which can't fade on their own: hidden while see-through.
+    for (const m of a.root.getChildMeshes()) {
+      if (m.isAnInstance) m.isVisible = shown === 1;
+      else {
+        m.visibility = shown;
+        // An opaque material (the characters' PBR: transparencyMode OPAQUE) ignores `visibility`: while see-through
+        // the mesh wears a blended copy of it (one per material, kept), its own again once solid.
+        seeThrough(m, shown < 1);
+      }
+    }
   }
 
   /** Ray test against the level's static shapes (null before the map is built). */
@@ -5248,7 +5286,7 @@ export class GameView {
         const lit = !!glowColor || step > 0;
         const touch = lit || !!a.charGlow;
         a.charGlow = lit;
-        if (touch && a.anim instanceof CharacterAnimator) for (const m of a.anim.ch.meshes) if (m.material && 'emissiveColor' in m.material) setGlow(m.material as unknown as { emissiveColor: Color3 }, (glowColor ? Color3.FromHexString(glowColor).scale(glowScale * 0.64) : Color3.Black()).add(SHIELD_GLOW.scale(k)));
+        if (touch) this.glowBody(a, (glowColor ? Color3.FromHexString(glowColor).scale(glowScale * 0.64) : Color3.Black()).add(SHIELD_GLOW.scale(k)));
       }
       if (a.anim) {
         // Riders stand (or sit) still in their seats, however fast the vehicle goes.
@@ -5314,7 +5352,6 @@ export class GameView {
           ...(p.lean ? { lean: p.lean } : {}),
           ...(sit ? { seated: true, legDrop: sit.legDrop, straddle: sit.straddle ?? 0, seatFacing: angleDelta(seatDrawnYaw(p.yaw, sit.yaw), sit.yaw) } : {}),
         });
-        if (reglow && a.anim instanceof CharacterAnimator) for (const m of a.anim.ch.meshes) if (m.material && 'emissiveColor' in m.material) setGlow(m.material as unknown as { emissiveColor: Color3 }, glowColor ? Color3.FromHexString(glowColor).scale(0.35) : Color3.Black());
       }
       if (p.weapon !== a.weaponSlot) this.setAvatarWeapon(a, p.weapon);
       // Their optic choice changed (the roster's `op`): the gun in their hands is built again with the new one.
@@ -5408,19 +5445,7 @@ export class GameView {
         a.crown.setEnabled(leads);
       }
       // Applied every frame while see-through: the model may finish loading under it.
-      if (shown !== 1 || (a.shown ?? 1) !== 1) {
-        a.shown = shown;
-        // A crowd's held guns are GPU instances, which can't fade on their own: hidden while see-through.
-        for (const m of a.root.getChildMeshes()) {
-          if (m.isAnInstance) m.isVisible = shown === 1;
-          else {
-            m.visibility = shown;
-            // An opaque material (the characters' PBR: transparencyMode OPAQUE) ignores `visibility`: while see-through
-            // the mesh wears a blended copy of it (one per material, kept), its own again once solid.
-            seeThrough(m, shown < 1);
-          }
-        }
-      }
+      if (shown !== 1 || (a.shown ?? 1) !== 1) this.showBody(a, shown);
     }
     this.statusFx.flush(now, reduceFlashing());
     for (const [slot, a] of this.avatars) {
@@ -6327,6 +6352,7 @@ export class GameView {
     // (Your hidden body, shadow-only: its meshes back on their masks before its character can go into the pool.)
     this.endShadowSelf(a);
     this.maskAvatar(a, -1);
+    this.asMade(a);
     if (!perfOn('bodyspread') || this.scene.isDisposed) return this.disposeAvatar(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     this.atmosphere.shadowless.delete(a.root);
@@ -6364,6 +6390,7 @@ export class GameView {
   private disposeAvatar(a: Avatar): void {
     a.retired = true;
     this.endShadowSelf(a);
+    this.asMade(a);
     if (this.fpBody?.a === a) this.dropFpBody();
     a.hitbox?.dispose();
     this.atmosphere.shadowless.delete(a.root);
@@ -8550,8 +8577,12 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
     if (ghostOf.has(mat) || (mat as Material & { transparencyMode?: number | null }).transparencyMode !== 0) return;
     let g = ghostMaterials.get(mat);
     if (!g) {
-      g = mat.clone(`${mat.name}_ghost`) ?? undefined;
+      // The copy and its own texture wrappers go with the material they were made from: a body that is thrown away frees
+      // only what it was built with (OwnedAssets), and left them in the scene.
+      const copies = new OwnedAssets(mat.getScene());
+      g = copies.track(() => mat.clone(`${mat.name}_ghost`)) ?? undefined;
       if (!g) return;
+      mat.onDisposeObservable.addOnce(() => copies.dispose());
       (g as Material & { transparencyMode?: number | null }).transparencyMode = 2;
       ghostMaterials.set(mat, g);
       ghostOf.set(g, mat);

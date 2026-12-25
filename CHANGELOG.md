@@ -307,6 +307,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: one lost request no longer leaves the sleeves on your own arms in the wrong colour for the rest of the visit (in split screen, in a vehicle's seat, or with First person set to Arms only), or a match without its quicker drawing of the level.
 - Fixed: a character whose model didn't download at first (a lost connection) stood there as a plain capsule until the match ended, and you were offered a crash report; now it comes a little later. Creatures and your own arms too.
 - Fixed: a gun, vehicle, pickup or piece of the map whose model didn't download at first (a lost connection) stayed missing until the match ended, so you bumped into walls and crates you couldn't see; now it comes a little later.
+- Fixed: a fighter killed with a power-up on, or just after coming into the match, no longer lies there glowing.
+- Fixed: Overdrive's gold on a fighter swells slowly, as it was meant to (it stood still), and the blue of the spawn shield no longer goes out on a fighter who picks up a power-up under it.
+- Fixed: a fighter killed while cloaked or in Phantom is seen to fall and lies there solid, instead of nearly invisible, and the next one with the same look is drawn properly.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
