@@ -351,7 +351,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a fighter killed with a power-up on, or just after coming into the match, no longer lies there glowing.
 - Fixed: Overdrive's gold on a fighter swells slowly, as it was meant to (it stood still), and the blue of the spawn shield no longer goes out on a fighter who picks up a power-up under it.
 - Fixed: a fighter killed while cloaked or in Phantom is seen to fall and lies there solid, instead of nearly invisible, and the next one with the same look is drawn properly.
-- The loading screen has a fifth less to do on every machine, and the first shot, parachute, burning fighter, burnt-out oil patch or dropped molotov of a match can no longer make the picture catch.
+- A match has a fifth to a quarter fewer shaders to build while it loads, and its first shot, grenade, parachute, burning fighter, burnt-out oil patch or dropped molotov can no longer make the picture catch.
+- Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
 - Fixed: in a creature's skin the gun floated in front of you without hands in first person.
 
 ## 0.12.0 (2026-12-21)

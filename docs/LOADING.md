@@ -415,8 +415,10 @@ asks each mesh as it stands, which built a fifth to a quarter of all shaders for
   the clouds' shade) before the next frame is drawn or the next question asked.
 
 **When you add an effect:** what play draws has to be drawn the same way by the warm-up, or asked the same way. A tint in an instance's
-own buffer, an uneven scale (even by a hundredth) and a texture taken off again each make another shader. **A mesh drawn by thin
-instances must be off while it has none:** at a count of 0 Babylon draws the mesh itself, at the map's middle.
+own buffer, an uneven scale (even by a hundredth) and a texture taken off again each make another shader. **A model that flies or lies
+about is copied with `ModelLibrary.instantiateWhole`,** as hands and pickups have it: `instantiate(…, true)` copies the file's own
+meshes, which catch no shadows and so need shaders nobody warmed. **A mesh drawn by thin instances must be off while it has none:** at
+a count of 0 Babylon draws the mesh itself, at the map's middle.
 
 ## The start-up loading screen
 
