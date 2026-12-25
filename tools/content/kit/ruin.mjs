@@ -487,7 +487,8 @@ function stoneInk(seed, look, g, H) {
     }
     return c;
   }, { fill });
-  const mortar = hex(look.mortar ?? look.joint);
+  // (Pale mortar only where stones are set in it: behind an open joint it would glint through as light specks.)
+  const mortar = hex((g.mortar === undefined ? null : look.mortar) ?? look.joint);
   return {
     nz,
     moss,
@@ -557,6 +558,7 @@ function heights(rand, parts, total, stray) {
  * and `rib` (how far a soft bed stands back, m). For rubble `mortar` (how deep that lies, m) and `fill`: `stone` (their
  * length, m), `pairs` (0–1: two small ones for a large one), `stray` (how crooked, m), `gap`, `belly`, `blunt` (m), `top`
  * (the flat of a face, a share of it) and `small` (m²: smaller stones come to a low crown).
+ * From far off `seam` (0–1: how bright a joint is beside the stones, for the lighter model; mortar shows its own colour).
  */
 export function ruinWallMesh(seed, size, g, look, level) {
   const plan = wallPlan(seed, size, g, look);
@@ -884,26 +886,27 @@ function worn(rand, cell, g, full) {
 
 /**
  * A block of bedded stone: its softer beds weathered back, so the face stands in ribs. `cell`: four corners, from the
- * bottom left round (knocks on an outside corner are left out). Returns stone()'s cell and its settings.
+ * bottom left round (knocks on an outside corner are left out). `ends`: how far up its beds come out on its left and its
+ * right side, filled in by the first face that asks: round an outside corner they run on. Returns stone()'s cell and its settings.
  */
-function ribs(rand, cell, g, o, count = 2) {
+function ribs(rand, cell, g, o, ends = [[], []]) {
   const [bl, br, tr, tl] = cell.filter((c) => !c.bite);
   const soft = rand.int(0, 1);
   // One thin soft bed between two hard ones, or a hard one between soft ones.
-  const at = count === 1 ? [rand.range(0.35, 0.65)] : soft ? [rand.range(0.28, 0.42), rand.range(0.54, 0.72)] : [rand.range(0.2, 0.36), rand.range(0.62, 0.8)];
+  const at = soft ? [rand.range(0.28, 0.42), rand.range(0.54, 0.72)] : [rand.range(0.2, 0.36), rand.range(0.62, 0.8)];
   const side = (a, b, t, e, i) => {
-    const low = (i + soft) % 2 === 1 || (count === 1 && soft);
+    const low = (i + soft) % 2 === 1;
     return { u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t, e, lift: low ? -g.rib * rand.range(0.7, 1.25) : g.rib * 0.2, tone: low ? 0.9 : 1.05, kind: low ? 'bed' : undefined, x: low ? rand.range(0.006, 0.024) : 0 };
   };
   const slant = rand.jitter(0.05);
-  const right = at.map((t, i) => side(br, tr, t + slant, br.e, i));
-  const left = at.map((t, i) => side(bl, tl, t - slant, tl.e, i)).reverse();
+  const right = at.map((t, i) => side(br, tr, (ends[1][i] ??= t + slant), br.e, i));
+  const left = at.map((t, i) => side(bl, tl, (ends[0][i] ??= t - slant), tl.e, i)).reverse();
   const list = [bl, br, ...right, tr, tl, ...left].map((c) => (c.x === undefined ? { ...c, x: rand.next() ** 1.5 * g.edge * 1.6 } : c));
   // Strips from side to side, bed by bed.
   const n = list.length;
   const row = (i) => [i === 0 ? 0 : n - i, i + 1];
   const fill = [];
-  for (let i = 0; i <= count; i++) {
+  for (let i = 0; i <= at.length; i++) {
     const [l0, r0] = row(i);
     const [l1, r1] = row(i + 1);
     fill.push([l0, r0, r1], [l0, r1, l1]);
@@ -931,7 +934,7 @@ function crack(rand, [bl, br, tr, tl]) {
  * darker face (a true joint is a third of a pixel here: thin and black, it would come and go with every step). Level 2:
  * its bands.
  */
-function farWall({ rows, fill, face, inks, g, H, hx, hz }, near, level) {
+function farWall({ rows, fill, face, inks, g, H, hx, hz, rand }, near, level) {
   const m = new Mesh();
   const see = shown(near);
   const { set } = g;
@@ -941,10 +944,14 @@ function farWall({ rows, fill, face, inks, g, H, hx, hz }, near, level) {
   const flat = (S, ps, run, wash = 1) => plainFace(m, ps.map(([u, v]) => S.at(u, v)), S.dir(0, 0, 1), run.map((q) => ({ ...q, c: scale3(q.c, wash) })));
   const box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
   const size = (ps) => sum(ps.map(([u, v], k) => u * ps[(k + 1) % ps.length][1] - v * ps[(k + 1) % ps.length][0])) / 2;
-  /** What the near wall shows on side S within the outline `ps` (its joints as far as their middle). */
-  const within = (S, ps) => {
+  /** Whether a point of the near wall is seen on a side `w` from its middle, across `U`: what lies under the mortar isn't. */
+  const bare = (U, w) => (p) => !fill || w - Math.abs(p[0] * U[2] - p[2] * U[0]) < g.mortar;
+  /** What the near wall shows on side S, `w` from its middle, within the outline `ps` (its joints as far as their middle). */
+  const within = (S, w, ps) => {
     const [U, vs] = [S.dir(1, 0, 0), ps.map((p) => p[1])];
+    const seen = bare(U, w);
     const inside = (p) => {
+      if (!seen(p)) return false;
       const u = p[0] * U[0] + p[2] * U[2];
       return ps.reduce((odd, [a, b], k) => {
         const [c, d] = ps[(k + 1) % ps.length];
@@ -964,7 +971,8 @@ function farWall({ rows, fill, face, inks, g, H, hx, hz }, near, level) {
     flat(face.top(H), box(-hx, -hz, hx, hz), see([0, 1, 0], H - 0.06, H + 0.01));
     return m;
   }
-  const [gap, back] = [0.034, 0.012];
+  // (A joint in mortar shows as a line no wider than the mortar, a worn one as wide as its two edges.)
+  const [gap, back] = [fill ? 0.02 : 0.034, 0.012];
   const [y0, y1] = [plinth.y1, coping.y0];
   /** The share of side `name`'s body, `x` to either side of its middle, that its stones take as they are drawn, a seam apart. */
   const stones = (name, x) => {
@@ -972,31 +980,32 @@ function farWall({ rows, fill, face, inks, g, H, hx, hz }, near, level) {
     const rough = fill?.[name] ? sum(fill[name].map((q) => size(inset(q.cell.map((c) => [c.u, c.v]), q.cell.map(() => gap))))) : 0;
     return (rough + sum(body.map((r) => (r.y1 - r.y0 - 2 * gap) * wide(r)))) / (2 * x * (y1 - y0));
   };
-  // How bright the seams are beside the stones: the wider the stones' edges are worn, the darker. Mortar shows its own
-  // colour, the less of it the wider these seams are than the true ones.
-  const dark = Math.max(0.46, 1 - (0.9 * g.edge) / gap);
+  // The seams are `seam` times as bright as the stones. Mortar shows its own colour, the less of it the wider these seams
+  // are than the true ones.
+  const dark = g.seam;
   for (const [name, w, x] of [['front', hz - set, hx], ['back', hz - set, hx], ['right', hx, hz - set], ['left', hx, hz - set]]) {
     const S = face[name](w - back);
-    const run = see(S.dir(0, 0, 1), y0, y1);
+    const run = see(S.dir(0, 0, 1), y0, y1, { inside: bare(S.dir(1, 0, 0), w) });
     const much = fill && Math.min(1, Math.max(0, (1 - run.area / (2 * x * (y1 - y0))) / (1 - stones(name, x))));
     flat(S, box(-x + back, y0, x - back, y1), fill ? run.map((q) => ({ ...q, c: mix3(q.c, inks.heart(S.at(0, q.y), S.dir(0, 0, 1)), much) })) : run, fill ? 1 : dark);
   }
-  // A stone is so much brighter than its place on the wall as the seams round it are darker; a rough one's rounded head and
-  // sides catch a little more light than a flat face does.
-  const lay = (S, place, drawn) => {
-    const seams = 1 - size(drawn) / size(place);
-    flat(S, drawn, within(S, place), fill ? 1.06 : (1 - seams * dark) / (1 - seams));
+  // A stone is so much brighter than its place on the wall as the seams round it are darker.
+  const lay = (name, w, place, drawn) => {
+    const [S, seams] = [face[name](w), 1 - size(drawn) / size(place)];
+    flat(S, drawn, within(S, w, place), fill ? 1 : (1 - seams * dark) / (1 - seams));
   };
   for (const row of rows) {
     const j = row.kind === 'body' ? gap : 0;
+    // (No two joints are worn alike.)
+    const worn = () => j * (fill ? 1 : rand.range(0.5, 1.5));
     for (const name of ['front', 'back', 'right', 'left']) {
       const wide = name === 'front' || name === 'back';
-      const S = face[name](wide ? row.z : hx);
+      const w = wide ? row.z : hx;
       const xs = wide ? row[name] : [row[name][0], row[name][row[name].length - 1]];
       const n = xs.length - 1;
       for (let k = 0; k < n; k++) {
         if (fill && j && n > 1 && k > 0 && k < n - 1) continue;
-        lay(S, box(xs[k], row.y0, xs[k + 1], row.y1), box(xs[k] + (k ? j : 0), row.y0 + j, xs[k + 1] - (k < n - 1 ? j : 0), row.y1 - j));
+        lay(name, w, box(xs[k], row.y0, xs[k + 1], row.y1), box(xs[k] + (k ? worn() : 0), row.y0 + worn(), xs[k + 1] - (k < n - 1 ? worn() : 0), row.y1 - worn()));
       }
     }
   }
@@ -1004,7 +1013,7 @@ function farWall({ rows, fill, face, inks, g, H, hx, hz }, near, level) {
   for (const name of fill ? ['front', 'back'] : [])
     for (const { cell } of fill[name]) {
       const place = cell.map((c) => [c.u, c.v]);
-      lay(face[name](hz - set), place, inset(place, cell.map(() => gap)).filter((_, k, all) => all.length <= 4 || bend(cell, k) > 0.7));
+      lay(name, hz - set, place, inset(place, cell.map(() => gap)).filter((_, k, all) => all.length <= 4 || bend(cell, k) > 0.7));
     }
   coping.front.slice(1).forEach((u1, k) => {
     const u0 = coping.front[k];
@@ -1072,6 +1081,8 @@ function course(m, { y0, y1, h0, h1, cuts = [[], [], [], []], tones, below, abov
     crest[(k + 1) % 4].unshift({ s: far(), bite: 0 });
   });
   for (const list of [...corners, ...crest]) list.sort((a, b) => a.s - b.s);
+  // Where the beds of a ribbed stone come to each corner.
+  const beds = [[], [], [], []];
   // (tread() draws a course's top whole when it is one or two stones, and its underside always.)
   const [over, under] = [above.arris && !o.split && cuts.some((c) => !c.length), below.arris].map((q) => (q ? { cover: true } : {}));
   for (let k = 0; k < 4; k++) {
@@ -1105,7 +1116,7 @@ function course(m, { y0, y1, h0, h1, cuts = [[], [], [], []], tones, below, abov
         const flat = (ids) => ears(ids.map((q) => [spot(q).u, spot(q).v])).map((t) => t.map((q) => ids[q]));
         const G = stone(m, sides[k], list, { ...sit, more, fill: [...flat([...span(b, c), n]), ...flat([...span(d, n - 1), 0, a, n + 1])] }, ink);
         boss(m, sides[k], [G[a], G[b], [more[0].u, more[0].v], G[c], G[d], [more[1].u, more[1].v]], o.boss[0], g.round ?? 0.35, ink, sit.grain, rand);
-      } else if (o.ribs && !above.arris) stone(m, sides[k], ...ribs(rand, cell, g, sit), inks.ink(tones[k][i]));
+      } else if (o.ribs && !above.arris) stone(m, sides[k], ...ribs(rand, cell, g, sit, [i ? [] : beds[(k + 3) % 4], i < n - 1 ? [] : beds[k]]), inks.ink(tones[k][i]));
       else {
         if (o.mid) sit.mid = [rand.jitter(h1 * 0.12), rand.jitter(run * 0.12)];
         stone(m, sides[k], worn(rand, cell, o.sound ? { ...g, chips: 0 } : g, full?.[k]), sit, inks.ink(tones[k][i]));
@@ -1353,28 +1364,85 @@ function plainLid(m, see, y, w, down) {
 }
 
 /**
- * A round length, its radius `r0` at y0 and `r1` at y1, in `n` sides below and `n1` above (as many, if not given), each face
- * toned by what the near model shows there. Rounds that stand on each other with the same corners meet without a gap.
+ * A round length, its radius `r0` at y0 and `r1` at y1, in `n` sides, each toned by what the near model shows there (between
+ * the heights `o.from` and `o.to`, if given). Rounds that stand on each other with the same corners meet without a gap.
  */
-function plainRound(m, see, y0, y1, r0, r1, n, o = {}) {
-  const [turn, n1] = [Math.PI * 2, o.n1 ?? n];
-  const at = (q, y, r) => [Math.sin(q * turn) * r, y, Math.cos(q * turn) * r];
-  const lay = (mid, wide, ps) => {
-    const way = at(mid, 0, 1);
-    const inside = (p) => Math.abs(((Math.atan2(p[0], p[2]) - mid * turn + turn * 2.5) % turn) - turn / 2) <= (wide * turn) / 2;
-    const run = see(way, y0, y1, { ...o, inside });
-    if (run) plainFace(m, ps, way, run, true);
+function plainRound(m, see, y0, y1, r0, r1, n, o) {
+  const turn = Math.PI * 2;
+  const at = (k, y, r) => [Math.sin((k / n) * turn) * r, y, Math.cos((k / n) * turn) * r];
+  for (let k = 0; k < n; k++) {
+    const mid = ((k + 0.5) / n) * turn;
+    const way = [Math.sin(mid), 0, Math.cos(mid)];
+    const run = see(way, o?.from ?? y0, o?.to ?? y1, { inside: (p) => Math.cos(Math.atan2(p[0], p[2]) - mid) > Math.cos(turn / 2 / n) });
+    if (run) plainFace(m, [at(k, y0, r0), at(k + 1, y0, r0), at(k + 1, y1, r1), at(k, y1, r1)], way, run, true);
+  }
+}
+
+/**
+ * A fluted shaft from far off, in the lengths between the heights `at` (the first of them stands down to `from`, the last
+ * goes up to `to`) and `n` flutes, the near one having `was`. A flute is one flat face, lit across as the near one's hollow
+ * is, and dark to one side and pale to the other as its hollows are darker than its edges.
+ */
+function plainFlutes(m, see, at, { from, to, radius, cut, eight, was }, n) {
+  const step = (Math.PI * 2) / n;
+  const lean = Math.atan2(cut * 3.4, (radius(at[0]) * Math.PI * 2) / was) * 0.95;
+  const r = (y) => radius(Math.min(at[at.length - 1], Math.max(at[0], y))) * (1 - eight / 2);
+  for (let i = 0; i + 1 < at.length; i++) {
+    const ys = [i ? at[i] : from, i + 2 < at.length ? at[i + 1] : to];
+    for (let k = 0; k < n; k++) {
+      const [a, b, mid] = [k * step, (k + 1) * step, (k + 0.5) * step];
+      const tone = (deep) => see([Math.sin(mid), 0, Math.cos(mid)], at[i], at[i + 1], {
+        inside: (p) => {
+          const q = Math.atan2(p[0], p[2]);
+          return Math.cos(q - mid) > Math.cos(step) && Math.cos(q * was) < 0 === deep;
+        },
+      });
+      const [hollow, edge] = [tone(true), tone(false)];
+      const put = (q, tip, side, j) => {
+        const c = edge[j].c.map((x, e) => Math.max(0, (x + hollow[j].c[e]) / 2 + side * (x - hollow[j].c[e])));
+        const up = (hollow[j].up + edge[j].up) / 2;
+        const flat = Math.sqrt(1 - up * up);
+        return vertex(m, [Math.sin(q) * r(ys[j]), ys[j], Math.cos(q) * r(ys[j])], [Math.sin(q + tip) * flat, up, Math.cos(q + tip) * flat], c, q * r(at[0]), ys[j]);
+      };
+      m.quad(put(a, lean, -SIDE, 0), put(b, -lean, SIDE, 0), put(b, -lean, SIDE, 1), put(a, lean, -SIDE, 1));
+    }
+  }
+}
+
+/**
+ * Where to part the length from `from` to `to` in `n`, so that a straight run of tone in each comes nearest to what the
+ * near model shows there: at the joints and bands that are seen from far off.
+ */
+function parted(see, from, to, n) {
+  const slices = 42;
+  const bright = Array.from({ length: slices }, (_, k) => {
+    const [a, b] = [k, k + 1].map((q) => from + ((to - from) * q) / slices);
+    const all = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]].map((way) => see(way, a, b)).filter(Boolean);
+    // (A face that leans up is the brighter for it, under a high sun.)
+    return sum(all.flat().map(({ c, up }) => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) * (1 + up))) / (2 * all.length);
+  });
+  // How far slices a to b stray from their best straight run.
+  const stray = (a, b) => {
+    const [mx, my] = [(a + b - 1) / 2, sum(bright.slice(a, b)) / (b - a)];
+    let [xy, xx] = [0, 0];
+    for (let k = a; k < b; k++) [xy, xx] = [xy + (k - mx) * (bright[k] - my), xx + (k - mx) ** 2];
+    let s = 0;
+    for (let k = a; k < b; k++) s += (bright[k] - my - (xx ? xy / xx : 0) * (k - mx)) ** 2;
+    return s;
   };
-  if (n1 === n) {
-    for (let k = 0; k < n; k++) lay((k + 0.5) / n, 1 / n, [at(k / n, y0, r0), at((k + 1) / n, y0, r0), at((k + 1) / n, y1, r1), at(k / n, y1, r1)]);
-    return;
-  }
-  for (let i = 0, j = 0; i < n || j < n1; ) {
-    const [a, b] = [at(i / n, y0, r0), at(j / n1, y1, r1)];
-    // Whichever ring's next side has its middle nearer goes first.
-    if (j === n1 || (i < n && (i + 0.5) / n <= (j + 0.5) / n1)) lay((i++ + 0.5) / n, 1 / n, [a, at(i / n, y0, r0), b]);
-    else lay((j++ + 0.5) / n1, 1 / n1, [a, at(j / n1, y1, r1), b]);
-  }
+  let best = { s: Infinity };
+  const go = (cuts, s) => {
+    const last = cuts[cuts.length - 1];
+    if (s >= best.s) return;
+    if (cuts.length === n) {
+      const all = s + stray(last, slices);
+      if (all < best.s) best = { s: all, cuts };
+      return;
+    }
+    for (let k = last + 3; k <= slices - 3 * (n - cuts.length); k++) go([...cuts, k], s + stray(last, k));
+  };
+  go([0], 0);
+  return [...best.cuts, slices].map((k) => from + ((to - from) * k) / slices);
 }
 
 // ---------------------------------------------------------------- the column
@@ -1543,6 +1611,10 @@ export function ruinColumnMesh(seed, size, g, look, level) {
 /** How much of its joints' dark a lighter model's courses show, as a darker foot and a paler head (0-1). */
 const COURSES = 0.45;
 
+/** How many flutes a fluted shaft has from far off, and how much a flute's sides differ there. */
+const FLUTES = 11;
+const SIDE = 0.65;
+
 /** The lines up a round pier that its stones' corners stand on. */
 const PIER = 16;
 
@@ -1599,15 +1671,20 @@ function farColumn(m, near, { drums, radius, foot, neck, p2, c1, h, H }, g, leve
     plainRound(m, see, p2, c1, radius(foot) * out(6), radius(neck) * out(6), 6);
     return m;
   }
-  // The rounds at its foot and its neck (which opens to six sides only, up in the slab's shade).
+  // The round at its foot. (The one at its neck, a hand high in the slab's shade, is left out.)
+  if (g.base) plainRound(m, see, p2, foot, half, radius(foot) * out(6), 6);
+  // Drums and courses stand each as it is; a banded shaft is parted where its bands lie.
+  const at = [foot];
+  if (g.work === 'bedded') at.splice(0, 1, ...parted(see, foot, neck, 4));
+  else for (const d of drums) at.push(at[at.length - 1] + d.d);
+  if (g.work === 'fluted') {
+    plainFlutes(m, see, at, { from: p2, to: c1, radius, cut: g.cut, eight: g.eight, was: g.flutes }, FLUTES);
+    return m;
+  }
   const n = g.work === 'rubble' ? 7 : 8;
-  if (g.base) plainRound(m, see, p2, foot, half, radius(foot) * out(n), n);
-  if (g.head) plainRound(m, see, neck, c1, radius(neck) * out(n), g.splay[1], n, { n1: 6 });
-  let y = foot;
-  for (const d of drums) {
-    // (A pier's rounded stones are light above and dark below as it is.)
-    plainRound(m, see, y, y + d.d, radius(y) * out(n), radius(y + d.d) * out(n), n, { courses: g.work === 'rubble' ? 0 : COURSES });
-    y += d.d;
+  for (let i = 0; i + 1 < at.length; i++) {
+    const top = i + 2 < at.length ? at[i + 1] : c1;
+    plainRound(m, see, at[i], top, radius(at[i]) * out(n), radius(Math.min(neck, top)) * out(n), n, { from: at[i], to: at[i + 1] });
   }
   return m;
 }
