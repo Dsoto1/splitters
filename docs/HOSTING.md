@@ -182,8 +182,16 @@ for any hub code change). Step 3 moves the relay to
   | `/lobby*`, `/broker*` (WebSocket), `/api/*`, `/auth-config.js` | the hub's | never cached; every header, cookie and query string passed to the box |
 
   Every static file now carries an **ETag** (its content hash): before, an expired model was downloaded
-  again in full; now it costs a ~200-byte 304. Query strings are part of the cache key (the `?v=` on weapon
-  icons). Error answers are not cached (a box restarting isn't remembered).
+  again in full; now it costs a ~200-byte 304. Query strings are part of the cache key. Error answers are not
+  cached (a box restarting isn't remembered).
+- **An update makes players fetch only what it changed** (2026-12-25). Models, pictures and sounds are asked for as
+  `<file>?v=t<name>`, the name being what the file's folder in `public/` holds: git's id of the folder, read when the
+  site is built (`packages/client/assetFolders.ts`, `src/assetUrl.ts`). It stays the same until something in that folder
+  changes, so browsers and the edge keep their copies from one update to the next. Until then the version was the
+  build's commit, every file had a new address after every update, and a match on St. Jasper's was 81 MB again on a
+  phone; in the two weeks before, the characters had changed once, the guns seven times, the textures never. The box
+  serves its own file whatever the version says; the `t` keeps a version from being taken for a commit. (One folder is
+  the grain: a new gun makes a player fetch all the guns of their match again.)
 - **The hub and the relay stay on the box:** the hub's paths go through CloudFront uncached (same origin for
   the page, so nothing changes in the game); TURN is on `turn.trigger.toshiroplay.com` (an A record to the
   static IP, made by the stack whenever the CDN is on) and never touches CloudFront.

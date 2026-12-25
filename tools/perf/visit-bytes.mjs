@@ -5,6 +5,7 @@
 // Usage: pnpm build && node tools/perf/visit-bytes.mjs [dist dir]   (CHROMIUM=<path> for another browser)
 //   VISIT_PORT=4297, VISIT_SITE=<site.ts>, VISIT_STALE=1: the return visit as if more than an hour had passed (every un-hashed file
 //   past its max-age: revalidated with If-None-Match, or downloaded again without validators).
+//   VISIT_NEXT=<dist dir>: the site was updated between the two visits: the return visit gets this build.
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
@@ -15,7 +16,8 @@ const { siteHandler } = await import(process.env.VISIT_SITE ? resolve(process.en
 const dir = resolve(process.argv[2] ?? 'packages/client/dist');
 const PORT = Number(process.env.VISIT_PORT ?? 4297);
 const STALE = process.env.VISIT_STALE === '1';
-const handle = siteHandler(dir);
+let handle = siteHandler(dir);
+const NEXT = process.env.VISIT_NEXT ? resolve(process.env.VISIT_NEXT) : null;
 const server = createServer((req, res) => {
   // Stale: un-hashed files are sent as no-cache on both visits, so on the return visit the browser treats them
   // as expired (as after an hour away): it revalidates them (a 304 with an ETag) or downloads them again.
@@ -82,6 +84,7 @@ async function visit(label, stale) {
 }
 
 await visit('first');
-await visit('return', STALE);
+if (NEXT) handle = siteHandler(NEXT);
+await visit(NEXT ? 'return after an update' : 'return', STALE);
 await browser.close();
 server.close();

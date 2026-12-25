@@ -2,12 +2,13 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Rollup } from 'vite';
+import { assetFolders } from './assetFolders.ts';
 import { mapIndexPlugin } from './mapIndexPlugin.ts';
 import { soundManifestPlugin } from './soundManifestPlugin.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string };
 
-/** Asset version: the git commit (changes with every update); the start time when git isn't there. */
+/** The build's version: the git commit (changes with every update); the start time when git isn't there. */
 function assetVersion(): string {
   try {
     return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || String(Date.now());
@@ -60,7 +61,7 @@ export default defineConfig({
   // Babylon loads its shaders on demand; pre-bundled, those lazy files went missing whenever the
   // dev cache was rebuilt ("file does not exist … default.vertex-….js"). Serve it as plain ES modules.
   optimizeDeps: { exclude: ['@babylonjs/core', '@babylonjs/loaders', '@babylonjs/materials'] },
-  define: { __APP_VERSION__: JSON.stringify(pkg.version ?? '0.0.0'), __ASSET_VERSION__: JSON.stringify(assetVersion()) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version ?? '0.0.0'), __ASSET_VERSION__: JSON.stringify(assetVersion()), __ASSET_FOLDERS__: JSON.stringify(assetFolders(fileURLToPath(new URL('./public', import.meta.url)))) },
   build: { target: 'es2022', chunkSizeWarningLimit: 4096, rollupOptions: { output: { manualChunks: vendorChunks() } } },
   // The offline match's worker (game/simWorker.ts) loads the simulation lazily: ES module workers split like the page.
   // Rapier gets the same chunk there as on the page: the same bytes under the same hashed name, so the
