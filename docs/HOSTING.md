@@ -1029,8 +1029,8 @@ navmesh knows) says only what the new version brings, a map against itself has
 nothing to say: map format, the validator's errors and warnings, a core map's
 gates, modes lost and gained, players, teams and their starts at the sizes Story
 plays there, fewer objectives, the Experimental tier, category, name, author,
-its own picture, set pieces and looks of its own, retired pieces, and the bots'
-map (starts cut off or off the ground, traps, jump pads that miss). It changes
+its own picture, its makers' notes (they go out in the file), set pieces and
+looks of its own, retired pieces, and the bots' map (starts cut off or off the ground, traps, jump pads that miss). It changes
 nothing. For a file, without MapMaker:
 
 ```

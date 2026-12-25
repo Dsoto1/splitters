@@ -188,6 +188,7 @@ describe('the slot check', () => {
     ['another description', (m) => void (m.metadata.description = 'Another.'), 'suggestion', 'slot.description', /changes/],
     ['no description', (m) => void (m.metadata.description = ' '), 'warning', 'slot.description', /no description/],
     ['another author', (m) => void (m.metadata.author = 'Someone'), 'warning', 'slot.author', /"Someone".*"Tile Trigger"/],
+    ["its makers' notes", (m) => void (m.editorNotes = [{ id: 'note_1', position: [0, 0, 0], text: 'Not for everyone.' }]), 'warning', 'slot.notes', /1 note for its makers.*anyone can read/],
     ['a picture of its own', (m) => void (m.metadata.thumbnail = `data:image/jpeg;base64,${'A'.repeat(4096)}`), 'warning', 'slot.thumbnail', /4 KB/],
     ['its own ID in a rule', (m) => void m.logic.rules.push({ id: 'go_on', name: 'Go on', enabled: true, once: true, when: { event: 'match_start', target: null }, if: [], do: [{ type: 'next_map', target: null, value: 0, text: PRIVATE, state: '' }] } as never), 'error', 'slot.private_id', new RegExp(PRIVATE)],
     ['a set piece of its own', (m) => void (m.setPieceDefs = [{ ...builtInSetPieces().pieces.get('setpiece.bandstand')!, id: 'local.stand' }]), 'warning', 'slot.own_pieces', /1 set piece of its own/],

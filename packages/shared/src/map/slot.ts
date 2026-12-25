@@ -176,6 +176,8 @@ export function slotCheck(official: MapDocument, map: MapDocument, opts: SlotChe
   else if (a.m.description !== b.m.description) say('suggestion', 'slot.description', 'The description changes');
   if (a.m.author !== b.m.author) say('warning', 'slot.author', `Its author is "${b.m.author}": the official map's is "${a.m.author}"`);
   if (b.m.thumbnail && !a.m.thumbnail) say('warning', 'slot.thumbnail', `It carries a picture of its own (${Math.round(b.m.thumbnail.length / 1024)} KB): the game's own maps have none, their cards' pictures are taken by our tools. Clear it: Map card → About`);
+  const notes = next.editorNotes?.length ?? 0;
+  if (notes > (official.editorNotes?.length ?? 0)) say('warning', 'slot.notes', `It carries ${notes} note${notes > 1 ? 's' : ''} for its makers (Map card → About → Notes): they go out in the map's file, where anyone can read them`);
 
   // ---- what the game's own maps don't lean on
   const own = (list: readonly { id: string }[] | undefined, had: readonly { id: string }[] | undefined) => (list ?? []).filter((d) => !had?.some((h) => h.id === d.id));
