@@ -53,6 +53,8 @@ export function hubApi(path: string): string | null {
 }
 
 let listing: Promise<Map<string, PublishedEntry>> | undefined;
+/** This page changed what is published: the hub itself is asked from then on (a browser may keep its list for 30 s). */
+let changed = false;
 let inForce: Promise<Map<string, PublishedEntry>> | undefined;
 const files = new Map<string, Promise<unknown>>();
 
@@ -87,7 +89,7 @@ export function hubPublishedMaps(): Promise<Map<string, PublishedEntry>> {
     const url = testMode() ? null : hubApi('maps');
     if (!url) return new Map();
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      const res = await fetch(url, { cache: changed ? 'reload' : 'default', signal: AbortSignal.timeout(4000) });
       if (!res.ok) return new Map();
       const { maps } = (await res.json()) as { maps: PublishedEntry[] };
       return new Map(maps.map((m) => [m.id, m]));
@@ -133,6 +135,7 @@ export async function builtInNewerThanPublished(id: string): Promise<boolean> {
 
 /** Forget what was fetched (after the owner publishes, so this page sees the new version). */
 export function forgetPublished(): void {
+  changed = true;
   listing = undefined;
   inForce = undefined;
   files.clear();

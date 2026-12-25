@@ -273,6 +273,8 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
     } catch (e) {
       return void (id === target() && versions.replaceChildren(el('p', { textContent: `Versions: ${(e as Error).message}` })));
     }
+    // (Another map was chosen while the hub answered.)
+    if (id !== target()) return;
     const rows = [...list].reverse().map((v) => {
       const li = el('li', {}, el('span', { textContent: `${new Date(v.at).toLocaleString()} · ${v.name}${v.current ? ' (published now)' : ''}` }));
       if (!v.current) {
@@ -297,9 +299,7 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
         (e: Error) => host.toast(`Couldn't: ${e.message}`, true),
       );
     });
-    const now = (await hubPublishedMaps()).has(id);
-    // (Another map was chosen while the hub answered.)
-    if (id !== target()) return;
+    const now = list.some((v) => v.current);
     versions.replaceChildren(el('h3', { textContent: 'Published versions' }), rows.length ? el('ul', {}, ...rows) : el('p', { textContent: 'None yet.' }), ...(now ? [down] : []));
   };
 

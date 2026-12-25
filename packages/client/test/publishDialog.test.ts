@@ -58,6 +58,18 @@ vi.stubGlobal('Option', class extends El {
 const kept = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
 vi.stubGlobal('confirm', () => true);
+// A browser gives an answer it may keep (Cache-Control: max-age) again without asking, unless it is told to ask.
+const ask = globalThis.fetch;
+const browserCache = new Map<string, { until: number; text: string }>();
+vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+  const read = (init.method ?? 'GET') === 'GET';
+  const held = browserCache.get(url);
+  if (read && held && held.until > Date.now() && (init.cache ?? 'default') === 'default') return new Response(held.text);
+  const res = await ask(url, init);
+  const age = /max-age=(\d+)/.exec(res.headers.get('Cache-Control') ?? '')?.[1];
+  if (read && res.ok && age) browserCache.set(url, { until: Date.now() + Number(age) * 1000, text: await res.clone().text() });
+  return res;
+});
 
 const { openPublishDialog } = await import('../src/editor/ownerPublish.ts');
 const { forgetPublished, publishedMaps } = await import('../src/publishedMaps.ts');
@@ -79,6 +91,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'tt-publish-dialog-'));
   store = new PublishedMaps(dir, new Set(['old_yard', 'far_yard']));
   kept.clear();
+  browserCache.clear();
   forgetPublished();
 });
 
@@ -132,6 +145,7 @@ describe('the Publish dialog', () => {
     d.go.click();
     await until(() => d.text().includes('Published New Yard.'));
     expect(store.list().map((e) => [e.id, e.added])).toEqual([[OWN, true]]);
+    await until(() => d.button('Take this map down'));
   });
 
   it("in an official map's place: under its ID as its next version, nothing private in it, the owner's map untouched, and back again", async () => {
