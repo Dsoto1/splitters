@@ -36,6 +36,11 @@ you and taken away while the match loads. Medium, the middle of three loads each
 | a blast after a pause | 16.5 | 16.0 | 9.4 | 9.9 |
 | a blast right after another | 13.8 | 12.6 | 8.7 | 8.8 |
 
+**The gate's own script on Pantry Raid** (`perf96.mjs`, before and after in turns, the middle of four starts each): its very
+first explosion 29.5 → 23.4 ms on Medium and 29.0 → 26.0 on Low, single starts between 20 and 39. What it keeps and judges, the
+middle one of three explosions, shows no difference larger than its own scatter: 11.8 → 9.2 on Medium, 9.6 → 14.3 on Low (single
+starts between 7 and 23). The limit is 40.
+
 The later ones barely change: their time is spread over many small things. Marks look the same (a test lays one on 1,600 slabs
 and on the few under it alone: the same triangles). 75 client tests that name what it touches; types clean. No browser flow, no
 prepush, no check.
