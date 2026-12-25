@@ -10,7 +10,7 @@
  *   that casts today (a far cascade's texel is a quarter metre: the full detail is lost in it).
  * - **Props with levels of detail cast through the shadow proxies at full detail** (game/shadowProxy.ts,
  *   game/propBatches.ts): the props on the map in fewer copies than a batch takes (GPU instances of a model with levels:
- *   St. John's kit walls, piers, lamp posts) and the batched ones with levels were each their own caster every frame,
+ *   St. Jasper's kit walls, piers, lamp posts) and the batched ones with levels were each their own caster every frame,
  *   at whatever level the camera picked. Their full-detail triangles go into the merged proxies instead (one mesh per
  *   48 m square), drawn only when a cascade moves. A shadow never changes with a prop's level of detail any more.
  * - **Small clutter's near shadows with a band** (game/atmosphere.ts, game/propBatches.ts): small things cast within

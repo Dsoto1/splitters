@@ -135,7 +135,7 @@ describe('building kit navigation', () => {
     { name: 'stairs', tiles: [t('s', 'core.stairs', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', 1, 0, 1)], from: [-8, 0, 0], to: [8, 4, 0] },
     { name: 'stairwell', tiles: [t('s', 'core.stairwell', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', -1, 0, 1)], from: [-8, 0, 0], to: [-8, 4, 0] },
     { name: 'basement stairwell', tiles: [t('s', 'core.stairwell_basement', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', -1, 0, 1)], from: [-8, 0, 0], to: [-8, 4, 0] },
-    // The spiral stair (St. John's chapel): in at its door from the room north of it, up one turn, out north into the room over that one.
+    // The spiral stair (St. Jasper's chapel): in at its door from the room north of it, up one turn, out north into the room over that one.
     { name: 'spiral stair', tiles: [t('s', 'core.stair_spiral', 0, 0, 0), t('a', 'core.room', 0, 1, 0), t('b', 'core.room', 0, 1, 1)], from: [0, 0, 8], to: [0, 4, 8] },
     // The stair turret (a great chapel's front): the same way in and out, the stair inside an eight-sided tower.
     { name: 'stair turret', tiles: [t('s', 'core.stair_turret', 0, 0, 0), t('a', 'core.room', 0, 1, 0), t('b', 'core.room', 0, 1, 1)], from: [0, 0, 8], to: [0, 4, 8] },

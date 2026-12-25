@@ -1,5 +1,5 @@
 {
-  "$comment": "Lamp posts (tools/content/kit/grounds.mjs; St. John's step 4): still props; nothing in them glows or blinks (stand a light entity by the lantern for light).",
+  "$comment": "Lamp posts (tools/content/kit/grounds.mjs; St. Jasper's step 4): still props; nothing in them glows or blinks (stand a light entity by the lantern for light).",
   "type": "lamp",
   "props": [
     {
@@ -8,7 +8,7 @@
       "category": "Town & Market",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4): a black lamp post 4.5 m tall, a lantern head, an arm at 3.3 m reaching +x with a banner of two colours and a chevron (plain colours, no mark). Collides as the post only."
+        "1": "First version (St. Jasper's step 4): a black lamp post 4.5 m tall, a lantern head, an arm at 3.3 m reaching +x with a banner of two colours and a chevron (plain colours, no mark). Collides as the post only."
       },
       "size": [
         1.6,
@@ -94,7 +94,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a round iron chandelier 1.3 m across hung on three chains from a ceiling rose 1.6 m over its foot: an iron ring with eight small shades, a pale disc of a bowl under it. Plain colours: it does not glow, flicker or swing (a set piece's light gives the light). Its top is the ceiling: place its foot 1.6 m under it. Collides as nothing."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a round iron chandelier 1.3 m across hung on three chains from a ceiling rose 1.6 m over its foot: an iron ring with eight small shades, a pale disc of a bowl under it. Plain colours: it does not glow, flicker or swing (a set piece's light gives the light). Its top is the ceiling: place its foot 1.6 m under it. Collides as nothing."
       },
       "size": [
         1.3,
@@ -139,7 +139,7 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 8b; the owner's interior photo: small iron lanterns hung from the roof): a small square iron lantern with pale panes under a pointed cap on a 0.9 m rod; place its top at the beam it hangs from. Nothing glows or flickers (a light beside it gives the light). Collides as nothing."
+        "1": "First version (St. Jasper's step 8b; the owner's interior photo: small iron lanterns hung from the roof): a small square iron lantern with pale panes under a pointed cap on a 0.9 m rod; place its top at the beam it hangs from. Nothing glows or flickers (a light beside it gives the light). Collides as nothing."
       },
       "size": [
         0.34,

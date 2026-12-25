@@ -274,10 +274,10 @@ drawing and the pointer), `minimap.css`, and the dock (`rightDock.ts`, `dockPref
   The canvas is a copy of that picture plus the icons, the selection and the camera, drawn when the selection, the
   picture or the frame change, and at most 20 times a second while only the camera moves. Its size comes from a size
   watcher: it reads nothing from the page while drawing.
-- **Measured** (`tools/perf/editor-edit.mjs "St. John's"`, software rendering on a loaded 4-core box, so the totals
+- **Measured** (`tools/perf/editor-edit.mjs "St. Jasper's"`, software rendering on a loaded 4-core box, so the totals
   swing ±30 % run to run; `EDIT_DOCK=minimap` shows the Minimap tab): an edit's own `refresh` is unchanged (move a
   block 1 m: 426 ms on main, 397 ms here with the Outliner tab, 327 ms with the Minimap tab; undo 261 / 267 / 295 ms;
-  the minimap is not in it). The minimap's picture, once per edit after the pause: 18-29 ms on St. John's (2,670
+  the minimap is not in it). The minimap's picture, once per edit after the pause: 18-29 ms on St. Jasper's (2,670
   things, 19,481 ground points); its per-frame check: about 0.2 ms. Opening Flavius Rule: 36 ms, its level 1: 10 ms.
   Since `planBoxes` (2026-12-23, St. Jasper's, 14,960 boxes): 13-38 ms, 5-25 ms before it in the same browser.
 - **Not done:** Tile View (Phase 4a, double-click); layer toggles of its own (it follows View → Map layers); doors and
@@ -381,12 +381,12 @@ shared.
   readers and tooltips); under 900 px the overlay keeps clear of the compact card (a Phase 1-era rule had it run
   under the card). The minimap and Tile View's plan follow the window's height (`clamp`), so a 720 px laptop keeps
   Properties in view.
-- **Large maps** (`tools/perf/editor-tileview.mjs`; St. John's and Flavius Rule, a 3 × 3-cell area round the densest
+- **Large maps** (`tools/perf/editor-tileview.mjs`; St. Jasper's and Flavius Rule, a 3 × 3-cell area round the densest
   cell, software rendering): the pointer's place was in Tile View's redraw key, so every pointer move drew the whole
   plan, and every draw gathered and sorted the whole map's boxes, breakable props and moving blocks again. Now the
   readout is text updated on its own, the level's boxes are sorted once per drawn map, level and hidden set, and the
   dock's view sync no longer forces Tile View or the minimap to draw again unless what shows changed. 60 pointer
-  moves: 60 draws, 133 ms (St. John's) / 114 ms (Flavius Rule) → 0 draws, 0 ms; a 12-step drag: 32 → 16 ms / 39 → 14
+  moves: 60 draws, 133 ms (St. Jasper's) / 114 ms (Flavius Rule) → 0 draws, 0 ms; a 12-step drag: 32 → 16 ms / 39 → 14
   ms of drawing; a wheel zoom step about 0.9 ms.
 - **Keyboard** (`planKeys.ts`, pure; `tileViewPanel.ts`, `minimapPanel.ts`): both plans take the focus (a cyan ring) and
   their keys stay theirs. Tile View: **]** / **[** pick the next or previous thing (north to south, west to east), then

@@ -1,6 +1,8 @@
 // What a drawn level looks like from anywhere, worked out on its faces alone: whether a ray meets them where it enters the
-// boxes, and which two of them look at each other. For facesNear.test.ts and scripts that try many more buildings.
+// boxes, which two of them look at each other, and which two lie over each other. For facesNear.test.ts, zfight.test.ts and
+// scripts that try many more buildings.
 import { boxQuat, quatRotate, type RenderFace, type WorldBox } from '../src/index.ts';
+import { planeGeometry } from '../src/map/faces.ts';
 
 export type V = [number, number, number];
 export const YAW = 0.4;
@@ -45,6 +47,49 @@ export function facing(boxes: readonly WorldBox[], faces: readonly RenderFace[])
     }
   }
   return found;
+}
+
+/**
+ * Pairs of drawn faces of two boxes in one plane, turned the same way, that lie over each other on more than 1 cm² and
+ * wider than 2 mm (they flicker). Measured where they overlap: coplanarOverlaps compares the planes' distances from the
+ * map's middle, where 170 m out a turn three millionths off looks like a gap of half a millimetre.
+ */
+export function doubled(boxes: readonly WorldBox[], faces: readonly RenderFace[]): { a: number; b: number; area: number; at: V }[] {
+  const { planeOf, to2, to3, intersect, area2, width } = planeGeometry;
+  const CELL = 4;
+  const cells = new Map<string, number[]>();
+  const spans = faces.map((f) => [0, 1, 2].map((k) => [Math.min(...f.corners.map((c) => c[k]!)) - 1e-3, Math.max(...f.corners.map((c) => c[k]!)) + 1e-3] as const));
+  spans.forEach(([x, y, z], i) => {
+    for (let u = Math.floor(x![0] / CELL); u <= Math.floor(x![1] / CELL); u++)
+      for (let v = Math.floor(y![0] / CELL); v <= Math.floor(y![1] / CELL); v++)
+        for (let w = Math.floor(z![0] / CELL); w <= Math.floor(z![1] / CELL); w++) {
+          const key = `${u},${v},${w}`;
+          const list = cells.get(key);
+          if (list) list.push(i);
+          else cells.set(key, [i]);
+        }
+  });
+  const out: { a: number; b: number; area: number; at: V }[] = [];
+  for (const [key, list] of cells) {
+    for (let i = 0; i < list.length; i++) {
+      const p = faces[list[i]!]!;
+      const ps = spans[list[i]!]!;
+      for (let j = i + 1; j < list.length; j++) {
+        const q = faces[list[j]!]!;
+        if (p.box === q.box || dot(p.normal, q.normal) < 1 - 1e-6) continue;
+        const qs = spans[list[j]!]!;
+        if (ps.some(([lo, hi], k) => lo > qs[k]![1] || qs[k]![0] > hi)) continue;
+        // (Each pair once: in the lowest cell both reach.)
+        if (ps.map(([lo], k) => Math.floor(Math.max(lo, qs[k]![0]) / CELL)).join(',') !== key) continue;
+        const plane = planeOf(p.normal, p.corners[0]!);
+        const hit = intersect(p.corners.map((c) => to2(plane, c)), q.corners.map((c) => to2(plane, c)));
+        if (hit.length < 3 || Math.abs(area2(hit)) < 1e-4 || width(hit) < 2e-3) continue;
+        const at = hit.map((c) => to3(plane, c)).reduce((s, c) => [s[0] + c[0] / hit.length, s[1] + c[1] / hit.length, s[2] + c[2] / hit.length], [0, 0, 0] as V);
+        if (Math.abs(dot(q.normal, sub(at, q.corners[0]!))) <= 1e-4) out.push({ a: p.box, b: q.box, area: Math.abs(area2(hit)), at });
+      }
+    }
+  }
+  return out;
 }
 
 /**

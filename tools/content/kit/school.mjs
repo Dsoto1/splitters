@@ -81,8 +81,9 @@ export function chalkboardMesh(seed, size, g, look, level) {
       box(m, [x, ly, front + 0.01], [x + 0.08, ly + 0.012, front + 0.022], chalk, ['ny']);
     }
     const dx = X * 0.45 + r.range(-0.2, 0.2);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny']);
+    // The duster's back stands on its felt (one inside the other, their sides would share a plane and shimmer).
+    box(m, [dx, ly + 0.012, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
+    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny', 'py']);
     const n = g.strokes ?? 0;
     const faint = scale3(chalk, look.faint ? +look.faint : 0.55);
     for (let i = 0; i < n; i++) {
@@ -306,7 +307,7 @@ export function schoolDesksMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the pennant string
 
 /**
- * A string of pennants to hang along a classroom wall under the ceiling (St. John's step 5b): a cord sagging a little
+ * A string of pennants to hang along a classroom wall under the ceiling (St. Jasper's step 5b): a cord sagging a little
  * from end to end along x at the top of the prop, triangular pennants hanging from it, both faces drawn. Plain
  * colours, no marks. Settings `g`: `flag` ([width, drop] of one pennant, m), `gap` (between pennants), `sag` (how far
  * the cord dips in the middle). `look`: `colours` (comma-separated hex, in turn), `cord`. Collides as nothing.
@@ -358,7 +359,7 @@ export function pennantMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the clock face
 
 /**
- * A wall clock face for a tower (St. John's step 6, the clock tower): a round dial in a moulded ring, twelve hour
+ * A wall clock face for a tower (St. Jasper's step 6, the clock tower): a round dial in a moulded ring, twelve hour
  * marks, the hour and minute hands at a fixed time (`time`, [hours, minutes]; nothing moves or glows), a boss at the
  * middle. It hangs on a wall: its back on the prop's −z face, the dial facing +z; the prop's foot is the ring's foot,
  * so place it at the height it hangs. Collides as nothing (`collide: "none"`): it is thinner than the wall's dressing.
