@@ -198,9 +198,9 @@ describe('what a fight draws first is what the loading screen drew', () => {
       };
       const look = PICKABLE_LOOKS.find((l) => l.whole?.body !== false)!.id;
       const proto = GameView.prototype as unknown as { armsBehind(look: string | undefined, guns: readonly string[]): Promise<void> };
-      const behind = async (o: { fpMode?: 'arms' | 'body'; seats?: boolean; guns?: string[]; leave?: boolean }) => {
+      const behind = async (o: { fpMode?: 'arms' | 'body'; seats?: boolean; guns?: string[]; leave?: boolean; shown?: boolean }) => {
         const v = Object.assign(Object.create(GameView.prototype), { seatsHere: !!o.seats, afterFrames: async () => undefined });
-        Object.defineProperties(v, { fpMode: { value: o.fpMode ?? 'body' }, scene: { value: o.leave ? { isDisposed: true } : s }, characters: { value: { create } } });
+        Object.defineProperties(v, { fpMode: { value: o.fpMode ?? 'body' }, scene: { value: o.leave ? { isDisposed: true } : s }, characters: { value: { create } }, fpArms: { value: o.shown ? {} : undefined } });
         const from = performance.now();
         const done = proto.armsBehind.call(v, look, o.guns ?? []);
         await vi.runAllTimersAsync();
@@ -219,8 +219,9 @@ describe('what a fight draws first is what the loading screen drew', () => {
         expect(arms!.after).toBeGreaterThanOrEqual(3000);
         expect([arms!.mesh.renderingGroupId, arms!.mesh.alwaysSelectAsActiveMesh, arms!.gone]).toEqual([1, true, true]);
       }
-      // The match left meanwhile: nothing is fetched.
+      // The match left meanwhile, or the arms shown already: nothing is fetched.
       expect(await behind({ seats: true, leave: true })).toEqual([]);
+      expect(await behind({ seats: true, shown: true })).toEqual([]);
       expect(s.transformNodes.filter((n) => n.name.startsWith('prewarm'))).toEqual([]);
     } finally {
       vi.useRealTimers();

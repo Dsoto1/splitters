@@ -2593,7 +2593,8 @@ export class GameView {
   private async armsBehind(look: string | undefined, guns: readonly string[]): Promise<void> {
     if (!look || this.armsFromStart(look) || !(this.seatsHere || WEAPONS_BY_SLOT.some((w) => w.guard && guns.includes(w.view.model)))) return;
     await new Promise((r) => setTimeout(r, ARMS_BEHIND_MS));
-    if (this.scene.isDisposed) return;
+    // (Shown already: somebody got in at once, or shares the screen.)
+    if (this.scene.isDisposed || this.fpArms) return;
     const stage = new TransformNode('prewarm_arms_stage', this.scene);
     stage.position.set(0, -10000, 0);
     const arms = await this.armsOn(look, stage);
