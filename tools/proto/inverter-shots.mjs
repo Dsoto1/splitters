@@ -11,7 +11,7 @@ const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite',
 process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
 for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
 // Flat open places: Runway Nine at dusk (asphalt, brown earth under a green lamp, grass), sand by day, snow. A job's floors are one map's.
-const FLOORS = { dark: [6, -80], brown: [36, -28], grass: [-96, 40], sand: [-18, -27, 'pharaohs_reach'], snow: [4, -5, 'glacier_line'] };
+const FLOORS = { dark: [6, -80], brown: [36, -28], grass: [-96, 40], sand: [-18, -27, 'pharaohs_reach'], snow: [-80, -112, 'glacier_line'] };
 const frames = (page, n) => page.evaluate((n) => new Promise((res) => { const sc = window.__cs.view.scene; let k = 0; const o = sc.onAfterRenderObservable.add(() => { if (++k >= n) { sc.onAfterRenderObservable.remove(o); res(); } }); }), n);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 for (const job of E.IV_JOBS.split(',')) {

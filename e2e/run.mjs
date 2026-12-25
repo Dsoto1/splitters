@@ -22440,15 +22440,22 @@ const FLASHING_DAY = {
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: -0.45 },
         bots: [],
-        before: () =>
-          sim(
+        before: async () => {
+          // (The run before's device goes first, its light and all: two on one spot would be recorded together.)
+          await sim(page, (m) => {
+            for (let i = m.projectiles.length; i--; ) if (m.projectiles[i].weapon === 'core.inverter') m.projectiles.splice(i, 1);
+          });
+          await step(40);
+          await sim(
             page,
             (m, me, spec) => {
               const p = me.move.pos;
               m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: p.x, y: p.y + 0.06, z: p.z - 2.4 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 72 });
             },
             INVERTER_SPEC,
-          ).then(() => page.evaluate(() => (window.__cueTop = 0))),
+          );
+          await page.evaluate(() => (window.__cueTop = 0));
+        },
         stepAt: () =>
           page.evaluate((ms) => {
             const errs = window.__frameClock.step(ms);
