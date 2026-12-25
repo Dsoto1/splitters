@@ -28,7 +28,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
 - Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
-- MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
