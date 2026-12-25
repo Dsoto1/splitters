@@ -59,8 +59,13 @@ const args = process.env.PERF_GPU ? [] : ['--use-gl=angle', '--use-angle=swiftsh
 const browsers = [];
 const T = 600000;
 
-/** Runs inside the match: every human kept alive (their positions and inputs are what's measured, not their deaths). */
-const GOD = `(m) => { globalThis.__god ??= setInterval(() => { for (const c of m.combatants()) if (c.kind === 'human') c.health = Math.max(c.health, 100); }, 50); return m.combatants().length; }`;
+/**
+ * Runs inside the match: every human kept alive (their positions and inputs are what's measured, not their deaths).
+ * Invulnerable too: with the health alone refilled, one hit of 100 or more still killed.
+ */
+const GOD = `(m) => { const keep = () => { for (const c of m.combatants()) if (c.kind === 'human') { c.health = Math.max(c.health, 100); c.invulnerable = true; } }; keep(); globalThis.__god ??= setInterval(keep, 50); return m.combatants().length; }`;
+/** Runs inside the match: how often the humans have died, together. */
+const DEATHS = `(m) => m.combatants().reduce((n, c) => n + (c.kind === 'human' ? c.deaths : 0), 0)`;
 /** Runs inside the match: every player into one 40 m square around the middle of the fighting. */
 const CLUMP = `(m, me, seed) => {
   const all = m.combatants().filter((c) => c.alive);
@@ -228,6 +233,7 @@ for (const id of maps) {
     await sleep(5000);
     const row = { map: id, graphics: GRAPHICS, guests: GUESTS, players, load: loadavg()[0] };
     for (const scenario of SCENARIOS) {
+      const deaths = await sim(DEATHS);
       if (scenario === 'clump') await sim(CLUMP, 7);
       await sim(WAKE);
       for (const p of [host, ...guests]) await p.evaluate(begin);
@@ -262,6 +268,8 @@ for (const id of maps) {
       const wake = await sim(WAKE);
       const [h, ...gs] = await Promise.all([host, ...guests].map((p) => p.evaluate(end)));
       const wall = h.wall;
+      const died = (await sim(DEATHS)) - deaths;
+      if (died) console.log(`  the players died ${died} time${died > 1 ? 's' : ''} in ${scenario}: some of their frames are a killer's view`);
       const hs = {
         ...frameStats(h.frames, wall),
         draws: h.draws,
@@ -278,7 +286,7 @@ for (const id of maps) {
         longPerS: h.long / wall,
       };
       const g = gs.map((m) => guestStats(m));
-      row[scenario] = { wall, host: hs, guests: g };
+      row[scenario] = { died, wall, host: hs, guests: g };
       console.log(
         `${id} ${scenario} (${GUESTS} friend${GUESTS > 1 ? 's' : ''}, ${GRAPHICS}, load ${loadavg()[0].toFixed(1)})\n` +
           `  host:   worker ${f1(hs.tickRate)} ticks/s, tick p50 ${hs.tickP50} p95 ${hs.tickP95} ms, batch ${hs.maxBatch}, dropped ${f1(hs.droppedPerS)}/s | page ${f1(hs.fps)} fps (p50 ${f1(hs.p50)} p95 ${f1(hs.p95)} ms), long tasks ${f1(hs.longPerS)} ms/s, msg ${f1(hs.msgPerS)} js ${f1(hs.jsPerS)} render ${f1(hs.renderPerS)} ms/s, draws ${hs.draws}\n` +
