@@ -1,0 +1,44 @@
+[
+{
+"op": "place",
+"what": "a trophy cabinet",
+"pick": "prop:kit.cabinet.trophy",
+"x": 113.4,
+"z": 13.82,
+"pos": [
+113.4,
+0,
+13.82
+],
+"facing": 0
+},
+{
+"op": "move",
+"what": "the case down onto the floor",
+"find": {
+"model": "kit.cabinet.trophy",
+"near": [
+113.4,
+13.82
+]
+},
+"to": [
+null,
+0,
+null
+]
+},
+{
+"op": "place",
+"what": "an honours board",
+"pick": "prop:kit.sign.honours",
+"x": 110.3,
+"z": 18.39,
+"pos": [
+110.3,
+1.0,
+18.39
+],
+"facing": 180
+}
+]

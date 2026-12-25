@@ -1,0 +1,38 @@
+[
+{
+"op": "paint",
+"what": "boards",
+"id": "setpiece_4z3im1onkr",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_floorboards",
+"surface": "floor"
+},
+{
+"op": "paint",
+"what": "boards",
+"id": "setpiece_4z3im1onkr",
+"part": 76,
+"scope": "part",
+"material": "core.pbr_floorboards",
+"surface": "floor"
+},
+{
+"op": "paint",
+"what": "boards",
+"id": "setpiece_r9njdxq9rt",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_floorboards",
+"surface": "floor"
+},
+{
+"op": "paint",
+"what": "boards",
+"id": "setpiece_r9njdxq9rt",
+"part": 70,
+"scope": "part",
+"material": "core.pbr_floorboards",
+"surface": "floor"
+}
+]

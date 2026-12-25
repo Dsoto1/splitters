@@ -1,0 +1,77 @@
+[
+{
+"op": "plateau",
+"what": "the ground under the passage lifted to 3 cm below its paving",
+"from": [
+4.5,
+-82.5
+],
+"to": [
+11.5,
+-77.5
+],
+"y": -0.03,
+"blend": 0,
+"snap": false
+},
+{
+"op": "pathadd",
+"what": "the brick walk led through the arch to the street",
+"id": "osm_992045162_17",
+"end": "end",
+"at": [
+7.6,
+-67.6
+]
+},
+{
+"op": "pathadd",
+"what": "the brick walk led through the arch to the street",
+"id": "osm_992045162_17",
+"end": "end",
+"at": [
+8,
+-71
+]
+},
+{
+"op": "pathadd",
+"what": "the brick walk led through the arch to the street",
+"id": "osm_992045162_17",
+"end": "end",
+"at": [
+8,
+-80
+]
+},
+{
+"op": "pathadd",
+"what": "the brick walk led through the arch to the street",
+"id": "osm_992045162_17",
+"end": "end",
+"at": [
+8,
+-89
+]
+},
+{
+"op": "pathadd",
+"what": "the brick walk led through the arch to the street",
+"id": "osm_992045162_17",
+"end": "end",
+"at": [
+8,
+-95.4
+]
+},
+{
+"op": "move",
+"what": "the lamp post at the street beside the walk",
+"id": "prop_2778",
+"to": [
+10.2,
+null,
+null
+]
+}
+]

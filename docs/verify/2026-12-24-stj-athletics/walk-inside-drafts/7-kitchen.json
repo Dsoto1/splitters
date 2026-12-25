@@ -1,0 +1,93 @@
+[
+{
+"op": "paint",
+"what": "white tiles",
+"id": "setpiece_gdvtd7lork",
+"part": 2,
+"scope": "part",
+"material": "core.white_tiles",
+"surface": "floor"
+},
+{
+"op": "paint",
+"what": "white tiles",
+"id": "setpiece_gdvtd7lork",
+"part": 3,
+"scope": "part",
+"material": "core.white_tiles",
+"surface": "floor"
+},
+{
+"op": "paint",
+"what": "white tiles",
+"id": "setpiece_gdvtd7lork",
+"part": 8,
+"scope": "part",
+"material": "core.white_tiles"
+},
+{
+"op": "paint",
+"what": "white tiles",
+"id": "setpiece_gdvtd7lork",
+"part": 9,
+"scope": "part",
+"material": "core.white_tiles"
+},
+{
+"op": "paint",
+"what": "white tiles",
+"id": "setpiece_gdvtd7lork",
+"part": 15,
+"scope": "part",
+"material": "core.white_tiles"
+},
+{
+"op": "paint",
+"what": "white tiles",
+"id": "setpiece_gdvtd7lork",
+"part": 16,
+"scope": "part",
+"material": "core.white_tiles"
+},
+{
+"op": "hide",
+"id": "setpiece_gdvtd7lork",
+"parts": [
+38,
+39
+],
+"what": "the two shelves moved"
+},
+{
+"op": "place",
+"what": "shelves opposite the cold room",
+"pick": "prop:kit.shelf.end",
+"x": 60.72,
+"z": -87.4,
+"pos": [
+60.72,
+-0.5,
+-87.4
+],
+"facing": 90,
+"rowSelects": {
+"Variant": 2
+}
+},
+{
+"op": "place",
+"what": "shelves opposite the cold room",
+"pick": "prop:kit.shelf.end",
+"x": 60.72,
+"z": -89.1,
+"pos": [
+60.72,
+-0.5,
+-89.1
+],
+"facing": 90,
+"rowSelects": {
+"Variant": 2
+}
+}
+]

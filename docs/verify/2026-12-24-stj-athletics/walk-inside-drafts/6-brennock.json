@@ -1,0 +1,121 @@
+[
+{
+"op": "hide",
+"id": "setpiece_9b80ywk7n9",
+"parts": [
+20,
+21
+],
+"what": "the two single chairs out"
+},
+{
+"op": "place",
+"what": "the crest on the floor",
+"pick": "prop:kit.sign.crest_floor",
+"x": -16,
+"z": -71,
+"pos": [
+-16,
+0,
+-71
+],
+"facing": 180
+},
+{
+"op": "place",
+"what": "an honours board",
+"pick": "prop:kit.sign.honours",
+"x": -19.68,
+"z": -71,
+"pos": [
+-19.68,
+1.0,
+-71
+],
+"facing": 90
+},
+{
+"op": "hide",
+"id": "setpiece_7urz05z2la",
+"parts": [
+33
+],
+"what": "one of the two strings of pennants out of a classroom"
+},
+{
+"op": "hide",
+"id": "setpiece_baztjd0j6a",
+"parts": [
+35
+],
+"what": "one of the two strings of pennants out of a classroom"
+},
+{
+"op": "hide",
+"id": "setpiece_4oexne37n8",
+"parts": [
+33
+],
+"what": "one of the two strings of pennants out of a classroom"
+},
+{
+"op": "hide",
+"id": "setpiece_btma7axgtp",
+"parts": [
+35
+],
+"what": "one of the two strings of pennants out of a classroom"
+},
+{
+"op": "place",
+"what": "and into the corridor",
+"pick": "prop:kit.board.pennants",
+"x": -32.25,
+"z": -74.83,
+"pos": [
+-32.25,
+2.9,
+-74.83
+],
+"facing": 180
+},
+{
+"op": "place",
+"what": "and into the corridor",
+"pick": "prop:kit.board.pennants",
+"x": -24.25,
+"z": -77.17,
+"pos": [
+-24.25,
+2.9,
+-77.17
+],
+"facing": 0
+},
+{
+"op": "place",
+"what": "and into the corridor",
+"pick": "prop:kit.board.pennants",
+"x": -8.25,
+"z": -74.83,
+"pos": [
+-8.25,
+2.9,
+-74.83
+],
+"facing": 180
+},
+{
+"op": "place",
+"what": "and into the corridor",
+"pick": "prop:kit.board.pennants",
+"x": -16.25,
+"z": -77.17,
+"pos": [
+-16.25,
+2.9,
+-77.17
+],
+"facing": 0
+}
+]

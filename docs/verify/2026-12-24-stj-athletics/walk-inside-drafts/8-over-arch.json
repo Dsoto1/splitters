@@ -1,0 +1,58 @@
+[
+{
+"op": "place",
+"what": "window seat",
+"pick": "scenario:block:solid",
+"x": 8,
+"z": -76.75,
+"pos": [
+8,
+4,
+-76.75
+],
+"fields": {
+"Width": 7.0,
+"Thickness": 0.45,
+"Depth": 0.5
+},
+"selects": {
+"Material": "core.oak_planks"
+}
+},
+{
+"op": "place",
+"what": "window seat",
+"pick": "scenario:block:solid",
+"x": 8,
+"z": -83.25,
+"pos": [
+8,
+4,
+-83.25
+],
+"fields": {
+"Width": 7.0,
+"Thickness": 0.45,
+"Depth": 0.5
+},
+"selects": {
+"Material": "core.oak_planks"
+}
+},
+{
+"op": "place",
+"what": "a sand table",
+"pick": "prop:kit.school.table",
+"x": 8,
+"z": -80,
+"pos": [
+8,
+4,
+-80
+],
+"facing": 90,
+"rowSelects": {
+"Variant": 1
+}
+}
+]

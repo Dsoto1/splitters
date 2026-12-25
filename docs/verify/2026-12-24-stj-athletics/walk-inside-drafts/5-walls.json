@@ -1,0 +1,42 @@
+[
+{
+"op": "place",
+"what": "a wall across the corridor, second floor",
+"pick": "scenario:block:solid",
+"x": 40,
+"z": -84,
+"pos": [
+40,
+4,
+-84
+],
+"fields": {
+"Width": 0.25,
+"Thickness": 3.5,
+"Depth": 2.6
+},
+"selects": {
+"Material": "core.pbr_plaster_white"
+}
+},
+{
+"op": "place",
+"what": "third floor",
+"pick": "scenario:block:solid",
+"x": 48,
+"z": -84,
+"pos": [
+48,
+8,
+-84
+],
+"fields": {
+"Width": 0.25,
+"Thickness": 3.5,
+"Depth": 2.6
+},
+"selects": {
+"Material": "core.pbr_plaster_white"
+}
+}
+]

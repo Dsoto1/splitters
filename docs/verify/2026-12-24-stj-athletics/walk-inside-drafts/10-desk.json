@@ -1,0 +1,42 @@
+[
+{
+"op": "hide",
+"id": "setpiece_qcan2p1sny",
+"parts": [
+23
+],
+"what": "the desk against the board"
+},
+{
+"op": "place",
+"what": "the desk in the corner, facing the class",
+"pick": "prop:kit.table.desk",
+"x": -26.75,
+"z": -73.3,
+"pos": [
+-26.75,
+0,
+-73.3
+],
+"facing": 90,
+"rowSelects": {
+"Variant": 1
+}
+},
+{
+"op": "move",
+"what": "the desk level with the floor",
+"find": {
+"model": "kit.table.desk",
+"near": [
+-26.75,
+-73.3
+]
+},
+"to": [
+null,
+0,
+null
+]
+}
+]

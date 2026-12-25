@@ -1,0 +1,626 @@
+[
+{
+"op": "paint",
+"what": "Harlan Pryce",
+"id": "setpiece_qafubgr7py",
+"part": 70,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e3d3ae",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Harlan Pryce",
+"id": "setpiece_4z3im1onkr",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e3d3ae",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Harlan Pryce",
+"id": "setpiece_cr7rogzi50",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e3d3ae",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Harlan Pryce",
+"id": "setpiece_z50uwvld7g",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e3d3ae",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Harlan Pryce",
+"id": "setpiece_lmojxl69zk",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e3d3ae",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Harlan Pryce",
+"id": "setpiece_r9njdxq9rt",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e3d3ae",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Ravelstone",
+"id": "setpiece_zzt4gpx8uz",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#dcb8a4",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Ravelstone",
+"id": "setpiece_95teh77rdu",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#dcb8a4",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Ravelstone",
+"id": "setpiece_jc0zvl1blx",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#dcb8a4",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Ravelstone",
+"id": "setpiece_7mfvzrvurk",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#dcb8a4",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Ravelstone",
+"id": "setpiece_u2ewet59uc",
+"part": 70,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#dcb8a4",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Ravelstone",
+"id": "setpiece_8ko5gz8jen",
+"part": 70,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#dcb8a4",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_zjiys3awcv",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_x4lwi8vb3u",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_5zc9plm57c",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_rpbkojdwi4",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_3biz4ld4au",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_4uqoyi7df4",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_son82tuda0",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_cgze69nvws",
+"part": 75,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_0nw3y6zku9",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_u1764v8rzg",
+"part": 69,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_jskflel3oh",
+"part": 53,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Wexcombe",
+"id": "setpiece_0yc4cexu1k",
+"part": 53,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#a3bace",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Aldergrove",
+"id": "setpiece_4brurges11",
+"part": 76,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e0b878",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Aldergrove",
+"id": "setpiece_x6k4wkf6iv",
+"part": 76,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e0b878",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Aldergrove",
+"id": "setpiece_g9sbbpnwrm",
+"part": 76,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e0b878",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Aldergrove",
+"id": "setpiece_ki80jn7ntk",
+"part": 70,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e0b878",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Aldergrove",
+"id": "setpiece_2ls5ymrezs",
+"part": 70,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e0b878",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Aldergrove",
+"id": "setpiece_tb0jpttlgd",
+"part": 53,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#e0b878",
+"surface": "walls"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_7urz05z2la",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_7urz05z2la",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_7urz05z2la",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_9r2a7ls4yz",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_9r2a7ls4yz",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_9r2a7ls4yz",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_u3afzkzz6y",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_u3afzkzz6y",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_u3afzkzz6y",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_qcan2p1sny",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_qcan2p1sny",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_qcan2p1sny",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_baztjd0j6a",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_baztjd0j6a",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_baztjd0j6a",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_w3q2c4ep3m",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_w3q2c4ep3m",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_w3q2c4ep3m",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_6jgr7yymo2",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_6jgr7yymo2",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_6jgr7yymo2",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_btma7axgtp",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_btma7axgtp",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_btma7axgtp",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_09gm2dvodk",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_09gm2dvodk",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_09gm2dvodk",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_4oexne37n8",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_4oexne37n8",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_4oexne37n8",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_kljjy1wder",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_kljjy1wder",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_kljjy1wder",
+"part": 5,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_9b80ywk7n9",
+"part": 2,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_9b80ywk7n9",
+"part": 3,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+},
+{
+"op": "paint",
+"what": "Brennock",
+"id": "setpiece_9b80ywk7n9",
+"part": 4,
+"scope": "part",
+"material": "core.pbr_plaster_white",
+"tint": "#bccbaa"
+}
+]

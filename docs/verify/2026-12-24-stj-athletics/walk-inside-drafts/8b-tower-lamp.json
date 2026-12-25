@@ -1,0 +1,20 @@
+[
+{
+"op": "place",
+"what": "The clock tower's foot: a lamp on the wall",
+"pick": "scenario:light:wall",
+"x": 19.3,
+"z": -75.6,
+"pos": [
+19.3,
+2.5,
+-75.6
+],
+"facing": 270,
+"fields": {
+"Brightness": 0.8,
+"Reach": 8,
+"Colour": "#ffe9c4"
+}
+}
+]
