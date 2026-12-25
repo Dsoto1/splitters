@@ -420,6 +420,53 @@ about is copied with `ModelLibrary.instantiateWhole`,** as hands and pickups hav
 meshes, which catch no shadows and so need shaders nobody warmed. **A mesh drawn by thin instances must be off while it has none:** at
 a count of 0 Babylon draws the mesh itself, at the map's middle.
 
+### Frames behind the loading screen (VEIL-DRAWS, 2026-12-25, `wip/veil-draws`)
+
+Nobody sees the frames drawn behind the loading screen; they are drawn because drawing readies the first ones of play. On a
+slow machine they also held the loading up: a picture is unpacked in a worker and comes back to the page between two frames,
+two to four at a time, and such a frame takes a tenth of a second to half a second. So while the screen is up and files are
+still coming (`scene.getWaitingItemsCount()`), drawing gets a quarter of the time (`game/veilDraws.ts`; at most 1.5 s between
+two). Nothing is put off where a frame takes less than 100 ms, while the warm-up waits for drawn frames, or once the last file
+is in; the first tick after the screen has gone is drawn. `?perfoff=veildraws` draws them all, as before.
+
+Measured in software, in turns, the built game (seconds from the match's page until the screen goes; frames drawn behind it):
+
+| | Before | Now | Frames before | Now |
+|---|---|---|---|---|
+| Breakyard, Low (3 pairs) | 18.3, 15.7, 16.8 | 14.7, 13.1, 14.5 | 33-37 | 10-12 |
+| St. Jasper's, Low (2) | 27.0, 27.6 | 24.5, 22.2 | 52-53 | 13-16 |
+| Market Town, Medium (5) | 27.0, 27.2, 27.1, 27.1, 26.3 | 27.4, 24.6, 26.2, 24.4, 22.7 | 32-33 | 12-15 |
+| Market Town, High (2) | 28.5, 28.4 | 26.7, 25.2 | 28-30 | 7-8 |
+| Arena, a picture of 160 x 90 (4) | 11.2, 12.5, 11.6, 11.3 | 11.7, 9.7, 9.7, 9.7 | 30-34 | 12-19 |
+| Breakyard, nothing drawn by the graphics card (3) | 5.8, 6.5, 6.2 | 5.4, 6.0, 5.3 | 34-45 | 11-23 |
+| Breakyard, one model refused, one picture after 30 s (3) | 25.2, 25.4, 25.3 | 25.1, 25.1, 25.2 | 74-88 | 21-22 |
+| Breakyard, two and four players on one screen (1 each) | 17.1, 22.2 | 13.1, 15.4 | 38, 40 | 12, 15 |
+| The next map after Breakyard: Sandgate (1) | 13.8 | 11.3 | 41 | 15 |
+
+The slowest on Low, St. Jasper's, had its warm-up done 9 to 11 s after play had begun; now it is done before. No machine here draws
+a real map's frame behind the screen in less than 100 ms, so that rule is shown by its unit test alone. Not measured: a real
+phone. A file that never comes ends in the gate's 25 s cap, as it did before.
+
+**What moves on with each drawn frame,** and what the frames left out do to it:
+
+| What | Behind the loading screen |
+|---|---|
+| Characters, one built a frame (`buildTurns.ts`) | would have waited: a moment without a frame lets one go too (`between`) |
+| The warm-up's own waits (`GameView.afterFrames`) | counted (`framesWanted`): meanwhile every frame is drawn |
+| Effects' first pieces drawn for three frames (`meshPool.ts` `warm`), new meshes sorted into the shadow maps and dressed for clouds (`atmosphere.ts`, `cloudShadows.ts`), the mirror's list | done by the next drawn frame; the warm-up waits for more frames than they need, after them |
+| Pictures and characters' maps spread over frames (`charWarmup.ts`, `lateUploads.ts`) | only on in play: they go at once while the screen is up |
+| Effects started a few a frame (`sliced.ts`) | the browser's own ticks, not drawn frames |
+| Whether shaders are ready (`scene.whenReadyAsync`), and with it the ready signal to the host (`prepareMatch`) | asked by a clock |
+| Prop batches, eye adaptation, the sky's reflection, indoor light (`GameView.render` before it draws) | every tick, as before |
+| Static materials frozen 120 frames after their mesh came (`meshSelection.ts`) | later by the frames left out: on a slow machine 20 to 40, in play |
+| Water, wind, grass, clouds, a map's moving scenery | moves on less, or not at all, for that long; nobody sees it |
+
+A host's match runs on its own clock: 58 to 62 ticks a second while its page loads the next map, with and without. Nobody
+plays while a page is behind the screen for the start of a match: the countdown takes it down (`session.ts`).
+
+**When you add something that takes a step per drawn frame while a match loads:** wait with `afterFrames`, or give it a turn
+where `render` puts a frame off.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the
