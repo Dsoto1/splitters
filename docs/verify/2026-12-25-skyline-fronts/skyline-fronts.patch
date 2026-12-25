@@ -27,16 +27,87 @@ index 957940f8d..1326e7bbb 100644
    const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
    const byPiece = new Map<string, Piece[]>();
    for (const p of pieces) (byPiece.get(p.piece) ?? byPiece.set(p.piece, []).get(p.piece)!).push(p);
+diff --git a/packages/client/test/facadeSides.test.ts b/packages/client/test/facadeSides.test.ts
+index 7fb0ebb89..68bc5af9c 100644
+--- a/packages/client/test/facadeSides.test.ts
++++ b/packages/client/test/facadeSides.test.ts
+@@ -9,6 +9,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+ import type { Material } from '@babylonjs/core/Materials/material';
+ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
++import { Document, NodeIO } from '@gltf-transform/core';
+ import { getProp, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
+ 
+ /**
+@@ -17,14 +18,29 @@ import { getProp, PROP_FENCES, type MapDocument } from '@tiletrigger/shared';
+  * no sun on it, black under the ambient shading on High, one-sided pieces seen from within (since October 2026).
+  */
+ 
++/** A file of the test's own: one front of 320 triangles, enough to be split into squares (splitThin), facing +Z as every front does. */
++const PANEL = 'test/panel.glb';
++async function panelFile(): Promise<Uint8Array> {
++  const doc = new Document();
++  const buffer = doc.createBuffer();
++  const [positions, normals, indices]: number[][] = [[], [], []];
++  for (let y = 0; y <= 16; y++) for (let x = 0; x <= 10; x++) positions!.push(x / 4 - 1.25, y / 4, 0), normals!.push(0, 0, 1);
++  for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) { const a = y * 11 + x; indices!.push(a, a + 1, a + 12, a, a + 12, a + 11); }
++  const acc = (type: 'VEC3' | 'SCALAR', a: Float32Array | Uint16Array) => doc.createAccessor().setType(type).setArray(a as never).setBuffer(buffer);
++  const prim = doc.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(positions!))).setAttribute('NORMAL', acc('VEC3', new Float32Array(normals!))).setIndices(acc('SCALAR', new Uint16Array(indices!))).setMaterial(doc.createMaterial('panel'));
++  doc.createScene('pieces').addChild(doc.createNode('panel').setMesh(doc.createMesh('panel').addPrimitive(prim)));
++  return new NodeIO().writeBinary(doc);
++}
+ // The library's files come from public/ on disk (the loader is handed their bytes).
+ const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+ vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
+   const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
+   return {
+     ...real,
+-    LoadAssetContainerAsync: (src: string, scene: Scene, opts: object) =>
+-      real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts),
++    LoadAssetContainerAsync: async (src: string, scene: Scene, opts: object) => {
++      const file = src.replace(/\?.*$/, '').replace(/^\//, '');
++      return real.LoadAssetContainerAsync(file.endsWith(PANEL) ? await panelFile() : new Uint8Array(readFileSync(PUBLIC + file)), scene, opts);
++    },
+   };
+ });
+ // The map's fronts are the test's: every piece a file has, turned and stretched a few ways.
+@@ -144,8 +160,9 @@ describe('outside the map', () => {
+   it("the skyline's fronts and a border's wall panels show their outside", async () => {
+     const { scene, models } = setup();
+     const winding = winds(scene);
+-    const pieces = ((await models.load('city/facades.glb')).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);
++    const pieces = ((await models.load('city/fronts.glb')).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);
+     const sky = await thinFacades(models, pieces.flatMap((piece, i) => [{ piece, at: [i * 4, 0, 0] as [number, number, number], yaw: 0.4, sx: 1.2, sy: 1 }, { piece, at: [i * 4, 4, 0] as [number, number, number], yaw: 2, sx: 1, sy: 1 }]), 'sky');
++    expect(sky.length).toBe(15);
+     // Every wall and fence a border can be made of (PROP_FENCES).
+     const files = Object.values(PROP_FENCES).flatMap((f) => [f.panel, ...(f.post ? [f.post] : [])]).map((id) => getProp(`prop.${id}`)!.file);
+     const walls = await Promise.all(files.map((file) => thinModel(models, file, 'wall', [place(0, 0), place(4, 1.2, 1.1)])));
+@@ -162,9 +179,13 @@ describe('thin copies of a model file', () => {
+   it('still show their outside split into squares, every copy in one of them', async () => {
+     const { scene, models } = setup();
+     const winding = winds(scene);
+-    const pieces = ((await models.load('city/facades.glb')).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);
++    const pieces = ((await models.load('city/fronts.glb')).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);
+     // Eight copies of every piece, four in each of two squares (240 m apart).
+-    const drawn = await thinFacades(models, pieces.flatMap((piece) => [0, 1, 2, 3, 240, 241, 242, 243].map((x, i) => ({ piece, at: [x + 10, 0, 10] as [number, number, number], yaw: i * 0.8, sx: 1.1, sy: 1 }))), 'sky');
++    const eight = (names: string[]) => names.flatMap((piece) => [0, 1, 2, 3, 240, 241, 242, 243].map((x, i) => ({ piece, at: [x + 10, 0, 10] as [number, number, number], yaw: i * 0.8, sx: 1.1, sy: 1 })));
++    // The skyline's own pieces are too light to be split; the test's panel isn't.
++    const panel = { load: () => models.load(PANEL) } as unknown as typeof models;
++    const drawn = [...(await thinFacades(models, eight(pieces), 'sky')), ...(await thinFacades(panel, eight(['panel']), 'sky'))];
++    expect(drawn.length).toBe(16);
+     let split = 0;
+     for (const m of drawn) {
+       const places = (parts: Mesh[]) => parts.flatMap(copiesOf).map((w) => Array.from(w.m).map((v) => v.toFixed(3)).join()).sort();
 diff --git a/tools/content/prepare-fronts.mjs b/tools/content/prepare-fronts.mjs
 new file mode 100644
-index 000000000..09fc659d1
+index 000000000..13b3bfc2b
 --- /dev/null
 +++ b/tools/content/prepare-fronts.mjs
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,190 @@
 +// The skyline's own fronts (docs/CONTENT_PIPELINE.md): three kinds of building, each a ground storey (two bays that take
 +// turns), an upper storey (two bays) and a cornice, modelled and painted here in code; nothing is downloaded.
 +//
-+//   node tools/content/prepare-fronts.mjs <a|b> <out.glb>
++//   node tools/content/prepare-fronts.mjs <a|b> <out.glb> [glow]
 +//
 +// One node a piece: a bay 2.667 m wide and a storey of 4 m, its origin at the bottom middle of the street face, facing
 +// +Z; openings go back at most 0.25 m, dressings stand out at most 0.6 m. All pieces share one painted sheet and one
@@ -46,17 +117,25 @@ index 000000000..09fc659d1
 +import { Document, NodeIO } from '@gltf-transform/core';
 +import sharp from 'sharp';
 +
-+const [look = 'a', out] = process.argv.slice(2);
++const [look = 'a', out, glow] = process.argv.slice(2);
 +const HALF = 4 / 3;
++/** How far a wall laps over its neighbours (m). */
++const LAP = 0.01;
++const lap = (x0, x1) => [x0 === -HALF ? x0 - LAP : x0, x1 === HALF ? x1 + LAP : x1];
 +const [W, H, CW, CH, PX, GX, GY] = [2048, 1024, 256, 384, 90, 8, 12];
 +const sheet = Buffer.alloc(W * H * 3);
++/** The trial of lit panes (third argument `glow`): a second, half-size picture of what gives a steady, dim light. */
++const light = Buffer.alloc((W / 2) * (H / 2) * 3);
 +const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 +const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 +const mul = (a, k) => a.map((v) => v * k);
 +const hash = (a, b = 0, c = 0) => { let n = Math.imul(a + 1013, 374761393) ^ Math.imul(b + 57, 668265263) ^ Math.imul(c + 7, 2147483647); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 +const mod = (a, n) => ((a % n) + n) % n;
-+/** Smooth noise 0..1, repeating with the bay so neighbours meet. */
-+const cloud = (x, y, per, salt) => { const u = ((x + HALF) / (2 * HALF)) * per, v = (y / (2 * HALF)) * per; const [i, j] = [Math.floor(u), Math.floor(v)], s = (t) => t * t * (3 - 2 * t), [f, g] = [s(u - i), s(v - j)]; const h = (a, b) => hash(mod(a, per), b, salt); return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g; };
++/** Smooth noise 0..1 over a bay, the same on all four edges of every bay so neighbours and storeys meet without a step. */
++const noise = (x, y, per, salt) => { const up = Math.round(per * 1.5), u = ((x + HALF) / (2 * HALF)) * per, v = (y / 4) * up; const [i, j] = [Math.floor(u), Math.floor(v)], s = (t) => t * t * (3 - 2 * t), [f, g] = [s(u - i), s(v - j)]; const h = (a, b) => hash(mod(a, per), mod(b, up), salt); return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g; };
++/** The tone of the bay being painted: bays that take turns get their own in the middle, so a patch repeats at every second bay at most. */
++let tone = 0;
++const cloud = (x, y, per, salt) => { const e = Math.min(1, Math.min(HALF - Math.abs(x), y, 4 - y) / 0.45), k = e <= 0 ? 0 : e * e * (3 - 2 * e); return noise(x, y, per, salt) * (1 - k) + noise(x, y, per, salt + 100 * (1 + tone)) * k; };
 +
 +// ---------------------------------------------------------------- paint: a colour for each point (x, y) of a bay
 +
@@ -68,7 +147,7 @@ index 000000000..09fc659d1
 +const ashlar = (base, salt, h = 0.5, n = 3) => (x, y) => {
 +  const row = Math.floor(y / h), fy = (y / h - row) * h, w = (2 * HALF) / n, bx = (x + HALF) / w + (row & 1 ? 0.5 : 0), i = Math.floor(bx), fx = (bx - i) * w;
 +  const k = 0.95 + 0.09 * hash(mod(i, n), row, salt) + 0.1 * (cloud(x, y, 8, salt) - 0.5);
-+  return mul(base, fy < 0.022 || fx < 0.022 ? 0.66 : fy > h - 0.022 ? k * 1.07 : k);
++  return mul(base, fy < 0.012 || fx < 0.012 ? 0.74 : fy > h - 0.014 ? k * 1.04 : k);
 +};
 +const render = (base, salt) => (x, y) => mul(base, 0.95 + 0.08 * cloud(x, y, 5, salt) + 0.03 * hash(Math.round(x * 90), Math.round(y * 90), salt));
 +const plain = (c, salt = 3) => (x, y) => mul(c, 0.96 + 0.07 * cloud(x, y, 9, salt));
@@ -78,7 +157,7 @@ index 000000000..09fc659d1
 +  constructor(name, ground) {
 +    this.name = name; this.cell = Bay.count++; this.pos = []; this.nrm = []; this.uv = []; this.idx = []; this.holes = [];
 +    this.ox = (this.cell % 8) * CW; this.oy = Math.floor(this.cell / 8) * CH;
-+    this.fill(ground);
++    tone = this.cell; this.fill(ground);
 +  }
 +  /** Paint a rectangle of the bay (metres) with a colour or a paint; `shade` darkens it from top (first) to bottom. */
 +  fill(paint, x0 = -9, x1 = 9, y0 = -9, y1 = 9, shade = null) {
@@ -92,6 +171,9 @@ index 000000000..09fc659d1
 +    }
 +    return this;
 +  }
++  /** A pane's steady light, brighter towards the top of its window. */
++  glow(x0, x1, y0, y1, k, low, top) { for (let j = 0; j < CH / 2; j++) for (let i = 0; i < CW / 2; i++) { const x = (i * 2 + 1 - GX) / PX - HALF, y = 4 - (j * 2 + 1 - GY) / PX; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
++    const o = ((this.oy / 2 + j) * (W / 2) + this.ox / 2 + i) * 3, s = k * (0.55 + (0.45 * (y - low)) / (top - low)); [150, 112, 62].forEach((v, m) => { light[o + m] = Math.round(v * s); }); } }
 +  quad(c, n, uv) {
 +    const b = this.pos.length / 3; const [u, v] = [c[1].map((q, i) => q - c[0][i]), c[2].map((q, i) => q - c[0][i])];
 +    const front = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] > 0;
@@ -99,7 +181,7 @@ index 000000000..09fc659d1
 +    this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
 +    return this;
 +  }
-+  flat(x0, x1, y0, y1, z) { const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; return x1 - x0 < 1e-6 || y1 - y0 < 1e-6 ? this : this.quad(c.map(([x, y]) => [x, y, z]), [0, 0, 1], c); }
++  flat(x0, x1, y0, y1, z) { [x0, x1] = lap(x0, x1); const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; return x1 - x0 < 1e-6 || y1 - y0 < 1e-6 ? this : this.quad(c.map(([x, y]) => [x, y, z]), [0, 0, 1], c); }
 +  /** An opening `deep` m into the wall, its back painted flat; the wall's own paint runs round into its sides. */
 +  open(x0, x1, y0, y1, deep = 0.2) { this.holes.push([x0, x1, y0, y1]); const d = deep, z = -deep; this.flat(x0, x1, y0, y1, z);
 +    this.quad([[x0, y0, 0], [x0, y0, z], [x0, y1, z], [x0, y1, 0]], [1, 0, 0], [[x0 - d, y0], [x0 - 0.01, y0], [x0 - 0.01, y1], [x0 - d, y1]]);
@@ -108,18 +190,25 @@ index 000000000..09fc659d1
 +    if (y0 > 0.05) this.quad([[x0, y0, 0], [x1, y0, 0], [x1, y0, z], [x0, y0, z]], [0, 1, 0], [[x0, y0 - 0.1], [x1, y0 - 0.1], [x1, y0 - 0.01], [x0, y0 - 0.01]]);
 +    return this; }
 +  /** A dressing standing `z` m proud: its front, top and underside, and its ends where they show. */
-+  band(x0, x1, y0, y1, z, { top = true, under = true, back = 0 } = {}) { const e = Math.min(0.06, (y1 - y0) / 3); this.flat(x0, x1, y0, y1, z);
++  band(x0, x1, y0, y1, z, { top = true, under = true, back = 0 } = {}) { [x0, x1] = lap(x0, x1); const e = Math.min(0.06, (y1 - y0) / 3); this.flat(x0, x1, y0, y1, z);
 +    if (top) this.quad([[x0, y1, z], [x1, y1, z], [x1, y1, back], [x0, y1, back]], [0, 1, 0], [[x0, y1 - 0.01], [x1, y1 - 0.01], [x1, y1 - e], [x0, y1 - e]]);
 +    if (under) this.quad([[x0, y0, z], [x1, y0, z], [x1, y0, back], [x0, y0, back]], [0, -1, 0], [[x0, y0 + 0.01], [x1, y0 + 0.01], [x1, y0 + e], [x0, y0 + e]]);
 +    for (const [x, s] of [[x0, -1], [x1, 1]]) if (Math.abs(x) < HALF - 1e-3) this.quad([[x, y0, z], [x, y0, back], [x, y1, back], [x, y1, z]], [s, 0, 0], [[x - s * 0.01, y0], [x - s * e, y0], [x - s * e, y1], [x - s * 0.01, y1]]);
 +    return this; }
-+  /** The wall round the openings, as few rectangles as rows allow; up to `top`. */
-+  wall(top = 4) { const ys = [...new Set([0, top, ...this.holes.flatMap((h) => [h[2], h[3]])])].sort((a, b) => a - b); const rows = [];
-+    for (let i = 0; i + 1 < ys.length; i++) { const m = (ys[i] + ys[i + 1]) / 2; let x = -HALF; const r = []; for (const h of this.holes.filter((q) => q[2] < m && q[3] > m).sort((a, b) => a[0] - b[0])) { if (h[0] > x + 1e-6) r.push([x, h[0]]); x = h[1]; } if (HALF > x + 1e-6) r.push([x, HALF]); const last = rows.at(-1); if (last && JSON.stringify(last.r) === JSON.stringify(r)) last.y1 = ys[i + 1]; else rows.push({ r, y0: ys[i], y1: ys[i + 1] }); }
-+    for (const { r, y0, y1 } of rows) for (const [a, b] of r) this.flat(a, b, y0, y1, 0); return this; }
++  /** One triangle of the wall's face, wound outward. */
++  tri(a, b, c) { if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-7) return; const q = this.pos.length / 3, cw = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0;
++    for (const [x, y] of cw ? [a, c, b] : [a, b, c]) { this.pos.push(x, y, 0); this.nrm.push(0, 0, 1); this.uv.push((this.ox + GX + (x + HALF) * PX) / W, (this.oy + GY + (4 - y) * PX) / H); } this.idx.push(q, q + 1, q + 2); }
++  /** The wall round openings that stand side by side at one height. Its triangles share the openings' corners and have none
++   *  on the bay's sides, so no gap opens anywhere; it laps 1 cm over its neighbours, whose places are rounded apart. */
++  wall() { const L = HALF + LAP, T = 4 + LAP, h = this.holes.sort((a, b) => a[0] - b[0]); if (!h.length) { this.tri([-L, 0], [L, 0], [L, T]); this.tri([-L, 0], [L, T], [-L, T]); return this; }
++    const [y0, y1] = [h[0][2], h[0][3]], xs = h.flatMap((o) => [o[0], o[1]]), [a, z] = [xs[0], xs.at(-1)];
++    this.tri([-L, 0], [a, y0], [a, y1]); this.tri([-L, 0], [a, y1], [-L, T]); this.tri([L, 0], [L, T], [z, y1]); this.tri([L, 0], [z, y1], [z, y0]);
++    for (let i = 0; i + 1 < xs.length; i++) { this.tri([-L, T], [xs[i], y1], [xs[i + 1], y1]); if (y0 > 0) this.tri([-L, 0], [xs[i + 1], y0], [xs[i], y0]); if (i % 2) { this.tri([xs[i], y0], [xs[i + 1], y0], [xs[i + 1], y1]); this.tri([xs[i], y0], [xs[i + 1], y1], [xs[i], y1]); } }
++    this.tri([-L, T], [z, y1], [L, T]); if (y0 > 0) this.tri([-L, 0], [L, 0], [z, y0]); return this; }
 +  /** Glass with its frame and bars, painted: panes across and up, the sky on the upper ones, a blind in some. */
-+  glass(x0, x1, y0, y1, frame, nx, ny, { t = 0.06, blind = 0, warm = 0 } = {}) { const [top, low] = [mix(hex('#7f97a8'), hex('#8d8a80'), warm), hex('#1d2730')];
++  glass(x0, x1, y0, y1, frame, nx, ny, { t = 0.06, blind = 0, warm = 0, lit = 0 } = {}) { const [top, low] = [mix(hex('#7f97a8'), hex('#8d8a80'), warm), hex('#1d2730')];
 +    this.fill((x, y) => { const k = (y - y0) / (y1 - y0), streak = Math.max(0, Math.sin((x * 0.9 + y * 0.6) * 2.4 + this.cell)) ** 6; return mix(low, top, Math.min(1, 0.15 + 0.55 * k * k + 0.22 * streak)); }, x0, x1, y0, y1);
++    if (lit) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) this.glow(x0 + ((x1 - x0) * i) / nx + t, x0 + ((x1 - x0) * (i + 1)) / nx - t, y0 + ((y1 - y0) * j) / ny + t, y0 + ((y1 - y0) * (j + 1)) / ny - t, lit, y0, y1);
 +    if (blind) this.fill(plain(hex('#cfc8b6')), x0, x1, y1 - blind, y1, [0.72, 0.85]);
 +    this.fill([14, 18, 22], x0, x1, y1 - 0.05, y1);
 +    const bar = (a, b, c, d) => this.fill(plain(frame), a, b, c, d); const w = (x1 - x0) / nx, h = (y1 - y0) / ny;
@@ -127,7 +216,7 @@ index 000000000..09fc659d1
 +    for (let i = 0; i <= ny; i++) { const y = y0 + i * h; bar(x0, x1, Math.max(y0, y - t / 2 - (i === 0 || i === ny ? t / 2 : 0)), Math.min(y1, y + t / 2 + (i === 0 || i === ny ? t / 2 : 0))); }
 +    return this; }
 +  /** A window: glass set back, a sill and a lintel in stone. */
-+  window(x0, x1, y0, y1, frame, stone, { nx = 1, ny = 2, lintel = 0.26, sill = 0.13, blind = 0, over = 0.12, deep = 0.18 } = {}) { this.glass(x0, x1, y0, y1, frame, nx, ny, { blind }); const s = Array.isArray(stone) ? plain(stone) : stone;
++  window(x0, x1, y0, y1, frame, stone, { nx = 1, ny = 2, lintel = 0.26, sill = 0.13, blind = 0, over = 0.12, deep = 0.18, lit = 0 } = {}) { this.glass(x0, x1, y0, y1, frame, nx, ny, { blind, lit }); const s = Array.isArray(stone) ? plain(stone) : stone;
 +    this.fill(s, x0 - over, x1 + over, y0 - sill, y0); this.fill(mul(hex('#5a5048'), 1), x0 - over, x1 + over, y0 - sill - 0.035, y0 - sill);
 +    if (lintel) this.fill(s, x0 - over, x1 + over, y1, y1 + lintel);
 +    this.open(x0, x1, y0, y1, deep); this.band(x0 - over, x1 + over, y0 - sill, y0, 0.09); if (lintel) this.band(x0 - over, x1 + over, y1, y1 + lintel, 0.04, { under: false }); return this; }
@@ -143,11 +232,11 @@ index 000000000..09fc659d1
 +const bays = [];
 +const bay = (name, ground) => { const b = new Bay(name, ground); bays.push(b); return b; };
 +/** A shop: a low panel, big panes under a sign board, posts at both ends. */
-+function shop(b, wood, { panel = 0.55, head = 2.75, nx = 2, post = 0.14, sign = 0.5, light = null }) {
++function shop(b, wood, { panel = 0.55, head = 2.75, nx = 2, post = 0.14, sign = 0.5, light: board = null, lit = 0 }) {
 +  b.fill(plain(wood), -9, 9, 0, head + sign + 0.12); const [x0, x1] = [-HALF + post, HALF - post];
 +  if (panel) { b.fill(mul(wood, 0.68), x0 + 0.08, x1 - 0.08, 0.1, panel - 0.08); b.fill(plain(mul(wood, 1.1)), x0 + 0.11, x1 - 0.11, 0.13, panel - 0.11); }
-+  b.glass(x0, x1, panel, head, mul(wood, 0.85), nx, 1); b.fill((x, y) => mix(hex('#2b3238'), hex('#6e675a'), 0.5 * hash(Math.floor((x + 9) * 6), 1, b.cell) * (y < panel + 0.75 ? 1 : 0)), x0 + 0.12, x1 - 0.12, panel + 0.07, panel + 0.5);
-+  b.fill(plain(light ?? mul(wood, 1.18)), -9, 9, head + 0.1, head + sign); b.fill(mul(wood, 0.6), -9, 9, head + 0.06, head + 0.1); b.fill(mul(wood, 0.6), -9, 9, head + sign, head + sign + 0.03);
++  b.glass(x0, x1, panel, head, mul(wood, 0.85), nx, 1, { lit }); b.fill((x, y) => mix(hex('#2b3238'), hex('#6e675a'), 0.5 * hash(Math.floor((x + 9) * 6), 1, b.cell) * (y < panel + 0.75 ? 1 : 0)), x0 + 0.12, x1 - 0.12, panel + 0.07, panel + 0.5);
++  b.fill(plain(board ?? mul(wood, 1.18)), -9, 9, head + 0.1, head + sign); b.fill(mul(wood, 0.6), -9, 9, head + 0.06, head + 0.1); b.fill(mul(wood, 0.6), -9, 9, head + sign, head + sign + 0.03);
 +  b.open(x0, x1, panel, head, 0.22); b.band(-HALF, HALF, head + 0.06, head + sign + 0.12, 0.14); return b;
 +}
 +/** An awning in stripes over a shop, sloping down from the sign board. */
@@ -164,39 +253,40 @@ index 000000000..09fc659d1
 +  const red = brick(hex('#8f4b3a'), hex('#9c8d7f'), 1), pale = brick(hex('#b7a084'), hex('#a79b8a'), 2, 0.12), steel = hex('#4c5359'), green = hex('#3c5a49'), cream = hex('#cfc6b2'), wash = render(cream, 4);
 +  bay('brick_ground_a', red).fill(ashlar(stone, 5), -9, 9, 0, 0.6).window(-0.62, 0.62, 1.0, 2.9, white, stone, { nx: 2, lintel: 0.3 }).band(-HALF, HALF, 0.5, 0.62, 0.05).fill(plain(stone), -9, 9, 3.72, 4).band(-HALF, HALF, 3.74, 3.96, 0.07).wall();
 +  bay('brick_ground_b', red).fill(ashlar(stone, 5), -9, 9, 0, 0.6).fill(plain(stone), -0.95, 0.95, 0, 3.15).door(-0.7, 0.7, 2.85, hex('#33463f'), white).band(-1, 1, 2.95, 3.2, 0.12).fill(plain(stone), -9, 9, 3.72, 4).band(-HALF, HALF, 3.74, 3.96, 0.07).wall();
-+  bay('brick_upper_a', red).window(-0.58, 0.58, 0.95, 2.85, white, stone, { nx: 2, blind: 0.5 }).wall();
++  bay('brick_upper_a', red).window(-0.58, 0.58, 0.95, 2.85, white, stone, { nx: 2, blind: 0.5, lit: 0.7 }).wall();
 +  bay('brick_upper_b', red).wall();
 +  cornice('brick_cornice', red, [[0.35, 0.5, 0.08, stone], [0.85, 1.0, 0.16, brick(hex('#7f4233'), hex('#9c8d7f'), 6)], [1.0, 1.15, 0.26, stone], [1.15, 1.33, 0.36, stone]]);
-+  shop(bay('metal_ground_a', pale), steel, { panel: 0.3, head: 3.0, nx: 2, light: hex('#5d656c') }).wall();
++  shop(bay('metal_ground_a', pale), steel, { panel: 0.3, head: 3.0, nx: 2, light: hex('#5d656c'), lit: 1 }).wall();
 +  shop(bay('metal_ground_b', pale), steel, { panel: 0.8, head: 3.0, nx: 3, light: hex('#5d656c') }).wall();
 +  bay('metal_upper_a', pale).window(-0.72, 0.72, 0.9, 2.7, black, hex('#8d8674'), { nx: 2, ny: 2 }).wall();
 +  bay('metal_upper_b', pale).wall();
 +  cornice('metal_cornice', pale, [[0.45, 0.62, 0.07, hex('#77736a')], [0.9, 1.05, 0.12, hex('#565c62')], [1.05, 1.33, 0.2, hex('#666d74')]]);
-+  shop(bay('plaster_ground_a', wash), green, { panel: 0.55, head: 2.8 }).wall();
++  shop(bay('plaster_ground_a', wash), green, { panel: 0.55, head: 2.8, lit: 1 }).wall();
 +  bay('plaster_ground_b', wash).fill(plain(green), -9, 9, 2.86, 3.42).fill(plain(mul(green, 1.18)), -9, 9, 2.9, 3.3).fill(mul(cream, 0.78), -1, 1, 0.5, 2.6).fill(render(mul(cream, 1.03), 8), -0.95, 0.95, 0.55, 2.55).band(-HALF, HALF, 2.86, 3.42, 0.14).fill(plain(stone), -9, 9, 0, 0.35).band(-HALF, HALF, 0, 0.35, 0.06, { under: false }).wall();
 +  bay('plaster_upper_a', wash).fill(plain(white), -0.78, 0.78, 0.7, 3.1).window(-0.58, 0.58, 0.9, 2.8, white, white, { nx: 2, lintel: 0.28, over: 0.2 }).wall();
 +  bay('plaster_upper_b', wash).fill(mul(cream, 0.8), -0.95, 0.95, 0.75, 3.05).fill(render(mul(cream, 1.03), 8), -0.91, 0.91, 0.79, 3.01).wall();
 +  cornice('plaster_cornice', wash, [[0.3, 0.42, 0.08, white], [0.8, 0.98, 0.2, white], [0.98, 1.12, 0.42, white], [1.12, 1.33, 0.55, white]], { n: 4, y0: 0.62, y1: 0.8, z: 0.16 });
 +} else {
-+  const dark = brick(hex('#6f4436'), hex('#80756a'), 1, 0.24), heads = (x, y) => (mod((x + HALF) / 0.0808, 1) < 0.13 ? hex('#80756a') : mul(hex('#8a5342'), 0.92 + 0.16 * hash(Math.floor((x + HALF) / 0.0808), 9))), lime = ashlar(hex('#c4b797'), 2, 0.5, 3), rust = ashlar(hex('#b3a688'), 3, 0.5, 2), navy = hex('#26384f'), ochre = hex('#c2a578'), wash = render(ochre, 4), bronze = hex('#4a3d2e');
-+  awning(shop(bay('brick_ground_a', dark), hex('#5a2e28'), { panel: 0.5, head: 2.85, nx: 3, light: hex('#d8c9a4') }), hex('#a8372f'), hex('#ece3cf')).wall();
++  const dark = brick(hex('#6f4436'), hex('#80756a'), 1, 0.24), heads = (x, y) => (mod((x + HALF) / 0.0808, 1) < 0.13 ? hex('#80756a') : mul(hex('#8a5342'), 0.92 + 0.16 * hash(Math.floor((x + HALF) / 0.0808), 9))), lime = ashlar(hex('#c4b797'), 2, 0.5, 3), rust = ashlar(hex('#b3a688'), 3, 0.5, 2), navy = hex('#26384f'), ochre = hex('#bea57c'), wash = render(ochre, 4), bronze = hex('#4a3d2e');
++  awning(shop(bay('brick_ground_a', dark), hex('#5a2e28'), { panel: 0.5, head: 2.85, nx: 3, light: hex('#d8c9a4'), lit: 1 }), hex('#a8372f'), hex('#ece3cf')).wall();
 +  bay('brick_ground_b', dark).fill(plain(stone), -0.98, 0.98, 0, 3.25).fill(plain(mul(stone, 0.9)), -9, 9, 0, 0.45).door(-0.7, 0.7, 2.8, hex('#2f4a3c'), white).band(-1.08, 1.08, 3.0, 3.25, 0.32).fill(plain(stone), -9, 9, 3.62, 3.86).band(-HALF, HALF, 3.62, 3.86, 0.08).wall();
-+  bay('brick_upper_a', dark).window(-0.55, 0.55, 0.85, 2.95, white, heads, { nx: 2, ny: 2, lintel: 0.34, over: 0.14, blind: 0.45 }).fill(plain(stone), -0.69, 0.69, 0.72, 0.85).fill(plain(stone), -0.12, 0.12, 2.95, 3.33).wall();
++  bay('brick_upper_a', dark).window(-0.55, 0.55, 0.85, 2.95, white, heads, { nx: 2, ny: 2, lintel: 0.34, over: 0.14, blind: 0.45, lit: 0.7 }).fill(plain(stone), -0.69, 0.69, 0.72, 0.85).fill(plain(stone), -0.12, 0.12, 2.95, 3.33).wall();
 +  bay('brick_upper_b', dark).window(-0.55, 0.55, 0.85, 2.95, white, heads, { nx: 2, ny: 2, lintel: 0.34, over: 0.14 }).fill(plain(stone), -0.69, 0.69, 0.72, 0.85).fill(plain(stone), -0.12, 0.12, 2.95, 3.33).wall();
 +  cornice('brick_cornice', dark, [[0.3, 0.45, 0.07, stone], [0.9, 1.05, 0.2, brick(hex('#5f392d'), hex('#80756a'), 6)], [1.05, 1.18, 0.3, stone], [1.18, 1.33, 0.38, stone]], { n: 6, y0: 0.6, y1: 0.9, z: 0.14 });
 +  bay('metal_ground_a', rust).glass(-0.85, 0.85, 0.7, 3.1, bronze, 2, 1).fill(plain(mul(stone, 0.96)), -0.97, 0.97, 0.56, 0.7).open(-0.85, 0.85, 0.7, 3.1, 0.25).band(-0.97, 0.97, 0.56, 0.7, 0.1).fill(plain(stone), -9, 9, 3.6, 3.95).band(-HALF, HALF, 3.6, 3.95, 0.12).wall();
 +  bay('metal_ground_b', rust).fill(plain(stone), -0.95, 0.95, 0, 3.2).door(-0.72, 0.72, 2.9, bronze, bronze).band(-0.95, 0.95, 2.98, 3.22, 0.16).fill(plain(stone), -9, 9, 3.6, 3.95).band(-HALF, HALF, 3.6, 3.95, 0.12).wall();
-+  for (const [n, blind] of [['a', 0], ['b', 0.7]]) { const b = bay(`metal_upper_${n}`, lime); for (const s of [-1, 1]) b.window(s * 0.6 - 0.36, s * 0.6 + 0.36, 0.8, 3.0, bronze, plain(stone), { nx: 1, ny: 2, lintel: 0.22, over: 0.08, blind: s > 0 ? blind : 0, sill: 0.12 }); b.wall(); }
++  for (const [n, blind] of [['a', 0], ['b', 0.7]]) { const b = bay(`metal_upper_${n}`, lime); for (const s of [-1, 1]) b.window(s * 0.6 - 0.36, s * 0.6 + 0.36, 0.8, 3.0, bronze, plain(stone), { nx: 1, ny: 2, lintel: 0.22, over: 0.08, blind: s > 0 ? blind : 0, sill: 0.12, lit: n === 'b' && s < 0 ? 0.7 : 0 }); b.wall(); }
 +  cornice('metal_cornice', lime, [[0.3, 0.42, 0.08, stone], [0.82, 0.96, 0.22, stone], [0.96, 1.12, 0.4, stone], [1.12, 1.33, 0.52, stone]], { n: 6, y0: 0.62, y1: 0.82, z: 0.18 });
-+  shop(bay('plaster_ground_a', wash), navy, { panel: 0.6, head: 2.8, nx: 3, light: hex('#1c2a3c') }).fill(hex('#d9b45f'), -0.95, 0.95, 3.13, 3.17).fill(hex('#d9b45f'), -0.95, 0.95, 2.95, 2.97).wall();
++  shop(bay('plaster_ground_a', wash), navy, { panel: 0.6, head: 2.8, nx: 3, light: hex('#1c2a3c'), lit: 1 }).fill(hex('#d9b45f'), -0.95, 0.95, 3.13, 3.17).fill(hex('#d9b45f'), -0.95, 0.95, 2.95, 2.97).wall();
 +  { const b = shop(bay('plaster_ground_b', wash), navy, { panel: 0, head: 2.8, nx: 2, post: 0.45, light: hex('#1c2a3c') }); b.fill(plain(mul(navy, 1.25)), -0.8, 0.8, 0.05, 0.8).fill([10, 12, 14], -0.015, 0.015, 0, 2.8).wall(); }
-+  for (const [n, sh] of [['a', '#35506a'], ['b', '#35506a']]) { const b = bay(`plaster_upper_${n}`, wash); b.window(-0.5, 0.5, 0.85, 2.85, white, white, { nx: 2, ny: 3, lintel: 0.18, over: 0.06, blind: n === 'a' ? 0 : 0.6 }); for (const s of [-1, 1]) { const [p, q] = s < 0 ? [-1.02, -0.55] : [0.55, 1.02]; b.fill((x, y) => mul(hex(sh), mod(y, 0.09) < 0.02 ? 0.6 : 1), p, q, 0.85, 2.85); b.fill(plain(hex(sh)), p, p + 0.05, 0.85, 2.85).fill(plain(hex(sh)), q - 0.05, q, 0.85, 2.85).band(p, q, 0.85, 2.85, 0.05, { under: false }); } b.wall(); }
++  for (const [n, sh] of [['a', '#35506a'], ['b', '#35506a']]) { const b = bay(`plaster_upper_${n}`, wash); b.window(-0.5, 0.5, 0.85, 2.85, white, white, { nx: 2, ny: 3, lintel: 0.18, over: 0.06, blind: n === 'a' ? 0 : 0.6, lit: n === 'b' ? 0.7 : 0 }); for (const s of [-1, 1]) { const [p, q] = s < 0 ? [-1.02, -0.55] : [0.55, 1.02]; b.fill((x, y) => mul(hex(sh), mod(y, 0.09) < 0.02 ? 0.6 : 1), p, q, 0.85, 2.85); b.fill(plain(hex(sh)), p, p + 0.05, 0.85, 2.85).fill(plain(hex(sh)), q - 0.05, q, 0.85, 2.85).band(p, q, 0.85, 2.85, 0.05, { under: false }); } b.wall(); }
 +  cornice('plaster_cornice', wash, [[0.35, 0.47, 0.06, white], [0.9, 1.06, 0.22, white], [1.06, 1.2, 0.4, white], [1.2, 1.33, 0.48, white]]);
 +}
 +
 +const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene('pieces');
 +const image = await sharp(sheet, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer();
 +const mat = doc.createMaterial('fronts').setBaseColorTexture(doc.createTexture('fronts').setImage(image).setMimeType('image/jpeg')).setMetallicFactor(0).setRoughnessFactor(0.85);
++if (glow) mat.setEmissiveTexture(doc.createTexture('panes').setImage(await sharp(light, { raw: { width: W / 2, height: H / 2, channels: 3 } }).jpeg({ quality: 88 }).toBuffer()).setMimeType('image/jpeg')).setEmissiveFactor([1, 1, 1]);
 +const acc = (type, a) => doc.createAccessor().setType(type).setArray(a).setBuffer(buffer);
 +let total = 0;
 +for (const b of bays) { total += b.idx.length / 3; if (process.env.LIST) console.log(b.name.padEnd(18), b.idx.length / 3);
