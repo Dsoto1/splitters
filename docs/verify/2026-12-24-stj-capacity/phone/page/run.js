@@ -261,7 +261,7 @@ function others(starting) {
     sheet.append(document.createElement('p'), b);
   }
 }
-const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
+const pc = (x) => `${Math.abs(x) < 0.005 ? '' : x > 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)} %`;
 /** A finished run's tables, or that nothing came of it and why. */
 function report(r) {
   if (!r.steps.some((s) => s.places.length)) {
