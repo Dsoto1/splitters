@@ -1158,14 +1158,15 @@ own; a shader that writes display colours itself and doesn't go through this pla
 On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
 
 **Behind walls (`game/waterSight.ts`; 2026-12-25).** The mirror draws a good part of the scene a second time. It was drawn
-whenever still water within reach stood in the camera's frame, walls or not: on St. Jasper's from most of the campus, for a
-pool inside a closed building. Now a few lines of sight a frame, from the eye and from where it may be in a moment, are asked
-against the collision world, to points all over the water; while none gets through, the mirror isn't drawn. Only what is drawn
-whole and stays stops them: the level's walls, floors and blocks, and its ground (`drawnWorld`). The map's unseen edge, bars,
-fences, railings, glass, doors, breakable walls, props, trees and rocks never do, open or shut, so nothing that opens or
-breaks can show water without its mirror. The mirror goes out half a second after the last line of sight did, is there again
-before the water comes into view, and where that is too sudden (a slit no line had met) the reflection eases in over a fifth
-of a second. Its programs are still built as the map loads. MapMaker and two or more views are as they were. Test:
+whenever still water within reach stood in the camera's frame, walls or not: on St. Jasper's from most of the campus, for
+a pool inside a closed building. Now a few lines of sight a frame, from the eye and from where it may be in a moment, are
+asked against the collision world, to points all over the water (of a sea, one sheet under the whole map, mostly to where
+no ground stands over it); while none gets through, the mirror isn't drawn. Only what is drawn whole and stays stops them:
+the level's walls, floors and blocks, and its ground (`drawnWorld`). The map's unseen edge, bars, fences, railings, glass,
+doors, breakable walls, props, trees and rocks never do, open or shut, so nothing that opens or breaks can show water
+without its mirror. The mirror goes out half a second after the last line of sight did, is there again before the water
+comes into view, and where that is too sudden (a slit no line had met) the reflection eases in over a fifth of a second.
+Its programs are still built as the map loads. MapMaker and two or more views are as they were. Test:
 `client/test/waterSight.test.ts`.
 
 ## Reduce flashing (seizure safety)

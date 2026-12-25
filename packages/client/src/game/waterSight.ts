@@ -37,7 +37,10 @@ export function drawnWorld(physics: PhysicsWorld): SightWorld {
   };
 }
 
-/** A body of water's surface: its bounds, its height, and which of it is water (a lake doesn't fill its bounds). */
+/**
+ * A body of water's surface: its bounds, its height, which of it is water (a lake doesn't fill its bounds), and over which
+ * of it the ground stands higher (a sea is one sheet under the whole map).
+ */
 export interface WaterSheet {
   x0: number;
   x1: number;
@@ -45,6 +48,7 @@ export interface WaterSheet {
   z1: number;
   y: number;
   wet?: (x: number, z: number) => boolean;
+  land?: (x: number, z: number) => boolean;
 }
 
 /** The bearings a view takes in: the middle one (radians round +y, 0 along +x), and how far it reaches to each side. */
@@ -80,6 +84,8 @@ const NEAR_SHARE = 0.15;
 const JUMP = 4;
 /** Rays end a little over the surface, which may lie level with the floor round it. */
 const OVER = 0.04;
+/** Of the points with ground over them only every seventh is asked: water there shows in a room under the ground or where the ground is cut, nowhere else. */
+const LAND_EACH = 7;
 const UP: Vec3 = { x: 0, y: 1, z: 0 };
 
 /** The n-th (from 1) of a sequence that fills 0 to 1 evenly however many are taken (Halton's, base `b`). */
@@ -102,8 +108,9 @@ const lies = (p: Vec3, s: WaterSheet) => p.x >= s.x0 && p.x <= s.x1 && p.z >= s.
 /** Where rays start, and between which bearings the water lies from there. */
 class Start {
   readonly at: Vec3 = { x: 0, y: 0, z: 0 };
-  /** Rays asked from here so far. */
+  /** Rays asked from here so far, and points passed over because ground stands over them. */
   private n = 0;
+  private land = 0;
   private lo = 0;
   private wide = 0;
 
@@ -156,7 +163,7 @@ class Start {
   }
 
   /**
-   * Whether a ray from here to the next point on the water (TO) gets there (null: that point is dry, or off the water).
+   * Whether a ray from here to the next point on the water (TO) gets there (null: that point is dry, under land, or off the water).
    * The points lie as evenly in the picture as they can; with `about`, close round that one.
    */
   reaches(world: SightWorld, s: WaterSheet, about: Vec3 | null): boolean | null {
@@ -184,6 +191,7 @@ class Start {
     TO.y = s.y + OVER;
     TO.z = z + dz * t;
     if (s.wet && !s.wet(TO.x, TO.z)) return null;
+    if (s.land?.(TO.x, TO.z) && ++this.land % LAND_EACH) return null;
     return world.lineOfSight(this.at, TO);
   }
 }
@@ -255,7 +263,8 @@ export class WaterSight {
     this.ahead.aim(sheet);
     const size = Math.max(this.eye.size(sheet), this.ahead.size(sheet));
     let rays = this.dark < FRESH ? RAYS_SEEN : Math.min(RAYS_MOST, Math.max(RAYS_LEAST, Math.ceil(size * RAYS_PER_SR)));
-    for (let tries = rays * 4; rays > 0 && tries > 0; tries--) {
+    // (Tries enough for a sea that is nearly all land: The Spillway's lies open over a thirtieth of its bounds.)
+    for (let tries = rays * 8; rays > 0 && tries > 0; tries--) {
       const from = tries & 1 ? this.ahead : this.eye;
       const got = from.reaches(world, sheet, tries & 2 ? last : null);
       if (got === null) continue;

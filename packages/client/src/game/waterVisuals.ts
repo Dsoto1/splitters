@@ -503,7 +503,8 @@ export class WaterVisuals {
     // Transparent, sorted with the other see-through things; never in the shadow map.
     mesh.receiveShadows = false;
     // What the scene depth has to hold for it: from its floor (and the banks) to a wader's head over its top.
-    const sheet: WaterSheet = { x0: 0, x1: 0, z0: 0, z1: 0, y: 0, ...(lake && { wet: (x, z) => inLake(lake.terrain, lake.flood, x, z) }) };
+    const land = this.map?.terrain;
+    const sheet: WaterSheet = { x0: 0, x1: 0, z0: 0, z1: 0, y: 0, ...(lake ? { wet: (x, z) => inLake(lake.terrain, lake.flood, x, z) } : land && { land: (x, z) => (terrainHeightAt(land, x, z) ?? -Infinity) > sheet.y }) };
     const body = { mesh, below: h + 1, above: 2.5, side: 2, ...(this.mirrorMaterials.has(material) && { sheet, sight: new WaterSight() }) };
     this.bodies.push(body);
     mesh.onDisposeObservable.addOnce(() => {

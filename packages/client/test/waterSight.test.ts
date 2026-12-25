@@ -217,6 +217,42 @@ describe('whether any of a water can be seen (WaterSight)', () => {
     expect(stand(new WaterSight(), world, eye, 120, NORTH, { ...lake, wet: (x) => x < -1 })).toBe(true);
   });
 
+  it('a sea is one sheet under the whole land: it is asked for where it lies open, so a window on it is met within a few frames', () => {
+    // Land 1 m over the sea as far as z 30, a house on it, one window looking out to the open water.
+    const window = box([-0.5, 2, 9.8], [0.5, 3, 10.2]);
+    const house = [box([-6, 1, 9.8], [-0.5, 4, 10.2]), box([0.5, 1, 9.8], [6, 4, 10.2]), box([-0.5, 1, 9.8], [0.5, 2, 10.2]), box([-0.5, 3, 9.8], [0.5, 4, 10.2]), box([-6, 1, -2.2], [6, 4, -1.8]), box([-6.2, 1, -2], [-5.8, 4, 10]), box([5.8, 1, -2], [6.2, 4, 10]), box([-6, 4, -2], [6, 4.3, 10])];
+    const world = new PhysicsWorld([box([-150, -1, -150], [150, 1, 30]), box([-150, -9, 30], [150, -8, 150]), ...house, window]);
+    worlds.push(world);
+    const sea: WaterSheet = { x0: -150, x1: 150, z0: -150, z1: 150, y: 0, land: (_x, z) => z < 30 };
+    const eye = { x: 0, y: 2.7, z: 5 };
+    const shut = wallAt(world, 0, 2.5, 10);
+    const sight = new WaterSight();
+    let frames = 0;
+    for (let round = 0; round < 12; round++) {
+      expect(stand(sight, world, eye, HIDDEN_AFTER + 3 * round, NORTH, sea)).toBe(false);
+      world.setBoxEnabled(shut, false);
+      world.commit();
+      while (!sight.look(drawn(world), eye, sea, NORTH)) frames++;
+      world.setBoxEnabled(shut, true);
+      world.commit();
+      stand(sight, world, eye, HIDDEN_AFTER, NORTH, sea);
+    }
+    expect(frames / 12).toBeLessThan(5);
+  });
+
+  it('water in a room under the ground has land over all of it, and is seen all the same', () => {
+    const under = { ...POOL, land: () => true };
+    const world = hall({ doorway: true });
+    const sight = new WaterSight();
+    expect(stand(sight, world, { x: -20, y: 1.7, z: 4 }, 60, NORTH, under)).toBe(false);
+    for (let x = -20; x <= 0; x += 0.12) {
+      const eye = { x, y: 1.7, z: 4 };
+      const seen = sight.look(drawn(world), eye, under, NORTH);
+      if (plain(world, eye)) expect(seen, `at ${x.toFixed(2)}`).toBe(true);
+    }
+    expect(stand(sight, world, { x: 0, y: 1.7, z: 4 }, 300, NORTH, under)).toBe(true);
+  });
+
   it('asks a few rays a frame: two once it is seen, never more than 32, fewest where the water would stand small', () => {
     let rays = 0;
     const count = (w: PhysicsWorld): SightWorld => ({ lineOfSight: (a, b) => (rays++, drawn(w).lineOfSight(a, b)), raycastWorld: (a, b, c) => w.raycastWorld(a, b, c) });
