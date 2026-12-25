@@ -1102,6 +1102,23 @@ night maps barely), added to its lighting:
   added to a pixel). With Reduce flashing on it is weaker and capped lower (0.7 gain, 0.32 cap), and switching the
   setting ramps between the two over a second. No new bright moment for the flicker check: nothing in it changes in time.
 
+### Far trees in their hill's haze
+The engine mixes the haze two ways: into land, walls and floors (its plain material) as display values, and into every
+model (its physical material) in linear light, with the share first put to the power 2.2. On something dark that is seven
+times as much at 300 m, so far trees stood pale blue-grey on a green hill. Trees, bushes, rocks and grass now take the
+haze as the land does (`EnvLandHazePlugin`: mixed as square roots, within 5 of 255 of the land on every shipped map).
+- **What takes part:** everything drawn with the environment's materials: the trees, bushes, rocks and logs placed on a map
+  (`env.*`), the ground's plants, the wood and rocks round a map, near and far looks and the flat far stand-ins alike, so
+  a tree changing its level of detail keeps its colour.
+- **What doesn't:** people, vehicles, houses, crates and every other model, plants from the prop packs among them (hedges,
+  potted plants, the giant fern, the cactus); they keep the engine's mixing.
+- **Smoke, water:** the land's mixing holds up to a haze of 0.022 (a map's own, mist and weather together stay under it), eases
+  out, and is gone from 0.06 (`LAND_HAZE`). Inside smoke (0.42) and under water (0.09) trees are drawn as before, so
+  nobody is seen further there.
+- **Cost:** no draw, picture or shader program more. `?perfoff=landhaze` turns it off for measuring. `test/landHaze.test.ts`
+  runs the engine's own haze lines in both shader languages and fails if an update of the engine moves them.
+- Pictures and numbers: docs/coordination/2026-12-25-far-trees-pale (the cause and the choice; the owner's yes, 2026-12-25).
+
 ### Grass that fades
 The ground's plants (`foliage.ts`: grass, flowers, ferns, bushes, pebbles, eelgrass) fade out one by one toward the edge
 of their range instead of whole 32 m chunks thinning in eighths, so the edge line and the patchy steps go
