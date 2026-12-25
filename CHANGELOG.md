@@ -352,6 +352,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a fighter killed with a power-up on, or just after coming into the match, no longer lies there glowing.
 - Fixed: Overdrive's gold on a fighter swells slowly, as it was meant to (it stood still), and the blue of the spawn shield no longer goes out on a fighter who picks up a power-up under it.
 - Fixed: a fighter killed while cloaked or in Phantom is seen to fall and lies there solid, instead of nearly invisible, and the next one with the same look is drawn properly.
+- Fixed: a crack like a shot window's stood in the air at the middle of every map with glass, and half a bullet hole at the middle of every map, from the first second of a match.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
