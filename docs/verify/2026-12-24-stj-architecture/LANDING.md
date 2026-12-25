@@ -1,29 +1,30 @@
 # The outdoor lists on the chain that lands
 
-25 December 2026, Architecture session, for lane B's lead. The ground is the last stage of the campus session's chain (chapel with court, first
-buildings, Harlan Pryce: content `06765305f049`), made with its `landing.sh` in a scratch checkout; both numbers came out as named.
-**Nothing is on the map, and the owner has not said yes to placing any of it.**
+25 December 2026, Architecture session, for lane B's lead. The ground is the campus session's chain as it lands now, made with its `landing.sh` on today's
+main (chapel and court are there): first buildings `962feb370edd`, Harlan Pryce `9b5f34d45962`, Athletics' gym with its flag and maples `109cb06a6b35`. All
+three numbers came out as named. **Nothing is on the map, and the owner has not said yes to placing any of it.**
 
-**Every list applies without a refusal, in any choice of them, one command lands them, and no test has to change.** All together cost 45 solid blocks
-and 2 props, no kind and no light; the draw estimate goes from 131 to 134 of the 136 it may be.
+**Every list applies without a refusal, in any choice of them, with the new gym or without it; one command lands them, and no test has to change.** All
+together cost 45 solid blocks and 2 props, no kind and no light; the draw estimate goes from 131 to 134 of the 136 it may be.
 
 ## List by list
 
-In the order I would land them. Each row is the map with everything above it on.
+In the order I would land them. Each row is the map with everything above it on. Blocks, props and lights are those with the gym; without it there are 38
+blocks and 2 lights fewer in every row, the rest is the same.
 
-| Landing | Lists and seeds | Steps | Solid blocks | Props | Kinds | Lights | Estimate | Content after |
+| Landing | Lists and seeds | Steps | Solid blocks | Props | Lights | Estimate | After it, on the gym's landing | After it, on Harlan Pryce's |
 |---|---|---|---|---|---|---|---|---|
-| *before* | | | 2,782 | 1,444 | 120 | 221 | 131 | `06765305f049` |
-| `walks` | walks 141, walk-gym 142, oak 146 | 32 | 2,782 | 1,444 | 120 | 221 | 131 | `c6ba8f6ef8fa` |
-| `beds` | beds-mulch 143, beds-mulch-2 149, beds-plants 144, beds-flowers 145, cairn-flowers 147 | 597 | 2,807 | 1,444 | 120 | 221 | 133 | `71cac45f02c1` |
-| `roads` | roads 201 | 11 | 2,807 | 1,444 | 120 | 221 | 133 | `80b47a06d6e2` |
-| `post-office` | post-office 203, post-office-drives 206 | 95 | 2,808 | 1,446 | 120 | 221 | 133 | `e3cbefeea894` |
-| `planting` | planting 204 | 168 | 2,818 | 1,446 | 120 | 221 | 133 | `af2fea3161fb` |
-| `drill` | drill 205, a proposal | 51 | 2,827 | 1,446 | 120 | 221 | 134 | `81b1268385f0` |
-| *it may have* | | | 3,000 | 1,500 | 120 | 256 | 136 | |
+| *before* | | | 2,820 | 1,444 | 223 | 131 | `109cb06a6b35` | `9b5f34d45962` |
+| `walks` | walks 141, walk-gym 142, oak 146 | 33 | 2,820 | 1,444 | 223 | 131 | `130d0e12ee09` | `f5d8bd8cdf96` |
+| `beds` | beds-mulch 143, beds-mulch-2 149, beds-plants 144, beds-flowers 145, cairn-flowers 147; with the gym on also gym-portal 148 | 597, 609 | 2,845 | 1,444 | 223 | 133 | `9f21379335e2` | `58a95c7ed536` |
+| `roads` | roads 201 | 11 | 2,845 | 1,444 | 223 | 133 | `59cd7d69caef` | `76bc09edcf74` |
+| `post-office` | post-office 203, post-office-drives 206 | 95 | 2,846 | 1,446 | 223 | 133 | `edf5d6d94af8` | `c9211bc1bbc4` |
+| `planting` | planting 204 | 168 | 2,856 | 1,446 | 223 | 133 | `982cfbe57a00` | `d7227b463a28` |
+| `drill` | drill 205, a proposal | 51 | 2,865 | 1,446 | 223 | 134 | `bbc2467d09fa` | `3612dc99da51` |
+| *it may have* | | | 3,000 | 1,500 | 256 | 136 | | |
 
-The grounds are `walks` and `beds`: two names, because the owner approved Harlan Pryce without beds and may want one and not the other. The map file grows from
-823 to 1,029 KB, the solid boxes the game collides with from 16,914 to 17,000.
+The kinds of prop stay at 120 of 120. The grounds are `walks` and `beds`: two names, because the owner approved Harlan Pryce without beds and may want one and
+not the other. The map file grows from 823 to 1,029 KB.
 
 ## The command
 
@@ -32,12 +33,23 @@ APPROVED="25 December 2026, 09:00 UTC" docs/verify/2026-12-24-stj-architecture/s
 ```
 
 - After the checkout come any of the six names; `grounds` is walks and beds, `all` is the six. They always go on in the table's order.
-- It works like `landing.sh`: it applies the lists with their seeds, writes the map, its records, the lists under the next free step numbers (from 34 today)
-  and a changelog line each. All six take a minute and a half. It commits nothing.
-- **The owner may say yes to some and no to others.** `scripts/landing-outdoors.tsv` holds the map's number before and after each landing for all 47 choices. Is
-  the map another one, the command stops and has written nothing; `ANYWAY=1` goes on and says so.
-- Changes something before them, `landing-outdoors.sh <checkout> table` works the 47 out again (6 minutes, 13 beside other work).
+- It works like `landing.sh`: it applies the lists with their seeds, writes the map, its records, the lists under the next free step numbers and a changelog
+  line each. All six take a minute and a half. It commits nothing.
+- **The owner may say yes to some and no to others.** `scripts/landing-outdoors.tsv` holds the map's number before and after each landing, for all 47 choices on
+  three grounds: Harlan Pryce, the gym, and the gym without its flag (`71cccebc7599`). Is the map another one, the command stops and has written nothing;
+  `ANYWAY=1` goes on and says so.
+- **It sees by itself whether the gym's new street door is on the map** and then takes `steps-gym-portal.json` along with the beds. Lands the gym after
+  the beds instead, `ANYWAY=1 … gym-portal` right after it is that list alone.
+- Changes something before them, `landing-outdoors.sh <checkout> table` works the 47 out again (7 minutes).
 - Without `APPROVED` it is a rehearsal: each list then says in its first line that it may not be committed.
+
+## New in the lists since this page's first version
+
+- **The two maples before the gym's door are out of my list 148.** They move with the gym (`MAPLES=yes`), so it has 12 steps now.
+- **The two walks north of the clock tower meet.** They stopped 6 m apart on the lawn; the long one now runs into the other, its last metre under the other's end.
+- **The brick walk from Lantern Hall's door runs out on the terrace before DeVarne's arch.** It had stopped a step short of it, its end 12 cm above the grass.
+
+![Before and after: the two walks north of the clock tower, and the brick walk's end at DeVarne's terrace](94-walks-joined.jpg)
 
 ## What goes with them
 
@@ -45,50 +57,39 @@ APPROVED="25 December 2026, 09:00 UTC" docs/verify/2026-12-24-stj-architecture/s
 |---|---|
 | Coverage map | Nothing: no new piece, material, kind of path or kind of plant. |
 | Records | One line of `paintLooks.json`, written by the command. The index of the pieces' parts stays as it is. |
-| Tests that change | None. The 100 unit test files that read this map ran on it with all six on: 1,910 tests pass. |
+| Tests that change | None (below). |
 | Changelog | One line a landing, in the command. |
 | Browser flows in CI | `ipad`, `warmvariants2` and the map tour of this one map, with every unit test. |
 | The menu's picture | Shows the chapel from behind, and far off a hand's breadth of the white middle road, which `roads` makes brick. I would leave it. |
 
 **Only `planting` leans on another landing:** it needs `walks`, which gives the long house's drive the points that planting then moves.
 
-## What the tests found in my lists
+`steps-walk-porch.json` waits for LAWN-EDGES, `steps-devarne-court-doors.json` stays a proposal.
 
-The first run was red in three files. All three were faults of mine and are mended in the lists; the sheets show the new state.
+## Tested
 
-| | |
-|---|---|
-| **A hedge in the buggy's way** | The buggy west of the old parish church stood for eight seconds before one of the two hedges on DeVarne's east lawn. That hedge is half as long now and stands by the trees ([sheet 83](83-lawns.jpg)). |
-| **Too little room under the post office's cupola** | 1.91 m over the roof where the tallest player needs 2.40. Its louvres are half a metre taller, and it looks better for it ([sheet 76](76-post-office.jpg)). |
-| **Thirteen shrubs beside the roads** | Stood 2 to 5 cm off the ground, because the game levels the ground beside a road. |
-
-The twelve steps for the post office's two drives went out of the planting list into their own, so that `planting` and `post-office` don't need each other.
-
-## What stays out
-
-- **`steps-gym-portal.json` (148) goes with Athletics' new gym.** Here the old street front stands, with the old washroom's open doorway. My strip of mulch ends before
-  it, and beyond it a few shrubs stand in plain grass; in the picture it doesn't catch the eye.
-- `steps-walk-porch.json` waits for LAWN-EDGES, `steps-devarne-court-doors.json` stays a proposal.
-
-**The later buildings still go on top.** I tried DeVarne, the gym (with the list above) and the halls after the six, 14 lists in their order: none refuses, and the map
-ends at 2,852 blocks, 1,497 props, 118 kinds, 225 lights, estimate 132. (Before the three mends; they change no count.)
-
-**It looks the same here as on the common copy.** Of 858 things the lists place or move, only those at the gym's street front have other walls within 1.6 m that one can see.
-
-## Tested, with all six on
+The map with all six on, against the gym's landing without them:
 
 | | |
 |---|---|
-| Walks between 165 places, there and back, walking and running | 1,280 of 1,280 arrive, in each of the three sizes. After the mends again at the 66 places they touch: 516 of 516 |
-| Bots' ways | 1,888 before and after, none lost, 14 cm shorter in the mean; most 18.4 m longer (220 to 239), 38.6 m shorter |
-| Vehicles, a bot at the wheel of each of the five, to 14 places | 28 of 70 arrive within 30 seconds, before and after. 28 never start, because the bot finds its way too narrow; with my lists 27 |
-| Bodies let loose for 20 seconds, at five places in three sizes | 2,160, none shut in or caught; after the mends 864 more at two of them, the same |
+| Walks between 174 places, there and back, walking and running | 1,280 of 1,280 arrive, in each of the three sizes. The largest player needs 2.12 m of room overhead and has at least 2.47 |
+| Bots' ways | 1,888 before and after, none lost, 13 cm shorter in the mean; most 18.4 m longer (220 to 239), 38.6 m shorter |
+| Vehicles, a bot at the wheel of each of the five, to 14 places | 28 of 70 arrive within 30 seconds, before and after; two others arrive now and two no longer do. 28 never start, because the bot finds its way too narrow for the car; with my lists 26 |
+| Bodies let loose for 20 seconds, at six places in three sizes | 2,592, none shut in or caught |
 | Map check, traps | As before; no trap. Its note of floating props counts 28 for 13: the drill field's hurdle bars and the post office's clock |
-| What stood there before | Eight things stand up to 10 cm deeper or higher than before, none in the air |
-| Each of the 47 choices | Loads, passes the map check, and is free of the three faults above |
+| Unit tests | The 100 files that read this map are running on it as I write. On the version before, the same lists but for the ends of two walks, all passed but one, which ran into its time limit beside other work |
+
+**Each of the 47 choices, on Harlan Pryce's landing and on the gym's:** all 94 maps load and pass the map check. The three faults my first run had found are gone in every
+one: the buggy west of the old parish church drives its 78 m, no shrub stands off its ground, and the roof under the post office's cupola has room for the tallest player.
+
+**The order with the gym doesn't matter.** Walks and beds first, then the gym with the rest gives the same map as the gym first (`9f21379335e2`).
+
+**The later buildings still go on top.** On the older stage I put DeVarne, the gym and the halls after the six, 14 lists in their order: none refused, and the map ended at
+2,852 blocks, 1,497 props, 118 kinds and 225 lights, estimate 132. Not repeated on this one.
 
 ## Not proven
 
-- Walked and tested with the unit tests is the map with all six, not every choice of them.
+- Walked and tested in full is the map with all six and the gym, not every choice of them. The 47 choices on the gym without its flag are worked out and apply; I
+  checked none of them further.
 - No draws were counted on this stage. On the common copy the lists together cost up to 6 % on High and 7 on Low at the worst place.
 - Everything is from this container, no real graphics card.

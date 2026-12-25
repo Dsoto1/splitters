@@ -1,8 +1,6 @@
 {
- "what": "St. Jasper's, the grounds: the gym's new street door stands free. After steps-ways.json (the door) and steps-beds-plants.json (the bed along that wall).",
+ "what": "St. Jasper's, the grounds: the bed along the gym's south wall makes room for the new street door. After the gym's landing (the door; the two maples before it move with that landing, the Athletics session's draft-gym-maples.json) and steps-beds-plants.json (the bed).",
  "steps": [
-  {"op": "move", "id": "prop_street_109", "to": [159, null, -1.5], "what": "The smaller maple out of the view from the street, left of the door"},
-  {"op": "move", "id": "prop_2755", "to": [177, null, -1.5], "what": "The larger maple four metres on, right of the door, as far from it as the other"},
   {"op": "move", "find": {"model": "env.shrub.broadleaf", "near": [165.25, 3], "r": 0.4}, "to": [164.4, null, null], "what": "The bed stops short of the door's stone on the left"},
   {"op": "move", "find": {"model": "env.shrub.broadleaf", "near": [171, 3], "r": 0.4}, "to": [171.7, null, null], "what": "and on the right"},
   {"op": "delete", "findAll": [{"model": "env.shrub.broadleaf", "near": [167, 3], "r": 0.4}, {"model": "env.shrub.broadleaf", "near": [169, 3], "r": 0.4}, {"model": "env.grass.clump", "near": [166, 2.75], "r": 0.4}, {"model": "env.grass.clump", "near": [168, 2.75], "r": 0.4}, {"model": "env.grass.clump", "near": [170, 2.75], "r": 0.4}], "what": "Five plants of that bed that would stand in the doorway"},

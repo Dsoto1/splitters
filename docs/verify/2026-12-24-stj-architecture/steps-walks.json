@@ -1,7 +1,7 @@
 {
  "what": "St. Jasper's, the grounds: walks that stopped in the grass go on to a door, to paving or to another walk.",
  "steps": [
-  {"op": "pathmove", "id": "path_8hbnsknb2v", "point": "first", "to": [27.8, -48.1], "what": "The brick walk from Lantern Hall's door stopped halfway across the green; it goes on to the terrace before DeVarne's gate tower"},
+  {"op": "pathmove", "id": "path_8hbnsknb2v", "point": "first", "to": [28.8, -48.1], "what": "The brick walk from Lantern Hall's door stopped halfway across the green; it goes on to the terrace before DeVarne's gate tower and runs out on its paving"},
   {"op": "pathmove", "id": "path_xisb44grw7", "point": "first", "to": [-125.2, -2.4], "what": "The walk to the drill field reaches the flagpole's plinth, it stopped 7 m short"},
   {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-130.5, -18], "what": "The walk from Harlan Pryce goes on to the flagpole"},
   {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-124.8, -9.5], "what": "past the cannon"},
@@ -24,6 +24,7 @@
   {"op": "pathadd", "id": "path_ma51gjwda3", "at": [133, -50.3], "what": "with a bend before the door"},
   {"op": "pathmove", "id": "path_ma51gjwda3", "near": [133, -50.3], "to": [131, -48]},
   {"op": "pathadd", "id": "path_ma51gjwda3", "at": [129, -50.2], "what": "and a straight last stretch"},
-  {"op": "pathmove", "id": "path_ma51gjwda3", "near": [129, -50.2], "to": [128.2, -49.5]}
+  {"op": "pathmove", "id": "path_ma51gjwda3", "near": [129, -50.2], "to": [128.2, -49.5]},
+  {"op": "pathadd", "id": "osm_992045155_15", "end": "end", "at": [13.9, -59.2], "what": "The long walk from the north road stopped on the lawn north of the clock tower, 6 m short of the next one; it runs into it, its last metre under the other's end"}
  ]
 }

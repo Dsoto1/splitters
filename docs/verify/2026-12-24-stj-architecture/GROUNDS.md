@@ -19,7 +19,7 @@ Also here: [every door and every end of a walk](#every-door-and-every-end-of-a-w
 
 | List | Steps | What it does | Solid blocks | Sheet |
 |---|---|---|---|---|
-| `steps-walks.json` | 24 | Eight walks go on: Lantern Hall's brick walk across the green to DeVarne's gate tower; the three round the flagpole, which now meet; the cairn's drive, into the road at both ends; the north-east drive, to the long house's back door; the parish church's two north walks, square into its doors | 0 | [40](40-walks.jpg) |
+| `steps-walks.json` | 25 | Nine walks go on: Lantern Hall's brick walk across the green to DeVarne's gate tower; the three round the flagpole, which now meet; the cairn's drive, into the road at both ends; the north-east drive, to the long house's back door; the parish church's two north walks, square into its doors; the two north of the clock tower, which now meet | 0 | [40](40-walks.jpg), [94](94-walks-joined.jpg) |
 | `steps-walk-porch.json` | 3 | The walk past Harlan Pryce's west porch turns to its double door, over a landing: a ditch 37 cm deep lies there. **LAWN-EDGES closes that ditch by itself;** with it in, leave the third step (the landing) out | 1 | [40](40-walks.jpg) |
 | `steps-walk-gym.json` | 7 | The gym's front door opened on bare grass. The cobbled walk past Aldergrove goes on across the road to it, and the lawn before the door is levelled to its floor | 0 | [40](40-walks.jpg) |
 | `steps-beds-mulch.json` | 26 | Mulch at the foot of 13 walls, 279 m in all: one low strip a wall. It also covers the dark gap where the lawn dips at a wall | 13 | [41](41-beds-street-and-green.jpg), [42](42-beds-east.jpg) |
@@ -28,7 +28,7 @@ Also here: [every door and every end of a walk](#every-door-and-every-end-of-a-w
 | `steps-beds-flowers.json` | 88 | White flowers in eight tight groups beside the doors | 0 | [41](41-beds-street-and-green.jpg), [42](42-beds-east.jpg) |
 | `steps-oak.json` | 1 | An oak that grew through a stone wall by the playing fields stands two metres off it | 0 | [43](43-above-cairn-oak.jpg) |
 | `steps-cairn-flowers.json` | 44 | Real red and white flowers on the bare soil of the cairn's bed | 0 | [43](43-above-cairn-oak.jpg) |
-| `steps-gym-portal.json` | 14 | The two maples before the gym's new street door stand 9 m to either side of it, my bed there leaves the doorway free, and the strip of mulch runs on to the door's stone. Only after Athletics' `steps-ways.json` | 0 | [47](47-gym-street-door.jpg), [49](49-mulch-every-wall.jpg) |
+| `steps-gym-portal.json` | 12 | My bed before the gym's new street door leaves the doorway free, and the strip of mulch runs on to the door's stone. The two maples there move with the gym's own landing. Only after Athletics' `steps-ways.json` | 0 | [47](47-gym-street-door.jpg), [49](49-mulch-every-wall.jpg) |
 
 The same views [on Low](44-grounds-low.jpg).
 
