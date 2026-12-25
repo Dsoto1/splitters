@@ -22,6 +22,11 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the boards along the ends of a gable or lean-to roof reach right down to the eaves. A small dark gap showed under each board's lower end, and at a lean-to's high wall a strip of the roof stuck out past the board. Houses already on a map look right at once.
 - St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.
 - MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.
+- Most of the thin dotted lines at the joints of curved walls, bent roads, stone arches and roof ridges are gone.
+- Half-timbered houses show the doors and windows of their ground floor, and the painted band on Egyptian walls stops at doorways.
+- Arched doors, windows and archways on stone, brick, timber and plaster fronts wear one ring of stones along the arch's curve; the trim climbed round it in steps.
+- Pines, spruces and larches in the distance keep their whole crown; between about 40 and 140 m they were a bare pole with a tuft on top.
+- Brick walks and cobbled paths have bricks and stones about as small as real ones; they were drawn twice as large.
 - St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.
 - St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.
 - St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.

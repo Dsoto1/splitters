@@ -119,6 +119,15 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   (style pack pieces, painted blocks) over a themed one; then the later box. A box wholly inside another draws nothing.
 - Faces of differently turned boxes that still share a plane (the tops of two blocks at different yaws, curved-wall
   joints) are cut as convex polygons by the same priority.
+- A curve made of straight pieces (a bent road's deck, a round wall, an arch, a roof's ridge) has the end of each piece
+  hidden just under the next one's surface. The level's depth bias (below) sets a surface seen flat back by up to a
+  pixel's depth, further than such an end that looks at the viewer, which then came through as a line one pixel wide
+  (`clipInOthers`, December 2026). So a face with an edge that runs for 10 cm or more at most 2 cm under the surface of a
+  box turned another way, and goes down from there, is cut where it enters that box; a face hidden whole, by several
+  boxes together as well, isn't drawn. What else of a face is hidden stays: it shows nowhere, and to cut it all away would
+  cost a big map a fifth more triangles. In twelve pictures of each of 90 maps 48,300 such pixels were left before and
+  10,400 now, with 3.9 % fewer triangles. What is left, where it was looked at, is really there: gaps and grooves of a few
+  millimetres between blocks, and the ends of a vault's strips over its joints.
 - A cut face still reaches 0.5 mm under the face that won (the seam), so no pixel cracks open along the joins; the
   sliver is far below a pixel past arm's length.
 - Where a surface goes on past an edge, in another piece of the same face or in the wall piece beside it, the shorter of
@@ -184,6 +193,8 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **How large a paving is drawn:** as the material is on walls and floors, but bricks and setts are half as large on a path
+  (`size` in `PATH_LOOKS`, `pavingRepeat`), about as small as real ones: bricks 27 to 34 cm by 7.5, setts about 17 by 13.5.
 - **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one
   height. The one that ends comes to the other's edge 1.5 cm under it (1.2 cm more for each path that comes in over it at
   the same place) and runs on for 20 cm, 3 cm under it: no two of them ever lie at the same height at the same place.

@@ -67,7 +67,10 @@ export function coniferSkeleton(seed, g) {
   return { nodes, trunk, branches, H: top };
 }
 
-/** One level of detail: { bark, leaf }. lod = { trunkSides, branchSides, branchMin, sprays (per branch metre), sprayScale, deadTwigs }. */
+/**
+ * One level of detail: { bark, leaf }. lod = { trunkSides, branchSides, branchMin, sprays (per branch metre), minSprays (at least,
+ * on each branch with needles: 0 leaves the short ones near the top bare), every, sprayScale, leader }.
+ */
 export function coniferMesh(seed, sk, g, lod, look, atlas) {
   const { nodes, branches, H } = sk;
   const bark = new Mesh();
@@ -92,8 +95,10 @@ export function coniferMesh(seed, sk, g, lod, look, atlas) {
   });
   const needles = look.leaves.map(toLinear);
   const keys = ['needle.0', 'needle.1', 'needle.2', 'needle.3'];
+  let live = 0;
   for (const b of branches) {
-    if (b.dead) continue;
+    // `every`: needles on every second (third, …) live branch only, for a tree with many short ones.
+    if (b.dead || live++ % (lod.every ?? 1)) continue;
     const pts = [nodes[b.base].p, ...b.ids.map((i) => nodes[i].p)];
     const n = Math.max(lod.minSprays ?? 1, Math.round(b.L * lod.sprays));
     for (let k = 0; k < n; k++) {
