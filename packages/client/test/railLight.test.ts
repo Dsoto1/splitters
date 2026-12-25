@@ -578,10 +578,11 @@ describe('RAIL-LIGHT: whose light it is', () => {
         let on = true;
         lights.on = (slot) => slot !== 0 || on;
         lights.haze = () => 0.6;
-        // (Third person: your gun is drawn as anybody's, and the eye is yours all the same.)
+        lights.mine = (slot) => slot === 0;
+        // (Third person: your gun is drawn as anybody's, and the view says of nobody that they are its own.)
         gun(0, !third, of(0));
         gun(0.4, false, of(1));
-        const eyes = [{ x: 0, y: 1.6, z: third ? -2.5 : 0, slot: 0 }];
+        const eyes = [{ x: 0, y: 1.6, z: third ? -2.5 : 0, slot: third ? -1 : 0 }];
         run(3, eyes);
         const cones = () => scene.meshes.filter((m) => m.name === 'rail_cone').sort((a, b) => a.position.x - b.position.x);
         const [mine, theirs] = cones();
