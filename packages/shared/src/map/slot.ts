@@ -36,12 +36,15 @@ export type SlotRelease = Pick<MapRelease, 'mapId' | 'revision'>;
 /**
  * The version a slot's next one follows: the built-in map's, or the hub's copy's where that is the same map further on.
  * So the next one is a higher revision than either, and the site, hosts and the daily workflow all pick it
- * (publishedChoice.ts, rule 5).
+ * (publishedChoice.ts, rule 5). `kept`: the versions the hub has kept of the slot, oldest first, so that it is a higher
+ * one than those undone since, too: they say no revision, but none was more than one further than the newest before it.
  */
-export function slotRelease(builtIn: Pick<BuiltInRecord, 'release'> | undefined, published: PublishedRelease | undefined): SlotRelease | undefined {
+export function slotRelease(builtIn: Pick<BuiltInRecord, 'release'> | undefined, published: PublishedRelease | undefined, kept: readonly { at: number; hash: string }[] = []): SlotRelease | undefined {
   const own = builtIn?.release;
   if (!own) return published && { mapId: published.mapId, revision: published.revision };
-  return { mapId: own.mapId, revision: published?.mapId === own.mapId ? Math.max(own.revision, published.revision) : own.revision };
+  const itself = kept.findIndex((v) => v.hash === own.contentHash);
+  const since = itself < 0 ? kept.filter((v) => v.at > Date.parse(own.releasedAt)) : kept.slice(itself + 1);
+  return { mapId: own.mapId, revision: Math.max(own.revision + since.length, published?.mapId === own.mapId ? published.revision : 0) };
 }
 
 /**

@@ -44,11 +44,19 @@ async function body(map: MapDocument): Promise<{ data: BodyInit; gzip: boolean }
   return { data: await new Response(stream).blob(), gzip: true };
 }
 
+/** A change to what the hub publishes. This page asks for it anew then, also when no answer came: it may be made all the same. */
+async function change(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await call(path, init);
+  } finally {
+    forgetPublished();
+  }
+}
+
 /** Send a stamped map to the hub: it is published under the ID in it. */
 async function send(map: MapDocument): Promise<PublishedEntry> {
   const { data, gzip } = await body(map);
-  const res = await call(`maps/${map.metadata.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(gzip ? { 'Content-Encoding': 'gzip' } : {}) }, body: data });
-  forgetPublished();
+  const res = await change(`maps/${map.metadata.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(gzip ? { 'Content-Encoding': 'gzip' } : {}) }, body: data });
   return (await res.json()) as PublishedEntry;
 }
 
@@ -70,9 +78,17 @@ export async function publishMap(unstamped: MapDocument): Promise<PublishedEntry
 export async function publishInPlace(map: MapDocument, slot: string): Promise<PublishedEntry> {
   // What the hub has now, past what this page or the browser kept. With no answer nothing goes: which version is the
   // newest isn't known then (the page's own list, hubPublishedMaps, reads as empty).
-  const { maps } = (await (await call('maps', { cache: 'reload' })).json()) as { maps: PublishedEntry[] };
-  const published = maps.find((m) => m.id === slot)?.release;
-  return send(intoSlot(map, { id: slot, release: slotRelease(await builtInRecordOf(slot), published) }));
+  const [{ maps }, kept, builtIn] = await Promise.all([
+    call('maps', { cache: 'no-store' }).then((r) => r.json() as Promise<{ maps: PublishedEntry[] }>),
+    mapVersions(slot),
+    builtInRecordOf(slot),
+  ]);
+  const now = maps.find((m) => m.id === slot);
+  const next = intoSlot(map, { id: slot, release: slotRelease(builtIn, now?.release, kept) });
+  // The map the hub has there already (its answer to the last press was lost, say) stays the version it is.
+  const made = next.metadata.release!;
+  if (now?.hash === made.contentHash && now.release?.mapId === made.mapId) Object.assign(made, { versionId: now.release.versionId, revision: now.release.revision });
+  return send(next);
 }
 
 export async function mapVersions(id: string): Promise<PublishedVersion[]> {
@@ -80,14 +96,11 @@ export async function mapVersions(id: string): Promise<PublishedVersion[]> {
 }
 
 export async function restoreVersion(id: string, at: number): Promise<PublishedEntry> {
-  const res = await call(`maps/${id}/rollback?at=${at}`, { method: 'POST' });
-  forgetPublished();
-  return (await res.json()) as PublishedEntry;
+  return (await (await change(`maps/${id}/rollback?at=${at}`, { method: 'POST' })).json()) as PublishedEntry;
 }
 
 export async function takeDown(id: string): Promise<void> {
-  await call(`maps/${id}`, { method: 'DELETE' });
-  forgetPublished();
+  await change(`maps/${id}`, { method: 'DELETE' });
 }
 
 export interface PublishDialogHost {
@@ -102,7 +115,7 @@ export interface PublishDialogHost {
   toast(text: string, error?: boolean): void;
 }
 
-/** The official map each map went into the place of last (this browser only): its next version goes there too. */
+/** The official map each map was last sent in the place of (this browser only): its next version goes there too. */
 const SLOTS_KEY = 'tiletrigger.editor.publishSlots';
 function keptSlots(): Record<string, string> {
   try {
@@ -240,6 +253,7 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
   go.addEventListener('click', () => {
     const to = slot;
     const place = to ? ` in the place of ${nameOf(to)}` : '';
+    if (to) keepSlot(own, to);
     where.disabled = go.disabled = true;
     status.textContent = 'Publishing…';
     const sent = to
@@ -252,23 +266,26 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
     sent
       .then(
         (e) => {
-          if (to) keepSlot(own, to);
           status.textContent = `Published ${e.name}${place}.`;
           host.toast(`Published ${e.name}${place} for everyone`);
-          void fillVersions();
         },
         (err: Error) => {
-          status.textContent = `Not published: ${err.message}`;
+          tell(failed('Not published', err), true);
           go.disabled = false;
         },
       )
-      .finally(() => (where.disabled = false));
+      .finally(() => {
+        where.disabled = false;
+        void fillVersions();
+      });
   });
   /** In the dialog's own line, in the place of what it said last, and as a toast (which shows behind the dialog). */
   const tell = (text: string, error?: boolean): void => {
     status.textContent = `${text}.`;
     host.toast(text, error);
   };
+  /** Why something wasn't done, in the hub's words. The browser's own error is no answer: it may be done all the same, and the list below, asked for again, tells. */
+  const failed = (what: string, e: Error): string => (e.name === 'Error' ? `${what}: ${e.message}` : `No answer from the hub (${e.message}). See below what it has, or press again: nothing goes out twice`);
   const fillVersions = async (): Promise<void> => {
     const id = target();
     const builtIn = host.builtIn(id);
@@ -281,16 +298,20 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
     }
     // (Another map was chosen while the hub answered.)
     if (id !== target()) return;
-    const rows = [...list].reverse().map((v) => {
+    // (The same map sent again is no other version to go back to.)
+    const each = [...list].reverse().filter((v, i, newer) => v.hash !== newer[i - 1]?.hash);
+    const rows = each.map((v) => {
       const li = el('li', {}, el('span', { textContent: `${new Date(v.at).toLocaleString()} · ${v.name}${v.current ? ' (published now)' : ''}` }));
       if (!v.current) {
         const restore = el('button', { textContent: 'Restore' });
         restore.addEventListener('click', () => {
           if (!confirm(`Publish the ${new Date(v.at).toLocaleString()} version of ${v.name} again, for everyone?`)) return;
-          restoreVersion(id, v.at).then(
-            () => (tell(`Restored the ${new Date(v.at).toLocaleString()} version`), void fillVersions()),
-            (e: Error) => tell(`Couldn't restore: ${e.message}`, true),
-          );
+          void restoreVersion(id, v.at)
+            .then(
+              () => tell(`Restored the ${new Date(v.at).toLocaleString()} version`),
+              (e: Error) => tell(failed("Couldn't restore", e), true),
+            )
+            .then(fillVersions);
         });
         li.append(restore);
       }
@@ -300,16 +321,18 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
     down.addEventListener('click', () => {
       const what = builtIn ? `Stop using the published ${id}? Everyone gets the version built into the site again (the published versions are kept).` : `Take ${id} down? It leaves the map list (its versions are kept).`;
       if (!confirm(what)) return;
-      takeDown(id).then(
-        () => (tell(builtIn ? 'Back to the built-in version' : 'Taken down'), void fillVersions()),
-        (e: Error) => tell(`Couldn't: ${e.message}`, true),
-      );
+      void takeDown(id)
+        .then(
+          () => tell(builtIn ? 'Back to the built-in version' : 'Taken down'),
+          (e: Error) => tell(failed("Couldn't", e), true),
+        )
+        .then(fillVersions);
     });
     const now = list.some((v) => v.current);
     versions.replaceChildren(el('h3', { textContent: 'Published versions' }), rows.length ? el('ul', {}, ...rows) : el('p', { textContent: 'None yet.' }), ...(now ? [down] : []));
   };
 
-  // The place it went to last, already chosen; an official map it was made from, one step away.
+  // The place it was last sent to, already chosen; an official map it was made from, one step away.
   const last = keptSlots()[own];
   const known = [last, doc.metadata.parentId].find((id) => official.some((m) => m.id === id));
   if (known) pick.value = known;

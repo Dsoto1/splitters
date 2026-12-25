@@ -108,6 +108,22 @@ describe('the copy that goes into a slot', () => {
     expect(slotRelease(builtInRecord(second), publishedRelease(first))).toEqual({ mapId: 'm_aaaaaaaaaaaaaaaa', revision: 10 });
   });
 
+  it('follows every version since the built-in one, undone ones too, by what the hub has kept of the slot', () => {
+    const builtIn = builtInRecord(official());
+    const day = (n: number, hash: string) => ({ at: Date.parse(builtIn.release!.releasedAt) + n * 86_400_000, hash });
+    const [before, itself, nine, ten] = [day(-9, 'sha256:0'), day(0, builtIn.release!.contentHash), day(1, 'sha256:9'), day(2, 'sha256:10')];
+    const published = (revision: number) => ({ mapId: 'm_aaaaaaaaaaaaaaaa', versionId: 'v_bbbbbbbbbbbbbbbb', revision, current: true });
+    const follows = (kept: { at: number; hash: string }[], now?: number) => slotRelease(builtIn, now === undefined ? undefined : published(now), kept)!.revision;
+    expect(follows([before, itself])).toBe(8);
+    expect(follows([before, itself, nine, ten], 10)).toBe(10);
+    // Both undone; by the clock where the built-in one was never published itself.
+    expect(follows([before, itself, nine, ten])).toBe(10);
+    expect(follows([before, nine, ten])).toBe(10);
+    // An earlier one put back in the place of the last: the next is after them all.
+    expect(follows([before, itself, nine, ten, nine], 9)).toBeGreaterThanOrEqual(10);
+    expect(follows([before, itself, nine, ten, itself], 8)).toBeGreaterThanOrEqual(10);
+  });
+
   it("follows the slot's own line when the hub's copy is of another (published by typing the slot's ID into a private map)", () => {
     const typed = stampMapRelease({ ...mine(), metadata: { ...mine().metadata, id: 'old_yard' } });
     expect(typed.metadata.release!.mapId).not.toBe('m_aaaaaaaaaaaaaaaa');

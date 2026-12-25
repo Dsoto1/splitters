@@ -1013,10 +1013,15 @@ Publishing it as a new map would add a second map beside the old one.
 4. To undo it: the same dialog, **Go back to the built-in version**.
 
 What goes out is a copy (`packages/shared/src/map/slot.ts`, `intoSlot`) with the
-official map's ID and the revision after its newest, built in or published, so
-rule 3 above picks it on the site, on hosts and in the workflow; nothing of your
-map's own ID or versions is in it. A page that was open before keeps the version
-it had until it is loaded again; in a match everyone plays the host's version.
+official map's ID and a higher revision than any before it, built in or
+published, undone ones too, so rule 3 above picks it on the site, on hosts and in
+the workflow; nothing of your map's own ID or versions is in it. A page that was
+open before keeps the version it had until it is loaded again (another browser
+may keep the hub's list for 30 s); in a match everyone plays the host's version.
+
+If no answer comes back from the hub, look at the list of versions in the dialog
+and press again, also after loading the page anew: the hub has all of a map or
+nothing of it, and one it has already stays the version it is.
 
 "Go back to the built-in version" brings the old map back only while it is still
 the built-in one. Once the daily workflow's commit is on `main` and the site is

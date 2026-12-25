@@ -44,6 +44,18 @@ One map at a time, on the site once it has this branch:
 
 The career's history names each match by the map's name on that day, so after a new name both names stand there.
 
+## The page loaded again, a press that fails, revisions, undone
+
+Each has a test in `packages/client/test/publishDialog.test.ts`, with the hub's own publishing code and a browser that
+keeps the hub's list for 30 s, as the hub allows. Each failed before the change made for it.
+
+| | before | now |
+| --- | --- | --- |
+| The page loaded again right after a publish or an undo | the list from before, for up to 30 s | the new list; the place chosen, the version listed, the way back there |
+| A publish that fails on the way (never sent, cut off half-way, or taken by the hub and the answer lost), pressed again there or on the page loaded again | after a lost answer: "Not published", then the same map once more as revision 10 | the hub has all of it or nothing, the dialog says that no answer came and lists what the hub has; one version, the revision and version ID of the first press |
+| Revisions, with one undone | 8 (built in), 9, 10, undone, 9 again | 8, 9, 10, undone, 11; after an older one was put back, a higher one too |
+| Undone | the built-in map in that page | also in a page loaded right after, and in another browser |
+
 ## The slot check
 
 `slotCheck` (packages/shared/src/map/slot.ts) and `slotNavCheck` (sim/slotNav.ts, the bots' map), in the dialog and as

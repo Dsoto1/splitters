@@ -1,7 +1,7 @@
 // The owner's Publish dialog (editor/ownerPublish.ts) against the hub's own publishing code (server publish.ts) on this
 // machine: a map of the owner's as a new map, and in an official map's place (shared map/slot.ts).
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,11 +41,11 @@ const hub = vi.hoisted(() => ({ port: 0 }));
 vi.mock('../src/game/hub.ts', () => ({ hubAddress: () => ({ host: '127.0.0.1', port: hub.port, path: '/', secure: false }) }));
 vi.mock('../src/account.ts', () => ({ accessToken: () => 'owner-token' }));
 // (The maps built into the site: made by the client's build.)
-const site = vi.hoisted(() => ({ maps: [] as { key: string }[], releases: {} as Record<string, unknown> }));
-vi.mock('virtual:map-index', () => ({ default: site.maps }));
-vi.mock('virtual:map-releases', () => ({ default: site.releases }));
-site.maps.push({ key: 'old_yard' }, { key: 'far_yard' });
-Object.assign(site.releases, { old_yard: builtInRecord(OLD), far_yard: builtInRecord(official('far_yard', 'Far Yard')) });
+const built = vi.hoisted(() => ({ maps: [] as { key: string }[], releases: {} as Record<string, unknown> }));
+vi.mock('virtual:map-index', () => ({ default: built.maps }));
+vi.mock('virtual:map-releases', () => ({ default: built.releases }));
+built.maps.push({ key: 'old_yard' }, { key: 'far_yard' });
+Object.assign(built.releases, { old_yard: builtInRecord(OLD), far_yard: builtInRecord(official('far_yard', 'Far Yard')) });
 
 pageDom();
 vi.stubGlobal('Option', class extends El {
@@ -60,22 +60,40 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, set
 vi.stubGlobal('confirm', () => true);
 // A browser gives an answer it may keep (Cache-Control: max-age) again without asking, unless it is told to ask.
 const ask = globalThis.fetch;
-const browserCache = new Map<string, { until: number; text: string }>();
-/** The hub's list of maps doesn't come (a slow or broken line; the rest does). */
-let noList = false;
+let browserCache = new Map<string, { until: number; text: string }>();
+/** What the line does: the hub's list of maps doesn't come; a change never leaves, stops half-way, or arrives and its answer is lost. */
+let trouble: 'no list' | 'not sent' | 'half sent' | 'answer lost' | null = null;
 vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
   const read = (init.method ?? 'GET') === 'GET';
-  const held = browserCache.get(url);
+  // (An answer that comes late is for the browser that asked.)
+  const cache = browserCache;
+  const held = cache.get(url);
   if (read && held && held.until > Date.now() && (init.cache ?? 'default') === 'default') return new Response(held.text);
-  if (noList && url.endsWith('/api/v1/maps')) throw new Error('Failed to fetch');
+  const lost = trouble === 'no list' ? url.endsWith('/api/v1/maps') : trouble !== null && !read;
+  if (lost && trouble === 'half sent') await sendHalf(url, init);
+  if (lost && trouble === 'answer lost') await ask(url, init);
+  if (lost) throw new TypeError('Failed to fetch');
   const res = await ask(url, init);
   const age = /max-age=(\d+)/.exec(res.headers.get('Cache-Control') ?? '')?.[1];
-  if (read && res.ok && age) browserCache.set(url, { until: Date.now() + Number(age) * 1000, text: await res.clone().text() });
+  if (read && res.ok && age && init.cache !== 'no-store') cache.set(url, { until: Date.now() + Number(age) * 1000, text: await res.clone().text() });
   return res;
 });
+async function sendHalf(url: string, init: RequestInit): Promise<void> {
+  const body = Buffer.from(await new Response(init.body).arrayBuffer());
+  await new Promise<void>((done) => {
+    const r = request(url, { method: 'PUT', headers: { ...(init.headers as Record<string, string>), 'Content-Length': body.length } });
+    r.on('error', () => {}).on('close', done);
+    r.write(body.subarray(0, body.length / 2), () => r.destroy());
+  });
+}
 
-const { openPublishDialog } = await import('../src/editor/ownerPublish.ts');
-const { forgetPublished, publishedMaps } = await import('../src/publishedMaps.ts');
+/** The site as a page loaded now has it: its own memory, with what the browser kept. */
+async function loadPage() {
+  vi.resetModules();
+  const { openPublishDialog } = await import('../src/editor/ownerPublish.ts');
+  return { openPublishDialog, ...(await import('../src/publishedMaps.ts')) };
+}
+let site = await loadPage();
 
 let dir: string;
 let store: PublishedMaps;
@@ -89,14 +107,14 @@ afterAll(() => {
   server.close();
   rmSync(dir, { recursive: true, force: true });
 });
-beforeEach(() => {
+beforeEach(async () => {
   if (dir) rmSync(dir, { recursive: true, force: true });
   dir = mkdtempSync(join(tmpdir(), 'tt-publish-dialog-'));
   store = new PublishedMaps(dir, new Set(['old_yard', 'far_yard']));
   kept.clear();
-  browserCache.clear();
-  noList = false;
-  forgetPublished();
+  browserCache = new Map();
+  trouble = null;
+  site = await loadPage();
 });
 
 type Check = (slot: string, map: MapDocument, signal: AbortSignal) => Promise<ValidationIssue[]>;
@@ -105,7 +123,7 @@ const checked: Check = async (_slot, map) => slotCheck(OLD, map, { asks: [{ by: 
 async function open(doc: MapDocument, check: Check = checked) {
   const dialog = page.createElement('dialog');
   const said: string[] = [];
-  await openPublishDialog(dialog as unknown as HTMLDialogElement, {
+  await site.openPublishDialog(dialog as unknown as HTMLDialogElement, {
     doc: () => doc,
     builtIn: (id) => id === 'old_yard' || id === 'far_yard',
     official: () => [{ id: 'far_yard', name: 'Far Yard' }, { id: 'old_yard', name: 'Old Yard' }],
@@ -118,6 +136,7 @@ async function open(doc: MapDocument, check: Check = checked) {
     said,
     go,
     text: () => dialog.textContent,
+    versions: () => dialog.querySelectorAll('li').map((li) => li.textContent).filter((t) => / · /.test(t)).map((t) => t.replace(/^.* · /, '')),
     where: dialog.querySelector('fieldset')!,
     button: (words: string) => dialog.querySelectorAll('button').find((b) => b.textContent === words),
     agree: id('ed-publish-agreed'),
@@ -135,6 +154,20 @@ async function open(doc: MapDocument, check: Check = checked) {
   };
 }
 const until = (what: () => unknown) => vi.waitFor(() => expect(what()).toBeTruthy());
+/** `map` published in the old yard's place, from a dialog of its own. */
+async function publish(map: MapDocument) {
+  const d = await open(map);
+  d.inPlaceOf('old_yard');
+  await until(() => !d.go.disabled);
+  d.go.click();
+  await until(() => d.text().includes('Published New Yard in the place of'));
+  await until(() => d.button('Go back to the built-in version'));
+  return d;
+}
+/** What the hub gives players: each map's ID, revision and description. */
+const given = () => store.list().map((e) => [e.id, e.release?.revision, e.description]);
+/** What a page plays instead of the maps built in. */
+const inPlay = async () => [...(await site.publishedMaps()).values()].map((e) => [e.id, e.release?.revision]);
 
 describe('the Publish dialog', () => {
   it("a map of the owner's: a new map, as before, unless an official map's place is chosen", async () => {
@@ -169,7 +202,7 @@ describe('the Publish dialog', () => {
 
     // The hub has the official map in its next version, and no map more; players get it.
     expect(store.list().map((e) => [e.id, e.name, e.added, e.release?.mapId, e.release?.revision])).toEqual([['old_yard', 'New Yard', false, 'm_aaaaaaaaaaaaaaaa', 9]]);
-    expect([...(await publishedMaps()).keys()]).toEqual(['old_yard']);
+    expect(await inPlay()).toEqual([['old_yard', 9]]);
     const sent = store.get('old_yard')!;
     expect(sent).not.toContain(OWN);
     expect(sent).not.toContain(doc.metadata.release!.mapId);
@@ -181,16 +214,11 @@ describe('the Publish dialog', () => {
     expect(d.text()).toContain('Back to the built-in version.');
     expect(d.text()).not.toContain('Published New Yard in the place');
     expect(store.list()).toEqual([]);
-    expect((await publishedMaps()).size).toBe(0);
+    expect(await inPlay()).toEqual([]);
   });
 
   it('remembers the place for the next version, which follows the last', async () => {
-    const first = await open(mine());
-    first.inPlaceOf('old_yard');
-    await until(() => !first.go.disabled);
-    first.go.click();
-    await until(() => store.list().length);
-    // Another page, later: the hub is asked again.
+    await publish(mine());
     const next = await open(mine((m) => void (m.metadata.description = 'A yard, again.')));
     expect([next.inPlace().checked, next.slot()]).toEqual([true, 'old_yard']);
     // By the name players see now.
@@ -198,32 +226,120 @@ describe('the Publish dialog', () => {
     await until(() => !next.go.disabled);
     next.go.click();
     await until(() => store.list()[0]?.release?.revision === 10);
-    expect([...(await publishedMaps()).values()].map((e) => e.description)).toEqual(['A yard, again.']);
+    expect(given()).toEqual([['old_yard', 10, 'A yard, again.']]);
     // And the one before it, back again.
     await until(() => next.button('Restore'));
     next.button('Restore')!.click();
     await until(() => next.text().includes('Restored the'));
-    expect(store.list().map((e) => [e.id, e.release?.revision, e.description])).toEqual([['old_yard', 9, 'A yard.']]);
+    expect(given()).toEqual([['old_yard', 9, 'A yard.']]);
+  });
+
+  it('a page loaded right after it has the new version, the place chosen and the way back; undone, every page has the built-in map again', async () => {
+    await publish(mine());
+    // (The browser answers from the list it kept, for 30 s.)
+    site = await loadPage();
+    expect(await inPlay()).toEqual([['old_yard', 9]]);
+    const d = await open(mine());
+    expect([d.inPlace().checked, d.slot(), d.go.textContent]).toEqual([true, 'old_yard', 'Publish in the place of New Yard']);
+    await until(() => d.button('Go back to the built-in version'));
+    expect(d.versions()).toEqual(['New Yard (published now)']);
+
+    d.button('Go back to the built-in version')!.click();
+    await until(() => d.text().includes('Back to the built-in version.'));
+    expect(await inPlay()).toEqual([]);
+    site = await loadPage();
+    expect(await inPlay()).toEqual([]);
+    // Another browser.
+    browserCache = new Map();
+    kept.clear();
+    site = await loadPage();
+    expect(await inPlay()).toEqual([]);
+  });
+
+  it.each([
+    ['not sent', 'here'],
+    ['half sent', 'here'],
+    ['answer lost', 'here'],
+    ['not sent', 'on the page loaded again'],
+    ['answer lost', 'on the page loaded again'],
+  ] as const)('a publish that fails on the way (%s), pressed again %s: one version, whole, and the same one', async (how, where) => {
+    // (The hub's own word of a body that stops.)
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let d = await open(mine());
+    d.inPlaceOf('old_yard');
+    await until(() => !d.go.disabled);
+    trouble = how;
+    d.go.click();
+    await until(() => d.text().includes('No answer from the hub (Failed to fetch)'));
+    trouble = null;
+    // The hub has all of it or nothing, and this page plays what the hub has.
+    const arrived = store.list().map((e) => e.release);
+    expect(arrived).toEqual(how === 'answer lost' ? [expect.objectContaining({ revision: 9, current: true })] : []);
+    if (where !== 'here') {
+      site = await loadPage();
+      d = await open(mine());
+      expect([d.inPlace().checked, d.slot()]).toEqual([true, 'old_yard']);
+    }
+    expect(await inPlay()).toEqual(arrived.map(() => ['old_yard', 9]));
+
+    await until(() => !d.go.disabled);
+    d.go.click();
+    await until(() => /Published New Yard in the place of (Old|New) Yard\./.test(d.text()));
+    expect(given()).toEqual([['old_yard', 9, 'A yard.']]);
+    if (arrived.length) expect(store.list()[0]!.release).toEqual(arrived[0]);
+    await until(() => d.button('Go back to the built-in version'));
+    expect(d.versions()).toEqual(['New Yard (published now)']);
+    quiet.mockRestore();
+  });
+
+  it('an undo that arrives and whose answer is lost shows as done', async () => {
+    const d = await publish(mine());
+    trouble = 'answer lost';
+    d.button('Go back to the built-in version')!.click();
+    await until(() => d.text().includes('No answer from the hub (Failed to fetch)'));
+    trouble = null;
+    expect(await inPlay()).toEqual([]);
+    await until(() => !d.button('Go back to the built-in version'));
+    expect(d.versions()).toEqual(['New YardRestore']);
+  });
+
+  it('each publish carries a higher revision than the built-in map and than any before it, an undone and a restored one too', async () => {
+    const version = (description: string) => mine((m) => void (m.metadata.description = description));
+    const revisions: number[] = [OLD.metadata.release!.revision];
+    const next = async (description: string) => {
+      const d = await publish(version(description));
+      expect(given()).toEqual([['old_yard', expect.any(Number), description]]);
+      expect(await inPlay()).toHaveLength(1);
+      revisions.push(store.list()[0]!.release!.revision);
+      return d;
+    };
+    await next('One.');
+    const two = await next('Two.');
+    two.button('Go back to the built-in version')!.click();
+    await until(() => two.text().includes('Back to the built-in version.'));
+    const three = await next('Three.');
+    // An earlier one again, and one after it.
+    three.button('Restore')!.click();
+    await until(() => three.text().includes('Restored the'));
+    await next('Four.');
+    expect(revisions).toEqual([...new Set(revisions)].sort((a, b) => a - b));
+    expect(revisions.slice(0, 4)).toEqual([8, 9, 10, 11]);
   });
 
   it("goes nowhere while the hub's list doesn't come: which version is the newest isn't known then", async () => {
-    const first = await open(mine());
-    first.inPlaceOf('old_yard');
-    await until(() => !first.go.disabled);
-    first.go.click();
-    await until(() => store.list().length);
+    await publish(mine());
     const next = await open(mine((m) => void (m.metadata.description = 'A yard, again.')));
     await until(() => !next.go.disabled);
-    noList = true;
+    trouble = 'no list';
     next.go.click();
-    await until(() => /Published New|Not published/.test(next.text()));
-    expect(next.text()).toContain('Not published: Failed to fetch');
-    expect(store.list().map((e) => [e.release?.revision, e.description])).toEqual([[9, 'A yard.']]);
+    await until(() => /Published New|No answer/.test(next.text()));
+    expect(next.text()).toContain('No answer from the hub (Failed to fetch)');
+    expect(given()).toEqual([['old_yard', 9, 'A yard.']]);
     // The same button, once it comes again.
-    noList = false;
+    trouble = null;
     next.go.click();
     await until(() => next.text().includes('Published New Yard in the place'));
-    expect(store.list().map((e) => [e.release?.revision, e.description])).toEqual([[10, 'A yard, again.']]);
+    expect(given()).toEqual([['old_yard', 10, 'A yard, again.']]);
   });
 
   it('what it would break is named and waits for a tick; an error of the map itself never goes', async () => {

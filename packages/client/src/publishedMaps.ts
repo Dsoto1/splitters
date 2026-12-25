@@ -133,10 +133,14 @@ export async function builtInNewerThanPublished(id: string): Promise<boolean> {
   return choice.use === 'built-in' && !choice.same;
 }
 
-/** Forget what was fetched (after the owner publishes, so this page sees the new version). */
+/**
+ * Forget what was fetched, and ask the hub again: after the owner publishes, this page sees the new version, and so does
+ * the next one this browser loads, which may be given the list the browser kept: the new one then.
+ */
 export function forgetPublished(): void {
   changed = true;
   listing = undefined;
   inForce = undefined;
   files.clear();
+  void hubPublishedMaps();
 }
