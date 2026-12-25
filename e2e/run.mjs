@@ -18198,6 +18198,18 @@ async function arsenalFlow(browser) {
   await sim(page, (m) => {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
+  // A Rewind Mine thrown (throwable 15): it lands and is drawn with its dial and its hand, open once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'rewind', count: 2 }));
+  await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
+  const rewind = await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^rewind_\d+_hand$/.test(n.name) && n.isEnabled()), null, { timeout: T(12000) }).then(() => true, () => false);
+  check(rewind, 'a Rewind Mine thrown is drawn where it lands, its hand going once it has armed');
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  // Broken at once like the Inverter (nobody below is to be sent back by it), and drawn breaking.
+  await sim(page, (m) => {
+    for (const p of m.projectiles) if (p.spec.rewind) p.popped = true;
+  });
+  const rewindBroke = await page.waitForFunction(() => window.__cs.view.rewinds.counts.pop === 1, null, { timeout: T(8000) }).then(() => true, () => false);
+  check(rewindBroke, 'shot, it breaks');
   await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
   // The Barrier Foam Cannon: fired at the ground a few metres out, its wall is drawn as foam (eight cells), and gone from
   // the picture once shot to pieces. (The trigger held until a wall stands: with a bot in the way the charge comes back.)

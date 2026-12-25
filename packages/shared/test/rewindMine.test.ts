@@ -4,8 +4,8 @@
  * docs/weapons/2026-12-22-group2-choices.md and 2026-12-24-rewind-mine-plan.md (S and Z: what is on you, in you or yours).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_FIRE, BUTTON_THROW, DEFAULT_TDM_RULES, DEFAULT_TEAMS, THROWABLES, THROWABLE_DEFS, WEAPON_SET_DEFS, getItem, getWeapon, initPhysics, lookAngles, throwableWeaponId, weaponCode, type GameEvent, type MapEntity, type MatchRules } from '../src/index.ts';
-import { Match, initNavigation, type Combatant } from '../src/match.ts';
+import { BUTTON_FIRE, BUTTON_THROW, handoffKey, parseCheckpoint, type MatchCheckpoint, DEFAULT_TDM_RULES, DEFAULT_TEAMS, THROWABLES, THROWABLE_DEFS, WEAPON_SET_DEFS, getItem, getWeapon, initPhysics, lookAngles, throwableWeaponId, weaponCode, type GameEvent, type MapEntity, type MatchRules } from '../src/index.ts';
+import { BotFiller, Match, initNavigation, type Combatant } from '../src/match.ts';
 import type { Vec3 } from '../src/math.ts';
 import { PLAYER } from '../src/sim/constants.ts';
 import { Past, REWIND_TICKS } from '../src/sim/rewind.ts';
@@ -493,5 +493,46 @@ describe('not dealt out yet', () => {
     expect(REWIND).toMatchObject({ max: 2, projectile: { mine: { armSeconds: 1, triggerRadius: 1.5 }, rewind: { seconds: 3, each: 2 }, shootable: true, splashDamage: 0, splashRadius: 0 } });
     expect(THROWABLES.indexOf('rewind')).toBe(15);
     expect(REWIND.projectile.rewind!.seconds * 60).toBe(REWIND_TICKS);
+  });
+});
+
+describe('F19: another machine takes the match over', () => {
+  it('who holds the mine still has it, a lying one is gone, and nobody goes back to a place from before', () => {
+    const { m, me, foe, plant } = people();
+    me.throwable = { kind: 'rewind', count: 2 };
+    plant(me, v(10, 10), 9999);
+    put(foe, A);
+    run(m, REWIND_TICKS + 5);
+    const players = m.checkpointPlayers((c) => handoffKey(`pk:p_somebody${c.slot}`), me.slot);
+    const cp = parseCheckpoint(JSON.stringify({ v: 1, map: m.map.metadata.id, rules: m.rules, phase: m.phase, timeLeft: m.timeLeftSeconds(), fill: 3, skill: 'normal', players, banned: [] } satisfies MatchCheckpoint))!;
+    m.destroy();
+    const next = new Match(yard(), { ...cp.rules }, 7);
+    const heir = new BotFiller(next).restore(cp, cp.fill, { name: me.name })!;
+    expect(heir.throwable).toEqual({ kind: 'rewind', count: 2 });
+    expect(inner(next).projectiles).toEqual([]);
+    const armed = (p: Vec3): Shot => {
+      const shot: Shot = { id: inner(next).nextProjectileId++, owner: heir.slot, by: heir, side: heir.faction, spec: REWIND.projectile, weapon: throwableWeaponId('rewind'), pos: { ...p, y: p.y + 0.02 }, vel: v(0, 0), ticksLeft: 5400, age: 100, stuck: true, armAt: next.tick };
+      inner(next).projectiles.push(shot);
+      return shot;
+    };
+    // The first moments of the new host: no memory reaches back 3 s, but one from here on does (oldest first).
+    const here = at(heir);
+    armed(here);
+    const first = rewinds(next.step());
+    expect(first).toHaveLength(1);
+    expect(first[0]!.t).toEqual([]);
+    expect(first[0]!.none).toEqual([heir.slot]);
+    expect(at(heir).x).toBeCloseTo(here.x, 3);
+    expect(next.rewinds).toBe(true);
+    // (The bots standing in for the other two would shoot them.)
+    for (const c of next.combatants()) if (c !== heir) next.remove(c.slot);
+    for (let i = 0; i < REWIND_TICKS + 2; i++) {
+      put(heir, i < 5 ? HERE : A);
+      next.step();
+    }
+    armed(A);
+    const later = rewinds(next.step());
+    expect(later[0]!.t.map(([s, , to]) => [s, Math.round(to[0]), Math.round(to[2])])).toEqual([[heir.slot, HERE.x, HERE.z]]);
+    next.destroy();
   });
 });
