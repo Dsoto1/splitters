@@ -2552,7 +2552,8 @@ export class CharacterAnimator {
   /**
    * Third-person long gun: where the support hand went on the last full grip (model m): how far it slid back from the
    * support point, how far back the handguard runs (null: the gun's model wasn't measured), the handguard's underside
-   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e).
+   * there (model y) and how far it was still out of the arm's reach (the grip page's `__grips.support()`; e2e). A
+   * spear's front hand on its shaft too (`back` and `under` null).
    */
   supportHold: { slid: number; back: number | null; under: number | null; short: number } | null = null;
 
@@ -2735,9 +2736,21 @@ export class CharacterAnimator {
       // Carried, not aimed: the body's facing with only a little of the aim's pitch.
       const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
       // (The hold itself in shieldArm3p, loaded with the holds: kept out of the menu's first JS, docs/LOADING.md.)
-      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon);
+      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon, this.ch.look);
       ({ gripped, thumb } = held);
       if (!held.support) support = undefined;
+      else if (held.slides) {
+        // A spear's front hand takes the shaft as it takes a long gun's handguard: its shoulder comes forward, then the
+        // hand slides back along the shaft as far as the arm still needs.
+        const at = point(gripped.pos, gripped.rot, grip.support!);
+        const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND;
+        this.reachShoulder(arms.l, at, reachL, SUPPORT_SHOULDER_REACH * scale, this.ik);
+        const shoulderL = pos(arms.l.upper);
+        const room = Math.max(0, grip.support![2] - grip.grip[2] - SUPPORT_MIN_AHEAD);
+        const slid = shieldArm3p.slideBack(shoulderL, at, new Vector3(0, 0, 1).applyRotationQuaternion(gripped.rot), reachL, room, scale);
+        support = [grip.support![0], grip.support![1], grip.support![2] - slid];
+        this.supportHold = { slid, back: null, under: null, short: Math.max(0, Vector3.Distance(shoulderL, point(gripped.pos, gripped.rot, support)) - reachL) / scale };
+      }
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
       const inward = pos(this.spine[this.spine.length - 1]!).subtract(shoulder);
@@ -4387,13 +4400,17 @@ export interface ShieldArm3p {
   /**
    * A melee weapon held in its guard (owner 2026-11-30, "Melee weapons held like guns"): the right arm `r` posed to it
    * (and, for a blade with no shield, the free left arm `l` at rest), from the shoulders `rAt` and `lAt`; `shield`: one
-   * worn; `weapon`: the model held (which way a blade's edge runs: edgeY, measured once). Returns where the weapon goes, whether the hold keeps its support hand (a spear's, with no shield), and a
+   * worn; `weapon`: the model held (which way a blade's edge runs: edgeY, measured once); `look`: the character (some keep
+   * the spear's older guard: SPEAR_KEPT). Returns where the weapon goes, whether the hold keeps its support hand (a
+   * spear's, with no shield), whether that hand slides back along the shaft to where its arm reaches (slideBack), and a
    * blade's thumb (meleeFist: over the front of the fingers).
    */
-  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; thumb?: Vector3 };
+  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null, look: string | undefined): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; slides: boolean; thumb?: Vector3 };
+  /** How far (model m, at most `most`) a spear's front hand slides back along the shaft (`along`) from `at` for an arm held at `reach` from `shoulder`. */
+  slideBack(shoulder: Vector3, at: Vector3, along: Vector3, reach: number, most: number, scale: number): number;
 }
 /** Which melee guard (ShieldArm3p.guard). */
-export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearShield';
+export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
 let shieldArm3p: ShieldArm3p | null = null;
 export function useShieldArm3p(parts: ShieldArm3p): void {
   shieldArm3p = parts;

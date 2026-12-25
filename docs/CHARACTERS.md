@@ -666,7 +666,7 @@ style and points on the model, in model space (+Z barrel, +Y up):
 |---|---|---|
 | `pistol` | Points along the aim, its `grip` where the clip puts the right palm | Two-handed (a `support` point): both hands held as in first person ("A pistol in third person"); one-handed: left palm IK'd to `support` |
 | `long` | Points along the aim, its `shoulder` point (the butt) in the right shoulder pocket; the shoulders turn into the stock | Right palm IK'd to `grip`, left to `support` |
-| `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to `support` |
+| `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to the shaft, from `support` back as far as its arm needs |
 
 How the hands close on the weapon:
 - Two-bone arm IK runs in the skeleton's own space, because the glTF import
@@ -803,8 +803,13 @@ weapon or wears a shield, so the menu's first load keeps its budget):
   hangs free by the thigh (`FREE_ARM_3P`). Beside a shield the hand is lower and the blade less raised
   (`BLADE_GUARD_3P`), the shield arm as "The shield arm" places it.
 - **Spear** (its hold's `support`: the front hand's place on the shaft, 42 cm ahead of the grip): two-handed and low
-  (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and a little up, the point
-  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
+  (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and up, the point ahead. The
+  front hand takes the shaft as a long gun's takes its handguard (hold D, owner, 2026-12-24): its shoulder comes
+  forward, then the hand slides back from `support` until its arm reaches, softly and never past the shaft's nearest
+  point (`slideBack`). Before, it reached for `support` alone and stood 11 cm off the shaft on the usual character.
+  Fourteen characters that hold sets further off keep the older one (`SPEAR_KEPT`, `SPEAR_GUARD_KEPT_3P`), and an NPC's
+  mannequin does. Checks: `packages/client/test/spearHold.test.ts` (`SPEAR_HOLD=all`: every playable character, both
+  holds, and who is worse off with D: run it for a new body); docs/design/characters/cq01-spear-hold/. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`; since 2026-12-14 in a fist, the hand up and forward: `SPEAR_SHIELD_FIST_3P`, docs/ARSENAL.md, "Wrists on melee weapons").
 - The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
   a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
 - **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,
