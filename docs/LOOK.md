@@ -248,6 +248,24 @@ sky: a bright upright line two pixels wide (dark among the stars of space), stro
 (and the stars of space) have that filter at 1 (`backdrop.ts`), which also covers the water, as it reads the same picture.
 Any new sky picture needs the same. Test: `packages/client/test/skySeam.test.ts`.
 
+### The sky's shape
+
+The sky's picture and the clouds' layer stand round the camera itself (`infiniteDistance`), so a corner of theirs can lie
+exactly beside the picture, where its distance in the picture is nought. A software renderer (SwiftShader: our browser
+tests, our pictures, a computer without a graphics card) draws a triangle wrongly that runs from such a corner into the
+picture. On the 1,800 m box the sky was on, that happened at every look exactly along a diagonal: flat pieces of sky lay
+over the ground, the houses and the hills, on 34 to 44 % of the picture (St. Jasper's, 24 December 2026). The clouds were
+a fan of 64 triangles whose middle lies straight overhead, which is exactly beside the picture at every level look: the
+clouds were gone, or a streaky ring was left of them. A turn of 0.004 radians and both were right again.
+
+So nothing that goes with the camera may have wide triangles: the sky is round, a corner every 10 degrees (`SKY_RADIUS`,
+as far out as the box's corners were, so it hides nothing the box showed), and the clouds' disc has rings (`DISC_RINGS`,
+about 10 degrees apart too). A corner exactly beside the picture lies 90 degrees from its middle and the widest picture (a
+32:9 screen, at full speed in a vehicle) reaches 74, so a triangle under 15 degrees never has a part in both. The pictures
+are the same otherwise: the sky's is looked up by direction, the clouds' runs on evenly across the rings. Seen on software
+renderers only; nobody has looked at an exact diagonal on a real graphics card. Test:
+`packages/client/test/skyShapes.test.ts` (every sky, two blended ones, the clouds, and nothing else goes with the camera).
+
 ### Where the map's ground ends
 
 The land outside (`backdrop.ts`, `buildGround`) starts on the points of the map's own terrain edge, at their heights, so
@@ -255,13 +273,25 @@ both bend in the same places. It used to take a height every 4 m from the neares
 a dip it stood above the map's edge, and the sky showed under it as a thin bright line in the grass (over 10 cm on 24 of
 49 maps). Where walls or bounds reach up to 12 m past the terrain (`EDGE_STRIP`), a level strip fills what lies between;
 farther than that (the coverage map, 364 m) the land starts at the area's edge as before. The far plain and scenery keep
-their old heights; trees and blocks close by stand on the ground as drawn. Only the edge
+their old heights. Only the edge
 itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
 triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
 A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
 same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
 trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
 `packages/client/test/coastEdge.test.ts`.
+
+What stands out there (trees, rocks, props, city blocks: `buildBelt`) stands on the ground as it is drawn (`drawnAt`: on the
+triangle of its mesh under the place), its foot in it all round (`seat`): for a prop and a block its four corners (a block's
+walls reach down, its roof stays as high), for a rock the places below which its outline turns in by more than 45 degrees
+(`rockFoot`). Until 2026-12-24 it stood by its middle on the curve the ground's points lie on, up to 3 m off between two of
+them: on slopes two rocks in three showed their round undersides, and half of Cinder Foundry's blocks had more than a metre
+of daylight under a corner (7 m the worst). Same things, places and sizes, no more to draw, about 2 ms more as a map
+loads. Nothing leans with the slope: a flat slab on a steep one is a ledge sticking out of it. So on a hillside (8 degrees
+and more) a prop's long side goes along the hill, within 14 degrees either way (`turnOn`); lying up and down it, its upper
+end would be deep in the ground. Of 5,843 props on the 26 shipped maps that have any, 1,366 are turned so; none stands more
+than half its height in the ground (30 would, a tank wagon up to its frame), 20 more than a third (136). Test:
+`packages/client/test/beltGround.test.ts`.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
@@ -381,7 +411,10 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   35 % of the sky's (owner, 2026-12-07: "make cloud shadows darker"; it was 80 % of the sun's and none of the sky's,
   which left the shade faint): a clear sun-and-shade pattern, the sunlit ground as before, the shade keeping 65 % of
   the sky's light so it never goes near black (overcast: an even, softer light, near what a shadow gets).
-  Materials need no per-frame values, so frozen materials keep working.
+  Materials need no per-frame values, so frozen materials keep working. The picture is read without sharpening
+  (`anisotropicFilteringLevel` 1): the materials look it up at `fract(…)`, and where it repeats (x = 0 and z = 0, then
+  every 700 m) sharpened reading averaged the whole sky into a dark dotted line across every floor
+  (`packages/client/test/cloudShadeSeam.test.ts`).
 - **Speed and size**: 1 m/s still, up to 5 m/s in a gale (`cloudSpeed`); one repeat of the noise is 700 m (clouds and gaps of some 20-175 m, so a 200 m map sees both); a shadow's edge is tens of metres wide.
 - **The sun moving** (fix of 2026-12-10; owner, on a Mac: "the sun shining through clouds is causing it to look like it
   flickers", worst on St. Jasper's walls, "still kinda showing when moon was out"): the shade picture is the layer as
@@ -1097,6 +1130,24 @@ apart in the browser (each part of High's post-process turned off in turn), thre
 
 Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
+## Effects on High (game/godotVfx.ts, game/frameFit.ts; owner, 2026-12-24)
+
+The effects' shader writes finished display colours: right on Low and Medium, where nothing follows. High tone maps the
+whole frame afterwards, which paled them: fire turned cream, glows whitish.
+
+- **The way back.** On High the shader writes the colour that comes out of that step as the one it wants shown. The exact
+  way back (`writtenFor`) cost 60 % of a frame with fire all over the view on a machine without a graphics card, a table
+  read instead nearly as much. The shader works out a sum of 18 terms fitted to it (`wayBack`), and only where
+  something is to be seen, for most of a flame's rectangle is empty: about 4 % of that same moment. The fit runs while
+  the map loads, and again only when the level or the sky's grade has changed.
+- **Nothing gets brighter.** What is written is never brighter than it was. A colour High can't show that bright is made
+  darker as a whole, so its hue stays. A fire's pale core is aimed at paler, in its own hue: High shows that brighter.
+- **What warns doesn't get fainter.** Added light and layers one sees through are as bright as they were.
+- **Smoke is dark grey, not black,** on every level (`SMOKE_LIFT`): a floor, so what is brighter already stays.
+
+Pictures, costs and who can be seen: docs/coordination/2026-12-23-effects-by-level/. New effects need nothing of their
+own; a shader that writes display colours itself and doesn't go through this player does (see "Lava and acid on High").
+
 ## Water on High in split screen (game/waterVisuals.ts `setCameras`; WS01, 2026-12-20)
 
 On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
@@ -1155,7 +1206,8 @@ Sound captions (docs/AUDIO.md, "Sound captions") are steady text on a dark backi
 ### The flicker check (e2e flows `flashing` to `flashing5`, `e2e/flicker.mjs`)
 
 `E2E_ONLY=flashing,flashing2,flashing3,flashing4,flashing5 node e2e/run.mjs` (`E2E_FLASH_MOMENTS=arc,blast` records just
-those moments, in their flows). The check is five flows, each some 5 min on CI (a moment is 35-100 s drawn in software),
+those moments, in their flows; a flow with none of them, or a name the check doesn't have, fails instead of passing with
+nothing measured). The check is five flows, each some 5 min on CI (a moment is 35-100 s drawn in software),
 so a retry fits in a shard; `FLASHING_PARTS` in `e2e/run.mjs` lists each flow's moments by scene, and each flow makes
 the scenes its moments need:
 
@@ -1171,13 +1223,13 @@ the scenes its moments need:
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
-| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off) | dusk |
+| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
-| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m) | |
+| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel) | |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts

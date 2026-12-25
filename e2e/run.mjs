@@ -21560,7 +21560,8 @@ async function frameStrip(frames, every = 4, cols = 5) {
  * night, pickups' floor glows coming up, a portal's swirl and a jump pad's lift coming up, status auras coming up on three bots, the alarm light. With the setting
  * on each moment must stay under the thresholds; the same moments with it off are measured and reported as numbers
  * only. Frame strips (every 4th frame) and the numbers go to e2e-artifacts/ (flashing-<moment>-<on|off>.png,
- * flashing-night-<first moment>.json). E2E_FLASH_MOMENTS=arc,blast records just those (in their flows).
+ * flashing-night-<first moment>.json). E2E_FLASH_MOMENTS=arc,blast records just those; a flow that has none of them
+ * fails (askedMoments).
  *
  * Then a second scene by day (FLASHING_DAY: flashing-day-<first moment>.json), for the bright moments daylight makes: sprinting out
  * of a lit tunnel into the day, turning round and sprinting back in; the hit camera kick on the tunnel's daylight edge.
@@ -21617,16 +21618,32 @@ function stillDiff(a, b, rects, tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
+  const only = askedMoments(part, process.env.E2E_FLASH_MOMENTS);
   const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight } = FLASHING_PARTS[part];
-  if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
-  if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
-  if (quadNight) await flashingScene(browser, null, quadNight, { seats: 4 });
-  if (night) await flashingScene(browser, null, night);
-  if (day) await flashingScene(browser, FLASHING_DAY, day);
-  if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
-  if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { quality: 'high' });
-  if (fall) await flashingScene(browser, FLASHING_FALL, fall, { quality: 'high' });
+  if (splitNight) await flashingScene(browser, null, splitNight, { only, seats: 2 });
+  if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { only, seats: 2 });
+  if (quadNight) await flashingScene(browser, null, quadNight, { only, seats: 4 });
+  if (night) await flashingScene(browser, null, night, { only });
+  if (day) await flashingScene(browser, FLASHING_DAY, day, { only });
+  if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { only, noUbo: true });
+  if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { only, quality: 'high' });
+  if (fall) await flashingScene(browser, FLASHING_FALL, fall, { only, quality: 'high' });
 };
+
+/**
+ * The moments a run by hand asks flow `part` for (`list`: E2E_FLASH_MOMENTS, names with commas), or null for all of its
+ * own: not set, or no name in it. A name the flicker check doesn't have, or a list with none of this flow's moments, is
+ * an error: the flow made no scene, measured nothing and passed in three seconds (FLASH-EMPTY-PASS, 2026-12-24).
+ */
+function askedMoments(part, list) {
+  const asked = (list ?? '').split(',').map((name) => name.trim()).filter(Boolean);
+  if (!asked.length) return null;
+  const flowsOf = (name) => Object.keys(FLASHING_PARTS).filter((flow) => Object.values(FLASHING_PARTS[flow]).some((names) => names.includes(name)));
+  const unknown = asked.filter((name) => !flowsOf(name).length);
+  if (unknown.length) throw new Error(`E2E_FLASH_MOMENTS: no moment of the flicker check is called ${unknown.join(', ')}`);
+  if (!asked.some((name) => flowsOf(name).includes(part))) throw new Error(`E2E_FLASH_MOMENTS: ${part} has none of the moments asked for, it would measure nothing (${asked.map((name) => `${name}: ${flowsOf(name).join(', ')}`).join('; ')})`);
+  return asked;
+}
 
 /**
  * The flicker check's waterfall scene (map/rivers.ts falls; waterVisuals.ts FALLS): a terrain 96 m square under the
@@ -21695,7 +21712,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -21722,7 +21739,7 @@ const FLASHING_PARTS = {
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
-  flashingSplit5: { splitNight: ['nailsplit'] },
+  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
 };
 
 /**
@@ -22619,15 +22636,14 @@ async function lootRingContrast(page, step, ids) {
 }
 
 /** A scene (the night scene, or `scene`) made and the moments of it `names` lists played. */
-async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, quality = null } = {}) {
+async function flashingScene(browser, scene, names, { only = null, noUbo = false, seats = 1, quality = null } = {}) {
   // (`seats`: split screen, that many players on the page (docs/SPLIT_SCREEN.md, "Reduce flashing"): the second stands
   // beside you, looks where you look, holds what you hold and fires when you do, and the whole picture is measured.)
   const split = seats > 1;
   const FPS = 30;
   const [W, H] = [160, 90];
   const RECORD = 2 * FPS;
-  const only = process.env.E2E_FLASH_MOMENTS?.split(',').filter(Boolean);
-  // (A scene none of whose moments are asked for is not made.)
+  // (`only`: the moments asked for by hand, askedMoments. A scene none of whose moments are asked for is not made.)
   if (only && !names.some((name) => only.includes(name))) return;
   // (`noUbo`: a Mac Chrome user agent, so Babylon turns uniform buffers off as on a Mac: groundWithoutUboFlow's.)
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1, ...(noUbo || process.env.E2E_FLASH_NOUBO ? { userAgent: MAC_CHROME_UA } : {}) });
@@ -22661,6 +22677,9 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
     const entities = [
       ...room('dark_room', 0, -24),
       ...room('alarm_room', 24, -24),
+      // (A third, with a Heavy MG Turret in it: the `mountseen` and `mountsplit` moments.)
+      ...room('gun_room', 0, 24),
+      { id: 'gun_turret', kind: 'mount', model: 'turret_mg', position: [-0.6, 0, 23], yaw: 0.35, faction: null, respawnSeconds: null },
       { id: 'alarm_light', kind: 'light', position: [24, 3.1, -24], yaw: 0, color: '#ff3020', intensity: 1.6, range: 12, fixture: 'ceiling', blink: 4 },
       { id: 'arc_turret', kind: 'mount', model: 'sentry_arc', position: [-24, 0, 24], yaw: 0, faction: null, respawnSeconds: null },
       { id: 'live_fence', kind: 'trap', trap: 'shock', position: [24, 0, 24], yaw: 0, activation: 'always', onSeconds: 2, offSeconds: 2, offsetSeconds: 0, startEnabled: true, damage: null, length: 12 },
@@ -22788,6 +22807,41 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       self.__botsHoldPin = setInterval(pin, 1000 / 60);
       return code;
     }, [id, on]);
+  /** The gun room's Heavy MG Turret manned and fired by a bot, or by you (your own trigger then); `on` false: they step off. */
+  const manTurret = (who, on) =>
+    sim(page, (m, me, [who, on]) => {
+      const t = m.mounts.find((x) => x.def.id === 'turret_mg');
+      const c = who === 'me' ? me : m.combatants().find((x) => x.bot);
+      if (!on) {
+        if (who !== 'me') (c.queue.fire = 0), delete c.queue.yaw;
+        m.leaveMount(c, true);
+        return true;
+      }
+      if (!c.mount) {
+        t.seats[0] = c.slot;
+        c.mount = { index: m.mounts.indexOf(t), seat: 0 };
+        c.move = m.seatMove(t, 0);
+        m.pendingEvents.push({ e: 'mount', s: c.slot, m: t.index, seat: 0 });
+      }
+      if (who !== 'me') (c.queue.yaw = t.yaw), (c.queue.fire = 2);
+      return c.mount.seat === 0;
+    }, [who, on]);
+  /** Count the flashes others are shown on slot by slot, and where the last one was (`window.__mountShots`). */
+  const countMountFlashes = () =>
+    page.evaluate(() => {
+      const v = window.__cs.view;
+      window.__mountShots = 0;
+      if (window.__remoteFlash) return;
+      window.__remoteFlash = v.remoteFlash;
+      v.remoteFlash = (slot, def, ...rest) => {
+        if (def?.id === 'core.mount_mg') (window.__mountShots++, (window.__mountEnd = v.muzzleOf(slot)));
+        return window.__remoteFlash.call(v, slot, def, ...rest);
+      };
+    });
+  const mountFlashes = () => page.evaluate(() => ({ shots: window.__mountShots, end: window.__mountEnd ? [window.__mountEnd.x, window.__mountEnd.y, window.__mountEnd.z].map((n) => +n.toFixed(2)) : null }));
+  const uncountMountFlashes = () => page.evaluate(() => { delete window.__cs.view.remoteFlash; delete window.__remoteFlash; });
+  // (The turret's barrel ends 2.16 m ahead of its pintle and 1.14 m up.)
+  const atBarrel = (s) => s.shots >= 20 && !!s.end && Math.hypot(s.end[0] - (-0.6 + 2.16 * Math.sin(0.35)), s.end[1] - 1.14, s.end[2] - (23 + 2.16 * Math.cos(0.35))) < 0.15;
   // The setting as the pause menu's Settings switch changes it (the menu itself stays shut).
   const setFlashing = (on) =>
     page.evaluate((on) => {
@@ -23079,6 +23133,49 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       },
       seen: () => page.evaluate(() => ({ ...window.__seen, lamps: window.__cs.view.flashLights.stats.peak })),
       sees: (_on, s) => s['core.nailgun'] >= 20 && s['core.stormvolt'] >= 6 && s.lamps >= 1,
+    },
+    {
+      // A mounted gun's flash at its own barrel's end (MOUNT-FLASH, 2026-12-24), 15 a second: nearer an onlooker in
+      // front than the hand gun of its gunner, where it was drawn before.
+      name: 'mountseen',
+      label: 'a bot at a Heavy MG Turret in a dark room, its barrel ending 2.5 m in front of you, the trigger held',
+      weapon: 'core.arc_caster',
+      me: [0, 0, 27.5],
+      look: aim([0, 0, 27.5], [0, 1.2, 24]),
+      bots: [[2.5, 0, 21]],
+      before: async () => {
+        await countMountFlashes();
+        await manTurret('bot', true);
+      },
+      after: async () => {
+        await manTurret('bot', false);
+        await uncountMountFlashes();
+      },
+      seen: mountFlashes,
+      sees: (_on, s) => atBarrel(s),
+    },
+    {
+      // Split screen: the first player at the turret, the second in front of its barrel (MOUNT-FLASH).
+      name: 'mountsplit',
+      label: 'the first player at a Heavy MG Turret in a dark room, the trigger held, the second player 2.5 m in front of its barrel',
+      weapon: 'core.arc_caster',
+      me: [2.5, 0, 21],
+      look: { yaw: 0.35, pitch: 0 },
+      two: [0, 0, 27.5],
+      look2: aim([0, 0, 27.5], [0, 1.2, 24]),
+      bots: [],
+      before: async () => {
+        await countMountFlashes();
+        await manTurret('me', true);
+        await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+      },
+      after: async () => {
+        await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+        await manTurret('me', false);
+        await uncountMountFlashes();
+      },
+      seen: mountFlashes,
+      sees: (_on, s) => atBarrel(s),
     },
     {
       // Your own Stormvolt, burst after burst (STORMVOLT-BURST, 2026-12-23): all three bolts of a burst flash and light the
@@ -34534,6 +34631,7 @@ try {
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
   if (drift.length) throw new Error(`flows missing from e2e/flowMap.mjs FLOWS or from run.mjs: ${drift.join(', ')}`);
   let only = process.env.E2E_ONLY?.split(',').filter(Boolean);
+  if (only && !only.length) throw new Error('E2E_ONLY is set but names no flow: nothing would run (leave it out for every flow)');
   if (!only && process.env.E2E_SHARD) {
     const [i, n] = process.env.E2E_SHARD.split('/').map(Number);
     const shard = assignShards(FLOWS, loadTimings(), n, FLOWS)[i - 1];

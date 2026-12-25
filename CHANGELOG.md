@@ -11,6 +11,20 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
+- Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
+- Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
+- Fixed: fighters killed far off lay stiff, an arm in the air or through the floor; their arms and legs now lie on the ground.
+- Fixed: when many die at once, one of them no longer stays standing, dead.
+- Fixed: in matches of more than 24, a fighter killed behind you left no body; it lies there when you turn round.
+- Furnished rooms are lighter to draw: furniture that can break is drawn together with the rest of its room until it breaks.
+- Fixed: on Medium and High graphics, a drum, crate or barrier that can break lost its shadow when you were some 15 to 25 m away.
+- Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
+- Fixed: on Low graphics our rocks and boulders are stone grey, as on Medium and High; they were nearly black.
+- Fixed: past a map's border, rocks, crates and buildings on a slope stand in the ground; some hung in the air, buildings by up to 7 m.
+- Fire and explosions are orange and their smoke is dark grey on every graphics level. On High they were cream, on Low and Medium the smoke was black.
+- Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
+- Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
+- Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
@@ -56,6 +70,7 @@ made only on a commit that passed CI on a check branch.
 - The card after a match keeps its buttons in sight in a small window, however much it unlocked.
 - Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
+- Fixed: the flash and the bullet streaks of a Heavy MG Turret and of the Gun Buggy's roof gun leave the gun's own barrel, for everyone looking on. They came out of the gun in the gunner's hands.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
 - Fixed: in a match without bots, friends who came by your invite link all landed on your side, with nobody to play against. The sides stay even now, and Breakthrough begins with your first friend.
@@ -116,6 +131,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots now find their way up every spiral stair, MapMaker's own too. On about one in ten they had none, depending on where on the map the stair stood.
 - Fixed: bots on Express Lobby hopped on the spot behind the rails of the lift shafts. They climb over to the ladders now and fight on the upper floors too.
 - Fixed: in split screen, the trees outside the map are drawn in full, with their shadows, for every player who stands near them. They were the flat far ones unless Player 1 was near too.
+- The rocks and fallen logs past the edge of 24 maps are our own now: stone, snow and sandstone in place of lilac blocks and red boxes.
+- In split screen the props past a map's edge are drawn in full for the player standing by them, not only for the first player.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: after you win a map in Story, the card shows the look the Story list promised, not the character's usual name and picture.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
@@ -164,6 +181,7 @@ made only on a commit that passed CI on a check branch.
 - Phones held upright: the main menu scrolls, so the featured map's Play, Rules and Edit buttons can be reached.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
+- Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: running exactly along the corner-to-corner line of a floor no longer stops you dead on open ground until you turn or let go; it could happen right after a spawn, with two movement keys held.

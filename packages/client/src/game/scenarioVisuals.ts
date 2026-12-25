@@ -2087,7 +2087,7 @@ export class ScenarioVisuals {
     const leaves = [-1, 1].map((side) => {
       const leaf = new TransformNode(`${name}_leaf${side}`, this.scene);
       leaf.parent = root;
-      this.box(`${name}_panel${side}`, leaf, [w - 0.02, DOOR.height, thick], [0, DOOR.height / 2, 0], steel);
+      this.box(`${name}_panel${side}`, leaf, [w, DOOR.height, thick], [0, DOOR.height / 2, 0], steel);
       if (blast) {
         for (const y of [0.35, DOOR.height - 0.35]) {
           this.box(`${name}_band${side}${y}`, leaf, [w - 0.06, 0.4, thick + 0.02], [0, y, 0], stripe);
@@ -2114,8 +2114,9 @@ export class ScenarioVisuals {
     lamp.position.set(0, DOOR.height + 0.25, 0);
     const lampMat = this.ownMat(e.locked ? '#e0412f' : '#3fd26b', 0.9);
     lamp.material = lampMat;
+    // Shut, the leaves meet each other and the walls (no light between them); open, they stand 1 cm inside the wall.
     const place = (open: number) => {
-      for (const { leaf, side } of leaves) leaf.position.x = side * (w / 2 + open * w);
+      for (const { leaf, side } of leaves) leaf.position.x = side * (w / 2 + open * (w + 0.01));
     };
     place(e.startOpen ? 1 : 0);
     let shown = e.startOpen ? 1 : 0;
@@ -2155,12 +2156,14 @@ export class ScenarioVisuals {
       hinge.parent = root;
       hinge.position.set(side * r, 0, 0);
       for (let k = 0; k < planks; k++) {
-        const w = leafW / planks;
-        // Plank k's middle, from the post in; its top on the arch at its outer edge (never above the stone).
-        const from = 0.02 + k * w;
-        const outer = r - from;
-        const h = spring + Math.sqrt(Math.max(0, r * r - outer * outer)) - 0.03;
-        this.box(`${name}_plank${side}${k}`, hinge, [w - 0.015, h, 0.12], [-side * (from + w / 2), h / 2, 0], k % 2 ? oak : dark);
+        // (The boards touch, and the two leaves in the middle: no light through a shut door.)
+        const w = r / planks;
+        // Plank k's middle, from the post in; its top on the arch at its inner edge (its outer corner stands in the
+        // stone, so nothing shows over the steps).
+        const from = k * w;
+        const inner = r - from - w;
+        const h = spring + Math.sqrt(r * r - inner * inner);
+        this.box(`${name}_plank${side}${k}`, hinge, [w, h, 0.12], [-side * (from + w / 2), h / 2, 0], k % 2 ? oak : dark);
       }
       for (const y of [0.5, 1.65]) this.box(`${name}_strap${side}${y}`, hinge, [leafW * 0.85, 0.11, 0.15], [-side * (leafW * 0.85) / 2, y, 0], iron);
       const ring = CreateCylinder(`${name}_ring${side}`, { diameter: 0.16, height: 0.04, tessellation: 10 }, this.scene);
@@ -2245,7 +2248,8 @@ export class ScenarioVisuals {
       hinge.parent = root;
       hinge.position.set(w, 0, 0);
       const leafW = DOOR.width - 0.06;
-      for (let k = 0; k < 6; k++) this.box(`${name}_plank${k}`, hinge, [leafW / 6 - 0.02, DOOR.height - 0.04, 0.12], [-0.03 - leafW / 12 - (k * leafW) / 6, DOOR.height / 2, 0], k % 2 ? oak : dark);
+      // (The boards touch each other, the posts and the lintel: no light through a shut door.)
+      for (let k = 0; k < 6; k++) this.box(`${name}_plank${k}`, hinge, [DOOR.width / 6, DOOR.height, 0.12], [(-(k + 0.5) * DOOR.width) / 6, DOOR.height / 2, 0], k % 2 ? oak : dark);
       for (const y of [0.45, DOOR.height / 2, DOOR.height - 0.45]) this.box(`${name}_strap${y}`, hinge, [leafW * 0.8, 0.12, 0.15], [-leafW * 0.4 - 0.03, y, 0], iron);
       const ring = CreateCylinder(`${name}_ringHandle`, { diameter: 0.18, height: 0.04, tessellation: 10 }, this.scene);
       ring.parent = hinge;

@@ -32,8 +32,9 @@ Each saving has its own switch (`game/perfSwitches.ts`): `?perfoff=propatlas`, `
    distance and size, as before); a level change rebuilds that square's index lists only. Merged meshes cast no shadow
    themselves: each model's copies that cast do so through static shadow-only thin instances at full detail, merged into
    the shadow proxies (as models with levels of detail already did since `smallcasters`), so the shadow pass is
-   unchanged. Breakable props keep their batches (they leave them when broken); props that ride movers, see-through ones
-   (glass) and heavy models with many copies keep their batches or GPU instances.
+   unchanged. Breakable props kept their batches then (since 24 December they are merged too: "What can break too",
+   below); props that ride movers, see-through ones (glass) and heavy models with many copies keep their batches or GPU
+   instances.
    - **The sink and the mirror.** St. John's has no mirror over its sinks (the dorm rooms' sink stands by a desk, a
      closet and the door; nowhere on the map is there a mirror prop), and its 124 sinks stay a thin-instance batch: merged
      they would copy 3,544 vertices 124 times (440,000 vertices for one model) to save one draw per 128 m square. With
@@ -139,6 +140,76 @@ maps and factors; only its flat base colour moves).
 MapMaker's palette pictures of the 1,362 changed props and set pieces were made again (`build-palette-atlas.mjs`); the
 household pack's sheet side by side with the old one shows the same colours (framed a little larger by today's
 thumbnail renderer).
+
+## What can break too (BREAK-MERGED, 24 December 2026)
+
+Furniture breaks, so in a furnished room most pieces were left out of the merging above: eight copies or more of a model
+file were a batch of their own, fewer were GPU instances, and each file in view was a draw or more. Every colour of a
+piece is a file of its own. The Capacity session found it on St. Jasper's furnished copy (254 breakable pieces of 55
+files; `wip/stj-capacity`, docs/verify/2026-12-24-stj-capacity/): 45 of 303 draws on Low.
+
+**Now a breakable piece is merged with its square's other props while it stands** (`game/propBatches.ts`;
+`?perfoff=breakmerge`: as before). The same rules say whether a model may be merged at all: opaque parts, its vertices
+times its copies under 120,000.
+
+- **It breaks:** the piece is out of its square's index lists in the next frame drawn, the one its debris first shows in,
+  as before. The lists are made again once a frame (`stepBroken`), whatever many broke: ten pieces a blast breaks are one
+  list for each material they use, not ten.
+- **A new round** brings it back the same way. Somebody who joins late never sees what is already broken.
+- **Its shadow** (Medium and High) never goes into the shadow proxies, which can't change. A shadow-only batch of the
+  model's breakable copies in the square casts it (`breakShadows`, drawn by no camera), leaves the broken out, and counts
+  its changes (`thinVersion`), so the still-shadow cache draws it again only when something breaks. Indoors nothing casts
+  a sun shadow, so most furniture needs none: on the furnished copy 19 of the 254 pieces cast, in 5 batches.
+- **Changing its level of detail** it dithers from one look to the other as other merged props do (`game/propFade.ts`); a
+  piece that breaks in the middle of that is gone from both.
+- **After a lost graphics context** the squares are made again from their models, without what is broken.
+
+**Draw calls**, the mean of eight places, before → after on one build (`?perfoff=breakmerge` and without), 844 × 390,
+nobody else on the map, `tools/perf/client-perf.mjs` `PERF_STILL=1`. St. Jasper's places are the Capacity session's eight;
+the other maps' are the tool's four and the four where the most breakable furniture stands in view:
+
+| Map | Low | High |
+|---|---|---|
+| St. Jasper's, the furnished copy | 303 → **258** | 434 → **381** |
+| St. Jasper's, as it is on main | 238 → **227** | 356 → **345** |
+| Backwoods | 290 → **267** | |
+| Iron Tide | 256 → **241** | |
+| Diamond Park | 185 → **168** | 268 → **234** |
+| Grand Marquee | 156 → **139** | |
+| Ironhold Prison | 122 → **108** | |
+| Iron Maw (no rooms: few kinds, far apart) | 225.0 → 225.5 | 294 → **272** |
+| Breakyard (a yard of crates) | 88.1 → 89.9 | 214 → **189** |
+
+On the furnished copy the pieces drawn one by one fall from 42.5 to 3.9 draws and their own batches from 19.8 to 2.4;
+the merged squares rise from 53.9 to 64.6. Triangles rise by 0.3 %, since a square is drawn whole. On High the shadows
+get cheaper too: a piece drawn as a GPU instance drew its shadow again in every frame (`stillable`, game/shadowCache.ts),
+now it is in the still-shadow cache. The two that rise on Low have no rooms: a few kinds spread over several squares,
+where one draw for all copies of a kind becomes one for each square.
+
+**What a break costs** in the frame it shows in (`shown` and `stepBroken`: the new index lists and their upload), in the
+densest square of each map, 60 times, software rendering (the graphics card's own part isn't in it):
+
+| Densest square | One piece | Ten by one blast |
+|---|---|---|
+| The furnished copy: 465 copies, 70 can break, 812,000 indices | 0.1 ms, 1 list, 88 KB | 0.6 ms, 3 lists, 834 KB |
+| Backwoods: 95 copies, 82 can break, 77,000 indices | 0.1 ms, 1 list, 35 KB | 0.1 ms, 1 list, 30 KB |
+| Breakyard: 16 copies, all can break, 27,000 indices | under 0.1 ms, 1 list, 24 KB | under 0.1 ms, 1 list, 4 KB |
+
+It was under 0.1 ms before. A copy changing its level of detail runs the same code and costs the same, as it did.
+
+**The picture is the same** whole, in the frame a piece breaks and the two after it, with it lying broken, after a lost
+graphics context and in the next round: the camera held, Low and High, the furnished copy with 37 pieces broken and
+Breakyard with 18, at most 0.11 % of pixels more than 24 steps apart, all of them the hands in front and leaves in the
+wind. (Right after a lost context a wall's shadow can be missing for up to 240 frames: in one picture before this change,
+in one after it.) Two differences, both the merged look's:
+
+- A piece with fewer than eight copies on the map used to jump to its simpler look; it dithers over now.
+- It keeps its shadow then. The simpler look of a GPU instance cast none in the player's own shadow map (`castsIn`,
+  game/atmosphere.ts), so a drum's shadow went out some 24 m away.
+
+**Memory and loading**, the furnished copy on Low, three loads each: 257 → 267 MB of vertex and index buffers (each copy
+has vertices of its own), 317 → 320 MB of arrays in the page, the script heap the same (390, 388 MB), the time to play
+the same (65.4, 63.9 s on this machine).
 
 ## What's left
 

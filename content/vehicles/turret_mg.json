@@ -12,7 +12,7 @@
       "role": "gunner",
       "label": "Gunner",
       "offset": [0, 0, -1.5],
-      "weapon": "core.mount_mg",
+      "weapon": "core.mount_mg", "muzzle": [0, 1.14, 2.16],
       "arc": 1.4
     }
   ],
