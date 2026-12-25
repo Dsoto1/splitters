@@ -6216,6 +6216,7 @@ export class GameSession {
     // sky and effect shaders in one long frame (over a second in software on a busy machine), and the welcome waited
     // behind it: the editor flow's TEST-start flake (2026-11-18). Those shaders build after the map, under the loading screen.
     if (!this.map) return;
+    this.view.behindVeil = this.loadingUp && perfOn('veildraws');
     if (!perfProbe.on) return this.view.render();
     this.view.countDraws();
     const r0 = performance.now();
