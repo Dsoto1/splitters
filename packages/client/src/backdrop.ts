@@ -549,15 +549,20 @@ export class BackdropVisuals {
   /**
    * Dress the belt past the border so the map's edge blends into the
    * scenery: trees and rocks, cacti, ruins, containers or low city blocks,
-   * thick close in and thinning out, chosen by the theme and scenery.
+   * thick close in and thinning out, chosen by the theme and scenery. It
+   * holds so many things at most; round a long border each stretch keeps the
+   * same share of its own, so no side is left bare.
    */
   private buildBelt(doc: MapDocument, area: PlayArea, rand: () => number): void {
     const p = this.profile;
     const g = this.ground;
     if (!g || (!p.props.length && !p.buildings)) return;
-    const pick = <T>(xs: readonly T[]) => pick3(rand, xs);
-    let placed = 0;
     const budget = Math.round(900 * p.density);
+    /** What could stand there, all the way round: groups of one to three things, each with what puts it there. */
+    const groups: (() => void)[][] = [];
+    let wanted = 0;
+    // (What the far scenery draws from `rand` after this has always followed the things up to the budget: those past it take a sequence of their own.)
+    const more = seeded(`${doc.metadata.id} belt`);
     const copies: EnvCopy[] = [];
     const rocks: EnvCopy[] = [];
     const props: PropEntity[] = [];
@@ -576,38 +581,55 @@ export class BackdropVisuals {
         const cluster = 1 + Math.floor(rand() * 3);
         const d = d0 + rand() * (d1 - d0);
         const side = (rand() - 0.5) * 4;
-        const model = pick(p.props);
-        for (let c = 0; c < cluster && placed < budget; c++) {
-          const cd = d + (rand() - 0.5) * 6;
-          const cs = side + (rand() - 0.5) * 6;
+        const model = pick3(rand, p.props);
+        const group: (() => void)[] = [];
+        groups.push(group);
+        for (let c = 0; c < cluster; c++) {
+          const own = wanted++ < budget ? rand : more;
+          const cd = d + (own() - 0.5) * 6;
+          const cs = side + (own() - 0.5) * 6;
           const px = x + ox * cd - oz * cs;
           const pz = z + oz * cd + ox * cs;
           const far = 1 + cd / 90;
-          placed++;
-          if (p.buildings && c === 0 && rand() < 0.55) {
-            this.cityBlock(doc, px, pz, Math.atan2(ox, oz), rand, far);
+          if (p.buildings && c === 0 && own() < 0.55) {
+            const looks = [own(), own(), own(), own()];
+            group.push(() => this.cityBlock(doc, px, pz, Math.atan2(ox, oz), () => looks.shift()!, far));
             break;
           }
-          if (!this.models || !p.props.length) continue;
-          // Clusters mix in a neighbour or two from the same set.
-          const m = c === 0 || rand() < 0.6 ? model : pick(p.props);
-          if (m.startsWith('env.')) {
-            const yaw = rand() * Math.PI * 2;
-            const fit = rockFit(m);
-            const scale = fit ? (1 + rand() * 0.7) * far * fit : (0.85 + rand() * 0.5) * Math.min(1.6, far);
-            const y = fit ? this.seat(px, pz, yaw, scale, rockFoot(m)) : this.drawnAt(px, pz) - 0.1;
-            (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw, scale });
+          if (!this.models || !p.props.length) {
+            group.push(() => undefined);
             continue;
           }
-          const own = rand() * Math.PI * 2;
-          const scale = (1 + rand() * 0.7) * far * 1.2;
-          const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
-          const yaw = this.turnOn(px, pz, own, w * scale, l * scale);
-          const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
-          props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
+          // Clusters mix in a neighbour or two from the same set.
+          const m = c === 0 || own() < 0.6 ? model : pick3(own, p.props);
+          const turn = own() * Math.PI * 2;
+          const size = own();
+          group.push(() => {
+            if (m.startsWith('env.')) {
+              const fit = rockFit(m);
+              const scale = fit ? (1 + size * 0.7) * far * fit : (0.85 + size * 0.5) * Math.min(1.6, far);
+              const y = fit ? this.seat(px, pz, turn, scale, rockFoot(m)) : this.drawnAt(px, pz) - 0.1;
+              (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw: turn, scale });
+              return;
+            }
+            const scale = (1 + size * 0.7) * far * 1.2;
+            const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
+            const yaw = this.turnOn(px, pz, turn, w * scale, l * scale);
+            const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
+            props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
+          });
         }
       }
     });
+    // Whole groups go or stay: as many as the budget's share of what was wanted up to here (all of them where it suffices).
+    let seen = 0;
+    let kept = 0;
+    for (const group of groups) {
+      seen += group.length;
+      if (kept + group.length / 2 > (budget / wanted) * seen || kept + group.length > budget) continue;
+      kept += group.length;
+      for (const put of group) put();
+    }
     this.scatter(copies, false);
     // In squares as wide as the belt's props: few species, seen all round, so narrow squares only add draws.
     this.scatter(rocks, false, BLOCK_CELL, false);

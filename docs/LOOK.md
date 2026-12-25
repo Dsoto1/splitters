@@ -293,6 +293,12 @@ end would be deep in the ground. Of 5,843 props on the 26 shipped maps that have
 than half its height in the ground (30 would, a tank wagon up to its frame), 20 more than a third (136). Test:
 `packages/client/test/beltGround.test.ts`.
 
+There are at most 900 of these things times the look's own thickness (`BELTS`, `density`). Round a border too long for that
+(from about 240 m a side) every stretch keeps the same share of its groups of one to three. Until 2026-12-25 they were set
+going round from one corner until the number ran out, and the last side stayed bare, on eight shipped maps: St. Jasper's had
+8 things in the west and 456 in the south (252 to 336 a side now), Flavius Rule 1 and 143. Where the number suffices,
+nothing moved, and the far scenery stands as it did on every map. Test: `beltGround.test.ts`, "past a long border".
+
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
