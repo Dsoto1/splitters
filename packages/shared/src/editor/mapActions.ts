@@ -33,7 +33,7 @@ import { riverLine, riverUphill } from '../map/rivers.ts';
 import { resolveBackdrop } from '../map/backdrop.ts';
 import { formatTime, timeOfDayApplies } from '../map/timeOfDay.ts';
 import { pathGeometry, trackPointAt } from '../map/track.ts';
-import { SetPieceRoleValues, type MapPath } from '../map/schema.ts';
+import { PATH_STYLES, SetPieceRoleValues, type MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
@@ -53,7 +53,7 @@ import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
-import { PATH_GRAB_M, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
+import { newPath, PATH_GRAB_M, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
@@ -681,6 +681,26 @@ export class MapActions {
     return trackPointAt(this.shownGround(), x, y, z);
   }
 
+  /**
+   * A new road, street or walk through `points` ([x, z], in order), as the Paths tool's clicks draw one: the first two make
+   * the path, each one after adds a point at its end, on the ground as shown by then (the path so far laid into it). Like a
+   * point moved or added here, each goes exactly where it is told (as with Alt held). Returns its id. Refused, it leaves the
+   * map as it was.
+   */
+  drawPath(points: readonly (readonly [number, number])[], look: { style?: MapPath['style']; width?: number } = {}): string {
+    if (points.length < 2) throw new Error('a path needs 2 points or more');
+    points.forEach(([x, z], i) => {
+      const by = points.slice(0, i).findIndex((q) => Math.hypot(q[0] - x, q[1] - z) <= PATH_GRAB_M);
+      if (by >= 0) throw new Error(`the path has a point at ${r2(x)}, ${r2(z)} already (its point ${by}): a click there takes hold of that one`);
+    });
+    const floor = this.level * this.doc.classicStructure.levelHeight;
+    const drawn = newPath('road', points.map(([x, z]) => [x, floor, z]), look);
+    const id = drawn.id;
+    this.run('Draw path', setPathsCommand(this.doc, [...(this.doc.paths ?? []), { ...drawn, points: points.slice(0, 2).map(([x, z]) => this.pathSpot(x, z, floor)) }]));
+    for (const [x, z] of points.slice(2)) this.setPath('Add path point', id, withPathPointAdded(this.path(id), this.path(id).points.length, this.pathSpot(x, z, floor)));
+    return id;
+  }
+
   /** A path's point: its number (0 is the start), `first`, `last`, or the one nearest a place [x, z]. */
   pathPointIndex(id: string, at: number | string | readonly [number, number]): number {
     const { points } = this.path(id);
@@ -1007,6 +1027,18 @@ export class MapActions {
       case 'preset': {
         const id = this.placePreset(need(s.tile, 'tile') as string, Number(s.x), Number(s.y), Number(s.z ?? s.level ?? this.level), (Number(s.rot ?? this.rotation) % 4) as Rotation);
         return `placed ${id}`;
+      }
+      case 'path': {
+        const style = need(s.style, 'style') as MapPath['style'];
+        if (!PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
+        const width = s.width === undefined ? undefined : Number(s.width);
+        if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
+        const p = this.path(this.drawPath(need(s.points, 'points') as [number, number][], { style, width }));
+        const end = (i: number): string => {
+          const to = pathEndJoin(this.doc.paths!, p, i);
+          return to ? `joined to ${to.on.id}` : 'open';
+        };
+        return `${p.id}: ${p.style}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m long, its start ${end(0)}, its end ${end(p.points.length - 1)}`;
       }
       case 'pathstyle': {
         const paths = this.doc.paths ?? [];

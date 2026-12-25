@@ -184,6 +184,10 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one
+  height. The one that ends comes to the other's edge 1.5 cm under it (1.2 cm more for each path that comes in over it at
+  the same place) and runs on for 20 cm, 3 cm under it: no two of them ever lie at the same height at the same place.
+  Only paths that lie over one another anywhere else still have a rank each.
 
 - **In a match nothing of it lies under a floor** (underFloors.ts, `FloorsOverWalks`). Where the top of a solid lies at
   most 20 cm over a walk or road, the ribbon is cut along that solid's sides, and where it comes out through its top; the
@@ -282,8 +286,7 @@ their old heights. Only the edge
 itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
 triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
 A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
-same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
-trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
+same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles). Test:
 `packages/client/test/coastEdge.test.ts`.
 
 What stands out there (trees, rocks, props, city blocks: `buildBelt`) stands on the ground as it is drawn (`drawnAt`: on the
@@ -298,11 +301,29 @@ end would be deep in the ground. Of 5,843 props on the 26 shipped maps that have
 than half its height in the ground (30 would, a tank wagon up to its frame), 20 more than a third (136). Test:
 `packages/client/test/beltGround.test.ts`.
 
+There are at most 900 of these things times the look's own thickness (`BELTS`, `density`). Round a border too long for that
+(from about 240 m a side) every stretch keeps the same share of its groups of one to three. Until 2026-12-25 they were set
+going round from one corner until the number ran out, and the last side stayed bare, on eight shipped maps: St. Jasper's had
+8 things in the west and 456 in the south (252 to 336 a side now), Flavius Rule 1 and 143. Where the number suffices,
+nothing moved, and the far scenery stands as it did on every map. Test: `beltGround.test.ts`, "past a long border".
+
+A forest border stands on that land as it is drawn too (`BackdropVisuals.landAt`); over the map's own ground, and where
+no land is drawn, it keeps to the ground at the line, and a coast side's forest to the coast's own land. Until
+2026-12-25 it stood at the height of the map's edge however the land went on: up to 5 m in the air (Apex Ring,
+Backwoods, Norman Shores), and on all seven maps with a forest on land 27 to 70 of 100 things were more than 2 m deep in
+a hillside. The same trees in the same places; the back rows now show whole, up the hills. A dark band 9 to 15 m high
+stood among the rows until then, against daylight. The trees close the view without it, and on a slope it showed between
+their crowns as black patches: it is gone. Only on sand, where palms stand on bare trunks and pale land would show
+between them, a low one stays under the crowns (3 to 7 m, `SHADE` in `borderVisuals.ts`; no shipped map has such a
+wood). Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
+`packages/client/test/borderForest.test.ts`.
+
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
 The border (cliffs, forest, skyline, fence, shore) is drawn again too, only when the ground on or past a line that has one
-changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`). Test: `packages/client/test/borderSculpt.test.ts`.
+changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`), and a forest when the land outside
+takes another shape (`landShape`: a stroke on another side can do that). Test: `packages/client/test/borderSculpt.test.ts`.
 
 ### Lamps' tiles: no dark band at the view's edge
 
@@ -593,8 +614,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
   offset is one step past its receiver's own (`BIAS`), so it draws over a road as a road draws over the ground.
 - **Built once.** On landing: the triangles near it are gathered (a big mesh, a terrain or a merged level, keeps a grid
   of its triangles by 4 m cell in its own space, made once, ahead in idle moments after loading), and the decal is
-  clipped from those few hundred triangles, not the whole mesh. After that a splat changes only its material's numbers
-  (and its texture coordinates while it spreads in). Cost: docs/perf/2026-12-05-wrapped-splats.md.
+  clipped from those few hundred triangles, not the whole mesh. Of a merged batch near it only the copies under the
+  splat are placed (`copiesNear`), and of their triangles only those that face its way. While the match loads one scorch
+  is laid on the ground under you and taken away (`rehearse`), so the first blast of a fight finds all of this ready.
+  After that a splat changes only its material's numbers (and its texture coordinates while it spreads in). Cost:
+  docs/perf/2026-12-05-wrapped-splats.md.
 - **Cap.** 48 lying at once (content/vfx.json `map.splats.cap`); past that the oldest fades out (a hazard's patch last).
   A spray's small specks are skipped when a frame already built three, or one of its kind lies right there.
 - **The look** (shared data, content/vfx.json `map.splats`; shapes drawn in code, splatShapes.ts): four irregular
@@ -612,7 +636,8 @@ it, and on a slope or over a kerb a disc floated or cut in.
   as a white sheet), and the fades are slow. No new kind of bright moment, so no new flicker-check moment.
 - **Pictures**, before (the discs) and after, close and from 10 m: oil, goo and blood on a grass slope and a paved floor
   (St. Jasper's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
-  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
+  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data) and splatsSearch.test.ts
+  (what a mark looks at, and that it costs nothing for what isn't under it).
 
 ## Burning patches (lit oil, a molotov's fire; game/patchFire.ts, game/fireSpread.ts)
 
@@ -1197,7 +1222,7 @@ What flickered, and what the setting does to each:
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
-| Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
+| Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling. As the body falls a power-up's colour and the spawn shield's blue go out, and a see-through one (Phantom, a cloaked Shade) turns solid (`GameView.asMade`) | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
 | Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v64) | soft-edged shadows (95 % of the sun's light, 35 % of the sky's) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 | Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |

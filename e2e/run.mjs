@@ -1871,6 +1871,63 @@ async function editoruxFlow(browser) {
   await page.keyboard.press('Control+z');
   await page.waitForFunction((n) => window.__editor.doc.paths?.at(-1)?.points.length === n, was.points.length, { timeout: T(5000) }).catch(() => {});
   {
+    // An end by another path: a ring shows where the map is drawn with the two joined, and a click or a drag puts the end
+    // right there; with Alt held it stays under the pointer. One undo step each.
+    const before = (await doc()).paths.length;
+    await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 30 }));
+    await page.selectOption('#ed-path-list', '');
+    for (const [x, z] of [[18, 33], [42, 33]]) await clickAt(x, 0, z);
+    await page.selectOption('#ed-path-list', '');
+    await clickAt(30, 0, 20);
+    const by = (await doc()).paths.at(-1);
+    // (60 cm before that path's edge.)
+    const edge = by.points[0][2] - by.width / 2;
+    const near = await at(30, 0, edge - 0.6);
+    const ringSays = (says) => page.waitForFunction((says) => {
+      const [ring, line] = [window.__editor.view.scene.getMeshByName('pathRing'), document.getElementById('ed-target').textContent];
+      return ring && new RegExp(says).test(line) && { x: ring.position.x, z: ring.position.z, line };
+    }, says, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
+    const end = async () => (await doc()).paths.at(-1).points[1];
+    await page.mouse.move(near.x, near.y);
+    const shown = await ringSays('^Click: the end joins Path \\d+');
+    await shot('path-join-ring');
+    await page.mouse.click(near.x, near.y);
+    await page.waitForFunction((n) => window.__editor.doc.paths.length === n, before + 2, { timeout: T(5000) }).catch(() => {});
+    const clicked = await end();
+    check(shown && Math.abs(shown.z - edge) < 0.02 && Math.hypot(clicked[0] - shown.x, clicked[2] - shown.z) < 0.02, `a path's end put by another path goes to that one's edge, where a ring showed it before the click (${JSON.stringify({ edge, shown, clicked })})`);
+    // Taken hold of again: with Alt it stays 60 cm off, without it goes to the edge.
+    const dragEnd = async (held) => {
+      const from = await end();
+      const h = await at(from[0], from[1], from[2]);
+      if (held) await page.keyboard.down(held);
+      await page.mouse.move(h.x, h.y);
+      await page.waitForFunction(() => window.__editor.paths.hovering === 'point', null, { timeout: T(5000) }).catch(() => {});
+      await page.mouse.down();
+      await page.mouse.move(near.x + 40, near.y + 20, { steps: 3 });
+      await page.mouse.move(near.x, near.y, { steps: 3 });
+      const says = await ringSays(held ? '^Stays here \\(Alt\\).*Path \\d+' : '^Joins Path \\d+');
+      await page.mouse.up();
+      if (held) await page.keyboard.up(held);
+      return { says, put: await end() };
+    };
+    const free = await dragEnd('Alt');
+    check(free.says && Math.abs(free.says.z - edge) < 0.02 && Math.abs(free.put[2] - (edge - 0.6)) < 0.15, `with Alt held a dragged end stays under the pointer, the ring and the line below telling that it is drawn joined (${JSON.stringify(free)})`);
+    const snapped = await dragEnd('');
+    check(snapped.says && Math.abs(snapped.put[2] - edge) < 0.02 && !(await page.evaluate(() => window.__editor.view.scene.getMeshByName('pathRing'))), `a dragged end goes to the other path's edge, and the ring goes (${JSON.stringify(snapped)})`);
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction((z) => window.__editor.doc.paths.at(-1).points[1][2] === z, free.put[2], { timeout: T(5000) }).catch(() => {});
+    check(JSON.stringify(await end()) === JSON.stringify(free.put), 'one undo puts the end back where it was');
+    // (The map as it was, its path open in the pane again.)
+    for (let n = 0; n < 6 && (await doc()).paths.length > before; n++) {
+      const rev = await page.evaluate(() => window.__editor.history.revision);
+      await page.keyboard.press('Control+z');
+      await page.waitForFunction((r) => window.__editor.history.revision !== r, rev, { timeout: T(5000) }).catch(() => {});
+    }
+    await page.selectOption('#ed-path-list', road.id);
+    await page.evaluate(() => window.__editor.view.focus({ x: 30, y: 0, z: 40 }));
+    await settle();
+  }
+  {
     // Fit ground to a path, and the path onto the ground (the Paths pane's Ground buttons): one undo step each.
     // The ground as made at a point (between the terrain's vertices), and the edit count.
     const groundAt = (x, z) => page.evaluate(([x, z]) => {
@@ -9854,6 +9911,8 @@ async function editorTerrainGridChecks(browser) {
   await frames(page, 3);
   await page.selectOption('#ed-bd-border-east', 'coast');
   await page.waitForFunction(() => window.__editor.view.scene.meshes.some((m) => m.name === 'border_coast' && !m.isDisposed()), null, { timeout: T(10000) }).catch(() => {});
+  // (Its forest is trees, which are loaded: they stand a moment after the land does.)
+  await page.waitForFunction(() => window.__editor.view.border.scatters.some((s) => (s.stats()?.copies ?? 0) > 0), null, { timeout: T(30000) }).catch(() => {});
   const coast = await page.evaluate(() => {
     const ed = window.__editor;
     const t = ed.doc.terrain;
@@ -9862,10 +9921,10 @@ async function editorTerrainGridChecks(browser) {
     const sea = ed.view.scene.meshes.find((m) => m.name === 'border_coast_sea' && !m.isDisposed());
     land?.refreshBoundingInfo();
     const b = land?.getBoundingInfo().boundingBox;
-    return { sides: ed.doc.backdrop?.borderSides, verts: land?.getTotalVertices() ?? 0, minX: b?.minimumWorld.x, x1, sea: !!sea, canopy: ed.view.scene.meshes.some((m) => m.name === 'border_canopy' && !m.isDisposed()) };
+    return { sides: ed.doc.backdrop?.borderSides, verts: land?.getTotalVertices() ?? 0, minX: b?.minimumWorld.x, x1, sea: !!sea, trees: Math.max(0, ...ed.view.border.scatters.map((s) => s.stats()?.copies ?? 0)) };
   });
   check(!mainHasCoast && coast.sides?.east === 'coast' && coast.sides?.south === 'water', `the coast is a per-side border choice (${JSON.stringify(coast.sides)})`);
-  check(coast.verts > 500 && coast.minX >= coast.x1 - 1 && coast.sea && coast.canopy, `the coast is drawn past the east line: its land, the sea past the beach, forest inland (${JSON.stringify(coast)})`);
+  check(coast.verts > 500 && coast.minX >= coast.x1 - 1 && coast.sea && coast.trees > 100, `the coast is drawn past the east line: its land, the sea past the beach, forest inland (${JSON.stringify(coast)})`);
   await page.evaluate(([x, z]) => window.__editor.view.focus({ x, y: 0, z }), [coast.x1 + 10, -20]);
   await frames(page, 4);
   await shot('coast-border');
@@ -21129,21 +21188,23 @@ async function storyFlow(browser) {
   await page.waitForSelector('#story-detail-jade_empire');
   const after = await page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent, next: !document.querySelector('#story-launch-vinefall_sanctum').disabled, won: document.querySelector('#story-launch-jungle_steps').textContent }));
   check(/In Progress/.test(after.status) && after.next && after.won === 'Replay', `the next map opens and the sector reads In Progress (${JSON.stringify(after)})`);
-  // Match Setup: Vinefall Sanctum is open in Story, but not won, so it can't be hosted yet; Cradle of Idols can.
+  // Match Setup: the sector's second map is open in Story, but not won, so it can't be hosted yet; the first can.
+  // (By the names the maps have: the flow asks for the sector's maps, not for what is on them.)
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.click('#nav-play');
   await page.waitForSelector('#map-cards');
+  const [wonMap, nextMap] = await page.evaluate(() => ['jungle_steps', 'vinefall_sanctum'].map((id) => window.__front.maps.find((m) => m.key === id)?.metadata.name));
   const locked = await page.$$eval('.map-card.locked', (cs) => cs.map((c) => c.querySelector('b')?.textContent));
   // (Its tile, then Start Match: why not stands by the button that would start it.)
   await page.evaluate(() => document.querySelector('#map-cards .map-card[data-map="vinefall_sanctum"]').click());
-  await page.waitForFunction(() => document.getElementById('setup-map-name')?.textContent === 'Vinefall Sanctum' && !document.querySelector('#match-setup.d-wait'), null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction((name) => document.getElementById('setup-map-name')?.textContent === name && !document.querySelector('#match-setup.d-wait'), nextMap, { timeout: T(20000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('arcade-start').click());
-  const refused = await page.waitForFunction(() => /Win Vinefall Sanctum in Story/.test(document.getElementById('arcade-refused')?.textContent ?? ''), null, { timeout: T(10000) }).then(() => true, () => false);
+  const refused = await page.waitForFunction((name) => (document.getElementById('arcade-refused')?.textContent ?? '').includes(`Win ${name} in Story`), nextMap, { timeout: T(10000) }).then(() => true, () => false);
   const stillMenu = await page.evaluate(() => !document.getElementById('menu').hidden && !window.__cs);
-  check(refused && stillMenu && locked.length >= 5 && !locked.includes('Cradle of Idols'), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
-  // The Story collection (in the Filter window): a row per sector from the data: Cradle of Idols won, Vinefall Sanctum next in Story (still
-  // locked for hosting until won), Step Temple locked; the other sectors' first maps open; an Unknown tile each.
+  check(refused && stillMenu && locked.length >= 5 && locked.includes(nextMap) && !locked.includes(wonMap), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
+  // The Story collection (in the Filter window): a row per sector from the data: its first map won, the second next in Story (still
+  // locked for hosting until won), the third locked; the other sectors' first maps open; an Unknown tile each.
   await page.click('#map-filter');
   await page.click('#map-kind-story');
   await page.click('#mf-done');
@@ -28618,21 +28679,36 @@ async function quarters(browser, n) {
   check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
   if (n === 3) {
     // A resize that changes nothing, with nobody moving: the map stays drawn. (Setting a canvas's size empties it.)
-    const still = await page.evaluate(() => new Promise((done) => {
+    // The match goes on meanwhile, and an arrow a pixel further on is another picture: the map is given the same arrows
+    // and marks from the first frame to the last.
+    const still = await page.evaluate(async () => {
       const cv = document.getElementById('couch-panel-map');
+      const { scene } = window.__cs.view;
+      const { minimap } = window.__cs.hud;
       const lit = () => {
         const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
         let k = 0;
         for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) k++;
         return k;
       };
+      const frames = (n) =>
+        new Promise((on) => {
+          const last = scene.getFrameId() + n;
+          const look = () => (scene.getFrameId() < last ? requestAnimationFrame(look) : on());
+          requestAnimationFrame(look);
+        });
+      const draw = minimap.drawShared;
+      let held = null;
+      minimap.drawShared = (canvas, k, arrows, marks) => draw.call(minimap, canvas, k, ...(held ??= structuredClone([arrows, marks])));
+      await frames(3);
       const before = lit();
       window.dispatchEvent(new Event('resize'));
-      const drawn = window.__cs.view.scene.getFrameId() + 3;
-      const look = () => (window.__cs.view.scene.getFrameId() < drawn ? requestAnimationFrame(look) : done({ before, after: lit() }));
-      requestAnimationFrame(look);
-    }));
-    check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
+      await frames(3);
+      const after = lit();
+      delete minimap.drawShared;
+      return { before, after, held: held?.map((a) => a.length) };
+    });
+    check(still.held && still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
@@ -34825,6 +34901,8 @@ try {
   // (The flows' server stays on its map: no vote between matches travelling it elsewhere mid-run.)
   start('pnpm', ['--filter', '@tiletrigger/server', 'start'], { PORT: String(SERVER_PORT), BOT_FILL: '3', QUIET_STATS: '1', MAP_VOTE: '0' });
   await waitForHttp(CLIENT);
+  // (And for the flows' server: a page that asks before it listens is refused, once and for all, and `online` came first on a slow machine twice.)
+  await waitForHttp(`http://127.0.0.1:${SERVER_PORT}/info`, 60000);
   await sleep(1500);
   const launch = () => chromium.launch(launchOpts({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
   let browser = await launch();

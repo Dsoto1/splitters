@@ -17,6 +17,11 @@ made only on a commit that passed CI on a check branch.
 - Changed: MapMaker no longer offers the last building and street tiles in the older models by Kenney and Quaternius (Brownstone, Midrise, Office Block, City Street and City Crossroads, Neon Megacity's towers, shop and apartment block). Take Street and Intersection, or rooms with a facade. A map that has them opens, plays and saves as before.
 - The Neon Megacity reward shows one of its pieces, no longer a plain grey slab.
 - Fixed: in MapMaker, the boards along the ends of a gable or lean-to roof reach right down to the eaves. A small dark gap showed under each board's lower end, and at a lean-to's high wall a strip of the roof stuck out past the board. Houses already on a map look right at once.
+- St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.
+- St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.
+- St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.
+- St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside and out, with furnished rooms and more ways in.
+- MapMaker's Publish, for the game's owner: a map can go out in the place of an official one. That map's favourites, Story wins and unlocks stay, and before it goes a list says what would break or change.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
@@ -24,11 +29,19 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in third person you could see through a wall you walked beside; the camera now comes in until its whole picture is on your side.
 - Third person: turning past the end of a wall, the camera glides back out behind you instead of jumping there in one frame.
 - Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.
+- Fixed: lying under a parked truck or behind a market stall you are no longer told that you left the play area, and moved away after six seconds. Whoever can crawl out is left alone.
+- Fixed: a player pressed into a very tight spot, under a sloped block or a wall hanging too low, could creep into it and come out on the other side. Solid blocks hold now, at any size and in every stance.
+- Fixed: running, crawling or sprinting exactly from corner to corner of a very large floor could still stand still for up to a second.
+- Roads, streets and walks that meet run into one another, in every map: rounded corners instead of square ends lying over the other road, a street's lines open for another street and go round into its own, and a road no longer sinks or heaves where a drive or a walk ends on it.
+- MapMaker: the end of a road or path goes right onto the path it is dropped beside, and a ring shows where. With Alt held it stays where you put it; for a gap leave more than 1 m, or more than half the path's width.
 - You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
+- Fixed: a large character could hang at the top of a ladder under a low roof (on Maple Court and Ironhold Prison's towers) and never get onto the floor.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
+- The first explosion of a match makes the picture catch less, most of all on maps with many props: part of its work is done while the match loads.
+- Bots at a look-out placed in MapMaker crouch or stand where a window sill or a parapet would block their view lying down.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - Split screen: players 2 to 4 can raise their shield (LT, held), see it on their arm, and read its wear and the button that plants it; with three or four players those lines stand clear of everything else.
 - Fixed: with three or four players in a low window, armour or crouching made the health panel grow onto the line that says what Use does.
@@ -36,6 +49,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a fighter killed behind you beside a wall or a crate no longer lies inside it with the legs sticking out.
 - Fixed: a body on a hillside lies along the slope, not level with an arm in the ground.
 - Fixed: now and then a fighter killed far off stayed half sitting up; it lies down before it goes still.
+- Fixed: a fighter killed near you while standing still sometimes stayed sitting or kneeling for good; it slumps over to a side now.
 - Fixed: fighters killed far off lay stiff, an arm in the air or through the floor; their arms and legs now lie on the ground.
 - Fixed: when many die at once, one of them no longer stays standing, dead.
 - Fixed: in matches of more than 24, a fighter killed behind you left no body; it lies there when you turn round.
@@ -44,6 +58,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
 - Fixed: on Low graphics our rocks and boulders are stone grey, as on Medium and High; they were nearly black.
 - Fixed: past a map's border, rocks, crates and buildings on a slope stand in the ground; some hung in the air, buildings by up to 7 m.
+- Fixed: past the border of a large map, trees, rocks and buildings stand on every side; one side was nearly bare on St. Jasper's, Eagle Spires, Flavius Rule, Sandsweep Circuit, Sandgate and Sunstone Crag.
+- Fixed: the trees of a forest border stand on the land outside; some hung in the air by up to 5 m, and many stood deep in a hillside. The black patches between their crowns are gone.
 - Fire and explosions are orange and their smoke is dark grey on every graphics level. On High they were cream, on Low and Medium the smoke was black.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
@@ -348,6 +364,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a character whose model didn't download at first (a lost connection) stood there as a plain capsule until the match ended, and you were offered a crash report; now it comes a little later. Creatures and your own arms too.
 - Fixed: a gun, vehicle, pickup or piece of the map whose model didn't download at first (a lost connection) stayed missing until the match ended, so you bumped into walls and crates you couldn't see; now it comes a little later.
 - Fixed: a character holding a Spear in both hands now has the front hand on the shaft, as other players see them and in Character Select; it used to float about 11 cm beside it. A few with very short arms (Axel Gainz, Gorilla G) still don't quite reach it, and fourteen (Chilly Flakes, T-350 and others) hold it as before.
+- Fixed: a fighter killed with a power-up on, or just after coming into the match, no longer lies there glowing.
+- Fixed: Overdrive's gold on a fighter swells slowly, as it was meant to (it stood still), and the blue of the spawn shield no longer goes out on a fighter who picks up a power-up under it.
+- Fixed: a fighter killed while cloaked or in Phantom is seen to fall and lies there solid, instead of nearly invisible, and the next one with the same look is drawn properly.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

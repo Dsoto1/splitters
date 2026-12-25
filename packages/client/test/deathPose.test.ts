@@ -5,7 +5,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { EffectsWorld, createRng, initPhysics } from '@tiletrigger/shared';
 import type { CharacterLibrary } from '../src/content/characters.ts';
@@ -145,6 +145,92 @@ describe('a fallen body lies on the ground', () => {
       expect(Math.min(...Object.values(h)), JSON.stringify(h)).toBeGreaterThan(-0.02);
       b.root.dispose();
     }, 60000);
+
+  // (25 Dec: a near body's back is one stiff piece. Of 480 killed standing still 13 came down on their seat or their knees and
+  // stayed so for good, upright; by a wall 21 of 240. Put on the floor sitting, every one does: its fall is left out. Even so it
+  // comes out another way with the smallest difference: of 360 on open ground the last lay after 3.1 s and stopped after 5.3 s.)
+  describe('one near you that comes down sitting slumps over', () => {
+    type Boxes = ConstructorParameters<typeof EffectsWorld>[0];
+    const FLOOR = { min: [-60, -1, -60], max: [60, 0, 60] };
+    /** A character put on the floor sitting, its legs out in front or folded under it, its back upright or leaning back, and let go. */
+    const sat = async (look: string, legs: 'out' | 'under', walls: object[] = [], back = 0) => {
+      const { SkeletonSpace } = await import('../src/game/characterAnimator.ts');
+      const own = new EffectsWorld([FLOOR, ...walls] as unknown as Boxes);
+      const b = await stand(look);
+      b.anim.ragdoll('stop');
+      const joints = b.anim.ch.joints;
+      // (The scene's clock runs on from test to test, which moves its pose by a hair: rounded, the start is the same in every run.)
+      for (const { position: p, rotationQuaternion: q } of joints.values()) {
+        for (const k of ['x', 'y', 'z'] as const) p[k] = +p[k].toFixed(4);
+        if (!q) continue;
+        for (const k of ['x', 'y', 'z', 'w'] as const) q[k] = +q[k].toFixed(4);
+        q.normalize();
+      }
+      const space = new SkeletonSpace(b.anim.skeletonRoot!);
+      const point = (bone: string, end: string, x: number, y: number, z: number): void => {
+        const node = joints.get(bone)!;
+        const at = node.getAbsolutePosition().clone();
+        const now = space.pos(joints.get(end)!).subtract(space.pos(node)).normalize();
+        const want = space.point(at.add(new Vector3(x, y, z))).subtract(space.point(at)).normalize();
+        const arc = new Quaternion();
+        Quaternion.FromUnitVectorsToRef(now, want, arc);
+        space.setRot(node, arc.multiply(space.rot(node)), 1);
+      };
+      point('pelvis', 'neck_01', 0, 1, -back);
+      for (const [side, out] of [['l', -1], ['r', 1]] as const) {
+        point(`thigh_${side}`, `calf_${side}`, 0.25 * out, legs === 'out' ? 0 : -0.3, 1);
+        point(`calf_${side}`, `foot_${side}`, 0, legs === 'out' ? 0 : -0.15, legs === 'out' ? 1 : -1);
+        point(`upperarm_${side}`, `lowerarm_${side}`, 0.4 * out, -1, 0.1);
+        point(`lowerarm_${side}`, `hand_${side}`, 0.2 * out, -1, 0.3);
+      }
+      const h = heights(b);
+      b.root.position.y -= Math.min(...Object.values(h)) - 0.1;
+      b.root.computeWorldMatrix(true);
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const r = new Ragdoll(own, joints, b.anim.skeletonRoot!, { x: 0, y: 0, z: 0 }, 'full', { x: 0, y: 0, z: 1 });
+      random.mockRestore();
+      b.ragdoll = r;
+      const torso = (): Vector3 => {
+        heights(b);
+        return joints.get('neck_01')!.getAbsolutePosition().subtract(joints.get('pelvis')!.getAbsolutePosition());
+      };
+      const up = (): number => torso().normalize().y;
+      // (`lies`: from when on its torso isn't upright any more, in seconds.)
+      let lies = 0;
+      for (let i = 0; i < 960 && !r.frozen; i++) {
+        run(b, 1 / 60, own);
+        if (Math.abs(up()) >= 0.57) lies = own.steps / 60;
+      }
+      const out = { up: up(), side: torso().x, lies, seconds: own.steps / 60, frozen: r.frozen };
+      b.root.dispose();
+      return out;
+    };
+    const LOOKS = ['core.ember', 'core.dale', 'core.greyfang'];
+    it('on open ground', async () => {
+      for (const look of LOOKS) for (const legs of ['out', 'under'] as const) for (const back of [0, 0.001, 0.002]) {
+        const end = await sat(look, legs, [], back);
+        const which = `${look}, legs ${legs}, ${back}: ${JSON.stringify(end)}`;
+        expect(end.frozen, which).toBe(true);
+        expect(Math.abs(end.up), which).toBeLessThan(0.57);
+        expect(end.lies, which).toBeLessThan(4);
+      }
+    }, 120000);
+    it('beside a wall, to the other side', async () => {
+      for (const left of [true, false]) {
+        const wall = left ? { min: [-1, 0, -3], max: [-0.45, 3, 3] } : { min: [0.45, 0, -3], max: [1, 3, 3] };
+        const end = await sat('core.ember', 'out', [wall]);
+        expect(Math.abs(end.up)).toBeLessThan(0.57);
+        expect(end.side * (left ? 1 : -1)).toBeGreaterThan(0.2);
+        expect(end.lies).toBeLessThan(4);
+      }
+    }, 120000);
+    it('with its back against a wall it stays leaning on it', async () => {
+      const end = await sat('core.ember', 'out', [{ min: [-3, 0, -1], max: [3, 3, -0.4] }], 0.4);
+      expect(end.frozen).toBe(true);
+      expect(end.up).toBeGreaterThan(0.8);
+      expect(end.seconds).toBeLessThan(4);
+    }, 120000);
+  });
 
   it('giving up its room before it is down (a mass death): laid on the ground, not left standing', async () => {
     for (const flying of [false, true]) {

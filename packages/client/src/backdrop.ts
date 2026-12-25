@@ -141,6 +141,7 @@ export class BackdropVisuals {
 
   /** The land past the border and what stands close by on it. */
   private buildLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, rand: () => number, key: string): void {
+    this.ground = null;
     if (backdrop.ground !== 'none') {
       this.buildGround(doc, backdrop, area);
       if (backdrop.ground !== 'water') this.buildBelt(doc, area, rand);
@@ -450,7 +451,8 @@ export class BackdropVisuals {
       lines.push({ inner: edge(from), outer: a + rings.length - 1, first, end: indices.length });
     });
     // (The belt stands at the places it always did, on the ground as it is drawn: seat.)
-    this.ground = { per, points: positions, triangles: indices, lines, at: 0 };
+    const shape = water ? '' : JSON.stringify([area, this.profile.berm, this.profile.hills, landKey(doc)]);
+    this.ground = { area, per, points: positions, triangles: indices, lines, at: 0, coasts, shape };
     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
     if (!t && !water) {
       const c = positions.length / 3;
@@ -481,8 +483,33 @@ export class BackdropVisuals {
     this.meshes.push(mesh);
   }
 
-  /** The ground past the border: the belt's places along the edge, its mesh's points and triangles, its lines of points outwards, and the line looked at last. */
-  private ground: { per: [number, number][]; points: readonly number[]; triangles: readonly number[]; lines: readonly GroundLine[]; at: number } | null = null;
+  /**
+   * The ground past the border (null: none is drawn): the map's footprint, the belt's places along its edge, the mesh's
+   * points and triangles, its lines of points outwards, the line looked at last, the coasts that draw land of their own
+   * over it, and what gives the land its shape (nothing: it is water).
+   */
+  private ground: {
+    area: PlayArea;
+    per: [number, number][];
+    points: readonly number[];
+    triangles: readonly number[];
+    lines: readonly GroundLine[];
+    at: number;
+    coasts: ReturnType<typeof coastSides>;
+    shape: string;
+  } | null = null;
+
+  /** Another word whenever the land past the border has another shape (the border's forest stands on it); '' without land. */
+  get landShape(): string {
+    return this.ground?.shape ?? '';
+  }
+
+  /** How high the land past the border lies at (x, z) as it is drawn there; null over the map itself, and where none is drawn. */
+  landAt(x: number, z: number): number | null {
+    const g = this.ground;
+    if (!g?.shape || (x > g.area.min[0] && x < g.area.max[0] && z > g.area.min[1] && z < g.area.max[1])) return null;
+    return (g.coasts.length ? coastHeightAt(g.coasts, x, z) : null) ?? this.drawnAt(x, z);
+  }
 
   /**
    * How far the ground past the border rises at a point `d` metres out: a
@@ -549,15 +576,20 @@ export class BackdropVisuals {
   /**
    * Dress the belt past the border so the map's edge blends into the
    * scenery: trees and rocks, cacti, ruins, containers or low city blocks,
-   * thick close in and thinning out, chosen by the theme and scenery.
+   * thick close in and thinning out, chosen by the theme and scenery. It
+   * holds so many things at most; round a long border each stretch keeps the
+   * same share of its own, so no side is left bare.
    */
   private buildBelt(doc: MapDocument, area: PlayArea, rand: () => number): void {
     const p = this.profile;
     const g = this.ground;
     if (!g || (!p.props.length && !p.buildings)) return;
-    const pick = <T>(xs: readonly T[]) => pick3(rand, xs);
-    let placed = 0;
     const budget = Math.round(900 * p.density);
+    /** What could stand there, all the way round: groups of one to three things, each with what puts it there. */
+    const groups: (() => void)[][] = [];
+    let wanted = 0;
+    // (What the far scenery draws from `rand` after this has always followed the things up to the budget: those past it take a sequence of their own.)
+    const more = seeded(`${doc.metadata.id} belt`);
     const copies: EnvCopy[] = [];
     const rocks: EnvCopy[] = [];
     const props: PropEntity[] = [];
@@ -576,38 +608,55 @@ export class BackdropVisuals {
         const cluster = 1 + Math.floor(rand() * 3);
         const d = d0 + rand() * (d1 - d0);
         const side = (rand() - 0.5) * 4;
-        const model = pick(p.props);
-        for (let c = 0; c < cluster && placed < budget; c++) {
-          const cd = d + (rand() - 0.5) * 6;
-          const cs = side + (rand() - 0.5) * 6;
+        const model = pick3(rand, p.props);
+        const group: (() => void)[] = [];
+        groups.push(group);
+        for (let c = 0; c < cluster; c++) {
+          const own = wanted++ < budget ? rand : more;
+          const cd = d + (own() - 0.5) * 6;
+          const cs = side + (own() - 0.5) * 6;
           const px = x + ox * cd - oz * cs;
           const pz = z + oz * cd + ox * cs;
           const far = 1 + cd / 90;
-          placed++;
-          if (p.buildings && c === 0 && rand() < 0.55) {
-            this.cityBlock(doc, px, pz, Math.atan2(ox, oz), rand, far);
+          if (p.buildings && c === 0 && own() < 0.55) {
+            const looks = [own(), own(), own(), own()];
+            group.push(() => this.cityBlock(doc, px, pz, Math.atan2(ox, oz), () => looks.shift()!, far));
             break;
           }
-          if (!this.models || !p.props.length) continue;
-          // Clusters mix in a neighbour or two from the same set.
-          const m = c === 0 || rand() < 0.6 ? model : pick(p.props);
-          if (m.startsWith('env.')) {
-            const yaw = rand() * Math.PI * 2;
-            const fit = rockFit(m);
-            const scale = fit ? (1 + rand() * 0.7) * far * fit : (0.85 + rand() * 0.5) * Math.min(1.6, far);
-            const y = fit ? this.seat(px, pz, yaw, scale, rockFoot(m)) : this.drawnAt(px, pz) - 0.1;
-            (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw, scale });
+          if (!this.models || !p.props.length) {
+            group.push(() => undefined);
             continue;
           }
-          const own = rand() * Math.PI * 2;
-          const scale = (1 + rand() * 0.7) * far * 1.2;
-          const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
-          const yaw = this.turnOn(px, pz, own, w * scale, l * scale);
-          const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
-          props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
+          // Clusters mix in a neighbour or two from the same set.
+          const m = c === 0 || own() < 0.6 ? model : pick3(own, p.props);
+          const turn = own() * Math.PI * 2;
+          const size = own();
+          group.push(() => {
+            if (m.startsWith('env.')) {
+              const fit = rockFit(m);
+              const scale = fit ? (1 + size * 0.7) * far * fit : (0.85 + size * 0.5) * Math.min(1.6, far);
+              const y = fit ? this.seat(px, pz, turn, scale, rockFoot(m)) : this.drawnAt(px, pz) - 0.1;
+              (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw: turn, scale });
+              return;
+            }
+            const scale = (1 + size * 0.7) * far * 1.2;
+            const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
+            const yaw = this.turnOn(px, pz, turn, w * scale, l * scale);
+            const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
+            props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
+          });
         }
       }
     });
+    // Whole groups go or stay: as many as the budget's share of what was wanted up to here (all of them where it suffices).
+    let seen = 0;
+    let kept = 0;
+    for (const group of groups) {
+      seen += group.length;
+      if (kept + group.length / 2 > (budget / wanted) * seen || kept + group.length > budget) continue;
+      kept += group.length;
+      for (const put of group) put();
+    }
     this.scatter(copies, false);
     // In squares as wide as the belt's props: few species, seen all round, so narrow squares only add draws.
     this.scatter(rocks, false, BLOCK_CELL, false);

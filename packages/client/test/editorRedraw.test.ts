@@ -27,11 +27,14 @@ import {
   newTerrain,
   placeStructureCommand,
   saveStructureCommand,
+  setPathsCommand,
   setThemeCommand,
+  withPathPoint,
   type BuildingData,
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type MapPath,
   type SetPieceDefinition,
   type SetPiecePlacement,
   type WorldBox,
@@ -178,10 +181,11 @@ function lampShape(l: PointLight): string {
   return `lamp|${l.transformedPosition.asArray().map(r3).join(',')}|${r3(l.range)}|${r3(l.intensity)}|${l.diffuse.toHexString()}`;
 }
 /**
- * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out), and every
- * lamp in its container, switched off or not: the container never asks, and lights the map with it.
+ * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out, and the
+ * double that stands in for a new ground until its pictures are in: they never are, here), and every lamp in its
+ * container, switched off or not: the container never asks, and lights the map with it.
  */
-const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0).map(shape), ...lamps(view).map(lampShape)].sort();
+const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0 && !m.name.includes('_terrainwait_')).map(shape), ...lamps(view).map(lampShape)].sort();
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
@@ -251,6 +255,13 @@ const save = (doc: MapDocument): EditCommand =>
   ).command;
 const aHouse = (doc: MapDocument): string => doc.setPieces!.find((p) => p.piece === 'local.house')!.id;
 
+const pathOf = (id: string, points: [number, number][], style: MapPath['style'], width: number): MapPath => ({ id, points: points.map(([x, z]) => [x, 0, z]), closed: false, uses: ['road'], width, style, lay: true });
+/** A street and a trail that end on the campus's road, and a path that goes on from its walk. */
+const morePaths = (paths: readonly MapPath[]): MapPath[] => [...paths, pathOf('street', [[60, 40], [62, 80]], 'asphalt', 6), pathOf('trail', [[20, 44], [24, 79]], 'dirt', 3), pathOf('on', [[-90, -60], [-92, -34]], 'cobble', 3)];
+const editPaths = (doc: MapDocument, edit: (paths: readonly MapPath[]) => MapPath[]): EditCommand => ok(setPathsCommand(doc, edit(doc.paths!)));
+/** One of a path's points put elsewhere, as the Paths tool does (`k` -1: its last). */
+const pathPoint = (doc: MapDocument, id: string, k: number, x: number, z: number): EditCommand => editPaths(doc, (l) => l.map((p) => (p.id === id ? withPathPoint(p, k < 0 ? p.points.length - 1 : k, [x, 0, z]) : p)));
+
 /** One view through a run of steps, each compared with a fresh view of the map as it is then. */
 async function run(steps: [string, (h: EditHistory, show: Show) => Show | void][]): Promise<void> {
   const h = new EditHistory(campus());
@@ -289,6 +300,20 @@ describe('the view after edits is what a fresh view draws', () => {
       ['delete it', (h) => h.execute('Delete', { kind: 'removeSetPieces', setPieces: [piece(h.doc, aHouse(h.doc))] })],
       ['undo the delete', (h) => void h.undo()],
     ]), 120_000);
+
+  it('paths put on the road and by one another, an end moved, the road bent under them, one wider, one gone; undone and done again; the road a race track, whose kerbs stop where they come in', () =>
+    run([
+      ['three more', (h) => h.execute('Paths', editPaths(h.doc, morePaths))],
+      ["the trail's end along the road", (h) => h.execute('Move', pathPoint(h.doc, 'trail', -1, 36, 79))],
+      ['undone', (h) => void h.undo()],
+      ["the trail's far end by the street's", (h) => h.execute('Move', pathPoint(h.doc, 'trail', 0, 59, 39))],
+      ['the road bent', (h) => h.execute('Move', pathPoint(h.doc, 'road', 1, 0, 74))],
+      ['the street wider', (h) => h.execute('Width', editPaths(h.doc, (l) => l.map((p) => (p.id === 'street' ? { ...p, width: 9 } : p))))],
+      ['the street gone', (h) => h.execute('Delete', editPaths(h.doc, (l) => l.filter((p) => p.id !== 'street')))],
+      ['back again', (h) => void h.undo()],
+      ['the road a race track', (h) => h.execute('Race', editPaths(h.doc, (l) => l.map((p) => (p.id === 'road' ? { ...p, uses: ['road', 'race'] } : p))))],
+      ["the trail's end along it", (h) => h.execute('Move', pathPoint(h.doc, 'trail', -1, 30, 74))],
+    ]), 180_000);
 
   it('from the level below: a long house over it turned about its middle; the wash on the floor being edited turns with it', () => {
     const building: BuildingData = { roof: 'flat', rev: 1, storeys: [{ z: 0, bays: [0, 1, 2, 3, 4, 5].flatMap((x) => [`${x},0`, `${x},1`]) }] };
@@ -717,8 +742,8 @@ describe('a Test and back', () => {
 describe('only what an edit changed is made again', () => {
   const show: Show = { level: 0, showAll: false };
   /** A view of the campus after `first`, which is undone and done again; what each of the three made, and a fresh view. */
-  const thrice = async (first: (doc: MapDocument) => EditCommand, name: string) => {
-    const h = new EditHistory(campus());
+  const thrice = async (first: (doc: MapDocument) => EditCommand, name: string, start = campus()) => {
+    const h = new EditHistory(start);
     const view = newView();
     await draw(view, h.doc, show);
     h.execute(name, first(h.doc));
@@ -744,6 +769,17 @@ describe('only what an edit changed is made again', () => {
     expect(undone.things ?? 0, 'undone: parts').toBeLessThan(all.things! / 10);
     expect(redone.things ?? 0, 'done again: parts').toBeLessThan(all.things! / 10);
   }, 120_000);
+
+  it("a path's end moved: only that path is drawn again, and what it is joined with", async () => {
+    const campusPaths = (): MapDocument => ({ ...campus(), paths: morePaths(campus().paths!) });
+    const paths = async (edit: (doc: MapDocument) => EditCommand) => {
+      const { once, undone, redone, all } = await thrice(edit, 'Move', campusPaths());
+      return [once, undone, redone, all].map((n) => n.paths);
+    };
+    // (A trail is one ribbon, a road one and three lines of paint; the road's edge line opens for the street, not for the trail.)
+    expect(await paths((doc) => pathPoint(doc, 'trail', -1, 36, 79))).toEqual([1, 1, 1, 11]);
+    expect(await paths((doc) => pathPoint(doc, 'street', 0, 64, 36))).toEqual([8, 8, 8, 11]);
+  }, 180_000);
 
   it('a set piece moved: the ground, the roads and the outlines stay, and the plants away from it', async () => {
     const { once, undone, redone, all } = await thrice((doc) => update(doc, 'locker', { x: -5 }), 'Move');

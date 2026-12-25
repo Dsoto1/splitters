@@ -512,17 +512,25 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   prop's `Scale` (a label may be shortened to its start); `selects` for a block's `Material` (an id or name, `""` the
   theme's floor paint, `"@solids"` its cover paint), a light's `Fixture` and `Area`, a prop's `Variant`. Values are held
   to the rows' ranges as typing them is (the rows are data both read: `editor/entityRows.ts`).
+- `path` draws a new road, street or walk: `style` (`asphalt`, `concrete`, `cobble`, `flagstone`, `gravel`, `dirt`, `sand`,
+  `planks` or `brick`), `width` in metres (3 if not said) and `points` ([x, z], two or more, in order), as the Paths tool's
+  clicks draw it: the first two make the path, each one after adds a point at its end, on the ground as shown by then. The
+  answer gives its id, its length and which paths its ends are joined to (`open`: none). Refused: a point within a metre of
+  an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
   `near`; the path goes with its last two) and `pathlength` (`length` in metres): the Paths tool's drag, Shift-click,
-  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too).
+  Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too). A point goes
+  exactly where it is told, as with Alt held: an end by another path isn't put on that one's edge, but is drawn joined to
+  it all the same within its reach (docs/MAPMAKER_TERRAIN.md, "Roads and paths that meet are joined").
 - `time`: `hour` (0 to 24, kept to quarter hours; null: the sky's own) and `cycle` (minutes a day, `"off"`, null).
 
 These share the editor's code (the paint, path and row functions moved out of the client's tools), and both ways were
 compared: the campus session played four held St. Jasper's lists, 68 steps, by mouse and keyboard in MapMaker and got
 the same maps, but for one Flatten's soft rim (up to 2 cm: `docs/map-briefs/st_johns/EVIDENCE_2026-12-22.md`, "The same
 lists in the browser"). `tools/maps/replay-steps.mjs` knows these steps too; it paints by a click (`from`, `at`), as a
-hand does, so a `paint` or `probe` whose target is named by its part stays headless. In `?test=1` new things get their
+hand does, so a `paint` or `probe` whose target is named by its part stays headless, and so does a `path` whose first two
+points lie by a point of another path (a click there takes hold of that one). In `?test=1` new things get their
 ids from a fixed row: on a map already edited that way, open it with another `&seed=` (`SEED=<n>` for either tool).
 
 `pathadd` refuses a spot within a metre of one of the path's own points, as a click there takes hold of that point. Beside

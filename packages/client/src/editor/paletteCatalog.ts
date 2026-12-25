@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, RETIRED_PROPS, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -59,27 +59,8 @@ export const PROP_GROUPS = [
 ] as const;
 /** Prop categories shown in the Nature tab. */
 export const NATURE_PROP_CATEGORIES: readonly string[] = ['Trees', 'Rocks & Wood', 'Plants & Flowers'];
-/**
- * Retired from the palette, kept in the game: maps that place them still open, draw, play and save them, the inspector
- * names them and "Replace all" swaps them, but nothing offers one for a new placement. Their pictures stay in the atlas.
- *
- * - Every prop by Kenney and Quaternius (owner, 2026-12-22: "we dont want kenny or quaternius assets used"): the list is
- *   content/legacy-packs.json's, which can only shrink (docs/CONTENT_PIPELINE.md, "Who made it"). The plants, crates,
- *   barrels and boxes that our species and kit families replaced earlier are on it (owner, 2026-11-05: "lose Kenney grass").
- * - Others' pieces that one of ours replaced: the Meshy eelgrass (the plants brush grows ours), and the Meshy community
- *   trees and banana plant (owner, 2026-12-13), which play as the Oak, Silver Birch, Spruce and our Banana Plant already
- *   (shared map/natureAliases.ts NATURE_PLAYED_AS).
- * - Every piece a kit family replaces (content/kitprops.json `aliases`): as played it already draws the family.
- */
-export const RETIRED_PROPS: ReadonlySet<string> = new Set([
-  ...LEGACY_PACK_PROPS,
-  'prop.mn_eelgrass',
-  'prop.mn_oak',
-  'prop.mn_birch',
-  'prop.mn_fir',
-  'prop.mn_banana',
-  ...KIT_ALIASES.map((a) => a.from),
-]);
+/** Retired from the palette, kept in the game (shared content/retiredProps.ts, which says which and why). */
+export { RETIRED_PROPS };
 /**
  * Gameplay cards that put retired props on the map, off the palette until one of ours does the job: the Steam Train (its
  * locomotive and wagons are Kenney's). Trains already on a map run, play and are edited as before.

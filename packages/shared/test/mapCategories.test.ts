@@ -15,6 +15,7 @@ import {
   mapTabOf,
   migrateMapDocument,
 } from '../src/index.ts';
+import { OWNER_SLOTS } from './ownerSlots.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
 const read = (id: string) => JSON.parse(readFileSync(new URL(`${id}.json`, MAPS), 'utf8'));
@@ -119,14 +120,16 @@ describe("map categories: the maps' own (docs/map-briefs/categories/steps.json)"
     expect(ids.filter((id) => !(id in steps.maps))).toEqual([]);
     for (const [id, c] of Object.entries(steps.maps)) expect(isMapCategoryId(c), id).toBe(true);
   });
+  // (A map the owner is replacing is listed; under which tab is the owner's pick.)
   it('each map opens in the step list\'s category', () => {
-    const wrong = ids.filter((id) => (opened(id).metadata.category ?? 'modern') !== steps.maps[id]);
+    const wrong = ids.filter((id) => !OWNER_SLOTS.has(id) && (opened(id).metadata.category ?? 'modern') !== steps.maps[id]);
     expect(wrong).toEqual([]);
   });
-  it("Match Setup's listed maps split Weird 11, Future & Space 4, Historic 16, Modern 36 (the lead's count, 2026-11-24)", () => {
+  it("Match Setup's listed maps split Weird 11, Future & Space 4, Historic 13, Modern 36 (the lead's count, 2026-11-24, less the three the owner is replacing)", () => {
     const listed = ids.filter((id) => isListedMap({ key: id }) && !opened(id).metadata.testOnly);
-    const n = categoryCounts(listed.map((id) => ({ category: opened(id).metadata.category })));
-    expect(Object.fromEntries(n)).toEqual({ modern: 36, historic: 16, future: 4, weird: 11, custom: 0 });
+    expect([...OWNER_SLOTS].filter((id) => !listed.includes(id))).toEqual([]);
+    const n = categoryCounts(listed.filter((id) => !OWNER_SLOTS.has(id)).map((id) => ({ category: opened(id).metadata.category })));
+    expect(Object.fromEntries(n)).toEqual({ modern: 36, historic: 13, future: 4, weird: 11, custom: 0 });
   });
 });
 
