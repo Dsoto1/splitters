@@ -34,7 +34,7 @@ twelve that CI's gate can draw reads 584.
 | spawn_2918 | 712 | 716 | **779** | **710** |
 | spawn_2935 | 725 | 699 | **697** | **677** |
 | spawn_2934 | 675 | 654 | **661** | **642** |
-| Mean of all 41 | | 496 | **513** | |
+| Mean of all 41 | | 496 | **514** | |
 
 **The 779 was a fight, not the map.** This time I counted all 41 in one long match, one after the other. At nine in a row (2916 to 2924) 59 draws more came from characters, blood, smoke and the shadow of a door somebody had just
 opened. Counted afresh the start reads 710. What stands still draws 3 fewer than with Harlan Pryce over all 41, and the joined paths alone 4 fewer: fewer at 35 of the 41 starts.
