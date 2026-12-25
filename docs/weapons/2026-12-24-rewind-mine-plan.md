@@ -2,7 +2,8 @@
 
 A plan only: no code. It starts when lane B's lead has written the claim (after the gameplay round has landed and the lead's 4/4 look).
 Rules: [the choices page](2026-12-22-group2-choices.md) (cases F1 to F19 and R1 to R22). Looks: docs/reviews/g2-presentation.md on
-`claude/upbeat-wozniak-vx0rhp` c2719dca4. Code read on main 2dc75a991.
+`claude/upbeat-wozniak-vx0rhp` c2719dca4. Code read on main 2dc75a991, and again on main 7d4212bc6 (25 December,
+the last section: what has moved since, stuck things and the spear). Where that section and an older one differ, it holds.
 
 **In one line:** a thrown floor mine; one second after it lands, whoever steps within 1.5 m goes back to where they were 3 s ago, with the health
 they had there. It never hurts by itself. A shot breaks it.
@@ -13,7 +14,7 @@ they had there. It never hurts by itself. A shot breaks it.
 | Lands, sticks, arms, waits | `stepProjectiles`, spec `mine`; 90 s, then gone | As it is, with a spec field `rewind: { seconds: 3 }` beside `float` |
 | Anyone sets it off, not in a vehicle or in ice | The Gravity Inverter's branch | The same, and not on a zipline (R20) |
 | A shot breaks it | `shootable`, `popMine` | As it is: breaks and sends nobody back |
-| Bots go round it, or shoot it | `minesFor`, but only mines with `float` (`plantedMines`, `armedMines`) | Both tests ask "does it act on anyone" instead of `float` |
+| Bots go round it, or shoot it | `minesFor`, but only mines with `float` (`plantedMines`, `armedMines`) | `plantedMines` takes it in, `armedMines` leaves it out: without `float` that list would hold it as a mine that hurts |
 | 3 s of memory | None. The shot history is 18 ticks and stays as it is | A ring of its own (below) |
 | Is there room for a body at a place? | None found in `match.ts` or `physics.ts` | A new test (below) |
 | Two down, the third removes the oldest | **Not there for thrown mines.** G2-DESIGN says "as the Inverter", but I found no such limit for it; the foam's walls have one | New, for this mine only. The Inverter isn't touched |
@@ -88,14 +89,14 @@ screen, in grey, and in a new moment of the shortest `flashing` flow, with Reduc
 | File | For | Others |
 |---|---|---|
 | `sim/rewind.ts` (new) | Memory, free place | Nobody |
-| `sim/match.ts` | The mine's branch, memory call, limit of two, bots' views of mines | SET-SIDES (`BotFiller.rebalance`) and my OUT-OF-PLAY-BELOW (out-of-play watch): other places |
+| `sim/match.ts` | The mine's branch, memory call, limit of two, bots' views of mines | OUT-OF-PLAY-LOW (`standsInPlay`, `stepOutOfBounds`; the lead's branch), PROJ-OWN-KICK (`launch`, `toss`): both land first |
 | `sim/modes/ctf.ts`, `modes/types.ts` | Carry start, `rewound`, the bar | No claim seen |
 | `sim/modes/bomb.ts`, `modes/breakthrough.ts` | `rewound`: the player's plant or defuse ends (step 3) | No claim seen |
 | `sim/weapons.ts`, `protocol.ts` | `rewind`, `visual`, the event | No claim seen |
 | `content/throwables.json`, `pickups.json`, `sounds.json`, `weapon-sets.json`, locks, provenance, generated tables | The item, code 15 | No claim seen; whoever lands second runs `pnpm content:rebuild` |
 | `bots/brain.ts` | Only if going round it needs more than the views | My POST-SEES-NOTHING and LADDER-BEHIND land first |
-| `client/game/view.ts`, `session.ts`, `sessionAudio.ts`, `hud.ts` | Disc, trail, tint, cues, ring | MOUNT-FLASH, DEATH-POSE, BREAK-MERGED in `view.ts`; MOUNT-FLASH in `session.ts`; PAD-ALT in `hud.ts`. **One writer of `session.ts` at a time: the lead says when** |
-| `e2e/run.mjs` | An `arsenal` step, a `flashing` moment | PAD-ALT (`mobileFlow`) |
+| `client/game/view.ts`, `session.ts`, `sessionAudio.ts`, `hud.ts` | Disc, trail, tint, cues, ring | All four older claims here have ended (on main). Now: the Rail Light in `view.ts` and `session.ts`. **One writer of `session.ts` at a time: the lead says when** |
+| `e2e/run.mjs` | An `arsenal` step, a `flashing` moment | PAD-ALT's claim has ended |
 
 Lane A has read step 2 (below): the mine's trigger lives in its BT04-P code (`by`, `side`), and a death after a rewind follows today's credit (R10).
 No map, no map format number, nothing in `packages/server` or `infra`.
@@ -112,7 +113,7 @@ Before step 3 lands: whole tests, `arsenal`, `warmvariants`, the `flashing` flow
 ## Settled by the lead, 24 December 16:14 UTC
 - **R13:** the oldest free place. **Two down, the third removes the oldest:** a new rule of this mine's own; the Inverter stays as it is.
 - **Steps 1 and 2** have no landing of their own: each brings its proof (368 identical matches after 2) and rides the gameplay round that is ready then.
-- **Step 3** gets `session.ts` once MOUNT-FLASH is on main.
+- **Step 3** gets `session.ts` once MOUNT-FLASH is on main. (It is, since c986655dc.)
 
 ## Settled by the owner, 24 December 16:37 UTC: the bomb (MASTER, REWIND-BOMB)
 On a successful rewind the carrier keeps the bomb, even one just picked up, and that player's planting or defusing stops. A planted bomb and its timer are left alone.
@@ -165,7 +166,7 @@ people want places within a body's width of each other does somebody have to com
 Everything else stays, by R7 and R8: gun, reload, armour, burning, slowing. `returnSpot` is the nearest thing there is today, but it sets only `c.move`.
 
 **When it is on:** at the match's start if the weapon set, a pickup on the map or a class holds the mine. Later, from the first time somebody is handed one: `loadout`, `give`,
-a pickup, or a checkpoint's weapons. Today there are eight places that put a weapon in somebody's hands, no single one.
+a pickup, or a checkpoint. (Corrected 25 December: the mine is a throwable, not a weapon; the places are in the last section.)
 
 ### Step 2: `modes/ctf.ts`, `types.ts`, `forts.ts`, `bomb.ts`, `breakthrough.ts`
 | Where | What |
@@ -246,3 +247,59 @@ All three are allowed. **This replaces "a body of that size, standing" and R13 t
 | **A1** | Foam, and sandbags, all round a clear place: goes there. **Control:** the same place with somebody standing in it is skipped |
 | **O1** | A remembered place inside a wall (a test had put the player there): never offered. The out-of-play watch counts whoever is stuck in a wall as outside and frees them after 6 s |
 | **B5** | A bot sent back under a low ceiling: stays down, and finds its way out |
+
+## Read again on main 7d4212bc6 (25 December, 10:00 UTC)
+Read only, no code, nothing run. Third person, DARTS-STRIKE and PICKUP-VARIETY are on that main. **Not on it yet:** SITES-ONCE, OUT-OF-PLAY-LOW and PROJ-OWN-KICK.
+
+### What still stands
+The order in `Match.step`; `recordHistory`; `spawn(c)` emptying `c.float`; `setAway`, `comeBack`, `handToBot`; `headroom`; `inOpenWater`; `returnSpot`; protocol 5; throwable code 15 (14 is the last one used).
+`modes/` and `bots/` have not changed at all since the last reading, so **step 2 stands as written.** SITES-ONCE changes `bomb.ts` and `hostage.ts` only where their sites are kept, not `action` or `runAction`.
+
+### What has to be put right
+| Said above | Now |
+|---|---|
+| "In play" by `standsInPlay(p)` | With OUT-OF-PLAY-LOW it is `standsInPlay(p, gap)`, and the gap is that player's own: `leastGap(c)`, as `stepOutOfBounds` passes it. A place in somebody's 3 s is then judged as the watch would judge them there |
+| The memory goes on when somebody is handed the mine: `loadout`, `give`, "eight places" | **I had counted weapons.** `give` never hands out a throwable. The places that set `c.throwable` to a kind the player may not have had: `loadout`, a class's kit (`sim/classes.ts`), `applyItem` (a pickup), the restore from a checkpoint, and `resupplyLoadout`'s answer (ammo box, resupply vehicle). The last gives only the kind in hand or the set's own |
+| On from the start if "a pickup on the map" holds it | PICKUP-VARIETY: what a pickup *may roll* counts too, so `p.pool` beside `p.item`. `repool()` deals the pools anew when the host changes the set or the mix during a match: asked again there |
+| "In no weapon set at first, so matches stay identical" | **Only if its pickup says `rolls: false`,** as the Barrier Foam's does. The sets with `throwables: 'all'` deal every grenade whose pickup may roll (`setThrowables`) and would deal this one from its first day |
+| "A jump that big already snaps" | On your own screen from 0.8 m (`SMOOTH_MAX_M`). Others see a jump of more than 6 m cut, and a shorter one drawn as a slide between two snapshots. Somebody sent back 4 m would slide; the `rewind` event has to cut there too |
+| `reel` is cleared with the place | The line on the screens ends only by a `reel` event with `on: 0`. So it has to be sent, as `stepReels` does when a line breaks; clearing the field alone leaves the rope up to its cap |
+
+### Third person
+Nothing to clear. The side (`shoulder`) and how far out the camera is (`cameraReach`) are stepped once per input by the host and by the page, each from its own last value, and start afresh only with a new life (`lf`). A rewind is no new life.
+In a tight place the camera comes in at once; out again it takes 15 inputs. Clearing it on the host alone would make the two aim differently (`aimOf`). For about a round trip the page still stands at the old place, as after a portal.
+The `sh` bit in the welcome only says that a host knows the left shoulder; the mine has nothing to do with it. Test: third person, back beside a wall, then 30 inputs: host and page have the same `cameraReach`.
+
+### Things stuck to the player who is sent back
+**Bolts, nails, harpoons and spears never stick to a player.** Their `sticky` is `world`: they hurt whom they strike and are gone (the spear drops). `loosened` and `dropStuck` are about things stuck in walls and furniture; nobody's rewind touches those.
+**Two things do stick to a player (`sticky: 'any'`): the Sticky Grenade and the Flare Gun's flare.** Both are kept as `stuckTo` (the person) and an offset, and are put at that person's place again every tick.
+
+| Case | What happens | Code |
+|---|---|---|
+| **S1** A sticky grenade or a flare on you, and you are sent back | **It goes with you** and goes off there, as armour and burning stay (R8). The mine is no way to shake off a grenade. The credit stays its thrower's | None: `stuckTo` follows the body |
+| **S2** It was stuck to you after the moment you go back to | The same: only place and health are of then | None |
+| **S3** Its fuse ends in the very tick you are sent back | It goes off where you stood, and so does everything else in that tick | See the order, below |
+| **S4** The health of then, and the blast afterwards | The blast hurts the health you came back with; it may kill. The mine itself still never does | None |
+| **S5** A bolt of yours in a wall, a mine you laid, one of yours in the air | Stay where they are and fly on | None |
+| **S6** Reeled in by a harpoon | The line breaks (above). If the *shooter* is sent back, `stepReels` decides as today: it pulls on towards the new place, or breaks if a wall is between | The event |
+
+**The order inside `stepProjectiles` needs a rule.** It walks one list, oldest first. If the mine moved its people at its own turn, a sticky grenade thrown before the mine would go off at the old place and one thrown after it at the new one.
+So the mine only notes who stood on it, and **everybody is moved after the whole list has been walked.** That is also what R12 (both places read before either moves) needs, and it holds for two mines in one tick.
+Somebody a blast killed later in that same walk is no longer alive and isn't moved: the mine doesn't bring back the dead. It is used up; nothing of the flag's rule is asked.
+
+### The spear
+The spear is a weapon with a magazine of one; thrown, it lies or sticks as a `retrievable` projectile until somebody within 1.6 m who has room for it picks it up (`retrieve`), or for 90 s, then it goes back to its thrower.
+
+| Case | What happens | Code |
+|---|---|---|
+| **Z1** Thrown 1 s ago, then sent back to when it was in your hands | **It stays where it lies; your hands stay empty.** Ammunition is never restored (R6), and there would be two spears otherwise | None |
+| **Z2** Picked up 1 s ago, then sent back | You keep it | None |
+| **Z3** The place you return to is within 1.6 m of your lying spear | You pick it up on the next tick, as if you had walked there | None |
+| **Z4** Lying for its 90 s | Back to its thrower, wherever they are | None |
+| **Z5** Your spear is in the air when you are sent back | Flies on, hits and credits as always | None |
+| **Z6** A spear lies at the feet of somebody it struck, who lived (armour, a giant) and is sent back | It stays there; it lay on the ground, not in them | None |
+
+Arena discs go by the same lines as Z1 to Z5 (`retrievable` once they lie). Z1 and S1 follow from settled rules, but nobody has said them out loud: **for the lead to confirm,** and Z1 is worth a line in the item's description.
+
+### Tests this adds
+S1 (grenade and flare), S3 in both orders of throwing, S4, S6 both ways with the event; Z1, Z2, Z3; two mines in one tick; killed by a blast in the tick the mine goes off; third person as above; a jump of 4 m cut on another player's screen; the pickup in no `all` set's deck; the memory on after `repool()`.
