@@ -222,3 +222,27 @@ same: one call to the brain that drops the route, the sidestep and the button it
 
 **Settled by the lead, 25 December 01:05 UTC, part of step 3 and nothing before it:** the brain gets that one call. `Match.stepOutOfBounds` makes it too, where it puts a bot back into the play area
 (`c.move = { pos: spot, … }`): its brain isn't told there either. Tests: B1, and the same for a bot put back into play. The three kinds of spots (P1, W1, A1) are with the owner; the rule stands until there is an answer.
+
+## Settled by the owner, 25 December 01:45 UTC: crouched, swimming, walled in by foam
+All three are allowed. **This replaces "a body of that size, standing" and R13 to R17's "only where one can stand" above,** and the variants of P1, P2 and W1 are now the rule. In the owner's list:
+- **Crouched or prone (P1, P2):** a low place counts if that pose still fits there, with ground underfoot. The pose comes back too, and the player stays down until there is room to rise.
+- **Swimming (W1):** a place in the water counts only if the player can still swim there.
+- **Breakable cover (A1):** a clear place counts even with foam or sandbags all round it; they can shoot their way out. No walking route is asked for.
+- The place of 3 s ago, else the oldest one since that counts. Occupied, obstructed and out-of-play places are skipped. None: the mine is used up with its failure cue; player, flag and bomb progress stay as they are.
+
+**What it changes in step 1:**
+- the entry's one byte: on foot, on the ground, swimming, and the pose (standing, crouched, prone);
+- `freeAt` asks for room at *that pose's* height with ground underfoot, or, for somebody who swam, for water deep enough to swim in there now (`liquidAt` at chest height, as movement asks);
+- arriving sets that pose, for a person and for a bot. On the ground it is set as standing on the ground, so getting up can't lower the feet. After that `stepMovement` holds it by itself until there is headroom;
+- "in play" stays the out-of-play watch's question and not a walking route of its own.
+
+| Case, new or changed | Test |
+|---|---|
+| **P1, P2** | Crouched, and prone, 3 s ago under a low ceiling: back there in that pose, no crouch key held, still down 1 s later; up again once out from under it |
+| **P3** | Crouched 3 s ago in the open: arrives crouched, then the keys decide |
+| **P4** | A door or a block lower over the place since: too low for that pose, so the next oldest that counts |
+| **W1** | Swam 3 s ago in water still deep enough: back in the water, swimming |
+| **W2** | Water no longer deep enough: skipped. No map's water changes in a match today, so the test changes it by hand |
+| **A1** | Foam, and sandbags, all round a clear place: goes there. **Control:** the same place with somebody standing in it is skipped |
+| **O1** | A remembered place inside a wall (a test had put the player there): never offered. The out-of-play watch counts whoever is stuck in a wall as outside and frees them after 6 s |
+| **B5** | A bot sent back under a low ceiling: stays down, and finds its way out |
