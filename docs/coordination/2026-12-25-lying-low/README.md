@@ -71,8 +71,51 @@ the guard's own overlap test wavers along a long block; sometimes the controller
 between the two and moves nothing. A sounder way may be to take the slope's direction from the block the guard finds, or to ask at a turned step no
 longer than half the body's width. No player has reported this.
 
+## 4. The whole of it on every map (`flood.ts`, code of a76ffd000 with both commits)
+
+29 maps have a lowest floor the watch looks at. On each, every half metre where a body fits lying down and not standing, off the bots' map: what the watch says
+there, beside what a body put down there does (it crawls 0.4 s in 16 directions, walks and jumps wherever it can stand, and so on from each place it gets to).
+
+**Called out although it gets out: none, on any map, in any size.** That was the fault. The columns give small / standard / large bodies.
+
+| Map | Low places | In, and it gets out | Out, and it finds no way out | In, but it finds no way out | In a hollow of more than 4,000 squares, not walked to its end |
+|---|---|---|---|---|---|
+| Cedar Lane | 8,928 / 8,920 / 8,912 | 8,928 / 8,920 / 8,912 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Express Lobby | 8 / 1 / 1 | 8 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Flatpack Depot | 44 / 31 / 33 | 44 / 30 / 32 | 0 / 0 / 0 | 0 / 1 / 1 | 0 / 0 / 0 |
+| Glasswork Office | 28 / 26 / 8 | 28 / 24 / 8 | 0 / 0 / 0 | 0 / 2 / 0 | 0 / 0 / 0 |
+| Grand Marquee | 18 / 29 / 31 | 18 / 29 / 17 | 0 / 0 / 0 | 0 / 0 / 14 | 0 / 0 / 0 |
+| Iron Compound | 52 / 43 / 31 | 52 / 42 / 29 | 0 / 0 / 0 | 0 / 1 / 2 | 0 / 0 / 0 |
+| Jade Sanctum | 10,160 / 10,160 / 10,072 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10,160 in / 10,160 in / 10,072 in |
+| Maple Court | 143 / 132 / 136 | 143 / 123 / 136 | 0 / 0 / 0 | 0 / 9 / 0 | 0 / 0 / 0 |
+| Market Town | 312 / 53,205 / 53,211 | 0 / 57 / 63 | 312 / 156 / 156 | 0 / 0 / 0 | 0 / 52,992 out / 52,992 out |
+| Mercy Ward | 25 / 3 / 5 | 25 / 3 / 2 | 0 / 0 / 0 | 0 / 0 / 3 | 0 / 0 / 0 |
+| Neon Galleria | 146 / 142 / 96 | 146 / 142 / 96 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Neon Spire | 16 / 7 / 17 | 16 / 7 / 17 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Pharaoh's Reach (every 2 m) | 1,105 / 1,105 / – | 1,105 / 1,105 / – | 0 / 0 / – | 0 / 0 / – | 0 / 0 / – |
+| Pump Tower | 23 / 32 / 27 | 11 / 19 / 8 | 0 / 0 / 0 | 12 / 10 / 16 | 0 / 3 out / 3 out |
+| Qasr Medina | 264 / 847 / 856 | 264 / 847 / 853 | 0 / 0 / 0 | 0 / 0 / 3 | 0 / 0 / 0 |
+| Riot Junction | 104 / 6 / 0 | 74 / 6 / 0 | 0 / 0 / 0 | 30 / 0 / 0 | 0 / 0 / 0 |
+| Serene City | 22 / 14 / 11 | 17 / 6 / 5 | 0 / 0 / 0 | 5 / 5 / 5 | 0 / 3 out / 1 out |
+| Silo Complex | 15 / 12 / 20 | 15 / 12 / 7 | 0 / 0 / 0 | 0 / 0 / 13 | 0 / 0 / 0 |
+| Underdrain | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 1 out / 0 |
+
+No such place at all: Concrete Annex, Erosion, Outpost Siege, Phase 0 Arena, Ravenscroft Hall, Razor Edge, Training Range, The Vault, Vinefall Sanctum. Pharaoh's Reach and Verdant Ziggurat are so large
+that they are looked at every 2 m; a dash, and all of Verdant Ziggurat: still running.
+
+**The places called in where a body finds no way out** are small hollows between blocks. What matters is whether anybody gets into one:
+
+- **Nobody gets in** on Flatpack Depot, Glasswork Office, Grand Marquee, Mercy Ward, Pump Tower, Qasr Medina and Serene City. The smallest were asked by bodies
+  set down beside them, wherever one fits; those of Grand Marquee, Pump Tower and Serene City (small body) from the bots' ground around, by every crawl, walk and jump
+  (`reach.ts`: 1.2 to 2.4 million steps each).
+- **A body gets in and out again** on Maple Court (standard, at (72, 58.5); by a jump over what stands before it), Silo Complex (large, a strip at (5.5, 23.9))
+  and Riot Junction (small, the strips at x 14.4 and 44.4). None of 3,698 places tried in those three rooms holds a body fast (`stuck.ts`). The rest of Maple Court's,
+  Silo Complex's and Riot Junction's hollows nobody gets into.
+- **One holds a body: Iron Compound, (72.2 to 74.3, 64.7 to 65.9), standard size:** a jump to 1.5 m at (70.9, 64.4), a crawl over (71.9, 65.2), a drop into it,
+  and no way out. The watch believes in a ledge at 1.18 m with too little room above it, so it doesn't fetch them; respawning by hand does. The same on
+  main without these changes. It is a note for that map's rework (QUEUE, Maps). A large body doesn't get in.
+
 ## The scripts
 
 `node --experimental-transform-types --no-warnings scripts/<name> <checkout> …`, run from outside `node_modules`; the first line of each says what follows.
-`flood.ts` is the long one: every half metre of a map's lowest floor where a body fits only lying down, what the watch says there, beside where a real body
-gets to. Its table for all maps comes here when it has run on the code with both commits.
+`flood.ts` is the long one: section 4 (`GRID=2` in the environment looks every 2 m). `reach.ts`, `leave.ts` and `stuck.ts` ask about one hollow.
