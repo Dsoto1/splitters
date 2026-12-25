@@ -74,6 +74,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Claim (2026-12-25 19:32 UTC, lane B, core-feel session): FAR-TREES-PALE, far trees take the haze as their hill does (QUEUE, Bugs)
 - Approved by the owner (GPT's MASTER, 25 Dec 18:56 UTC: distant trees, bushes, grass and rocks only; people, vehicles and smoke unchanged). Branch `wip/far-trees-pale` from `wip/draw-round-6` b031d3405; rides the drawing round. Page: docs/coordination/2026-12-25-far-trees-pale.
 - Files: `packages/client/src/environment/envMaterials.ts` (one plugin, one line in `get`), one switch `landhaze` in `game/perfSwitches.ts`, a new test `packages/client/test/landHaze.test.ts`, docs/LOOK.md, one line in CHANGELOG. Not `cloudShadows.ts`, `foliage.ts`, `envModels.ts` (perf, SHADERS-LATE).
+- **Stands, 23:06 UTC 12-25: `wip/far-trees-pale` 65c8e268e, pushed** (three commits on b031d3405); page docs/coordination/2026-12-25-far-trees-pale/built.md. Not seen: a WebGPU picture, a frame time on a graphics card. No check run yet.
 - Order: the failing test, the build, then pictures at 100, 200 and 300 m on Low and High, split screen, through smoke, night, a lost context, WebGPU, frame time and shader count with the switch. No check, prepush or merge of main before the lead's word.
 
 ## Claim (2026-12-25 09:42 UTC, lane B's lead for the core-feel session): MIRROR-UNSEEN, a pool's mirror picture is drawn behind walls (QUEUE, Bugs)
