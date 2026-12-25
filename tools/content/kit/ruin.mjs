@@ -72,8 +72,8 @@ function round(R, r, eight) {
 // `in`: how far the worked face stops short of the edge; `out`, `w`: where the edge itself lies (in from the joint's
 // middle, and under the face); `lean`: how far its normal turns away from the face (radians); `set`: how far behind this
 // stone's face the next one's lies (under a coping, over a plinth); `even`: one straight line from corner to corner, moss
-// or not (two stones that share no other corner meet in it); `bare`: no moss in it; `whole`: no wear along it; `meet`: the
-// sine and cosine of this side's lean, where the stone it joins leans another way and their joint goes in level.
+// or not (two stones that share no other corner meet in it); `whole`: no wear along it; `meet`: the sine and cosine of
+// this side's lean, where the stone it joins leans another way and their joint goes in level.
 //
 // Two stones that share a joint must come down to the very same line in it, or one looks past them into the piece: every
 // joint is as deep on the one as on the other, round the corners and full of moss too.
@@ -87,7 +87,7 @@ const arris = (a, turn = Math.PI / 2) => {
 };
 /** Nothing: the ground, or a face that carries on. */
 const OPEN = { in: 0, out: 0, w: 0, lean: 0, open: true };
-/** A corner broken off: a slanting break `b` wide. */
+/** A corner broken off: a slanting break `b` wide (`at`: { u, v }, where the corner was, unless mortar fills its place). */
 const broken = (b, d, gap = 0) => ({ in: gap + b, out: gap, w: -d, lean: 0.75, broken: true });
 
 /** The outline `c` ([u, v] corners, counter-clockwise) with the edge from corner k on moved in by off[k]. */
@@ -153,7 +153,7 @@ function stone(m, S, cell, o, ink) {
   // there, `set` behind this one).
   const grown = (u, v, w) => (o.moss ? o.moss(u, v) : ink.fill?.(S.at(u, v, w)) ?? 0);
   const full = (u, v, w, list) => {
-    const t = list.some(([q]) => q.bare) ? 0 : grown(u, v, w);
+    const t = grown(u, v, w);
     const set = Math.max(...list.map(([e]) => e.set ?? 0));
     return [w + ((o.brim ?? 0) - set - w) * t, 1 - 0.75 * t];
   };
@@ -269,6 +269,9 @@ function stone(m, S, cell, o, ink) {
     if (first[k] !== second[k]) m.tri(first[k], second[k], F[k]);
     if (E[k].open) continue;
     m.quad(second[k], first[l], F[l], F[k]);
+    // What is left of a corner that broke off: the stone goes on under it, down at the depth of the joints.
+    const c = E[k].at;
+    if (c) m.tri(...[P[k], [c.u, c.v], P[l]].map(([u, v]) => put(u, v, full(u, v, E[k].w, [[E[k]]])[0], 0, 0, 1, 'set')));
   }
   for (const c of o.more ?? []) F.push(put(c.u, c.v, height(c.u, c.v), -tu, -tv, 1, 'face'));
   if (o.fill) for (const t of o.fill) m.tri(F[t[0]], F[t[1]], F[t[2]]);
@@ -664,8 +667,7 @@ function wallStones({ rows, fill, face, inks, g, H, hx, hz, rand }) {
   const J = joint(b, d);
   const A = arris(g.arris);
   // The foot of the coping and the head of the plinth reach back to the body behind them.
-  // (No moss on their side of the joint, so that it never closes in front of the other's: nobody looks past it.)
-  const ledge = { ...joint(b * 1.2, d + set), set, bare: true };
+  const ledge = { ...joint(b * 1.2, d + set), set };
   // Behind the joints: the dark, or the mortar the stones are set in.
   const bed = g.mortar ?? d + 0.014;
   const top = H - g.sink - d - 0.008;
@@ -819,7 +821,7 @@ function worn(rand, cell, g, full) {
       };
       const s = rand.range(0.02, 0.05);
       const slant = rand.range(0.6, 1.7);
-      list = [...list.slice(0, k), { ...back(cell[(k + n - 1) % n], s * slant), e: broken(rand.range(0.035, 0.08), g.deep) }, { ...back(cell[(k + 1) % n], s / slant), e: c.e }, ...list.slice(k + 1)];
+      list = [...list.slice(0, k), { ...back(cell[(k + n - 1) % n], s * slant), e: { ...broken(rand.range(0.035, 0.08), g.deep), at: g.mortar === undefined ? { u: c.u, v: c.v } : undefined } }, { ...back(cell[(k + 1) % n], s / slant), e: c.e }, ...list.slice(k + 1)];
     }
   }
   // Long edges aren't ruled lines: here and there they are worn further back, and moss creeps down over them (never as far
