@@ -1,0 +1,319 @@
+/**
+ * The water's mirror is drawn only while some of its water can be seen, walls asked (MIRROR-UNSEEN, docs/LOOK.md,
+ * "Liquids"). It used to be drawn whenever the water stood in the camera's frame: 44 draws for St. Jasper's pool, in a
+ * closed building, from most of the campus.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { initPhysics, PhysicsWorld, type MapEntity, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { HIDDEN_AFTER, viewSpan, WaterSight, type SightWorld, type WaterSheet } from '../src/game/waterSight.ts';
+import { MIRROR_EASE, WaterVisuals } from '../src/game/waterVisuals.ts';
+
+await initPhysics();
+
+const worlds: PhysicsWorld[] = [];
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+  for (const w of worlds.splice(0)) w.free();
+});
+
+const box = (min: Vec3Tuple, max: Vec3Tuple): WorldBox => ({ min, max, kind: 'wall', sourceId: 'b' }) as WorldBox;
+type Vec3Tuple = [number, number, number];
+
+/** The pool: 10 × 12 m, its water 10 cm over the floor of a hall 20 × 20 m and 4 m high, walls all round it. */
+const POOL: WaterSheet = { x0: -5, x1: 5, z0: 14, z1: 26, y: 0.1 };
+
+/** The hall in open ground, with what is asked for: a doorway 2 m wide in its south wall (z 10), a skylight 4 m wide over the pool's middle. */
+function hall(o: { doorway?: boolean; skylight?: boolean } = {}): PhysicsWorld {
+  const south = o.doorway ? [box([-10, 0, 9.8], [-1, 4, 10.2]), box([1, 0, 9.8], [10, 4, 10.2]), box([-1, 2.4, 9.8], [1, 4, 10.2])] : [box([-10, 0, 9.8], [10, 4, 10.2])];
+  const roof = o.skylight ? [box([-10, 4, 10], [-2, 4.3, 30]), box([2, 4, 10], [10, 4.3, 30]), box([-2, 4, 10], [2, 4.3, 18]), box([-2, 4, 22], [2, 4.3, 30])] : [box([-10, 4, 10], [10, 4.3, 30])];
+  const w = new PhysicsWorld([box([-60, -1, -60], [60, 0, 60]), ...south, box([-10, 0, 29.8], [10, 4, 30.2]), box([-10.2, 0, 10], [-9.8, 4, 30]), box([9.8, 0, 10], [10.2, 4, 30]), ...roof]);
+  worlds.push(w);
+  return w;
+}
+
+/** What somebody looking along (x, y, z) takes in: 55° high, 16 to 9. */
+const V = Math.tan((55 * Math.PI) / 360);
+const along = (x: number, y: number, z: number) => {
+  const l = Math.hypot(x, y, z);
+  return viewSpan(x / l, y / l, z / l, (V * 16) / 9, V);
+};
+const NORTH = along(0, 0, 1);
+const SOUTH = along(0, 0, -1);
+
+/** Whether any of the pool is in plain view from `eye` whichever way it looks (a ray to every 50 cm of it). */
+function plain(world: PhysicsWorld, eye: Vec3, s: WaterSheet = POOL): boolean {
+  if (eye.y <= s.y) return false;
+  for (let x = s.x0 + 0.05; x < s.x1; x += 0.49) for (let z = s.z0 + 0.05; z < s.z1; z += 0.49) if (world.lineOfSight(eye, { x, y: s.y + 0.04, z })) return true;
+  return false;
+}
+
+/** `frames` looks from one place; what the last one said. */
+function stand(sight: WaterSight, world: SightWorld, eye: Vec3, frames: number, view = NORTH, s: WaterSheet = POOL): boolean {
+  let seen = false;
+  for (let k = 0; k < frames; k++) seen = sight.look(world, eye, s, view);
+  return seen;
+}
+
+describe('whether any of a water can be seen (WaterSight)', () => {
+  it('is hidden behind walls, and only after half a second of looking: seen until shown otherwise', () => {
+    const world = hall();
+    const sight = new WaterSight();
+    const eye = { x: -4, y: 1.7, z: 0 };
+    expect(plain(world, eye)).toBe(false);
+    expect(stand(sight, world, eye, HIDDEN_AFTER - 1)).toBe(true);
+    expect(stand(sight, world, eye, 1)).toBe(false);
+    expect(stand(sight, world, eye, 600)).toBe(false);
+  });
+
+  it('is seen in the open, through the doorway and through the skylight from the roof, whatever part shows, for as long as one looks', () => {
+    const open = new PhysicsWorld([box([-60, -1, -60], [60, 0, 60])]);
+    worlds.push(open);
+    const doorway = hall({ doorway: true });
+    const skylight = hall({ skylight: true });
+    for (const [world, eye, view] of [
+      [open, { x: -4, y: 1.7, z: 0 }, NORTH],
+      [open, { x: 40, y: 1.7, z: -40 }, along(-1, 0, 1)],
+      [doorway, { x: 0, y: 1.7, z: 0 }, NORTH],
+      [doorway, { x: -5, y: 1.7, z: 4 }, along(5, 0, 6)],
+      [skylight, { x: 0, y: 6, z: 17 }, along(0, -1, 0.8)],
+    ] as const) {
+      expect(plain(world, eye)).toBe(true);
+      const sight = new WaterSight();
+      for (let k = 0; k < 900; k++) expect(sight.look(world, eye, POOL, view), `frame ${k} from ${eye.x}, ${eye.y}, ${eye.z}`).toBe(true);
+    }
+  });
+
+  it('walking past the open doorway: known to be seen before any of it shows, with never a frame of it missed, at a walk and at a sprint', () => {
+    const world = hall({ doorway: true });
+    for (const speed of [2.2, 5.5, 8]) for (const z of [9, 7, 2]) for (const way of [1, -1]) {
+      const sight = new WaterSight();
+      const from = -way * 24;
+      stand(sight, world, { x: from, y: 1.7, z }, HIDDEN_AFTER + 5, along(way, 0, 0));
+      let hidden = 0;
+      let shows = 0;
+      for (let x = from; Math.abs(x) <= 24; x += (way * speed) / 60) {
+        const eye = { x, y: 1.7, z };
+        const seen = sight.look(world, eye, POOL, along(way, 0, 0));
+        if (!seen) hidden++;
+        if (!plain(world, eye)) continue;
+        shows++;
+        expect(seen, `${speed} m/s, ${z}: at ${x.toFixed(2)}`).toBe(true);
+        expect(sight.sudden, `${speed} m/s, ${z}: at ${x.toFixed(2)}`).toBe(false);
+      }
+      expect(shows).toBeGreaterThan(20);
+      expect(hidden).toBeGreaterThan(60);
+    }
+  });
+
+  it('with your back to it: seen all the same, so that a fast turn finds the answer ready', () => {
+    const world = hall({ doorway: true });
+    const sight = new WaterSight();
+    // Out of sight for a while, then into the doorway backwards.
+    expect(stand(sight, world, { x: -20, y: 1.7, z: 8 }, 60, SOUTH)).toBe(false);
+    for (let x = -20; x < 0; x += 0.09) sight.look(world, { x, y: 1.7, z: 8 }, POOL, SOUTH);
+    expect(stand(sight, world, { x: 0, y: 1.7, z: 8 }, 1, SOUTH)).toBe(true);
+    for (let k = 0; k < 900; k++) expect(sight.look(world, { x: 0, y: 1.7, z: 8 }, POOL, SOUTH), `frame ${k}`).toBe(true);
+  });
+
+  it('glass in the doorway lets it be seen, plain or bulletproof, and a wall there does not', () => {
+    for (const reinforced of [false, true]) {
+      const world = hall({ doorway: true });
+      world.createGlassBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 }, 0, reinforced);
+      world.commit();
+      expect(stand(new WaterSight(), world, { x: 0, y: 1.7, z: 0 }, 300)).toBe(true);
+    }
+    const shut = hall({ doorway: true });
+    shut.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
+    shut.commit();
+    expect(stand(new WaterSight(), shut, { x: 0, y: 1.7, z: 0 }, 300)).toBe(false);
+  });
+
+  it('a door that opens before you: seen within a few frames of its first slit, and it says the water may have been showing', () => {
+    const world = hall({ doorway: true });
+    const leaf = world.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
+    world.commit();
+    const eye = { x: 0, y: 1.7, z: 4 };
+    const sight = new WaterSight();
+    expect(stand(sight, world, eye, 60)).toBe(false);
+    // The leaf slides 2 m aside in 24 frames.
+    let first = 0;
+    let found = 0;
+    for (let k = 1; k <= 60 && !found; k++) {
+      world.moveBox(leaf, { x: Math.min(2, k / 12), y: 1.2, z: 10 });
+      world.commit();
+      if (!first && plain(world, eye)) first = k;
+      if (sight.look(world, eye, POOL, NORTH)) found = k;
+    }
+    expect(first).toBeGreaterThan(0);
+    expect(found - first).toBeLessThanOrEqual(3);
+    // Shut again: gone half a second later.
+    world.moveBox(leaf, { x: 0, y: 1.2, z: 10 });
+    world.commit();
+    expect(stand(sight, world, eye, HIDDEN_AFTER + 1)).toBe(false);
+    // Gone at once (blown away): the eye's own ray finds it, or one beside it, in the next frames.
+    world.setBoxEnabled(leaf, false);
+    world.commit();
+    let frames = 0;
+    while (!sight.look(world, eye, POOL, NORTH)) frames++;
+    expect(frames).toBeLessThanOrEqual(3);
+  });
+
+  it("from below its level its top can't be seen; with the head under its water, or in a wall, it counts as seen", () => {
+    const open = new PhysicsWorld([box([-60, -9, -60], [60, -8, 60])]);
+    worlds.push(open);
+    expect(stand(new WaterSight(), open, { x: 0, y: -1, z: 0 }, 60)).toBe(false);
+    expect(stand(new WaterSight(), open, { x: 0, y: -1, z: 20 }, 60)).toBe(true);
+    const world = hall();
+    expect(stand(new WaterSight(), world, { x: -4, y: 1.7, z: 10 }, 60)).toBe(true);
+  });
+
+  it("a lake's dry ground is not its water: only the wet part of its bounds is asked for", () => {
+    // The west half of these bounds lies open and dry, the east half behind a long wall is wet.
+    const world = new PhysicsWorld([box([-60, -1, -60], [60, 0, 60]), box([0, 0, 5], [0.4, 6, 60]), box([0, 0, 5], [60, 6, 5.4])]);
+    worlds.push(world);
+    const lake = { ...POOL, x0: -20, x1: 20, z1: 40 };
+    const eye = { x: -10, y: 1.7, z: 0 };
+    expect(stand(new WaterSight(), world, eye, 120, NORTH, { ...lake, wet: (x) => x > 1 })).toBe(false);
+    expect(stand(new WaterSight(), world, eye, 120, NORTH, { ...lake, wet: (x) => x < -1 })).toBe(true);
+  });
+
+  it('asks a few rays a frame: two once it is seen, never more than 32, fewest where the water would stand small', () => {
+    let rays = 0;
+    const count = (w: PhysicsWorld): SightWorld => ({ lineOfSight: (a, b) => (rays++, w.lineOfSight(a, b)), raycastWorld: (a, b, c) => w.raycastWorld(a, b, c) });
+    const most = (w: PhysicsWorld, eye: Vec3, skip: number) => {
+      const sight = new WaterSight();
+      stand(sight, w, eye, skip);
+      let top = 0;
+      for (let k = 0; k < 300; k++) {
+        rays = 0;
+        sight.look(count(w), eye, POOL, NORTH);
+        top = Math.max(top, rays);
+      }
+      return top;
+    };
+    const open = hall({ doorway: true });
+    expect(most(open, { x: 0, y: 1.7, z: 4 }, 30)).toBeLessThanOrEqual(8);
+    expect(most(hall(), { x: 0, y: 1.7, z: 9 }, 60)).toBeLessThanOrEqual(32);
+    expect(most(hall(), { x: 0, y: 1.7, z: -50 }, 60)).toBe(4);
+  });
+
+  it('somewhere else all at once (a new life, a portal, another to watch): seen until shown otherwise again', () => {
+    const world = hall();
+    const sight = new WaterSight();
+    expect(stand(sight, world, { x: -4, y: 1.7, z: 0 }, 60)).toBe(false);
+    expect(stand(sight, world, { x: 30, y: 1.7, z: 0 }, 1)).toBe(true);
+    expect(stand(sight, world, { x: 30, y: 1.7, z: 0 }, 60)).toBe(false);
+  });
+});
+
+/** High's water in that hall, seen by one camera (a second one beside it); `world` as GameSession gives it. */
+function pool(physics: PhysicsWorld | null) {
+  const engine = new NullEngine();
+  engines.push(engine);
+  const scene = new Scene(engine);
+  const cam = new FreeCamera('camera', new Vector3(0, 1.7, 0), scene);
+  const two = new FreeCamera('camera2', new Vector3(0, 1.7, -4), scene);
+  scene.activeCamera = cam;
+  const water = new WaterVisuals(scene, 'high');
+  let rays = 0;
+  if (physics) water.world = { lineOfSight: (a, b) => (rays++, physics.lineOfSight(a, b)), raycastWorld: (a, b, c) => physics.raycastWorld(a, b, c) };
+  const entity = { id: 'pool', kind: 'water', position: [0, -1.4, 20], size: [10, 1.53, 12], liquid: 'water' } as unknown as MapEntity;
+  // (Its surface hangs from the entity's node, as ScenarioVisuals has it.)
+  water.surface('pool', entity as WaterEntity, '#2e5a66').mesh.position.fromArray(entity.position);
+  const look = (x: number, y: number, z: number, tx: number, tz: number, frames = 1, cameras: Camera[] = [cam]) => {
+    scene.activeCameras = cameras.length > 1 ? cameras : [];
+    scene.activeCamera = cameras[0]!;
+    water.setCameras(cameras);
+    cam.position.set(x, y, z);
+    cam.setTarget(new Vector3(tx, y, tz));
+    two.setTarget(new Vector3(0, 1.7, 20));
+    for (let k = 0; k < frames; k++) scene.render();
+    return scene.customRenderTargets.find((t) => t.name === 'waterMirror')!.refreshRate;
+  };
+  const shown = () => (water as unknown as { mirrorShown: number }).mirrorShown;
+  return { water, look, shown, two, cam, rays: () => rays };
+}
+
+describe("the mirror of High's water behind walls (WaterVisuals)", () => {
+  it('is not drawn while walls hide the water, though it stands in the frame, and is where the doorway shows some of it', () => {
+    const { look, shown } = pool(hall({ doorway: true }));
+    const wait = HIDDEN_AFTER + MIRROR_EASE + 1;
+    // Beside the hall, looking through its wall at the pool.
+    expect(look(-20, 1.7, 0, 0, 20, wait)).toBe(0);
+    expect(shown()).toBe(0);
+    // Walking to the doorway, looking at the pool all the way: whole before any of it shows.
+    const world = worlds[0]!;
+    let before = 0;
+    for (let x = -20; x <= 0; x += 0.09) {
+      const drawn = look(x, 1.7, 4, 0, 20);
+      if (plain(world, { x, y: 1.7, z: 4 })) expect([drawn, shown()], `at ${x.toFixed(2)}`).toEqual([1, 1]);
+      else if (!drawn) before++;
+    }
+    expect(before).toBeGreaterThan(100);
+    // Turned round in the doorway: not in the frame, not drawn, as ever. Back again: drawn in that same frame.
+    expect(look(0, 1.7, 4, 0, -20)).toBe(0);
+    expect(look(0, 1.7, 4, 0, -20, 90)).toBe(0);
+    expect([look(0, 1.7, 4, 0, 20), shown()]).toEqual([1, 1]);
+  });
+
+  it('comes in over a few frames where a door opens before you, and goes the same way when it shuts', () => {
+    const world = hall({ doorway: true });
+    const leaf = world.createBox({ x: 0, y: 1.2, z: 10 }, { x: 1, y: 1.2, z: 0.03 });
+    world.commit();
+    const { look, shown } = pool(world);
+    expect(look(0, 1.7, 4, 0, 20, HIDDEN_AFTER + MIRROR_EASE + 1)).toBe(0);
+    world.setBoxEnabled(leaf, false);
+    world.commit();
+    const came: number[] = [];
+    for (let k = 0; k < MIRROR_EASE + 4; k++) {
+      const drawn = look(0, 1.7, 4, 0, 20);
+      came.push(shown());
+      // (Whatever shows of it is this frame's.)
+      if (shown() > 0) expect(drawn).toBe(1);
+    }
+    expect(came.at(-1)).toBe(1);
+    for (let k = 1; k < came.length; k++) expect(came[k]! - came[k - 1]!).toBeGreaterThanOrEqual(0);
+    world.setBoxEnabled(leaf, true);
+    world.commit();
+    const went: number[] = [];
+    for (let k = 0; k < HIDDEN_AFTER + MIRROR_EASE + 1; k++) {
+      const drawn = look(0, 1.7, 4, 0, 20);
+      went.push(shown());
+      if (shown() > 0) expect(drawn).toBe(1);
+    }
+    expect(went.at(-1)).toBe(0);
+    expect(Math.max(...went.slice(1).map((v, k) => went[k]! - v))).toBeLessThanOrEqual(1 / MIRROR_EASE + 1e-9);
+  });
+
+  it('is drawn as before where there is no collision world to ask (MapMaker, the menu)', () => {
+    const { look, shown } = pool(null);
+    expect(look(-20, 1.7, 0, 0, 20, 120)).toBe(1);
+    expect(shown()).toBe(1);
+  });
+
+  it('two views ask no rays; back to one, it is drawn at once and hidden again when the walls have been asked', () => {
+    const { look, rays, cam, two } = pool(hall());
+    expect(look(0, 1.7, 0, 0, 20, 60)).toBe(0);
+    const asked = rays();
+    expect(asked).toBeGreaterThan(0);
+    expect(look(0, 1.7, 0, 0, 20, 30, [cam, two])).toBe(0);
+    expect(rays()).toBe(asked);
+    expect(look(0, 1.7, 0, 0, 20)).toBe(1);
+    expect(look(0, 1.7, 0, 0, 20, 60)).toBe(0);
+  });
+
+  it('is drawn by the warm-up though walls hide it: its programs are built then', () => {
+    const { water, look } = pool(hall());
+    expect(look(0, 1.7, 0, 0, 20, 60)).toBe(0);
+    const end = water.warmDraw();
+    expect(look(0, 1.7, 0, 0, 20)).toBe(1);
+    end();
+    expect(look(0, 1.7, 0, 0, 20, 60)).toBe(0);
+  });
+});

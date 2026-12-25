@@ -39,6 +39,9 @@ const AHEAD_MOST = 2.5;
 const ROUND = 0.7;
 /** The eye's own rays keep to what the view takes in, and this much more to each side (radians). */
 const BESIDE = 0.35;
+/** One ray in two goes near the last point one got to: so far to each side of it (radians), and this share nearer or further. */
+const NEAR_BEARING = 0.1;
+const NEAR_SHARE = 0.15;
 /** Moved further than this in one frame: other eyes. All is asked anew. */
 const JUMP = 4;
 /** Rays end a little over the surface, which may lie level with the floor round it. */
@@ -56,7 +59,11 @@ function even(n: number, b: number): number {
   return r;
 }
 
+/** The point on the water the last ray went to. */
 const TO: Vec3 = { x: 0, y: 0, z: 0 };
+
+/** Whether `p`, a point some water's surface had, is one of `s` too. */
+const lies = (p: Vec3, s: WaterSheet) => p.x >= s.x0 && p.x <= s.x1 && p.z >= s.z0 && p.z <= s.z1 && Math.abs(p.y - s.y - OVER) < 0.01;
 
 /** Where rays start, and between which bearings the water lies from there. */
 class Start {
@@ -114,14 +121,17 @@ class Start {
     return h * this.wide * (1 / Math.hypot(near, h) - 1 / Math.hypot(far, h));
   }
 
-  /** Whether a ray from here to the next point on the water gets there (null: that point is dry). The points lie as evenly in the picture as they can. */
-  reaches(world: SightWorld, s: WaterSheet): boolean | null {
+  /**
+   * Whether a ray from here to the next point on the water (TO) gets there (null: that point is dry, or off the water).
+   * The points lie as evenly in the picture as they can; with `about`, close round that one.
+   */
+  reaches(world: SightWorld, s: WaterSheet, about: Vec3 | null): boolean | null {
     const { x, y, z } = this.at;
     const n = ++this.n;
     const h = y - s.y;
     // (From below its level the top of a water can't be seen.)
     if (h <= OVER) return false;
-    const a = this.lo + this.wide * even(n, 2);
+    const a = about ? Math.atan2(about.z - z, about.x - x) + (even(n, 2) * 2 - 1) * NEAR_BEARING : this.lo + this.wide * even(n, 2);
     const dx = Math.cos(a) || 1e-9;
     const dz = Math.sin(a) || 1e-9;
     const xa = (s.x0 - x) / dx;
@@ -132,7 +142,9 @@ class Start {
     const far = Math.min(Math.max(xa, xb), Math.max(za, zb));
     if (!(far > near)) return null;
     const r0 = 1 / Math.hypot(far, h);
-    const r = r0 + (1 / Math.hypot(near, h) - r0) * even(n, 3);
+    const r1 = 1 / Math.hypot(near, h);
+    const r = about ? (1 + (even(n, 3) * 2 - 1) * NEAR_SHARE) / Math.hypot(about.x - x, about.z - z, h) : r0 + (r1 - r0) * even(n, 3);
+    if (r < r0 || r > r1) return null;
     const t = Math.sqrt(Math.max(0, 1 / (r * r) - h * h));
     TO.x = x + dx * t;
     TO.y = s.y + OVER;
@@ -159,6 +171,9 @@ export class WaterSight {
   private readonly eye = new Start();
   private readonly ahead = new Start();
   private readonly way: Vec3 = { x: 0, y: 0, z: 0 };
+  /** The point on the water the last ray that got through went to, once there is one. */
+  private readonly last: Vec3 = { x: 0, y: 0, z: 0 };
+  private known = false;
   private readonly dir: Vec3 = { x: 0, y: 0, z: 0 };
 
   /** Not asked for a while (out of reach, several views): the next look starts anew. */
@@ -177,6 +192,7 @@ export class WaterSight {
       this.asked = true;
       this.sudden = false;
       this.dark = 0;
+      this.known = false;
       w.x = w.y = w.z = 0;
     } else {
       w.x += (mx - w.x) * 0.3;
@@ -192,20 +208,28 @@ export class WaterSight {
       this.dark = 0;
       return true;
     }
+    const hidden = this.dark >= HIDDEN_AFTER;
+    // (Where a ray got to a moment ago one mostly still does: a single ray while the water is seen.)
+    const last = !hidden && this.known && lies(this.last, sheet) ? this.last : null;
+    if (last && world.lineOfSight(at, last)) {
+      this.dark = 0;
+      return true;
+    }
     this.eye.aim(sheet);
     this.eye.narrow(view);
     this.stepAhead(world);
     this.ahead.aim(sheet);
-    const hidden = this.dark >= HIDDEN_AFTER;
     const size = Math.max(this.eye.size(sheet), this.ahead.size(sheet));
     let rays = this.dark < FRESH ? RAYS_SEEN : Math.min(RAYS_MOST, Math.max(RAYS_LEAST, Math.ceil(size * RAYS_PER_SR)));
     for (let tries = rays * 4; rays > 0 && tries > 0; tries--) {
       const from = tries & 1 ? this.ahead : this.eye;
-      const got = from.reaches(world, sheet);
+      const got = from.reaches(world, sheet, tries & 2 ? last : null);
       if (got === null) continue;
       if (got) {
         if (hidden) this.sudden = from === this.eye;
         this.dark = 0;
+        this.known = true;
+        Object.assign(this.last, TO);
         return true;
       }
       rays--;
