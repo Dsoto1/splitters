@@ -38,7 +38,7 @@ import { envBatchedOn } from '../environment/envFlag.ts';
 import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
-import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura } from './arsenalVisuals.ts';
+import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
@@ -160,6 +160,7 @@ import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
+import { askAsDrawn } from './askedAsDrawn.ts';
 import { ImpactVisuals, VEHICLE_SMOKE } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createBoomRing, warmBoomRing } from './boomRing.ts';
@@ -1517,6 +1518,8 @@ export class GameView {
     // A material's dirty mark walks only the meshes it is drawn on, not the whole scene (content/freshMaterials.ts).
     installMaterialWalk();
     this.scene = new Scene(engine);
+    // While a match loads, each mesh is asked for the shader play draws it with (askedAsDrawn.ts; `?perfoff=askdrawn`).
+    if (perfOn('askdrawn')) askAsDrawn(this.scene);
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
     trackAnimatedTargets(this.scene);
@@ -2560,6 +2563,24 @@ export class GameView {
   }
 
   /**
+   * Your own arms as arms-only first person draws them (a phone's way), on the warm-up's stage: over the world and in
+   * nobody's shadow (buildFpArms). Their shader was built seconds into the match, for the first thing you see. None with
+   * your whole body in first person: the arms' file isn't loaded before a seat or a shield wants them.
+   */
+  private async warmArms(look: string | undefined, stage: TransformNode): Promise<CharacterInstance | undefined> {
+    if (!look || this.fpMode !== 'arms') return undefined;
+    const ch = await this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'prewarm_arms').catch(() => undefined);
+    if (!ch) return undefined;
+    if (stage.isDisposed()) return void ch.dispose();
+    ch.root.parent = stage;
+    for (const m of ch.meshes) {
+      m.renderingGroupId = 1;
+      m.receiveShadows = false;
+    }
+    return ch;
+  }
+
+  /**
    * The loading gate's shader warm-up (session.prepareMatch waits for it): a character of each look in the
    * match is built out of sight, every effect the map can play plays once out of sight, and the scene waits
    * until every shader they and the map need (shadow-map ones too) is built. Effect.PersistentMode (set in the
@@ -2608,6 +2629,7 @@ export class GameView {
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
     const gunCopies = this.warmGuns(guns, stage, spot);
+    const ownArms = this.warmArms(o.own, stage);
     // A shot's tracer (a line: its own shader, first built by the first tracer drawn in view).
     const tracer = CreateLines('prewarm_tracer', { points: [new Vector3(0, 1, 0), new Vector3(0, 1.5, 3)] }, this.scene);
     tracer.color = Color3.White();
@@ -2628,7 +2650,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), warmAuras(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -2674,7 +2696,7 @@ export class GameView {
       // Effects that didn't load stay as they were (their first play builds them).
     }
     if (this.scene.isDisposed) return 0;
-    const [{ list: warmed, made, places }, held] = await Promise.all([making, Promise.all(gunCopies)]);
+    const [{ list: warmed, made, places }, held, arms] = await Promise.all([making, Promise.all(gunCopies), ownArms]);
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
@@ -2713,7 +2735,7 @@ export class GameView {
       for (const m of c.node.getChildMeshes()) m.alwaysSelectAsActiveMesh = false;
       releaseCanopy(this.scene, c.node, c.kind);
     }
-    for (const ch of made) ch?.dispose();
+    for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
     stage.dispose();
     // Each kind of surface's rows (tests: e2e warmvariants checks every body in the match has its kind near and far).

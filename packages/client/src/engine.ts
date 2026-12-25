@@ -9,6 +9,7 @@ import { installEnvironmentBrdf } from './content/brdf.ts';
 import { installGlStateCache, type GlStateCacheStats } from './glStateCache.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import { installPictureRetry } from './pictureRetry.ts';
+import { ignoreIndexSize } from './indexSize.ts';
 
 export type RendererKind = 'WebGPU' | 'WebGL2';
 
@@ -86,6 +87,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
   engine.useReverseDepthBuffer = true;
   // Every scene's PBR materials share a BRDF table that needs no GPU pre-pass (see content/brdf.ts).
   engine.onNewSceneAddedObservable.add(installEnvironmentBrdf);
+  // One shader for a material's small and large meshes (indexSize.ts; `?perfoff=askdrawn`).
+  if (perfOn('askdrawn')) ignoreIndexSize(engine);
   // Redundant uniform and draw-buffer calls dropped before they reach the browser (glStateCache.ts; `?perfoff=glcache`).
   const gl = engine._gl as WebGL2RenderingContext | null;
   if (gl && perfOn('glcache')) glCacheStats = installGlStateCache(gl).stats;

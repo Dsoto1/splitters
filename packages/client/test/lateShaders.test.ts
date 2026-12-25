@@ -1,0 +1,205 @@
+// SHADERS-LATE (docs/perf/2026-12-25-shaders-late): on a phone the loading screen's warm-up is over before play begins,
+// and still one to five shaders were built in the fight, each for a thing the warm-up never drew the way play does. Here
+// each of them is warmed as the loading screen does it, then drawn as play draws it: nothing new may be built.
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Effect } from '@babylonjs/core/Materials/effect';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import '@babylonjs/core/Meshes/instancedMesh';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { CHUTE_GLIDER, CHUTE_PARACHUTE, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, armsLookFor } from '@tiletrigger/shared';
+import { GameView } from '../src/game/view.ts';
+import { ImpactVisuals } from '../src/game/impactVisuals.ts';
+import { Splats } from '../src/game/splatDecals.ts';
+import { createCanopy, placeCanopy } from '../src/game/canopyVisuals.ts';
+import { createAura, setAura, warmAuras } from '../src/game/arsenalVisuals.ts';
+
+// (A match keeps every shader it has built: GameView's constructor.)
+beforeAll(() => void (Effect.PersistentMode = true));
+afterAll(() => void (Effect.PersistentMode = false));
+
+const engines: NullEngine[] = [];
+afterEach(() => {
+  for (const e of engines.splice(0)) e.dispose();
+});
+
+// The holes', smoke's and splats' textures are drawn on a canvas: a do-nothing one under Node.
+const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : noop2d()), set: () => true });
+(globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class {
+  constructor(
+    public width: number,
+    public height: number,
+  ) {}
+  getContext(): unknown {
+    return noop2d();
+  }
+};
+
+function scene(): Scene {
+  const engine = new NullEngine();
+  // (As every device players use: WebGL 2 draws instances.)
+  engine.getCaps().instancedArrays = true;
+  // (And a picture is on the card as soon as it is made.)
+  engine.updateDynamicTexture = (texture) => void (texture && (texture.isReady = true));
+  const raw = engine.createRawTexture.bind(engine);
+  engine.createRawTexture = (...a) => {
+    const t = raw(...a);
+    t.isReady = true;
+    return t;
+  };
+  engines.push(engine);
+  const s = new Scene(engine);
+  new FreeCamera('cam', new Vector3(0, 2, -6), s);
+  return s;
+}
+
+/** Every program built so far. */
+const programs = (s: Scene): string[] => Object.keys((s.getEngine() as unknown as { _compiledEffects: object })._compiledEffects);
+
+/** A few frames, the shaders asked for coming in between. */
+async function frames(s: Scene, n: number, each: () => void = () => undefined): Promise<void> {
+  for (let i = 0; i < n; i++) {
+    each();
+    s.render();
+    await new Promise((r) => setTimeout(r, 1));
+  }
+}
+
+/** What `now` holds that `before` didn't: each program by its name, with the lines that set it apart from the nearest one. */
+function late(before: readonly string[], now: readonly string[]): string[] {
+  return now
+    .filter((k) => !before.includes(k))
+    .map((k) => {
+      const lines = k.split('\n');
+      const near = before
+        .filter((b) => b.split('@')[0] === k.split('@')[0])
+        .map((b) => b.split('\n'))
+        .map((b) => [...lines.filter((l) => !b.includes(l)).map((l) => `+${l}`), ...b.filter((l) => !lines.includes(l)).map((l) => `-${l}`)])
+        .sort((a, b) => a.length - b.length)[0];
+      return `${k.split('+')[0]} ${near ? near.join(' ').replace(/#define /g, '') : 'new'}`;
+    });
+}
+
+describe('what a fight draws first is what the loading screen drew', () => {
+  it("a bullet's streak: tinted from its second frame on", async () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    // (As the map is built, and as the warm-up runs: GameView.buildMap and prewarm.)
+    fx.warm();
+    const end = fx.warmDraw();
+    await frames(s, 4);
+    end();
+    const warmed = programs(s);
+    fx.fire({ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: 900 }, '#ff8844');
+    await frames(s, 3, () => fx.update(1 / 60));
+    expect(late(warmed, programs(s))).toEqual([]);
+    // (The first round takes the one that was warmed.)
+    expect(s.meshes.filter((m) => m.name === 'bullet').length).toBe(1);
+  });
+
+  it('the outline of a burning fighter and the ice round a frozen one', async () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const meshes = () => s.meshes.filter((m) => !m.name.endsWith('_shape')).length;
+    const end = warmAuras(s, stage);
+    for (const m of stage.getChildMeshes()) expect(m.isPickable).toBe(false);
+    await frames(s, 3);
+    end();
+    expect(meshes()).toBe(0);
+    const warmed = programs(s);
+    const body = new TransformNode('avatar_1', s);
+    const aura = createAura(s, body);
+    for (const bits of [STATUS_BURN, STATUS_FROZEN, 0, STATUS_BURN])
+      await frames(s, 3, () => {
+        setAura(s, aura, bits, 0);
+        for (const m of [aura, ...aura.getChildMeshes()]) m.alwaysSelectAsActiveMesh = true;
+      });
+    expect(late(warmed, programs(s))).toEqual([]);
+  });
+
+  it('a parachute that sways and breathes over its wearer, and a glider', async () => {
+    const s = scene();
+    const kinds = [CHUTE_PARACHUTE, CHUTE_GLIDER];
+    // As the warm-up has them (GameView.prewarm): as built, in front of the camera.
+    const warm = kinds.map((kind, i) => createCanopy(s, `prewarm_canopy_${i}`, kind));
+    const always = (n: TransformNode) => n.getChildMeshes().forEach((m) => (m.alwaysSelectAsActiveMesh = true));
+    warm.forEach(always);
+    await frames(s, 3);
+    const warmed = programs(s);
+    const worn = kinds.map((kind, i) => createCanopy(s, `canopy_${i}`, kind, 5));
+    worn.forEach(always);
+    let now = 0;
+    await frames(s, 20, () => worn.forEach((n, i) => placeCanopy(n, { x: 0, y: 3, z: 0 }, 1, (now += 97), i)));
+    expect(late(warmed, programs(s))).toEqual([]);
+    // (It does breathe.)
+    const rig = (worn[0]!.metadata as { rig: TransformNode }).rig;
+    expect(rig.scaling.x).not.toBe(rig.scaling.y);
+  });
+
+  it('your own arms, for arms-only first person: over the world and in no shadow, as they are built for you', async () => {
+    const s = scene();
+    const made: { spec: unknown; name: string; ch: { root: TransformNode; meshes: Mesh[]; gone: boolean; dispose(): void } }[] = [];
+    const create = async (spec: unknown, name: string) => {
+      const root = new TransformNode(name, s);
+      const mesh = CreateBox('Male_Ranger_Arms_primitive0', { size: 1 }, s);
+      mesh.parent = root;
+      mesh.receiveShadows = true;
+      const ch = { root, meshes: [mesh], gone: false, dispose: () => void ((ch.gone = true), root.dispose()) };
+      made.push({ spec, name, ch });
+      return ch;
+    };
+    const stage = new TransformNode('stage', s);
+    const warm = (fpMode: 'arms' | 'body', look?: string) => (GameView.prototype as unknown as { warmArms(look: string | undefined, stage: TransformNode): Promise<unknown> }).warmArms.call({ fpMode, characters: { create } }, look, stage);
+    // Your whole body in first person: their file isn't loaded for nothing. Nobody's look (a spectator's): none either.
+    expect(await warm('body', 'dale')).toBeUndefined();
+    expect(await warm('arms')).toBeUndefined();
+    expect(made.length).toBe(0);
+    const look = PICKABLE_LOOKS[0]!.id;
+    expect(await warm('arms', look)).toBe(made[0]!.ch);
+    // The same arms the game makes for that look.
+    expect(made[0]!.spec).toEqual({ look: armsLookFor(look), armsOnly: true });
+    const [arm] = made[0]!.ch.meshes;
+    expect([arm!.renderingGroupId, arm!.receiveShadows]).toEqual([1, false]);
+    expect(made[0]!.ch.root.parent).toBe(stage);
+    // The match left meanwhile: nothing stays.
+    stage.dispose();
+    expect(await warm('arms', look)).toBeUndefined();
+    expect(made[1]!.ch.gone).toBe(true);
+  });
+
+  it('an oil patch that has burnt out lies there as a scorch', async () => {
+    const s = scene();
+    // (The map's sky picture, which wet oil reflects.)
+    const sky = new StandardMaterial('backdrop_skyMat', s);
+    sky.reflectionTexture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, s, false, false);
+    const floor = CreateBox('map_floor', { width: 8, height: 0.2, depth: 8 }, s);
+    floor.position.y = -0.1;
+    floor.material = new StandardMaterial('floorMat', s);
+    const splats = new Splats(s, () => null);
+    const stage = new TransformNode('stage', s);
+    const end = splats.warmDraw(stage);
+    await frames(s, 3);
+    end();
+    const id = splats.land('oil', { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, 2, { pinned: true });
+    expect(id).toBeGreaterThan(0);
+    const always = () => {
+      splats.update();
+      for (const m of s.meshes) if (m.name.startsWith('splat_')) m.alwaysSelectAsActiveMesh = true;
+    };
+    await frames(s, 3, always);
+    const warmed = programs(s);
+    // (Wet oil shows the sky.)
+    expect(warmed.some((k) => k.includes('#define REFLECTIONMAP_EQUIRECTANGULAR\n'))).toBe(true);
+    splats.toScorch(id);
+    await frames(s, 3, always);
+    expect(late(warmed, programs(s))).toEqual([]);
+    expect((s.meshes.find((m) => m.name.startsWith('splat_')) as Mesh).material).toBeTruthy();
+  });
+});

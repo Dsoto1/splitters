@@ -289,6 +289,8 @@ export class FoliageVisuals {
           const file = envModelFile(id, variant ? Number(variant) : undefined);
           if (file) meshes = await this.bakeEnv(file, model, ENV_LEVEL[id] ?? 0);
         } else if (def) meshes = await this.bake(def.file, model);
+        // (Only copied, never drawn: while a match loads no shader is built for them, game/askedAsDrawn.ts.)
+        for (const m of meshes) m.metadata = { ...(m.metadata as object | null), envTemplate: true };
         this.bases.push(...meshes);
         return meshes;
       })();

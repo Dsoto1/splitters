@@ -169,7 +169,7 @@ interface Puff {
  */
 export class ImpactVisuals {
   private bullets: Bullet[] = [];
-  private readonly streakPool: InstancedMesh[] = [];
+  private readonly streakPool: MeshPool<InstancedMesh>;
   private sparks: Spark[] = [];
   /** Splinters, leaves and grit: lit flakes tinted per instance (the surface type's chip colour), falling like sparks. */
   private chips: Spark[] = [];
@@ -227,6 +227,11 @@ export class ImpactVisuals {
     this.streak.registerInstancedBuffer('color', 4);
     this.streak.instancedBuffers.color = new Color4(1, 0.9, 0.6, 1);
     this.prepareSource(this.streak);
+    this.streakPool = new MeshPool(() => {
+      const m = this.streak.createInstance('bullet');
+      m.isPickable = false;
+      return m;
+    }, MAX_POOLED_STREAKS);
 
     this.spark = CreateSphere('impactSpark', { diameter: 1, segments: 2 }, scene);
     const sparkMat = new StandardMaterial('impactSparkMat', scene);
@@ -304,7 +309,13 @@ export class ImpactVisuals {
     this.holes.alwaysSelectAsActiveMesh = true;
     this.holes.thinInstanceSetBuffer('matrix', this.holeMatrices, 16, false);
     this.holes.thinInstanceSetBuffer('color', this.holeColors, 4, false);
-    this.holes.thinInstanceCount = 0;
+    this.drawHoles(0);
+  }
+
+  /** The level's mesh draws `n` holes. With none it is off: drawn all the same, it had a shader of its own, for nothing. */
+  private drawHoles(n: number): void {
+    this.holes.thinInstanceCount = n;
+    this.holes.isVisible = n > 0;
   }
 
   /** Sources stay enabled (instances draw only while their source does) but shrunk away. */
@@ -334,13 +345,11 @@ export class ImpactVisuals {
       this.bullets.push({ mesh: null, from: a, dir: d, dist, travelled: Math.min(startAt, dist * 0.5), speed, length, onArrive, to: new Vector3(to.x, to.y, to.z), ...(opts.start ? { start: opts.start } : {}) });
       return;
     }
-    const mesh = this.streakPool.pop() ?? this.streak.createInstance('bullet');
-    mesh.setEnabled(true);
+    const mesh = this.streakPool.take();
     mesh.scaling.set(1, 1, 0.01);
     const c = Color3.FromHexString(color);
     // Brighter than the team colour, so rounds read against any background.
     mesh.instancedBuffers.color = new Color4(Math.min(1, c.r * 0.6 + 0.5), Math.min(1, c.g * 0.6 + 0.5), Math.min(1, c.b * 0.6 + 0.45), 1);
-    mesh.isPickable = false;
     // From +z to the flight direction directly: a look-at with an "up" breaks for shots fired
     // nearly straight up or down, which turned the streak sideways into a flat disc.
     mesh.rotationQuaternion = new Quaternion();
@@ -383,16 +392,6 @@ export class ImpactVisuals {
       this.settled.push({ from: { x: p.x, y: p.y, z: p.z }, frame, n: ++this.settledCount, tracer: !!b.mesh });
       if (this.settled.length > 32) this.settled.shift();
     }
-  }
-
-  /** Done with a streak: back to the pool (hidden), or disposed past the pool's size. */
-  private release(mesh: InstancedMesh): void {
-    if (this.streakPool.length >= MAX_POOLED_STREAKS) {
-      mesh.dispose();
-      return;
-    }
-    mesh.setEnabled(false);
-    this.streakPool.push(mesh);
   }
 
   /** Where a shot ending at `to` (coming from `from`) hits the level, if it does: point and surface normal. */
@@ -511,7 +510,7 @@ export class ImpactVisuals {
     this.holeDirty = this.holeDirty ? [Math.min(this.holeDirty[0], this.holeNext), Math.max(this.holeDirty[1], this.holeNext)] : [this.holeNext, this.holeNext];
     this.holeNext = (this.holeNext + 1) % MAX_HOLES;
     this.holeCount = Math.min(MAX_HOLES, this.holeCount + 1);
-    this.holes.thinInstanceCount = this.holeCount;
+    this.drawHoles(this.holeCount);
     return { mesh: this.holes, buf: this.holeMatrices, stamps: this.holeStamps, slot, stamp, level: true, normal: { x: n.x, y: n.y, z: n.z } };
   }
 
@@ -768,6 +767,8 @@ export class ImpactVisuals {
 
   /** Build the sparks' and dust's shaders while the match loads (see MeshPool.warm). */
   warm(): void {
+    // (A streak's tint is in its shader from its second frame on: the first rounds of a match built that one.)
+    this.streakPool.warm((m) => m.scaling.set(1, 1, 0.01));
     this.sparkPool.warm((m) => m.scaling.setAll(0.03));
     this.chipPool.warm((m) => m.scaling.setAll(0.03));
     this.dustPool.warm((m) => {
@@ -797,7 +798,7 @@ export class ImpactVisuals {
   warmDraw(): () => void {
     if (this.holes.isDisposed()) return () => undefined;
     // (Slot 0 of the level's matrices is all zeros while there is no hole.)
-    if (this.holeCount === 0) this.holes.thinInstanceCount = 1;
+    if (this.holeCount === 0) this.drawHoles(1);
     const prop = CreateDisc('bulletHolesWarm', { radius: 0.05, tessellation: 10 }, this.scene);
     const wood = holeLook('wood');
     prop.material = this.holeMaterial(wood.key, wood.tint);
@@ -812,7 +813,7 @@ export class ImpactVisuals {
     puff.scaling.setAll(0.001);
     puff.alwaysSelectAsActiveMesh = true;
     return () => {
-      if (!this.holes.isDisposed() && this.holeCount === 0) this.holes.thinInstanceCount = 0;
+      if (!this.holes.isDisposed() && this.holeCount === 0) this.drawHoles(0);
       prop.dispose();
       puff.alwaysSelectAsActiveMesh = false;
       puff.material = null;
@@ -830,7 +831,7 @@ export class ImpactVisuals {
     if (this.holes.isDisposed()) return;
     this.holes.thinInstanceSetBuffer('matrix', this.holeMatrices, 16, false);
     this.holes.thinInstanceSetBuffer('color', this.holeColors, 4, false);
-    this.holes.thinInstanceCount = this.holeCount;
+    this.drawHoles(this.holeCount);
     this.holeDirty = null;
   }
 
@@ -879,7 +880,7 @@ export class ImpactVisuals {
         bullets[kept++] = b;
         continue;
       }
-      if (b.mesh) this.release(b.mesh);
+      if (b.mesh) this.streakPool.give(b.mesh);
       b.onArrive?.();
     }
     // (Any an arrival started go on after the kept ones.)
@@ -947,7 +948,7 @@ export class ImpactVisuals {
 
   dispose(): void {
     for (const b of this.bullets) b.mesh?.dispose();
-    for (const m of this.streakPool) m.dispose();
+    this.streakPool.dispose();
     for (const s of this.sparks) s.mesh.dispose();
     for (const s of this.chips) s.mesh.dispose();
     for (const p of this.puffs) p.mesh.dispose();

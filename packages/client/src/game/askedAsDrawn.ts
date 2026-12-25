@@ -1,0 +1,85 @@
+import type { Scene } from '@babylonjs/core/scene';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+
+/**
+ * While a match loads, the scene asks every mesh whether its shaders are built (scene.isReady), and being asked is what
+ * builds them. Babylon asks each mesh as it stands at that moment. An effect with no particle out yet, a batch of trees
+ * with none at that distance, a hidden template and a shape that only casts a shadow then got a shader nobody ever sees,
+ * a quarter of all the loading screen built, and the one play needs came when it was first drawn, in the fight
+ * (docs/perf/2026-12-25-shaders-late).
+ *
+ * From here on this scene asks each mesh as play draws it:
+ * - one drawn by thin instances, with none out: as if one were;
+ * - a template of the woods or the ground's plants, never drawn, only copied: not at all;
+ * - a shape no camera draws, there for a light's shadows: for its shadow's shader alone.
+ * Everything else as before, hidden plain meshes too (a muzzle flash is shown from one frame to the next).
+ */
+export function askAsDrawn(scene: Scene): void {
+  const ask = scene.isReady.bind(scene);
+  scene.isReady = (checkRenderTargets?: boolean): boolean => {
+    const all = scene.meshes;
+    const asked: AbstractMesh[] = [];
+    const lent: Mesh[] = [];
+    let before: AbstractMesh[] = asked;
+    let shadows = true;
+    try {
+      for (const mesh of all) {
+        // (Lent for the whole asking, not mesh by mesh: the depth map's own question comes after the mesh's.)
+        if (waitsForInstances(mesh)) {
+          mesh.forcedInstanceCount = 1;
+          lent.push(mesh);
+        } else if (neverDrawn(mesh)) continue;
+        const cast = mesh.layerMask === 0 && mesh instanceof Mesh ? shadowReady(mesh) : null;
+        if (cast === null) asked.push(mesh);
+        else shadows &&= cast;
+      }
+      before = asked.slice();
+      scene.meshes = asked;
+      return ask(checkRenderTargets) && shadows;
+    } finally {
+      for (const mesh of lent) mesh.forcedInstanceCount = 0;
+      scene.meshes = all;
+      cameAndWent(all, before, asked);
+    }
+  };
+}
+
+/** Drawn by thin instances (their matrices are among its vertex buffers), none of them out at the moment. */
+function waitsForInstances(mesh: AbstractMesh): mesh is Mesh {
+  return mesh instanceof Mesh && !mesh.hasThinInstances && !mesh.instances.length && !!mesh.getVertexBuffer('world0');
+}
+
+/** A hidden template, only ever copied (environment/envModels.ts partMesh, foliage.ts bake). */
+function neverDrawn(mesh: AbstractMesh): boolean {
+  return !!(mesh.metadata as { envTemplate?: boolean } | null)?.envTemplate && !mesh.isEnabled(false);
+}
+
+/** Whether the shadow's shaders of a mesh are built, as Mesh.isReady asks it; null if no light has it in its shadows. */
+function shadowReady(mesh: Mesh): boolean | null {
+  const engine = mesh.getEngine();
+  const pass = engine.currentRenderPassId;
+  const instanced = mesh.hasThinInstances || mesh.instances.length > 0;
+  let ready: boolean | null = null;
+  for (const light of mesh.lightSources)
+    for (const generator of light.getShadowGenerators()?.values() ?? []) {
+      const map = generator.getShadowMap();
+      if (!map?.renderList?.includes(mesh)) continue;
+      ready ??= true;
+      for (const id of map.renderPassIds ?? [pass]) {
+        engine.currentRenderPassId = id;
+        for (const sub of mesh.subMeshes) if (!generator.isReady(sub, instanced, sub.getMaterial()?.needAlphaBlendingForMesh(mesh) ?? false)) ready = false;
+      }
+      engine.currentRenderPassId = pass;
+    }
+  return ready;
+}
+
+/** A mesh made or taken away while the scene was asked (nothing does that today) is made or taken away in its own list. */
+function cameAndWent(all: AbstractMesh[], before: readonly AbstractMesh[], after: readonly AbstractMesh[]): void {
+  if (before === after || (before.length === after.length && before.every((m, i) => m === after[i]))) return;
+  const had = new Set(before);
+  const has = new Set(after);
+  for (const m of before) if (!has.has(m)) all.splice(all.indexOf(m), 1);
+  for (const m of after) if (!had.has(m)) all.push(m);
+}
