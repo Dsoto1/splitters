@@ -1,0 +1,6 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: one step, only together with PATH-JUNCTIONS (wip/path-junctions) or right after it, never before it. With the paths joined, the drive opens into the street right where a lamp post stands: half its foot would be on the paving, and the street keeps its height there now, so the post, set by hand into the old dent, would hang 16 to 21 cm over the ground. It moves 1.1 m aside onto the lawn. Everything else on the map goes along by itself. SEED=158.",
+ "steps": [
+  {"op": "move", "what": "the lamp post at the drive's mouth, onto the lawn beside it", "find": {"model": "kit.lamp.post_banner", "near": [63.5, -12.5], "r": 0.5}, "to": [64.2, -0.17, -13.3]}
+ ]
+}
