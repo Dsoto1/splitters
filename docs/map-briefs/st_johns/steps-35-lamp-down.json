@@ -1,0 +1,6 @@
+{
+ "$comment": "St. Jasper's step 35 (SEED=158), list 1 of 1 of the landing of the paths that join. As drafted and checked; lane B's lead, 25 December 2026, 10:38 UTC.",
+ "steps": [
+  {"op": "move", "what": "the lamp post at the drive's mouth, onto the lawn beside it", "find": {"model": "kit.lamp.post_banner", "near": [63.5, -12.5], "r": 0.5}, "to": [64.2, -0.17, -13.3]}
+ ]
+}
