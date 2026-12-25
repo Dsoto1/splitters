@@ -1,11 +1,11 @@
-# St. John's: the recording of 2026-11-13
+# St. Jasper's: the recording of 2026-11-13
 
 What the Chrome recording you sent on 2026-11-13 says, and what to fix first. Every number below was
 computed from the recording itself. The file stays outside the repo.
 
 **The headline: this recording is of MapMaker, not of a match.** Its code is the editor's
 (`editorApp`, the Paths tool, the hover card, the map-check workers). There are no characters, no bots
-on the page and no HUD in it. So it answers "why does editing St. John's feel slow", and it cannot be set
+on the page and no HUD in it. So it answers "why does editing St. Jasper's feel slow", and it cannot be set
 against the Roulette recording of 2026-11-10. A match recording is still needed for that (section 7).
 
 - **Frame rate:** 45.5 frames a second over 43 s. The middle frame takes 17.1 ms, the slowest 5% take
@@ -24,7 +24,7 @@ against the Roulette recording of 2026-11-10. A match recording is still needed 
 | Page | `https://trigger.toshiroplay.com/` with no URL parameters |
 | Build | assets stamped `v=4f7c9e7`, which is main at 2026-11-13 18:30 UTC. That build has the "MapMaker editing" landing in it (the pick that skips far blocks and the second check worker are both seen running) |
 | What was on screen | MapMaker: the Select tool until 34 s, then the Paths tool, one path picked and its points dragged |
-| Map | not in the trace. The page address carries no map name; "St. John's" is from you |
+| Map | not in the trace. The page address carries no map name; "St. Jasper's" is from you |
 | Window | 1365 × 958 CSS pixels at device pixel ratio 2 (so about 2730 × 1916 real pixels for the whole page; the 3D view is a part of that) |
 | Screen refresh | 60 a second (the browser's frame clock ticks every 16.67 ms) |
 | Browser and version | not in the trace |
@@ -33,7 +33,7 @@ against the Roulette recording of 2026-11-10. A match recording is still needed 
 | Recording options | DevTools with the JavaScript sampler and screenshots on (450 screenshots). Both add some cost of their own |
 | Our own timing spans (`tt:` names) | none. They exist only in a match with "Capture 10 s trace" pressed; MapMaker has none |
 
-The repo's copy of St. John's has 3,395 entities (2,500 blocks, 733 props) and 31 paths with 295 points.
+The repo's copy of St. Jasper's has 3,395 entities (2,500 blocks, 733 props) and 31 paths with 295 points.
 The map you had open may differ.
 
 ## 2. Frame rate and frame times
@@ -235,7 +235,7 @@ reading of Babylon or of our code.
 | 6 | **Hover card: write it only when its text changes, and move it with a transform.** | `updateHoverCard` 1.2 s with what it calls (0.7 s in its own lines), about 0.8 ms a move; style, layout and paint 3.4 s over the recording | 0.3 to 0.8 ms a pointer move, plus part of the 1.7 ms a frame of layout and paint (unsure how much of that is the card) | S | `editor/hover.ts` | the tunnel lane's step 4 |
 | 7 | **Freeze the world matrix of placed things that are not being edited.** Babylon re-checks each frame whether each mesh moved | `computeWorldMatrix` 2.1 s inside the active-mesh pass, 1.1 ms a frame, half of it `_isSynchronized` | 0.5 to 1.0 ms a frame (likely; the level meshes are already frozen, the entities appear not to be) | S | `editor/editorView.ts` | the tunnel lane's step 4 |
 | 8 | **Measure this before deciding: draw only when something changed.** MapMaker redraws the whole scene 60 times a second even when the camera, the map and the pointer are still | `scene.render` 8.7 ms on every one of 1,960 frames | Up to 8.7 ms on a still frame, none on a moving one. How many frames were still: not established | M | `editor/editorApp.ts` (`frame`), `editor/editorView.ts` | the tunnel lane's step 4 (`editorView.ts`) |
-| 9 | **Measure this before deciding: fewer meshes in the editor's scene.** The active-mesh pass and the draws both grow with the number of separate meshes | active-mesh pass 3.7 ms, draws 3.4 ms a frame | Not established: the trace does not say how many meshes or draws there are | M to L | `editor/editorView.ts`, `mapMeshes.ts` | the St. John's rebuild from tiles (weapon and vehicle lane) will change the count anyway; tunnel step 4 |
+| 9 | **Measure this before deciding: fewer meshes in the editor's scene.** The active-mesh pass and the draws both grow with the number of separate meshes | active-mesh pass 3.7 ms, draws 3.4 ms a frame | Not established: the trace does not say how many meshes or draws there are | M to L | `editor/editorView.ts`, `mapMeshes.ts` | the St. Jasper's rebuild from tiles (weapon and vehicle lane) will change the count anyway; tunnel step 4 |
 | 10 | **Navigation check: do less of it.** Every burst of edits costs 2 to 3 s of one core | one worker busy 25.8 s of 43 s, eleven builds | Nothing on the page's frame time; a cooler machine and quicker issue lists. Needs a decision (check only the changed area, or only on demand) | M | `editor/mapTestWorkerCore.ts`, `editor/mapChecks.ts`, shared navigation code | `mapChecks.ts` against `wip/mapmaker-ci-proposals` (HANDOFF's merge note) |
 | 11 | **Foliage after a path edit: move, do not clone.** | three stretches of 113 to 140 ms, `DeepCopy` about 80 ms each | about 100 ms off each path edit (likely) | S | `packages/client/src/foliage.ts`, `editor/editorView.ts` | none found for `foliage.ts` |
 
@@ -255,7 +255,7 @@ from about 80 to 110 ms to about 30 to 50 ms and a click from about 57 ms to abo
 - **How much the recorder cost.** The sampler and the screenshots slow the page a little; the 710 ms at
   the start is the recorder's.
 
-**One more recording would settle the match question.** In a St. John's Roulette match, the same
+**One more recording would settle the match question.** In a St. Jasper's Roulette match, the same
 settings as on 2026-11-10 (High, 1920 × 1080): Esc → Settings → Record performance → Start, play two
 minutes, Stop and save. That file carries the machine, the settings, the mesh and draw counts and the
 per-system split, and compares directly with 2026-11-10. If you also want a DevTools trace of the

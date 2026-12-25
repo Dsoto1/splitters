@@ -100,15 +100,55 @@ describe('updateVisibleFaces', () => {
       box([-4.15, 0, -2], [-3.85, 2, 2], 'wall', { yaw: 4.7124 }),
       box([-1, 0, 5], [2, 2, 5.4], 'wall', { yaw: 0.3927 }),
       box([-8, 0, -8], [-7, 1, -7], 'solid'),
+      box([-6, 0.5, -9], [-4, 0.8, -3], 'floor', { yaw: 3.14159, pitch: 0.1 }),
+      box([-6, 0.5, -5], [-4, 0.8, 1], 'floor', { yaw: 3.141594, pitch: 0.1 }),
     ];
     const cache = updateVisibleFaces(null, list);
-    for (const [k, by] of [[6, [11, 0, 7.5]], [6, [3.5, 0, 7.5]], [6, [8, 0, 12.8]], [3, [0.002, 0, 0]], [4, [0, 0, 0.3]], [5, [0.4, 0, 0]]] as const) {
+    for (const [k, by] of [[6, [11, 0, 7.5]], [6, [3.5, 0, 7.5]], [6, [8, 0, 12.8]], [6, [2, 0, 0]], [3, [0.002, 0, 0]], [4, [0, 0, 0.3]], [5, [0.4, 0, 0]], [7, [0, 0, 0.5]]] as const) {
       const b = list.map((x, i) => (i === k ? moved(x, [...by]) : x));
       const after = updateVisibleFaces(cache, b);
       expect(after.full).toBe(false);
       const exact = (faces: readonly RenderFace[]) => faces.map((f) => JSON.stringify(f)).sort();
       expect(exact(after.faces), `box ${k} moved by ${by.join(', ')}`).toEqual(exact(visibleFaces(b)));
     }
+  });
+
+  it('cuts a face by the boxes in their own order, so the first box of a turn, far away, can go (CUT-ORDER)', () => {
+    // Two slabs at their own turns lie in the floor and in each other; a crate 100 m off has the second one's turn.
+    const crate = box([100, 0, 0], [102, 1, 2], 'solid', { yaw: 0.5 });
+    const b = [box([-5, -1, -5], [5, 0, 5], 'floor'), box([-3, -0.5, -1], [2, 0, 1], 'floor', { yaw: 0.3 }), box([-1, -0.5, -3], [1, 0, 2], 'floor', { yaw: 0.5 })];
+    const after = updateVisibleFaces(updateVisibleFaces(null, [crate, ...b]), b);
+    expect(after.full).toBe(false);
+    expect(text(after.faces)).toEqual(text(visibleFaces(b)));
+  });
+
+  it("cuts a wall's side where a tilted block covers it, whatever else stands first in that plane (CUT-ORDER)", () => {
+    // Boxes whose far sides lie in a plane 10 m from the middle, `along` metres along it.
+    const at = (yaw: number, along: number, up: number, half: [number, number, number], extra: Partial<WorldBox> = {}) => {
+      const c = [Math.sin(yaw) * (10 - half[2]) + Math.cos(yaw) * along, up, Math.cos(yaw) * (10 - half[2]) - Math.sin(yaw) * along];
+      return box([c[0]! - half[0], c[1]! - half[1], c[2]! - half[2]], [c[0]! + half[0], c[1]! + half[1], c[2]! + half[2]], 'floor', { yaw, ...extra });
+    };
+    const side = (boxes: WorldBox[], wall: WorldBox) => {
+      let area = 0;
+      for (const f of visibleFaces(boxes)) {
+        if (boxes[f.box] !== wall || f.normal[0] * Math.sin(0.7) + f.normal[2] * Math.cos(0.7) < 0.999) continue;
+        const [p, ...rest] = f.corners;
+        for (let i = 0; i + 1 < rest.length; i++) {
+          const [a, b] = [rest[i]!, rest[i + 1]!].map((q) => q.map((v, k) => v - p![k]!));
+          area += Math.hypot(a![1]! * b![2]! - a![2]! * b![1]!, a![2]! * b![0]! - a![0]! * b![2]!, a![0]! * b![1]! - a![1]! * b![0]!) / 2;
+        }
+      }
+      return area;
+    };
+    const wall = at(0.7, 80, 0, [3, 1, 1]);
+    const ramp = at(0.7, 81, 0, [3, 1, 1], { roll: 0.3 });
+    // Above them, touching neither: turned three millionths more.
+    const shelf = at(0.700003, 80, 9, [1, 1, 1]);
+    expect(side([wall], wall)).toBeCloseTo(12, 3);
+    const cut = side([wall, ramp], wall);
+    expect(cut).toBeLessThan(5);
+    expect(side([wall, ramp, shelf], wall)).toBeCloseTo(cut, 3);
+    expect(side([shelf, wall, ramp], wall)).toBeCloseTo(cut, 3);
   });
 
   it('leaves the faces before as they were unless told to take them over', () => {

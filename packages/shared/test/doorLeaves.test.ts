@@ -1,4 +1,4 @@
-// Open doors are cover (owner, 2026-11-19: "the wooden doors for dorms and such on st. johns map i seem to walk
+// Open doors are cover (owner, 2026-11-19: "the wooden doors for dorms and such on st. jaspers map i seem to walk
 // through … i would like to hide behind doors for cover if possible"). The open Oak Doors (wide and slim) and the
 // Painted Door collided as nothing; now each collides as its leaf, standing square into the room on its hinges, while
 // the doorway beside it stays clear, and the doorway is a passage (sim/passages.ts) so bots still walk into the room

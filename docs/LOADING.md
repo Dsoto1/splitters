@@ -515,7 +515,7 @@ A first visit's line is shared by everything asked for at once, and the browser 
 The map asked for every gun as it built (`GameView.buildMap` warms them all) a moment before the roster named the
 bots' looks, so the characters' files (and the code that decodes their textures) waited behind 30 MB of guns: on a
 throttled first visit the bots stayed capsules for half a minute of play, and your own body for more (owner,
-2026-11-27, St. John's). Now:
+2026-11-27, St. Jasper's). Now:
 
 - From the welcome (`GameSession`, before `buildMap`), `view.loadOrder.hold(90 s)`: while character files are on
   their way (`CharacterLibrary`, `CreatureLibrary`: `order.first`), every other model (`ModelLibrary`, the

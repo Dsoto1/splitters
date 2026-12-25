@@ -386,7 +386,7 @@ export class SkyEffects {
     // changes a pixel only where it hides the disc: everything else is black on black. Each frame the pass draws the
     // disc and only the occluders whose bounds reach the narrow cone from the camera to the disc (SUN_CONE: the disc's
     // own size and a margin), and with the disc out of view the disc alone. The same picture, without the hundreds of
-    // draws the whole list was (St. John's: about 700 a frame, as many as the main view).
+    // draws the whole list was (St. Jasper's: about 700 a frame, as many as the main view).
     const pass = rays.getPass();
     const scene = this.scene;
     const camera = this.camera;

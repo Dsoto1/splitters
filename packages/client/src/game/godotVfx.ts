@@ -11,6 +11,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
+import { frameWay, type FrameWay } from './frameFit.ts';
 import { sampleCurve } from './muzzleFlash.ts';
 import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
@@ -798,7 +799,9 @@ const PORTS: Record<string, ShaderPort> = {
       vec3 N = normalize(normalize(vNormal) + nm * 0.6);
       float light = max(dot(N, -u_sunDir), 0.0);
       if (u_use_stepped_shading > 0.5) light = floor(light * u_shadow_steps) / (u_shadow_steps - 1.0);
-      outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;`,
+      outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;
+      // Smoke is dark grey, not black. A floor, so what is brighter already stays as it is.
+      outColor = max(outColor, u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * light));`,
   },
   explosion_sphere: {
     uniforms: { effect_decay: 0, primary_color: [1, 1, 1], secondary_color: [1, 1, 1], emission: 2, noise_scale: [1, 1], noise_scroll: [-0.2, 0.2], noise_shape: 1, noise_twist: 0.5 },
@@ -849,7 +852,7 @@ const PORTS: Record<string, ShaderPort> = {
       float noise = texture2D(noise_texture, vUV * 0.5 + vColor.r).r;
       float value = noise - (1.0 - vColor.a) - pow(radius, 4.0);
       outAlpha = clamp(value, 0.0, 1.0);
-      outColor = u_tertiary_color * (u_ambient + u_sunColor * 0.6);`,
+      outColor = u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * 0.6);`,
   },
 };
 
@@ -1702,9 +1705,14 @@ varying vec4 vExtra;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
+#define SMOKE_LIFT 3.5
 uniform float u_time;
 uniform float u_bright;
 uniform float u_gain;
+// The frame is tone mapped after this (High): the colour to write for the colour to show (frameFit.ts). 0: it isn't,
+// and what is written here is what one sees.
+uniform float u_framed;
+uniform vec3 u_way[18];
 uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform vec3 u_ambient;
@@ -1746,14 +1754,48 @@ void main(void) {
 #endif
 #ifdef CUT
   if (outAlpha < CUT) discard;
-  gl_FragColor = vec4(toned, keep);
+#endif
+#ifdef CUT
+  float cover = keep;
 #else
 #ifdef ADDITIVE
-  gl_FragColor = vec4(toned, clamp(outAlpha, 0.0, 1.0));
+  float cover = clamp(outAlpha, 0.0, 1.0);
 #else
-  gl_FragColor = vec4(toned, clamp(outAlpha, 0.0, 1.0) * keep);
+  float cover = clamp(outAlpha, 0.0, 1.0) * keep;
 #endif
 #endif
+  float brightest = max(max(toned.r, toned.g), toned.b);
+  // (Only where there is something to see: light fainter than this is a step or two of 255 on the screen, and may keep the
+  // frame's hue. Most of a flame's rectangle is empty; worked out there too, the colour below cost 9 % of a frame with
+  // fire all over the view on a machine without a graphics card, and 2 % this way.)
+  if (u_framed > 0.5 && brightest * cover > 0.002) {
+    // The same colour as on the levels without the frame's tone map (frameFit.ts, terms), never written brighter than it was.
+    float hi = brightest;
+    float lo = min(min(toned.r, toned.g), toned.b);
+    vec3 kept = u_way[0] * toned.r + u_way[1] * toned.g + u_way[2] * toned.b + u_way[3] * hi + u_way[4] * lo
+      + hi * (u_way[5] * toned.r + u_way[6] * toned.g + u_way[7] * toned.b + u_way[8] * hi + u_way[9] * lo
+      + hi * (u_way[10] * toned.r + u_way[11] * toned.g + u_way[12] * toned.b + u_way[13] * hi + u_way[14] * lo))
+      + u_way[15] * (toned.r * toned.r) + u_way[16] * (toned.g * toned.g) + u_way[17] * (toned.b * toned.b);
+    kept = max(kept, vec3(0.0));
+    kept *= kept;
+    kept *= min(1.0, hi / max(max(max(kept.r, kept.g), kept.b), 0.0001));
+    // Added light, and a layer one sees through, is as bright as it was, whatever floor it falls on: a cloud that
+    // warns must not get fainter. (A solid one hides what is behind it, and keeps the colour worked out above.)
+#ifdef ADDITIVE
+    float light = 1.0;
+#else
+    float light = 1.0 - smoothstep(0.6, 1.0, cover);
+#endif
+    const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+    kept *= mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
+    // (What added light falls on is already in the frame's own colours: the whole way back came out redder than on
+    // Medium. A quarter less of it matches.)
+#ifdef ADDITIVE
+    kept = mix(kept, toned, 0.25);
+#endif
+    toned = kept;
+  }
+  gl_FragColor = vec4(toned, cover);
 }`;
 
 function glslUniforms(port: ShaderPort): string {
@@ -1783,6 +1825,15 @@ function registerShaders(): void {
   }
 }
 
+/** Which way back (its version) a material has: 0, none, for one that was never given any. */
+const framed = new WeakMap<ShaderMaterial, number>();
+/** Gives a material the way back through the frame's tone map (frameFit.ts), so its colours come out on High as on the other levels. */
+function setFrame(m: ShaderMaterial, w: FrameWay): void {
+  m.setFloat('u_framed', w.version ? 1 : 0);
+  m.setArray3('u_way', w.way);
+  framed.set(m, w.version);
+}
+
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string): ShaderMaterial | null {
   const portKey = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
@@ -1794,7 +1845,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   registerShaders();
   const billboard = billboardAlign || port.billboard === true || (port.billboardUniform === true && bool(mat['shader_parameter/billboard'], false));
   const defines = [...(billboard ? ['#define BILLBOARD'] : []), ...(port.blend === 'cut' || (port.cut !== undefined && port.blend !== 'add') ? [`#define CUT ${(port.cut ?? 0.5) < 0 ? '-1.0' : (port.cut ?? 0.5).toFixed(3)}`] : []), ...(port.lit ? ['#define WORLD_NORMAL'] : []), ...(port.blend === 'add' ? ['#define ADDITIVE'] : []), ...(port.near ? ['#define NEAR_FADE', `#define NEAR_IN ${NEAR_FADE[0].toFixed(2)}`, `#define NEAR_OUT ${NEAR_FADE[1].toFixed(2)}`] : [])];
-  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
+  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_framed', 'u_way', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
   const m = new ShaderMaterial(`gv_${key}`, scene, { vertex: `gv_${shaderName}`, fragment: `gv_${shaderName}` }, {
     attributes: ['position', 'normal', 'uv', 'pcolor', 'pextra'],
     uniforms,
@@ -1841,6 +1892,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   }
   m.setFloat('u_bright', 0.55);
   m.setFloat('u_gain', gain);
+  setFrame(m, frameWay(scene));
   cache.set(key, m);
   return m;
 }
@@ -2955,7 +3007,10 @@ export class GodotVfx {
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
     const lit = this.litNow();
+    const way = frameWay(this.scene);
     for (const m of this.materials.values()) {
+      // (The graphics level or the sky's grade may have changed since it was made.)
+      if ((framed.get(m) ?? 0) !== way.version) setFrame(m, way);
       m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
       if (!lit || !this.lit.has(m)) {
         m.setVector3('u_sunDir', this.sun.dir);

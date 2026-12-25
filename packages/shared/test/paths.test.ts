@@ -336,9 +336,9 @@ describe('pathDrawRanks', () => {
     for (const [id, level] of pathDrawLevels([street, ...into])) expect(level, id).toEqual({ rank: 0, lift: id === 'dock' ? 0.12 : 0.04 });
   });
 
-  it('lays St. John\'s cobbled paths and concrete ways at one height with the streets they join, and under the ones they overlap', () => {
+  it('lays St. Jasper\'s cobbled paths and concrete ways at one height with the streets they join, and under the ones they overlap', () => {
     const loaded = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
-    if (!loaded.ok) throw new Error("St. John's does not load");
+    if (!loaded.ok) throw new Error("St. Jasper's does not load");
     const paths = loaded.map.paths ?? [];
     const lv = pathDrawLevels(paths);
     // Footpaths under the concrete ways and streets, the concrete ways under the streets.

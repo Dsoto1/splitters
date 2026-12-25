@@ -85,7 +85,7 @@ export interface VoiceSlot {
 
 /**
  * Which voice a new sound takes the place of: `index` into `voices` (-1: none needed), or `drop` when the new sound
- * should not play (owner, 2026-11-18: "gunshots are lagging now… chugging", in a 64-player Deathmatch on St. John's).
+ * should not play (owner, 2026-11-18: "gunshots are lagging now… chugging", in a 64-player Deathmatch on St. Jasper's).
  * There every bot's rifle is heard (about 110 rifle shots a second, all inside the far range's 250 m), and the oldest
  * voice of a sound was cut for each new one: your own rifle's report, 0.4 s long, was cut within about 50 ms by the
  * bots' shots, every shot, so your full-auto stuttered. Now:

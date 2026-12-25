@@ -1,6 +1,6 @@
 // Props indoors (map/indoors.ts): under a roof or the floor above all over their footprint, so the client leaves them
 // out of the sun's shadow pass. A dorm bay's furniture (between two more) is indoors on both floors; a crate on open ground, one under a
-// bridge high overhead, and one at the edge of a roof are not; on St. John's, Smythe Hall's furniture is and its trees
+// bridge high overhead, and one at the edge of a roof are not; on St. Jasper's, Aldergrove Hall's furniture is and its trees
 // are not.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +23,7 @@ describe('props indoors', () => {
     const map = bayMap([prop('open', 'kit.crate.wood', 0, 0, 30), prop('edge', 'kit.crate.wood', 0, 8, -4 - INDOOR_MARGIN / 2)]);
     const indoor = indoorProps(map, buildMapGeometry(map));
     const furniture = map.entities.filter((e): e is PropEntity => e.kind === 'prop' && e.id.startsWith('sp_bay_'));
-    // (Room furniture paired since St. John's step 4: 20 props a bay, not 36.)
+    // (Room furniture paired since St. Jasper's step 4: 20 props a bay, not 36.)
     expect(furniture.length).toBeGreaterThan(36);
     expect(furniture.filter((e) => !indoor(e)).map((e) => `${e.id} ${e.model}`)).toEqual([]);
     const byId = (id: string) => map.entities.find((e) => e.id === id) as PropEntity;
@@ -34,14 +34,14 @@ describe('props indoors', () => {
     expect(indoor(prop('beside', 'kit.crate.wood', 0, 0, -6))).toBe(false);
   });
 
-  it("St. John's: Smythe Hall's furniture is indoors, the trees and the street props are not", () => {
+  it("St. Jasper's: Aldergrove Hall's furniture is indoors, the trees and the street props are not", () => {
     const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('st_johns');
     const indoor = indoorProps(r.map, buildMapGeometry(r.map));
     const props = r.map.entities.filter((e): e is PropEntity => e.kind === 'prop');
-    const smythe = props.filter((e) => e.id.startsWith('sp_') && e.position[0] > 36 && e.position[0] < 60 && e.position[2] > -4 && e.position[2] < 44);
-    expect(smythe.length).toBeGreaterThan(150);
-    expect(smythe.filter(indoor).length / smythe.length).toBeGreaterThan(0.95);
+    const aldergrove = props.filter((e) => e.id.startsWith('sp_') && e.position[0] > 36 && e.position[0] < 60 && e.position[2] > -4 && e.position[2] < 44);
+    expect(aldergrove.length).toBeGreaterThan(150);
+    expect(aldergrove.filter(indoor).length / aldergrove.length).toBeGreaterThan(0.95);
     const trees = props.filter((e) => e.model.startsWith('env.') || e.model.includes('tree'));
     expect(trees.length).toBeGreaterThan(50);
     expect(trees.filter(indoor).map((e) => e.id)).toEqual([]);

@@ -10,7 +10,7 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 // Owner, 2026-11-29: "some bots navigate stairs by walking backwards on the 2nd half going down". A glance (the more
 // open side: a switchback's well, the flight above) turned the look, and the body with it, back up the stairs while the
 // bot walked down. On stairs the look now keeps within STAIR_LOOK_RAD of the way it goes (BotBrain.lookAlongPath).
-// Every core personality (careful ones check corners, and glance more). St. Jasper's west stairwell: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
+// Every core personality (careful ones check corners, and glance more). The stair at the west end of St. Jasper's Harlan Pryce hall: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
 it('a bot going down a switchback stair faces the way it walks, both flights', () => {
   const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
   if (!r.ok) throw new Error('St. Jasper\'s does not load');
@@ -21,9 +21,9 @@ it('a bot going down a switchback stair faces the way it walks, both flights', (
     const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
     const c = match.addBot('b', CORE_BOT_PROFILES[seed % CORE_BOT_PROFILES.length]!)!;
     for (let i = 0; i < 30; i++) match.step();
-    c.move.pos = { x: -112.7, y: 8.05, z: -67 };
+    c.move.pos = { x: -137, y: 8.05, z: -75 };
     c.move.velY = 0;
-    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -110.5, y: 4.05, z: -67 }, radius: 0.8 });
+    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -134.5, y: 4.05, z: -75 }, radius: 0.8 });
     let p = { ...c.move.pos };
     let low = Infinity;
     for (let t = 1; t <= 600 && low > 4.3; t++) {

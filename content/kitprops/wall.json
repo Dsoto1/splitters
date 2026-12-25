@@ -159,7 +159,7 @@
       "category": "Fences & Walls",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4): a low wall of rounded field stones 4 m long, 0.9 m high and 0.5 m thick under a cap of rough flat stones (the campus entrance's walls). Collides as its box."
+        "1": "First version (St. Jasper's step 4): a low wall of rounded field stones 4 m long, 0.9 m high and 0.5 m thick under a cap of rough flat stones (the campus entrance's walls). Collides as its box."
       },
       "size": [
         4,
@@ -230,7 +230,7 @@
       "category": "Fences & Walls",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4): the Low Fieldstone Wall 2 m long, for curves (turn short runs by 15° steps) and ends."
+        "1": "First version (St. Jasper's step 4): the Low Fieldstone Wall 2 m long, for curves (turn short runs by 15° steps) and ends."
       },
       "size": [
         2,
@@ -301,7 +301,7 @@
       "category": "Fences & Walls",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4): a gate pier of field stones 1 m square and 1.8 m to the top of its dressed cap, a blank bronze plaque on its front (+z). Collides as its box."
+        "1": "First version (St. Jasper's step 4): a gate pier of field stones 1 m square and 1.8 m to the top of its dressed cap, a blank bronze plaque on its front (+z). Collides as its box."
       },
       "size": [
         1,
@@ -363,7 +363,7 @@
       "category": "Fences & Walls",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 4): the Fieldstone Gate Pier with a round globe in an iron cage on its cap, 2.6 m to the finial. Nothing in it glows: stand a light by the globe. Collides as the pier and a box round the lamp."
+        "1": "First version (St. Jasper's step 4): the Fieldstone Gate Pier with a round globe in an iron cage on its cap, 2.6 m to the finial. Nothing in it glows: stand a light by the globe. Collides as the pier and a box round the lamp."
       },
       "size": [
         1,
@@ -428,7 +428,7 @@
       "category": "Fences & Walls",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 8 m of an arcade: two round arches 3 m across between coursed stone piers 1 m wide, half a pier at each end and a whole one in the middle, so it is its own mirror image and a row ends in a respond (springing 1.85 m over the foot, crown 3.35 m), the wall over the arches to 3.95 m; rings of voussoirs, imposts and bases in dressed stone. Its foot goes 0.45 m under a storey's floor (the springing is then 1.4 m over it) or on a floor sunk half a metre. Collides as the piers and the stone over each arch, stepped along the curve."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 8 m of an arcade: two round arches 3 m across between coursed stone piers 1 m wide, half a pier at each end and a whole one in the middle, so it is its own mirror image and a row ends in a respond (springing 1.85 m over the foot, crown 3.35 m), the wall over the arches to 3.95 m; rings of voussoirs, imposts and bases in dressed stone. Its foot goes 0.45 m under a storey's floor (the springing is then 1.4 m over it) or on a floor sunk half a metre. Collides as the piers and the stone over each arch, stepped along the curve."
       },
       "size": [
         8,
@@ -482,8 +482,8 @@
       "category": "Gothic",
       "assetVersion": 2,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a stone fireplace for a hall's end wall: a raised hearth, coursed jambs and a dressed lintel under a mantel shelf 1.65 m up, a dark firebox with a grate of cold logs, and over the mantel a panelled wooden overmantel to 3.6 m with a gilt frame: a portrait of plain shapes (no face) or a landscape, both our own. Nothing burns or glows. Collides as the fireplace's body and the overmantel.",
-        "2": "Z-fighting fixed (owner, 2026-11-28: Welles's dining-hall fireplace flickered): the jambs' inner faces are left out where the firebox's soot sides are drawn in their planes, the overmantel panel has no top under the cornice's, and the middle log runs past the grate's bar instead of ending in its face. Same size and collision."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a stone fireplace for a hall's end wall: a raised hearth, coursed jambs and a dressed lintel under a mantel shelf 1.65 m up, a dark firebox with a grate of cold logs, and over the mantel a panelled wooden overmantel to 3.6 m with a gilt frame: a portrait of plain shapes (no face) or a landscape, both our own. Nothing burns or glows. Collides as the fireplace's body and the overmantel.",
+        "2": "Z-fighting fixed (owner, 2026-11-28: Wexcombe's dining-hall fireplace flickered): the jambs' inner faces are left out where the firebox's soot sides are drawn in their planes, the overmantel panel has no top under the cornice's, and the middle log runs past the grate's bar instead of ending in its face. Same size and collision."
       },
       "size": [
         3.2,
@@ -553,7 +553,7 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 3.6 m of dark wood panelling for a wall, 2 m high with a cap rail (two tiers of framed panels), and standing in it a tall narrow window 1.1 m wide from 1.15 m to 3.6 m in a stone surround: pale panes between dark bars with a banner of two colours let into it (plain colours: it does not glow or see through; the wall behind it stays solid). Variant plain: the panelling alone. Collides as nothing."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): 3.6 m of dark wood panelling for a wall, 2 m high with a cap rail (two tiers of framed panels), and standing in it a tall narrow window 1.1 m wide from 1.15 m to 3.6 m in a stone surround: pale panes between dark bars with a banner of two colours let into it (plain colours: it does not glow or see through; the wall behind it stays solid). Variant plain: the panelling alone. Collides as nothing."
       },
       "size": [
         3.6,
@@ -615,7 +615,7 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 8b; the owner's photo: the library's big pale smooth stone arch, about as high as it is wide, springing almost from the ground): a low parabola-shaped arch of pale stone 5.6 m wide and 3.7 m high, its band 0.55 m wide and 0.7 m deep (it stands 0.1 m proud of both faces of a 0.5 m wall), the opening 4.5 m wide at the ground and 3.15 m high at the crown. Collides as nothing: the wall it stands in gives the piers (stepped inside the band)."
+        "1": "First version (St. Jasper's step 8b; the owner's photo: the library's big pale smooth stone arch, about as high as it is wide, springing almost from the ground): a low parabola-shaped arch of pale stone 5.6 m wide and 3.7 m high, its band 0.55 m wide and 0.7 m deep (it stands 0.1 m proud of both faces of a 0.5 m wall), the opening 4.5 m wide at the ground and 3.15 m high at the crown. Collides as nothing: the wall it stands in gives the piers (stepped inside the band)."
       },
       "size": [
         5.6,
@@ -656,6 +656,74 @@
           "seed": 41302,
           "look": {
             "stone": "#c9b990"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.wall.banner",
+      "displayName": "Wall Banner",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 21): a cloth banner 1.26 m wide and 2.4 m long for a wall, in folds over a wooden pole on two brackets, a broad stripe down its middle, a band and a tassel at its pointed foot. The size and the origin of the old dungeon banner (1.55 × 2.5 × 0.144 m, its back on −z), so it can take that one's place. Plain colours, no crest and no letters: the academy's purple and white, a deep red, undyed linen. Collides as nothing."
+      },
+      "size": [
+        1.55,
+        2.5,
+        0.144
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "fittings",
+        "item": "wall_banner"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "academy",
+          "seed": 41311,
+          "look": {
+            "cloth": "#4b2a84",
+            "middle": "#e4e0d4",
+            "metal": "#c9a23a",
+            "wood": "#5a3a24"
+          }
+        },
+        {
+          "index": 1,
+          "name": "red",
+          "seed": 41312,
+          "look": {
+            "cloth": "#6c1f26",
+            "middle": "#6c1f26",
+            "metal": "#b8923a",
+            "wood": "#5a3a24"
+          }
+        },
+        {
+          "index": 2,
+          "name": "linen",
+          "seed": 41313,
+          "look": {
+            "cloth": "#cfc4a8",
+            "middle": "#cfc4a8",
+            "metal": "#9c8a68",
+            "wood": "#8a6a44"
           }
         }
       ]

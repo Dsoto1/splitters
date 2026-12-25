@@ -75,6 +75,12 @@ export interface SeatDef {
   /** How far the seat can aim either side of its facing (radians; absent = all round). */
   arc?: number;
   /**
+   * Where the drawn barrel of this seat's mounted gun ends (drawing only), in the frame of the part that turns with the
+   * aim (the mount's own where nothing turns): others see its flash and its rounds start there. Absent: the model draws
+   * no gun for this seat, and they start at the gun in the gunner's hands.
+   */
+  muzzle?: [number, number, number];
+  /**
    * Which way the seat's arc is centred, from the mount's forward (radians, + to the right): side door guns. Default 0.
    * A seated rider's hips and legs face this way too (drawing), whichever way they look.
    */
