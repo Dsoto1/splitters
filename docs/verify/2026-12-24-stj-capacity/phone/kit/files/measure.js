@@ -1,7 +1,7 @@
 // Runs in the game's own page, before the game: waits until the match has loaded, puts the camera at one place after the other and
 // measures how long a picture takes until it is really finished. What it finds goes to start.mjs; the page around it is page.html.
 (() => {
-  const C = window.PHONE; // { step, copy, level ('own' or 'low'), places, from, pictures }
+  const C = window.PHONE; // { step, copy, level ('own' or 'low'), places, from, pictures, send? }
   const now = () => performance.now();
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const tell = (m) => parent.postMessage({ phone: true, step: C.step, ...m }, location.origin);
@@ -18,6 +18,8 @@
     look();
   });
   async function send(path, body) {
+    // (The private page, phone/page, has no computer beside it: it takes the numbers itself.)
+    if (C.send) return C.send(path, { step: C.step, copy: window.__phoneCopy, ...body });
     for (let i = 0; ; i++) {
       try {
         const r = await fetch(`/-/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: C.step, copy: window.__phoneCopy, ...body }) });

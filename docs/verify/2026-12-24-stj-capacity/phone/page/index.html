@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Phone test</title>
+<meta name="claude:search" content="The phone test for St. Jasper's in Tile Trigger. Opened on a phone, it draws the same places in several versions of the map, measures how long one picture takes, and keeps the numbers here.">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f1a; color: #e6f0ff; font: 17px/1.45 system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+  iframe { position: fixed; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  /* Dim over the running pictures: they change about once a second, from dark rooms to a bright lawn. */
+  #sheet { position: fixed; inset: 0; overflow: auto; box-sizing: border-box; padding: max(24px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); background: rgba(11, 15, 26, 0.88); }
+  h1 { margin: 0 0 12px; font-size: 27px; line-height: 1.2; }
+  p, ul { margin: 0 0 14px; max-width: 34em; }
+  ul { padding-left: 1.2em; }
+  li { margin-bottom: 5px; }
+  button { min-height: 56px; padding: 0 40px; border: 0; border-radius: 6px; background: #00d1ff; color: #06121f; font: 600 20px system-ui, -apple-system, sans-serif; }
+  button.quiet { padding: 0 22px; background: #24304a; color: #e6f0ff; font-size: 17px; font-weight: 500; }
+  button:focus-visible { outline: 3px solid #e6f0ff; outline-offset: 3px; }
+  .bar { height: 8px; max-width: 34em; margin: 16px 0; border-radius: 4px; background: #24304a; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #00d1ff; }
+  .warn { color: #ffd27a; }
+  .dim { color: #9db0cc; font-size: 15px; }
+  .wide { overflow-x: auto; margin: 0 0 14px; }
+  table { border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 0 7px 13px; border-bottom: 1px solid #24304a; text-align: right; vertical-align: top; }
+  td { white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; white-space: normal; min-width: 7em; }
+  th { color: #9db0cc; font-weight: 500; }
+  #awake { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.02; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<!-- Keeps the screen on: this frame may not ask the phone to stay awake, but a phone does while a film with picture and sound plays.
+     This one is black and silent, twenty minutes long, and is not marked as a loop (Safari lets the screen go dark then). -->
+<video id="awake" playsinline preload="auto" title="Keeps the screen on"><source src="awake.mp4" type="video/mp4"><source src="awake.webm" type="video/webm"></video>
+<main id="sheet"><h1>Phone test</h1><p>One moment.</p></main>
+<script type="module" src="run.js"></script>
+</body>
+</html>

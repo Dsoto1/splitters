@@ -41,9 +41,13 @@ function least(inside: any, p: any[], spots: [number, number][]): { room: number
     const n = Math.max(1, Math.ceil(l / 0.1));
     for (let k = 0; k <= n; k++) {
       const [x, y, z] = ['x', 'y', 'z'].map((c) => from[c] + ((to[c] - from[c]) * k) / n) as [number, number, number];
-      const under = ray(inside, x, y + 0.7, z, -1, 2);
+      // (Between two corners a way is a straight line; the ground of a ramp or a slope isn't. The navmesh's own height counts where it has
+      // one here: Architecture's cure for a false alarm at a ramp.)
+      const q = nav.closestPoint({ x, y: y + 1.2, z });
+      const on = q && Math.hypot(q.x - x, q.z - z) < 0.2 ? q.y : y;
+      const under = ray(inside, x, on + 0.7, z, -1, 2);
       if (under === null) continue;
-      const middle = y + 0.7 - under;
+      const middle = on + 0.7 - under;
       const floors = spots.map(([dx, dz]) => {
         const d = ray(inside, x + dx, middle + 0.6, z + dz, -1, 1.2);
         const h = d === null || d <= 0 ? null : middle + 0.6 - d;
