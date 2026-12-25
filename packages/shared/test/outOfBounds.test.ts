@@ -258,6 +258,35 @@ describe('outside the play area', () => {
     match.destroy();
   });
 
+  it("a perch the map's own jump pad throws you up onto is in play for people, with no way down but a jump (Skyward)", () => {
+    const loaded = loadMap(readFileSync(new URL('../../../maps/skyward.json', import.meta.url), 'utf8'));
+    if (!loaded.ok) throw new Error('skyward');
+    const match = new Match(loaded.map, DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal)!;
+    for (let i = 0; i < 5; i++) match.step();
+    // The middle of each of the four, and an inner edge (off the navmesh).
+    for (const [x, y, z] of [[39, 4.02, 0], [-39, 4.02, 0], [0, 8.02, 31], [0, 8.02, -31], [36.5, 4.02, -1.9]] as const) {
+      me.move = { pos: { x, y, z }, velY: 0, grounded: true };
+      me.outsideTicks = 0;
+      const told: string[] = [];
+      for (let i = 0; i < (OUT_OF_BOUNDS.back + 1) * TICK_RATE; i++) {
+        me.health = 100;
+        for (const e of match.step()) if (e.e === 'msg' && e.s === me.slot) told.push(e.text);
+      }
+      expect(told, `${x},${y},${z}`).toEqual([]);
+      expect(Math.hypot(me.move.pos.x - x, me.move.pos.z - z)).toBeLessThan(0.5);
+    }
+    // A bot is still fetched down: it knows no way off by itself. And no start is ever made there.
+    const at = { x: 39, y: 4.02, z: 0 };
+    const stands = (match as unknown as { standsInPlay: (p: typeof at, gap: number, perches?: boolean) => boolean | null }).standsInPlay.bind(match);
+    expect(stands(at, 0.95)).toBe(true);
+    expect(stands(at, 0.95, false)).not.toBe(true);
+    expect(match.inPlay(at)).toBe(false);
+    expect(bot.kind).toBe('bot');
+    match.destroy();
+  });
+
   it("a spawn on an island of its own doesn't make the rest of the map outside (MapMaker's blank starter: one room on open terrain)", () => {
     const doc = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
     const n = 49;

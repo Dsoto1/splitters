@@ -10360,14 +10360,16 @@ export class Match {
    * hallways' 1 m glass rail). Not the ground outside a low fence at the map's edge, nor a roof (NavWorld.hopsBack).
    * Null while it is still being worked out, the first time somebody stands on that ground: a few ticks.
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay. `gap`: leastGap's.
+   * `perches`: onPerch counts too (bots are still fetched down: they'd find no way off by themselves).
    */
-  private standsInPlay(p: Vec3, gap: number): boolean | null {
+  private standsInPlay(p: Vec3, gap: number, perches = true): boolean | null {
     if (this.inPlay(p)) {
       // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
       const floor = this.catchFloorNow();
       return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p, gap);
     }
     if (!this.insideBounds(p)) return false;
+    if (perches && this.onPerch(p)) return true;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
     const free = (a: Vec3, b: Vec3, up: number): boolean => {
       const len = Math.hypot(b.x - a.x, b.z - a.z);
@@ -10376,6 +10378,21 @@ export class Match {
       return [0, PLAYER.height / 2, PLAYER.height].every((h) => this.physics.moveRay({ x: a.x, y: a.y + up + h, z: a.z }, dir, len) === null);
     };
     return this.nav.hopsBack(p, (a, b) => b.y - a.y < JUMP_CLEARS && free(a, b, JUMP_CLEARS));
+  }
+
+  /** Where the map's jump pads throw you up onto ground with no route back, found once. */
+  private perches: Vec3[] | null = null;
+
+  /**
+   * On ground one of the map's own jump pads throws you up onto, though nothing leads back down but a jump off it
+   * (Skyward's towers and high perches, over the void): the map means you to be there. Down a pad's flight (a pit)
+   * doesn't count.
+   */
+  private onPerch(p: Vec3): boolean {
+    this.perches ??= padLandings(this.pads, this.physics, this.phys.gravity, this.gravityZones)
+      .filter((l) => l.end.y > l.start.y + 1 && this.nav.stranded(l.end))
+      .map((l) => l.end);
+    return this.perches.some((e) => this.nav.reachable(e, p) && this.nav.reachable(p, e));
   }
 
   /**
@@ -10412,7 +10429,7 @@ export class Match {
       }
       // In the air: neither in nor out (a jump, a fall); the count waits for the ground.
       if (!c.move.grounded) continue;
-      const stands = this.standsInPlay(c.move.pos, leastGap(c));
+      const stands = this.standsInPlay(c.move.pos, leastGap(c), c.kind === 'human');
       if (stands || this.inOpenWater(c.move.pos)) {
         c.outsideTicks = 0;
         continue;
