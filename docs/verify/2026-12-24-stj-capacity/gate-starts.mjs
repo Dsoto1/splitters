@@ -2,7 +2,7 @@
 // given, instead of at the one start the match draws by lot. It is the gate's own script, tools/perf/perf96.mjs, with one addition: a
 // scenario "startN" holds the player on the N-th start of the list, looking the way that start looks, with everybody else where the match has
 // them. The list: every STEP-th start with a side (3) that stands in the same place on the two maps named first.
-//   [STEP=3 | START=<id>,<id>] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
+//   [STEP=3 | START=<id>,<id>] [STAND=40] [PERF_MIN_FRAMES=12] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
 // Writes the counts, prints them beside each other (all draws, and those without the characters and what they hold) and leaves what drew them, by
 // pass and mesh, in <out.json>.<build>.json for gate-who.mjs. Five minutes of warming up a map, then ten seconds a start. (A copy of the script
 // stands beside the original while it runs: hence a scratch checkout.)
@@ -24,6 +24,18 @@ put('            await sim(PROFILE, true);\n', `            if (scenario.startsW
               await waitFrames(page, 2, FIXTURE_WAIT_MS);
               await sim(FIXTURES_PLACE, at);
               await page.evaluate((look) => Object.assign(window.__cs.input, look), { yaw: at[3], pitch: 0 });
+              // (STAND pictures there before the count, the browser's draw calls empty meanwhile: what the page leaves out after a while of not being seen, the
+              // pool's mirror after 30 pictures behind walls, still counts for somebody who has only just appeared.)
+              if (${+(process.env.STAND ?? 0)}) {
+                await page.evaluate(() => {
+                  const G = WebGL2RenderingContext.prototype;
+                  if (window.__empty === undefined) for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const real = G[f]; G[f] = function (...a) { if (!window.__empty) real.apply(this, a); }; }
+                  window.__empty = true;
+                });
+                const stood = await waitFrames(page, ${+(process.env.STAND ?? 0)}, FIXTURE_WAIT_MS);
+                await page.evaluate(() => { window.__empty = false; });
+                (row.stood ??= {})[scenario] = stood;
+              }
               await waitFrames(page, 3, FIXTURE_WAIT_MS);
             }
 `);
@@ -46,7 +58,7 @@ try {
       const [alive, x, z, yaw] = row.held?.[`start${i}`] ?? [];
       if (!alive || Math.hypot(x - p[0], z - p[2]) > 4 || Math.cos(yaw - p[3]) < 0.99) { console.log(`  NOT THIS START'S PICTURE, count it again: ${id} (alive ${alive}, at ${x}, ${z}, yaw ${yaw})`); process.exitCode = 1; }
       const people = (s?.breakdown ?? []).filter(([k]) => /\|(characters|held guns)\|/.test(k)).reduce((n, [, v]) => n + v, 0);
-      return { id, at: p, draws: s?.draws, people: Math.round(people), shown: s?.shown, triangles: s?.tris, frames: s?.frames };
+      return { id, at: p, draws: s?.draws, people: Math.round(people), shown: s?.shown, triangles: s?.tris, frames: s?.frames, stood: row.stood?.[`start${i}`] };
     });
     writeFileSync(out, JSON.stringify(rows));
     const w = rows[basename(dist)], mean = (k) => (w.reduce((n, x) => n + (x[k] ?? 0), 0) / w.length).toFixed(0);
