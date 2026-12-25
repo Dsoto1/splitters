@@ -3003,22 +3003,24 @@ export class Match {
     if (c ? c.kind !== 'human' && !c.away : !this.spectators.has(slot)) return false;
     const was = this.activity.get(slot);
     let active = false;
-    let yaw = was?.yaw ?? NaN;
-    let pitch = was?.pitch ?? NaN;
-    let held = was?.held ?? 0;
-    let life = was?.life;
+    // The view when they last counted: a slow look round adds up to a turn, however little each input turns.
+    let { yaw = NaN, pitch = NaN, held = 0, life } = was ?? {};
     for (const i of inputs) {
-      // (A new life (`lf`) turns the page's view to its facing: the match did that, no hand. While a bot plays for them its lives do too.)
-      const turned = i.lf === life && Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
-      // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
       // Only what a hand does (sim/inputs.ts, the three kinds of button): an option's bit is sent all the while it is on,
-      // and of crouched and lying only getting down or up counts.
+      // and of crouched, lying and aiming only the change counts. (`say` is a key pressed too: from an idle player
+      // standing still it brought nobody back, and the message was lost.)
       const state = i.buttons & STATE_BUTTONS;
-      if (i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned) active = true;
+      // A new life (`lf`) turns the page's view to its facing: the match did that, no hand. While a bot plays for them its lives do too.
+      const anew = i.lf !== life || !Number.isFinite(yaw);
+      const turned = !anew && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+      const now = !!(i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned);
+      if (now || anew) {
+        yaw = i.yaw;
+        pitch = i.pitch;
+      }
+      active ||= now;
       held = state;
       life = i.lf;
-      yaw = i.yaw;
-      pitch = i.pitch;
     }
     this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life });
     return active;

@@ -73,11 +73,11 @@ export const BUTTON_CAMERA_ROOM = 2097152;
  * Every button is one of three kinds, and a new one has to say which (a host takes no other: ALL_BUTTONS): what it tells
  * of somebody being there (Match.noteActivity) hangs on it.
  * - PRESS_BUTTONS: a hand is on it for as long as it is sent.
- * - STATE_BUTTONS: down or up for as long as the player stays so, by one press of a key (crouch and prone toggle by default): only a change is a hand.
+ * - STATE_BUTTONS: on for as long as the player stays so, by one press of a key (crouch and prone toggle by default, aiming does on a phone): only a change is a hand.
  * - OPTION_BUTTONS: the page sends it by itself for as long as an option is on; it says nothing about anybody being there.
  */
-export const PRESS_BUTTONS = BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_ZOOM | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_RESPAWN | BUTTON_MELEE;
-export const STATE_BUTTONS = BUTTON_CROUCH | BUTTON_PRONE;
+export const PRESS_BUTTONS = BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_RESPAWN | BUTTON_MELEE;
+export const STATE_BUTTONS = BUTTON_CROUCH | BUTTON_PRONE | BUTTON_ZOOM;
 export const OPTION_BUTTONS = BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_CAMERA_ROOM;
 /** Every button a host takes (sanitizeInput masks the rest off). */
 export const ALL_BUTTONS = PRESS_BUTTONS | STATE_BUTTONS | OPTION_BUTTONS;

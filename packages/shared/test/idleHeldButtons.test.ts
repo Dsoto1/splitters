@@ -9,6 +9,7 @@ import {
   BUTTON_SHOULDER_LEFT,
   BUTTON_STEER_LOOK,
   BUTTON_THIRD_PERSON,
+  BUTTON_ZOOM,
   DEFAULT_RULES,
   OPTION_BUTTONS,
   PRESS_BUTTONS,
@@ -71,10 +72,11 @@ describe('buttons nobody presses (Match.noteActivity)', () => {
   it.each([
     ['crouched', BUTTON_CROUCH],
     ['lying', BUTTON_PRONE],
-  ])('%s (a key pressed once, by default): getting down counts, staying down does not', (_, buttons) => {
-    // Down from the 20th second on, and nothing more.
+    ['aiming (a toggle by default on a phone)', BUTTON_ZOOM],
+  ])('%s, by one press of a key: going there counts, staying there does not', (_, buttons) => {
+    // There from the 20th second on, and nothing more.
     expect(awayAfter((s) => ({ buttons: s < 20 ? 0 : buttons }), AWAY.afkSeconds + 30)).toBe(AWAY.afkSeconds + 20);
-    // Up again counts too.
+    // And back again counts too.
     expect(awayAfter((s) => ({ buttons: s < 20 ? buttons : 0 }), AWAY.afkSeconds + 30)).toBe(AWAY.afkSeconds + 20);
   });
 
@@ -85,6 +87,34 @@ describe('buttons nobody presses (Match.noteActivity)', () => {
     expect(awayAfter((s) => now(s, { forward: 1 }), 200)).toBeNull();
     expect(awayAfter((s) => ({ buttons: on, yaw: Math.floor(s / 60) }), 200)).toBeNull();
     expect(awayAfter((s) => now(s, { say: 1 }), 200)).toBeNull();
+  });
+
+  /** As a page sends them: 60 inputs a second, `yaw` by the input's number; when they were set away (s). */
+  const looking = (yaw: (n: number) => number, buttons: number) => {
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0 }, 6);
+    const filler = new BotFiller(match);
+    filler.join('Host', undefined, 4);
+    const eve = filler.join('Eve', undefined, 4)!;
+    let at: number | null = null;
+    for (let s = 0; s < AWAY.afkSeconds + 60 && at === null; s++) {
+      for (let i = 0; i < 60; i++) {
+        const n = s * 60 + i;
+        filler.input(eve.slot, [{ seq: n + 1, forward: 0, right: 0, yaw: yaw(n), pitch: 0, buttons, lf: 1 }]);
+        match.step();
+      }
+      if (filler.watch(4, new Set([eve.slot]), AWAY.afkSeconds).away.includes(eve.slot)) at = s + 1;
+    }
+    match.destroy();
+    return at;
+  };
+
+  it('a slow look round adds up; a view that only trembles does not', () => {
+    const slow = (0.2 * Math.PI) / 180;
+    expect(looking((n) => n * slow, BUTTON_AUTO_RELOAD)).toBeNull();
+    // Aiming down one lane for minutes, a little to and fro: there.
+    expect(looking((n) => Math.sin(n / 600) * 0.05, BUTTON_AUTO_RELOAD | BUTTON_ZOOM)).toBeNull();
+    // To and fro by less than the limit, all the while: nobody.
+    expect(looking((n) => (n % 2 ? 0.009 : -0.009), BUTTON_AUTO_RELOAD)).toBeGreaterThanOrEqual(AWAY.afkSeconds);
   });
 
   it('a new life turns the view by itself: not a hand, neither for somebody gone nor for the bot in their place; a turn within that life is', () => {
