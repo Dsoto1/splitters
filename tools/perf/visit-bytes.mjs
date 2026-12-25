@@ -5,8 +5,11 @@
 // Usage: pnpm build && node tools/perf/visit-bytes.mjs [dist dir]   (CHROMIUM=<path> for another browser)
 //   VISIT_PORT=4297, VISIT_SITE=<site.ts>, VISIT_STALE=1: the return visit as if more than an hour had passed (every un-hashed file
 //   past its max-age: revalidated with If-None-Match, or downloaded again without validators).
+//   VISIT_NEXT=<dist dir>: the site was updated between the two visits: the return visit gets this build.
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 // VISIT_SITE=<path to a site.ts>: measure another version of the hub's file serving (e.g. before a change).
@@ -15,7 +18,8 @@ const { siteHandler } = await import(process.env.VISIT_SITE ? resolve(process.en
 const dir = resolve(process.argv[2] ?? 'packages/client/dist');
 const PORT = Number(process.env.VISIT_PORT ?? 4297);
 const STALE = process.env.VISIT_STALE === '1';
-const handle = siteHandler(dir);
+let handle = siteHandler(dir);
+const NEXT = process.env.VISIT_NEXT ? resolve(process.env.VISIT_NEXT) : null;
 const server = createServer((req, res) => {
   // Stale: un-hashed files are sent as no-cache on both visits, so on the return visit the browser treats them
   // as expired (as after an hour away): it revalidates them (a 304 with an ETag) or downloads them again.
@@ -27,8 +31,14 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(PORT, ok));
 const executablePath = process.env.CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined;
-const browser = await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+// A profile on disk, as a player has: a context of Playwright's own is a private window, whose small cache in memory had
+// dropped every file of the first visit by the second.
+const profile = mkdtempSync(join(tmpdir(), 'tt-visit-'));
+const ctx = await chromium.launchPersistentContext(profile, {
+  executablePath,
+  viewport: { width: 1280, height: 720 },
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disk-cache-size=1000000000'],
+});
 
 const kind = (url) => {
   const p = new URL(url).pathname;
@@ -82,6 +92,8 @@ async function visit(label, stale) {
 }
 
 await visit('first');
-await visit('return', STALE);
-await browser.close();
+if (NEXT) handle = siteHandler(NEXT);
+await visit(NEXT ? 'return after an update' : 'return', STALE);
+await ctx.close();
+rmSync(profile, { recursive: true, force: true });
 server.close();
