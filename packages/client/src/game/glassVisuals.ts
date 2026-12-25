@@ -464,8 +464,16 @@ export class GlassVisuals {
     mesh.alphaIndex = 1000;
     const matrices = new Float32Array(MAX_CRACKS * 16);
     mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
-    mesh.thinInstanceCount = 0;
-    return (this.cracks = { mesh, matrices, list: [] });
+    this.cracks = { mesh, matrices, list: [] };
+    this.drawCracks(0);
+    return this.cracks;
+  }
+
+  /** The sheet draws `n` cracks. With none it is off: at a count of 0 Babylon draws the sheet itself, at the map's middle. */
+  private drawCracks(n: number): void {
+    const { mesh } = this.cracks!;
+    mesh.thinInstanceCount = n;
+    mesh.isVisible = n > 0;
   }
 
   /**
@@ -478,11 +486,11 @@ export class GlassVisuals {
     const c = this.crackSheet();
     if (!c.list.length) {
       c.matrices.fill(0, 0, 16);
-      c.mesh.thinInstanceCount = 1;
+      this.drawCracks(1);
       c.mesh.thinInstanceBufferUpdated('matrix');
     }
     return () => {
-      if (!c.mesh.isDisposed() && !c.list.length) c.mesh.thinInstanceCount = 0;
+      if (this.cracks === c && !c.mesh.isDisposed() && !c.list.length) this.drawCracks(0);
     };
   }
 
@@ -506,7 +514,7 @@ export class GlassVisuals {
   private packCracks(): void {
     const c = this.cracks!;
     c.list.forEach((k, i) => c.matrices.set(k.matrix, i * 16));
-    c.mesh.thinInstanceCount = c.list.length;
+    this.drawCracks(c.list.length);
     c.mesh.thinInstanceBufferUpdated('matrix');
   }
 

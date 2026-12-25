@@ -29,7 +29,7 @@ function yard(extra: MapEntity[] = []): MapDocument {
 interface Internals {
   fireNow(shooter: Combatant, def: ReturnType<typeof getWeapon>, viewTick: number): void;
   enterMount(c: Combatant): boolean;
-  launch(c: Combatant, spec: unknown, weapon: string, up: number): void;
+  toss(c: Combatant, spec: unknown, weapon: string): void;
   fire(shooter: Combatant, def: ReturnType<typeof getWeapon>, viewTick: number): void;
   mounts: { pos: { x: number; y: number; z: number }; yaw: number; speed: number; seats: (number | null)[]; def: { id: string } }[];
 }
@@ -106,7 +106,7 @@ const SOURCES: Record<string, (r: Rig, target: Combatant) => void> = {
     t.health = 5;
     // A frag thrown as G throws it, at the floor just ahead: it goes off on its fuse beside them.
     r.me.pitch = -1.2;
-    inner(r.match).launch(r.me, THROWABLE_DEFS.frag.projectile, throwableWeaponId('frag'), 0.12);
+    inner(r.match).toss(r.me, THROWABLE_DEFS.frag.projectile, throwableWeaponId('frag'));
     hold(r, 240, [r.me, t]);
   },
   'a vehicle (run over)'(r, t) {
