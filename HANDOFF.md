@@ -92,6 +92,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-25 18:12 UTC, the perf session, on the lead's word): VEIL-DRAWS, drawing makes room for files behind the loading screen (QUEUE, Bugs)
 - Branch `wip/veil-draws`, on `wip/fix-shaders-late` 0183769bc (they land together). New `packages/client/src/game/veilDraws.ts`; `view.ts` (`render`, `afterFrames`), one line in `session.ts` (`frame`'s render), the switch `veildraws` in `perfSwitches.ts`, a test, docs/LOADING.md, one line in CHANGELOG. Read, not changed: core-feel's `waterSight.ts` and the other files whose observers move on per drawn frame; if one needs a line, I ask first. No map, no format number, no protocol, nothing on the hub. No check, no prepush before the lead says so.
+- **Stands (20:45 UTC 12-25): `wip/veil-draws`** (joined with `wip/draw-round-6` b031d3405). Times, the list of what moves on with a drawn frame and the lead's five points: docs/LOADING.md, "Frames behind the loading screen". `buildTurns.ts` is touched too (bodies are built in the moments without a frame). Flows `warmvariants`, `warmvariants2`, `firstperson`; 482 tests in 36 files; types. For the lead to read.
 
 ## Claim (2026-12-25 17:40 UTC, the perf session, on the lead's word): PERF-GATE-DEAD, the player a perf gate measures can be killed
 - Branch `wip/fix-perf-gate-dead` from main 75f2e3057: `tools/perf/perf96.mjs`, `tools/perf/host96.mjs`, a test in `tools/ci/test/`. No limit changes, no game code. The gates' numbers before and after follow (same build, same seed).
