@@ -20,7 +20,7 @@ const EDGE = 1e-6;
 const FACE = 0.05;
 /**
  * How far under its lowest level's floor a part may reach: a sunk floor's footings, steps and furniture (the Sunk
- * Room's slab is half a metre down, `core.room_sunk`; St. John's step 7d).
+ * Room's slab is half a metre down, `core.room_sunk`; St. Jasper's step 7d).
  */
 const SUNK = 1;
 /**

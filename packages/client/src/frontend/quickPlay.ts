@@ -17,7 +17,7 @@ export const QUICK_MODES: readonly QuickMode[] = ['core.tdm', 'core.deathmatch',
  */
 export const QUICK_MAPS: Record<QuickMode, readonly string[]> = {
   'core.tdm': ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin'],
-  // (Citadel was here until it was retired; St. John's took its place: owner, 2026-11-24.)
+  // (Citadel was here until it was retired; St. Jasper's took its place: owner, 2026-11-24.)
   'core.deathmatch': ['crossroads', 'bunker_cross', 'halcyon_station', 'st_johns'],
   // CTF: small to mid maps where bots take and bring home the flag (docs/BOTS.md, the CTF suite: 3 captures or more a
   // five-minute match).

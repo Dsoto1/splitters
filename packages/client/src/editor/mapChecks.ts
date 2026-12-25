@@ -118,7 +118,7 @@ export class MapChecks {
   /**
    * After every edit. The map's own checks (validateMap) and the overlaps check are worked out a moment later in a
    * worker of their own, and the issues list follows when they come back: on the page they took 0.15 to 0.25 s of
-   * every edit on St. John's (2,500 blocks), before the next click was taken. Whoever needs the issues at once
+   * every edit on St. Jasper's (2,500 blocks), before the next click was taken. Whoever needs the issues at once
    * (Test, the editor's `issues`) gets them worked out on the spot (`settle`).
    */
   validate(): void {

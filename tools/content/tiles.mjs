@@ -177,15 +177,30 @@ function checkValue(v, s, path, out = []) {
 
 // ---------------------------------------------------------------- references
 
+/** Every tile and edge style a map's JSON names: [kind, id]. A side is a style, or { style, anchor, door } (map/schema.ts, BuildingEdge). */
+export function namedInMap(value, out = []) {
+  if (Array.isArray(value)) for (const v of value) namedInMap(v, out);
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (k === 'tile' && typeof v === 'string') out.push(['tile', v]);
+      else if (k === 'edges' && v && typeof v === 'object' && !Array.isArray(v)) {
+        for (const side of Object.values(v)) {
+          const style = typeof side === 'string' ? side : side?.style;
+          if (typeof style === 'string') out.push(['edge', style]);
+        }
+      } else namedInMap(v, out);
+    }
+  }
+  return out;
+}
+
 /** Tile ids and edge styles the maps and the Style Packs name: [kind, id, where]. */
 function namedElsewhere(root) {
   const named = [];
   const maps = join(root, 'maps');
   if (existsSync(maps)) {
     for (const f of readdirSync(maps).filter((x) => x.endsWith('.json')).sort()) {
-      const text = readFileSync(join(maps, f), 'utf8');
-      for (const m of text.matchAll(/"tile":\s*"([^"]+)"/g)) named.push(['tile', m[1], `maps/${f}`]);
-      for (const m of text.matchAll(/"edges":\s*\{([^}]*)\}/g)) for (const e of m[1].matchAll(/:\s*"([^"]+)"/g)) named.push(['edge', e[1], `maps/${f}`]);
+      for (const [kind, id] of namedInMap(JSON.parse(readFileSync(join(maps, f), 'utf8')))) named.push([kind, id, `maps/${f}`]);
     }
   }
   const packs = 'packages/shared/src/editor/stylePacks.ts';

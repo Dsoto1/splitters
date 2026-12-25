@@ -1,5 +1,5 @@
 // Pictures for the dark band that moves as the view looks up and down (owner, 2026-12-14; HANDOFF "Dark band"):
-// one player, full screen, in a lamp-lit corridor of a map (St. John's by default), the view held at a run of pitches
+// one player, full screen, in a lamp-lit corridor of a map (St. Jasper's by default), the view held at a run of pitches
 // from looking down to looking up, the page's clock stepped (e2e/frameClock.mjs) so each still is what a player sees.
 // Each still also gets a brightness profile down the screen (the mean of each band of rows), printed, to compare.
 //

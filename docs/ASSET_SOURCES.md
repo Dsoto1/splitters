@@ -83,8 +83,8 @@ the map's description and here.
 
 | Source | Licence | Used for |
 |---|---|---|
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) (API extract round St. John's Northwestern Academies, Delafield WI, 2026-10-30) | ODbL 1.0: credit "Map data © OpenStreetMap contributors" | St. John's: building footprints, streets and walks, the drill field and churchyard outlines, traced into the map's own pieces |
-| [USGS 3D Elevation Program (3DEP)](https://www.usgs.gov/3d-elevation-program), 1 m lidar DEM through the National Map's elevation service | Public domain (US Government work); credited as a courtesy | St. John's: the terrain heights (Terrain → Real places → Heights from a height grid file) |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) (API extract round the campus, 2026-10-30) | ODbL 1.0: credit "Map data © OpenStreetMap contributors" | St. Jasper's: building footprints, streets and walks, the drill field and churchyard outlines, traced into the map's own pieces |
+| [USGS 3D Elevation Program (3DEP)](https://www.usgs.gov/3d-elevation-program), 1 m lidar DEM through the National Map's elevation service | Public domain (US Government work); credited as a courtesy | St. Jasper's: the terrain heights (Terrain → Real places → Heights from a height grid file) |
 
 ### Vetted and not imported (October 2026)
 

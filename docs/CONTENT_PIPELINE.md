@@ -946,7 +946,7 @@ shrubs, grass, boulders and cliff faces generated in code from seeds, owned, not
   - **Alpine reads lighter.** The Mountain Pine (on no map) is assetVersion 2: a brighter, warmer green, a bare trunk
     under its lowest live whorl, more open whorls, smaller far sprays and leader. The Spruce gains a third look,
     `alpine` (a lighter green; the same model, so it shares the summer spruce's batches); its summer and snow models are
-    unchanged (St. John's and the other maps look as before). The Alpine preset paints fewer spruces, in that look, fewer
+    unchanged (St. Jasper's and the other maps look as before). The Alpine preset paints fewer spruces, in that look, fewer
     tall pines, more mountain pines and larches, a little less densely: the dark spruces were the "solid cones with no
     trunk" in the painted preset.
   - **A season across the whole map:** the Environment pane's **Season (whole map)**, Summer / Autumn / Snow-dusted /
@@ -1006,7 +1006,7 @@ barrels and boxes first; fences and walls, then containers, come next.
   the lever panel, the giant cog), `yard.mjs` (the glass pipe, the capped pipe riser, the workbench, the traffic
   cone, the anvil on its timber block; all but the cone collide as finer boxes written in their generators),
   `pipes.mjs` (the station's coolant pipe and its pipe junction: pipes along z, the bore open from end to end),
-  `messhall.mjs` (the mess hall's pieces, St. John's step 7d: "The mess hall's kit" below),
+  `messhall.mjs` (the mess hall's pieces, St. Jasper's step 7d: "The mess hall's kit" below),
   `dome.mjs` (the Desert City dome kit: "The dome kit" below), `academy.mjs` (the dormitory pieces: the Oak Door
   in its frame, shut, ajar and open as three families, since a family has one collision; the desk with a hutch; the
   slim closet, and the front of a closet built into a wall, 12 mm thick, no collision: the wall is the closet:
@@ -1014,7 +1014,9 @@ barrels and boxes first; fences and walls, then containers, come next.
   Awning, no collision; the Street Bollard, the Street Mailbox, the Newspaper Box and the Cable Spool, each colliding as
   its box; the Bike Rack, colliding as its hoops only), `fence.mjs` `chainlinkMesh` (the Chain-link Fence, the
   Chain-link Gate and the Site Fence Panel on feet: each collides as its posts, rails, frames and feet and an upright
-  bar every 0.25 m across the mesh, as the Iron Fence does, so nobody walks through and most rounds pass), `glb.mjs`
+  bar every 0.25 m across the mesh, as the Iron Fence does, so nobody walks through and most rounds pass), `court.mjs`
+  (the Tennis Court Fence and Net: a whole court's fence, two gateways and net as one piece, colliding as posts and
+  upright bars: a body in the air steps onto a level rail and climbs from one to the next), `glb.mjs`
   (the writer).
   `geom.mjs` also has square bars between any two points, wire panels (flat strips seen from both sides), and
   cylinders and rings along any axis.
@@ -1164,7 +1166,7 @@ frame, size and collision (the open one: its leaf, and a passage) as the Oak Doo
 one tall pane, an upright pull bar). Generator settings `leaf: 'framed' | 'shop'` and `handle: 'knob' | 'pull'`.
 A door that opens by itself is still the Door entity; a new door style there would be a schema change.
 
-**Slim Oak Doors** (St. John's step 3; owner, 2026-11-15: the room doors were a bit wide): `kit.door.oak_slim`
+**Slim Oak Doors** (St. Jasper's step 3; owner, 2026-11-15: the room doors were a bit wide): `kit.door.oak_slim`
 (shut), `kit.door.oak_slim_ajar` and `kit.door.oak_slim_open`, the same door and leaves 1.5 m wide (sizes 1.5 × 2.6 ×
 0.16, × 1.3 and × 1.5 m; the open one's frame 0.67 m behind its centre). They stand in a doorway brought in to 1.5 m
 (the dorm pieces' Room doors option, Slim: the piers either side 0.25 m wider). They were 1.2 m until 2026-11-20 (owner:
@@ -1180,7 +1182,7 @@ a shingled cone 3.4 m across and 4.6 m to its finial's tip over a short eaves sk
 and `red`; collides as three stacked boxes. It caps the Round Corner Turret (`setpiece.corner_turret_round`) or any
 round tower.
 
-**Paired dorm furniture** (St. John's step 4: a map as played holds at most 4,096 entities, and a dorm room was 9
+**Paired dorm furniture** (St. Jasper's step 4: a map as played holds at most 4,096 entities, and a dorm room was 9
 props): `kit.table.desk_hutch_pair` (generator kind `deskpair`: two Desks with Hutches side by side 0.15 m apart, a
 Chair pushed in at each, built from the desk's and the chair's own generators and seeds so it looks as the separate
 pieces did; it collides as the two desks' four boxes, `bounds: "within"`, the chairs not at all, as the separate
@@ -1190,7 +1192,7 @@ Centre has a set piece option **Room furniture**: Paired (the default) or Separa
 part indices, so `overrides.hide` on them still works with Separate). A room is then 5 props: door, desk pair, closet
 pair, sink, bunk. `setPiecesAcademy.test.ts` checks that Paired collides exactly as Separate in every piece and turn.
 
-**The grounds** (`tools/content/kit/grounds.mjs`; St. John's step 4). Fieldstone is laid by `fieldFace`: rows of
+**The grounds** (`tools/content/kit/grounds.mjs`; St. Jasper's step 4). Fieldstone is laid by `fieldFace`: rows of
 rounded stones of mixed colour, each a pillow (its foot on a dark mortar ground, its face smaller and a few centimetres
 proud, the sides sloping between on shared corners so it shades round); lighter levels lay the stones flat, the
 farthest only the ground. Flat-shaded triangles cost about 90 bytes each in a GLB, so the 140 kB a file allows is about
@@ -1211,7 +1213,7 @@ with its top at 2.43 m; collides as its posts and the net's band, a lattice to s
 bed 15 × 24 m and 4 cm deep with the lines of a 9 × 18 m court and a centre line across; no collision, so lay it on
 ground made flat with the Terrain tab's Flatten and stand the net across its middle, turned as the court is).
 
-**The classroom** (`tools/content/kit/school.mjs`; St. John's step 5). Family type `board`: `kit.board.chalk` (a
+**The classroom** (`tools/content/kit/school.mjs`; St. Jasper's step 5). Family type `board`: `kit.board.chalk` (a
 3 × 1.25 m wall chalkboard in a wooden frame with a chalk ledge, chalk and a duster, a few pale strokes and no words;
 variants green, black, and a white board), `kit.board.screen` (a pull-down projector screen, its case under the
 ceiling and the sheet 0.8 m down); both hang on a wall (back on −z; place them at the height they hang) and collide as
@@ -1220,12 +1222,12 @@ faces; collides as its box). `kit.table.school_desks`: four single desks in a ro
 chair pushed in at each on +z (one prop where there would be eight); collides as the four desks, the chairs do not;
 variant empty without chairs. The wall style Classroom windows (`windows_school`) and the set piece Classroom Bay
 (`setpiece.classroom_bay`, option East end) use them; the facade Collegiate fieldstone (`collegiate_fieldstone`)
-is St. John's Stangeland / Cord's. Map format v46 names the style and the facade. Nothing glows or blinks.
+is St. Jasper's Brennock's. Map format v46 names the style and the facade. Nothing glows or blinks.
 Step 5b: `kit.board.pennants` (Pennant String: a 7 m string of triangular pennants sagging a little, both faces drawn, plain colours: school or bright; collides as nothing), hung by the Classroom Bay's Pennants option (off by default); the Classroom Entry Bay (`setpiece.classroom_entry_bay`); the 3-floor Stair End Bay's First-floor door option (a slim oak door over the lobby's, for a bridge).
 
-**The mess hall and the clock tower** (St. John's step 6). `kit.sign.clock_face` (Clock Face, `tools/content/kit/school.mjs` `clockface`; family type `sign`): a 2.6 m tower clock face, a round dial in a moulded ring, twelve hour marks (the quarters longer), the hour and minute hands fixed at ten past ten and a boss; its back on −z, hung with its foot at the height given; collides as nothing; variants cream (black hands, stone ring) and black (gilt marks and hands). No numerals or maker's name; nothing moves, glows or blinks. The tile **Clock Tower** (`gothic.clock_tower`, `map/packTiles2.ts`, in the Gothic Estate pack): a square stone tower, 1 cell and 6 levels (24 m): a door south, a stair of 0.25 m steps switching back round a solid stone core (2.4 m flights east and west, full-width landings north and south) to a belfry gallery 17.5 m up along the south wall, paired openings on all four sides with sills a metre up (a perch), a plain stage under the belfry for clock faces, string courses, a roof at 21.8 m with a crenellated parapet and pinnacles; tile boxes only, painted by the placement's surfaces. The set pieces **Clock Tower** (`setpiece.clock_tower`: the tile in its pack's stone and trim, four Clock Faces centred 15.3 m up, a light on the stair; option Clock faces: cream, black, none) and **Refectory Bay** (`setpiece.refectory_bay`: 8 m of a mess hall 16 m across, 1 × 2 cells with no wall between them, dressed stone walls, a beamed timber ceiling, a stone pier at the bay's west end against each long wall, two Long Tables with Benches either side, a Chandelier with one light, a Banner; option Long walls: Arched windows (default), a round-arched door south, north or both, or a solid wall with a fireplace of blocks (a cold hearth) north or south).
+**The mess hall and the clock tower** (St. Jasper's step 6). `kit.sign.clock_face` (Clock Face, `tools/content/kit/school.mjs` `clockface`; family type `sign`): a 2.6 m tower clock face, a round dial in a moulded ring, twelve hour marks (the quarters longer), the hour and minute hands fixed at ten past ten and a boss; its back on −z, hung with its foot at the height given; collides as nothing; variants cream (black hands, stone ring) and black (gilt marks and hands). No numerals or maker's name; nothing moves, glows or blinks. The tile **Clock Tower** (`gothic.clock_tower`, `map/packTiles2.ts`, in the Gothic Estate pack): a square stone tower, 1 cell and 6 levels (24 m): a door south, a stair of 0.25 m steps switching back round a solid stone core (2.4 m flights east and west, full-width landings north and south) to a belfry gallery 17.5 m up along the south wall, paired openings on all four sides with sills a metre up (a perch), a plain stage under the belfry for clock faces, string courses, a roof at 21.8 m with a crenellated parapet and pinnacles; tile boxes only, painted by the placement's surfaces. The set pieces **Clock Tower** (`setpiece.clock_tower`: the tile in its pack's stone and trim, four Clock Faces centred 15.3 m up, a light on the stair; option Clock faces: cream, black, none) and **Refectory Bay** (`setpiece.refectory_bay`: 8 m of a mess hall 16 m across, 1 × 2 cells with no wall between them, dressed stone walls, a beamed timber ceiling, a stone pier at the bay's west end against each long wall, two Long Tables with Benches either side, a Chandelier with one light, a Banner; option Long walls: Arched windows (default), a round-arched door south, north or both, or a solid wall with a fireplace of blocks (a cold hearth) north or south).
 
-**The mess hall's main entrance** (St. John's step 7a). The wall style **Twin arches** (`arch_twin`,
+**The mess hall's main entrance** (St. Jasper's step 7a). The wall style **Twin arches** (`arch_twin`,
 `content/tiles/edges.json`; map format v49 names it): two round arches side by side in one side of a cell, each 2.8 m
 wide, a semicircle springing at 1.8 m to its crown at 3.2 m, on a middle pier 0.6 m wide, the end piers 0.9 m; one
 storey, so it goes under any floor (not a tall style). Collision steps over each curve as the Round arch's; nine
@@ -1235,12 +1237,12 @@ walls gained **Main entrance north** and **Main entrance south** (the Twin arche
 opposite). The bay's banner hangs on the south wall for every choice but Main entrance south: its `when` lists the
 choices it is in for (below, "Options"). Data only: no entities, no new models.
 
-**DeKoven's pieces** (St. John's step 7b; data only, no map format change). Tiles (`content/tiles/core.json`):
+**DeVarne's pieces** (St. Jasper's step 7b; data only, no map format change). Tiles (`content/tiles/core.json`):
 **Basement Stairwell** (`core.stairwell_basement`) and **Basement Room** (`core.room_basement`): the Stairwell and the
 Room with the ground's surface cut out of their own cell (`bore.cut`, as a tunnel piece's; `sky`, so no portal is
 offered), for rooms under a building. Why: under a building the ground as played lies 2 cm under the ground floor's
 slab, within reach (`settle.ts` `FLOOR_REACH`, 3 m) of anything with a top in the room below; where a point of the
-ground's grid falls on a partition or a wainscot the ground steps down it and lies across the basement (St. John's 2.5 m
+ground's grid falls on a partition or a wainscot the ground steps down it and lies across the basement (St. Jasper's 2.5 m
 grid does, on the Admin Bay's corridor wall), and across a stair's flights in any case (a basement floor is 4 m down).
 Cut ground to floors would dig the whole basement out and leave a ditch along the outside walls. Close a basement's
 outside walls: a Basement Room's side left open into the ground is reported like a tunnel's (`tunnel.mouth_buried`).
@@ -1253,9 +1255,9 @@ Bay (Reception)** (`setpiece.admin_entry_bay`, campus: the Admin Bay's south hal
 stone walls, our Crest Roundel in the corridor floor, the Crest Shield opposite the way in, a Trophy Case, an Honours
 Board, a Desk and Office Chair; option Offices). The **Admin Bay** gained Outer walls (Twin sash windows, or Solid: no
 windows, no facade, Basement Rooms) and East end (Open, Closed: a hall's last bay). Walks in every turn:
-`setPiecesAcademy.test.ts` (and "DeKoven Hall's shape", on a 2 m and a 2.5 m ground grid), `setPiecesCampus.test.ts`.
+`setPiecesAcademy.test.ts` (and "DeVarne Hall's shape", on a 2 m and a 2.5 m ground grid), `setPiecesCampus.test.ts`.
 
-**The corner's pieces** (St. John's step 7c; data only, no map format change, one new prop model). Set pieces
+**The corner's pieces** (St. Jasper's step 7c; data only, no map format change, one new prop model). Set pieces
 (`content/setpieces/academy.json`): **Entrance Porch (pointed arch)** (`setpiece.entrance_porch`, 1 cell, against a
 doorway on its north side: 5 m wide, 3.5 m out, a pointed arch 3.2 m wide between stepped buttresses, a stepped head,
 our Crest Shield either side, one light) and **Gate Tower Front (twin stairs)** (`setpiece.gate_tower_front`, 3 × 1
@@ -1280,8 +1282,8 @@ door (None, or At the landing room: a 2 m oak doorway in the top floor's west wa
 corner on an upper floor: the Stair End Bay's First-floor door or Top-floor door on one side, a Dorm Entry Bay turned
 to it with Way in: Open on the other. Walks: `setPiecesAcademy.test.ts` ("two halls joined at a corner").
 
-**The campus kit** (`tools/content/kit/campus.mjs`, set pieces `content/setpieces/campus.json`; St. John's steps 7-10,
-built ahead of the halls: DeKoven, Memorial Hall, the chapel, the gym and pool). All generated in code, no downloads,
+**The campus kit** (`tools/content/kit/campus.mjs`, set pieces `content/setpieces/campus.json`; St. Jasper's steps 7-10,
+built ahead of the halls: DeVarne, Lantern Hall, the chapel, the gym and pool). All generated in code, no downloads,
 no real school's crest or flag; nothing glows, flickers or moves (the stained glass is plain vertex colour).
 Props: `kit.seat.pew` and `kit.seat.pew_rows` (seven pews as one prop, collides as the seven boxes),
 `kit.seat.pew_pair` and `kit.seat.pew_pair_long` (two rows 1.8 m apart, 3.6 and 7.2 m long: rows every body size walks
@@ -1289,7 +1291,8 @@ along; the next pair stands 3.6 m behind, a cross way for bots is 2.1 m or more)
 `kit.seat.bleacher` (four tiers of 0.28 m, walked up as stairs), `kit.window.stained` (a pointed two-light window
 2.2 × 6.1 m) and `kit.window.rose` (a 3.2 m wheel), both drawn on both faces of the 0.5 m wall they are set in (the wall
 stays solid: a window to look at, not through; a prop that collides as nothing may stand 5 cm past a set piece's
-footprint, `map/setPieceCheck.ts`), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
+footprint, `map/setPieceCheck.ts`), `kit.window.rose_arch` (that rose from inside; from outside a wider wheel of twelve
+petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a great chapel's end wall), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its
@@ -1302,9 +1305,16 @@ Admin Bay, Library Bay, Library Porch, Chapel Nave Bay, Chapel Chancel, Chapel N
 gallery), Gym Bay, Gym Entrance, Pool Hall (its water is a set piece part: `water` parts, shipped pieces only;
 MapMaker's Make set piece leaves water out, so maps carry none). Walks in every turn: `setPiecesCampus.test.ts`. No map
 format change.
+Rooms as one model (`content/kitprops/room.json`, `tools/content/kit/set.mjs`): a family of the generator `set` is other
+kit pieces put together, each with its place in the room, so a furnished room is one prop and one draw; its pieces share
+one material, and all its variants collide as the first one's boxes. `kit.room.cadet` (a cadets' room) and
+`kit.room.office` (an office 8 m wide: a desk with two chairs before it and a long table with six, the chalkboard over
+its end; variants duty desk, planning, registry, each with its own wall behind the desk). Every body size walks round
+both. Its two groups stand by themselves too: `kit.school.desk_group`, `kit.school.table_group`
+(`tools/content/kit/office.mjs`). The Barracks Centre's option Offices and landings uses them.
 
-**The mess hall's kit** (`tools/content/kit/messhall.mjs`, set pieces in `content/setpieces/academy.json`; St. John's
-step 7d, built ahead of Welles's mess hall as the owner drew it; `docs/map-briefs/st_johns/MESS_HALL_PLACEMENT.md`
+**The mess hall's kit** (`tools/content/kit/messhall.mjs`, set pieces in `content/setpieces/academy.json`; St. Jasper's
+step 7d, built ahead of Wexcombe's mess hall as the owner drew it; `docs/map-briefs/st_johns/MESS_HALL_PLACEMENT.md`
 says what goes where). All generated in code, no downloads, no real school's crest, no real flag; nothing glows,
 flickers or moves (a bowl, a window's glass and a hearth are plain vertex colour; each bay has one steady light).
 No map format change.
@@ -1339,7 +1349,7 @@ shelving, the walk-in door; Floor, East end Wall or Back door). A set piece part
 lowest floor (`map/setPieceCheck.ts`). Walks in every turn, mirrored and not, on a 2 m and a 2.5 m ground grid:
 `setPiecesAcademy.test.ts`, "a mess hall's kit".
 
-**The library kit** (`tools/content/kit/library.mjs`; St. John's step 8b, Memorial Hall to the owner's direction and
+**The library kit** (`tools/content/kit/library.mjs`; St. Jasper's step 8b, Lantern Hall to the owner's direction and
 photos: two storeys, a faceted end under a spire, an arch in its wall, alcoves below and rows of bookcases above under
 an open timber roof). All generated in code, no downloads, no real school's or college's mark; nothing glows, flickers
 or moves (a lantern's panes and a window's lights are plain vertex colour). Props: `kit.roof.spire_faceted` (a steep
@@ -1355,7 +1365,8 @@ collides as the case and the bench), `kit.bookcase.double` (a freestanding doubl
 1.5 m, and a wide cream-framed one, 3 × 1.3 m, drawn on both faces of the 0.5 m wall they are set in: windows to look
 at, not through, as the stained glass), `kit.wall.arch_parabola` (a pale smooth stone arch of a low parabola's shape,
 5.6 × 3.7 m, its opening 4.5 m wide at the ground; collides as nothing: the wall it stands in is stepped inside its
-band), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
+band), `kit.wall.banner` (a cloth banner in folds on a pole, 1.55 × 2.5 m, its back at the wall: purple and white, deep red or undyed linen; no crest, no
+letters; the size and origin of the old dungeon banner; collides as nothing), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
 (a bronze bird on a stone pedestal). Tiles (`content/tiles/core.json`): `core.hall_end_faceted` and
 `core.hall_end_faceted_stair` (half an octagon 16 m across, two storeys, the hall on its south side; the ground
 storey's walls are `wall` and the upper storey's `solid`, so a set piece gives the two storeys two materials; the
@@ -1371,9 +1382,9 @@ one material on both faces, so the upper rooms are lined with plaster: "The camp
 eaves may overhang a set piece's footprint: a prop that collides as nothing and stands a storey or more over the piece's
 lowest floor may reach 0.75 m past it (`map/setPieceCheck.ts`, `EAVE`). The roofs collide as nothing (nobody reaches
 them; a grenade thrown high leaves through them). Walked: `setPiecesCampus.test.ts` (every piece, every turn, each Arch
-porch) and `setPiecesAcademy.test.ts`, "Memorial Hall's shape" (on a 2 m and a 2.5 m ground grid). No map format change.
+porch) and `setPiecesAcademy.test.ts`, "Lantern Hall's shape" (on a 2 m and a 2.5 m ground grid). No map format change.
 
-**The library kit, rounded (the Memorial Hall pass, owner 2026-11-23; PLAN 4q).** Tiles (`content/tiles/core.json`,
+**The library kit, rounded (the Lantern Hall pass, owner 2026-11-23; PLAN 4q).** Tiles (`content/tiles/core.json`,
 made by a script from their dimensions): **Hall Bay (two storeys)** and **Hall Bay (two storeys, east side open
 below)** (a bay 16 m across: side walls with real openings, a square one below at sill 1.23 m and two wide ones above at
 sill 5.97 m), **Rounded Hall End**, **Rounded Hall End (doorway)** (2 m in the end's middle) and **Rounded Hall End
@@ -1385,7 +1396,7 @@ corners rounded 4.7 m at the eave: each corner a cone between two flat faces; va
 and `kit.roof.hip_round` (the −z half of such a pyramid with a Ridge Roof Bay's span, rise and flare: a hall's hipped
 end that meets the bay in one line; generator `roundroof`), `kit.bookcase.press_tall` (3.15 m) and
 `kit.bookcase.double_tall` (3.2 m), six rows of books a face. Ridge roofs (`ridgeroof`) close a gable's verge with a
-barge board 0.45 m deep (the slopes were a skin with open ends; a slit showed along every gable). Light seams (St. John's 12, 2026-11-24): a ridge roof's eave hollow is closed from below from the wall plate out to the
+barge board 0.45 m deep (the slopes were a skin with open ends; a slit showed along every gable). Light seams (St. Jasper's 12, 2026-11-24): a ridge roof's eave hollow is closed from below from the wall plate out to the
 soffit, so a wall thinner than 0.5 m under it shows no sky along its top; an `open` leaded window's four bars are boxes
 through the wall's depth (the lining had stood 2 cm inside the wall's cut, a channel open to the sky at its outer end).
 Dorm furniture: `kit.bed.bunk_chest` (Bunk Bed with Footlocker: the bunk with a black trunk with grey edging and three
@@ -1399,7 +1410,7 @@ doorway end) and **Window bench** (a seat 1.2 m deep, 1 m up three steps of 0.25
 upper wall under its windows); **Gable Annex (into the building behind)**: the Small Stucco Wing centred on two cells,
 its back open in a doorway, two steps down inside. Academy: the **Dorm Bay End**'s **Room** option (Dorm room /
 Washroom: two toilet stalls, two showers, two sinks with mirrors / Closed: walled and filled). Walked: `setPiecesCampus.test.ts` (each new option, every turn; every pane fills a clear
-opening) and `setPiecesAcademy.test.ts` ("Memorial Hall with rounded corners and its annex", "the Dorm Bay End's Room
+opening) and `setPiecesAcademy.test.ts` ("Lantern Hall with rounded corners and its annex", "the Dorm Bay End's Room
 option"); the verge and the hip's join in `tools/content/test/kitprops.test.mjs`. No map format change.
 
 **The campus pieces' shells (St. Jasper's requests 2 to 7, 2026-12-22).** What each academy and campus piece owes whoever
@@ -2022,7 +2033,7 @@ The pass of 2026-11-06 (measured from the built models, before → after):
 | `hh_basin` (Household) | 0.76 → 0.95 m | rim 0.67 → 0.84 m |
 
 The maps followed in MapMaker: 44 Kenney benches at ×2.5, ×2.6 or ×1.5 (Cormorant Isle, Diamond Park,
-Neon Galleria, Riot Junction, Grand Marquee) and St John's 65 dressers at ×0.8 went back to ×1; 7
+Neon Galleria, Riot Junction, Grand Marquee) and St Jasper's 65 dressers at ×0.8 went back to ×1; 7
 monitors and lamps on household desks came down with the desk tops; 27 placements (14 sofas, 6
 armchairs, 6 benches, a basin) moved 0.05–0.32 m clear of the wall, bookcase or plant their new size
 reached into. Listed, not changed:

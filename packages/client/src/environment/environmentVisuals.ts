@@ -15,7 +15,7 @@ import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets } from '
  * `env.*` species drawn as thin instances, batched by (species variant, level of detail, material, sector), so
  * each batch is culled on its own and there is never a map-wide batch. Sectors grow with the level (64 m for the
  * nearest, twice as wide a level: `sectorSize`): far copies are small on screen and few to a square, so a fine grid
- * made a draw (and a shadow and light-shaft draw) for every one or two of them (St. John's 139 trees were 133 batches). Each copy picks its level of detail from its
+ * made a draw (and a shadow and light-shaft draw) for every one or two of them (St. Jasper's 139 trees were 133 batches). Each copy picks its level of detail from its
  * distance to the camera (hysteresis ±10 %) whenever the camera has moved a metre; a batch's buffer is rebuilt only
  * when a copy joins or leaves it. Babylon's mesh LOD is not used (it doesn't see thin instances).
  *
@@ -118,18 +118,21 @@ export class EnvironmentVisuals {
   private visible = true;
   private readonly sector: number;
   private readonly shadowSets: boolean;
+  /** False: no copy casts a shadow at any level (the backdrop's rocks). */
+  private readonly shadows: boolean;
   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
   private shadowMeshes: Mesh[] = [];
 
   constructor(
     private readonly scene: Scene,
     quality: string,
-    options: { sector?: number; shadowSets?: boolean } = {},
+    options: { sector?: number; shadowSets?: boolean; shadows?: boolean } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
     this.materials = new EnvMaterials(scene, this.tier);
     this.sector = options.sector ?? SECTOR;
     this.shadowSets = options.shadowSets ?? false;
+    this.shadows = options.shadows ?? true;
   }
 
   /** Show or hide every copy (the bench's border-off comparison). */
@@ -163,7 +166,7 @@ export class EnvironmentVisuals {
     this.groups = [...byFile.values()].filter((g) => this.loaded.has(g.file));
     this.shareLooks();
     this.lastX = this.lastY = this.lastZ = Infinity;
-    if (this.shadowSets) this.buildShadowSets();
+    if (this.shadowSets && this.shadows) this.buildShadowSets();
   }
 
   /**
@@ -375,7 +378,8 @@ export class EnvironmentVisuals {
    * group's own, or its shared looks' (every look of the set in the square).
    */
   private batch(g: Group, level: number, c: Copy): Batch {
-    const size = sectorSize(this.sector, level);
+    // (A plant with one light level at every distance, a flower or a tuft, is batched by the wide squares from the start.)
+    const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level);
     const sx = Math.floor(c.x / size);
     const sz = Math.floor(c.z / size);
     const sector = `${sx}:${sz}`;
@@ -404,7 +408,7 @@ export class EnvironmentVisuals {
       // Light levels and the stand-in cast no shadow (a far shadow is a smudge; near levels cast). With the static
       // shadow sets none of the drawn batches casts: the sets do.
       // (Set outright: the template's own metadata says it casts nothing, and a clone takes it.)
-      mesh.metadata = far || this.shadowSets ? { castsNoShadow: true } : null;
+      mesh.metadata = far || this.shadowSets || !this.shadows ? { castsNoShadow: true } : null;
       return mesh;
     });
     b = { level, copies, meshes, buffer, looks, set, dirty: false };

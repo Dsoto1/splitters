@@ -1,6 +1,6 @@
 // Coplanar layers in a kit prop (z-fighting): two triangles of different colours facing the same way in the same
 // plane (within `eps`), overlapping by more than a sliver. The depth test can't tell which is in front, so they
-// shimmer as the camera moves (the owner's St. John's wall crest, 2026-11-22: its gold border lay on the board's face).
+// shimmer as the camera moves (the owner's St. Jasper's wall crest, 2026-11-22: its gold border lay on the board's face).
 // A layer drawn over another must stand off it (a few millimetres at the prop's smallest placed scale).
 
 const EPS_AREA = 1e-6;

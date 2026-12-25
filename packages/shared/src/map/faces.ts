@@ -137,22 +137,30 @@ interface Group {
 /** Which frame a box is compared in: its key (boxes with the same key share it), its turn within a quarter (t), and whether x and z swap. */
 function boxFrame(b: WorldBox): { key: string; t: number; swap: boolean } {
   // Tilted: only boxes turned and tilted exactly the same way share a frame.
-  if (b.pitch || b.roll) return { key: `t${Math.round((b.yaw ?? 0) * 1e6)},${Math.round(b.pitch! * 1e6 || 0)},${Math.round(b.roll! * 1e6 || 0)}`, t: NaN, swap: false };
+  if (b.pitch || b.roll) return { key: `t${Math.round(turnOf(b.yaw ?? 0) * 1e6)},${Math.round(b.pitch! * 1e6 || 0)},${Math.round(b.roll! * 1e6 || 0)}`, t: NaN, swap: false };
   // Turned: a quarter turn more or less is the same frame with x and z swapped.
   const yaw = b.yaw ?? 0;
   if (!yaw) return UNTURNED;
   let t = ((yaw % QUARTER) + QUARTER) % QUARTER;
-  // A turn is stored rounded, so two pieces set a quarter turn apart differ in its last places and could end up in two
-  // frames (the round towers' rings: strips of their sides drew inside the tower's stones). One that near a whole eighth
-  // of a degree is that turn, whichever box comes first.
   const n = Math.round(t / TURN);
   if (Math.abs(t - n * TURN) <= TURN_STORED) t = (n % 720) * TURN;
   const k = (((Math.round((yaw - t) / QUARTER) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
   return { key: `y${Math.round(t * 1e6)}`, t, swap: k % 2 === 1 };
 }
 const UNTURNED = { key: 'y0', t: 0, swap: false } as const;
+/**
+ * The turn a stored one stands for. It is stored rounded, so two pieces set a quarter turn apart differ in its last places
+ * and could end up in two frames (the round towers' rings: strips of their sides drew inside the tower's stones). One that
+ * near a whole eighth of a degree is that turn, whichever box comes first, and for a tilted box as for one upright: else a
+ * ramp and the walkway it runs on from had sides three millionths apart, which 70 m from the middle of the map no longer
+ * counted as one plane, and both drew (Iron Maw's rails).
+ */
+const turnOf = (yaw: number): number => {
+  const n = Math.round(yaw / TURN);
+  return Math.abs(yaw - n * TURN) <= TURN_STORED ? n * TURN : yaw;
+};
 /** The rotation of a frame, from a box in it. */
-const frameQuat = (b: WorldBox, t: number): Rot => (Number.isNaN(t) ? boxQuat(b.yaw, b.pitch, b.roll) : boxQuat(t));
+const frameQuat = (b: WorldBox, t: number): Rot => (Number.isNaN(t) ? boxQuat(turnOf(b.yaw ?? 0), b.pitch, b.roll) : boxQuat(t));
 
 /**
  * The frames of a box list, in the order they first appear in it, each with its rotation (from the first box in it).
@@ -724,6 +732,10 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
   // Each shared plane's faces once in 2D (on one basis per plane: it depends on the normal only).
   const flat2 = new Map<string, { pl: Plane; items: { w: WholeFace; poly: P2[]; bb: [number, number, number, number] }[] }>();
   for (const [key, list] of shared) {
+    // In the boxes' own order (CUT-ORDER). The frames come in the order of their first box, and an edit far away can take
+    // that one: the same cutters in another order leave the same area in other pieces, so MapMaker's quick pass, which
+    // keeps the pieces from before, no longer matched a full one.
+    list.sort((a, b) => a.box - b.box);
     const pl = planeOf(list[0]!.normal, list[0]!.corners[0]!);
     flat2.set(key, {
       pl,
@@ -733,9 +745,15 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
       }),
     });
   }
+  // A face's plane is looked up by its first corner. Half way between two keys, to the last digit, that corner and its whole
+  // face's round to either side: the face found nothing under its own key, and drew over its neighbour (KEY-EDGE).
+  const planeFor = (n: Vec3, d: number) => {
+    const off = d / EPS - Math.round(d / EPS);
+    return flat2.get(planeKey(n, d)) ?? (Math.abs(off) > 0.499 ? flat2.get(planeKey(n, d + Math.sign(off) * EPS)) : undefined);
+  };
   const out: RenderFace[] = [];
   for (const f of faces) {
-    const plane = flat2.get(planeKey(f.normal, dot(f.normal, f.corners[0]!)));
+    const plane = planeFor(f.normal, dot(f.normal, f.corners[0]!));
     if (!plane) {
       out.push(f);
       continue;
@@ -748,7 +766,9 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     const top = f.normal[1] > 0.5;
     for (const { w, poly, bb } of plane.items) {
       if (bb[0] >= fb[2] - EPS || bb[2] <= fb[0] + EPS || bb[1] >= fb[3] - EPS || bb[3] <= fb[1] + EPS) continue;
-      if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - pl.d) > EPS) continue;
+      // Whether they lie in one plane goes by the cutter's own normal: the plane here is that of whichever face came first in
+      // it, and one turned three millionths more puts two that touch 0.2 mm apart 70 m along the wall.
+      if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - dot(w.normal, f.corners[0]!)) > EPS) continue;
       if (!strips.has(f) && !outranks(boxes, w.box, f.box, top)) continue;
       const [x0, y0, x1, y1] = bb;
       const next: P2[][] = [];

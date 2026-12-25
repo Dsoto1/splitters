@@ -17,7 +17,7 @@
   "half": [1.45, 0.95, 2.2],
   "seats": [
     { "role": "driver", "label": "Driver", "offset": [-0.4, 0.92, -0.05], "seated": true, "legDrop": 0.25 },
-    { "role": "gunner", "label": "Roof gun", "offset": [0, 1.05, -0.45], "weapon": "core.mount_mg" },
+    { "role": "gunner", "label": "Roof gun", "offset": [0, 1.05, -0.45], "weapon": "core.mount_mg", "muzzle": [0, 2.33, 0.83] },
     { "role": "passenger", "label": "Passenger", "offset": [0.4, 0.92, -0.05], "seated": true, "legDrop": 0.25 }
   ],
   "cockpitEye": [-0.4, 1.82, 0.2],
