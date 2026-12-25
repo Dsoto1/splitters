@@ -1,0 +1,290 @@
+diff --git a/packages/client/src/environment/environmentVisuals.ts b/packages/client/src/environment/environmentVisuals.ts
+index b606622..db0dee9 100644
+--- a/packages/client/src/environment/environmentVisuals.ts
++++ b/packages/client/src/environment/environmentVisuals.ts
+@@ -8,6 +8,8 @@ import { EnvMaterials, ENV_TIERS, type EnvTier } from './envMaterials.ts';
+ import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
+ import { lookSets, speciesOfFile } from './envLooks.ts';
+ import { ENV_LOOK_KIND } from './envMaterials.ts';
++import { perfOn } from '../game/perfSwitches.ts';
++import { spanOf, squareIn, type Span } from '../squares.ts';
+ import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
+ 
+ /**
+@@ -42,9 +44,12 @@ const SECTOR = 64;
+ const GROWTH = 2;
+ const MAX_GROWTH = 8;
+ 
+-/** Side of the squares a level's copies are batched by: the nearest level's `sector`, doubling a level, at most 8 times. */
+-export function sectorSize(sector: number, level: number): number {
+-  return sector * Math.min(MAX_GROWTH, GROWTH ** Math.max(0, level));
++/**
++ * Side of the squares a level's copies are batched by: the nearest level's `sector`, twice that at the next and the
++ * widest from the third on (`wide`; without it doubling a level): the third level is seen across the map as well.
++ */
++export function sectorSize(sector: number, level: number, wide = true): number {
++  return sector * (wide && level >= 2 ? MAX_GROWTH : Math.min(MAX_GROWTH, GROWTH ** Math.max(0, level)));
+ }
+ /** A copy changes level only once it is this share past the boundary (no flicker at the edge). */
+ const HYSTERESIS = 0.1;
+@@ -125,6 +130,8 @@ export class EnvironmentVisuals {
+   private readonly shadowSets: boolean | 'first';
+   /** False: no copy casts a shadow at any level (the backdrop's rocks). */
+   private readonly shadows: boolean;
++  /** The ground the placements cover, for their squares (null: the world's grid, `?perfoff=middlesquares`). */
++  private span: Span | null = null;
+   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
+   private shadowMeshes: Mesh[] = [];
+ 
+@@ -170,6 +177,7 @@ export class EnvironmentVisuals {
+     if (build !== this.build) return;
+     this.groups = [...byFile.values()].filter((g) => this.loaded.has(g.file));
+     this.shareLooks();
++    this.span = perfOn('middlesquares') ? spanOf(this.groups.flatMap((g) => g.copies)) : null;
+     this.lastX = this.lastY = this.lastZ = Infinity;
+     if (this.shadowSets && this.shadows) this.buildShadowSets();
+   }
+@@ -196,7 +204,7 @@ export class EnvironmentVisuals {
+         const every = shared ? shared.set.groups.flatMap((o) => o.copies) : g.copies;
+         const all = set.front === undefined ? every : every.filter((c) => c.front === set.front);
+         const size = envShadowSector(set.mask);
+-        for (const [sq, copies] of bySquare(all, size)) {
++        for (const [sq, copies] of bySquare(all, size, this.span)) {
+           const buffer = new Float32Array(copies.length * 16);
+           copies.forEach((c, i) => buffer.set(c.matrix, 16 * i));
+           (this.templates.get(g.file)?.[set.level] ?? []).forEach((tpl, pi) => {
+@@ -386,15 +394,13 @@ export class EnvironmentVisuals {
+    */
+   private batch(g: Group, level: number, c: Copy): Batch {
+     // (A plant with one light level at every distance, a flower or a tuft, is batched by the wide squares from the start.)
+-    const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level);
+-    const sx = Math.floor(c.x / size);
+-    const sz = Math.floor(c.z / size);
+-    const sector = `${sx}:${sz}`;
++    const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level, this.span !== null);
++    const sector = squareIn(c.x, c.z, size, this.span);
+     const set = g.shared[level]?.set ?? null;
+     const key = `${set ? set.key : g.file}|${level}|${sector}`;
+     let b = this.batches.get(key);
+     if (b) return b;
+-    const copies = (set ? set.groups.flatMap((o) => o.copies) : g.copies).filter((o) => Math.floor(o.x / size) === sx && Math.floor(o.z / size) === sz);
++    const copies = (set ? set.groups.flatMap((o) => o.copies) : g.copies).filter((o) => squareIn(o.x, o.z, size, this.span) === sector);
+     const buffer = new Float32Array(copies.length * 16);
+     const looks = set ? new Float32Array(copies.length) : null;
+     const species = g.file.slice(4, -4);
+diff --git a/packages/client/src/game/perfSwitches.ts b/packages/client/src/game/perfSwitches.ts
+index 235f452..8850660 100644
+--- a/packages/client/src/game/perfSwitches.ts
++++ b/packages/client/src/game/perfSwitches.ts
+@@ -106,10 +106,12 @@
+  * `breakmerge`: in batches of its own, or a draw for every model file, instead of merged while it stands (propBatches.ts).
+  * The forest round a map (docs/perf/2026-12-22-forest-shadows) adds `forestshadows`: on High the first view's map takes its
+  * trees as they are drawn, as the further views' do, instead of light static ones the still-shadow cache keeps (borderVisuals.ts).
++ * Squares about the map's middle (docs/verify/2026-12-24-stj-capacity/middle-squares.md) add `middlesquares`: trees and walls
++ * batched by a grid through the world's 0, which cuts every map there, instead of by as few squares as they need (squares.ts).
+  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+  * Players never set it; everything is on by default.
+  */
+-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
++export type PerfSwitch = 'middlesquares' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
+ 
+ let off: Set<string> | null = null;
+ 
+diff --git a/packages/client/src/game/shadowCasters.ts b/packages/client/src/game/shadowCasters.ts
+index d8ff250..b8456af 100644
+--- a/packages/client/src/game/shadowCasters.ts
++++ b/packages/client/src/game/shadowCasters.ts
+@@ -17,6 +17,7 @@
+  *   SMALL_REACH_IN of the camera and stop past SMALL_REACH_OUT (hysteresis: no shadow blinking on and off at the line),
+  *   so nothing within 20 m pops.
+  */
++import { squareIn, type Span } from '../squares.ts';
+ 
+ /** Small clutter starts casting within this many metres of the camera (its shadow is a speck further off). */
+ export const SMALL_REACH_IN = 20;
+@@ -106,19 +107,14 @@ export function envShadowSector(mask: number): number {
+   return mask === FAR_CASCADES ? 256 : 64;
+ }
+ 
+-/** A copy's square of side `size` as a key. */
+-export function squareKey(x: number, z: number, size: number): string {
+-  return `${Math.floor(x / size)}:${Math.floor(z / size)}`;
+-}
+-
+ /**
+  * Sort copies (world positions) into squares of side `size`: one static shadow batch per square. Every copy is in
+  * exactly one square, so no copy casts twice and none is left out.
+  */
+-export function bySquare<T extends { x: number; z: number }>(copies: readonly T[], size: number): Map<string, T[]> {
++export function bySquare<T extends { x: number; z: number }>(copies: readonly T[], size: number, span: Span | null = null): Map<string, T[]> {
+   const out = new Map<string, T[]>();
+   for (const c of copies) {
+-    const k = squareKey(c.x, c.z, size);
++    const k = squareIn(c.x, c.z, size, span);
+     let list = out.get(k);
+     if (!list) out.set(k, (list = []));
+     list.push(c);
+diff --git a/packages/client/src/levelMerge.ts b/packages/client/src/levelMerge.ts
+index fbf9ad9..780c0cf 100644
+--- a/packages/client/src/levelMerge.ts
++++ b/packages/client/src/levelMerge.ts
+@@ -15,6 +15,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+ import { Constants } from '@babylonjs/core/Engines/constants';
+ import { retrying } from './content/retryLoad.ts';
+ import { perfOn } from './game/perfSwitches.ts';
++import { spanOf, squareIn, type Span } from './squares.ts';
+ import { SOON_MS } from './pictureRetry.ts';
+ 
+ /**
+@@ -170,7 +171,7 @@ export function planLayers(sources: readonly MergeSource[]): Map<number, Layered
+  * Sort `group`'s triangles into MERGE_CHUNK squares (by their centre), each vertex carrying its surface's layers,
+  * tint and shine. Pure (no GPU), so it is tested on its own.
+  */
+-export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null): Map<string, Chunk> {
++export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null, span: Span | null = null): Map<string, Chunk> {
+   const chunks = new Map<string, Chunk>();
+   for (const s of group.sources) {
+     const g = read(s.mesh);
+@@ -185,7 +186,7 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
+       const i2 = idx[t + 2]!;
+       const cx = (pos[i0 * 3]! + pos[i1 * 3]! + pos[i2 * 3]!) / 3;
+       const cz = (pos[i0 * 3 + 2]! + pos[i1 * 3 + 2]! + pos[i2 * 3 + 2]!) / 3;
+-      const key = `${Math.floor(cx / MERGE_CHUNK)}:${Math.floor(cz / MERGE_CHUNK)}`;
++      const key = squareIn(cx, cz, MERGE_CHUNK, span);
+       let c = chunks.get(key);
+       if (!c) chunks.set(key, (c = { positions: [], normals: [], uvs: [], a: [], b: [], indices: [] }));
+       let map = remap.get(key);
+@@ -208,6 +209,13 @@ export function mergeGeometry(group: Layered, read: (m: Mesh) => { positions: Ar
+   return chunks;
+ }
+ 
++/** The two far corners of the ground a mesh covers. */
++function corners(m: Mesh): { x: number; z: number }[] {
++  m.computeWorldMatrix(true);
++  const { minimumWorld: a, maximumWorld: b } = m.getBoundingInfo().boundingBox;
++  return [a, b];
++}
++
+ /** A merged mesh's geometry, read from a source mesh in world space (level meshes sit at the origin). */
+ function readWorld(m: Mesh): { positions: Float32Array; normals: Float32Array; uvs: ArrayLike<number>; indices: ArrayLike<number> } | null {
+   const p = m.getVerticesData(VertexBuffer.PositionKind);
+@@ -261,6 +269,8 @@ function arrayTexture(scene: Scene, layers: Uint8Array[], size: number, name: st
+ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], name = 'map', mipBias = 0): Promise<{ meshes: Mesh[]; merged: Mesh[] } | null> {
+   if (sources.length < 2) return null;
+   const groups = planLayers(sources);
++  // Every size's squares over the whole level's ground, so they lie alike.
++  const span = perfOn('middlesquares') ? spanOf(sources.flatMap((s) => corners(s.mesh))) : null;
+   const out: Mesh[] = [];
+   const merged: Mesh[] = [];
+   const arrays: BaseTexture[] = [];
+@@ -295,7 +305,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[],
+     // Any non-black specular keeps the specular term in the shader; each vertex brings its own colour and power.
+     mat.specularColor = new Color3(0.1, 0.1, 0.1);
+     new LevelArrayPlugin(mat, colorArray, normalArray, mipBias);
+-    for (const [key, c] of mergeGeometry(group, readWorld)) {
++    for (const [key, c] of mergeGeometry(group, readWorld, span)) {
+       if (!c.indices.length) continue;
+       const mesh = new Mesh(`${name}_merged_${size}_${key}`, scene);
+       const vd = new VertexData();
+diff --git a/packages/client/src/squares.ts b/packages/client/src/squares.ts
+new file mode 100644
+index 0000000..7d0f923
+--- /dev/null
++++ b/packages/client/src/squares.ts
+@@ -0,0 +1,36 @@
++/**
++ * The squares a map's still things are batched by: as few as they need, laid evenly about their own middle. A grid
++ * through the world's 0 cuts every map there, however wide its squares: St. Jasper's far trees lie in squares of 512 m,
++ * wider than the campus, and still drew up to four times over. The middle is the things' own, so a map that lies off the
++ * world's 0, or has no bounds, gets the same.
++ */
++export interface Span {
++  x0: number;
++  x1: number;
++  z0: number;
++  z1: number;
++}
++
++/** The ground a list of things covers (null: nothing there). */
++export function spanOf(list: Iterable<{ x: number; z: number }>): Span | null {
++  let s: Span | null = null;
++  for (const { x, z } of list) {
++    if (!s) s = { x0: x, x1: x, z0: z, z1: z };
++    if (x < s.x0) s.x0 = x;
++    if (x > s.x1) s.x1 = x;
++    if (z < s.z0) s.z0 = z;
++    if (z > s.z1) s.z1 = z;
++  }
++  return s;
++}
++
++/** Which of the squares of side `size` over `from`..`to` a place lies in, along one axis (0 on; a place outside counts to the nearest). */
++export function squareAlong(v: number, from: number, to: number, size: number): number {
++  const n = Math.max(1, Math.ceil((to - from) / size - 1e-6));
++  return Math.min(n - 1, Math.max(0, Math.floor((v - (from + to - n * size) / 2) / size)));
++}
++
++/** A place's square of side `size` as a key: over `span`, or by the world's grid without one. */
++export function squareIn(x: number, z: number, size: number, span: Span | null | undefined): string {
++  return span ? `${squareAlong(x, span.x0, span.x1, size)}:${squareAlong(z, span.z0, span.z1, size)}` : `${Math.floor(x / size)}:${Math.floor(z / size)}`;
++}
+diff --git a/packages/client/test/drawMerges.test.ts b/packages/client/test/drawMerges.test.ts
+index b0e5ebe..ac7386f 100644
+--- a/packages/client/test/drawMerges.test.ts
++++ b/packages/client/test/drawMerges.test.ts
+@@ -103,7 +103,8 @@ describe('draw merges', () => {
+   });
+ 
+   it('batches far environment copies by wider squares', () => {
+-    expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l))).toEqual([64, 128, 256, 512, 512]);
++    expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l))).toEqual([64, 128, 512, 512, 512]);
++    expect([0, 1, 2, 3, 4].map((l) => sectorSize(64, l, false))).toEqual([64, 128, 256, 512, 512]);
+   });
+   it('lets only what reaches the cone toward the sun hide its disc', () => {
+     const s = scene();
+diff --git a/packages/client/test/squares.test.ts b/packages/client/test/squares.test.ts
+new file mode 100644
+index 0000000..5f7022b
+--- /dev/null
++++ b/packages/client/test/squares.test.ts
+@@ -0,0 +1,40 @@
++import { describe, expect, it } from 'vitest';
++import { bySquare } from '../src/game/shadowCasters.ts';
++import { spanOf, squareAlong, squareIn } from '../src/squares.ts';
++
++/** Things every 7 m over a ground of `w` by `d`, its middle at `x`, `z`. */
++const things = (w: number, d: number, x = 0, z = 0) => {
++  const out: { x: number; z: number }[] = [];
++  for (let a = 0; a <= w; a += 7) for (let b = 0; b <= d; b += 7) out.push({ x: x - w / 2 + a, z: z - d / 2 + b });
++  return out;
++};
++
++describe('squares about the middle', () => {
++  it('a map no wider than a square is one square, where the grid through 0 cut it in four', () => {
++    const all = things(400, 300);
++    expect(bySquare(all, 512).size).toBe(4);
++    expect(bySquare(all, 512, spanOf(all)).size).toBe(1);
++  });
++
++  it('never takes more squares than the grid through 0, wherever the map lies', () => {
++    for (const [w, d] of [[100, 60], [400, 300], [513, 511], [900, 1200]] as const)
++      for (const [x, z] of [[0, 0], [130, -75], [5000, 5000]] as const)
++        for (const size of [64, 128, 256, 512]) {
++          const all = things(w, d, x, z);
++          const squares = bySquare(all, size, spanOf(all));
++          expect(squares.size).toBeLessThanOrEqual(bySquare(all, size).size);
++          expect([...squares.values()].flat().length).toBe(all.length);
++          for (const list of squares.values()) {
++            const s = spanOf(list)!;
++            expect(Math.max(s.x1 - s.x0, s.z1 - s.z0)).toBeLessThanOrEqual(size);
++          }
++        }
++  });
++
++  it('things at the very edge, all in one place, or none', () => {
++    expect([-200, 0, 200].map((v) => squareAlong(v, -200, 200, 200))).toEqual([0, 1, 1]);
++    expect(squareAlong(3, 3, 3, 64)).toBe(0);
++    expect(spanOf([])).toBeNull();
++    expect(squareIn(-1, 65, 64, null)).toBe('-1:1');
++  });
++});
