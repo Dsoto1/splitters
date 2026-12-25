@@ -76,12 +76,13 @@ say nothing about those rooms;** the walks above do.
 **The two places where bots get stuck most, looked at closely.** They are the same on every map since before our work, 51 of the 377 moments in these twelve matches:
 
 - **At the ammo crate by DeVarne's east gate (70, -10), 32 moments.** 22 of them are no fault at all: the bot refills, which takes a second and a half of standing still, and its own check calls that stuck. It hops and plans its
-  way anew, and most refills come to their end (36 of 49). In the other 10 a bot walks straight into the crate. It stands in the line through the gate, and the bots' map of ways doesn't know the crates. No body is held there: 48
+  way anew, and most refills come to their end (36 of 49). In the other 10 a bot walks straight into the crate. It stands in the line through the gate, and the bots' floor runs through it. No body is held there: 48
   of 48 that walk at the gate straight past it come through.
 - **At the edge of the hill (42, -14), 19 moments,** in hill matches only: 18 of them are fights. Nothing holds the bots there.
 
-**I'd leave the crate where it is.** I tried it four metres to the side, by the gate's wall, in the same twelve matches: 320 stuck moments and not 377, but 14 refills and not 49. For lane A's list, neither new nor urgent: a bot that
-refills shouldn't count as stuck, and the bots' map of ways should know the crates.
+**The crate should stay as it is, in both ways.** Set aside by the gate's wall, four metres off, it gives 320 stuck moments and not 377 in the same twelve matches, but 14 refills and not 49. Cut out of the bots' floor
+([tried with the front](handover-4-front-stage.md)), it gives 6 refills and not 29 in six matches, because they stop too far away. New is only that most of these moments are refills: for lane A's list, not urgent, a bot that
+refills shouldn't count as stuck.
 
 ## Not proven
 
