@@ -101,7 +101,7 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { PRESS_BUTTONS, STATE_BUTTONS, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -2990,7 +2990,7 @@ export class Match {
   }
 
   /** When each player last really played (moved, turned or pressed something), and where they last looked. */
-  private activity = new Map<number, { tick: number; yaw: number; pitch: number }>();
+  private activity = new Map<number, { tick: number; yaw: number; pitch: number; held?: number; life?: number }>();
 
   /**
    * Note what a player's inputs say about them being there: moving, a button, a
@@ -3005,14 +3005,22 @@ export class Match {
     let active = false;
     let yaw = was?.yaw ?? NaN;
     let pitch = was?.pitch ?? NaN;
+    let held = was?.held ?? 0;
+    let life = was?.life;
     for (const i of inputs) {
-      const turned = Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
+      // (A new life (`lf`) turns the page's view to its facing: the match did that, no hand. While a bot plays for them its lives do too.)
+      const turned = i.lf === life && Number.isFinite(yaw) && (Math.abs(i.yaw - yaw) > 0.02 || Math.abs(i.pitch - pitch) > 0.02);
       // (`say` is a key pressed too: from an idle player standing still it brought nobody back, and the message was lost.)
-      if (i.forward || i.right || i.buttons || i.sp || i.say || turned) active = true;
+      // Only what a hand does (sim/inputs.ts, the three kinds of button): an option's bit is sent all the while it is on,
+      // and of crouched and lying only getting down or up counts.
+      const state = i.buttons & STATE_BUTTONS;
+      if (i.forward || i.right || i.buttons & PRESS_BUTTONS || (was && state !== held) || i.sp || i.say || turned) active = true;
+      held = state;
+      life = i.lf;
       yaw = i.yaw;
       pitch = i.pitch;
     }
-    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch });
+    this.activity.set(slot, { tick: active || !was ? this.tick : was.tick, yaw, pitch, held, life });
     return active;
   }
 
