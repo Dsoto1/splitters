@@ -338,6 +338,12 @@ async function hereAgain(page, others) {
   for (const o of [page, ...others]) await o.waitForFunction((s) => window.__cs.hud.rosterOf(s)?.bot === false, slot, { polling: 100, timeout: T(10000) });
 }
 
+/** The friend at `slot` of `host`'s match has touched nothing for 91 s, by the host's own count: its rule sets them away within a second. True once `host`'s board has it. */
+async function goneQuiet(host, slot) {
+  await sim(host, (m, _me, s) => void (m.activity.get(s).tick = m.tick - 91 * 60), slot);
+  return host.waitForFunction((s) => window.__cs.hud.rosterOf(s)?.aw, slot, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
+}
+
 /**
  * A page on its way into a hosted match, until it is in play (`ok`) or the join is over: `{ ok, why }`.
  * It waits on what ends the wait. In play: a weapon in hand, the match past its countdown. Over: the menu's last word
@@ -33732,7 +33738,28 @@ async function chathostFlow(browser) {
     check(await sees(host, 'Friend: hi host'), `chat: the browser host relays a friend's line to itself (${await lines(host)})`);
     await host.evaluate(() => window.__cs.transport.sendChat('welcome friend', false));
     check(await sees(friend, 'Hosty: welcome friend'), `chat: and its own line to the friend (${await lines(friend)})`);
-    await hereAgain(friend, [host]);
+    // The friend goes quiet: a bot plays for them, and their own page says so for as long as it does, clear of the crosshair,
+    // health, the rounds and the use prompt.
+    await playWithoutMouse(friend);
+    const quiet = await goneQuiet(host, await friend.evaluate(() => window.__cs.slot));
+    const line = () => friend.evaluate(() => {
+      const el = document.querySelector('#hud > .away-line');
+      if (!el || el.hidden) return null;
+      const prompt = document.getElementById('prompt');
+      const was = prompt.innerHTML;
+      prompt.innerHTML = '<kbd>E</kbd>Drive the Troop Buggy';
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const at = box(el);
+      const [x, y] = [innerWidth / 2, innerHeight / 2];
+      const others = [['crosshair', [x - 10, y - 10, x + 10, y + 10]], ...['prompt', 'vitals', 'ammo'].map((id) => [id, box(document.getElementById(id))])];
+      prompt.innerHTML = was;
+      const on = others.filter(([, o]) => o[2] > o[0] && Math.min(at[2], o[2]) > Math.max(at[0], o[0]) && Math.min(at[3], o[3]) > Math.max(at[1], o[1])).map(([id]) => id);
+      return { text: el.textContent, on, at, inside: at[2] > at[0] && at[0] >= 0 && at[2] <= innerWidth && at[3] <= innerHeight };
+    });
+    await friend.waitForFunction(() => document.querySelector('#hud > .away-line')?.hidden === false, null, { polling: 100, timeout: T(15000) }).catch(() => {});
+    const away = await line();
+    check(quiet && away?.text === 'A bot plays for you. Move or press a key to take over.' && !away.on.length && away.inside, `chat: an idle friend's own page says that a bot plays for them and how to take over (${quiet}, ${JSON.stringify(away)})`);
+    await pic(friend, 'away-line');
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
     await host.evaluate(() => {
@@ -33746,8 +33773,13 @@ async function chathostFlow(browser) {
     await host.waitForFunction(() => [...document.querySelectorAll('#pause-scores .sb-click')].some((r) => r.textContent.includes('Friend')), null, { polling: 200, timeout: T(30000) }).catch(() => {});
     await host.evaluate(() => [...document.querySelectorAll('#pause-scores .sb-click')].find((r) => r.textContent.includes('Friend'))?.click());
     const kick = await host.waitForFunction(() => (document.getElementById('plc-kick') && document.getElementById('plc-mute') ? true : null), null, { polling: 200, timeout: T(30000) }).then(() => true, () => false);
-    check(kick, "chat: the host sees Mute chat and Kick on a friend's card");
+    const cardName = await host.evaluate(() => document.getElementById('player-card')?.textContent ?? '');
+    check(kick && /Friend/.test(cardName) && !/\(away\)/.test(cardName), `chat: the host sees Mute chat and Kick on a friend's card, idle as they are, with their name (${kick}, ${cardName.slice(0, 80)})`);
     await pic(host, 'kick-card');
+    // Any key takes over, and the line goes as the roster says it.
+    await friend.keyboard.press('j');
+    const back = await friend.waitForFunction(() => window.__cs.hud.rosterOf(window.__cs.slot)?.bot === false && document.querySelector('#hud > .away-line').hidden, null, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
+    check(back, 'chat: any key brings an idle friend back, and the line on their page goes');
     if (kick) await host.evaluate(() => document.getElementById('plc-kick').click());
     const gone = await simWait(host, (m, _me, s) => m.slots[s]?.kind !== 'human', fslot, T(15000));
     let told = false;
@@ -34273,7 +34305,8 @@ async function hostcontrolsFlow(browser) {
     });
     // Restart with these, for a setting the match's own restart can't take (Kill streaks): a new match on this map with
     // every setting. With a friend in, the first press asks; the friend comes along.
-    await hereAgain(friend, [host]);
+    // (The friend idle, a bot playing for them: they are still somebody whose match it is.)
+    const idle = await goneQuiet(host, await friend.evaluate(() => window.__cs.slot));
     await openPanel(host);
     await host.waitForSelector('#pause-setup #arcade-streaks', { state: 'attached', timeout: T(10000) });
     const ask = await host.evaluate(() => {
@@ -34283,7 +34316,7 @@ async function hostcontrolsFlow(browser) {
       apply.click();
       return { ...said, armed: apply.textContent };
     });
-    check(ask.label === 'Restart with these' && ask.changes === 'kill streaks off: the match starts over with them' && ask.armed === 'Click again to restart', `Restart with these says what it does, and asks first with a friend in (${JSON.stringify(ask)})`);
+    check(idle && ask.label === 'Restart with these' && ask.changes === 'kill streaks off: the match starts over with them' && ask.armed === 'Click again to restart', `Restart with these says what it does, and asks first with a friend in, idle as they are (${idle}, ${JSON.stringify(ask)})`);
     await host.evaluate(() => document.getElementById('hc-apply').click());
     const fresh = await simWait(host, (m) => m.rules.killstreaks === false && m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(90000));
     const friendBack = await friend.waitForFunction(() => window.__cs?.map === 'phase0_arena' && window.__cs.local && document.getElementById('menu').hidden, null, { timeout: T(60000) }).then(() => true, () => false);
