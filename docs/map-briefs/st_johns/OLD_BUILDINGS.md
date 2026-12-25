@@ -159,7 +159,7 @@ all furniture, too), the same seeds and settings in a round:
 | Hit there within 5 s | 12 (2.9 %) | **52 (8.0 %)** |
 | Killed there within 5 s | 2 | 5 |
 
-**That start is busier than it was, and still a calm one.** It was the calmest of the map's 41 starts; now twelve are calmer, and it
+**In these rounds that start was busier than before, and still a calm one** (newer rounds below don't show it any more). It was the calmest of the map's 41 starts; now twelve are calmer, and it
 stays below the map's middle (10 %). Every one of the 25 hits there that were followed back came along a line that is just as open on today's map:
 the new buildings uncover nothing. There is simply more fighting on that street, because bots can now go into the houses. Nobody was killed from the
 upper floors in the first round's matches.
@@ -175,8 +175,22 @@ upper floors in the first round's matches.
 | Hit there within 5 s | 8 (3.6 %) | 9 (4.5 %) |
 | Killed there within 5 s | 1 | 0 |
 
-This time the two maps don't differ at that start by more than chance. All rounds together it is 20 of 643 (3.1 %) and 61 of 851 (7.2 %): still busier with these buildings, still under the map's 10 %.
-**None of the shots came from a house.** All of them came at ground level from the chapel's side of the street, 25 to 69 m away, and those they hit had already run 5 to 31 m from the start
+This time the two maps don't differ at that start by more than chance.
+
+**And once more on the landings' final maps, 25 December, 02:58 UTC:** the chapel's landing against this one on top of it, with the second set of pieces, 24 pairs with fresh seeds.
+
+| | With the chapel's landing | With this one on top |
+|---|---|---|
+| Arrivals, all starts | 4,596 | 4,560 |
+| Hit within 5 s of arriving | 471 (10.2 %) | 439 (9.6 %) |
+| Killed within 5 s | 48 (1.0 %) | 40 (0.9 %) |
+| Arrivals at that start | 203 | 199 |
+| Hit there within 5 s | 8 (3.9 %) | 4 (2.0 %) |
+| Killed there within 5 s | 0 | 0 |
+
+**So the finished version isn't busier at that start:** in the last two rounds, both with every room furnished, 13 of 399 were hit (3.3 %) against 16 of 426 before (3.8 %). The first four rounds' rise is not explained;
+it hasn't come back. All six together: 65 of 1,050 (6.2 %) against 28 of 846 (3.3 %), under the map's 10 % either way.
+**None of the shots came from a house** (fifth round). All of them came at ground level from the chapel's side of the street, 25 to 69 m away, and those they hit had already run 5 to 31 m from the start
 toward the fight. Nobody was hit where they arrive. From the brick house's upstairs 23 of 343 standing spots (7 %) see somebody at the start; 5 to 8 m nearer the house it would be 3 to 7 spots. Moving the
 start is one step, and it is not in the lists: the owner's to ask for.
 
@@ -194,7 +208,7 @@ closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UT
 **By night** (23:00, today and after, High and Low, looked at 25 December, 02:41 UTC): the white trim and the round window show the church's shape, the cottage has light in its windows and at its open door, the health
 center's sign and gables can be made out; indoors every room is lit. Out of doors it is as dark as today; nothing is too dark to see where one is going.
 
-**Left.** The early hits before the brick house once more on the final map, the landing's commit (this session prepares it on the lead's word), and the same views on a real phone.
+**Left.** The landing's commit (this session prepares it on the lead's word), and the same views on a real phone.
 
 **The chapel lands before them** (lane B's lead, 24 December, 23:45 UTC, as the owner wants it) and takes `draft-old-pieces-out.json` with it. Then this landing is five lists, each run on
 the result of the one before (why these five together: `CAPACITY.md`, "In which order they land"), with the seeds of the team's common copy

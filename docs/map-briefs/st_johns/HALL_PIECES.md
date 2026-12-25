@@ -268,6 +268,10 @@ double partitions stand, as the owner decided. MapMaker's audit finds no trap (2
 Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms." The stairs' test
 that walked the old middle is mended in the second set already (`patches/bot-stairs-test.patch`). The menu's picture doesn't show this hall. Browser flows that follow this map: `ipad`, `warmvariants2`.
 
+**Tests.** Every unit test that reads this map was run with this landing's map in its place, on top of the two others and on the second set of pieces (`abf130824`, with both shared cures of the second landing; 25 December,
+02:51 UTC): 54 files. 52 pass as they are; the two others, `paintLooks` and `setPiecePartIndex`, pass once their records are written anew. The content check passes whole. The stalls' mend came a moment later:
+with it all 1,888 ways are there, no trap, and the campus pieces' own tests pass (71 of 71).
+
 **In MapMaker's own page:** all three lists were taken there step by step, on the browser's own result of the chapel and the first buildings (25 December, 00:28 to 00:55 UTC). Nothing was refused and the
 map is the same, but for the generated names and the six stored path heights of the first buildings' new walks, which change nothing one sees or walks on (`OLD_BUILDINGS.md`).
 
