@@ -7,7 +7,8 @@ helper. Three builds: **A** = 2f69401580 (points 1 on Low and 2, cards), **B** =
 | Point | Build | What was done | Result |
 |---|---|---|---|
 | 1 Roofs from the Build tool | A | four houses by hand (gable, lean-to, an L, two storeys), hip, dome, undo, redo, Test and back; from front, end, back, above and inside | **right on Low** (`1-roofs-low.jpg`), but for the hip roof (find 1); High is looked at by the lead, beside the hip roof's repair |
-| 2 The palette's cards | A | all 14 tabs, 1,839 cards; the 26 pieces pictured from behind; the new campus pieces | **right**, but for two finds, filed as OLD-TILES-OFFERED (`2-cards.jpg`); placing them waits |
+| 2 The palette's cards | A | all 14 tabs, 1,839 cards; the 26 pieces pictured from behind; the first new campus pieces | **right**, but for two finds, filed as OLD-TILES-OFFERED (`2-cards.jpg`) |
+| 2 The newest campus pieces | C | the cards of 17 new or changed pieces, their names, words and choices; 26 of them put down by a click (Stair End Bay with each of its four fronts, Round Corner Turret with each top, three Wall Banners hung on a house's wall), then looked at in a Test, from outside, from inside and from above | **right** (`2-new-pieces.jpg`): every choice does what it says, nothing in the console; but for find 5 (hung banners "float"). Two cards tell little: the tennis court's is dark green lines on dark blue, and Lean-to Roof and Lean-to Roof Corner look the same. The **Roof Lookout** isn't on main yet (QUEUE: it waits for DeVarne's rooms), so there is no card to look at |
 | 3 Words with the Use key | B | six texts in MapMaker and the prompts in a Test (buggy, zipline, button) with F, with P after changing it in Options, with K without a reload; the old key does nothing, the new one works | **right** (`3-use-key.jpg`), but for one line that is only written when the page opens (find 2) |
 | 6 A map with a cellar, host and guest | B | a house over a cellar and a cellar alone, built in MapMaker, hosted by File → Play with friends…, a guest joined by its code; the same seven views on both pages; the guest walked in and down | **right** (`6-host-and-guest.jpg`): the same 3 cuts, the same ground, the same 7,331 plants, none over a cut; host and guest agree on the guest's place to the centimetre all the way down |
 | 7 Walls along flat roofs | B | Riot Junction in the browser; it and eleven more maps without one, by the game's own movement: 168 walls, 2,607 m, walked at, crept at and shot at every 80 cm (Halcyon Station 30 cm), every opening, every ladder up and off again, both planks | **solid where drawn, open where not** (`7-walls-riot-junction.jpg`); pictures of the other maps wait |
@@ -33,3 +34,9 @@ same map: right. Point 7: a flat blue shape over some of my raw pictures was the
    builds A and B): `setBuildGhost` (`packages/client/src/editor/editorView.ts`) draws the ghost of an opening that is already there, an empty
    one. Nothing to see; smallest repair: don't draw an empty ghost.
 4. **Nine building tiles have a bare grey slab for a card, two new cards show a back** (build A): filed as OLD-TILES-OFFERED.
+5. **MapMaker's map check calls whatever hangs on a wall "floating"** (build C; `2-new-pieces.jpg`, "The map check calls hung banners
+   floating"): three Wall Banners hung at 1.35 m give "3 props float above the ground" and a button "Settle them on the ground". Pressed, it
+   takes them off the wall and lays them on the ground; one hung in a room goes *under the room's floor* (worked out without a browser, with
+   the button's own command). So for every banner, board or lamp hung by hand between 20 cm and 3 m; those of a set piece are left alone, and
+   on our own maps nothing that hangs is counted. `floatingProps` (`packages/shared/src/map/settle.ts`) asks only what is *under* a prop.
+   Smallest repair (not tried): leave out a prop whose back lies against a wall.
