@@ -45,10 +45,13 @@ The same eighteen starts as for the front:
 | Draws | Today | Front | **Harlan Pryce** | Limit |
 |---|---|---|---|---|
 | Mean of 18 starts | 472 | 498 | **507** | 650 |
-| The dearest start | 568 | 605 | **607** (`spawn_2913`) | 650 |
+| The dearest of them | 568 | 605 | **607** (`spawn_2913`) | 650 |
 | Without the characters, mean / dearest | 418 / 529 | 447 / 555 | **453 / 558** | |
 
-None is over the limit. The hall's own share is about none: walls, paths, lamps, plants and the houses' shadows are the same to the draw, and merged furniture is four fewer. What is more moves by itself: guns
+None of these is over the limit. **Corrected, 25 December, 09:35 UTC:** three starts I had left out are, at the campus's east rim: 679 to 683 on main's map of now, 712 to 736 with the front, **715 to 723 with Harlan
+Pryce**. CI's gate never sees them. All starts and what helps: [night-starts.md](night-starts.md).
+
+The hall's own share is about none: walls, paths, lamps, plants and the houses' shadows are the same to the draw, and merged furniture is four fewer. What is more moves by itself: guns
 on the ground (+7), vehicles' wheels (+3), characters (+3).
 
 **What a fight costs, seen on the way.** At first two starts far from the hall read 537 and 570 (`spawn_2914`, `spawn_2917`), 90 more than in the front's run. They were the last two in one running match, and

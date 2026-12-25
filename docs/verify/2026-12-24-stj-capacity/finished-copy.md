@@ -85,14 +85,17 @@ CI holds this map to 650 draws a picture on High with 64 players, at night and i
 each, the same 18 on every map, with drawing round 3 (`wip/draw-round-3` 004811a79c), which lands before the map changes. (Its three commits since then touch the clouds' shade
 and the scenery past the border.)
 
-| With drawing round 3 | Mean of 18 starts | Dearest start | Starts over 650 |
+**Corrected, 25 December, 09:35 UTC:** the 18 are those that stand in the same place on every copy. Six of Tide's starts, which the finished copy moves, and the 17 without a side are not among them, and three of the six
+are over the limit on today's map already. [All starts](night-starts.md).
+
+| With drawing round 3 | Mean of 18 starts | Dearest of them | Over 650 among them |
 |---|---|---|---|
 | Today | 482 | 565 | 0 |
 | The chapel alone | 487 | 584 | 0 |
 | The chapel and the first buildings | 521 | 612 | 0 |
 | **Whole copy** | **523** | **623** | **0** |
 
-| Without it (main 5b25bd824 and the second set of pieces) | Mean of 18 starts | Dearest start | Starts over 650 |
+| Without it (main 5b25bd824 and the second set of pieces) | Mean of 18 starts | Dearest of them | Over 650 among them |
 |---|---|---|---|
 | Today | 490 | 587 | 0 |
 | Whole copy | 599 | **685** | **4** |

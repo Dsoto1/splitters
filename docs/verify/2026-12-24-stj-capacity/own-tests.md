@@ -13,7 +13,8 @@ map itself was not touched.
   29 pass with it; the thirtieth is the record of how each map looks.
 - **The browser flows pass,** the two that CI doesn't pick for this map included.
 - **The gate at night lets it through once drawing round 3 is in:** at most 650 draws are allowed with 64 players on High. At the same 18 starts today's map has 482 in the mean and
-  565 at the dearest start, the finished copy 523 and **623**. Without that round the finished copy goes over at 4 of the 18, up to **685**, so the round has to land first.
+  565 at the dearest start, the finished copy 523 and **623**. Without that round the finished copy goes over at 4 of the 18, up to **685**, so the round has to land first. (Three starts outside the 18 are over
+  the limit on today's map already, and CI's gate can't see them: [night-starts.md](night-starts.md).)
 
 ## What refuses it, and what to do
 
@@ -47,7 +48,7 @@ Four pictures each, at one start the match draws by lot: a warning, not a measur
 [gate-starts.mjs](gate-starts.mjs) runs the same gate at all 18 starts that stand in the same place on every copy; [gate-who.mjs](gate-who.mjs) says what draws there. **With drawing round 3** (`wip/draw-round-3`
 004811a79c: furniture that breaks joins the merged meshes, flowers are batched in wide squares), on the copy of 1ee9ff6fb, one run at each start:
 
-| | Mean of 18 starts | Dearest start | Starts over 650 |
+| | Mean of 18 starts | Dearest of them | Over 650 among them |
 |---|---|---|---|
 | Today's map | 482 | 565 | 0 |
 | The chapel alone | 487 | 584 | 0 |

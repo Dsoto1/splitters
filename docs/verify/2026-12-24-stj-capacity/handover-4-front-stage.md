@@ -4,7 +4,7 @@ Capacity and validation, 25 December 2026. The map is the chain's second stage: 
 with the campus session's `landing.sh` (its branch, 493c7a9b5) on `wip/chapel-map-4` 179e2e0c9: the second set of pieces, drawing round 3, lane A's cures. abb2a6d01 on that branch
 adds tests only. Nothing here is on the map.
 
-**Nothing failed. The front costs 22 draws a picture more than today's map on Low and 24 on High, about a tenth; at night it stays 45 under CI's limit at the dearest start.** What it
+**Nothing failed. The front costs 22 draws a picture more than today's map on Low and 24 on High, about a tenth; at night it stays 45 under CI's limit at the dearest of 18 starts; three starts I had left out are over it, [today already](night-starts.md).** What it
 waits for from here on is a real phone.
 
 **What ran on which version.** The whole check ran on `7a665ea7c9e1`, the front as it was until 05:21 UTC. The newer one differs in a single number, compared entry by entry: a slab in
@@ -33,10 +33,13 @@ gable house itself 32 and 38.
 
 18 fixed starts, one run at each, both maps in the same build:
 
-| | Mean of 18 starts | Dearest start | Starts over 650 |
+| | Mean of 18 starts | Dearest of them | Over 650 among them |
 |---|---|---|---|
 | Today | 472 | 568 | 0 |
 | **With the front** | **498** | **605** | **0** |
+
+**Corrected, 25 December, 09:35 UTC:** these 18 are not all. I had left out six of Tide's starts, because the finished map moves them, and the 17 without a side. Three of the six, at the campus's east rim, are over
+the limit: 679 to 683 on main's map of now, **712 to 736 with the front**. CI's gate never sees them. All starts and what helps: [night-starts.md](night-starts.md).
 
 The dearest is (110, 1, 52) on both. Without the players the front draws 14 to 44 more than today at every one of the 18. An earlier run on the draft of 24 December had 521 and 612; the
 build is newer now, and who is in view differs from run to run.
