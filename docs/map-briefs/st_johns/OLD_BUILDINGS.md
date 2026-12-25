@@ -216,7 +216,7 @@ counter gives it is `5d29b1c8080f`. All 96 double partitions stand. MapMaker's a
 mean, 55 more than 5 m longer and 109 more than 5 m shorter; to the flags none more than 5 m longer, one of 84 more than 5 m shorter; flag to flag 257.73 m both ways, as today. Against today's map, both landings
 together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m. The largest changes are ways to one pickup, the explosive ammunition that now lies in the hall.
 
-**On main before it:** the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
+**On main before it:** `patches/face-frames.patch` (see "Tests" below), and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
 
 **What changes in the same commit, or tests go red:**
 
@@ -229,10 +229,10 @@ together: 0.46 m longer in the mean, 147 longer and 147 shorter by more than 5 m
 - One line in `CHANGELOG.md`, for example: "St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside
   and out, with furnished rooms and more ways in."
 
-**Tests.** Every unit test that reads this map was run with the new layout in its place (24 December, 23:00 UTC). All pass but the two above, whose files are
-written anew at every landing, and the count in `indoors.test.ts`. The Capacity session found the same on the copy with everything on it: 2,873 tests, no fault in
-the map (`wip/stj-capacity`, `own-tests.md`). Before the last six steps of list 4 a third had failed: `rebed.test.ts`, on six old trees and lamps
-that stood 2 to 4 cm off the ground the new buildings shape round them.
+**Tests.** Every unit test that reads this map was run with this landing's map in its place, on top of the chapel and on the second set of pieces (25 December, 01:04 UTC): 54 files. 50 pass as they are.
+Two are the records above and pass once written anew; `indoors.test.ts` passes with its new number; and **`zfight.test.ts` needs `patches/face-frames.patch`** (request 39 in `MAPMAKER_REQUESTS.md`): the face
+check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. The mended content check passes too, but for the palette's pictures, which the second set
+brings. (On 24 December, without the chapel, all but the first three passed; the Capacity session found no fault in the map with everything on it: 2,873 tests, `wip/stj-capacity`, `own-tests.md`.)
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.
 
