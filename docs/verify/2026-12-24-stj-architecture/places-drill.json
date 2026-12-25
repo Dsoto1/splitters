@@ -55,9 +55,9 @@
   ["start in the north of the course","field: north-east"],
   ["start in the south of the course","field: south-east"],
   ["start in the field","flagpole"],
-  ["field: north-east","behind the north wall, by the oaks"],
-  ["course: north end","behind the north wall, by the oaks"],
-  ["field: south-east","course: south end"]
+  ["field: south-east","course: south end"],
+  ["behind the north wall, by the oaks","flagpole"],
+  ["behind the north wall, by the oaks","the gate, street side"]
  ],
  "box": {"x0":-190,"x1":-140,"y0":-3,"y1":3,"z0":-46,"z1":54},
  "home": "flagpole"
