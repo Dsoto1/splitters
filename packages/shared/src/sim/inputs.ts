@@ -57,8 +57,20 @@ export const BUTTON_LEAN_RIGHT = 131072;
  * sprinting (sim/moves.ts DODGE, ROLL). Older hosts mask it off (nothing happens, as before).
  */
 export const BUTTON_DODGE = 262144;
+/**
+ * Third person over the left shoulder (held with BUTTON_THIRD_PERSON while it is the side wanted), and the change of side
+ * at once instead of the slide across (sim/thirdPerson.ts stepShoulder). Older hosts mask them off and aim from the right:
+ * the page sends them only to a host whose welcome says it knows them (`sh`).
+ */
+export const BUTTON_SHOULDER_LEFT = 524288;
+export const BUTTON_SHOULDER_CUT = 1048576;
+/**
+ * The page keeps the third-person camera's near edge clear of walls (sim/thirdPerson.ts, `room`): the host aims from the same
+ * camera, and lets it out again step by step after a wall (stepReach). Sent with BUTTON_THIRD_PERSON to a host whose welcome has `sh`; without it (an older page) the host keeps the older rule.
+ */
+export const BUTTON_CAMERA_ROOM = 2097152;
 /** Every button a host takes (sanitizeInput masks the rest off). */
-export const ALL_BUTTONS = BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_ZOOM | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_RESPAWN | BUTTON_MELEE;
+export const ALL_BUTTONS = BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_LEFT | BUTTON_SHOULDER_CUT | BUTTON_DODGE | BUTTON_LEAN_LEFT | BUTTON_LEAN_RIGHT | BUTTON_USE_HOLD | BUTTON_AUTO_RELOAD | BUTTON_THIRD_PERSON | BUTTON_STEER_LOOK | BUTTON_JUMP | BUTTON_FIRE | BUTTON_RELOAD | BUTTON_ZOOM | BUTTON_USE | BUTTON_ALT | BUTTON_THROW | BUTTON_SPRINT | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_RESPAWN | BUTTON_MELEE;
 
 /** One tick of player intent. Humans and Player Bots produce exactly the same structure. */
 export interface PlayerInput {

@@ -362,6 +362,12 @@ The architecture must support deliberately absurd ammunition:
 
 These are content-level behaviors built on standardized projectile hooks.
 
+**Implementation note (owner, 2026-12-24): what sticks or bounces hurts what it strikes.** A projectile with impact damage and
+no blast of its own (Crossbow, Flechette Launcher, Scorpio, Harpoon Bolter, Flak Cannon, Nailgun, Frost-Bore, the thrown
+Spear) damages cover, crates, vehicles and fort pieces by a bullet's rules (armour, `MATERIAL_BALLISTICS.destruction`), once,
+at its first strike. `dartsStrike.test.ts` lists them; docs/weapons/2026-12-24-darts-strike.md has the numbers.
+What sticks falls to the ground once the thing it stuck in is broken or gone (`Match.loosened`).
+
 ---
 
 # 8. Material Interaction
@@ -1506,6 +1512,15 @@ Never visibly drag the player's reticle onto a target.
 Aim assist strength must be configurable.
 
 Cross-input matchmaking may expose aim-assist policy.
+
+As built (2026-12-24): in third person aim assist works about the crosshair's own line, from the camera over either
+shoulder and nearer beside a wall, where the picture is drawn from (`sim/thirdPerson.ts`), with first person's cone,
+strengths and range. It never turns you toward someone your rounds can't reach from the eye, or someone a corner hides
+from the camera. While the camera glides back out past a wall's end it measures from where that is by now, and it holds
+still where its own turn would only bring the camera in and out there (`session.ts` `aimAssist`). A ping, and an order to
+your squad, mark what the crosshair is on along the same line (`Match.aimAt`), also over low cover your rounds would
+meet. A Disc Arena disc leaves the eye the way a round does, toward what the crosshair is on, a triple throw fanning out
+about it (`throwDisc`); the guided rocket steers for what the crosshair is on, an enemy or the world (`guide`).
 
 ---
 

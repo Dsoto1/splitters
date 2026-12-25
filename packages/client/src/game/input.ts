@@ -163,6 +163,8 @@ export class InputState {
   /** The class the controller's d-pad is on, on the class screen. */
   classCursor = 0;
   proneOn = false;
+  /** Set by the session: on foot in third person, so L3 while aiming swaps the camera's shoulder. */
+  overShoulder = false;
   /** Set by the session: right mouse fires the held weapon's second trigger instead of aiming (melee heavy swings). */
   altTrigger = false;
   /**
@@ -991,7 +993,10 @@ export class InputState {
       p.prev = down;
       return;
     }
-    if (pressed(PAD.l3)) {
+    const aimHeldNow = this.altTrigger || combatPrefs().aim === 'hold' ? p.zoom || this.active('aim') : this.aimShown;
+    // L3 sprints; on foot in third person, pressed while aiming (LT held or toggled), it swaps the camera's shoulder.
+    if (pressed(PAD.l3) && this.overShoulder && !this.inVehicle && aimHeldNow) this.onAction.get('shoulder')?.();
+    else if (pressed(PAD.l3)) {
       p.sprint = !p.sprint;
       if (p.sprint) this.sprintPressed();
     }
@@ -1005,8 +1010,7 @@ export class InputState {
     // B: a tap is crouch (a toggle, made when let go); held PAD_PRONE_MS on foot it is prone (a toggle); in a vehicle it
     // is the duck at once. Pressed while aiming (LT held or toggled, as the d-pad's lean) it is Dodge, at once: a dodge-step,
     // or crouched a combat roll; that press never crouches.
-    const aimingForB = this.altTrigger || combatPrefs().aim === 'hold' ? p.zoom || this.active('aim') : this.aimShown;
-    if (!this.inVehicle && pressed(PAD.b) && aimingForB) {
+    if (!this.inVehicle && pressed(PAD.b) && aimHeldNow) {
       this.dodgeQueued = true;
       this.padBAt = 0;
     } else if (this.inVehicle) {
@@ -1040,7 +1044,7 @@ export class InputState {
     }
     // D-pad left / right: aiming (LT held, or the aim toggled on) they lean; otherwise the previous and next weapon.
     // (Held aim is read fresh: the last sample's answer is a frame old. A toggled aim is the latch.)
-    const aimingNow = aimingForB;
+    const aimingNow = aimHeldNow;
     const dpadSide = (d: { at: number; lean: boolean; aimed: boolean }, i: number): { lean: boolean; switched: boolean } => {
       let switched = false;
       if (pressed(i)) {

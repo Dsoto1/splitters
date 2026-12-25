@@ -26,7 +26,7 @@ import { suggestedBots } from './frontend/quickPlay.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
 import { setWeaponIconSource } from './frontend/weaponIcons.ts';
 import type { PortraitRenderer } from './frontend/portraits.ts';
-import type { GameSession, SessionEnd, SessionOptions, Travel } from './game/session.ts';
+import type { GameSession, OnFootView, SessionEnd, SessionOptions, Travel } from './game/session.ts';
 import { dropListing } from './game/hub.ts';
 import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from './mapIndex.ts';
 import { loadMapContent } from './mapContentLoader.ts';
@@ -677,7 +677,7 @@ class App {
     // a crashed host's is hidden once it misses a check-in (the checkpoint never carries a listing's secret).
     if (old) dropListing(old.id, old.secret);
     this.chain = null;
-    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore: agedCheckpoint(cp, age), greeting: 'The host left: you host the match now' });
+    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore: agedCheckpoint(cp, age), greeting: 'The host left: you host the match now', onFoot: end.onFoot });
   }
 
   /** Quick start from a URL (?offline=sandgate, &gamemode=core.ctf): the map's own mode (or the one asked for) and a default bot count; `extra` adds rules (Classes). */
@@ -826,13 +826,13 @@ class App {
    * friends, and listed in the game browser when there's a hub (the Host tab's Host online, without its restart).
    */
   /** `extra`: a match handed on from a host that left (its checkpoint), a line to greet with, or `spectate`: you join it watching (Match setup → Spectate). */
-  playLocal(map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry?: CarryOver, hosting?: Travel['hosting'], autoHost = false, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean } = {}): void {
+  playLocal(map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry?: CarryOver, hosting?: Travel['hosting'], autoHost = false, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean; onFoot?: OnFootView } = {}): void {
     // The loading screen from the click (no grey frame while the match code and the map come in): the map's card.
     this.showMatchLoading(map, rules.mode);
     void this.withMatch((m) => this.playLocalWith(m, map, rules, botFill, difficulty, carry, hosting, autoHost, extra));
   }
 
-  private playLocalWith(m: MatchCode, map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry: CarryOver | undefined, hosting: Travel['hosting'], autoHost: boolean, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean }): void {
+  private playLocalWith(m: MatchCode, map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry: CarryOver | undefined, hosting: Travel['hosting'], autoHost: boolean, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean; onFoot?: OnFootView }): void {
     // Played in this tab: a reload ends it, and the menu then says it can't be rejoined (liveMatch.ts).
     rememberLiveMatch({ kind: 'local' });
     this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill, difficulty, botSet: this.botSet, rules: this.storyRun ? { ...rules, missionEnds: true } : rules, party: myParty(), rankPoints: myRankPoints(), ...((em, tt) => ({ ...(em ? { emblem: em } : {}), ...(tt ? { title: tt } : {}) }))(myEmblem(), myTitle()), ...(carry ? { carry } : {}), ...(extra.restore ? { restore: extra.restore } : {}), ...(extra.spectate ? { spectate: true } : {}), ...(TEST ? { test: TEST } : {}) }), {
@@ -845,6 +845,7 @@ class App {
       rotation: this.rotationOpts(),
       story: !!this.storyRun,
       ...(extra.greeting ? { greeting: extra.greeting } : {}),
+      ...(extra.onFoot ? { onFoot: extra.onFoot } : {}),
       onExit: (reason, travel) => {
         forgetLiveMatch();
         // The host changed map (or the rotation moved on): the same rules, players and bot skill there (Host game friends follow).
@@ -918,7 +919,7 @@ class App {
    * Join a friend's hosted game (Host game) by its code. `o`, after their host left: a try with a deadline
    * (`within` ms to be let in, else `onFail`), `onReady` once in, and a line to greet with.
    */
-  async joinCode(code: string, name: string, o: { within?: number; onFail?: (reason?: string, how?: 'lost' | 'rejected') => void; onReady?: () => void; greeting?: string } = {}): Promise<void> {
+  async joinCode(code: string, name: string, o: { within?: number; onFail?: (reason?: string, how?: 'lost' | 'rejected') => void; onReady?: () => void; greeting?: string; onFoot?: OnFootView } = {}): Promise<void> {
     void loadMatchCode().catch(() => undefined);
     await this.init();
     if (!this.rejoin && !o.onFail) this.front!.setStatus('Connecting…');
@@ -948,6 +949,7 @@ class App {
         exitLabel: 'Leave match',
         exitOnF5: false,
         ...(o.greeting ? { greeting: o.greeting } : {}),
+        ...(o.onFoot ? { onFoot: o.onFoot } : {}),
         joinCode: code,
         onReady: () => {
           ready = true;
@@ -970,7 +972,7 @@ class App {
           const handoff = peer.hostGone ? (peer.takeHandoff?.() ?? null) : null;
           if (peer.hostGone && end && !peer.dedicated) return void this.afterHost(m, code, name, peer.hostGone, end, handoff);
           handoff?.standby?.close();
-          this.afterOnline(reason, how, again);
+          this.afterOnline(reason, how, again, end?.onFoot);
         },
       });
     });
@@ -991,7 +993,7 @@ class App {
       screen.wait('Reconnecting to host…', 'The connection to the host dropped. Trying to get back in.');
       // Try again until let back in, or the time is up, or the broker says the game is gone (its tab closed).
       // The successor, told the game is gone, makes sure before carrying the match on (rejoinDroppedHost).
-      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left) }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
+      rejoin = await rejoinDroppedHost((left) => this.tryJoin(code, name, { within: Math.max(3000, left), onFoot: end.onFoot }), { until: Date.now() + RECONNECT_HOST_MS, confirm: !!standby });
       if (rejoin.ok) {
         screen.hide();
         return void standby?.close();
@@ -1019,7 +1021,7 @@ class App {
       const followed = await keepJoining(
         async (left, n) => {
           if (n > 1) screen.wait('The host left', `${next.name} is taking over… (try ${n})`);
-          const tried = await this.tryJoin(next.code, name, { within: Math.min(left, HANDOFF_JOIN_SECONDS * 1000), greeting: `The host left: ${next.name} took over` });
+          const tried = await this.tryJoin(next.code, name, { within: Math.min(left, HANDOFF_JOIN_SECONDS * 1000), greeting: `The host left: ${next.name} took over`, onFoot: end.onFoot });
           if (!tried.ok) console.warn(`couldn't follow ${next.name} to ${next.code} (try ${n}): ${tried.reason ?? 'no reason'}`);
           return tried;
         },
@@ -1053,7 +1055,7 @@ class App {
   }
 
   /** One try at a friend's game (after its host left): `within` ms to be let in. */
-  private tryJoin(code: string, name: string, o: { within: number; greeting?: string }): Promise<JoinTry> {
+  private tryJoin(code: string, name: string, o: { within: number; greeting?: string; onFoot?: OnFootView }): Promise<JoinTry> {
     return new Promise<JoinTry>((resolve) =>
       void this.joinCode(code, name, {
         ...o,
@@ -1077,10 +1079,10 @@ class App {
         rememberLiveMatch({ kind: 'server', url, name });
         this.reconnected();
       },
-      onExit: (reason, travel, how) => {
+      onExit: (reason, travel, how, end) => {
         // The server moved on to the next map of a chain: join it again in a moment, until it lets us in.
         if (reason === 'travel' && travel) return void this.followTravel(again);
-        this.afterOnline(reason, how, again);
+        this.afterOnline(reason, how, again, end?.onFoot);
       },
     }));
   }
@@ -1091,7 +1093,7 @@ class App {
    * to this browser, so we try again until then: at once when the network
    * comes back or the page is shown again, else every few seconds.
    */
-  private rejoin?: { until: number; tries: number; again: () => void; reason: string; timer?: number; tried?: number; following?: boolean; reload?: boolean; unwatch?: () => void };
+  private rejoin?: { until: number; tries: number; again: () => void; reason: string; timer?: number; tried?: number; following?: boolean; reload?: boolean; /** The view they had in the match being got back into. */ onFoot?: OnFootView | undefined; unwatch?: () => void };
 
   /**
    * The page was reloaded (or the site opened again in this tab) during an online match whose place is still held
@@ -1124,7 +1126,7 @@ class App {
   }
 
   /** An online match ended: try to get back in after a lost connection; otherwise the menu says why. */
-  private afterOnline(reason: string | undefined, how: 'lost' | 'rejected' | undefined, again: () => void): void {
+  private afterOnline(reason: string | undefined, how: 'lost' | 'rejected' | undefined, again: () => void, onFoot?: OnFootView): void {
     const r = this.rejoin;
     // A refusal, or leaving on purpose, ends it; a lost link (or a failed try while reconnecting or following the host
     // to its next map) tries again. The game is gone (the host closed it): nothing to get back into (rejoinPolicy.ts).
@@ -1139,7 +1141,7 @@ class App {
       return void this.showMenu(reason ? `Disconnected: ${reason}` : '');
     }
     const now = Date.now();
-    const state = r ?? (this.rejoin = { until: now + RECONNECT_FOR_MS, tries: 0, again, reason: reason! });
+    const state = r ?? (this.rejoin = { until: now + RECONNECT_FOR_MS, tries: 0, again, reason: reason!, onFoot });
     const giveUp = () => {
       this.stopRejoin();
       forgetLiveMatch();
@@ -1185,7 +1187,7 @@ class App {
     reconnectBanner(null);
   }
 
-  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; story?: boolean; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
+  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; story?: boolean; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onFoot?: OnFootView | undefined; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
@@ -1217,6 +1219,7 @@ class App {
       ...(o.story ? { story: true } : {}),
       ...(o.joinCode ? { joinCode: o.joinCode } : {}),
       ...(o.startLook ? { startLook: o.startLook } : {}),
+      ...((onFoot) => (onFoot ? { onFoot } : {}))(o.onFoot ?? this.rejoin?.onFoot),
       // The vote's cards: a suite map's own picture, else the shipped one.
       mapPicture: (id) => {
         const e = MAP_INDEX.find((x) => x.key === id);

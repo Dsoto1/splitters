@@ -97,9 +97,13 @@ describe('where a shove ends', () => {
 });
 
 describe('a bot holding the Repulsion Cannon', () => {
+  // Twelve matches: when it fires hangs on the bot's moves, and they on what lies near (the pickups a match deals). Over 24
+  // seeds it fired from beyond 6.2 m in 12 and put 17 or 18 over the edge, before and after the pickups were dealt anew;
+  // three seeds asked one by one held only by chance (2026-12-25).
   it('shoves an enemy standing by Void Yard\'s edge from further out than it otherwise would, and they fall out of the world', () => {
     let shoved = 0;
-    for (const seed of [1, 2, 3]) {
+    const from: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
       const { match, enemy, bot } = duel(seed, 'hard', voidYard());
       give(bot, 'core.repulsion');
       place(enemy, ground(match, 14.4, -5));
@@ -107,12 +111,14 @@ describe('a bot holding the Repulsion Cannon', () => {
       const ev = run(match, enemy, TICK_RATE * 2, false, (e) => e.some((x: Any) => x.e === 'wave'));
       const wave: Any = ev.find((x: Any) => x.e === 'wave');
       if (!wave) continue;
-      const d = Math.hypot(wave.from[0] - enemy.move.pos.x, wave.from[2] - enemy.move.pos.z);
-      expect(d).toBeGreaterThan(6.2);
+      from.push(Math.hypot(wave.from[0] - enemy.move.pos.x, wave.from[2] - enemy.move.pos.z));
       run(match, enemy, TICK_RATE * 3);
       if (!enemy.alive) shoved++;
     }
-    expect(shoved).toBeGreaterThanOrEqual(2);
+    const all = from.map((d) => d.toFixed(2)).join(' ');
+    // (In the open it waits for 6.2 m: the next test.)
+    expect(from.filter((d) => d > 6.25).length, all).toBeGreaterThanOrEqual(4);
+    expect(shoved, all).toBeGreaterThanOrEqual(6);
   });
 
   it('in the open waits until the enemy is close (three quarters of its reach)', () => {
