@@ -1,6 +1,6 @@
 # What stands past a map's border stands on the ground (BELT-GROUND)
 
-Core-feel session, 2026-12-25. In drawing round 3 (`wip/draw-round-3`), not on main yet.
+Core-feel session, 2026-12-25. In drawing round 3 (`wip/draw-round-3`), on main since 06:44 UTC 12-25 (c986655dc).
 
 **In one sentence:** houses, rocks, trees and props past the border took their height from a smooth curve and not from the
 ground as it is drawn, so they hung in the air: on 35 of the 50 shipped maps with drawn land outside something near the
