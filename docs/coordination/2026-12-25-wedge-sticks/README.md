@@ -1,6 +1,6 @@
 # A body pressed under a sloped ceiling: it slides on instead of sticking (WEDGE-STICKS)
 
-Core-feel session, 25 Dec 2026. **A trial on `proto/wedge-sticks` da798e0f2, on top of the lead's SLIP-UNDER (a76ffd000). Nothing of it is on a product branch**; it can only follow once SLIP-UNDER is on main (the same place in `packages/shared/src/sim/physics.ts`). "Before" below is a76ffd000.
+Core-feel session, 25 Dec 2026. Tried on `proto/wedge-sticks` da798e0f2, on top of the lead's SLIP-UNDER (a76ffd000). **Taken in by the lead (10:38 UTC): it is now one commit, `wip/fix-wedge-sticks` 0fa40bc02, and rides the next gameplay round**, after SLIP-UNDER (the same place in `packages/shared/src/sim/physics.ts`). "Before" below is a76ffd000.
 
 **The recommendation:** take it in, after SLIP-UNDER, as a commit of its own. Under a sloped block that comes down to the floor a push at a slant now goes on along the slope's foot at full pace; nobody gets through or into a block who didn't before; on ordinary floors 67 of 49,620 pushes go another way and none goes worse.
 
@@ -42,7 +42,7 @@ Most is freed at Fernwood Moon (108 pushes stood still, now 9), Iron Coast (115,
 
 ## What it must not do, and doesn't
 
-- **Nobody gets through or into a block.** Three draws of 3,000 blocks of any size, turned any way, pushed at from outside: deeper than 1 mm none before, none now. (Standing still in that same test: 1,663, 1,661 and 1,654 of 2,000 under slopes before, now 56, 40 and 47; under low walls 784, 807 and 766 of 1,000 before, now 26, 24 and 22.)
+- **Nobody gets through or into a block.** Three draws of 1,000 blocks of any size, turned any way, ten pushes at each from outside, with the old code and the new (30,000 tries each): deeper than 1 mm none before, none now; the deepest anyone came was under a tenth of a millimetre. (Standing still in that same test: 5,550, 5,587 and 5,575 of 6,670 under slopes before, now 154, 135 and 164; under low walls 2,626, 2,638 and 2,634 of 3,330 before, now 77, 68 and 84.) An earlier draw stood here as 3,000 blocks; it was 300, drawn from numbers that repeat after 10,466, so it is done again with a proper source.
 - **A match without a wedge in it is the same to the last tick.** Ten maps, two matches of a minute each with twelve bots: 14 of 20 the same to the last digit. Six differ, each from the moment a bot was first pressed under something.
 - **It costs next to nothing.** A step on open floor and along walls costs what it did; straight into the wedge 290 µs before, 263 now; at 30° 173 and 172; at 60° 112 and 144. Only bodies in a wedge pay it.
 - Steep slopes, ramps, fine steps and floors: the four older checks answer the same to the letter.
@@ -50,5 +50,5 @@ Most is freed at Fernwood Moon (108 pushes stood still, now 9), Iron Coast (115,
 ## Before it can go in
 
 1. SLIP-UNDER on main first; then this as one commit on it, with its test (`packages/shared/test/slideUnderSlope.test.ts`: seven cases, six fail without it).
-2. **The lead's test "nor into a block of any size, turned any way, anywhere on a map" gets slower with it** (about 17 s before, 28.7 and 33 s now on my loaded machine, over its limit of 20 s), because bodies now slide on instead of standing still, and a sliding body asks more. The limit should stay: its 540 tries can be shared out over several cases, none left out. It is the lead's file, so the lead's choice.
+2. **The lead's test "nor into a block of any size, turned any way, anywhere on a map" gets slower with it** (about 17 s before, 28.7 and 33 s now on my loaded machine, over its limit of 20 s), because bodies now slide on instead of standing still, and a sliding body asks more. The limit should stay: its 540 tries can be shared out over several cases, none left out. It is the lead's file, so the lead's choice. **Done in 0fa40bc02 on the lead's word: three cases, one a body size, the same draws, none left out, every limit as it was.**
 3. Online, a guest whose page is older than the host's would be set right by the host while it slides, as with SLIP-UNDER and every change to how a body moves.
