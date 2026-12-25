@@ -7802,15 +7802,25 @@ export class BotBrain {
   private wayRound(view: BotWorldView): Vec3[] | null {
     const me = view.self.pos;
     const clear = this.walkClear(view);
+    // The ground at a place with room for a body over it, felt for from 4 m over the feet. Under a ceiling lower than that
+    // (a storey is 4 m) such a ray begins inside the floor above: from 2 m, then.
+    const ground = (x: number, z: number): number | null => {
+      for (const up of [4, 2]) {
+        const drop = view.physics.raycastWorld({ x, y: me.y + up, z }, { x: 0, y: -1, z: 0 }, up + 4);
+        if (drop === null) return null;
+        if (drop >= 1.9) return me.y + up - drop;
+      }
+      return null;
+    };
     let best: { via: Vec3; onto: Vec3 | null; d: number } | null = null;
     for (const r of [3, 6, 9]) {
       for (let k = 0; k < 12; k++) {
         const a = (k * Math.PI) / 6;
         const x = me.x + Math.sin(a) * r;
         const z = me.z + Math.cos(a) * r;
-        const drop = view.physics.raycastWorld({ x, y: me.y + 4, z }, { x: 0, y: -1, z: 0 }, 8);
-        if (drop === null || drop < 1.9) continue;
-        const via = { x, y: me.y + 4 - drop, z };
+        const y = ground(x, z);
+        if (y === null) continue;
+        const via = { x, y, z };
         // No steeper than legs climb (about 40°), and nothing in the way.
         if (via.y - me.y > r * 0.85 || !clear(me, via)) continue;
         const on = view.nav.nearestPoly(via, { x: 0.5, y: 1, z: 0.5 });
