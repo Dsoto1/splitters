@@ -745,9 +745,15 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
       }),
     });
   }
+  // A face's plane is looked up by its first corner. Half way between two keys, to the last digit, that corner and its whole
+  // face's round to either side: the face found nothing under its own key, and drew over its neighbour (KEY-EDGE).
+  const planeFor = (n: Vec3, d: number) => {
+    const off = d / EPS - Math.round(d / EPS);
+    return flat2.get(planeKey(n, d)) ?? (Math.abs(off) > 0.499 ? flat2.get(planeKey(n, d + Math.sign(off) * EPS)) : undefined);
+  };
   const out: RenderFace[] = [];
   for (const f of faces) {
-    const plane = flat2.get(planeKey(f.normal, dot(f.normal, f.corners[0]!)));
+    const plane = planeFor(f.normal, dot(f.normal, f.corners[0]!));
     if (!plane) {
       out.push(f);
       continue;

@@ -192,6 +192,29 @@ describe('visibleFaces', () => {
     }
   });
 
+  it('a gable\'s two rafters draw once where they cross, also where their plane lies half way between two keys (KEY-EDGE)', () => {
+    // (The chapel's low range, a quarter turned: its plane lay 0.29755 m from the middle, half way between two tenths of a
+    // millimetre. A rafter whose foot stands in a stone draws from another corner than its whole face has, the two rounded
+    // to different sides, and the face wasn't cut.)
+    const tilt = 0.4189;
+    const at = (x: number, y: number, z: number, half: [number, number, number], yaw: number) => box([x - half[0], y - half[1], z - half[2]], [x + half[0], y + half[1], z + half[2]], 'solid', { yaw, pitch: tilt });
+    const [there, back] = [(5 * Math.PI) / 4, Math.PI / 4];
+    const down = (yaw: number) => [-0.8 * Math.sin(yaw) * Math.cos(tilt), -0.8 * Math.sin(tilt), -0.8 * Math.cos(yaw) * Math.cos(tilt)] as const;
+    const [dx, dy, dz] = down(there);
+    const gable = [at(-1.6 + dx, 1.23 + dy, -1.6 + dz, [0.35, 0.1, 0.15], there), at(-1.6, 1.23, -1.6, [0.3, 0.06, 0.82], there), at(-2.4, 1.23, -2.4, [0.3, 0.06, 0.82], back)];
+    const n = [-Math.SQRT1_2, Math.SQRT1_2] as const;
+    const front = visibleFaces(gable).find((f) => f.box === 1 && f.normal[0] * n[0] + f.normal[2] * n[1] > 0.999)!;
+    const d = front.corners[0]![0] * n[0] + front.corners[0]![2] * n[1];
+    const once = drawnArea(visibleFaces(gable));
+    expect(once).toBeLessThan(drawnArea(visibleFaces(gable.slice(0, 2))) + drawnArea(visibleFaces(gable.slice(2))) - 0.03);
+    const twice: number[] = [];
+    for (let k = 0; k < 400; k++) {
+      const by = k * 1.25e-4 + 0.5e-4 - d;
+      if (Math.abs(drawnArea(visibleFaces(moved(gable, n[0] * by, n[1] * by))) - once) > 1e-3) twice.push(k);
+    }
+    expect(twice).toEqual([]);
+  });
+
   it('faces of differently turned boxes in the same plane: the outranked one is cut by the other as a polygon', () => {
     // A floor slab and a block turned 30° on it, tops level (blocks are floors: the later box wins).
     const boxes = [box([0, -0.5, 0], [8, 0, 8], 'floor'), box([2, -0.3, 2], [4, 0, 4], 'floor', { yaw: Math.PI / 6 })];
