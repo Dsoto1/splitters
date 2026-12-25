@@ -29,28 +29,33 @@ stage mends 157:own/small-mends
 [ ! -f packages/shared/src/map/pathJoins.ts ] || stage lamp 158:own/lamp-down # where the paths join (PATH-JUNCTIONS)
 stage walk 159:own/front-walk
 stage backdoors 226:own/front-back-doors
-stage prycewalk 231:own/pryce-walk 232:own/pryce-ceilings 234:own/front-belfry
-# Ready or drafted, each waiting for the owner's yes.
-stage gym 123:own/old-showers-pool-off 131:own/gym-ways 132:own/gym-stone 133:own/gym-flag 134:own/gym-maples
-stage yard 34:own/churchyard 228:own/north-east-gate
+stage prycewalk 231:own/pryce-walk 234:own/front-belfry # (232, the ceiling lamps: made again)
+# Ready or drafted, in the order of the lead's message of 25 December, 19:46 UTC; each waiting for the owner's yes but the drill course, which has it
+# (it lands with the rappelling tower). Not here: arch/cairn-bed (219), which needs the Architecture session's island-bed.patch.
 stage devarne 71:own/devarne-rooms 72:own/devarne-porch 73:own/devarne-stair-head 74:own/devarne-after-patches 75:own/devarne-lawn
 stage brennock 51:own/brennock
 stage aldergrove 81:own/aldergrove
 stage wexcombe 41:own/wexcombe 43:own/clock-door
 stage lantern 42:own/lantern-hall 44:own/lantern-timber
+stage gym 123:own/old-showers-pool-off 131:own/gym-ways 132:own/gym-stone
+stage gym-flag 133:own/gym-flag
+stage gym-maples 134:own/gym-maples
 stage walks 141:arch/walks 142:arch/walk-gym 146:arch/oak
-stage beds 143:arch/beds-mulch 149:arch/beds-mulch-2 144:arch/beds-plants 145:arch/beds-flowers 147:arch/cairn-flowers
+stage beds 143:arch/beds-mulch 149:arch/beds-mulch-2 144:arch/beds-plants 145:arch/beds-flowers 147:arch/cairn-flowers 148:arch/gym-portal
 stage roads 201:arch/roads
 stage post-office 203:arch/post-office 206:arch/post-office-drives
-stage planting 204:arch/planting 148:arch/gym-portal
-stage drill 205:arch/drill
-stage places 207:arch/places 208:arch/places-planting 209:arch/places-field-walls
+stage planting 204:arch/planting
+stage places 207:arch/places 208:arch/places-planting
 [ ! -f packages/shared/src/map/pathJoins.ts ] || stage front-walks 214:arch/front-walks # with the path step of the same branch (PATH-STEP)
+stage yard 34:own/churchyard
+stage gate 228:own/north-east-gate
+stage drill 205:arch/drill 209:arch/places-field-walls
 # Proposals.
 stage colours 135:own/hall-colours
 stage corridors 136:own/corridor-colours
 stage roof-stair 151:own/wexcombe-roof-stair
 stage indoors 137:ath/gym-lines 211:ath/inside-pryce-ravelstone 212:ath/inside-gym 213:ath/inside-brennock 214:ath/inside-wexcombe 215:ath/inside-lantern-hall 210:arch/places-lantern-door 216:ath/inside-wexcombe-arch 217:ath/inside-gym-office
+stage stair-halls 233:ath/pryce-stair-halls
 stage washrooms 221:ath/washroom-wexcombe 222:ath/washroom-aldergrove 223:ath/washroom-pryce 224:ath/washroom-brennock 225:ath/washroom-wexcombe-lamps
 stage starts 155:own/starts-down
 stage look-outs 154:own/lookouts

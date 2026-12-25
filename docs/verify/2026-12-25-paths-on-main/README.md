@@ -20,7 +20,7 @@
 
 **The before and after pictures differ in one more thing:** between the two commits the walk's landing (step 35) came on the map as well. It touches none of the places shown here.
 
-Not looked at: the 36 views on Low, and the night. How bodies walk over the places is in [the page on the joins](../2026-12-25-path-junctions/README.md).
+Six of them once more on Low by day and on High at night: the same, nothing wrong. How bodies walk over the places is in [the page on the joins](../2026-12-25-path-junctions/README.md).
 
 ## The chapel's skirting stub (from the Athletics session's walk)
 
