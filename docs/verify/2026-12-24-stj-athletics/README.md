@@ -252,14 +252,14 @@ leads. Closing them cleanly means a second roof model with solid gables.
 
 ## For whoever joins this
 
-- **The building is joined:** its pieces are in the second set (`wip/campus-pieces-2` b553868a) with one Stone Portal on the coverage map, and its three
-  lists are on the common copy (seeds 131, 132 and 133). Only the washrooms' four lists, below, wait to go on.
+- **The building is joined:** its pieces are in the second set (`wip/campus-pieces-2` b553868a) with one Stone Portal on the coverage map,
+  and its three lists are on the common copy (seeds 131, 132 and 133). Only the washrooms' four lists, below, wait to go on.
 - **For other lists too:** a `move` across the ground lifts a prop to the ground under a building's floor. A toilet floated 15 cm that way on an
   earlier copy. A second `move` with only the height, `[null, 0, null]`, puts it back.
 - **Bots' floor goes by squares of 20 cm.** A handle 3 cm deep that reached into the next square closed a lane of 1.83 m for them; shifted by
   9 cm the same lane is open and 2 m wide. When a way closes for no visible reason, try the piece a few centimetres to either side.
-- **Tests of the finished building:** on main 5b25bd824b with my patch 17 files, 459 tests, all green. On my branch, now with the common copy's code, the
-  four files that see the pieces and the coverage map (134 tests) are green.
+- **Tests of the finished building:** on main 5b25bd824b with my patch 17 files, 459 tests, all green. On my branch, now with the common
+  copy's code, I ran the four files that see the pieces and the coverage map: 134 tests, all green.
 - **`botPoolLadder.test.ts` reads the live map,** so its second case fails once this building is on it: from the ladder's old place a bot
   now jumps out over the edge instead of climbing. With its two points at the new ladder, from (169, 0.05, 29.5) to (165.6, 1.5, 29.5), it
   passes; I played both cases on the copy. The file isn't mine, so I left it.
@@ -270,7 +270,7 @@ leads. Closing them cleanly means a second roof model with solid gables.
 
 **Built on the common copy of 24 December, 23:44 UTC (1ee9ff6f, content b39e97c6f9f0). No piece changed, nothing on the map.** One family in four
 halls, eight rooms: white tile 2.2 m high behind stalls, showers and sinks, one stall shut and one open, navy doors with pale handles, our
-cabinet with the mirror. [Before and after on one sheet](pictures/9-washrooms.jpg), all on High but the last two rows.
+cabinet with the mirror. [Before and after on one sheet](pictures/9-washrooms.jpg): ten rows on High, two on Low.
 
 | List, seed | What it does | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|---|
@@ -281,9 +281,9 @@ cabinet with the mirror. [Before and after on one sheet](pictures/9-washrooms.jp
 | **Together, of what I may spend** | | **+42 of 45** | **+4 of 5** | **−2** | **+3 of 3** |
 
 **One wish more than my share: a lamp for each of Wexcombe's two rooms.** You wrote "light in every one", and three lights are Aldergrove's two
-and Brennock's one. By day the two windows and the corridor's lamp light them, but the stall doors stand nearly black in the shade (last
-High row of the sheet). `steps-washroom-wexcombe-lamps.json` (2 steps, seed 204, after the four) hangs one before the stalls on each floor. It isn't in
-any number here.
+and Brennock's one. By day the two windows and the corridor's lamp light them, but the stall doors stand nearly black in the shade (the
+sheet's tenth row shows it without and with them). `steps-washroom-wexcombe-lamps.json` (2 steps, seed 204, after the four) hangs one before
+the stalls on each floor. It isn't in any number here.
 
 **How the stalls work**
 
@@ -297,7 +297,7 @@ any number here.
   It is one more colour on the map, on a material that is there already.
 - **2 m lanes and 1.5 m free before every door** hold in all eight rooms, measured on the solids.
 
-**Checked** with the capacity session's `check.sh` (44e4bff9) on that common copy with the four lists, content 6991fb55cdcd:
+**Checked** with the capacity session's `check.sh` (44e4bff9) on that common copy with the four lists, content 223699774f32:
 
 | | Common copy | With the four lists |
 |---|---|---|
@@ -348,8 +348,8 @@ It ends with "nothing failed".
 - The whole test suite; I ran the files that have to do with set pieces.
 - Who can see the start at (163, −1): core-feel looks later.
 - I haven't opened the pieces in MapMaker by hand.
-- The washrooms: how the stalls feel to people, and what the new navy costs on a real graphics card; the 125 draws are `check.sh`'s estimate. No piece and
-  no code changed for them, so I ran no test files.
+- The washrooms: how the stalls feel to people, and what the new navy costs on a real graphics card; the 129 draws are `check.sh`'s
+  estimate. The pictures come from this container's software renderer. No piece and no code changed for them, so there is no new test.
 
 ## Scripts
 
