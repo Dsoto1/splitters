@@ -179,10 +179,11 @@ function lampShape(l: PointLight): string {
   return `lamp|${l.transformedPosition.asArray().map(r3).join(',')}|${r3(l.range)}|${r3(l.intensity)}|${l.diffuse.toHexString()}`;
 }
 /**
- * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out), and every
- * lamp in its container, switched off or not: the container never asks, and lights the map with it.
+ * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out, and the
+ * double that stands in for a new ground until its pictures are in: they never are, here), and every lamp in its
+ * container, switched off or not: the container never asks, and lights the map with it.
  */
-const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0).map(shape), ...lamps(view).map(lampShape)].sort();
+const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0 && !m.name.includes('_terrainwait_')).map(shape), ...lamps(view).map(lampShape)].sort();
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
