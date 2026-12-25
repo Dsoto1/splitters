@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen in small windows and on a shared phone: the line that says what you picked up or switched stays clear of your health, rounds, crosshair and buttons, and the Light button no longer covers the second player's health.
 - MapMaker's Publish, for the game's owner: a map can go out in the place of an official one. That map's favourites, Story wins and unlocks stay, and before it goes a list says what would break or change.
 - The Rail Light can be switched off and on: 9, D-pad left held on a controller, or Light on a touch screen while your gun has one. Off is off for everybody, on all your guns, until you switch it on again; each player has their own.
 - The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.

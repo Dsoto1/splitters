@@ -26525,17 +26525,29 @@ async function splitscreen4Flow(browser) {
       const off = await page.evaluate(([w, h, seats]) => new Promise((done) => {
         const seen = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
         const name = (e) => (e.id ? `#${e.id}` : `.${e.className}`);
+        // (With the button of a gun's light and without it; both players' longest news line, a switched light's.)
+        const light = document.querySelector('#touch-ui .tc-light');
+        const huds = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
         const look = () => {
           if (innerWidth !== w || innerHeight !== h) return requestAnimationFrame(look);
+          huds.forEach((hud) => hud.pickup('Light off (Hold D-pad left for on)'));
+          const kept = light.hidden;
+          const out = [true, false].flatMap((hidden) => ((light.hidden = hidden), read().map((x) => (hidden ? x : `${x}, with Light`))));
+          light.hidden = kept;
+          done(out);
+        };
+        const read = () => {
           const panels = seen('#vitals, #ammo');
           const buttons = seen('#touch-ui button, #touch-ui .tc-pad').filter(([b]) => b.textContent);
-          done([
+          return [
             ...(buttons.some(([b]) => b.matches('.tc-pad')) ? [] : ['no move pad']),
             ...(panels.length === seats * 2 ? [] : [`${panels.length} panels`]),
+            ...huds.flatMap((hud, i) => { const [n, ...rest] = ['#pickup-msg', '#crosshair', '#vitals', '#ammo', '#minimap'].map((q) => hud.root.querySelector(q)?.getBoundingClientRect()); return rest.filter((r) => r?.width && n.left < r.right - 1 && r.left < n.right - 1 && n.top < r.bottom - 1 && r.top < n.bottom - 1).map(() => `${i + 1}: the news over a panel or the crosshair`); }),
             ...panels.filter(([, r]) => r.width > (w < 1000 ? 180 : 230) || r.height > 60).map(([e, r]) => `${name(e)} ${Math.round(r.width)} x ${Math.round(r.height)}`),
-            ...seen('#vitals, #ammo, #minimap, #four-strip, #crosshair, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
-          ]);
+            ...seen('#vitals, #ammo, #minimap, #four-strip, #crosshair, .seat-tag, .seat-role, #pickup-msg').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
+          ];
         };
+        setTimeout(() => done([`no frame of that size: ${innerWidth} x ${innerHeight}, ${document.visibilityState}`]), 60000);
         requestAnimationFrame(() => requestAnimationFrame(look));
       }), [w, h, seats]);
       check(shown && off.length === 0 && errs.length === 0, `a touch player beside ${seats === 2 ? 'a controller' : `${seats - 1} controllers`}, ${leftHanded ? 'left' : 'right'}-handed at ${w} x ${h}: every player's panels keep their size, clear of the buttons (${shown}, ${JSON.stringify(off)}, ${errs.join('; ')})`);
@@ -28761,9 +28773,11 @@ async function quarters(browser, n) {
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
     await shieldInViews(page, 3);
+    await newsInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
+    await newsInViews(page, 4);
     await killCamInViews(page, 4);
     await altLineInViews(page, 4);
     await shieldInViews(page, 4);
@@ -30099,6 +30113,29 @@ async function cardAboveVote(page, w, h, who = '') {
   });
   check(names.n === 8 && names.out.length === 0, `${who}${w}×${h}: each of the card's numbers has its name inside its tile (${JSON.stringify(names)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
+}
+
+/** The longest line of news in each view of the smallest window, a controller's light switched off: one row, whole, clear of the crosshair, health, rounds, badge and strip. */
+async function newsInViews(page, n) {
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.waitForFunction(() => innerWidth === 640, null, { timeout: T(20000) }).catch(() => {});
+  const bad = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+    const over = (p, q) => Math.min(p[2], q[2]) > Math.max(p[0], q[0]) && Math.min(p[3], q[3]) > Math.max(p[1], q[1]);
+    const out = [];
+    for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+      hud.pickup('Light off (Hold D-pad left for on)');
+      const [line, view] = [box(hud.root.querySelector('#pickup-msg')), box(hud.root)];
+      const on = ['#crosshair', '#vitals', '#ammo', '.seat-tag', '.seat-role', '#four-strip'].filter((q) => { const e = hud.root.querySelector(q) ?? document.querySelector(q); return e && over(line, box(e)); });
+      if (on.length || line[2] <= line[0] || line[0] < view[0] || line[2] > view[2] || line[1] < view[1] || line[3] - line[1] > 30) out.push({ on, line, view });
+      hud.pickup('', 0);
+    }
+    done(out);
+  }))));
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players at 640 x 360: a switched light's news is one row in each view, clear of the crosshair, health, rounds, badge and strip (${JSON.stringify(bad)})`);
 }
 
 /**
