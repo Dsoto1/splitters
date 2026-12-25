@@ -5,8 +5,9 @@
 # limits, the model files (kinds.ts), no new piece of the two old packs (old-packs.mts), the 96 partitions (93 with Harlan Pryce's wide offices), all ways against the common copy, the map check,
 # the bots' traps, the floors indoors without a way for the bots (closed.mts; one more than on the common copy is a fault), and with a places
 # file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. BUILDINGS="gym pool" (names out of
-# buildings.mts, or all) lets bodies of each size loose in those buildings too, half a minute each. The scripts are this folder's, not
-# the branch's. Prints a page, what was checked and what failed first; the details stay in the folder. Ends with 1 if a check failed, or if
+# buildings.mts, or all) lets bodies of each size loose in those buildings too, half a minute each. ALONE="<seed>:<steps.json> …" checks those
+# lists straight on today's map instead, for what lands before the rest: its ways are then compared with today's. The scripts are this folder's,
+# not the branch's. Prints a page, what was checked and what failed first; the details stay in the folder. Ends with 1 if a check failed, or if
 # the lists gave no map. Draws and pictures: draws.sh.
 { # (read whole before it starts: the file may change while it runs)
 set -e
@@ -27,13 +28,18 @@ for p in shared host client server; do
 done
 V=$T/docs/verify/$NAME; mkdir -p "$V" "$OUT/ways"; cp "$HERE"/*.ts "$HERE"/*.mts "$V/"
 cd "$T"; R="node --expose-gc --experimental-transform-types --no-warnings"
-# The common copy, kept for as long as nothing it is made from has changed.
-KEEP=$(dirname "$OUT")/common-$(git rev-parse HEAD:packages/shared/src HEAD:maps HEAD:docs/map-briefs/st_johns HEAD:docs/coordination/2026-12-24-stj-team | sha256sum | cut -c1-12)
+# The common copy, kept for as long as nothing it is made from has changed (the lists base.sh names under docs/verify too).
+KEEP=$(dirname "$OUT")/common-$(git rev-parse HEAD:packages/shared/src HEAD:maps HEAD:docs/map-briefs/st_johns HEAD:docs/coordination/2026-12-24-stj-team \
+  $(grep -oE 'docs/verify/[^ "]+\.json' docs/coordination/2026-12-24-stj-team/base.sh | sort -u | sed 's/^/HEAD:/') | sha256sum | cut -c1-12)
 mkdir -p "$OUT/maps" "$KEEP"; cp "$KEEP"/*.json "$OUT/maps/" 2>/dev/null || true
 $R "$V/stages.ts" "$OUT/maps" "$@" > "$OUT/stages.txt" 2>&1 || { tail -4 "$OUT/stages.txt"; exit 1; }
 cp "$OUT"/maps/[0-4]-*.json "$KEEP/"
 A=$OUT/maps/4-base.json
-if [ $# -gt 0 ]; then
+if [ -n "$ALONE" ]; then
+  A=$OUT/maps/0-today.json; B=$OUT/maps/1-alone.json; ON="today's map with $ALONE"; cp "$A" "$B.tmp"
+  for x in $ALONE; do SEED=${x%%:*} $R tools/maps/apply-steps.ts "$B.tmp" "$B.tmp" "${x#*:}" > "$OUT/alone.txt" 2>&1 || { echo "$x"; tail -4 "$OUT/alone.txt"; exit 1; }; done
+  mv "$B.tmp" "$B"
+elif [ $# -gt 0 ]; then
   B=$OUT/maps/5-yours.json; ON="the common copy with $*"
   [ -f "$B" ] || { echo "STOPPED: the lists ($*) gave no 5-yours.json, so nothing was checked"; exit 1; }
 else B=$A; ON="the common copy itself, no list of yours"; fi
@@ -48,7 +54,7 @@ SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
 { # the long ones first
   [ -z "$PLACES" ] || for z in large small; do echo "loose-$z|$R $V/walks.ts $B $PLACES $z loose"; done
   for n in $BUILDINGS; do for z in large standard small; do echo "loose-$z-$n|$R $V/walks.ts $B $OUT/buildings/$n.json $z loose"; done; done
-  echo "ways|$R $V/ways.ts $OUT/ways $AB$([ "$A" = "$B" ] || echo " && $R $V/ways.ts compare $OUT/ways/4-base.ways.json $OUT/ways/5-yours.ways.json")"
+  echo "ways|$R $V/ways.ts $OUT/ways $AB$([ "$A" = "$B" ] || echo " && $R $V/ways.ts compare $OUT/ways/$(basename "$A" .json).ways.json $OUT/ways/$(basename "$B" .json).ways.json")"
   echo "closed|$R $V/closed.mts $B $OUT/buildings $OUT/maps/0-today.json$([ "$A" = "$B" ] || echo " $A")"
   echo "traps|$SERVER/nav-audit.ts $B | grep -v '^$' | tee /dev/stderr | tail -1 | grep -q ': 0 traps, 0 errors\|^1 maps: 0 traps, 0 errors'"
   echo "map-check|$SERVER/validate-map.ts $B"

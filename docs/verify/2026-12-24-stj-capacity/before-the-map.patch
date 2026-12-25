@@ -79,17 +79,16 @@ index 99c222a44..3b3f6281d 100644
 2.43.0
 
 
-From 6fff88727c17c2318a2df7ade41949a6cf11e179 Mon Sep 17 00:00:00 2001
+From 1df01b6d5b9cdc55ae6fabd2e2ae84c6cac28890 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 23:56:31 +0000
 Subject: [PATCH 2/2] Two tests that read St. Jasper's hold on the finished
  campus too
 
-Both pass on today's map and on the finished copy (4-base), so they can land before the map or with it.
-
-- Bots face the way they walk down a switchback stair: the test walked Harlan Pryce's middle stair, which is a straight one in the new
-  middle. It walks the switchback at the hall's west end now, which stays. It still fails with the rule it guards switched off.
-- Furniture indoors: Smythe Hall holds 114 props instead of 176, since a cadets' room is one prop. The test asks for more than 80, not 150.
+indoors.test.ts takes a hall for furnished from 80 props on instead of 150: a cadets' room is one prop now, so Smythe Hall holds 105 to
+114 of them instead of 176. botStairsFacing.test.ts walks the switchback at Harlan Pryce's west end, which stays, instead of the one in the
+hall's old middle, which goes: the campus session's bot-stairs-test.patch, as it stands. With the rule it guards switched off it fails
+there too (1.23 rad, 0.79 allowed). Both pass on today's map, on it with the chapel alone and on the finished campus.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
@@ -99,7 +98,7 @@ Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
  2 files changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/packages/shared/test/botStairsFacing.test.ts b/packages/shared/test/botStairsFacing.test.ts
-index 0cb33a021..5c757f04a 100644
+index 0cb33a021..f13a6fe69 100644
 --- a/packages/shared/test/botStairsFacing.test.ts
 +++ b/packages/shared/test/botStairsFacing.test.ts
 @@ -10,7 +10,7 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -107,7 +106,7 @@ index 0cb33a021..5c757f04a 100644
  // open side: a switchback's well, the flight above) turned the look, and the body with it, back up the stairs while the
  // bot walked down. On stairs the look now keeps within STAIR_LOOK_RAD of the way it goes (BotBrain.lookAlongPath).
 -// Every core personality (careful ones check corners, and glance more). St. Jasper's west stairwell: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
-+// Every core personality (careful ones check corners, and glance more). The stairwell at Harlan Pryce's west end, St. Jasper's: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
++// Every core personality (careful ones check corners, and glance more). The stair at the west end of St. Jasper's Harlan Pryce hall: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
  it('a bot going down a switchback stair faces the way it walks, both flights', () => {
    const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
    if (!r.ok) throw new Error('St. Jasper\'s does not load');
@@ -116,10 +115,10 @@ index 0cb33a021..5c757f04a 100644
      const c = match.addBot('b', CORE_BOT_PROFILES[seed % CORE_BOT_PROFILES.length]!)!;
      for (let i = 0; i < 30; i++) match.step();
 -    c.move.pos = { x: -112.7, y: 8.05, z: -67 };
-+    c.move.pos = { x: -136, y: 8.05, z: -76 };
++    c.move.pos = { x: -137, y: 8.05, z: -75 };
      c.move.velY = 0;
 -    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -110.5, y: 4.05, z: -67 }, radius: 0.8 });
-+    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -135, y: 4.05, z: -75 }, radius: 0.8 });
++    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -134.5, y: 4.05, z: -75 }, radius: 0.8 });
      let p = { ...c.move.pos };
      let low = Infinity;
      for (let t = 1; t <= 600 && low > 4.3; t++) {

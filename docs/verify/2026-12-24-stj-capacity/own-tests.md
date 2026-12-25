@@ -1,6 +1,6 @@
 # Would the finished campus pass the game's own tests?
 
-Capacity and validation, 25 December 2026. Each copy of `wip/stj-baseline` 4281fda61 stood in the place of `maps/st_johns.json` in a scratch
+Capacity and validation, 25 December 2026. Each copy of `wip/stj-baseline` 4281fda61 (the chapel alone, and the runs of the patch: 1ee9ff6fb) stood in the place of `maps/st_johns.json` in a scratch
 checkout, and everything ran that CI runs when this map changes, plus what it holds the map to at night. Nothing of that is committed, the
 map itself was not touched.
 
@@ -9,6 +9,9 @@ map itself was not touched.
 - **No unit test found a fault in the map.** 2,873 tests in 212 files can read it. Seven of them, in six files, refuse the finished copy: three
   hold a number or a place that has moved on purpose, two are records that are rewritten when the map lands, two are the content check's.
 - **The content check refuses it too, by a fault of its own.** Mended, it passes.
+- **The chapel alone, which goes on the map first,** is refused by the content check too, for the same reason. Of the 30 test files that name this map
+  29 pass with it; the thirtieth is the record of how each map looks.
+- **The browser flows pass,** the two that CI doesn't pick for this map included.
 - **The gate at night may refuse it:** at most 650 draws with 64 players on High. One run each: today's map 528 with the players spread out, the
   finished copy **669**. That is one start each, drawn by lot; the same 18 starts on both maps are being measured now.
 
@@ -16,9 +19,9 @@ map itself was not touched.
 
 | Refuses | From which copy on | Why | What to do |
 |---|---|---|---|
-| `pnpm content:check`, and `tiles.test.mjs` with it | `1-front` | The check's own fault: a side of a building may be written with an anchor, and it took the anchor "corner" for an unknown style | First commit of [before-the-map.patch](before-the-map.patch) |
+| `pnpm content:check`, and `tiles.test.mjs` with it | the chapel alone, and `1-front` | The check's own fault: a side of a building may be written with an anchor, and it took the anchor "corner" for an unknown style | First commit of [before-the-map.patch](before-the-map.patch) |
 | `indoors.test.ts` | `1-front` | It wants more than 150 props in Smythe Hall; there are 105 to 114, since a cadets' room is one prop | Second commit of the same patch |
-| `botStairsFacing.test.ts` | `3-pryce` | It walks Harlan Pryce's middle stair as a switchback; the new middle has a straight one. From the hall's middle a floor down is 19 m now, not 30 | Second commit of the same patch: the switchback at the hall's west end |
+| `botStairsFacing.test.ts` | `3-pryce` | It walks Harlan Pryce's middle stair as a switchback; the new middle has a straight one. From the hall's middle a floor down is 19 m now, not 30 | Second commit of the same patch: the switchback at the hall's west end, the campus session's `bot-stairs-test.patch` as it stands |
 | `botPoolLadder.test.ts` | `3-gym` | The ladder stands elsewhere | The campus session's `patches/pool-ladder-test.patch`. It fits the new gym only, so it goes with the map |
 | `paintLooks.test.ts` | `1-front` | The record of how each map looks | With the map: `node --experimental-transform-types tools/maps/paint-looks.ts --write` |
 | `setPiecePartIndex.test.ts` | `1-front` | The record of the parts a map hides: 22 entries, then 38 (`1-front`) and 76 (finished). **All of the old ones are the same, none is missing** | With the map: `UPDATE_PART_INDEX=1 node node_modules/vitest/vitest.mjs run packages/shared/test/setPiecePartIndex.test.ts` |
@@ -26,9 +29,10 @@ map itself was not touched.
 **Tried together:** with the patch, the ladder's patch and both records rewritten, all seven files pass with the finished copy in place (111 tests), and
 so does the whole content check. `rebed.test.ts`, which had refused the front before, passes on both copies.
 
-**The patch can land before the map.** It is two finished commits on main 5b25bd824b (`git am`; it applies on the common copy as well).
-On the 90 maps of main the mended check finds the same tiles and styles as before. The two tests pass on today's map and on the finished one, and the
-stairs' test still fails with the rule it guards switched off (0.86 rad where 0.79 is allowed).
+**The patch can land before the map, and the chapel already needs its first commit:** the chapel's rear door is written with such an anchor. It is two finished
+commits on main 5b25bd824b (`git am`; it applies on the common copy as well). On the 90 maps of main the mended check finds the same tiles and styles
+as before. Both tests pass on today's map, on it with the chapel alone, and on the finished campus, and the stairs' test still fails with the rule it
+guards switched off (1.23 rad where 0.79 is allowed).
 
 ## The gate at night: draws with 64 players
 
@@ -46,8 +50,8 @@ the same 18 starts on both maps; its numbers follow here, without and with BREAK
 ## The browser flows
 
 CI picks `ipad`, `warmvariants2` and the map's own tour for a change of this map. **Two more play it that CI doesn't pick**, `splitbeds` and
-`splitbedsapart`: they stand at fixed places in a hall and on the campus, so a fault there would show at night only. All five are running with the
-finished copy; so far `ipad` passes.
+`splitbedsapart`: they stand at fixed places in a hall and on the campus, so a fault there would show at night only. **All five pass** with the
+finished copy in place (25 December, 00:24 UTC).
 
 ## Not proven
 
