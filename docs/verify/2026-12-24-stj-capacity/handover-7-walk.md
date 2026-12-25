@@ -53,7 +53,8 @@ Against the map without them, bodies let loose in all eleven buildings they touc
 | Bodies let loose | 4,752, twenty seconds each: none shut in, none caught |
 | Traps, floors shut off, new narrow gaps, pieces of the two old packs | none, none, none, none more |
 
-**The joined paths change the bots' ways hardly at all.** Beside Harlan Pryce's stage with the old paths: all 1,888 found, 1,714 the same to the centimetre, the most 1.7 m longer, one 5.8 m shorter.
+**The joined paths change the bots' ways hardly at all.** Beside Harlan Pryce's stage with the old paths: all 1,888 found, 1,714 the same to the centimetre, the most 1.7 m longer, one 5.8 m shorter. And nobody trips where they
+meet: at the 36 places where a path's end runs into another path, bodies of three sizes walked and ran across from every side, 548 times each, and all arrived.
 
 **The flaw I named on [Harlan Pryce](handover-5-harlan-pryce.md) is mended:** the pier in the west wing's back corner has the wall's own stone now.
 
@@ -88,7 +89,8 @@ refills shouldn't count as stuck.
 
 - I took no pictures for this. The campus session and the lead looked at the 54 steps' sheets, and lane A's page on the joined paths shows every place where paths meet, before and after.
 - What a real phone needs for it. The owner's [second test](phone/page/README.md) measures the map just before the 54 steps beside the front.
-- Lane A's train with the joined paths went red at 14:21 UTC in two of MapMaker's own browser tests. If its cure changes more than MapMaker, the ways and the draws have to be counted once more.
+- Lane A's train with the joined paths went red at 14:21 UTC in two of MapMaker's own browser tests. The landing branch with the cure, `wip/play-round-8` a0fa7d7d1, carries this same map to the byte. In the game it differs from
+  what I counted in one thing only: a stray crack and half a bullet hole at the middle of a map are gone, so nothing has to be counted again.
 
 ## How to repeat it
 
