@@ -413,7 +413,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   rolling meadow with the bases 84 m apart on flat greens, a low ridge with
   two saddles across the middle and knolls on the flanks. Of the other CTF
   maps, the open ones work well: in a 40 s build test bots put up most of
-  their template on St John's, Twin Spires, Canyon, Elm Grove and Ridge
+  their template on St Jasper's, Twin Spires, Canyon, Elm Grove and Ridge
   Camp. Bases indoors or on narrow ground leave little room (Temple, Step
   Temple, Void Yard), and the huge maps (Blood Gulch, Frost Basin)
   keep their bases on structures and are too big for the navmesh rebuild.

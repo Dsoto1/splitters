@@ -1,5 +1,5 @@
 import { takeLifeFacing } from './lifeFacing.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, raisableShield, sideShield, weaponByCode } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
@@ -33,6 +33,7 @@ import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
 import type { LocalPlayer } from './prediction.ts';
+import { rememberSeatControls } from '../couchGuests.ts';
 import { Seat } from './seat.ts';
 import { ADS_FOV } from './sightPose.ts';
 import type { Transport } from './transport.ts';
@@ -45,9 +46,11 @@ import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, 
 import { KILL_CAM_SECONDS, SpectatorCam, followable, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 import type { PadChoice } from '../seatPad.ts';
 import { PAD_HINTS } from './keyBindings.ts';
+import { plantHintFor } from './plantHint.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import type { ClientMount } from './mountState.ts';
-import { ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
+import { Shoulder, loadShoulderPrefs, saveShoulderPrefs, shoulderPrefs } from './shoulder.ts';
+import { TP_CLOSE, cameraRoom, cameraSpace, ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
 import type { RemotePose } from './interpolation.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
@@ -90,6 +93,8 @@ export interface SeatHost {
   spectateRule(pureSpectator: boolean): SpectateRule;
   /** Where the free camera may fly, and someone's health (0 to 1) as last heard. */
   freeBounds(): FreeBounds | null;
+  /** Whether the host knows the third-person camera's left shoulder (the welcome's `sh`). */
+  knowsShoulder(): boolean;
   /** Muted on this device (their chat and quick messages are not shown). */
   muted(slot: number): boolean;
   health(slot: number): number | undefined;
@@ -192,6 +197,8 @@ export class SeatPlayer {
    * (their own body would fill their view: not drawn there), and their gun's last turn onto the crosshair point.
    */
   private thirdPerson = false;
+  /** Its shoulder, theirs alone (shoulder.ts). */
+  readonly shoulder: Shoulder;
   private tpClose = false;
   private tpAim: { yaw: number; pitch: number } | null = null;
   /** What a toggled aim lets go on: the weapon held and whether they sit (as the first player's: session.ts aimState). */
@@ -243,6 +250,11 @@ export class SeatPlayer {
     input.mouse = { ...input.mouse, aimAssist: loadSeatAimAssist(index) };
     // A couch guest's own (the couch screen's card, kept on their record: couchGuests.ts), over the seat's.
     const card = couchLineup()?.[index];
+    // The third-person camera's shoulder: a couch guest's from their record, else this seat's.
+    this.shoulder = new Shoulder(shoulderPrefs(card?.controls?.shoulder, loadShoulderPrefs(index)), (p) => {
+      saveShoulderPrefs(p, index);
+      rememberSeatControls(index, { shoulder: p });
+    });
     if (card?.controls) {
       const c = card.controls;
       input.mouse = { ...input.mouse, padLook: c.look, padZoom: c.aim, padDeadzone: c.deadzone, invertY: c.invert, aimAssist: aimAssistChoice(c.assist) };
@@ -295,6 +307,12 @@ export class SeatPlayer {
       if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
       this.thirdPerson = !this.thirdPerson;
       this.seat.hud.pickup(this.thirdPerson ? `Third-person view (${padKey('thirdPerson')} to go back)` : 'First-person view');
+    });
+    // LT + L3: its shoulder.
+    input.onAction.set('shoulder', () => {
+      const r = this.seat.local?.alive ? this.rideMount() : undefined;
+      if (r && r.def.kind === 'vehicle' && !r.def.airplane) return;
+      this.seat.hud.pickup(this.shoulder.press(this.thirdPerson, this.host.knowsShoulder(), { swap: padKey('shoulder'), view: padKey('thirdPerson') }));
     });
   }
 
@@ -526,10 +544,15 @@ export class SeatPlayer {
     if (this.ride) return void Object.assign(body, { yaw: input.yaw, pitch: input.pitch });
     // The match's delayed copy of them, where the other views draw them (their rounds are judged there: SP01).
     const judged = { x: body.x, y: body.y, z: body.z };
-    const aim = ownAim(local, input.yaw, input.pitch);
+    const aim = ownAim(local, input.yaw, input.pitch, this.shoulderAt(local), this.host.knowsShoulder(), local.reachAt(this.acc / TICK_DT));
     Object.assign(body, ownPose(local, this.drawnPos, input.yaw, aim.pitch), { aimYaw: aim.aimYaw });
     view.setBodyBack(this.slot, this.index, judged, body);
     this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
+  }
+
+  /** The side their third-person camera is on as drawn now. */
+  private shoulderAt(local: LocalPlayer): number {
+    return local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.host.knowsShoulder());
   }
 
   /** For checks: their view on foot (third person, its camera squeezed in, their body drawn, their gun's turn onto the crosshair point). */
@@ -839,7 +862,7 @@ export class SeatPlayer {
       // Look-to-steer (Options): the driver's vehicle steers toward where they look.
       if (rode && this.vehicleCam.steersByLook(rode.def, this.ride![1]!)) sample.buttons |= BUTTON_STEER_LOOK;
       // Third person on foot: the host sends their rounds from the eye toward what their crosshair is on.
-      if (this.thirdPerson && !this.ride && local.alive) sample.buttons |= BUTTON_THIRD_PERSON;
+      if (this.thirdPerson && !this.ride && local.alive) sample.buttons |= BUTTON_THIRD_PERSON | this.shoulder.buttons(this.host.knowsShoulder());
       if (local.alive && autoReloadOn()) sample.buttons |= BUTTON_AUTO_RELOAD;
       // (On foot only: a seat's gun fires as its trigger is pulled.)
       if (local.alive && !this.ride) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
@@ -922,12 +945,12 @@ export class SeatPlayer {
       this.drawnPos = drawn;
       const head = { x: drawn.x, y: drawn.y + this.eyeOffset, z: drawn.z };
       if (local.alive && this.thirdPerson) {
-        // Over the right shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
+        // Over their shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
         // their rounds from the same camera).
-        const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, input.yaw, input.pitch);
+        const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, input.yaw, input.pitch, this.shoulderAt(local), cameraRoom(local, this.host.knowsShoulder()), local.reachAt(this.acc / TICK_DT));
         // Squeezed in against a wall: their own body would fill their view, so it isn't drawn there.
-        this.tpClose = cam.dist < 1.6;
-        view.setCamera(cam.pos, input.yaw, input.pitch, fov);
+        this.tpClose = cam.dist < TP_CLOSE;
+        view.setCamera(cam.pos, input.yaw, input.pitch, fov, 0, cameraSpace(local, cam.pos, input.yaw, input.pitch));
       } else if (local.alive) {
         const aimed = local.aimAngles(input.yaw, input.pitch);
         view.setCamera(head, aimed.yaw, aimed.pitch, fov);
@@ -946,8 +969,12 @@ export class SeatPlayer {
       this.aimState = aimState;
       input.cancelAim();
     }
+    input.overShoulder = this.thirdPerson && local.alive && !this.ride;
     input.pairTrigger = local.alive && !handsBusy && local.paired;
-    input.altTrigger = input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');
+    // What they carry, while the weapon in hand is a shield or goes with one.
+    const shieldy = local.alive && !this.ride && (local.weapon?.offhand || local.weapon?.withShield) ? [...local.inventory.keys()].flatMap((c) => weaponByCode(c) ?? []) : null;
+    // (The second trigger raises a shield, as the first player's: session.ts.)
+    input.altTrigger = input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee') || (!!shieldy && !!raisableShield(local.weapon ?? undefined, shieldy));
     input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
 
     view.setViewmodel(weapon);
@@ -956,6 +983,8 @@ export class SeatPlayer {
     const [turn1, turn2] = pairSpec ? local.pairReloading() : [true, false];
     const reloadFrac = weapon && local.reloadTicks > 0 && turn1 ? Math.min(1, local.reloadTicks / 10, ((local.reload?.total ?? weapon.reloadTicks) - local.reloadTicks) / 10) : 0;
     const pairView = weapon && pairSpec ? { raise: akimboRaise(weapon, pairSpec) / TICK_RATE, reload: turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0 } : null;
+    // The shield arm, as the first player's (session.ts): a shield they carry, on the left arm beside the blade in hand.
+    const shield = shieldy ? sideShield(weapon, shieldy) : null;
     view.updateViewmodel(dt, {
       moving,
       raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
@@ -965,13 +994,17 @@ export class SeatPlayer {
       speed: this.drawnSpeed,
       pair: pairView,
       braced: (local.state.stance ?? 0) > 0,
-      shield: null,
-      shieldUp: false,
+      shield: shield?.id ?? null,
+      shieldUp: local.alive && !this.ride && local.shieldUp,
       shieldLeft: this.shieldLeft,
     });
 
     // The first player's scope (session.ts): its own reticle, and the distance marks for this view's shape.
     hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, shorterHalfTan(fov, view.viewAspect)) : [], (zoomed && opticFor(weapon!, this.slot)?.kind.reticle) || 'fine');
+    // Their worn shield's health and the key that plants it, as the first player's (session.ts).
+    const worn = weapon?.offhand && shieldy ? weapon : shield;
+    hud.setShield(worn?.guard?.health ? worn.displayName : null, this.shieldLeft ?? 100);
+    hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.ride, carried: local.inventory.size }));
     hud.setAds(this.thirdPerson ? 0 : this.adsAmount, !!weapon);
     hud.setHealth(local.health, local.armor, local.alive);
     const lost = this.lastHealth + this.lastArmor - local.health - local.armor;

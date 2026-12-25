@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_udtvd3vwqubdybml",
-      "revision": 81,
-      "contentHash": "sha256:bc3fb85d80bd49a7032644f041fc1d7cd426a135c60fc4ffec96500b3d18b1dc",
+      "versionId": "v_tjb45dj6iz77vi6k",
+      "revision": 86,
+      "contentHash": "sha256:4c8207a1546f57ad094c564d533b52479996094d28e7e9d1282cdf4c2bf39648",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-24T16:27:29.797Z"
+      "releasedAt": "2026-12-25T04:30:12.657Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -1527,6 +1527,30 @@
         "tile": "core.stairwell_open_under",
         "x": 19,
         "y": -5,
+        "z": 0,
+        "rotation": 0
+      },
+      {
+        "id": "tile_xd8n3oin6g",
+        "tile": "core.building_corner_round",
+        "x": 18,
+        "y": -57,
+        "z": 0,
+        "rotation": 0
+      },
+      {
+        "id": "tile_qu16l7wv2y",
+        "tile": "core.building_corner_top",
+        "x": 18,
+        "y": -57,
+        "z": 1,
+        "rotation": 0
+      },
+      {
+        "id": "tile_l3idzbdhvy",
+        "tile": "core.roof_lean_to_corner",
+        "x": 20,
+        "y": -57,
         "z": 0,
         "rotation": 0
       }
@@ -5956,6 +5980,48 @@
       "solid": true,
       "variant": 1,
       "tint": null
+    },
+    {
+      "id": "prop_5736bfkueh",
+      "position": [
+        99.45,
+        4,
+        -440
+      ],
+      "kind": "prop",
+      "model": "kit.window.rose_arch",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pz00jkpc8p",
+      "position": [
+        -85,
+        0,
+        112
+      ],
+      "kind": "prop",
+      "model": "kit.wall.banner",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l8kdsejq52",
+      "kind": "prop",
+      "position": [
+        -60,
+        -0.15,
+        143.5
+      ],
+      "model": "kit.fence.tennis_court",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
@@ -7918,7 +7984,12 @@
       "y": -40,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "offices": "double"
+        }
+      }
     },
     {
       "id": "setpiece_vyozcehl6e",
@@ -7928,6 +7999,43 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_v3u0jdpqmj",
+      "piece": "setpiece.chapel_great_rear_roof",
+      "x": 13,
+      "y": -57,
+      "z": 1,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_ibsg0kioq7",
+      "piece": "setpiece.chapel_great_rear",
+      "x": 14,
+      "y": -55,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "stair": "north"
+        }
+      }
+    },
+    {
+      "id": "setpiece_oaag3ijdrs",
+      "piece": "setpiece.stone_portal",
+      "x": -19,
+      "y": -20,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "step": "none"
+        }
+      }
     }
   ],
   "lookDefs": [

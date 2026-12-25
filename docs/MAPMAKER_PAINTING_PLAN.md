@@ -594,7 +594,7 @@ and `pnpm e2e:changed`, then a check branch.
 - **The ground list's limit.** A map can use 16 grounds. At the limit, Ground paint says so and offers to swap one. It never substitutes.
 - **Terrain readers.** Several files read `terrain.materials`: drawing, plants, the Environment brush, the backdrop's ground past the border, the plan picture, height-grid import and Mirror. Phase 4 must change all of them together. A grep list goes in its PR, and the all-maps test and `paintLooks.test.ts` catch any it misses.
 - **File size.** The ground migration rewrites every terrain array, so map files change when next saved in MapMaker. Base cells become `0`, so the files get a little smaller.
-- **Keep current look on a big map** writes many tile overrides, one per surface that follows the theme. That is one undo step, and there is no budget for overrides today. Watch the map file's size on St. John's.
+- **Keep current look on a big map** writes many tile overrides, one per surface that follows the theme. That is one undo step, and there is no budget for overrides today. Watch the map file's size on St. Jasper's.
 - **Old clients.** A map saved at the new version won't open on an older game build. This is the usual format rule.
 - **Lane overlap.** `wip/mapmaker-followups-1115` (Mirror, `facesUpdate`) also touches the editor. Painting Phase 1 rebases onto it.
 

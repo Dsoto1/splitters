@@ -176,6 +176,26 @@ for (const [piece, { sides, things, first, rooms, built }] of Object.entries(BAY
   });
 }
 
+describe('setpiece.admin_bay: its east end closed', () => {
+  // (The bookcases, benches and boards of six rooms stood 44 cm in the wall that closes it: they were placed for a hall that runs on.)
+  it.each(['office', ...BAYS['setpiece.admin_bay'].rooms])('%s: no furniture stands in that wall', (room) => {
+    const map = bay('setpiece.admin_bay', { south: room, north: room, end: 'east' });
+    const things = new Set(props(map).map((p) => p.id));
+    const walls = buildMapGeometry(map).filter((b) => b.kind !== 'prop' && !things.has(b.sourceId ?? '')).map((b) => boxBounds(b)).filter((b) => b.min[0] > 3.4 && b.max[0] - b.min[0] < 0.6 && b.max[1] > 0.3);
+    expect(walls.length).toBeGreaterThan(0);
+    const inside: string[] = [];
+    for (const b of [...propBoxes(map), ...propBoxes(map, true)]) {
+      const model = props(map).find((p) => p.id === b.sourceId)?.model ?? '';
+      if (model.startsWith('kit.door.')) continue;
+      const box = boxBounds(b);
+      for (const w of walls) if ([0, 1, 2].every((k) => Math.min(box.max[k]!, w.max[k]!) - Math.max(box.min[k]!, w.min[k]!) > 0.02)) inside.push(`${model} at x ${box.min[0].toFixed(2)} to ${box.max[0].toFixed(2)}, z ${box.min[2].toFixed(2)} to ${box.max[2].toFixed(2)}`);
+    }
+    expect(inside).toEqual([]);
+    // What hangs on it hangs before it: on the open bay's own wall it would be out of sight behind this one.
+    for (const p of props(map)) if (!p.model.startsWith('kit.door.')) expect(p.position[0], p.model).toBeLessThan(3.5);
+  });
+});
+
 describe('setpiece.admin_bay: the corridor\'s pictures', () => {
   const plain = { hall: 'plain' };
   /** Everything solid in the corridor's strip before its north wall, as boxes sorted by place (cm). */

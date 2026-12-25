@@ -993,6 +993,8 @@ mode-only weapons (arena disc) and mounted guns have none and never roll.
   now applies it at once): every weapon pickup not
   marked **Keep fixed** (`keepFixed`) rolls within the category of the weapon
   placed there. Off by default.
+- **Variety (2026-12-24):** guns rolled by a weapon set or the mix-up are dealt together at the opening (`dealOpening`) and
+  later favour what nobody near holds and no spot near shows (`rollVaried`): docs/weapons/2026-12-24-pickup-variety.md.
 - Rolls are `rollPickup(seed, pickup id, roll number)` (`sim/pickupRoll.ts`),
   so a match replays the same; the snapshot's `pw` lists the pickups that hold
   something other than what was placed, and clients draw that. Bots read what

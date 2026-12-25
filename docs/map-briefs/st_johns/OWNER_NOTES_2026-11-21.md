@@ -1,24 +1,24 @@
-# St. John's: the owner's notes and five reference photos (2026-11-21)
+# St. Jasper's: the owner's notes and five reference photos (2026-11-21)
 
 Given to the "Splitters FABLE 5.2" session (lane F) on 2026-11-21, to be worked from 1:40 pm Eastern that day and
-not before, and **only on St. John's leftovers**. The photos are of the real school and are **not in the repository
+not before, and **only on St. Jasper's leftovers**. The photos are of the real school and are **not in the repository
 and must not be added** (nor the real crest or logos); what each shows is written out below so the work can go on
-without them. The owner writes "Wells"; the repo's name for the hall is Welles.
+without them. The halls carry the names the game shows (NAMES.md), in the owner's words too.
 
 ## The owner's words
 
-> this is the actual corner where dekoven meets wells. the 'clocktower' should have a way to enter the mess hall
+> this is the actual corner where devarne meets Wexcombe. the 'clocktower' should have a way to enter the mess hall
 > too. i was wrong about where one of the external doors go. another screen shows another perspective.
 >
 > i added some more for other angles and perspectives and as you can notice, there are some glaring external
-> ommisions. The 2nd floor of dekoven can actually continue the hall around to connect the other dorm hall. we can
+> ommisions. The 2nd floor of devarne can actually continue the hall around to connect the other dorm hall. we can
 > remove the 2 dorms that would block walkway to create the space neccessary. the 5th screen i added shows one of
 > the main entrances but ours is not the same. it should have 2 stairs going to the 2nd floor on each side, not
 > just one, they should be mirrored.
 
 ## What is asked, as a list
 
-1. **The DeKoven–Welles corner as it really is** (photos 1 and 2 are that corner from two sides): rebuild our corner
+1. **The DeVarne–Wexcombe corner as it really is** (photos 1 and 2 are that corner from two sides): rebuild our corner
    to match, including what stands outside it.
 2. **The clock tower gets a way into the mess hall** as well (today it has none).
 3. **One external door is in the wrong place** (the owner: "i was wrong about where one of the external doors go"):
@@ -28,7 +28,7 @@ without them. The owner writes "Wells"; the repo's name for the hall is Welles.
 4. **Outside omissions** ("glaring external ommisions"): compare each photo with our map from the same spot and list
    what we lack (turrets, the one-storey porches, buttresses, round windows, the cairn, the lamp pillar, the notice
    kiosk, paths), then add what MapMaker's pieces can make.
-5. **DeKoven's 2nd floor hall continues round the corner to join the other dorm hall.** Remove the two dorm rooms
+5. **DeVarne's 2nd floor hall continues round the corner to join the other dorm hall.** Remove the two dorm rooms
    that block the way to make the passage.
 6. **The main entrance in photo 5 gets two stairs up to the 2nd floor, one each side, mirrored** (ours has one).
 
@@ -73,46 +73,46 @@ pointed-arch entrance shows further right in the next wing.
 
 ## Not determined from the photos alone
 
-- Which hall each of photos 2 to 5 shows (the owner named only the DeKoven–Welles corner and "one of the main
+- Which hall each of photos 2 to 5 shows (the owner named only the DeVarne–Wexcombe corner and "one of the main
   entrances"); the hall sign in photo 3 is not readable in the copy seen.
 - Which external door the owner means in point 3.
-- Whether the "other dorm hall" in point 5 is Smythe, Scott Johnston / Hazelwood or another.
+- Whether the "other dorm hall" in point 5 is Aldergrove, Harlan Pryce / Ravelstone or another.
 
 ## The owner's answers and more notes (same day, about 12:00 UTC)
 
 The photos are now also in the owner's Drive, folder `screens` (fetch per container; never commit them).
-Lane F's other session hands all its St. John's work to this session once its usage is up.
+Lane F's other session hands all its St. Jasper's work to this session once its usage is up.
 
-> the external door is on on wells wall of the corner, and it should be on the dekoven side show in image. Dekoven
-> connects to wells dorm halls from 2nd floor and 3rd floors. the railings of stairwells in dorms were black metal.
-> I think Welles had higher mess hal ceilings(whil also be recessed slightly, i remember going down slightly into
-> the hall. when entering from dekoven the kitchen was on the left behind cafeteria line in front. To the right, i
+> the external door is on on Wexcombe wall of the corner, and it should be on the devarne side show in image. DeVarne
+> connects to Wexcombe dorm halls from 2nd floor and 3rd floors. the railings of stairwells in dorms were black metal.
+> I think Wexcombe had higher mess hal ceilings(whil also be recessed slightly, i remember going down slightly into
+> the hall. when entering from devarne the kitchen was on the left behind cafeteria line in front. To the right, i
 > would say the main hall had 4 rows of tables, each row having 2 long tables each with space between. the far back
 > wall near the clocktower entrance/exit was the drink stations. if we went past line and 4 rows, there was another
 > seating area with smaller cafeteria tables positioned the other way in rows of themselves. Entrance in photo 5 is
-> for dekoven. right now it has a small door, and basic facade.
+> for devarne. right now it has a small door, and basic facade.
 
 So the open points above are settled:
 
-- **The external door (point 3):** the main entrance built on 2026-11-21 in **Welles's** wall of the inside corner
-  (step 7a, the Twin arches in the Refectory Bay at cell (4, -11)) belongs on the **DeKoven** side of that corner,
+- **The external door (point 3):** the main entrance built on 2026-11-21 in **Wexcombe's** wall of the inside corner
+  (step 7a, the Twin arches in the Refectory Bay at cell (4, -11)) belongs on the **DeVarne** side of that corner,
   as photo 1 shows it: the projecting porch with the wide pointed arch, double doors and buttresses. Move it.
-- **The dorm halls (point 5):** DeKoven joins **Welles's dorm halls on the 2nd and the 3rd floor**. So Welles's
-  upper floors are dorm halls (check what ours has there: step 6 gave Welles a classroom floor and step 7b put "no
-  door to Welles's classroom floor"), and the corridor runs round the corner on both floors, with the blocking
+- **The dorm halls (point 5):** DeVarne joins **Wexcombe's dorm halls on the 2nd and the 3rd floor**. So Wexcombe's
+  upper floors are dorm halls (check what ours has there: step 6 gave Wexcombe a classroom floor and step 7b put "no
+  door to Wexcombe's classroom floor"), and the corridor runs round the corner on both floors, with the blocking
   dorm rooms removed.
-- **Photo 5 is DeKoven's entrance:** ours has a small door and a plain front. It gets the gate tower look and the
+- **Photo 5 is DeVarne's entrance:** ours has a small door and a plain front. It gets the gate tower look and the
   two mirrored outside stairs to the 2nd-floor landing.
 - **New: stairwell railings in the dorms are black metal.**
-- **New: Welles's mess hall** has a higher ceiling than ours, and its floor is slightly sunk: you step down a
+- **New: Wexcombe's mess hall** has a higher ceiling than ours, and its floor is slightly sunk: you step down a
   little going in (QUEUE Maps already has "mess hall floor sunk 0.5 m").
 
 ### The mess hall's layout (the owner's sketch, described; plan view, the long side left to right)
 
 - **Far left, the full depth of the room:** the kitchen. **Next to it, a narrower strip:** the serving line and
-  cafeteria food, between the kitchen and the hall. Coming in from DeKoven, the kitchen is on the left behind the
+  cafeteria food, between the kitchen and the hall. Coming in from DeVarne, the kitchen is on the left behind the
   line, the line in front.
-- **The door "to DeKoven":** in the long wall at the bottom of the sketch, at its left end, just right of the
+- **The door "to DeVarne":** in the long wall at the bottom of the sketch, at its left end, just right of the
   serving strip.
 - **A podium:** against the same bottom wall, about the middle of the hall.
 - **The clock tower's entrance / exit ("clock"):** the bottom right corner.
@@ -127,7 +127,7 @@ So the open points above are settled:
 ## Four more photos (same day, about 12:30 UTC), described
 
 The owner: "image showing doors and walls with the wooden trim, thats what the walls and area looked like in the
-office/admin area of dekoven. Added another chapel image". Two of the four are of the mess hall.
+office/admin area of devarne. Added another chapel image". Two of the four are of the mess hall.
 
 **Photo 6 (the mess hall, empty, looking down its length).** A long, high room. Walls of rough squared limestone
 with wide stone piers along both long sides; on the left side the piers carry round arches opening into a side
@@ -146,9 +146,9 @@ long tables in rows down the room with a centre aisle, a further row against the
 piers on the left with the side aisle behind them, the far end wall with the fireplace, the portrait above it and
 two tall windows with flags of stained glass or banners in them, dark wood wainscot each side. The same pale-bowl
 chandeliers on chains; a large national flag hangs on a pier on the left. The view is from about a storey up, so
-the hall has a raised landing or gallery at this end (the stair down from DeKoven's 2nd floor comes in here).
+the hall has a raised landing or gallery at this end (the stair down from DeVarne's 2nd floor comes in here).
 
-**Photo 8 (DeKoven's office / admin corridor).** A corridor with a dark grey-green floor. Walls: warm brown wood
+**Photo 8 (DeVarne's office / admin corridor).** A corridor with a dark grey-green floor. Walls: warm brown wood
 wainscot of vertical boards to about 1.1 m with a moulded cap, pale cream plaster above, and a wood picture rail /
 frieze board under a varnished wood plank ceiling with a concealed warm light strip along the top of the wall.
 Wood posts stand at intervals. On the left, an office front: a half-height panelled partition with a band of
@@ -172,8 +172,8 @@ What these add to the list:
 - **Mess hall look:** timber beam ceiling well over a storey high; stone piers with round arches down one long side
   opening to the side seating aisle; a fireplace with a portrait and two tall windows on the end wall; wood
   panelling on that wall; iron chandeliers with pale bowls; flags hung from the beams; long pale tables with dark
-  chairs; a lectern and a bell stand; a raised landing at the DeKoven end.
-- **DeKoven's office floor look:** wood wainscot with cream plaster above, wood plank ceiling, wood posts, office
+  chairs; a lectern and a bell stand; a raised landing at the DeVarne end.
+- **DeVarne's office floor look:** wood wainscot with cream plaster above, wood plank ceiling, wood posts, office
   fronts with reeded glass over a low panelled partition, a five-panel door with a small reeded light and a
   diamond-boarded door, framed pictures.
 - **Chapel (step 9):** the great traceried west window, the two octagonal turrets, the red double doors in a deep
@@ -181,12 +181,12 @@ What these add to the list:
 
 ## The library and the gym (same day, about 13:00 UTC): the owner's direction and four more photos
 
-> for the library/memorial hall i think it should have 2 levels and be designed like this style. spiral stairs to
+> for the library/lantern hall i think it should have 2 levels and be designed like this style. spiral stairs to
 > go up/down? smaller aesthetic windows. added gym front and another interior. does the gym also have the weight
 > rooms and office?
 
-**Memorial Hall (the library), step 8: two levels, in the style of photos 10 and 11, spiral stairs between them,
-smaller decorative windows.** (This changes the plan's "one tall storey" for Memorial Hall, PLAN §3.3; the two
+**Lantern Hall (the library), step 8: two levels, in the style of photos 10 and 11, spiral stairs between them,
+smaller decorative windows.** (This changes the plan's "one tall storey" for Lantern Hall, PLAN §3.3; the two
 library photos are of old college libraries shown for style, not of the school.)
 
 **Photo 10 (style: an old library, bookcase alcoves).** A long room under a low-pitched roof painted in bold dark
@@ -227,7 +227,7 @@ a balcony, and the pool wing (PLAN §3.2 `setpiece.gym_bay` / `gym_entrance`, §
 and no office. Whether the real hall has them was not determined. Proposed for step 10: a weight room and a
 coach's office in the entrance end, under the balcony, one each side of the lobby.
 
-**Photo 14 (Memorial Hall, the library, outside, from the court; small copy).** At the end of a straight herringbone
+**Photo 14 (Lantern Hall, the library, outside, from the court; small copy).** At the end of a straight herringbone
 brick walk with a border course, a low building whose main feature is a tall, steep pyramid or cone roof of
 weathered brown-red shingles, about as tall again as the wall under it, over a round or many-sided body of
 fieldstone with dark timber framing; a lower wing with a steep gable roof joins it on the right, and a broad
@@ -259,17 +259,17 @@ carry our own name and mark.)
   mats, lit by the big front windows seen in photo 12.
 - **Bathrooms** somewhere in this end (place not remembered).
 
-**Memorial Hall's plan shape (owner, same day):** "the shape of the library is almost rectangle/oval from above if
+**Lantern Hall's plan shape (owner, same day):** "the shape of the library is almost rectangle/oval from above if
 that makes sense?" Read as an oblong with rounded ends or corners (a long body, not a round tower with a wing);
 to confirm with the owner against a mock-up before it is built.
 
-**Memorial Hall, the owner again (same day, about 20:40 UTC, after seeing the step 8 hall on main):** "clearly the
+**Lantern Hall, the owner again (same day, about 20:40 UTC, after seeing the step 8 hall on main):** "clearly the
 memorial notes and reference images were lost in translation"; "you should have both internal and external
 references including my notes on it being 2 stories, with the 2nd seeing the beams visible like in the ref image.
-etc. the drive has a folder of st. johns refs". So: two storeys; the **second** storey is open to the roof with
+etc. the drive has a folder of st. jaspers refs". So: two storeys; the **second** storey is open to the roof with
 its timber beams and trusses in view (photo 11's trusses, photo 10's striped rafters); the ground storey has the
 upper floor over it. Both the interior references (photos 10, 11) and the exterior one (photo 14) bind the build,
-with every library picture in the owner's Drive (the St. John's references of 2026-11-12 and the folder `screens`;
+with every library picture in the owner's Drive (the St. Jasper's references of 2026-11-12 and the folder `screens`;
 fetched per container into a scratch folder, never committed).
 
 ## The stair lobbies' door (same day, about 21:00 UTC), and the references folder
@@ -277,7 +277,7 @@ fetched per container into a scratch folder, never committed).
 The owner's references folder on Drive is shared now: folder id `1uVRNvRRIccYEOz3REQw1lU1QGfUlFjHg` (the 2026-11-12
 set and what was added since; fetched into a scratch folder with an index, never committed).
 
-With a screenshot from the live game (free camera in a stair end bay's lobby on St. John's: rubble walls, terrazzo
+With a screenshot from the live game (free camera in a stair end bay's lobby on St. Jasper's: rubble walls, terrazzo
 floor, the stair rising on the right over a solid plastered mass, a single oak door ajar in the far wall, squeezed
 beside that mass):
 
@@ -285,14 +285,14 @@ beside that mass):
 > would work well where this is found elsewhere, like across the skyway.
 
 So: on the Stair End Bay pieces, a generic option that opens the space under the stair's upper flight where there
-is standing height and puts a wider double door in that wall in place of the single one; set on St. John's where
+is standing height and puts a wider double door in that wall in place of the single one; set on St. Jasper's where
 that door is a main way through, the bays at the ends of the skyway (the bridge) first. Taken into step 7c.
 
 **Dorm rooms (owner, same day, about 21:20 UTC):** "ever dorm room had a small mirror cabinet above their sinks".
 A small mirrored cabinet on the wall above each dorm room's sink, in the dorm bay pieces themselves (so every dorm
 room gets it). Taken into step 7c. The owner also added the day's photos to the Drive references folder.
 
-**Memorial Hall's two storeys, decided (owner, same day, about 21:40 UTC):** "alcoves on ground floor, rows upstairs
+**Lantern Hall's two storeys, decided (owner, same day, about 21:40 UTC):** "alcoves on ground floor, rows upstairs
 works". Ground storey: photo 10's alcoves (bookcases standing out from the walls, a bench and reading ledge in
 each), under the upper floor. Upper storey: photo 11's freestanding double-sided rows either side of a red runner,
 under the open timber roof. The owner sent photos 10 and 11 again as "interior of library": they are the interior
@@ -311,7 +311,7 @@ of the room, chairs pulled in, the middle of the floor clear. Taken into step 7c
 
 Asked after the step 7d kit's pictures (`wip/stjohns-7d-kit`):
 
-1. Height: **keep 4 m** (Welles keeps both dorm floors; the two-level hall is not wanted now).
+1. Height: **keep 4 m** (Wexcombe keeps both dorm floors; the two-level hall is not wanted now).
 2. Clock tower way in: **a north door beside the fireplace end** (cell 3); the fireplace wall closes the west end.
 3. Window-side piers: **yes**, a square stone pier with a capital under every beam, as in the photos.
 4. Bots not entering the side aisle's table bays: **ok for now**.
@@ -326,31 +326,31 @@ After the library's third mock-up and the mess hall's piers picture: **"all look
 
 Asked after 7c's pictures; the owner: "1. yes 2. enough 3. accept 4. yes 5. yes 6. fold."
 
-1. Welles's 2nd floor, cells 7 and 8: **yes**, convert the two Classroom Bays to dorm bays too.
+1. Wexcombe's 2nd floor, cells 7 and 8: **yes**, convert the two Classroom Bays to dorm bays too.
 2. The door beside the clock tower into the mess hall: **enough**; the tower need not open straight into the hall.
 3. The gate tower's outside stairs each stand in front of one ground-floor window: **accept**.
 4. The mess hall's door bays show a flat tan panel to the court: **yes**, clad them in the wall's stone (a kit change).
-5. Black metal stair rails on every other hall's stairs: **yes** (Welles east (9, -10) and west (re-placed as a piece), Stangeland / Cord (-5, -10) and (0, -9), Scott Johnston / Hazelwood (-17, -10), (-10, -9) and the Hall Centre (-13, -9), Smythe (5, 4) and (7, 0)).
+5. Black metal stair rails on every other hall's stairs: **yes** (Wexcombe east (9, -10) and west (re-placed as a piece), Brennock (-5, -10) and (0, -9), Harlan Pryce / Ravelstone (-17, -10), (-10, -9) and the Hall Centre (-13, -9), Aldergrove (5, 4) and (7, 0)).
 6. Mirror cabinet and footlocker: **fold** the mirror into the sink prop and the footlocker into a bunk variant, so no props are added (not a higher prop budget).
 
 Then: "try and wrap things up here" (the Splitters FABLE 5.2 session finishes what is in flight and hands the rest to the lead).
 
-## The clock tower and Welles's west stair (owner, 2026-11-22, relayed by the lead)
+## The clock tower and Wexcombe's west stair (owner, 2026-11-22, relayed by the lead)
 
-"The clock tower should move back." Directly behind the clock tower (cell (2, -9), on the court) is Welles's west
+"The clock tower should move back." Directly behind the clock tower (cell (2, -9), on the court) is Wexcombe's west
 stairwell (cells (2, -10) and (2, -11): a Stair End Bay exploded to parts since the tower's trim fix). The owner: merge
 the two staircases into one shared stair, so that space frees up and the tower can move in; "this works better and
 removes redundant verticality". To be done through MapMaker with a step list, before steps 9-11, with pictures before
 and after (top-down, and from inside the merged stair) and inside the performance rules. Which stair survives, where
 the tower stands and how far it moves are asked of the owner first (they change routes): see PLAN 4o.
 
-## Memorial Hall pass (2026-11-23): the owner's screenshot from the lane, and notes after seeing the map in play
+## Lantern Hall pass (2026-11-23): the owner's screenshot from the lane, and notes after seeing the map in play
 
 From the lane (the road west of the library), the owner's screenshot of the building with the stone ground floor, the
-dark shingled upper floor with long bands of windows and the steep pyramid roof behind a gabled roof: Memorial Hall
+dark shingled upper floor with long bands of windows and the steep pyramid roof behind a gabled roof: Lantern Hall
 (the library of step 8b). Relayed by the splitters lead; answers "all recs":
 
-1. Memorial Hall needs only **one spiral staircase**, the one on the right walking in from the main courtyard; remove
+1. Lantern Hall needs only **one spiral staircase**, the one on the right walking in from the main courtyard; remove
    the other.
 2. **More bookshelves, taller**, closer to the ceiling.
 3. The windows **breakable glass**: clear, so players see in and out; a shot breaks the pane, which is then open.
@@ -364,7 +364,7 @@ Later the same day, after seeing the map in play (relayed by the lead):
 7. **The annex** (the small gabled wing with the red door): move it over one cell so it is part of the hall's
    building; the player can go in, and it opens into the library. Keep one spiral stair, at the end away from the
    annex.
-8. **Welles's dorm-bay end at (2, −11)**: the ground floor removed (it is shut off, reachable only from the lane by
+8. **Wexcombe's dorm-bay end at (2, −11)**: the ground floor removed (it is shut off, reachable only from the lane by
    the Carriageway: close or remove that door and the room; the cell's use is the lead's call, nav kept clean); the
    2nd and 3rd floors **showers and bathrooms** instead of dorm rooms ("the dorms look odd"): stalls, sinks with
    mirrors, showers; a mirror over the dorm rooms' sinks too (the corner's answer 6) if it fits.
@@ -379,10 +379,10 @@ door at its foot), plain single windows, a plank door on the ground floor; rubbl
 string courses, block merlons and finials along the parapet. Pointing at the references folder (folder id
 `1uVRNvRRIccYEOz3REQw1lU1QGfUlFjHg`):
 
-> when the other st. johns work goes for dekovans side we should adjust these to look more similar, make sense?
+> when the other st. jaspers work goes for devarne's side we should adjust these to look more similar, make sense?
 
-So: when the St. John's steps reach DeKoven's side (the entrance between DeKoven's north end and Smythe's south end,
-Q2; DeKoven's office look is already a later step), these buildings are brought closer to the photos in the same step:
+So: when the St. Jasper's steps reach DeVarne's side (the entrance between DeVarne's north end and Aldergrove's south end,
+Q2; DeVarne's office look is already a later step), these buildings are brought closer to the photos in the same step:
 their stone, windows, doors, parapets and towers compared photo by photo, through MapMaker's kits (a piece a photo
 needs goes into MapMaker). Not a step of its own.
 
@@ -401,7 +401,7 @@ too, seen a few get stuck" (QUEUE Bugs).
 
 ## The owner on matching the photos (2026-11-30)
 
-Shown the side-by-side sheets (photo | our map from the photo's spot) and the note that our DeKoven-Welles corner reads
+Shown the side-by-side sheets (photo | our map from the photo's spot) and the note that our DeVarne-Wexcombe corner reads
 as the photos mirrored, the owner answered:
 
 > Leave as is for most part we just want heavily inspired not perfection remake, we also need it to be fun to play not

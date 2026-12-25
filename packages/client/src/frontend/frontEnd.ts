@@ -143,6 +143,7 @@ import { myOptics, setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
 import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
+import { loadShoulderPrefs, saveShoulderPrefs } from '../game/shoulder.ts';
 import { AIM_ASSIST_CHOICES, AIM_ASSIST_LABELS, aimAssistChoice } from '../game/aimAssist.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
@@ -169,10 +170,10 @@ import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
-import { sixTeamSizes } from './design/setupTabs.ts';
+import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
+import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
@@ -1603,6 +1604,34 @@ export class FrontEnd {
     return [el('p', { class: 'pane-sum couch-line', id: 'setup-couch-line' }, el('span', { textContent: `${n} players on this screen · ` }), change)];
   }
 
+  /**
+   * Which side each other player of this screen starts on, to choose (COUCH-SIDES; the owner, 2026-12-10): the teams by
+   * name, or with random sides, whose names nobody knows yet, with player 1 or against.
+   */
+  private couchSides(sizes: readonly number[], teams: readonly { name: string }[]): CouchSideRow[] {
+    const n = couchSeats();
+    const you = setupYourTeam(this.setup, sizes.length);
+    // (Random: the same picture from any side, with the room the smallest has.)
+    const room = you === null ? sizes.map(() => Math.min(...sizes)) : sizes;
+    const first = you ?? 0;
+    const at = couchTeams(n, room, first);
+    const named = (t: number) => {
+      if (you !== null) return teams[t]!.name;
+      return t === 0 ? 'With Player 1' : teams.length === 2 ? 'Against Player 1' : `${t} ${t === 1 ? 'team' : 'teams'} on`;
+    };
+    return Array.from({ length: n - 1 }, (_, k) => k + 1).map((i) => ({
+      seat: i,
+      name: seatName(i),
+      team: at[i]!,
+      options: room.map((size, t) => ({ team: t, label: named(t), off: at.filter((x, j) => x === t && j !== i).length < size ? null : `${named(t)}: full (${size} ${size === 1 ? 'player' : 'players'} at most)` })),
+      set: (t) => {
+        // (Everyone's as it stands: where a side had no room, what is seen is what was chosen.)
+        at.forEach((x, j) => j && setCouchSide(j, ((j === i ? t : x) - first + sizes.length) % sizes.length));
+        this.refreshSetup();
+      },
+    }));
+  }
+
   private openQuickPlay(): void {
     this.quickOpen = true;
     this.go('home');
@@ -2396,7 +2425,7 @@ export class FrontEnd {
     }
     if (!view) return this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
     const p = this.setupParts(current, map, DESIGN_KIT);
-    view.draw(p, isBuiltInEntry(current), this.footParts(p.players), this.besides(p));
+    view.draw(p, isBuiltInEntry(current), this.footParts(setupPlayers(this.setup, map, p.cap.max)), this.besides(p));
   }
 
   /**
@@ -2413,12 +2442,14 @@ export class FrontEnd {
     const forts = s.mode === 'core.forts';
     const breakthrough = s.mode === 'core.breakthrough';
     const dev = this.device();
-    // What this setup plays here: at most what this device runs.
+    // What this setup plays here: at most what this device runs, and everyone at this screen, however few it was kept with.
     const cap = playerCap(s.mode, map, dev.max);
-    const players = setupPlayers(s, map, cap.max);
+    const here = couchSeats();
+    const full = { ...s, bots: Math.max(s.bots, here - 1) };
+    const players = setupPlayers(full, map, cap.max);
     const sizes = team ? setupTeams(s, map, cap.max) : [];
     const pickPlayers = current.bots + 1;
-    const fit = setupFit(s, map, { deviceMax: dev.max, device: dev.name, pickPlayers });
+    const fit = setupFit(full, map, { deviceMax: dev.max, device: dev.name, pickPlayers });
     // Score and time: the suggestion for this size, or the player's own.
     const lim = setupLimits(s, map, cap.max);
 
@@ -2434,7 +2465,7 @@ export class FrontEnd {
     const facts = el(
       'div',
       { class: 'setup-facts', id: 'setup-summary' },
-      el('span', { class: 'fact-players', title: `Made for ${rec.min}–${rec.max} players. Bots fill every place you don't.` }, setupSummary(s, map, 1, cap.max)),
+      el('span', { class: 'fact-players', title: `Made for ${rec.min}–${rec.max} players. Bots fill every place you don't.` }, setupSummary(full, map, here, cap.max)),
       el('span', { class: 'fact-time', title: coop ? 'Ends through the mission' : 'How long it runs' }, length),
       // The mode, in the header that stays while the setup scrolls: a phone only (style.css; docs/MOBILE_AUDIT.md,
       // proposal 11), where the mode tiles scroll out of sight.
@@ -2566,7 +2597,10 @@ export class FrontEnd {
     const assign = s.assign ?? 'balanced';
     const sides = team ? mapTeams(map, sizes.length) : [];
     const you = team ? setupYourTeam(s, sizes.length) : null;
-    const people = sizes.map((_, i) => (you === i ? 1 : 0));
+    // The team each player of this screen starts on (couchSeats.ts); with random sides nobody's is known.
+    const seated = you === null ? [] : couchTeams(here, sizes, you);
+    const others = sizes.map((_, i) => seated.filter((t, k) => k && t === i).length);
+    const people = sizes.map((_, i) => (you === i ? 1 : 0) + others[i]!);
     const even = this.evenTeams && sizes.every((n) => n === sizes[0]);
     const nameOf = (i: number) => s.teamNames?.[i] || sides[i]!.name;
     const colorOf = (i: number) => s.teamColors?.[i] || sides[i]!.color;
@@ -2576,6 +2610,7 @@ export class FrontEnd {
       state: { sizes, names: sizes.map((_, i) => nameOf(i)), colors: sizes.map((_, i) => colorOf(i)), emblems: sizes.map((_, i) => s.teamEmblems?.[i] ?? ''), you },
       countLocked: isTwoTeamMode(s.mode) ? `${MODE_LABEL[s.mode]} is always two teams.` : null,
       youLabel: 'You',
+      ...(here > 1 ? { people: others } : {}),
       cap,
       device: dev.name,
       mode: s.mode,
@@ -2603,7 +2638,7 @@ export class FrontEnd {
           count: () => teamCount(editing),
           countTip: editing.countLocked ?? `How many teams play (2 to ${MAX_TEAMS}).`,
           /** Who is on which: its name, colour and size, and whether you start on it. */
-          sides: sizes.map((size, i) => ({ name: nameOf(i), color: colorOf(i), size, you: you === i })),
+          sides: sizes.map((size, i) => ({ name: nameOf(i), color: colorOf(i), size, you: you === i, others: others[i]! })),
           setEven: (on: boolean) => setEvenTeams(editing, on),
           // Per team: every team that many players (even teams), the cap saying whose limit it is.
           perTeam: ui.stepper({
@@ -2637,7 +2672,7 @@ export class FrontEnd {
         }
       : null;
     const word = coop ? 'squadmate' : 'bot';
-    const bots = players - 1;
+    const bots = Math.max(0, players - here);
     const solo = team
       ? null
       : {
@@ -2650,10 +2685,11 @@ export class FrontEnd {
             max: cap.max,
             id: 'arcade-bots',
             label: `${word}s`,
-            onChange: (v) => (v > cap.max - 1 ? this.change((x) => (x.bots = cap.max - 1), capMessage(cap, { device: dev.name })) : this.change((x) => (x.bots = v))),
+            // (The setup counts everyone but you: its bots and the others at this screen.)
+            onChange: (v) => (v > cap.max - here ? this.change((x) => (x.bots = cap.max - 1), capMessage(cap, { device: dev.name })) : this.change((x) => (x.bots = v + here - 1))),
           }),
           total: coop ? `Squad of ${players}` : `Total: ${players} combatants`,
-          line: `${peopleAndBots(1, bots, word)}${coop ? ' on your side' : ''}. Hosting online, friends who join take bots' places.`,
+          line: `${peopleAndBots(here, bots, word)}${coop ? ' on your side' : ''}. Hosting online, friends who join take bots' places.`,
         };
     const playlist = s.mode === 'core.coop' && PLAYLISTS.length && !this.pause
       ? { tip: `Play a chain of co-op maps: win one and you go on to the next${PLAYLISTS.map((p) => `\n\n${p.name} (${p.maps.length} maps): ${p.description}`).join('')}`, control: ui.choice([['', 'Just this map'], ...PLAYLISTS.map((p): ChoiceOption<string> => [p.id, `${p.name} (${p.maps.length})`])], s.playlist ?? '', (v) => this.change((x) => (x.playlist = v || undefined))) }
@@ -2735,7 +2771,7 @@ export class FrontEnd {
     const skillLabel = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.skill] ?? s.skill;
     const botsSummary = `${skillLabel} bots${s.botStyle ? ` · ${s.botStyle === 'arena' ? 'Arena' : 'Tactical'}` : ''}${s.botCast !== undefined ? ` · ${botCastLabel(s.botCast)}` : map.botCast?.length ? ` · ${botCastLabel(map.botCast)}` : ''}${s.themedNames === false ? ' · General names' : ''}${s.botSet ? ` · ${s.botSet.name} (${s.botSet.entries.length})` : ''}`;
     const perTeam = team
-      ? [el('p', { class: 'setup-hint', textContent: `Bots per team: ${mapTeams(map, sizes.length).map((t, i) => `${s.teamNames?.[i] || t.name} ${sizes[i]! - ((s.assign === 'fixed' ? Math.min(sizes.length - 1, s.playerTeam ?? 0) : 0) === i && s.assign !== 'random' ? 1 : 0)}`).join(' · ')}${s.assign === 'random' ? ' (one less wherever you land)' : ''}. Each team's size is in Match setup, Teams & players.` })]
+      ? [el('p', { class: 'setup-hint', textContent: `Bots per team: ${mapTeams(map, sizes.length).map((t, i) => `${s.teamNames?.[i] || t.name} ${Math.max(0, sizes[i]! - people[i]!)}`).join(' · ')}${s.assign === 'random' ? ` (${whereverYouLand(here).toLowerCase()})` : ''}. Each team's size is in Match setup, Teams & players.` })]
       : [];
     const botOptions = {
       ranks: { id: 'arcade-ranks', label: 'Ranks & badges', tip: "Every player and bot wears a rank: its title before the name and a badge in their group's style, in the kill feed, on the scoreboards and over heads. Just for show. The same switch as Options → Ranks & badges, for every match.", on: ranksOn(), set: (on: boolean) => void saveRanksOn(on) },
@@ -2743,7 +2779,7 @@ export class FrontEnd {
     };
 
     return {
-      current, map, s, team, coop, forts, players, sizes, cap, most, fit, length, ends, stopped: this.stopped,
+      current, map, s, team, coop, forts, players, here, sizes, cap, most, fit, length, ends, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
       modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party,
       teams, solo, playlist,
@@ -2935,10 +2971,11 @@ export class FrontEnd {
    * What stands in Match Setup besides its settings (design/setupTabs.ts, design/mapSheet.ts): the way to Change Mode; the line
    * about who shares this screen; and what the map's sheet says of the map itself.
    */
-  private besides({ current, map }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
+  private besides({ current, map, sizes, teams }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
     return {
       modes: { near: () => void import('./design/modeBrowser.ts').then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
       couch: this.couchLine(),
+      sides: teams && !this.pause ? this.couchSides(sizes, teams.sides) : [],
       about: {
         inspired: inspired(current.key)[0]?.textContent ?? null,
         community: current.contentHash ? { by: current.metadata.author ?? null, report: reportButton(current.contentHash, map.metadata.name) } : null,
@@ -3120,8 +3157,8 @@ export class FrontEnd {
         teams: sides.map((t, i) => ({ name: s.teamNames?.[i] || t.name, color: s.teamColors?.[i] || t.color })),
         presets: BOT_SET_PRESETS,
         applyLabel: 'Use these bots',
-        note: `Bots join in this order${sizes.length ? ', each on its team (Auto: wherever needed)' : ''}. ${players} players in all, you included.`,
-        players: Math.max(0, players - 1),
+        note: `Bots join in this order${sizes.length ? ', each on its team (Auto: wherever needed)' : ''}. ${players} players in all, ${couchSeats() > 1 ? `the ${couchSeats()} at this screen` : 'you'} included.`,
+        players: Math.max(0, players - couchSeats()),
         onApply: (set) => this.change((x) => (set ? (x.botSet = set) : delete x.botSet)),
         onClose: () => (document.getElementById('arcade-botset') as HTMLElement | null)?.focus(),
       });
@@ -4692,6 +4729,13 @@ export class FrontEnd {
     zoomSens.addEventListener('input', mouseChanged);
     invert.addEventListener('change', mouseChanged);
     assist.addEventListener('change', mouseChanged);
+    // The third-person camera's shoulder (game/shoulder.ts): the first player's; the pause menu has each player's own.
+    const shoulder = loadShoulderPrefs();
+    const tpSide = el('select', { id: 'opt-tp-shoulder' }, ...([['right', 'Right shoulder'], ['left', 'Left shoulder']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: (v === 'left') === shoulder.left })));
+    const tpSwap = el('select', { id: 'opt-tp-swap' }, ...([['slide', 'Slide'], ['cut', 'At once']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: (v === 'slide') === shoulder.slide })));
+    const tpKeep = el('input', { type: 'checkbox', checked: shoulder.keep });
+    tpKeep.id = 'opt-tp-keep';
+    for (const c of [tpSide, tpSwap, tpKeep]) c.addEventListener('change', () => saveShoulderPrefs({ left: tpSide.value === 'left', slide: tpSwap.value === 'slide', keep: tpKeep.checked }));
     // A TURN relay for Host game / Join by code when networks block direct connections.
     const relay = loadRelay();
     const relayUrl = el('input', { value: relay?.url ?? '', placeholder: 'turn:relay.example.com:3478', autocomplete: 'off' });
@@ -4718,6 +4762,7 @@ export class FrontEnd {
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
       ['Third person / vehicle camera', 'Tap R3'],
+      ['Swap shoulder (third person, while aiming)', 'LT + L3'],
       ['Respawn / class screen (not while aiming)', 'D-pad down'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));
@@ -4815,6 +4860,9 @@ export class FrontEnd {
         row('Zoom sensitivity', el('span', { class: 'opt-range' }, zoomSens, zoomSensVal), 'Look speed when aiming down the sights or through a scope. At 1.00× the view moves on screen just as it does in hip fire; lower is steadier, higher is quicker.'),
         row('Invert look', toggle(invert), 'Mouse up looks down.'),
         row('Vehicle steering', steer, 'Look to steer: cars, buggies and hovercraft turn toward where you look (A / D still steer too), and the view stays where you point it. Classic: A and D steer and the view turns with the vehicle. Applies from your next match.'),
+        row('Third-person camera', tpSide, 'The shoulder it looks over. The gun stays in the same hand.'),
+        row('Shoulder swap', tpSwap, 'How the camera changes sides when you swap in a match (J, or L3 while aiming): across in a sixth of a second, or at once.'),
+        row('Remember a swap', toggle(tpKeep), 'On: your next match starts on the side you swapped to. Off: every match starts on the side chosen above.'),
         row('Auto-reload', toggle(autoReload), 'On by default: an empty magazine reloads by itself once the gun is ready, without a trigger pull. Sprinting or a quick melee still break a reload.'),
         row('Aim assist', assist, isTouchDevice() ? 'Gently pulls your sights onto enemies near the crosshair: a help with touch controls. Auto is Off on a touch screen; Low is gentler, High stronger. A host may allow it on controllers only, or not at all.' : `How strongly your sights are pulled onto enemies near the crosshair, and, on a controller, how much the stick slows while you are on one. Auto: Standard while you play with a controller, Off with a mouse. Low is gentler, High stronger. A host may allow it on controllers only, or not at all. Helps on a touchpad too: look with the arrow keys, fire with ${keysFor('fire')} and aim with ${keysFor('aim')}. Controllers work too (click into the game first).`),
         ...(isTouchDevice()

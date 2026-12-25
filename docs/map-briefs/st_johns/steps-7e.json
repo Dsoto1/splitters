@@ -1,11 +1,11 @@
 {
- "$comment": "St. John's: the owner's six answers on the corner (2026-11-22, OWNER_NOTES_2026-11-21 'The corner (step 7c): the owner's answers'), the map's part: (1) Welles's 2nd floor cells 7 and 8 to dorm bays; (5) Black metal rails on every other hall's stairs. (4) the door bays clad in stone and (6) the folded mirror and footlocker are kit changes; (2) and (3) need nothing. The ordered MapMaker steps as a Playwright driver replays them (as steps-7d.json). Ids are the map's on main at e0d36370d.",
+ "$comment": "St. Jasper's: the owner's six answers on the corner (2026-11-22, OWNER_NOTES_2026-11-21 'The corner (step 7c): the owner's answers'), the map's part: (1) Wexcombe's 2nd floor cells 7 and 8 to dorm bays; (5) Black metal rails on every other hall's stairs. (4) the door bays clad in stone and (6) the folded mirror and footlocker are kit changes; (2) and (3) need nothing. The ordered MapMaker steps as a Playwright driver replays them (as steps-7d.json). Ids are the map's on main at e0d36370d.",
  "steps": [
   {
    "group": "1",
    "op": "delete",
    "id": "setpiece_pevisg8u7t",
-   "why": "Welles 2nd floor, cell 7: the Classroom Bay (owner, 2026-11-22: 'yes', dorm bays)"
+   "why": "Wexcombe 2nd floor, cell 7: the Classroom Bay (owner, 2026-11-22: 'yes', dorm bays)"
   },
   {
    "group": "1",
@@ -45,7 +45,7 @@
    "id": "setpiece_6yo07jalgv",
    "name": "rails",
    "value": "metal",
-   "why": "Welles east (9, -10): Black metal stair rails (owner: 'yes')"
+   "why": "Wexcombe east (9, -10): Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
@@ -53,7 +53,7 @@
    "id": "setpiece_w2p496421w",
    "name": "rails",
    "value": "metal",
-   "why": "Stangeland / Cord (-5, -10): Black metal stair rails (owner: 'yes')"
+   "why": "Brennock (-5, -10): Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
@@ -61,7 +61,7 @@
    "id": "setpiece_a3c0dpzi2u",
    "name": "rails",
    "value": "metal",
-   "why": "Stangeland / Cord (0, -9), the bridge's west end: Black metal stair rails (owner: 'yes')"
+   "why": "Brennock (0, -9), the bridge's west end: Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
@@ -69,7 +69,7 @@
    "id": "setpiece_4tw978dgz3",
    "name": "rails",
    "value": "metal",
-   "why": "Scott Johnston / Hazelwood (-17, -10): Black metal stair rails (owner: 'yes')"
+   "why": "Harlan Pryce / Ravelstone (-17, -10): Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
@@ -77,7 +77,7 @@
    "id": "setpiece_58q7mf5eb8",
    "name": "rails",
    "value": "metal",
-   "why": "Scott Johnston / Hazelwood (-10, -9): Black metal stair rails (owner: 'yes')"
+   "why": "Harlan Pryce / Ravelstone (-10, -9): Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
@@ -93,7 +93,7 @@
    "id": "setpiece_on330x7tqt",
    "name": "rails",
    "value": "metal",
-   "why": "Smythe (5, 4): Black metal stair rails (owner: 'yes')"
+   "why": "Aldergrove (5, 4): Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
@@ -101,13 +101,13 @@
    "id": "setpiece_f6epumzmbr",
    "name": "rails",
    "value": "metal",
-   "why": "Smythe (7, 0): Black metal stair rails (owner: 'yes')"
+   "why": "Aldergrove (7, 0): Black metal stair rails (owner: 'yes')"
   },
   {
    "group": "5",
    "op": "delete",
    "id": "sp_setpiece_g830vbnlk5_12",
-   "why": "Welles's west stair (its parts hand-placed since the clock tower's trim fix, so no option): the wooden rail over the first flight"
+   "why": "Wexcombe's west stair (its parts hand-placed since the clock tower's trim fix, so no option): the wooden rail over the first flight"
   },
   {
    "group": "5",

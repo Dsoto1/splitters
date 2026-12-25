@@ -1420,7 +1420,7 @@ export const SetPiecePart = z.discriminatedUnion('kind', [
   SetPieceDoorPart,
   LadderEntity.omit({ id: true }).extend({ when: PartWhen }),
   LightEntity.omit({ id: true }).extend({ when: PartWhen }),
-  // A body of water (St. John's pool, docs/map-briefs/st_johns): only shipped pieces have one. MapMaker's "Make set
+  // A body of water (St. Jasper's pool, docs/map-briefs/st_johns): only shipped pieces have one. MapMaker's "Make set
   // piece" leaves water out (editor/setPieceEdit.ts PART_KINDS), so no map's own piece carries it and maps stay as
   // readable as they were (no format change).
   WaterEntity.omit({ id: true }).extend({ when: PartWhen }),

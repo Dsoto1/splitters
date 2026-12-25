@@ -16,6 +16,7 @@ from it, and **Options → Controls** rebinds them.
 | | Lean left / right (held) | **Q / E** (were ` and Left Alt) |
 | | **Dodge** (a dodge-step; crouched or sprinting, a combat roll; both on stamina) | **V** (2026-11-25; was the second trigger's alternative) |
 | | Third person | H |
+| | Swap shoulder (the third-person camera; in a match you watch, J joins) | J |
 | | Look (touchpad, keyboard) | arrow keys |
 | Combat | Fire | Left mouse · **Left Alt** (was F) |
 | | Aim down sights / scope | Right mouse · **`** (was X) |
@@ -61,6 +62,7 @@ from it, and **Options → Controls** rebinds them.
 | Respawn / class screen (not while aiming) | D-pad down |
 | **Second trigger (held)**: grenade, both barrels… | **LT + D-pad down** (the aim held or toggled); while aiming that press never asks for a respawn |
 | Third person / vehicle camera | R3 (on foot a tap, made when let go) |
+| **Swap shoulder** (third person, on foot) | **L3 while LT aims** (held or toggled); that press starts no sprint |
 | **Fire mode** | **Hold R3** (0.4 s), on foot |
 | **Pause menu** (Menu again, or B, resumes) | **Menu (Start)** |
 | **Scoreboard** (while held) | **View (Back)** |

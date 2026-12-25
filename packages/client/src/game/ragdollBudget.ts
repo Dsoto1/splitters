@@ -8,9 +8,10 @@
  * - `posed`: no simulation: laid on the ground along the hit (out of view).
  *
  * Instead of a ragdoll count there is a budget of awake physics bodies: past
- * it the farthest ragdoll still moving drops a tier (full to cheap, cheap to
- * frozen) to make room, and only when every moving one is closer does the new
- * death itself take a lower tier. Nothing falls back to a canned death.
+ * it one already down stops where it lies; else the farthest ragdoll still
+ * moving drops a tier (full to cheap, cheap to laid down) to make room, never
+ * a cheap one that has only just begun to fall; and when none can, the new
+ * death itself takes a lower tier. Nothing falls back to a canned death.
  */
 export type RagdollTier = 'full' | 'cheap' | 'posed';
 
@@ -67,13 +68,20 @@ const lower = (t: RagdollTier): RagdollTier => (t === 'full' ? 'cheap' : 'posed'
 export interface MovingRagdoll {
   tier: RagdollTier;
   dist: number;
+  /** Lying on the ground, slowing: it can stop where it is. */
+  down?: boolean;
+  /** Only just begun (under FRESH_SECONDS): a cheap one isn't stopped yet. */
+  fresh?: boolean;
 }
+
+/** A body falls at least this long (s) before it may be stopped to make room (its first tumble; ragdoll.ts settles from here on). */
+export const FRESH_SECONDS = 0.6;
 
 /**
  * Fit a new death into the budget. Returns the tier it gets and the moving
  * ragdolls to drop a tier (indices into `moving`, each dropped one tier, in
- * order), farthest first. Ragdolls farther than the new body make room before
- * the new body itself is lowered.
+ * order; one that is `down` stops at once). Those down go first, then those
+ * farther than the new body, farthest first, before the new body is lowered.
  */
 export function fitBudget(want: RagdollTier, dist: number, moving: readonly MovingRagdoll[], budget: number = RAGDOLL_BUDGET.awakeBodies): { tier: RagdollTier; drop: number[] } {
   let awake = moving.reduce((n, r) => n + TIER_BODIES[r.tier], 0);
@@ -82,11 +90,13 @@ export function fitBudget(want: RagdollTier, dist: number, moving: readonly Movi
   let tier = want;
   const order = moving.map((r, i) => ({ i, dist: r.dist })).sort((a, b) => b.dist - a.dist);
   while (awake + TIER_BODIES[tier] > budget && tier !== 'posed') {
-    // The farthest moving ragdoll beyond this one gives up a tier; when none is farther, this one does.
-    const far = order.find((o) => tiers[o.i] !== 'posed' && o.dist > dist);
+    // One already down stops where it lies (nobody sees it); then the farthest moving ragdoll beyond this one gives up
+    // a tier; when none can, this one does.
+    const done = order.find((o) => tiers[o.i] !== 'posed' && moving[o.i]!.down);
+    const far = done ?? order.find((o) => tiers[o.i] !== 'posed' && o.dist > dist && !(tiers[o.i] === 'cheap' && moving[o.i]!.fresh));
     if (far) {
       const from = tiers[far.i]!;
-      tiers[far.i] = lower(from);
+      tiers[far.i] = done ? 'posed' : lower(from);
       awake -= TIER_BODIES[from] - TIER_BODIES[tiers[far.i]!];
       drop.push(far.i);
     } else tier = lower(tier);

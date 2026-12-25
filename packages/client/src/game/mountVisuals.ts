@@ -5,7 +5,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { getMountDef, suspensionOf } from '@tiletrigger/shared';
+import { getMountDef, suspensionOf, type MountDef } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
 import { madeLater } from '../content/retryLoad.ts';
 
@@ -205,6 +205,25 @@ export function mountTurret(root: TransformNode): { turret: TransformNode; barre
   const turret = root.getChildTransformNodes(false, (n) => n.name.endsWith('_model_turret'))[0];
   if (!turret) return null;
   return { turret, barrel: turret.getChildTransformNodes(false, (n) => n.name.endsWith('_model_barrel'))[0] ?? null };
+}
+
+/** A gun that is part of a vehicle's body doesn't turn: how far from straight along it (rad) a round still looks fired from it. */
+export const FIXED_GUN_REACH = 0.6;
+
+/**
+ * The end of the drawn barrel a gunner in seat `seat` fires (SeatDef.muzzle), the part of the model it is fixed to and
+ * the point on it; or null: the model draws no gun for that seat, it isn't shown, or it is a vehicle's fixed gun and
+ * they aim well away from it (`aim`: their yaw from the mount's nose, rad).
+ */
+export function mountMuzzle(root: TransformNode, def: MountDef, seat: number, aim: number): { node: TransformNode; local: Vector3 } | null {
+  const s = def.seats[seat];
+  const node = s?.muzzle && root.isEnabled() ? mountGun(root) : null;
+  if (!s?.muzzle || !node) return null;
+  if (def.kind === 'vehicle') {
+    const off = aim - (s.facing ?? 0);
+    if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > FIXED_GUN_REACH) return null;
+  }
+  return { node, local: new Vector3(...s.muzzle) };
 }
 
 /** The part of a mount that turns with the gunner's aim (turrets), or null. */

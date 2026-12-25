@@ -26,7 +26,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { createMountNode, mountGun, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
+import { createMountNode, mountGun, mountMuzzle, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
 import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
 import { createViewCamera, poseCamera } from './cameraPose.ts';
 import { canopyHarness, createCanopy, placeCanopy, releaseCanopy, type CanopyHarness } from './canopyVisuals.ts';
@@ -136,6 +136,7 @@ import {
   materialSurface,
   propSurface,
   dodgeTicks,
+  thirdPersonNear,
 } from '@tiletrigger/shared';
 // The props' contact faces (docs/LOOK.md, "No flicker: props"): with the match code, never in the menu's bundle.
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
@@ -249,7 +250,7 @@ import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, sel
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
-import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
+import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
@@ -373,6 +374,8 @@ const OPTIC_MASK = 'opticMask';
 
 /** Default vertical FOV (~77°); an options screen will expose it. */
 export const DEFAULT_FOV = 1.35;
+/** Where a player's picture starts (m ahead of the camera). */
+const NEAR = 0.1;
 
 /** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
 type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
@@ -401,6 +404,8 @@ const SHIELD_GLOW_PEAK = 0.08;
 /** A gun's muzzle and flash on a character (the first gun's are the avatar's own fields). */
 interface GunFx {
   muzzle?: { node: TransformNode; local: Vector3 };
+  /** At a mounted gun whose barrel is drawn: that barrel's end, in place of the hand gun's (updateMounts). */
+  mounted?: { node: TransformNode; local: Vector3 } | null;
   flashUntil?: number;
   /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
   flashShown?: boolean;
@@ -409,6 +414,12 @@ interface GunFx {
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
+
+/** Where a mounted gun's flash light sits, from its barrel's end (m, along the barrel). */
+const MOUNT_LIGHT_BACK = new Vector3(0, 0, -0.15);
+
+/** The muzzle a character's shots leave: the mounted gun's they are at, else the gun's in their hand. */
+const firingMuzzle = (g: GunFx | undefined) => g?.mounted ?? g?.muzzle;
 
 /** The second gun of a pair as a character holds it (Avatar.pair). */
 interface AvatarPair extends GunFx {
@@ -451,6 +462,8 @@ interface Avatar {
   /** Which ask for the gun in hand, and for the shield on the arm, is the latest (a file may come long after). */
   weaponAsk?: object;
   shieldAsk?: object;
+  /** At a mounted gun whose barrel is drawn: that barrel's end (GunFx.mounted; updateMounts). */
+  mounted?: { node: TransformNode; local: Vector3 } | null;
   /** Never holds a weapon (zombies claw). */
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
@@ -615,7 +628,7 @@ const facingOf = (a: Avatar): Vec3 => ({ x: Math.sin(a.root.rotation.y), y: 0, z
  * (BODY_POOL_PER_LOOK) and, in all, bodyPoolTotal (bodyPool.ts): 16, or one for every two players up to 32 in a big
  * match. Past the total the longest-kept body goes: Roulette deals every life another look, so two a look came to
  * some 160 hidden bodies by mid-match, each with its paused clips still on the scene's list of running animations
- * (about 30,000 entries, which every clip start and stop searches: St. John's, 2026-11-10).
+ * (about 30,000 entries, which every clip start and stop searches: St. Jasper's, 2026-11-10).
  */
 /**
  * Time (ms) a frame may spend putting away going characters (View.retireAvatar: back to the body pool, or disposed),
@@ -627,6 +640,22 @@ const CONTEXT_REBUILD_REPORT_MS = 60000;
 
 /** A slice of the match's loading work spread over frames (sliced.ts): this much at most before a frame is drawn (ms). */
 const START_SLICE_MS = 8;
+/**
+ * A body laid down on a slope (View.lieAlong): where its head and its feet lie from its root (m along the way it faces, a
+ * 1.8 m body on its back), the steepest ground it lies along (its normal's y: 40°), and how far (rad) the slope between
+ * head and feet may be from the ground's own where it fell (more is a step or an edge).
+ */
+const LIE_HEAD = -1.2;
+const LIE_FEET = 0.35;
+const LIE_STEEPEST = Math.cos((40 * Math.PI) / 180);
+const LIE_AGREE = 0.2;
+/**
+ * The sides a body laid down out of view may lie to (View.turnFree; rad from the way it was thrown), in their order, how
+ * far from its root nothing may stand there (m, its hands' reach) and how far over the ground that is looked for (m).
+ */
+const LIE_SIDES = [0, Math.PI / 2, -Math.PI / 2, Math.PI] as const;
+const LIE_CLEAR = 1.7;
+const LIE_RAY_UP = 0.2;
 /** Ragdoll parts parked in the effects world's pool when the map is built (a standard body's, this many times). */
 const RAGDOLL_PREWARM_BODIES = 12;
 /**
@@ -1694,7 +1723,7 @@ export class GameView {
     const tag = i ? String(i + 1) : '';
     const camera = createViewCamera(`camera${tag}`, this.scene);
     // Not too near: the depth buffer has to stretch to the distant scenery (4 km).
-    camera.minZ = 0.1;
+    camera.minZ = NEAR;
     // Far enough for the backdrop's distant scenery.
     camera.maxZ = 4000;
     camera.fov = DEFAULT_FOV;
@@ -1935,9 +1964,20 @@ export class GameView {
     if (n > 1 && !this.seatHook) {
       // Each view under its own haze (under water, in smoke) and nothing else's: the scene's fog is put back after it.
       const before = this.scene.onBeforeCameraRenderObservable.add((cam) => this.beforeSeatDrawn(cam));
-      const after = this.scene.onAfterCameraRenderObservable.add((cam) => this.afterSeatDrawn(cam));
+      // Its picture's darkened edge round the view, not the page (from the draw itself: what is drawn to a texture for
+      // the view before it, a mirror say, is a whole picture of its own).
+      const drawn = this.scene.onBeforeDrawPhaseObservable.add(() => {
+        const cam = this.scene.activeCamera;
+        const engine = this.scene.getEngine();
+        if (cam && this.seats.some((s) => s.camera === cam)) edgeOfView(this.scene.imageProcessingConfiguration, cam.viewport, engine.getRenderWidth(), engine.getRenderHeight());
+      });
+      const after = this.scene.onAfterCameraRenderObservable.add((cam) => {
+        edgeOfPage(this.scene.imageProcessingConfiguration);
+        this.afterSeatDrawn(cam);
+      });
       this.seatHook = () => {
         this.scene.onBeforeCameraRenderObservable.remove(before);
+        this.scene.onBeforeDrawPhaseObservable.remove(drawn);
         this.scene.onAfterCameraRenderObservable.remove(after);
       };
     } else if (n === 1 && this.seatHook) {
@@ -2182,7 +2222,7 @@ export class GameView {
   /** A free camera made the active one, for map screenshots (tools/content/capture-map-shots.mjs). */
   photoCamera(): FreeCamera {
     const cam = new FreeCamera('photo', this.camera.globalPosition.clone(), this.scene);
-    cam.minZ = 0.1;
+    cam.minZ = NEAR;
     cam.maxZ = 2000;
     // The view model's overlay camera (and any pipeline) render through activeCameras when set.
     this.scene.activeCameras = [cam];
@@ -2297,10 +2337,12 @@ export class GameView {
     // Static props as thin instances per model, material and square (propBatches.ts), not a node of instances each.
     // A batch reads a prop's matrix once its model is in (never in this loop), so the hung and flush lifts below are in it.
     this.propBatches?.dispose();
-    // With `propmerge` (docs/PERF_PROPS_2026-11-23.md) still props that can't break are merged per square and material.
+    // With `propmerge` (docs/PERF_PROPS_2026-11-23.md) still props are merged per square and material, those that can break
+    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before).
     const merge = perfOn('propmerge');
+    const breakMerged = perfOn('breakmerge');
     // With `propfade` a copy changing its level of detail dithers from one look to the other (game/propFade.ts).
-    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade')) : null;
+    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged }) : null;
     const batches = this.propBatches;
     // Only models with enough copies on the map (PROP_BATCH_MIN) are batched.
     const copies = new Map<string, number>();
@@ -2308,8 +2350,8 @@ export class GameView {
     for (const e of doc.entities) if (e.kind === 'prop' && !drawnAsEnv.has(e.id) && !carried.has(e.id)) copies.set(modelKey(e), (copies.get(modelKey(e)) ?? 0) + 1);
     // Props under a roof or the floor above cast no sun shadow (shared map/indoors.ts): the roof's shadow covers them.
     const indoor = perfOn('indoorshadow') ? indoorProps(doc, boxes) : () => false;
-    // A prop that can break (the placement's own health, the catalogue's, or the map's destruction) is a copy in a batch
-    // of breakables while intact, out of it once broken (setPropShown); `?perfoff=breakbatch`: its own node, as before.
+    // A prop that can break (the placement's own health, the catalogue's, or the map's destruction) is one of the batches'
+    // copies while intact, out of the drawing once broken (setPropShown); `?perfoff=breakbatch`: its own node, as before.
     const breakBatched = perfOn('breakbatch');
     // Nearest the spawns first (QUEUE point 5: models in well before the view reaches them): a model's file is asked for
     // by its first copy, and the download order is the order asked, so on a slow line what the players see first comes
@@ -2325,7 +2367,7 @@ export class GameView {
       const breakable = isBreakableProp(e, !!doc.metadata.destruction);
       const n = copies.get(modelKey(e)) ?? 0;
       // A model with fewer copies goes to the batches only to be merged (they hand it back to GPU instances otherwise).
-      const batch = batches && (joinsPropBatch(n, breakable, !!getProp(e.model)?.breakable, breakBatched) || (merge && !breakable)) ? batches : null;
+      const batch = batches && joinsPropBatch(n, breakable, !!getProp(e.model)?.breakable, breakBatched, merge, breakMerged) ? batches : null;
       const node = createPropNode(this.scene, this.models, e, `prop_${e.id}`, !carried.has(e.id), true, doc.terrain, batch, !carried.has(e.id) && indoor(e), breakable, n);
       // A chandelier (and other hung props) is drawn with its top against the ceiling over it.
       if (!carried.has(e.id)) node.position.y += hungPropLift(boxes, e);
@@ -2916,6 +2958,13 @@ export class GameView {
   private startRagdoll(slot: number, a: Avatar, planes: readonly (readonly Plane[])[] | null): void {
     const root = a.anim?.skeletonRoot;
     if (!(a.anim instanceof CharacterAnimator) || !root || !this.physics) return;
+    // Out of view in a crowd it was switched off and asleep; its body is there when you turn round (nothing would
+    // switch a corpse on again: only its blood was seen).
+    if (a.culled) {
+      a.culled = false;
+      a.root.setEnabled(true);
+      a.anim.setDormant(false);
+    }
     const push = this.pushes.get(slot);
     // A blast's push goes with every body it killed, however many frames later the body starts (PUSH_KEEP_MS).
     const died = a.diedAt ?? performance.now();
@@ -2932,12 +2981,12 @@ export class GameView {
     const moving = this.movingRagdolls();
     // Full physics for bodies near or big on screen (a scope makes far ones big), cheap for small ones in view.
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
-    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     this.ragdollTiers[fit.tier]++;
     this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
     try {
-      if (fit.tier === 'posed') this.layDown(a, v);
+      if (fit.tier === 'posed') this.layDown(a, v, !seen);
       else {
         a.anim.ragdoll(fit.tier === 'cheap' ? 'limp' : 'stop');
         a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, fit.tier, facingOf(a));
@@ -3019,7 +3068,7 @@ export class GameView {
     const cam = this.worldEye(p);
     const dist = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 0;
     const moving = this.movingRagdolls();
-    const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     if (fit.tier === 'posed') return false;
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     try {
@@ -3033,33 +3082,105 @@ export class GameView {
     }
   }
 
-  /** Past the budget: a full ragdoll carries on as a cheap one (same motion); a cheap one freezes where it is. */
+  /**
+   * Past the budget: one lying on the ground stops where it lies; a full ragdoll still falling carries on as a cheap one
+   * (same motion); a cheap one still falling is laid down on the ground under it (frozen as it was, it stood there dead).
+   */
   private dropTier(a: Avatar): void {
     const r = a.ragdoll;
     const root = a.anim?.skeletonRoot;
     if (!(r instanceof Ragdoll) || !(a.anim instanceof CharacterAnimator)) return;
-    if (r.tier === 'cheap' || !root || !this.physics) {
-      r.freeze();
+    if (r.down || !root || !this.physics) {
+      r.lie();
       a.anim.freezePose();
       return;
     }
     const v = r.velocity;
+    if (r.tier === 'cheap') {
+      const at = r.letGo();
+      // (From just over its hips down to the first ground: layDown looks from a metre over the root.)
+      a.root.position.set(at.x, at.y - 0.9, at.z);
+      this.layDown(a, v);
+      return;
+    }
     r.dispose();
     a.anim.ragdoll('limp');
     a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, 'cheap', facingOf(a));
   }
 
-  /** Out of view: no simulation; the body lies on the ground along the hit, in the death's final pose. */
-  private layDown(a: Avatar, v: Vec3): void {
+  /**
+   * Out of view: no simulation; the body lies on the ground along the hit, in the death's final pose. `unseen`: nobody
+   * looks at it, so where something stands in its way it may lie to another side (turnFree).
+   */
+  private layDown(a: Avatar, v: Vec3, unseen = false): void {
     const anim = a.anim as CharacterAnimator;
     const p = a.root.position;
     const hit = this.physics?.raycast({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }, 60);
     if (hit) p.y = p.y + 1 - hit.dist;
     // The death falls backwards: face against the push, so the body lies along the way it was thrown.
     if (Math.hypot(v.x, v.z) > 0.3) a.root.rotation.y = Math.atan2(-v.x, -v.z);
-    a.root.rotation.x = 0;
+    a.root.rotation.x = a.root.rotation.z = 0;
+    if (unseen) this.turnFree(a, hit?.normal ?? null);
+    if (hit) this.lieAlong(a, hit.normal);
     anim.lieDown();
     a.ragdoll = new PosedBody();
+  }
+
+  /**
+   * A body laid down beside a wall or a crate went into it, legs sticking out (DEATH-POSE): it lies on the first side
+   * where nothing stands as far as its hands reach: the way it was thrown, then to its left, its right, the other way
+   * round. One short ray a side along the ground (`n`: its normal), four at most, once a death, most often one; no side
+   * free: the way it was thrown.
+   */
+  private turnFree(a: Avatar, n: Vec3 | null): void {
+    const p = a.root.position;
+    const yaw = a.root.rotation.y;
+    const reach = LIE_CLEAR * (a.root.scaling.y || 1);
+    for (const turn of LIE_SIDES) {
+      // (On its back, its head lies behind it.)
+      const x = -Math.sin(yaw + turn), z = -Math.cos(yaw + turn);
+      const rise = n && n.y > LIE_STEEPEST ? -(n.x * x + n.z * z) / n.y : 0;
+      const len = Math.hypot(1, rise);
+      if (this.physics?.raycast({ x: p.x, y: p.y + LIE_RAY_UP, z: p.z }, { x: x / len, y: rise / len, z: z / len }, reach * len)) continue;
+      a.root.rotation.y = yaw + turn;
+      return;
+    }
+  }
+
+  /**
+   * A body laid down on a slope lies along it (level, an arm or a leg went into the hillside: DEATH-POSE). Two rays, at
+   * its head and its feet, once a death; `n` is the ground's normal where it fell. Only where both find ground near the
+   * level it lies on, and the ground between them is that slope: at a ledge, a step or a wall it lies level.
+   */
+  private lieAlong(a: Avatar, n: Vec3): void {
+    if (n.y > 0.9995 || n.y < LIE_STEEPEST) return;
+    const p = a.root.position;
+    const size = a.root.scaling.y || 1;
+    const yaw = a.root.rotation.y;
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    // The ground under a point of the body, `z` metres ahead of its root (null: none within a metre up or down).
+    const ground = (z: number): number | null => {
+      const from = { x: p.x + s * z * size, y: p.y + 1, z: p.z + c * z * size };
+      const hit = this.physics?.raycast(from, { x: 0, y: -1, z: 0 }, 2);
+      return hit && hit.dist > 0.02 ? from.y - hit.dist : null;
+    };
+    const head = ground(LIE_HEAD);
+    const feet = ground(LIE_FEET);
+    if (head === null || feet === null) return;
+    const rise = (feet - head) / ((LIE_FEET - LIE_HEAD) * size);
+    const pitch = Math.atan(rise);
+    if (Math.abs(pitch - Math.atan2(-(n.x * s + n.z * c), n.y)) > LIE_AGREE) return;
+    a.root.rotation.x = -pitch;
+    a.root.rotation.z = Math.asin(Math.max(-1, Math.min(1, -(n.x * c - n.z * s))));
+    p.y = head - rise * LIE_HEAD * size;
+  }
+
+  /** Alive again in the same avatar: the ragdoll goes, the pose thaws and it stands upright (a body on a slope lay along it). */
+  private standUp(a: Avatar): void {
+    a.ragdoll?.dispose();
+    a.ragdoll = undefined;
+    a.root.rotation.x = a.root.rotation.z = 0;
+    if (a.anim instanceof CharacterAnimator) a.anim.thawPose();
   }
 
   /** Dead bodies now: by tier, frozen, and physics bodies awake (the perf check reads these). */
@@ -3159,7 +3280,7 @@ export class GameView {
   muzzleOf(slot: number, off = false): Vec3 | null {
     const a = this.avatars.get(slot);
     // (`off`: the second gun of their pair, while it is in their hand; else the gun they held.)
-    const m = off && a?.pair?.muzzle && a.pair.up > 0 ? a.pair.muzzle : a?.muzzle;
+    const m = off && a?.pair?.muzzle && a.pair.up > 0 ? a.pair.muzzle : firingMuzzle(a);
     if (!m || m.node.isDisposed() || !m.node.isEnabled(false)) return null;
     m.node.computeWorldMatrix(true);
     const p = Vector3.TransformCoordinates(m.local, m.node.getWorldMatrix());
@@ -3496,12 +3617,12 @@ export class GameView {
   /** A brief muzzle flash on a remote player's gun: the pack's flash for that weapon (muzzleFlash.ts), else the plain star. */
   remoteFlash(slot: number, def?: WeaponDefinition, alt = false, off = false, gated = false, together = false): void {
     const a = this.avatars.get(slot);
-    if (!a?.muzzle) return;
+    if (!a || !firingMuzzle(a)) return;
     const barrel = alt ? def?.view.altShot : undefined;
     if (def && !barrel && noMuzzleFlash(def)) return;
     // A pair's second gun flashes at its own muzzle; with Reduce flashing on the pair shares one flash (PairFlashGate:
     // never both at once, never more often than one gun's rounds). `gated`: the caller's gate already chose (yours).
-    const pair = a.pair?.muzzle && a.pair.up > 0 ? a.pair : null;
+    const pair = !a.mounted && a.pair?.muzzle && a.pair.up > 0 ? a.pair : null;
     // (Their rounds come a snapshot at a time: the tick is this page's clock's, and both guns' rounds in one message
     // are `together`, so the flash takes turns between the guns.)
     if (pair && def && !gated && !pair.gate.allow({ tick: Math.round(performance.now() / (1000 / TICK_RATE)), gun: off ? 'left' : 'right', interval: def.fireIntervalTicks, paired: true, calm: reduceFlashing(), together })) {
@@ -3516,7 +3637,10 @@ export class GameView {
     if (fm <= 0) return;
     const mult = reduceFlashing() ? Math.min(1, fm) : fm;
     // Its light on the walls and faces round it (flashLights.ts), from the gun's muzzle.
-    if (set.muzzle) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(set.muzzle), Math.min(1, mult));
+    const from = firingMuzzle(set);
+    // (A mounted gun's from a little inside its barrel: right at its wide mouth the light burnt the metal white.)
+    const lamp = set.mounted ? { node: set.mounted.node, local: set.mounted.local.add(MOUNT_LIGHT_BACK) } : from;
+    if (lamp) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(lamp), Math.min(1, mult));
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -3560,10 +3684,11 @@ export class GameView {
   private readonly muzzleScratch = new Vector3();
 
   private placeRemoteFlash(a: GunFx): void {
-    if (!a.flashRig || !a.muzzle) return;
-    a.muzzle.node.computeWorldMatrix(true);
-    const m = a.muzzle.node.getWorldMatrix();
-    const at = Vector3.TransformCoordinates(a.muzzle.local, m);
+    const from = firingMuzzle(a);
+    if (!a.flashRig || !from) return;
+    from.node.computeWorldMatrix(true);
+    const m = from.node.getWorldMatrix();
+    const at = Vector3.TransformCoordinates(from.local, m);
     const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), m).normalize();
     a.flashRig.root.position.copyFrom(at);
     a.flashRig.root.lookAt(at.add(fwd));
@@ -3814,7 +3939,8 @@ export class GameView {
     return this.scene.getEngine().getAspectRatio(this.camera);
   }
 
-  setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0): void {
+  /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
+  setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
     this.steadyEye.yaw = yaw;
@@ -3837,6 +3963,7 @@ export class GameView {
     const split = this.seats.length > 1;
     // (Split screen: a view wider than 21:9 keeps that shape's side-to-side field of view; viewsProbe.ts viewFov.)
     this.camera.fov = split ? viewFov(fov, this.scene.getEngine().getAspectRatio(this.camera)) : fov;
+    this.camera.minZ = behind ? thirdPersonNear(this.camera.fov, this.scene.getEngine().getAspectRatio(this.camera), behind === 'open') : NEAR;
     // Through a scope characters keep their full detail as far as they look as big as at the switch distance unzoomed.
     this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
     // (Split screen: as the seat that magnifies most sees them.)
@@ -4290,7 +4417,7 @@ export class GameView {
     }
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
-      if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
+      if (a && firingMuzzle(a) && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
     }
     this.kickShot = !!barrel;
     // A muzzle attachment's flash (game/attachments.ts): a suppressor's small, a brake's bigger, a flash hider's none.
@@ -4337,7 +4464,7 @@ export class GameView {
       this.ownFlashes[left ? 'left' : 'right']++;
       // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
       // (Split screen: the other seats see it on your character's gun, as they see anyone's; its light is that one's.)
-      const others = this.seats.length > 1 && slot !== undefined && !thirdPerson && this.seatOfSlot(slot) === this.seat.index && !!this.avatars.get(slot)?.muzzle;
+      const others = this.seats.length > 1 && slot !== undefined && !thirdPerson && this.seatOfSlot(slot) === this.seat.index && !!firingMuzzle(this.avatars.get(slot));
       if (others) this.remoteFlash(slot!, def, alt, !!gun?.off, true);
       else if (!thirdPerson) {
         const at = this.localMuzzle(left);
@@ -5045,11 +5172,7 @@ export class GameView {
           continue;
         }
       }
-      if (p.alive && a.ragdoll) {
-        a.ragdoll.dispose();
-        a.ragdoll = undefined;
-        if (a.anim instanceof CharacterAnimator) a.anim.thawPose();
-      }
+      if (p.alive && a.ragdoll) this.standUp(a);
       a.wasAlive = p.alive;
       // While ragdolled the body stays where it fell; physics moves the bones.
       if (!a.ragdoll) {
@@ -7281,6 +7404,7 @@ export class GameView {
     let cockpit: { m: ClientMount; node: TransformNode } | null = null;
     const split = this.seats.length > 1;
     if (split) for (const s of this.seats) s.cockpitNow = s.ownTurret = null;
+    for (const a of this.avatars.values()) a.mounted = null;
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
@@ -7344,6 +7468,7 @@ export class GameView {
         }
       } else if (m.def.turret && m.alive) this.turnTurret(m, node);
       if (m.def.glow) this.arcSentryGlow(m, node, now);
+      if (m.alive) this.manGuns(m, node);
     }
     let drive: CockpitDrive | null = null;
     if (cockpit) {
@@ -7358,6 +7483,17 @@ export class GameView {
       const d = m ? { steer: this.sprung.get(m.index)?.steer ?? 0, speed: m.vel.x * Math.sin(m.shown.yaw) + m.vel.z * Math.cos(m.shown.yaw) } : null;
       this.withSeat(s, () => this.cockpitInterior.update(m?.index ?? null, s.cockpitNow?.node ?? null, m?.def ?? null, d));
     }
+  }
+
+  /** The gunners of a mount whose model draws their gun fire from that gun's barrel (SeatDef.muzzle), not from their hands. */
+  private manGuns(m: ClientMount, node: TransformNode): void {
+    m.def.seats.forEach((s, i) => {
+      const a = s.muzzle ? this.avatars.get(m.seats[i] ?? -1) : undefined;
+      if (!a) return;
+      a.mounted = mountMuzzle(node, m.def, i, m.shown.aimYaw - m.shown.yaw);
+      // (Placed this frame: its flash and rounds are put on it before the frame is drawn.)
+      if (a.mounted) node.computeWorldMatrix(true);
+    });
   }
 
   /** A driven vehicle's exhaust shimmers behind it (heatHaze.ts): low at its back, stronger with speed. */
@@ -8137,11 +8273,12 @@ export class GameView {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
     // Without a muzzle this frame, the shot's star waits a few frames for it rather than being used up (starFlashOn).
-    const on = starFlashOn(a, now, !!a.muzzle);
+    const from = firingMuzzle(a);
+    const on = starFlashOn(a, now, !!from);
     a.flash.setEnabled(on);
-    if (on && a.muzzle) {
-      a.muzzle.node.computeWorldMatrix(true);
-      a.flash.position.copyFrom(Vector3.TransformCoordinates(a.muzzle.local, a.muzzle.node.getWorldMatrix()));
+    if (on && from) {
+      from.node.computeWorldMatrix(true);
+      a.flash.position.copyFrom(Vector3.TransformCoordinates(from.local, from.node.getWorldMatrix()));
     }
   }
 

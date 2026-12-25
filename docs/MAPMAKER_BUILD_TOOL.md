@@ -470,7 +470,7 @@ switches (`placementWithOption`, `placementWithPart` in `editor/setPieceEdit.ts`
 
     node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out | -> <steps.json> [more…]
 
-(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Smythe's
+(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Aldergrove's
 south front runs in 60 ms; the browser replay (`tools/maps/replay-steps.mjs`, kept to check a list against the real
 MapMaker) took minutes.
 
@@ -551,7 +551,7 @@ inspector takes them `facing` (degrees, 0 is +z), `radius` (left out: the kind's
 every side's); a jump link's landing in `to`. With `"gone": true` the hint of that kind within a metre of `at` goes.
 Advice for bots only (docs/BOTS.md, "Bot hints (map data)"): nothing solid, nothing drawn, no prop.
 
-**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
+**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. Jasper's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
 that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without
 ids). Set pieces, tiles and map fields match exactly; things too, except under a Flatten: the browser's held brush

@@ -96,3 +96,37 @@ Ordinary fights; what is inside something solid counted the same way for all thr
 The far bodies' limbs are as the first five commits left them: the sixth touches only bodies laid down out of view.
 Many at once (six runs of a ring of 44 and a blast): bodies stopped to make room with a limb in the air or standing, 26
 before, 0 and 0 after.
+
+## A far body that stayed sitting (25 Dec 2026)
+
+`deathPose.test.ts` failed once on GitHub ("core.ember, killed far off": the neck 0.50 m up, the limit 0.36), in a check
+whose change has nothing to do with bodies. The throw has a little chance in it (`Math.random()`), so the test sees new
+falls each time. Repeated with chance numbers written down, three looks thrown four ways on a flat floor:
+
+| 4,800 far bodies (60 steps a second) | before | after |
+|---|---|---|
+| stopped sitting up, the head half a metre over the floor | 9 | 0 |
+| time until a body stops, on average | 73.3 steps | 73.5 steps |
+
+About one far body in 530, so one run of that test in about 45. It came down on its hips with the chest upright and was
+tipping over slowly; its hips hardly moved, and that counted as lying still for the 0.35 s after which a body is stopped.
+Now one that isn't lying counts as at rest only when its trunk has stopped turning (`TIPPING`, 0.3 rad/s); it stops within
+its two seconds as before, or once it leans against something and is still. Near bodies (ten parts, 480 falls): the same
+but for three that stop 0.1 to 1.3 s later. Three of the falls are tests with their chance numbers. No pictures of this:
+it is counted from the joints' heights.
+
+**Thrown against a wall** 0.9 m and 0.5 m behind them, at 1.5 to 5 m/s (120 falls each; `count-stops.test.ts.txt`: every
+fall has a twin with the same chance numbers that isn't stopped for ten seconds):
+
+| | far, 0.9 m | far, 0.5 m | near, 0.9 m | near, 0.5 m |
+|---|---|---|---|---|
+| hips upright when stopped, before | 9 | 19 | 19 | 23 |
+| ... after | 3 | 7 | 15 | 17 |
+| ... the twin after ten seconds | 2 | 5 | 14 | 7 |
+| would sink 12 cm or more further, before | 11 | 13 | 11 | 21 |
+| ... after | 6 | 11 | 9 | 20 |
+| steps until it stops, before and after | 78, 82 | 77, 88 | 120, 133 | 106, 127 |
+
+Most that would sink further sit with the hips on the floor and the back against the wall, and slide down it for two to
+ten seconds more. Nothing is done about them here: a fallen fighter propped against a wall looks right, and each second
+is a body kept awake.

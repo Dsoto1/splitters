@@ -617,7 +617,7 @@
       "category": "Furniture",
       "assetVersion": 2,
       "notes": {
-        "1": "First version (St. John's step 4): a dorm room's two Desks with Hutches side by side, 0.15 m apart, a Chair pushed in at each, as one prop: what were four props a room is one (a map as played holds at most 4,096 entities). Collides as the two desks' boxes (desk and hutch each, as a Desk with Hutch does); the chairs, pushed in, do not (as the separate ones, placed not solid, did not). Variant 'empty': the same desks without chairs (a shut room).",
+        "1": "First version (St. Jasper's step 4): a dorm room's two Desks with Hutches side by side, 0.15 m apart, a Chair pushed in at each, as one prop: what were four props a room is one (a map as played holds at most 4,096 entities). Collides as the two desks' boxes (desk and hutch each, as a Desk with Hutch does); the chairs, pushed in, do not (as the separate ones, placed not solid, did not). Variant 'empty': the same desks without chairs (a shut room).",
         "2": "The two desks flush (owner, 2026-11-21: \"the desks themselves do not need to be separated, they can be flush next to one another and moved back to the corner\"): no gap between them, 2.8 m long (was 2.95 with 0.15 m between); the dorm pieces put the run in the room's corner by the window."
       },
       "size": [
@@ -737,7 +737,7 @@
       "category": "Furniture",
       "assetVersion": 2,
       "notes": {
-        "1": "First version (St. John's step 5): four single school desks in a row, two each side of a 0.7 m aisle, each a wooden top on a steel frame with a book shelf, a Chair pushed in at each on +z (pupils face -z): what would be eight props is one (a map as played holds at most 4,096 entities). Collides as the four desks' boxes; the chairs, pushed in, do not. Variant 'empty': no chairs.",
+        "1": "First version (St. Jasper's step 5): four single school desks in a row, two each side of a 0.7 m aisle, each a wooden top on a steel frame with a book shelf, a Chair pushed in at each on +z (pupils face -z): what would be eight props is one (a map as played holds at most 4,096 entities). Collides as the four desks' boxes; the chairs, pushed in, do not. Variant 'empty': no chairs.",
         "2": "The book tray starts behind the desk's back plate (2026-11-26): no coplanar faces of two shades (off the coplanar list)."
       },
       "size": [
@@ -1049,7 +1049,7 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 9, photos 11 and 21): a pale stone altar 2.2 m wide under a white cloth, a frontal of cloth on its face (green, or red), two plain unlit candlesticks, before a reredos 3 m wide and 3.2 m high (blind arches, a plain brass cross). Front +z. Collides as the altar and the reredos (bounds within)."
+        "1": "First version (St. Jasper's step 9, photos 11 and 21): a pale stone altar 2.2 m wide under a white cloth, a frontal of cloth on its face (green, or red), two plain unlit candlesticks, before a reredos 3 m wide and 3.2 m high (blind arches, a plain brass cross). Front +z. Collides as the altar and the reredos (bounds within)."
       },
       "size": [
         3.0,
@@ -1111,7 +1111,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a mess hall table 3.9 m long and 0.76 m wide, a pale top on dark steel legs, five dark chairs pushed in along each long side and two napkin holders: one prop where there would be eleven. Collides as the table; the chairs, pushed in, do not. Variant bare: no chairs."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a mess hall table 3.9 m long and 0.76 m wide, a pale top on dark steel legs, five dark chairs pushed in along each long side and two napkin holders: one prop where there would be eleven. Collides as the table; the chairs, pushed in, do not. Variant bare: no chairs."
       },
       "size": [
         3.9,
@@ -1178,7 +1178,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): the Mess Table 1.8 m long with two chairs a side. Collides as the table. Variant bare: no chairs."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): the Mess Table 1.8 m long with two chairs a side. Collides as the table. Variant bare: no chairs."
       },
       "size": [
         1.8,
@@ -1245,7 +1245,7 @@
       "category": "Furniture",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a slim wooden lectern 1.2 m high and 0.46 m deep: a plinth, a panelled column, a sloped reading top with a lip (the speaker stands on -z). Collides as its box."
+        "1": "First version (St. Jasper's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a slim wooden lectern 1.2 m high and 0.46 m deep: a plinth, a panelled column, a sloped reading top with a lip (the speaker stands on -z). Collides as its box."
       },
       "size": [
         0.7,
