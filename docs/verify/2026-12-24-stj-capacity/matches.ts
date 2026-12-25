@@ -1,5 +1,5 @@
 // Do the bots play a changed copy as they played the one before? One match at a time; run both copies on the same modes and seeds.
-//   node --experimental-transform-types --no-warnings matches.ts <map.json> <mode> <seed> <out.json> [bots, 24] [minutes, 3] [areas.json]
+//   node --experimental-transform-types --no-warnings matches.ts <map.json> <mode, as core.tdm> <seed> <out.json> [bots, 24] [minutes, 3] [areas.json]
 //   node --experimental-transform-types --no-warnings matches.ts table <out.json …>
 // Kept for every match: kills and deaths, how often a bot got stuck (its own check: pushing and moving under 0.6 m) and where, how often the
 // game had to put somebody back into the play area, seconds in each named area (areas.json: name → box), and the score.
@@ -48,6 +48,7 @@ const { readPropMesh }: any = await import('../../../packages/server/src/propMes
 await Promise.all([s.initPhysics(), M.initNavigation()]);
 const areas: Record<string, Box> = areasFile ? JSON.parse(readFileSync(areasFile, 'utf8')) : {};
 const map = s.loadMap(readFileSync(file!, 'utf8')).map;
+if (!s.rulesForMode(map, mode)) throw new Error(`the game knows no mode ${mode} (core.tdm, core.ctf, core.koth, core.elim …)`);
 const rules = { ...s.rulesForMode(map, mode), scoreLimit: 0, timeLimitSeconds: 0, warmupSeconds: 0 };
 if (rules.teamSizes?.length === 2) rules.teamSizes = [Number(bots) / 2, Number(bots) / 2];
 const match = new M.Match(map, rules, Number(seed), { propMeshes: readPropMesh });

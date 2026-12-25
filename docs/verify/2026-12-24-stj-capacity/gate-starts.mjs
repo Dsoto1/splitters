@@ -2,7 +2,7 @@
 // given, instead of at the one start the match draws by lot. It is the gate's own script, tools/perf/perf96.mjs, with one addition: a
 // scenario "startN" holds the player on the N-th start of the list, looking the way that start looks, with everybody else where the match has
 // them. The list: every STEP-th start with a side (3) that stands in the same place on the two maps named first.
-//   [STEP=3] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
+//   [STEP=3 | START=<id>,<id>] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
 // Writes the counts, prints them beside each other (all draws, and those without the characters and what they hold) and leaves what drew them, by
 // pass and mesh, in <out.json>.<build>.json for gate-who.mjs. Five minutes of warming up a map, then ten seconds a start. (A copy of the script
 // stands beside the original while it runs: hence a scratch checkout.)
@@ -10,9 +10,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 const [tree, mapA, mapB, out, ...dists] = process.argv.slice(2);
-const starts = (f) => new Map(JSON.parse(readFileSync(f, 'utf8')).entities.filter((e) => e.kind === 'spawn' && e.faction).map((e) => [e.id, [...e.position, e.yaw ?? 0]]));
+const starts = (f) => new Map(JSON.parse(readFileSync(f, 'utf8')).entities.filter((e) => e.kind === 'spawn' && (e.faction || process.env.START)).map((e) => [e.id, [...e.position, e.yaw ?? 0]]));
 const a = starts(mapA), b = starts(mapB), STEP = +(process.env.STEP ?? 3);
-const list = [...a].filter(([id, p]) => b.has(id) && p.every((v, i) => Math.abs(v - b.get(id)[i]) < 0.01)).filter((_, i) => i % STEP === 0);
+const list = [...a].filter(([id, p]) => b.has(id) && p.every((v, i) => Math.abs(v - b.get(id)[i]) < 0.01)).filter(([id], i) => (process.env.START ? process.env.START.split(',').includes(id) : i % STEP === 0));
 const own = `${tree}/tools/perf/perf96.mjs`, copy = `${tree}/tools/perf/gate-starts.tmp.mjs`;
 let src = readFileSync(own, 'utf8');
 const put = (at, text) => { if (src.split(at).length !== 2) throw new Error(`perf96.mjs has changed: ${at}`); src = src.replace(at, () => text + at); };
