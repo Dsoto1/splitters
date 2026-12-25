@@ -1,0 +1,18 @@
+{
+ "$comment": "maps/test_coverage.json (one of everything), not St. Jasper's: one tennis court fence and net on the free flat ground north of the last row of props, 10 m from it and 145 m from the nearest start. It goes on when the piece lands.",
+ "steps": [
+  {
+   "op": "place",
+   "what": "The Tennis Court Fence and Net, whole, on free ground",
+   "pick": "prop:kit.fence.tennis_court",
+   "x": -60,
+   "z": 143.5,
+   "pos": [
+    -60,
+    -0.15,
+    143.5
+   ],
+   "facing": 90
+  }
+ ]
+}

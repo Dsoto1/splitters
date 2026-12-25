@@ -16,7 +16,7 @@ index 127f1191a..e49932087 100644
 +      ],
        "chalkboard": [
 diff --git a/content/kitprops/fence.json b/content/kitprops/fence.json
-index 84f779b5f..897a9e224 100644
+index 84f779b5f..09b346fff 100644
 --- a/content/kitprops/fence.json
 +++ b/content/kitprops/fence.json
 @@ -202,2 +202,26 @@
@@ -35,7 +35,7 @@ index 84f779b5f..897a9e224 100644
 +        "kind": "tenniscourt", "fence": [16.4, 29.2], "top": 2.97, "mid": 1.75, "post": 0.08, "rail": 0.05, "bays": [5, 8],
 +        "gate": { "from": 3, "clear": 2.6, "high": 2.4 },
 +        "mesh": [[0.15, 0.013], [0.42, 0.034]], "cords": [[0.12, 0.013], [0.3, 0.026]],
-+        "net": { "span": 12.8, "ends": 1.07, "middle": 0.914, "post": 0.08 },
++        "net": { "span": 12, "ends": 1.07, "middle": 0.914, "post": 0.08 },
 +        "bars": 0.25
 +      },
 +      "lods": [
@@ -80,16 +80,17 @@ index c6adcec83..f718458b2 100644
  
 diff --git a/packages/shared/test/tennisCourt.test.ts b/packages/shared/test/tennisCourt.test.ts
 new file mode 100644
-index 000000000..a4fff639c
+index 000000000..0737ec6e4
 --- /dev/null
 +++ b/packages/shared/test/tennisCourt.test.ts
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,146 @@
 +// The Tennis Court Fence and Net (kit.fence.tennis_court, tools/content/kit/court.mjs): one piece is a whole court's
 +// fence, its two gateways and its net. Nobody of any size gets through the mesh or over it, not even from the net's top
 +// (it collides as posts and upright bars: a body in the air stands on a level rail from 0.2 m below it, and so went up
 +// from rung to rung), everybody walks through the gateways and jumps the net, and sight and most rounds go through.
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { BODY_SIZES, PhysicsWorld, buildMapGeometry, emptyInput, getProp, initPhysics, propBoxes, propMaterial, stepMovement, type BodySize, type MapDocument, type MapEntity, type MoveState, type Vec3 } from '../src/index.ts';
++import { NavWorld, initNavigation } from '../src/nav/index.ts';
 +import { makeMap } from './helpers.ts';
 +
 +const ID = 'kit.fence.tennis_court';
@@ -108,7 +109,7 @@ index 000000000..a4fff639c
 +
 +let physics: PhysicsWorld;
 +beforeAll(async () => {
-+  await initPhysics();
++  await Promise.all([initPhysics(), initNavigation()]);
 +  physics = new PhysicsWorld(buildMapGeometry(court()), null);
 +});
 +
@@ -152,7 +153,7 @@ index 000000000..a4fff639c
 +  it('nobody gets over it from the top of the net either, the highest thing to stand on beside it', () => {
 +    const over: string[] = [];
 +    for (const size of SIZES)
-+      for (const x of [-6, -4, 0, 3, 5.5])
++      for (const x of [-5.8, -4, 0, 3, 5.5])
 +        // At a side's middle and beside its posts, and at both ends of the court.
 +        for (const to of [[10.4, 0], [10.4, 0.6], [10.4, -2.4], [-10.4, 0], [-10.4, 1.7], [2, 17], [-3, -17]] as const) {
 +          const way = run(size, [x, 0], to, 3, (_, t) => t % 9 < 4, 1.1);
@@ -176,7 +177,7 @@ index 000000000..a4fff639c
 +  it('the net stops a runner, a jump clears it, and there is room round its ends', () => {
 +    for (const size of SIZES)
 +      for (const dir of [1, -1]) {
-+        for (const x of [-6, -2.5, 0, 4]) {
++        for (const x of [-5.4, -2.5, 0, 4]) {
 +          const to = [x, dir * 3] as const;
 +          expect(arrives(run(size, [x, -dir * 3], to, 3), to), `${size} at ${x}`).toBe(false);
 +          expect(arrives(run(size, [x, -dir * 3], to, 4, (p) => Math.abs(p.z) < 0.95), to), `${size} at ${x}, jumping`).toBe(true);
@@ -184,6 +185,28 @@ index 000000000..a4fff639c
 +        const past = [7.3, dir * 3] as const;
 +        expect(arrives(run(size, [7.3, -dir * 3], past, 3), past), `${size} past its end`).toBe(true);
 +      }
++  });
++
++  it('bots pass the net round its ends too, and get in and out by the gateways', () => {
++    // (They keep 0.8 m from everything: with the net's posts 1.7 m from the fence they went out by one gateway, round
++    // the whole court and in by the other, 70 m to somebody 5 m away.)
++    for (const yaw of [0, 0.3, 1.1, Math.PI / 2]) {
++      const map = court();
++      const piece = map.entities.at(-1)! as unknown as { yaw: number };
++      piece.yaw = yaw;
++      const boxes = [...buildMapGeometry(map), ...propBoxes(map)];
++      const nav = NavWorld.build(boxes, null);
++      const at = (x: number, z: number): Vec3 => ({ x: x * Math.cos(yaw) + z * Math.sin(yaw), y: 0.02, z: -x * Math.sin(yaw) + z * Math.cos(yaw) });
++      const length = (a: Vec3, b: Vec3) => {
++        const way = nav.findPath(a, b);
++        if (!way) return Infinity;
++        return way.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - way[i]!.x, p.z - way[i]!.z), 0);
++      };
++      for (const side of [1, -1]) {
++        expect(length(at(side * 4, 2.5), at(side * 4, -2.5)), `round the net, turned ${yaw}`).toBeLessThan(14);
++        expect(length(at(side * (X + 2.5), side * GATE), at(side * (X - 2.5), side * GATE)), `by the gateway, turned ${yaw}`).toBeLessThan(6);
++      }
++    }
 +  });
 +
 +  it('one sees through all of it, and most rounds go through', () => {
@@ -209,10 +232,10 @@ index 000000000..a4fff639c
 +});
 diff --git a/tools/content/kit/court.mjs b/tools/content/kit/court.mjs
 new file mode 100644
-index 000000000..e471175df
+index 000000000..ce22f0482
 --- /dev/null
 +++ b/tools/content/kit/court.mjs
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,254 @@
 +// A tennis court's fence and net (kit-prop kind `tenniscourt`, family file content/kitprops/fence.json): the whole
 +// enclosure as one piece, because 30 chain-link panels and a net would be 31 props for one court.
 +//
@@ -322,7 +345,8 @@ index 000000000..e471175df
 + * - `gate` { `from`: the bay between the corner and the gateway, `clear`: its free width, `high`: its free height }: on
 + *   each long side, its two leaves stand open, flat against the fence outside;
 + * - `mesh` [[spacing, wire], …] and `cords` [[spacing, cord], …]: the fence's and the net's, one pair a level of detail;
-+ * - `net` { `span`: between its posts' middles, `ends`, `middle`: its height there, `post` };
++ * - `net` { `span`: between its posts' middles, `ends`, `middle`: its height there, `post` }; bots keep 0.8 m from
++ *   everything, so 2 m and more between a post and the fence, or they can't get round it;
 + * - `bars`: how far apart the upright bars stand that it collides as between its posts.
 + * `look`: `iron`, `cord`, `band` (hex), `grime`.
 + *
