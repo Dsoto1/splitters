@@ -40,9 +40,28 @@ The patch applies to today's main; the pieces' tables have to be made anew with 
 | 5 | Ceilings on the ground floor, the washroom's worst | Brown and coarse. A lamp hangs so close under its ceiling that it only grazes it; upstairs the lamps of the floor below light the ceiling through the floor, and down here there are none below | A hidden lamp under the floor (0.9 m down, reach 8 m). Tried in pictures: the ceiling turns pale and mostly smooth, and the arches' dark undersides light up | **1 light for the washroom, 3 more for the entrance hall, the stairs and the middle of the corridor.** About 10 for the whole floor, an estimate. 221 of 256 are in use |
 | | The stair halls at both ends | Empty but for a chair: 36 m² at each end on the ground floor, 34 m² on the top floor | An honours board and a bench or a trophy case in each of the four | About 8 props, an estimate, not tried. 56 are left on the map and other lists want some |
 
-The lists: the washroom's lamp is step 17 above; [`steps-walk-pryce-ceilings.json`](steps-walk-pryce-ceilings.json), 3 steps, `SEED=232`, holds the other three, so that they can be left out;
+The lists: the washroom's lamp is step 17 above; [`steps-walk-pryce-ceilings.json`](steps-walk-pryce-ceilings.json), 3 steps, `SEED=232`, holds the other three, so that they can be left out; since 25 December, 19:36 UTC, with a reach of 5.5 m, below;
 [`steps-pryce-stair-halls.json`](steps-pryce-stair-halls.json), 24 steps, `SEED=233`, an honours board and two benches side by side for each of the four stair halls: **12 props, no new kind,** the estimate of draws unchanged. No new gap
 just as wide as a body. [Pictures, High](pictures/41-pryce-stair-halls.jpg); I looked at Low too, with the same portrait in all four. It is modest: the rooms are still large and quiet, and one bench looks small on that wall. The pictures show one; you chose two side by side (17:38 UTC), which the list holds now and I haven't pictured.
+
+### The three lamps with a shorter reach (25 December, evening)
+
+Capacity measured the three lamps at 8 m: too dear on Low. The list now has them at **5.5 m**, same places, same strength. They end 0.6 m above the upper floor's boards. Pictures from this container (software), hour 15:00, on main `811eeb23c` with list 231.
+Mean brightness (0 to 255) of the picture's top quarter, mostly ceiling:
+
+| | Low: none | 8 m | **5.5 m** | High: none | 8 m | **5.5 m** |
+|---|---|---|---|---|---|---|
+| Entrance hall | 117 | 158 | **130** | 127 | 171 | **140** |
+| By the stairs | 107 | 155 | **120** | 113 | 163 | **127** |
+| The arch between stairs and corridor | 108 | 172 | **132** | 114 | 181 | **139** |
+| Corridor | 130 | 142 | **132** | 133 | 144 | **134** |
+
+- **The ceilings stay nearly as dark as before:** about a quarter to a third of what 8 m gave, still brown and coarse; in the corridor nothing one would see. What one does see is the arches' undersides, no longer near black.
+- The floor above: four views, Low and High, no difference beyond what two pictures of the same place differ by anyway.
+- Tried besides: 5 m from just under the floor (-0.1): 1 to 6 brighter than 5.5 m, but 0.9 m into the floor above. Without the corridor's lamp: the arch by the stairs stays dark (110).
+- Not measured here: the cost.
+
+[Pictures, Low, none / 8 m / 5.5 m](pictures/43-pryce-lamps.jpg).
 
 ## The count
 
