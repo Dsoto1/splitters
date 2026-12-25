@@ -5892,6 +5892,7 @@ export class Match {
         this.pendingEvents.push({ e: 'reel', s: c.reel.by, t: c.slot, on: 0, x: 1 });
         c.reel = undefined;
       }
+      c.bot?.moved();
     }
     return out;
   }
@@ -6664,10 +6665,10 @@ export class Match {
     return armed.filter((m) => m.by !== c && this.hostile(m.by, c));
   }
 
-  /** Gravity Inverters planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
+  /** Gravity Inverters and Rewind Mines planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
   private plantedMines(): Projectile[] {
     const out: Projectile[] = [];
-    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && p.spec.float) out.push(p);
+    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && (p.spec.float || p.spec.rewind)) out.push(p);
     return out;
   }
 
@@ -6688,6 +6689,7 @@ export class Match {
         ours: by === c || !this.hostile(by, c),
         shootable: !!p.spec.shootable,
         lifts: !!p.spec.float,
+        ...(p.spec.rewind ? { rewinds: true } : {}),
       };
     });
   }
