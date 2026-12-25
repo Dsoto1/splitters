@@ -230,7 +230,8 @@ export const settle = (page) => page.evaluate(async () => {
 });
 
 /** A screen of the menu with the reference's own choice, `v` wide and high (`touch`: a phone or a tablet); motion held still. */
-export async function openScreen(browser, base, screen, v, mode = null) {
+/** (`mode`: this mode, chosen in Change Mode as a player does; `map`: on this map instead of the reference's.) */
+export async function openScreen(browser, base, screen, v, mode = null, map = null) {
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, ...(v.touch ? { isMobile: true, hasTouch: true } : {}) });
   const page = await context.newPage();
   const errors = [];
@@ -239,13 +240,16 @@ export async function openScreen(browser, base, screen, v, mode = null) {
   if (v.notch) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { left: v.notch, right: v.notch, bottom: 21 } });
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
-  }, STATE);
+  }, map ? { ...STATE, 'cs.arcade': { ...STATE['cs.arcade'], map } } : STATE);
+  // (Split screen on a phone or tablet is offered with a controller only.)
+  if (v.touch && SCREENS[screen].query?.includes('seats=')) await page.addInitScript(() => { const pad = { id: 'Pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad, null, null, null]; });
   await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
   const [first, ...rest] = SCREENS[screen].open;
   for (const step of [first, ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
     await page.waitForSelector(step, { timeout: 30000 });
-    await page.evaluate((s) => document.querySelector(s).click(), step);
+    // (Custom match's button puts one player at the screen: with `seats` asked for, its page is opened as the couch screen does.)
+    await page.evaluate((s) => (s === '#nav-play' && location.search.includes('seats=') ? window.__front.go('play') : document.querySelector(s).click()), step);
   }
   await page.waitForSelector(SCREENS[screen].ready ?? '.setup-body', { timeout: 30000 });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
