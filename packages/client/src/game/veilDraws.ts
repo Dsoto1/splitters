@@ -13,14 +13,24 @@ export const VEIL_GAP_MS = 1500;
 
 export class VeilDraws {
   private from = 0;
+  private drawnAt: number | null = null;
 
-  /** Whether the frame at `now` (ms) is drawn: always, but for one behind the loading screen (`up`) with files on their way (`waiting`). */
+  /**
+   * Whether the frame at `now` (ms) is drawn: always, but for one behind the loading screen (`up`) with files on their way
+   * (`waiting`). Asked every time the browser gives the page a frame: that it does so again is how we know the last one
+   * is done. What the page itself spends on drawing says little: the graphics process does the work, and the page got 2
+   * frames a second while each took it a few milliseconds.
+   */
   due(now: number, up: boolean, waiting: number): boolean {
+    if (this.drawnAt !== null) {
+      this.from = now + Math.min(VEIL_GAP_MS, (now - this.drawnAt) * (1 / VEIL_SHARE - 1));
+      this.drawnAt = null;
+    }
     return !up || waiting === 0 || now >= this.from;
   }
 
-  /** A frame was drawn from `start` to `end` (ms): the next one waits until drawing is down to its share again. */
-  drew(start: number, end: number): void {
-    this.from = end + Math.min(VEIL_GAP_MS, (end - start) * (1 / VEIL_SHARE - 1));
+  /** A frame is being drawn, begun at `now` (ms): the next one waits until drawing is down to its share again. */
+  draws(now: number): void {
+    this.drawnAt = now;
   }
 }
