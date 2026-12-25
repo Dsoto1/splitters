@@ -739,13 +739,15 @@ class EnvLandHazePlugin extends MaterialPluginBase {
 
   override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
     if (shaderType !== 'fragment') return null;
-    const range = `${LAND_HAZE.full.toFixed(3)}, ${LAND_HAZE.none.toFixed(3)}`;
+    // (The engine's own mixing, with its power, is only worked out where the haze is thicker than any map's.)
+    const [full, none] = [LAND_HAZE.full.toFixed(3), LAND_HAZE.none.toFixed(3)];
     if (shaderLanguage === ShaderLanguage.WGSL) {
       return {
         '!fog=toLinearSpace\\(fog\\);': '',
         '!finalColor= *vec4f\\(mix\\(uniforms\\.vFogColor,finalColor\\.rgb,fog\\),finalColor\\.a\\);': `
 var envHaze: vec3f = mix(sqrt(uniforms.vFogColor), sqrt(max(finalColor.rgb, vec3f(0.0))), fog);
-envHaze = mix(envHaze * envHaze, mix(uniforms.vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${range}, uniforms.vFogInfos.w));
+envHaze *= envHaze;
+if (uniforms.vFogInfos.w > ${full}) { envHaze = mix(envHaze, mix(uniforms.vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${full}, ${none}, uniforms.vFogInfos.w)); }
 finalColor = vec4f(envHaze,finalColor.a);
 `,
       };
@@ -754,7 +756,9 @@ finalColor = vec4f(envHaze,finalColor.a);
       '!fog=toLinearSpace\\(fog\\);': '',
       '!finalColor\\.rgb=mix\\(vFogColor,finalColor\\.rgb,fog\\);': `
 vec3 envHaze = mix(sqrt(vFogColor), sqrt(max(finalColor.rgb, vec3(0.0))), fog);
-finalColor.rgb = mix(envHaze * envHaze, mix(vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${range}, vFogInfos.w));
+envHaze *= envHaze;
+if (vFogInfos.w > ${full}) { envHaze = mix(envHaze, mix(vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${full}, ${none}, vFogInfos.w)); }
+finalColor.rgb = envHaze;
 `,
     };
   }
