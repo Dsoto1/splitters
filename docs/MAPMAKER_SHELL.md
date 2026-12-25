@@ -163,7 +163,8 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
 - **Dig basement** (the building card): a storey under the ground floor with every bay of it, walled round, and a
   straight stair up placed where every floor stays walkable; then the Basement level is in hand. The ground is cut round
   it by the structure's ground step (docs/STRUCTURE_DESIGNER.md section 14). A basement's outer walls take doors, never
-  windows (they hold back the ground).
+  windows (they hold back the ground): no style whose opening has a sill (`isWindow`; until 2026-12-25 a step list could
+  put Twin sash or Classroom windows, a Shopfront or an Embrasure there; a basement saved with one is drawn as it was).
 
 The switches are stored per building in v65's `building.off` (`ceilings`, `supports`, `rails`; absent: all on).
 

@@ -475,7 +475,7 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
   const bays = new Set(storey.bays);
   const here = edgeAt(storey, bays, e);
   if (!canonicalEdgeKey(bays, e)) return 'Openings go in a building’s walls: draw a Room or Floor first';
-  // (The Build tool's Opening builds the wall with it where an edge inside the building has none: `buildsWall`.)
+  // (`buildsWall`: the Build tool's Opening asks, which builds the wall with it where an edge inside the building has none.)
   if (here.style === 'none' && !isOutline(bays, e) && !buildsWall) return 'No wall here: draw a Wall first, then the opening in it';
   if (corner) {
     const n = nextAlong(e);
@@ -484,12 +484,17 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
   }
   if (!styleFits(style, corner ? BAY : BAY / 2)) return corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)';
   // (MapMaker 2b, Dig basement) A basement's outer walls hold back the ground: no windows in them.
-  if (storey.z < 0 && isOutline(bays, e) && WINDOW_STYLES.has(style)) return 'A basement’s outer walls hold back the ground: no windows (a door or arch leads to a basement beside it)';
+  if (storey.z < 0 && isOutline(bays, e) && (buildsWall ? isWindow(style) : WINDOWS_2B.has(style))) return 'A basement’s outer walls hold back the ground: no windows (a door or arch leads to a basement beside it)';
   return null;
 }
 
-/** Edge styles that are windows (MapMaker 2b: none in a basement's outer walls). */
-const WINDOW_STYLES: ReadonlySet<BuildingEdgeStyle> = new Set(['window', 'window_arched', 'window_sash', 'windows', 'slit']);
+/** Whether an edge style is a window: an opening with a sill (MapMaker 2b: none in a basement's outer walls). */
+export const isWindow = (style: BuildingEdgeStyle): boolean => style !== 'open' && (shapeOf(style)?.openings ?? []).some(([, , sill]) => sill > 0);
+/**
+ * The windows 2b knew. Until 2026-12-25 the tool, too, went by this list and let the rest into a basement's outer walls
+ * (BASEMENT-WINDOWS); a basement saved with one of them is drawn as it was.
+ */
+const WINDOWS_2B: ReadonlySet<BuildingEdgeStyle> = new Set(['window', 'window_arched', 'window_sash', 'windows', 'slit']);
 
 /** Whether a body passes an edge of this style (MapMaker 2b's Walkable check): no wall, a doorway or an arch; not a wall, window, half wall or railing. */
 export const passable = (style: BuildingEdgeStyle | 'none'): boolean => !!PORT_KIND[style] || style === 'open';
