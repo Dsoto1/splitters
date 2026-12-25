@@ -1,0 +1,10 @@
+{
+ "what": "St. Jasper's, place 7 of the second walk outside, first half: the five low walls that close the streets' ends (steps-planting.json) in the halls' rough stone. Paint only, their copings stay.",
+ "steps": [
+  {"op": "paint", "id": "block_vqkik1n6qa", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "Tamarack Street's east end"},
+  {"op": "paint", "id": "block_jfklwxzggi", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The middle road's east end"},
+  {"op": "paint", "id": "block_kgwm9gpwlu", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The west cross street's north end"},
+  {"op": "paint", "id": "block_u1d2ghtvnb", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The east cross street's north end"},
+  {"op": "paint", "id": "block_1h0svgxfv1", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "The west street's north end"}
+ ]
+}

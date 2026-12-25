@@ -1,0 +1,9 @@
+{
+ "what": "St. Jasper's, place 7 of the second walk outside, second half: the drill field's four walls in the halls' rough stone instead of plain blocks. Paint only, their copings stay. It goes on with the assault course (steps-drill.json) and stays out with it.",
+ "steps": [
+  {"op": "paint", "id": "block_051", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "West wall, north half"},
+  {"op": "paint", "id": "block_053", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "and south half"},
+  {"op": "paint", "id": "block_055", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "North wall"},
+  {"op": "paint", "id": "block_057", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2", "what": "South wall"}
+ ]
+}

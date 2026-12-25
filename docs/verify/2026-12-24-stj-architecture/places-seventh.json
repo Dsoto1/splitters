@@ -1,0 +1,620 @@
+{
+ "places": {
+  "1 before the east door": [
+   -74.2,
+   -0.01,
+   -80
+  ],
+  "1 inside the east door": [
+   -79,
+   0.05,
+   -80
+  ],
+  "1 the walk by the bend": [
+   -72.8,
+   -0.03,
+   -71.5
+  ],
+  "1 the walk by the lamp and the oak": [
+   -69.8,
+   -0.63,
+   -90.3
+  ],
+  "1 the walk's end": [
+   -68.4,
+   -0.73,
+   -93.6
+  ],
+  "1 in the street": [
+   -68.4,
+   -0.73,
+   -97.5
+  ],
+  "1 the walk across the street": [
+   -57.5,
+   -0.35,
+   -101.8
+  ],
+  "1 the lawn west of it": [
+   -84,
+   -1.02,
+   -92
+  ],
+  "1 the lawn east of it": [
+   -67,
+   -0.26,
+   -85
+  ],
+  "2 Wexcombe east: slab": [
+   77.6,
+   0.01,
+   -88
+  ],
+  "2 Wexcombe east: inside": [
+   74,
+   0.05,
+   -88
+  ],
+  "2 Wexcombe east: lawn before": [
+   82,
+   -0.55,
+   -88
+  ],
+  "2 Wexcombe east: north of the slab": [
+   77.6,
+   0.05,
+   -84.5
+  ],
+  "2 Wexcombe east: south of the slab": [
+   77.6,
+   -0.34,
+   -91.5
+  ],
+  "2 Brennock west: slab": [
+   -45.5,
+   0.09,
+   -72
+  ],
+  "2 Brennock west: inside": [
+   -42,
+   0.05,
+   -72
+  ],
+  "2 Brennock west: lawn before": [
+   -50,
+   0.3,
+   -72
+  ],
+  "2 Brennock west: north of the slab": [
+   -45.5,
+   0.17,
+   -68.5
+  ],
+  "2 Brennock west: south of the slab": [
+   -45.5,
+   0.05,
+   -75.5
+  ],
+  "2 church west: slab": [
+   98.6,
+   2.42,
+   -60
+  ],
+  "2 church west: inside": [
+   102,
+   2.45,
+   -60
+  ],
+  "2 church west: lawn before": [
+   94,
+   2.33,
+   -60
+  ],
+  "2 church west: north of the slab": [
+   98.6,
+   2.4,
+   -56.5
+  ],
+  "2 church west: south of the slab": [
+   98.6,
+   2.37,
+   -63.5
+  ],
+  "2 health centre north: slab": [
+   -54,
+   0.15,
+   -138.6
+  ],
+  "2 health centre north: inside": [
+   -54,
+   0.2,
+   -142
+  ],
+  "2 health centre north: lawn before": [
+   -54,
+   0.15,
+   -134
+  ],
+  "2 health centre north: west of the slab": [
+   -57.5,
+   0.12,
+   -138.6
+  ],
+  "2 health centre north: east of the slab": [
+   -50.5,
+   0.14,
+   -138.6
+  ],
+  "4 inside the front door": [
+   -108,
+   0.05,
+   -63
+  ],
+  "4 where it crosses the cobbled walk": [
+   -108,
+   -0.39,
+   -52
+  ],
+  "4 the front door's walk": [
+   -108,
+   -0.56,
+   -10
+  ],
+  "4 the flagpole's walk": [
+   -108,
+   -0.56,
+   -4
+  ],
+  "4 behind the south-west maple": [
+   -129,
+   -1.05,
+   -41
+  ],
+  "4 behind the north-east maple": [
+   -87,
+   0.68,
+   -21
+  ],
+  "6 before the cannon": [
+   4.6,
+   0.07,
+   26.5
+  ],
+  "6 behind the cannon": [
+   4.6,
+   -0.02,
+   33
+  ],
+  "6 beside the cannon": [
+   7.4,
+   -0.04,
+   29.6
+  ],
+  "9 the first tree": [
+   191,
+   -8.03,
+   -133.5
+  ],
+  "9 the maple": [
+   191,
+   -7.88,
+   -115
+  ],
+  "9 before the rectory's windows": [
+   191,
+   -5.62,
+   -65.7
+  ]
+ },
+ "home": "1 the lawn west of it",
+ "box": {
+  "x0": -77.5,
+  "x1": -64,
+  "y0": -2,
+  "y1": 2,
+  "z0": -97,
+  "z1": -69
+ },
+ "pairs": [
+  [
+   "1 before the east door",
+   "1 inside the east door"
+  ],
+  [
+   "1 before the east door",
+   "1 the walk by the bend"
+  ],
+  [
+   "1 before the east door",
+   "1 the walk by the lamp and the oak"
+  ],
+  [
+   "1 before the east door",
+   "1 the walk's end"
+  ],
+  [
+   "1 before the east door",
+   "1 in the street"
+  ],
+  [
+   "1 before the east door",
+   "1 the walk across the street"
+  ],
+  [
+   "1 before the east door",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 before the east door",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 inside the east door",
+   "1 the walk by the bend"
+  ],
+  [
+   "1 inside the east door",
+   "1 the walk by the lamp and the oak"
+  ],
+  [
+   "1 inside the east door",
+   "1 the walk's end"
+  ],
+  [
+   "1 inside the east door",
+   "1 in the street"
+  ],
+  [
+   "1 inside the east door",
+   "1 the walk across the street"
+  ],
+  [
+   "1 inside the east door",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 inside the east door",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 the walk by the bend",
+   "1 the walk by the lamp and the oak"
+  ],
+  [
+   "1 the walk by the bend",
+   "1 the walk's end"
+  ],
+  [
+   "1 the walk by the bend",
+   "1 in the street"
+  ],
+  [
+   "1 the walk by the bend",
+   "1 the walk across the street"
+  ],
+  [
+   "1 the walk by the bend",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 the walk by the bend",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 the walk by the lamp and the oak",
+   "1 the walk's end"
+  ],
+  [
+   "1 the walk by the lamp and the oak",
+   "1 in the street"
+  ],
+  [
+   "1 the walk by the lamp and the oak",
+   "1 the walk across the street"
+  ],
+  [
+   "1 the walk by the lamp and the oak",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 the walk by the lamp and the oak",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 the walk's end",
+   "1 in the street"
+  ],
+  [
+   "1 the walk's end",
+   "1 the walk across the street"
+  ],
+  [
+   "1 the walk's end",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 the walk's end",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 in the street",
+   "1 the walk across the street"
+  ],
+  [
+   "1 in the street",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 in the street",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 the walk across the street",
+   "1 the lawn west of it"
+  ],
+  [
+   "1 the walk across the street",
+   "1 the lawn east of it"
+  ],
+  [
+   "1 the lawn west of it",
+   "1 the lawn east of it"
+  ],
+  [
+   "2 Wexcombe east: slab",
+   "2 Wexcombe east: inside"
+  ],
+  [
+   "2 Wexcombe east: slab",
+   "2 Wexcombe east: lawn before"
+  ],
+  [
+   "2 Wexcombe east: slab",
+   "2 Wexcombe east: north of the slab"
+  ],
+  [
+   "2 Wexcombe east: slab",
+   "2 Wexcombe east: south of the slab"
+  ],
+  [
+   "2 Wexcombe east: inside",
+   "2 Wexcombe east: lawn before"
+  ],
+  [
+   "2 Wexcombe east: inside",
+   "2 Wexcombe east: north of the slab"
+  ],
+  [
+   "2 Wexcombe east: inside",
+   "2 Wexcombe east: south of the slab"
+  ],
+  [
+   "2 Wexcombe east: lawn before",
+   "2 Wexcombe east: north of the slab"
+  ],
+  [
+   "2 Wexcombe east: lawn before",
+   "2 Wexcombe east: south of the slab"
+  ],
+  [
+   "2 Wexcombe east: north of the slab",
+   "2 Wexcombe east: south of the slab"
+  ],
+  [
+   "2 Brennock west: slab",
+   "2 Brennock west: inside"
+  ],
+  [
+   "2 Brennock west: slab",
+   "2 Brennock west: lawn before"
+  ],
+  [
+   "2 Brennock west: slab",
+   "2 Brennock west: north of the slab"
+  ],
+  [
+   "2 Brennock west: slab",
+   "2 Brennock west: south of the slab"
+  ],
+  [
+   "2 Brennock west: inside",
+   "2 Brennock west: lawn before"
+  ],
+  [
+   "2 Brennock west: inside",
+   "2 Brennock west: north of the slab"
+  ],
+  [
+   "2 Brennock west: inside",
+   "2 Brennock west: south of the slab"
+  ],
+  [
+   "2 Brennock west: lawn before",
+   "2 Brennock west: north of the slab"
+  ],
+  [
+   "2 Brennock west: lawn before",
+   "2 Brennock west: south of the slab"
+  ],
+  [
+   "2 Brennock west: north of the slab",
+   "2 Brennock west: south of the slab"
+  ],
+  [
+   "2 church west: slab",
+   "2 church west: inside"
+  ],
+  [
+   "2 church west: slab",
+   "2 church west: lawn before"
+  ],
+  [
+   "2 church west: slab",
+   "2 church west: north of the slab"
+  ],
+  [
+   "2 church west: slab",
+   "2 church west: south of the slab"
+  ],
+  [
+   "2 church west: inside",
+   "2 church west: lawn before"
+  ],
+  [
+   "2 church west: inside",
+   "2 church west: north of the slab"
+  ],
+  [
+   "2 church west: inside",
+   "2 church west: south of the slab"
+  ],
+  [
+   "2 church west: lawn before",
+   "2 church west: north of the slab"
+  ],
+  [
+   "2 church west: lawn before",
+   "2 church west: south of the slab"
+  ],
+  [
+   "2 church west: north of the slab",
+   "2 church west: south of the slab"
+  ],
+  [
+   "2 health centre north: slab",
+   "2 health centre north: inside"
+  ],
+  [
+   "2 health centre north: slab",
+   "2 health centre north: lawn before"
+  ],
+  [
+   "2 health centre north: slab",
+   "2 health centre north: west of the slab"
+  ],
+  [
+   "2 health centre north: slab",
+   "2 health centre north: east of the slab"
+  ],
+  [
+   "2 health centre north: inside",
+   "2 health centre north: lawn before"
+  ],
+  [
+   "2 health centre north: inside",
+   "2 health centre north: west of the slab"
+  ],
+  [
+   "2 health centre north: inside",
+   "2 health centre north: east of the slab"
+  ],
+  [
+   "2 health centre north: lawn before",
+   "2 health centre north: west of the slab"
+  ],
+  [
+   "2 health centre north: lawn before",
+   "2 health centre north: east of the slab"
+  ],
+  [
+   "2 health centre north: west of the slab",
+   "2 health centre north: east of the slab"
+  ],
+  [
+   "4 inside the front door",
+   "4 where it crosses the cobbled walk"
+  ],
+  [
+   "4 inside the front door",
+   "4 the front door's walk"
+  ],
+  [
+   "4 inside the front door",
+   "4 the flagpole's walk"
+  ],
+  [
+   "4 inside the front door",
+   "4 behind the south-west maple"
+  ],
+  [
+   "4 inside the front door",
+   "4 behind the north-east maple"
+  ],
+  [
+   "4 where it crosses the cobbled walk",
+   "4 the front door's walk"
+  ],
+  [
+   "4 where it crosses the cobbled walk",
+   "4 the flagpole's walk"
+  ],
+  [
+   "4 where it crosses the cobbled walk",
+   "4 behind the south-west maple"
+  ],
+  [
+   "4 where it crosses the cobbled walk",
+   "4 behind the north-east maple"
+  ],
+  [
+   "4 the front door's walk",
+   "4 the flagpole's walk"
+  ],
+  [
+   "4 the front door's walk",
+   "4 behind the south-west maple"
+  ],
+  [
+   "4 the front door's walk",
+   "4 behind the north-east maple"
+  ],
+  [
+   "4 the flagpole's walk",
+   "4 behind the south-west maple"
+  ],
+  [
+   "4 the flagpole's walk",
+   "4 behind the north-east maple"
+  ],
+  [
+   "4 behind the south-west maple",
+   "4 behind the north-east maple"
+  ],
+  [
+   "6 before the cannon",
+   "6 behind the cannon"
+  ],
+  [
+   "6 before the cannon",
+   "6 beside the cannon"
+  ],
+  [
+   "6 behind the cannon",
+   "6 beside the cannon"
+  ],
+  [
+   "9 the first tree",
+   "9 the maple"
+  ],
+  [
+   "9 the first tree",
+   "9 before the rectory's windows"
+  ],
+  [
+   "9 the maple",
+   "9 before the rectory's windows"
+  ],
+  [
+   "1 the walk's end",
+   "4 the front door's walk"
+  ],
+  [
+   "1 before the east door",
+   "2 Brennock west: slab"
+  ],
+  [
+   "6 before the cannon",
+   "4 the flagpole's walk"
+  ]
+ ]
+}
