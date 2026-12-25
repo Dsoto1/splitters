@@ -1272,7 +1272,9 @@ function fluted(m, rows, n, inks, eight = 0) {
  * the dark of the level joints in it comes back as a darker foot and a paler head, so its courses still read.
  */
 function shown(m) {
-  const bits = [];
+  // Its faces in pieces of a few centimetres: their heights by themselves, which leave most of them out, and PIECE numbers
+  // for each: place, colour, lean, way out, size. (Plain numbers: a lighter wall looks through all of them for every stone.)
+  const [faces, PIECE] = [[], 11];
   const corner = (i) => [m.P, m.N, m.C].map((A) => [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]]);
   for (let t = 0; t < m.I.length; t += 3) {
     if (m.hidden?.some(([a, b]) => t >= a && t < b)) continue;
@@ -1281,28 +1283,47 @@ function shown(m) {
     const face = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
     const area = Math.hypot(...face) / 2;
     if (area < 1e-8) continue;
-    // In pieces of a few centimetres.
     const k = Math.max(1, Math.ceil(Math.max(Math.hypot(...e), Math.hypot(...f), Math.hypot(...e.map((x, i) => x - f[i]))) / 0.05));
+    faces.push({ q, k, out: unit(face), size: area / (k * k) });
+  }
+  const heights = new Float64Array(sum(faces.map((f) => f.k * f.k)));
+  const all = new Float64Array(heights.length * PIECE);
+  let n = 0;
+  for (const { q: [q0, q1, q2], k, out, size } of faces)
     for (let i = 0; i < k; i++)
       for (let j = 0; i + j < k; j++)
-        for (const o of i + j < k - 1 ? [1 / 3, 2 / 3] : [1 / 3]) {
-          const [b, c] = [(i + o) / k, (j + o) / k];
-          const at = (n) => [0, 1, 2].map((x) => q[0][n][x] * (1 - b - c) + q[1][n][x] * b + q[2][n][x] * c);
-          bits.push({ p: at(0), up: unit(at(1))[1], c: at(2), face: unit(face), area: area / (k * k) });
+        for (let o = 1; o < (i + j < k - 1 ? 3 : 2); o++, n++) {
+          const [b, c] = [(i + o / 3) / k, (j + o / 3) / k];
+          const at = (what, x) => q0[what][x] * (1 - b - c) + q1[what][x] * b + q2[what][x] * c;
+          const p = n * PIECE;
+          for (let x = 0; x < 3; x++) {
+            all[p + x] = at(0, x);
+            all[p + 3 + x] = at(2, x);
+            all[p + 7 + x] = out[x];
+          }
+          all[p + 6] = at(1, 1) / (Math.hypot(at(1, 0), at(1, 1), at(1, 2)) || 1);
+          all[p + 10] = size;
+          heights[n] = all[p + 1];
         }
-  }
   return (way, from, to, { inside, courses } = {}) => {
     const sums = [0, 0, 0];
     const [v0, v1] = [[0, 0, 0, 0], [0, 0, 0, 0]];
     const seen = [];
-    for (const b of bits) {
-      if (b.p[1] < from || b.p[1] > to) continue;
-      const w = b.area * (b.face[0] * way[0] + b.face[1] * way[1] + b.face[2] * way[2]);
-      if (w <= 0 || (inside && !inside(b.p))) continue;
-      const t = (b.p[1] - from) / (to - from);
-      [1, t, t * t].forEach((x, i) => (sums[i] += w * x));
-      [...b.c, b.up].forEach((x, i) => ((v0[i] += w * x), (v1[i] += w * t * x)));
-      seen.push([t, w, 0.3 * b.c[0] + 0.59 * b.c[1] + 0.11 * b.c[2]]);
+    for (let k = 0; k < heights.length; k++) {
+      const y = heights[k];
+      if (y < from || y > to) continue;
+      const b = k * PIECE;
+      const w = all[b + 10] * (all[b + 7] * way[0] + all[b + 8] * way[1] + all[b + 9] * way[2]);
+      if (w <= 0 || (inside && !inside([all[b], y, all[b + 2]]))) continue;
+      const t = (y - from) / (to - from);
+      sums[0] += w;
+      sums[1] += w * t;
+      sums[2] += w * (t * t);
+      for (let i = 0; i < 4; i++) {
+        v0[i] += w * all[b + 3 + i];
+        v1[i] += w * t * all[b + 3 + i];
+      }
+      if (courses) seen.push([t, w, 0.3 * all[b + 3] + 0.59 * all[b + 4] + 0.11 * all[b + 5]]);
     }
     if (!sums[0]) return null;
     const middle = sums[1] / sums[0];
@@ -1320,9 +1341,9 @@ function shown(m) {
         b[0] += w;
         b[1] += (w * l) / bright(at(t));
       }
-      const all = bins.filter((b) => b[0]);
-      const mean = sum(all.map((b) => b[1])) / sum(all.map((b) => b[0]));
-      crisp = Math.min(0.9, courses * Math.sqrt((12 * sum(all.map((b) => b[0] * (b[1] / b[0] - mean) ** 2))) / sum(all.map((b) => b[0]))));
+      const full = bins.filter((b) => b[0]);
+      const mean = sum(full.map((b) => b[1])) / sum(full.map((b) => b[0]));
+      crisp = Math.min(0.9, courses * Math.sqrt((12 * sum(full.map((b) => b[0] * (b[1] / b[0] - mean) ** 2))) / sum(full.map((b) => b[0]))));
     }
     const run = [0, 1].map((t) => {
       const v = at(t);

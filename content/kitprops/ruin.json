@@ -5,7 +5,7 @@
     {
       "id": "kit.ruin.wall",
       "displayName": "Stone Wall",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": { "1": "First version: a free-standing wall of squared stone, 4 m long: a plinth, courses of blocks set back from it and a coping of slabs right through, its ends dressed so two walls stand end to end. Four finishes: pale limestone, grey fieldstone in mortar, banded sandstone, mossy grey stone. The size of the Ruins pack's stone wall (3.995 × 4 × 0.572 m); like it, it collides as its box and stops rounds as concrete." },
       "size": [3.995, 4, 0.572],
@@ -27,7 +27,7 @@
     {
       "id": "kit.ruin.column",
       "displayName": "Stone Column",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": { "1": "First version: a stout column on a rough-faced square plinth under a square slab: a fluted shaft in three drums (limestone, mossy), a pier of curved blocks (fieldstone) or plain banded drums (sandstone). The size of the Medieval column (1.545 × 3.4 × 1.545 m), with its collision boxes, every face of the stone inside them; it stops rounds as concrete." },
       "size": [1.545, 3.4, 1.545],
@@ -62,8 +62,8 @@
     },
     {
       "id": "kit.ruin.obelisk",
-      "displayName": "Stone Obelisk",
-      "category": "Ruins",
+      "displayName": "Stepped Stone Obelisk",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": { "1": "First version: an obelisk laid in courses on a stepped base, its joints made to read at up to four times its size too (its near model is kept to 75 m for that). The size of the Gothic obelisk (1.107 × 3.2 × 1.107 m), with its collision boxes; it stops rounds as concrete." },
       "size": [1.107, 3.2, 1.107],
