@@ -8,6 +8,8 @@
   leaves the churchyard half empty.
 - **This list fills it again:** fourteen rows of three weathered headstones, a new piece of our own, in the places of the fourteen single stones; and **two obelisks in the same weathered
   stone** in the places of the two angels, whose wings are plain white slabs from the side. The lead chose both (07:02 UTC).
+- **The old church's two gables** come with it (lane A's find, 07:21 UTC): the wall under the white boards rises in steps, and below the boards each step left a small notch open, on Low a
+  row of bright red spots. The boards are 16 cm deeper now and cover them all.
 - **It costs nothing the map counts:** props, kinds of prop, solid blocks, lights and draws stay as they are after the first buildings' landing.
 - Fourteen rows make it fuller than today. Ten rows, 30 stones, would be as many as today and give four props back: leave out any four rows of the list.
 - The other way I tried was seven more of the single stones. It needs no new piece, but it costs seven props, and on the finished campus those are the last seven.
@@ -19,6 +21,8 @@
 ![The two angels and the two obelisks, each from the front, from the side and in the yard](3-obelisks.jpg)
 
 The first two sheets were taken before the obelisks: the angels still stand in them.
+
+![The old church's east gable before and after, on Low and on High](4-gables.jpg)
 
 ## The numbers
 
@@ -58,6 +62,18 @@ Cover lies within 9 m against every one of those directions in all four.
 
 None of them breaks, as most of today's stones don't.
 
+## The gables
+
+Four blocks of the first buildings' list change (`block_u76kbudnox`, `block_1sbay1agd8`, `block_rkmfzlz8b9`, `block_bb60gg5s8h`): 0.70 m deep instead of 0.54, at y 8.606, with z -55.840 and
+-64.160, so that their upper edge stays where it is. Rays from four places on the lawn, 168 in all, end on the boards everywhere; before, they went in under them. The flicker check finds no face
+drawn twice on the whole map.
+
+- **Lane A had proposed 0.74 m at y 8.669.** A tilted block turns about the middle of its box, so with that depth the upper edge stays put at y 8.569; at 8.669 the boards sit 10 cm higher and twelve
+  of the rays still pass under them. 0.70 m covers every notch with 2 to 5.5 cm to spare and leaves more room over the stained window.
+- **The stained window in the east gable is 4 % smaller** (scale 0.73 instead of 0.76, outside and inside): its tip would have come within 5 cm of the deeper boards, and so it keeps the 24 cm it has
+  today.
+- Where the two boards meet at the top, a line of single bright points shows when the picture is enlarged six times. It is there today as well; it comes from the cut between the two tilted boards.
+
 ## The pieces
 
 `kit.monument.headstones` (a Row of Old Headstones) and `kit.monument.obelisk` (an Old Stone Obelisk, 3.2 m on two steps, a small cut cross and plain cut lines, no words), both in
@@ -65,7 +81,7 @@ None of them breaks, as most of today's stones don't.
 cross), the obelisk two looks. On a slope a row is let into the lawn by its lower end or turned along the hill. The same generator can make single stones: that would be a way to replace the old
 gravestones on the other maps, which are on lane A's list.
 
-**Files:** `draft-churchyard.json` (18 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces. After the first buildings' landing, before or after Harlan Pryce and the gym: the
+**Files:** `draft-churchyard.json` (28 steps, SEED=34) with `patches/headstones.patch`, which brings both pieces. After the first buildings' landing, before or after Harlan Pryce and the gym: the
 kinds stay at 120 in every order. `scripts/landing.sh <checkout> yard` does the whole landing in about 40 seconds and refuses without the owner's yes. The pieces need their pictures in MapMaker's
 palette (`pnpm content:rebuild`).
 
