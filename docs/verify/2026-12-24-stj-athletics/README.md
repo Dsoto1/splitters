@@ -1,5 +1,7 @@
 # The gym, the locker rooms and the pool as one building (STJ-ACCESS)
 
+**Laying the finished lists? Order, commands and numbers: [TO-LAY.md](TO-LAY.md).**
+
 St. Jasper's, 24 December 2026, for lane B's lead. **Built on the common copy only; nothing is on the map.** Three pieces have new
 choices with today's look as the default, so no map changes by itself; `steps-ways.json` sets them on the copy, `steps-gym-front.json`
 paints the gym's own front, and `gym-starts-six.steps.json` holds Tide's flag with six starts. Two things change on every map that has the
