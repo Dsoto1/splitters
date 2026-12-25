@@ -7,13 +7,15 @@
 # file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. BUILDINGS="gym pool" (names out of
 # buildings.mts, all, or touched: those where the lists change anything, touched.mts) lets bodies of each size loose in those buildings too, half a minute each,
 # and names the gaps a body could be held fast in that today's map hasn't (narrow.mts). ALONE="<seed>:<steps.json> …" checks those
-# lists straight on today's map instead, for what lands before the rest: its ways are then compared with today's. The scripts are this folder's,
+# lists straight on today's map instead, for what lands before the rest: its ways are then compared with today's. FINISHED="<before.json> <after.json>"
+# checks a map that is made already (a landing's own script made it) against the one it follows; today's is then main's. The scripts are this folder's,
 # not the branch's. Prints a page, what was checked and what failed first; the details stay in the folder. Ends with 1 if a check failed, or if
 # the lists gave no map. Draws and pictures: draws.sh.
 { # (read whole before it starts: the file may change while it runs)
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd); NAME=$(basename "$HERE")
 WHAT=$1 OUT=$2; shift 2; PLACES=; [ "$1" = --places ] && { PLACES=$(realpath "$2"); shift 2; }
+[ -z "$FINISHED" ] || FINISHED=$(realpath $FINISHED | tr '\n' ' ')
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); T=$OUT/tree
 SHA=$(git -C "$REPO" rev-parse --verify "$WHAT^{commit}")
 if [ -d "$T" ]; then git -C "$T" checkout -q --force --detach "$SHA"; else git -C "$REPO" worktree add --detach "$T" "$SHA" > /dev/null 2>&1; fi
@@ -29,14 +31,20 @@ for p in shared host client server; do
 done
 V=$T/docs/verify/$NAME; mkdir -p "$V" "$OUT/ways"; cp "$HERE"/*.ts "$HERE"/*.mts "$V/"
 cd "$T"; R="node --expose-gc --experimental-transform-types --no-warnings"
-# The common copy, kept for as long as nothing it is made from has changed (the lists base.sh names under docs/verify too).
-KEEP=$(dirname "$OUT")/common-$(git rev-parse HEAD:packages/shared/src HEAD:maps HEAD:docs/map-briefs/st_johns HEAD:docs/coordination/2026-12-24-stj-team \
-  $(grep -oE 'docs/verify/[^ "]+\.json' docs/coordination/2026-12-24-stj-team/base.sh | sort -u | sed 's/^/HEAD:/') | sha256sum | cut -c1-12)
-mkdir -p "$OUT/maps" "$KEEP"; cp "$KEEP"/*.json "$OUT/maps/" 2>/dev/null || true
-$R "$V/stages.ts" "$OUT/maps" "$@" > "$OUT/stages.txt" 2>&1 || { tail -4 "$OUT/stages.txt"; exit 1; }
-cp "$OUT"/maps/[0-4]-*.json "$KEEP/"
+mkdir -p "$OUT/maps"
+if [ -z "$FINISHED" ]; then
+  # The common copy, kept for as long as nothing it is made from has changed (the lists base.sh names under docs/verify too).
+  KEEP=$(dirname "$OUT")/common-$(git rev-parse HEAD:packages/shared/src HEAD:maps HEAD:docs/map-briefs/st_johns HEAD:docs/coordination/2026-12-24-stj-team \
+    $(grep -oE 'docs/verify/[^ "]+\.json' docs/coordination/2026-12-24-stj-team/base.sh | sort -u | sed 's/^/HEAD:/') | sha256sum | cut -c1-12)
+  mkdir -p "$KEEP"; cp "$KEEP"/*.json "$OUT/maps/" 2>/dev/null || true
+  $R "$V/stages.ts" "$OUT/maps" "$@" > "$OUT/stages.txt" 2>&1 || { tail -4 "$OUT/stages.txt"; exit 1; }
+  cp "$OUT"/maps/[0-4]-*.json "$KEEP/"
+fi
 A=$OUT/maps/4-base.json
-if [ -n "$ALONE" ]; then
+if [ -n "$FINISHED" ]; then
+  A=$OUT/maps/1-before.json; B=$OUT/maps/2-after.json; read -r FROM TO <<< "$FINISHED"; ON="$(basename "$TO") against $(basename "$FROM")"
+  cp "$FROM" "$A"; cp "$TO" "$B"; git -C "$REPO" show origin/main:maps/st_johns.json > "$OUT/maps/0-today.json"
+elif [ -n "$ALONE" ]; then
   A=$OUT/maps/0-today.json; B=$OUT/maps/1-alone.json; ON="today's map with $ALONE"; cp "$A" "$B.tmp"
   for x in $ALONE; do SEED=${x%%:*} $R tools/maps/apply-steps.ts "$B.tmp" "$B.tmp" "${x#*:}" > "$OUT/alone.txt" 2>&1 || { echo "$x"; tail -4 "$OUT/alone.txt"; exit 1; }; done
   mv "$B.tmp" "$B"
@@ -57,7 +65,8 @@ fi
 export OUT V A B AB PLACES R T HERE
 SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
 { # the long ones first
-  [ -z "$PLACES" ] || for z in large small; do echo "loose-$z|$R $V/walks.ts $B $PLACES $z loose"; done
+  # (A places file of rooms.mts has no box: its buildings are looked at with BUILDINGS.)
+  [ -z "$PLACES" ] || ! grep -q '"box"' "$PLACES" || for z in large small; do echo "loose-$z|$R $V/walks.ts $B $PLACES $z loose"; done
   for n in $BUILDINGS; do for z in large standard small; do echo "loose-$z-$n|$R $V/walks.ts $B $OUT/buildings/$n.json $z loose"; done; done
   [ -z "$BUILDINGS" ] || echo "narrow|$R $V/narrow.mts $B $OUT/buildings $OUT/maps/0-today.json"
   echo "ways|$R $V/ways.ts $OUT/ways $AB$([ "$A" = "$B" ] || echo " && $R $V/ways.ts compare $OUT/ways/$(basename "$A" .json).ways.json $OUT/ways/$(basename "$B" .json).ways.json")"

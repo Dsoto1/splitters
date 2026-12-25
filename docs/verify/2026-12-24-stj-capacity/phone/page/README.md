@@ -4,6 +4,11 @@ The same test as the zip beside it, without a computer: the owner opens a privat
 draws the kit's 34 places in each copy of the map, each copy twice in turns, measures how long one finished picture takes, and keeps the numbers
 in its own store, where this session reads them. Nothing has to be sent back.
 
+![Start, measuring, end](pages.jpg)
+
+The four versions of the map are without the tennis court's new fence; the start page says so. The court would need a new build and with it a new upload, and it adds one
+draw at most to each version alike.
+
 It is private to the owner's account. Its address isn't written down here, because this repository is public.
 
 | File | |
@@ -44,5 +49,14 @@ Before it goes up: hint texts and names in the scripts are checked against `NAME
 
 ## Another part later
 
-Each part of the test is a folder with its own build, copies and places; `parts.json` lists them. `make.mjs --part <name> --title <text> --out <the same
-folder>` adds one, and the page then offers each with a button, under the same address.
+Each part of the test is a folder with its own build, copies and places. `parts.json` lists them, and the page offers each with a button, under the same address.
+
+    node make.mjs … --part <name> --title <text> --out <the folder that holds the page>
+      --intro <first sentence>  --note <a line under the list>  --places-file <json>  --map <id>  --desk 1 (for a computer, not a phone)
+
+- **The page may hold 256 MiB in all, and the map's part takes 145.** A part that plays St. Jasper's too takes `--share map`: what is the same it reads from the first
+  part's packs. Tried here with a small second part: 29 MiB more, the start page and the way through.
+- **What differs between two rows goes into the row's `query`.** The game reads it like its own address: a light that is on or off, four views on one screen.
+- **The page's folder lies with the capacity session.** The easiest way: send it the build's commit, the rows and the places; it puts the part together, looks at the pictures and
+  puts it up. Whoever does it alone sends only the new folder and `parts.json`, **with the first part's line before their own,** or the first part is gone from the page.
+- **Never while the owner may be measuring.** A page that is open moves to the new version by itself and begins the copy it was at once more.

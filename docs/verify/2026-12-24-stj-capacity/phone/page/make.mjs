@@ -13,6 +13,8 @@
  *
  * rows.json as for pack.mjs: [{ "id", "label", "map": <map.json>, "query"?: "perfoff=…" }], in the order they are played; the first one is
  * what the others are compared with. --places <n>: only the first n places, --rounds 1: each copy only once, for a try.
+ * --map <id>, --places-file <json>: another map, other places than the kit's. --note <text>: a line under the start page's list; --intro <text>:
+ * its first sentence. --desk 1: this part is for a computer. --share <part>: files which that part's packs (in --out) hold already are not packed again.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -31,7 +33,7 @@ const DIST = path.resolve(args.dist);
 const SITE = path.resolve(args.out);
 const PART = args.part ?? 'map';
 const OUT = path.join(SITE, PART);
-const MAP = 'st_johns';
+const MAP = args.map ?? 'st_johns';
 if (fs.existsSync(OUT)) die(`${OUT} is there already: name a new folder`);
 fs.mkdirSync(path.join(OUT, 'game/assets'), { recursive: true });
 fs.mkdirSync(path.join(OUT, 'maps'));
@@ -85,7 +87,7 @@ fs.copyFileSync(path.join(KIT, 'measure.js'), path.join(OUT, 'measure.js'));
 const rows = JSON.parse(fs.readFileSync(args.rows, 'utf8'));
 for (const r of rows) fs.writeFileSync(path.join(OUT, `maps/${r.id}.json`), JSON.stringify(JSON.parse(fs.readFileSync(path.resolve(path.dirname(args.rows), r.map), 'utf8'))));
 const rounds = Number(args.rounds ?? 2);
-const places = JSON.parse(fs.readFileSync(path.join(HERE, '../places.json'), 'utf8')).slice(0, Number(args.places ?? 1000));
+const places = JSON.parse(fs.readFileSync(args['places-file'] ?? path.join(HERE, '../places.json'), 'utf8')).slice(0, Number(args.places ?? 1000));
 
 // ---------------------------------------------------------------- models, pictures: packs
 
@@ -102,16 +104,26 @@ if (!args.asked) {
   const wanted = [...all].filter((f) => f.includes('/') && !/^(assets|ktx2|icons|play)\//.test(f)).sort();
   const gone = wanted.filter((f) => !fs.existsSync(path.join(DIST, f)));
   if (gone.length) console.log(`asked for before, not in this build: ${gone.join(' ')}`);
+  // Another part's packs that hold some of these files as they are: named here, fetched by the page only once.
+  const held = new Map();
+  if (args.share) for (const p of JSON.parse(fs.readFileSync(path.join(SITE, args.share, 'kit.json'), 'utf8')).packs.filter((p) => !p.shelf)) {
+    const same = JSON.parse(fs.readFileSync(path.join(SITE, args.share, p.file), 'utf8')).filter(([f, text]) => all.has(f) && fs.existsSync(path.join(DIST, f)) && fs.readFileSync(path.join(DIST, f), 'base64') === text);
+    if (!same.length) continue;
+    for (const [f] of same) held.set(f, p);
+    packs.push({ ...p, file: `../${args.share}/${p.file}`, shelf: `${args.share}/${p.id}` });
+  }
+  if (args.share) console.log(`${held.size} of ${wanted.length} files are in ${packs.length} packs of ${args.share}`);
+  let own = 0;
   let pack = null;
   const close = () => {
     if (!pack) return;
     const text = `[\n${pack.lines.join(',\n')}\n]\n`;
-    const file = `pack-${packs.length + 1}.json`;
+    const file = `pack-${++own}.json`;
     fs.writeFileSync(path.join(OUT, file), text);
     packs.push({ id: createHash('sha256').update(text).digest('hex').slice(0, 16), file, files: pack.lines.length, bytes: pack.bytes });
     pack = null;
   };
-  for (const f of wanted.filter((f) => !gone.includes(f))) {
+  for (const f of wanted.filter((f) => !gone.includes(f) && !held.has(f))) {
     const b = fs.readFileSync(path.join(DIST, f));
     // (Small enough that a phone never holds much of one twice while it unpacks it.)
     if (pack && pack.bytes + b.length > 11e6) close();
@@ -125,8 +137,8 @@ if (!args.asked) {
 const sizes = (dir) => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => ({ name: path.relative(SITE, path.join(e.parentPath, e.name)), size: fs.statSync(path.join(e.parentPath, e.name)).size }));
 const sum = (list) => list.reduce((n, f) => n + f.size, 0);
 const kit = {
-  made: new Date().toISOString(), commit: args.commit, map: MAP, rounds, places, rows: rows.map(({ id, label, query }) => ({ id, label, file: `maps/${id}.json`, ...(query ? { query } : {}) })), packs,
-  megabytes: Math.round(sum(sizes(OUT)) / 1e6 / 5) * 5, minutes: Math.max(2, Math.round((rows.length * rounds * (20 + 1.3 * places.length)) / 60) + 1),
+  made: new Date().toISOString(), commit: args.commit, map: MAP, rounds, ...(args.intro ? { intro: args.intro } : {}), ...(args.note ? { note: args.note } : {}), ...(args.desk ? { desk: true } : {}), places, rows: rows.map(({ id, label, query }) => ({ id, label, file: `maps/${id}.json`, ...(query ? { query } : {}) })), packs,
+  megabytes: Math.round((sum(sizes(OUT)) + packs.filter((p) => p.shelf).reduce((n, p) => n + fs.statSync(path.join(OUT, p.file)).size, 0)) / 1e6 / 5) * 5, minutes: Math.max(2, Math.round((rows.length * rounds * (20 + 1.3 * places.length)) / 60) + 1),
 };
 fs.writeFileSync(path.join(OUT, 'kit.json'), JSON.stringify(kit, null, 1));
 const list = path.join(SITE, 'parts.json');

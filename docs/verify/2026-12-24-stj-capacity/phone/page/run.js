@@ -154,13 +154,14 @@ async function unpack(say) {
   let got = 0;
   for (const p of KIT.packs) {
     const whole = (list) => list?.length === p.files && list.reduce((n, [, b]) => n + b.size, 0) === p.bytes;
-    let list = await onShelf('readonly', (s) => s.get(AT + p.id));
+    const key = p.shelf ?? AT + p.id;
+    let list = await onShelf('readonly', (s) => s.get(key));
     if (!whole(list)) {
       list = await fetchPack(p);
       if (!whole(list)) throw new Error(`${p.file} came in pieces`);
-      await onShelf('readwrite', (s) => s.put(list, AT + p.id));
+      await onShelf('readwrite', (s) => s.put(list, key));
       // (Read back, the files lie on the phone's disk, no longer in its memory.)
-      const back = await onShelf('readonly', (s) => s.get(AT + p.id));
+      const back = await onShelf('readonly', (s) => s.get(key));
       if (whole(back)) list = back;
     }
     for (const [name, blob] of list) files.set(name, { blob, url: URL.createObjectURL(blob) });
@@ -247,7 +248,7 @@ function results() {
   const said = () => {
     const p = document.getElementById('saved');
     if (!p) return;
-    if (!unsent.size) return void (p.textContent = 'The numbers are saved. You can close this page and put the phone away.');
+    if (!unsent.size) return void (p.textContent = 'The numbers are saved, there is nothing to send. You can close this page and put the phone away.');
     p.innerHTML = `<span class="warn">The numbers could not be saved (${esc(trouble)}). Please try again, or take a picture of this table.</span><br><button id="save" class="quiet">Save again</button>`;
     document.getElementById('save').addEventListener('click', () => { p.textContent = 'Saving the numbers.'; (sending ??= send().finally(() => (sending = null))).then(said); });
   };
@@ -365,10 +366,10 @@ const start = (again) => go(again).catch((e) => begin(`It stopped: ${e?.message 
 function begin(warning) {
   sheet.style.background = '#0b0f1a';
   sheet.innerHTML = `<h1>${esc(PART.title)}</h1>
-    <p>This phone draws ${PLACES.length} places of St. Jasper's in ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][ROWS.length] ?? ROWS.length} versions of the map${KIT.rounds > 1 ? ', each version twice,' : ''} and measures by itself. It takes about ${KIT.minutes} minutes; that is a guess.</p>
-    <ul><li>Use Wi-Fi: it first loads ${KIT.megabytes} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Low Power Mode off, other apps closed.</li><li>After Start, put it down and leave it alone.</li></ul>
+    <p>${KIT.intro ? esc(KIT.intro) : `This phone draws ${PLACES.length} places of St. Jasper's in ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][ROWS.length] ?? ROWS.length} versions of the map${KIT.rounds > 1 ? ', each version twice,' : ''} and measures by itself.`} It takes about ${KIT.minutes} minutes; that is a guess.</p>
+    <ul><li>Use Wi-Fi: it first loads ${KIT.megabytes} MB.</li><li>Unplug the phone and keep it out of the sun: a warm phone is slower.</li><li>Low Power Mode off, other apps closed.</li><li>After Start, put it down and leave it alone.</li></ul>${KIT.note ? `<p class="dim">${esc(KIT.note)}</p>` : ''}
     <p id="warn" class="warn" ${warning ? '' : 'hidden'}>${esc(warning ?? '')}</p><button id="start">Start</button>`;
-  if (!finger && !warning) {
+  if (!finger && !warning && !KIT.desk) {
     const w = document.getElementById('warn');
     w.hidden = false;
     w.textContent = 'This is not a phone. Open this page on the phone: its numbers are the ones we need.';
