@@ -1,5 +1,6 @@
 // PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on dark and pale floors.
 // IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | wide | lifts
+// IV_QUERY=&perfoff=clouds: the same light in every picture (on Medium and High a cloud's shade passes over the floor).
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -19,7 +20,7 @@ for (const job of E.IV_JOBS.split(',')) {
   try {
     await ctx.addInitScript(([g, c]) => { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.reduceFlashing', c); }, [quality, calm]);
     const page = await ctx.newPage(); page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
-    await page.goto(`${C}/?offline=${MAP}&gamemode=core.tdm&bots=6&test=1&sim=main&god=1${n > 1 ? `&seats=${n}` : ''}`);
+    await page.goto(`${C}/?offline=${MAP}&gamemode=core.tdm&bots=6&test=1&sim=main&god=1${n > 1 ? `&seats=${n}` : ''}${E.IV_QUERY ?? ''}`);
     await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 }); await sleep(8000);
     await page.addStyleTag({ content: '#hud, .hud, #crosshair, #viewmodel, .noticed-cue, [class*="hud"] { visibility: hidden !important; }' });
     console.log('  calm', await page.evaluate(() => localStorage.getItem('tiletrigger.reduceFlashing')));
