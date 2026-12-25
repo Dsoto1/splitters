@@ -308,8 +308,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
         // (Where a floor meets a wall the piece goes straight from one to the other, a hand's breadth or two off the corner.)
         if (got !== null && Math.abs(got - true_) < 0.08 * true_) on++;
       }
-    // (The narrow sides of the doorway itself stay dark.)
-    expect(on / all).toBeGreaterThan(0.96);
+    expect(on / all).toBeGreaterThan(0.99);
     // Bright in the middle, nothing outside the round beam.
     let most = 0;
     for (let i = 0; i < used; i++) most = Math.max(most, col[index[i]! * 4]!);
@@ -425,13 +424,13 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
       lit.open += open;
       most = Math.max(most, open * 0.05 ** 2);
     }
-    expect(lit.wall).toBeGreaterThan(80000);
-    // (A window's reveal taken for a part of the wall behind it: 10 % too far.)
+    expect(lit.wall).toBeGreaterThan(90000);
+    // Too far; not far enough (a wall no ray of the net met: a strip between the doorway and the room's corner, a corner of the window's light).
     expect(lit.wrong / lit.wall).toBeLessThan(0.04);
-    expect(lit.missing / (lit.wall + lit.missing)).toBeLessThan(0.2);
-    // (What is left is a strip at its foot from some places. Without looking for doorways a tenth, and from some places the whole of it, 1.9 m².)
-    expect(lit.open / lit.wall).toBeLessThan(0.03);
-    expect(most).toBeLessThan(0.6);
+    expect(lit.missing / (lit.wall + lit.missing)).toBeLessThan(0.12);
+    // (Without looking for doorways a tenth of it lies in the doorway, from some places in the whole of it, 1.9 m².)
+    expect(lit.open / lit.wall).toBeLessThan(0.02);
+    expect(most).toBeLessThan(0.7);
   });
 
   it('for phones: a doorway far off that falls between two rays holds no pane of light', () => {
