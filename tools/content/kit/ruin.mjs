@@ -1304,15 +1304,28 @@ function plainLid(m, see, y, w, down) {
   if (run) plainFace(m, (down ? [[-w, -w], [w, -w], [w, w], [-w, w]] : [[-w, w], [w, w], [w, -w], [-w, -w]]).map(([x, z]) => [x, y, z]), way, run);
 }
 
-/** A round length in `n` sides, its radius `r0` at y0 and `r1` at y1, each side toned by what the near model shows there. */
-function plainRound(m, see, y0, y1, r0, r1, n, o) {
-  const turn = Math.PI * 2;
-  for (let k = 0; k < n; k++) {
-    const [a, b, mid] = [k, k + 1, k + 0.5].map((q) => (q / n) * turn);
-    const way = [Math.sin(mid), 0, Math.cos(mid)];
-    const inside = (p) => Math.abs(((Math.atan2(p[0], p[2]) - mid + turn * 2.5) % turn) - turn / 2) <= turn / n / 2;
-    const run = see(way, o?.from ?? y0, o?.to ?? y1, { ...o, inside });
-    if (run) plainFace(m, [[a, y0, r0], [b, y0, r0], [b, y1, r1], [a, y1, r1]].map(([q, y, r]) => [Math.sin(q) * r, y, Math.cos(q) * r]), way, run, true);
+/**
+ * A round length, its radius `r0` at y0 and `r1` at y1, in `n` sides below and `n1` above (as many, if not given), each face
+ * toned by what the near model shows there. Rounds that stand on each other with the same corners meet without a gap.
+ */
+function plainRound(m, see, y0, y1, r0, r1, n, o = {}) {
+  const [turn, n1] = [Math.PI * 2, o.n1 ?? n];
+  const at = (q, y, r) => [Math.sin(q * turn) * r, y, Math.cos(q * turn) * r];
+  const lay = (mid, wide, ps) => {
+    const way = at(mid, 0, 1);
+    const inside = (p) => Math.abs(((Math.atan2(p[0], p[2]) - mid * turn + turn * 2.5) % turn) - turn / 2) <= (wide * turn) / 2;
+    const run = see(way, y0, y1, { ...o, inside });
+    if (run) plainFace(m, ps, way, run, true);
+  };
+  if (n1 === n) {
+    for (let k = 0; k < n; k++) lay((k + 0.5) / n, 1 / n, [at(k / n, y0, r0), at((k + 1) / n, y0, r0), at((k + 1) / n, y1, r1), at(k / n, y1, r1)]);
+    return;
+  }
+  for (let i = 0, j = 0; i < n || j < n1; ) {
+    const [a, b] = [at(i / n, y0, r0), at(j / n1, y1, r1)];
+    // Whichever ring's next side has its middle nearer goes first.
+    if (j === n1 || (i < n && (i + 0.5) / n <= (j + 0.5) / n1)) lay((i++ + 0.5) / n, 1 / n, [a, at(i / n, y0, r0), b]);
+    else lay((j++ + 0.5) / n1, 1 / n1, [a, at(j / n1, y1, r1), b]);
   }
 }
 
@@ -1380,9 +1393,15 @@ export function ruinColumnMesh(seed, size, g, look, level) {
   dark(p1 - 0.05, p2 - 0.012, g.half, narrow);
   dark(c1 + 0.012, c2 + 0.05, narrow, g.half);
   if (g.parts) {
+    // (Under the slab's own edges it leans in, clear of where they are chipped.)
+    const [crown, shy] = [H - g.deep - 0.006, 0.035];
     dark(0, p1 - 0.05, g.half, g.half);
-    dark(c2 + 0.05, H - 0.012, g.half, g.half);
-    sheet(m, plane([0, H - g.deep - 0.006, 0], [1, 0, 0], [0, 0, -1]), -narrow, -narrow, narrow, narrow, inks.heart);
+    dark(c2 + 0.05, crown - shy, g.half, g.half);
+    dark(crown - shy, crown, g.half, g.half - shy);
+    const w = g.half - g.deep - 0.006 - shy;
+    const from = m.I.length;
+    sheet(m, plane([0, crown, 0], [1, 0, 0], [0, 0, -1]), -w, -w, w, w, inks.heart);
+    unseen(m, from);
   }
 
   // The rounds at the shaft's foot and under the capital, each one stone, let into the splays a little.
@@ -1532,11 +1551,10 @@ function farColumn(m, near, { drums, radius, foot, neck, p2, c1, h, H }, g, leve
     plainRound(m, see, p2, c1, radius(foot) * out(6), radius(neck) * out(6), 6);
     return m;
   }
-  // The rounds at its foot and its neck (six sides are enough for the one in the slab's shade; it reaches down into the
-  // shaft, which would leave a gap round it there, seen from above).
-  if (g.base) plainRound(m, see, p2, foot, half, radius(foot) * out(8), 8);
-  if (g.head) plainRound(m, see, neck - 0.1, c1, radius(neck) * 0.98, g.splay[1], 6, { from: neck });
+  // The rounds at its foot and its neck (which opens to six sides only, up in the slab's shade).
   const n = g.work === 'rubble' ? 7 : 8;
+  if (g.base) plainRound(m, see, p2, foot, half, radius(foot) * out(n), n);
+  if (g.head) plainRound(m, see, neck, c1, radius(neck) * out(n), g.splay[1], n, { n1: 6 });
   let y = foot;
   for (const d of drums) {
     plainRound(m, see, y, y + d.d, radius(y) * out(n), radius(y + d.d) * out(n), n, { courses: COURSES });
@@ -1605,9 +1623,11 @@ export function ruinObeliskMesh(seed, size, g, look, level) {
   const back = g.deep + 0.006;
   const dark = (y0, y1, a, b, c = 0) => heart(m, y0, y1, [a - back, a - back], [b - back, b - back], c, inks);
   const [die, collar, point] = ['die', 'collar', 'point'].map((k) => lay.find((c) => c.kind === k));
-  for (const c of lay) if (c.kind === 'step') dark(0, c.y1 - back, c.h0, c.h1);
-  dark(die.y0 - 0.1, collar.y1 - back, die.h1, die.h1);
-  dark(collar.y0 + back, collar.y1 - back, collar.h0, collar.h1);
+  // (Steps and collar show their corners and edges, chipped here and there: the dark stays clear of those.)
+  const shy = 0.02;
+  for (const c of lay) if (c.kind === 'step') dark(0, c.y1 - back - shy, c.h0 - shy, c.h1 - shy);
+  dark(die.y0 - 0.1, collar.y1 - back - shy, die.h1, die.h1);
+  dark(collar.y0 + back, collar.y1 - back - shy, collar.h0 - shy, collar.h1 - shy);
   dark(collar.y1 - 0.06, head, s0, s1, g.bite);
   dark(head, head + (point.y1 - head) * 0.8, s1, s1 * 0.2 + back * 0.8);
   lay.forEach((c, i) => {
