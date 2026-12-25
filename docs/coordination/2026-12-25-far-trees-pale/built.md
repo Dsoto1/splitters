@@ -42,7 +42,7 @@ A different person stood there at each distance, so the rows cannot be compared 
 - **A lost context (Low, 300 m):** the picture after it is the same as before it, to the last pixel.
 - **WebGPU (off by default in the game):** all 117 materials of the test page get ready, 23 shader programs hold the new lines, and the engine reports no error in them. **Not seen:** I could get no picture out of WebGPU on this machine. 
 
-**Not from this change, a find of its own (WEBGPU-9-BUFFERS):** on WebGPU the same page reports "Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)", with the change on, off, and on a page built from main before it. Something on that page uses nine vertex buffers where this adapter allows eight, so it isn't drawn. Which mesh it is I have not looked up. The `webgpu` e2e flow opens the same page and fails on such an error, but `e2e/timings.json` has it at 2 seconds, so it probably skips itself on GitHub for want of an adapter (not checked in a CI log).
+**Not from this change, a find of its own (WEBGPU-9-BUFFERS):** on WebGPU the same page reports "Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)", with the change on, off, and on a page built from main before it. Something on that page uses nine vertex buffers where this adapter allows eight, so it isn't drawn. Which mesh it is I have not looked up. The `webgpu` e2e flow opens the same page and passes on GitHub with no such error (nightly run 51772643656, 4 s; my first guess here, that it skips itself, was wrong). Why it doesn't see it is being looked into.
 
 ## Four real maps
 
