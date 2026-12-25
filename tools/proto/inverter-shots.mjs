@@ -34,6 +34,26 @@ for (const job of E.IV_JOBS.split(',')) {
     await page.evaluate((spec) => { window.__spec = spec; }, JSON.parse(readFileSync(new URL('../../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile);
     const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
     const shot = async (name) => { await frames(page, 3); await sleep(700); await frames(page, 2); await page.screenshot({ path: `${OUT}/${quality}-${n}-${calm}-${name}.png`, timeout: 300000 }); };
+    // lifts: three enemies in the air at once, each on an Inverter of its own (its middle, its edge), the match held still 0.35 s and 1.2 s into it.
+    for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of ['dark', 'pale']) {
+      const [x, z] = FLOORS[floor], tag = `${floor}-${spec.replace(',', '-')}-lifts`;
+      await page.evaluate(([x, z, spec]) => { const m = window.__match, me = m.combatants().find((c) => c.kind === 'human'), at = [[x, z], [x - 4.6, z + 2.2], [x + 4.6, z + 3]];
+        if (!window.__halt) { const go = m.step.bind(m); window.__halt = { at: Infinity }; m.step = (...a) => (m.tick >= window.__halt.at ? [] : go(...a)); }
+        window.__halt.at = Infinity; window.__hold.clear(); window.__plant(at, spec); window.__inv.trial.still = null; window.__at = { x, y: window.__floor(x, z), z };
+        const foes = window.__bots.filter((c) => c.alive && c.faction !== me.faction).slice(0, 3); for (const c of foes) c.float = undefined; window.__foes = foes;
+        foes.forEach((c, i) => { const [px, pz] = at[i], off = i * 0.55; window.__hold.set(c.slot, { x: px + off, y: window.__floor(px, pz) + 0.02, z: pz, yaw: Math.PI }); }); }, [x, z, spec]);
+      await sleep(1500);
+      await page.evaluate(() => { const m = window.__match; for (const p of m.projectiles) if (p.spec.float) p.armAt = m.tick; });
+      const up = await page.waitForFunction(() => window.__foes.length && window.__foes.every((c) => c.float), null, { timeout: 60000, polling: 20 }).then(() => true, () => false);
+      for (const [k, seconds] of [['early', 0.35], ['high', 1.2]]) {
+        await page.evaluate((s) => { const m = window.__match, f = window.__foes.filter((c) => c.float).map((c) => c.float.t); window.__halt.at = m.tick + Math.max(0, Math.round(s * 60) - Math.max(0, ...f)); }, seconds);
+        await page.waitForFunction(() => window.__match.tick >= window.__halt.at, null, { timeout: 60000, polling: 20 }).catch(() => {});
+        await page.evaluate(([x, z, n]) => { const y = window.__at.y, e = (a, b, up = 1.65) => ({ x: x + a, z: z + b, y: y + up, tx: x, tz: z + 1.5, ty: y + 1.6 }); window.__eyes = n === 1 ? [e(0.6, -10)] : [e(0.6, -10), e(2, -16), e(-8, 1), e(7.3, 9.6)]; }, [x, z, n]);
+        await shot(`${tag}-${k}`);
+        console.log(`  LIFT ${tag} ${k} all up ${up} ${JSON.stringify(await page.evaluate(() => window.__foes.map((c) => ({ t: c.float?.t ?? null, up: +(c.move.pos.y - window.__at.y).toFixed(2) }))))}`);
+      }
+    }
+    if (what === 'lifts') { await ctx.close(); console.log(`${job} ${Math.round((Date.now() - t0) / 1000)} s`); continue; }
     for (const floor of n === 1 ? ['dark', 'pale', 'grass'] : ['dark', 'pale']) for (const spec of LOOKS) {
       const [x, z] = FLOORS[floor];
       await page.evaluate(([x, z, spec]) => { const y = window.__floor(x, z); window.__plant([[x, z]], spec); window.__inv.trial.still = 4000; window.__hold.clear(); const b = window.__bots[0], r = window.__inv.trial.trigger === 'today' ? 1.4 : 2; window.__hold.set(b.slot, { x: x + r + 0.45, y: y + 0.02, z: z + 0.5, yaw: -Math.PI / 2 }); window.__at = { x, y, z }; }, [x, z, spec]);
