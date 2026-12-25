@@ -14,7 +14,7 @@
  * rows.json as for pack.mjs: [{ "id", "label", "map": <map.json>, "query"?: "perfoff=…" }], in the order they are played; the first one is
  * what the others are compared with. --places <n>: only the first n places, --rounds 1: each copy only once, for a try.
  * --map <id>, --places-file <json>: another map, other places than the kit's. --note <text>: a line under the start page's list; --intro <text>:
- * its first sentence; --about <text>: what it draws, a few words for the list of a page that plays several parts after one tap; --about-desk <text>: the same on a computer, where that is more; --load <seconds>:
+ * its first sentence; --about <text>: what it draws, a few words for the list of a page that plays several parts after one tap; --about-desk <text>: the same on a computer, where that is more; --elsewhere <text>: what the page says at a phone's end about the computer's half; --load <seconds>:
  * about what a version takes to load on a phone. --on phone or --on desk: this part is for a phone or for a computer only, the other never sees it. --share <part>: files which that part's packs (in --out) hold already are not packed again.
  *
  * A part with scenes of its own (the flashlight): --scene <script> runs in the game's page before measure.js and gives it window.SCENE =
@@ -176,7 +176,7 @@ const kit = {
 fs.writeFileSync(path.join(OUT, 'kit.json'), JSON.stringify(kit, null, 1));
 const list = path.join(SITE, 'parts.json');
 const parted = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : [];
-fs.writeFileSync(list, JSON.stringify([...parted, { id: PART, title: args.title ?? 'Phone test', made: kit.made, ...(args.on ? { on: args.on } : {}) }], null, 1));
+fs.writeFileSync(list, JSON.stringify([...parted, { id: PART, title: args.title ?? 'Phone test', made: kit.made, ...(args.on ? { on: args.on } : {}), ...(args.elsewhere ? { elsewhere: args.elsewhere } : {}) }], null, 1));
 const all = sizes(SITE);
 for (const f of all.length > 512 ? [] : all) console.log(`${f.name.padEnd(40)} ${(f.size / 1e6).toFixed(2).padStart(7)} MB`);
 console.log(`${all.length} files (at most 512), ${(sum(all) / 1e6).toFixed(1)} MB; the largest ${(Math.max(...all.map((f) => f.size)) / 2 ** 20).toFixed(1)} MiB (at most 32), all ${(sum(all) / 2 ** 20).toFixed(0)} MiB (at most 256)`);

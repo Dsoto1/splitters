@@ -1,5 +1,5 @@
 [
-  {"id": "front", "label": "With the nine front buildings", "map": "the front as it lands, 962feb370edd", "query": "perfoff=kitone"},
-  {"id": "pryce", "label": "With Harlan Pryce Hall as well", "map": "Harlan Pryce as it lands, 9b5f34d45962", "query": "perfoff=kitone", "against": "front"},
-  {"id": "pryceone", "label": "The same, furniture drawn the new way", "map": "Harlan Pryce as it lands, 9b5f34d45962", "against": "pryce"}
+  {"id": "front", "label": "With the nine front buildings", "map": "main's map of 25 December 2026, 98d6afb43", "query": "perfoff=kitone"},
+  {"id": "pryce", "label": "With Harlan Pryce Hall as well", "map": "what lands next, 623eda7dc: Harlan Pryce, 52 small mends, a lamp post", "query": "perfoff=kitone", "against": "front"},
+  {"id": "pryceone", "label": "The same, furniture drawn the new way", "map": "what lands next, 623eda7dc", "against": "pryce"}
 ]

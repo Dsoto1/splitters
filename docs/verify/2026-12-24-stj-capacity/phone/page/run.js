@@ -305,7 +305,7 @@ function results(more) {
   const done = PARTS.map((p) => [p, p === PART ? run : kept(p)]).filter(([, r]) => r?.ended);
   const some = done.some(([, r]) => r.steps.some((s) => s.places.length));
   sheet.innerHTML = `<h1>${some ? 'Done' : 'Nothing could be measured'}</h1>${more ? `<div id="next"><p>${esc(more.title)} comes next${KITS[1] ? `, about ${minutes(KITS[1])}` : ''}. It begins by itself in <span>30</span> seconds. You can also stop here.</p>
-    <p><button id="now">Go on now</button> <button id="stop" class="quiet">Stop here</button></p></div>` : ''}<p id="saved">Saving the numbers.</p>${done.map(([p, r]) => `${done.length > 1 || more ? `<h2>${esc(p.title)}</h2>` : ''}${report(r)}`).join('')}
+    <p><button id="now">Go on now</button> <button id="stop" class="quiet">Stop here</button></p></div>` : ''}<p id="saved">Saving the numbers.</p>${finger && some && !more ? done.filter(([p]) => p.elsewhere).map(([p]) => `<p>${esc(p.elsewhere)}</p>`).join('') : ''}${done.map(([p, r]) => `${done.length > 1 || more ? `<h2>${esc(p.title)}</h2>` : ''}${report(r)}`).join('')}
     <button id="again" class="quiet">${PARTS.length > 1 ? `Measure "${esc(PART.title)}" once more` : 'Measure once more'}</button>`;
   let count = null;
   halt = () => { clearInterval(count); document.getElementById('next')?.remove(); };

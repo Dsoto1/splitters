@@ -60,6 +60,8 @@ It is private to the owner's account. Its address isn't written down here, becau
   - Two small pictures were missing, a portrait and a weapon's icon. Which ones a match shows is chance, so the page now holds all 369.
 - **The way through once more, with the lead's wishes, 13:48 to 14:03 UTC,** again with made-up times and this morning's two runs in the stand-in store: phone, computer, and a computer stopped after the
   flashlight and opened again later (it then offers the forest alone). No fault left.
+- **The furniture's test made anew from what lands next, 14:12 to 14:18 UTC,** with the real game at a phone's size (2 of its 34 places, one round): 3 of 3 versions at the first try, no file missing.
+- **It went up on 25 December, 14:21 UTC:** 98 files, 246 MiB. Nobody was measuring, the first test's two runs stayed in the store, and every file the service holds equals the one tried here (checksums).
 
 ### How it looks
 
@@ -67,7 +69,7 @@ The start page [on a phone](pictures/1-start-phone.png) and [on a computer](pict
 [this morning's two runs](pictures/7-first-test.png), as the page shows them. With **made-up numbers**, marked in orange: the end [on a phone](pictures/4-tables-phone.png), a computer
 [between its two tests](pictures/5-between-computer.png) and [at the end](pictures/6-tables-computer.png).
 
-Before it goes up: hint texts and names in the scripts are checked against `NAMES.md`, and every picture in the packs is looked at.
+Before a version goes up, a script holds hint texts and names in the game's files against `NAMES.md`. Models and pictures are the game's own, out of this repository.
 
 ## What it holds now
 
@@ -78,12 +80,12 @@ minutes), then the forest (about four). There the flashlight's table stands firs
 |---|---|---|---|
 | St. Jasper's, first test | a phone | done: [results](../results-2026-12-25.md). Its game made room; its runs stay in the store, and the page shows them on every machine | what the chapel, the front and the finished campus cost |
 | **The flashlight** | a phone as the game sets it; a computer at High | a small dark house, 4 places, each twice a round: nobody has a light; yours off; yours on; three others beside you without and with light (a phone draws two lights at once, a computer four; how many were lit is kept with each place). On a computer today's pale cone and four players on one screen as well | what the light on the rifle costs, before it goes out |
-| **St. Jasper's furniture** | a phone | the first test's 34 places: with the front as it lands, with Harlan Pryce Hall as well, and that with the furniture [in one material](../../one-kit-material.md) | whether counted draws are milliseconds on a phone; what Harlan Pryce costs by itself |
+| **St. Jasper's furniture** | a phone | the first test's 34 places: main's map with the nine front buildings, then the next landing's (Harlan Pryce Hall, 52 small mends, a lamp post), then that with the furniture [in one material](../../one-kit-material.md) | what the next landing costs, nearly all of it Harlan Pryce; whether counted draws are milliseconds on a phone |
 | **Market Town's forest** | a computer at High | 16 places, the forest's shadows drawn the old way and the new way (the performance session's mixed forest, in the game since 25 December, 13:06 UTC), for one player and for two on one screen | what it saves on a real computer, and whether it stays as it is |
 
 The flashlight and the forest are the performance session's: its scenes, places and rows (`docs/perf/2026-12-24-rail-light/phone/` on `wip/rail-light`), played as its README there asks. The
-light is `wip/rail-light-round` 7f7a0e9b1, with each player's own switch. The forest: a704714fa and 6e1a79ca0 (`wip/fix-forest-mixed`). The furniture: main 7d4212bc6 with
-[the patch](../../kit-one/kit-one-material.patch). What each test plays, row by row, is in `tests/`.
+light is `wip/rail-light-round` 7f7a0e9b1, with each player's own switch. The forest: a704714fa and 6e1a79ca0 (`wip/fix-forest-mixed`). The furniture: `wip/st-jaspers-lamp` 623eda7dc, what lands next,
+with [the patch](../../kit-one/kit-one-material.patch); the front's map is main's own of 98d6afb43. All three are drawn by that one build, so the joined paths are in each of them. What each test plays, row by row, is in `tests/`.
 
 - **Power saving.** The start page asks for it to be off, in one line with Wi-Fi, and starting is the answer: "Yes, it is off", "No, it is on" or "I don't know". The answer is kept with the run.
   So is the kind of connection, Wi-Fi or cellular, where the phone tells it: after the first test nobody could say which run was which.
