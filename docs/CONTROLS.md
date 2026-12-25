@@ -25,6 +25,7 @@ from it, and **Options → Controls** rebinds them.
 | | Reload (with the Riot Shield in hand: plant it as cover; the ammo panel shows the key) | R |
 | | Throw grenade or mine (hold to aim) | G (also the class ability) |
 | | Fire mode | U |
+| | Rail Light on or off (with a gun that carries one) | 9 |
 | | Use, doors, get in or out (hold: resupply) | **F** (was E) |
 | | Respawn / class screen | K / L · , |
 | Weapons | Weapon wheel (hold) | **Tab** (was Q held) |
@@ -53,6 +54,7 @@ from it, and **Options → Controls** rebinds them.
 | Reload (Riot Shield in hand: plant it) | X |
 | Next weapon / weapon wheel (right stick points) | Tap Y / hold Y |
 | Previous / next weapon | D-pad left / right (not aiming) |
+| **Rail Light on or off** (with a gun that carries one) | **Hold D-pad left** (0.4 s, not aiming); a tap stays the previous weapon, and with any other gun a hold does too |
 | **Lean left / right (held)** | **D-pad left / right while LT aims** (held or toggled) |
 | **Dodge-step; crouched, a combat roll** | **B while LT aims** (held or toggled; at once, never a crouch) |
 | Use, get in or out (hold: resupply) | RB |

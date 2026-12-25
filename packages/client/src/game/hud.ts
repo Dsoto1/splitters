@@ -806,6 +806,24 @@ export class Hud {
     row.title = title;
   }
 
+  /**
+   * The Rail Light of the gun in hand (lightSwitch.ts): on, or dimmed off, and the key that switches it, under the gun's
+   * name; null: it carries none. Steady text, nothing blinks.
+   */
+  setLight(on: boolean | null): void {
+    const row = this.$('light-hint');
+    if (!row) return;
+    const key = on === null ? '' : `${on}|${this.keyOf('light')}`;
+    if (row.dataset.k === key) return;
+    const switched = !!row.dataset.k && !!key;
+    row.dataset.k = key;
+    row.hidden = on === null;
+    if (on === null) return;
+    row.classList.toggle('off', !on);
+    row.innerHTML = `Light ${on ? 'on' : 'off'}<kbd>${escapeHtml(this.keyOf('light'))}</kbd>`;
+    if (switched) this.openNamed();
+  }
+
   /** Sprint stamina (shown while not full) and the stance you're in. */
   setStamina(stamina: number, winded: boolean, alive: boolean, stance: number): void {
     const row = this.$('stamina-row');

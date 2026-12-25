@@ -227,6 +227,7 @@ import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
+import { LightSwitch, carriesLight, loadLightOn, saveLightOn } from './lightSwitch.ts';
 import { Shoulder, loadShoulderPrefs, saveShoulderPrefs } from './shoulder.ts';
 import { TP_CLOSE, cameraRoom, cameraSpace, ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
@@ -276,7 +277,7 @@ import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
 import { rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
-import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
+import { CATEGORY_ACTIONS, hintKey, ownKey } from './keyBindings.ts';
 
 import { TouchControls, type TouchContext } from './touchControls.ts';
 import { CategoryWheel, WeaponWheel, wheelEntries } from './weaponWheel.ts';
@@ -784,6 +785,8 @@ export class GameSession {
   private thirdPerson = false;
   /** Its shoulder (shoulder.ts), and whether the host knows the left one (the welcome's `sh`). */
   readonly shoulder = new Shoulder(loadShoulderPrefs(), saveShoulderPrefs);
+  /** The light on their guns, on or off (lightSwitch.ts). */
+  readonly light = new LightSwitch(loadLightOn(), saveLightOn);
   knowsShoulder = false;
   /** What you carried when the kept first-person guns were last trimmed (View.trimViewmodels): the map and its codes. */
   private carriedInventory: unknown = null;
@@ -1241,6 +1244,11 @@ export class GameSession {
     this.input.onAction.set('shoulder', () => {
       if (ride()) return;
       this.hud.pickup(this.shoulder.press(this.thirdPerson, this.knowsShoulder, { swap: hintKey('shoulder'), view: hintKey('thirdPerson') }));
+    });
+    // The Rail Light of the gun in hand (9; D-pad left held on a controller; touch's Light).
+    this.input.onAction.set('light', () => {
+      const said = this.light.press(this.input.hasLight, ownKey('light'));
+      if (said) this.hud.pickup(said);
     });
     this.input.onAction.set('lastWeapon', () => {
       if (this.lastWeapon && this.local?.inventory.has(this.lastWeapon)) this.requestWeapon(this.lastWeapon);
@@ -4971,7 +4979,14 @@ export class GameSession {
     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2 } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
+    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode, light: alive && carriesLight(def) ? this.light.on : null };
+  }
+
+  /** Whether the light on the guns of the player in `slot` is switched on: a player here by their own switch at once, the others by the host's word (none: on). */
+  lightOn(slot: number): boolean {
+    if (slot === this.slot) return this.light.on;
+    for (const p of this.others) if (p.seat.slot === slot) return p.light.on;
+    return !this.interp.lightsOff.has(slot);
   }
 
   /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */
@@ -5766,6 +5781,7 @@ export class GameSession {
         // Taps fire at once with sprint held, and a pull while the gun comes up out of a sprint is kept (triggerLatch.ts).
         if (local.alive && !this.seat) sample.buttons = this.triggerLatch.apply(sample.buttons, local.raiseTicks > 0, !!local.state.sprint, local.weapon?.fireIntervalTicks ?? 0, local.paired);
         else this.triggerLatch.reset();
+        sample.buttons |= this.light.buttons;
         moving ||= sample.forward !== 0 || sample.right !== 0;
         this.coachMoving ||= sample.forward !== 0 || sample.right !== 0;
         const before = { ...local.state.pos };
@@ -5947,6 +5963,7 @@ export class GameSession {
       this.hud.setShield(worn?.guard?.health ? worn.displayName : null, this.localShieldLeft ?? 100);
       // Planting the shield in hand as cover (Reload; the match's plantShield needs another weapon to hold).
       this.hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.seat, carried: local.inventory.size }));
+      this.hud.setLight(local.alive && !this.seat && carriesLight(weapon) ? this.light.on : null);
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
@@ -5993,6 +6010,7 @@ export class GameSession {
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no
       // aiming, so no toggled aim), and touch's Fire pulls both.
       this.input.overShoulder = this.thirdPerson && local.alive && !this.seat;
+      this.input.hasLight = local.alive && !this.seat && carriesLight(local.weapon);
       this.input.pairTrigger = local.alive && !handsBusy && local.paired;
       // A worn shield the hand leaves free to raise (docs/GUNPLAY_SPEC.md "Shields that block"): right mouse raises it.
       this.input.altTrigger =

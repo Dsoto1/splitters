@@ -61,6 +61,32 @@ describe('controller: d-pad lean while aiming, B for crouch and prone', () => {
     input.dispose();
   });
 
+  it('d-pad left held switches the light of a gun that has one, once, and no weapon; a tap, an aim or another gun is as it was', async () => {
+    const input = await make();
+    let switched = 0;
+    input.onAction.set('light', () => switched++);
+    const hold = (...with_: number[]) => {
+      for (let t = 0; t < 700; t += 20) step(input, 20, LEFT, ...with_);
+      step(input, 16);
+      return [switched, input.takeWheel()];
+    };
+    // A gun without a light: held or tapped it is the previous weapon.
+    expect(hold()).toEqual([0, -1]);
+    input.hasLight = true;
+    expect(hold()).toEqual([1, 0]);
+    step(input, 100, LEFT);
+    step(input, 16);
+    expect([switched, input.takeWheel()]).toEqual([1, -1]);
+    // Aiming it leans; the right side stays the next weapon.
+    step(input, 16, LT);
+    expect(hold(LT)).toEqual([1, 0]);
+    step(input, 16);
+    for (let t = 0; t < 700; t += 20) step(input, 20, RIGHT);
+    step(input, 16);
+    expect([switched, input.takeWheel()]).toEqual([1, 1]);
+    input.dispose();
+  });
+
   it('LT let go while the d-pad is held: the lean stops and no weapon switch is made', async () => {
     const input = await make();
     step(input, 16, LT);

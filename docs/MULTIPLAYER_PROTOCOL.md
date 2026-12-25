@@ -1285,3 +1285,13 @@ docs/weapons/2026-12-14-group1-plan.md. **`PROTOCOL_VERSION` stays 5**: optional
 | `float` | a new event `{ e: 'float', s, p, t, n, h, pop? }` | A Gravity Inverter went off at `p` (laid by `s`): the players `t` float for `n` ticks to about `h` m; `pop: 1`, it was shot and broke (`t` empty). An older client ignores it (it still sees the players rise) |
 | `fl` | your own private state | `[ticks gone, ticks in all, height in dm]` while you float (MoveEnv `float`), so prediction floats you as the host does. An older client doesn't predict the float (the snapshots correct it) |
 | `wu` | `PlayerSnapshot` (public) | A gun with a wind-up or charge sound (WeaponView `wind`: the Hyper Lumen's charge, the Repulsion Cannon's wind-up) winding in hand: how far, whole percent 1..100, so everyone near hears it (group 1 sound pass, docs/AUDIO.md "Group 1's own sounds"). Absent otherwise (a gun without a wind sound, like the Railgun or the LMG, sends nothing). In the delta snapshots' optional keys (`net/interest.ts`); mask 8192 of the binary player record, one byte: **`SNAPSHOT_BINARY_VERSION` 9 → 10** (section 22; the local match only). An older client doesn't hear other players wind up |
+
+## 39. The Rail Light's switch (December 2026)
+
+docs/design/2026-12-25-rail-light-switch.md. **`PROTOCOL_VERSION` stays 5**: a button an older host masks off and an
+optional field an older page ignores. Either way the light is then on for whoever doesn't know the switch.
+
+| | Where | |
+|---|---|---|
+| `BUTTON_LIGHT_OFF` 4194304 | `PlayerInput.buttons` | The light on your guns is switched off; in every input as long as it is, also while you wait or are down. No sign of activity (`noteActivity` leaves it out) |
+| `lo: 1` | `PlayerSnapshot` (public) | The same, passed on by the host from the last input it took. Absent while it is on. Nothing in the match reads it, bots included. In the delta snapshots' optional keys; mask 16384 of the binary player record, no bytes: **`SNAPSHOT_BINARY_VERSION` 10 → 11** (section 22; the local match only) |

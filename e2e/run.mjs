@@ -12178,6 +12178,8 @@ async function mobileSplitScreen(page) {
 async function mobileFlow(browser) {
   const phone = devices['Pixel 7'];
   const ctx = await browser.newContext({ ...phone, viewport: { width: phone.viewport.height, height: phone.viewport.width }, screen: { width: phone.screen.height, height: phone.screen.width } });
+  // (A Rail Light on the rifle: mobileAltPlay's last look but one.)
+  await ctx.addInitScript(() => localStorage.getItem('tiletrigger.optics') ?? localStorage.setItem('tiletrigger.optics', JSON.stringify({ 'core.rifle-sr': 'raillight' })));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -13179,12 +13181,14 @@ async function mobileAltChecks(page, label) {
         const alt = document.querySelector('#touch-ui .tc-alt');
         const mode = document.querySelector('#touch-ui .tc-mode');
         const orders = document.querySelector('#touch-ui .tc-orders');
+        const light = document.querySelector('#touch-ui .tc-light');
         const texts = ['weapon-name', 'fire-mode', 'ammo-count', 'ammo-reserve', 'ammo-alt'].map((id) => [el(id), el(id).innerHTML]);
-        const kept = { alt: alt.innerHTML, cls: alt.className, mode: mode.hidden, orders: orders.hidden, left: el('ammo-alt').dataset.left, panel: el('ammo').className };
+        const kept = { alt: alt.innerHTML, cls: alt.className, mode: mode.hidden, orders: orders.hidden, light: light.hidden, left: el('ammo-alt').dataset.left, panel: el('ammo').className };
         const moving = [...document.querySelectorAll('#touch-ui .tc-btn')];
         for (const e of moving) e.style.transition = 'none';
         // (Everything a match can have up at once: every button, a full feed.)
         orders.hidden = false;
+        light.hidden = false;
         mode.hidden = false;
         alt.classList.remove('tc-idle');
         el('ammo').classList.add('mode-button');
@@ -13213,12 +13217,18 @@ async function mobileAltChecks(page, label) {
             if (e !== alt && gap < 5) hits.push(`Alt / ${e.textContent}, ${gap.toFixed(1)} px`);
             const o = ring(orders);
             if (e !== orders && Math.hypot(o.x - b.x, o.y - b.y) < o.r + b.r) hits.push(`Orders / ${e.textContent}`);
+            const L = ring(light);
+            if (e !== light && Math.hypot(L.x - b.x, L.y - b.y) - L.r - b.r < 5) hits.push(`Light / ${e.textContent}`);
           }
           const A = { l: a.x - a.r, r: a.x + a.r, t: a.y - a.r, b: a.y + a.r };
           hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(A, box(e))).map((e) => `Alt / ${e.id || e.className}`));
           const o = ring(orders);
           const O = { l: o.x - o.r, r: o.x + o.r, t: o.y - o.r, b: o.y + o.r };
           hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(O, box(e))).map((e) => `Orders / ${e.id || e.className}`));
+          const g = ring(light);
+          const G = { l: g.x - g.r, r: g.x + g.r, t: g.y - g.r, b: g.y + g.r };
+          hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(G, box(e))).map((e) => `Light / ${e.id || e.className}`));
+          if (parseFloat(getComputedStyle(light).fontSize) * scale < 10) hits.push('Light too small');
           for (const [word, under] of [['Grenade', '2'], ['Igniter', ''], ['Volley', ''], ['Blast', '6 s']]) {
             alt.children[0].textContent = word;
             alt.children[1].textContent = under;
@@ -13249,6 +13259,7 @@ async function mobileAltChecks(page, label) {
         alt.className = kept.cls;
         mode.hidden = kept.mode;
         orders.hidden = kept.orders;
+        light.hidden = kept.light;
         el('ammo').className = kept.panel;
         for (const e of moving) e.style.transition = '';
         el('feed').replaceChildren();
@@ -13260,13 +13271,13 @@ async function mobileAltChecks(page, label) {
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${label}: Alt and the fire mode's button stand clear of everything, readable and a finger wide, at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+  check(bad.length === 0, `${label}: Alt, Light and the fire mode's button stand clear of everything, readable and a finger wide, at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
 }
 
 /** Alt and the fire mode by touch, with the guns that have them (PAD-ALT). */
 async function mobileAltPlay(page, touch, centre) {
   const give = (id) => page.evaluate((w) => window.__give(w), id).then(() => page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).then(() => true, () => false));
-  const buttons = () => page.evaluate(() => ({ alt: getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'visible' ? document.querySelector('#touch-ui .tc-alt').innerText.replace(/\s+/g, ' ').trim() : null, mode: !document.querySelector('#touch-ui .tc-mode').hidden }));
+  const buttons = () => page.evaluate(() => ({ alt: getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'visible' ? document.querySelector('#touch-ui .tc-alt').innerText.replace(/\s+/g, ' ').trim() : null, mode: !document.querySelector('#touch-ui .tc-mode').hidden, light: document.querySelector('#touch-ui .tc-light').hidden ? null : true }));
   await give('core.pistol');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'hidden', null, { timeout: T(10000) }).catch(() => {});
   const plain = await buttons();
@@ -13281,6 +13292,17 @@ async function mobileAltPlay(page, touch, centre) {
   const fired = await page.waitForFunction((b) => window.__cs.local.altState()?.left < b.left && Math.abs(window.__cs.input.yaw - b.yaw) > 0.05, before, { timeout: T(10000) }).then(() => true, () => false);
   await touch('touchEnd', []);
   check(plain.alt === null && !plain.mode && /^Grenade \d$/.test(rifle.alt ?? '') && !rifle.mode && fired, `Alt comes with a gun that has a second trigger, says what it does and its rounds, fires held and aims dragged (${JSON.stringify({ plain, rifle, before, fired })})`);
+  // Its Rail Light (the flow's own loadout has one on the rifle): a tap puts it out for the match, another lights it; the
+  // pistol had no button for it.
+  const lit = () => page.evaluate(() => { const b = document.querySelector('#touch-ui .tc-light'); return b.hidden ? null : b.classList.contains('on'); });
+  const tapLight = async (off) => {
+    const b = await centre('#touch-ui .tc-light');
+    await touch('touchStart', [{ x: b.x, y: b.y, id: 32 }]);
+    await touch('touchEnd', []);
+    return simWait(page, (m, me, off) => !!m.playerSnapshots().find((q) => q.s === me.slot).lo === off, off, T(10000));
+  };
+  const lights = [plain.light, await lit(), await tapLight(true), await lit(), await tapLight(false), await lit()];
+  check(JSON.stringify(lights) === JSON.stringify([null, true, true, false, true, true]), `Light comes with a gun that carries one, lit while it is on, and a tap switches it for everyone (${JSON.stringify(lights)})`);
   await give('core.battle_rifle');
   await page.waitForFunction(() => !document.querySelector('#touch-ui .tc-mode').hidden && document.getElementById('fire-mode').textContent === 'Single', null, { timeout: T(10000) }).catch(() => {});
   const m = await centre('#touch-ui .tc-mode');
@@ -28248,6 +28270,27 @@ async function splitscreen9Flow(browser) {
     swapped2 && near(rightAt, 0.6, 0.6) && near(oneAt, 0.6, -0.6) && near(bothAt, -0.6, -0.6) && near(backAt, -0.6, 0.6),
     `each player swaps their own camera's shoulder, the second with L3 while aiming, the first with J, 0.6 m to the other side, and the match aims from the same one (${JSON.stringify({ swapped2, rightAt, oneAt, bothAt, backAt })})`,
   );
+  // The Rail Light too: D-pad left held is the second player's, and the match hears it from them alone.
+  await sim(page, (m, me, who) => {
+    const op = { 'core.rifle-sr': 'raillight' };
+    m.roster = function () { return Object.getPrototypeOf(m).roster.call(m).map((q) => ({ ...q, op })); };
+    for (const s of [me.slot, who]) { const c = m.slots[s]; c.lightWas = c.current; m.give(c, 'core.rifle'); c.current = [...c.weapons].find(([, w]) => w.def.id === 'core.rifle')[0]; }
+  }, second);
+  await page.evaluate(() => { window.__cs.transport.sendOptics({ 'core.rifle-sr': 'raillight' }); });
+  const carried = await page.waitForFunction(() => window.__couch.seats[0].seat.input.hasLight, null, { timeout: T(20000) }).then(() => true, () => false);
+  /** Who has it off, by the match. */
+  const offIs = (list) => simWait(page, (m, me, list) => JSON.stringify(m.playerSnapshots().filter((q) => q.lo).map((q) => q.s)) === JSON.stringify(list), list, T(10000));
+  const holdLeft = async (list) => {
+    await page.evaluate(() => { const b = window.__pad.buttons[14]; b.pressed = true; b.value = 1; });
+    const heard = await offIs(list);
+    await page.evaluate(() => new Promise((r) => { const b = window.__pad.buttons[14]; b.pressed = false; b.value = 0; requestAnimationFrame(() => requestAnimationFrame(r)); }));
+    return heard;
+  };
+  const outAt = await holdLeft([second]);
+  const stillRifle = await page.evaluate(() => window.__couch.seats[0].seat.local.weapon?.id);
+  const litAt = await holdLeft([]);
+  check(carried && outAt && litAt && stillRifle === 'core.rifle', `the second player's D-pad left, held, switches the light on their own gun off and on for the match, and no weapon (${JSON.stringify({ carried, outAt, litAt, stillRifle })})`);
+  await sim(page, (m, me, who) => { delete m.roster; for (const s of [me.slot, who]) m.slots[s].current = m.slots[s].lightWas; }, second);
   await page.keyboard.press('KeyH');
   const first1 = await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(30000) }).then(() => true, () => false);
 
