@@ -1,5 +1,5 @@
 {
- "$comment": "NOT APPLIED: the pale strip along the foot of the pool's and the lockers' walls and the thin dark line under the south lockers' ceiling, painted like what is round them. Paint only: no block, prop or light. After the gym's landing. SEED=137.",
+ "$comment": "NOT APPLIED: the pale strip along the foot of the pool's and the lockers' walls and the thin dark line under the south lockers' ceiling, painted like what is round them; and no more grass through the floor inside the gym's west wall, one point of the ground lower. No block, prop or light. After the gym's landing. SEED=137.",
  "steps": [
   {"op": "paint", "what": "South side: the ground lies 22 cm under the floor there and the floor slab's white side shows. In red brick, a shade darker because on Low nothing shades it, the wall goes on down to the grass. The gym's entry", "id": "setpiece_dwneft6nfh", "part": 13, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},
   {"op": "paint", "what": "The south lockers", "id": "setpiece_n1ivu5wo3p", "part": 43, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},
@@ -8,6 +8,7 @@
   {"op": "paint", "what": "North side, the same: the north lockers", "id": "setpiece_n1ivu5wo3p", "part": 3, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},
   {"op": "paint", "what": "The pool, north", "id": "setpiece_jbu9qee615", "part": 27, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},
   {"op": "paint", "what": "The pool's north-east corner", "id": "setpiece_jbu9qee615", "part": 7, "surface": "underside", "material": "core.pbr_brick_red", "tint": "#b3b3b3", "scope": "part"},
-  {"op": "paint", "what": "South lockers: the course over the old lintel in the skirting's stone, so that its edge is a cornice's and not a crack in the brick", "id": "setpiece_n1ivu5wo3p", "part": 74, "material": "core.stone_trim", "scope": "part"}
+  {"op": "paint", "what": "South lockers: the course over the old lintel in the skirting's stone, so that its edge is a cornice's and not a crack in the brick", "id": "setpiece_n1ivu5wo3p", "part": 74, "material": "core.stone_trim", "scope": "part"},
+  {"op": "flatten", "what": "The gym's front hall, by the west wall: one point of the ground, on the seam of two floor tiles, 12 cm further down. The lawn outside, higher since the walks, came up through the floor there", "points": [[110, 20]], "y": -0.17, "radius": 1.2, "hold": 5000}
  ]
 }

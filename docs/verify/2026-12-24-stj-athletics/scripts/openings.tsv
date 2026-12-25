@@ -1,0 +1,364 @@
+building	floor	x	z	width, m	place behind it, m2	between	small	standard	large	with the draft
+brennock-0	0	-34.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-0	0	-34.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-0	0	-26.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-0	0	-26.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-0	0	-13.46	-81.79	0.59	3.30	classroom_entry_bay#13 table.school_desks | classroom_entry_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-0	0	-10.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-0	0	-10.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-34.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-34.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-34.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-34.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-26.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-26.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-26.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-26.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-18.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-18.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-18.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-18.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-10.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-10.54	-80.79	0.59	3.30	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	4	-10.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+brennock-1	8	-10.54	-70.21	0.59	3.30	classroom_bay#20 table.school_desks | classroom_bay#23 table.desk	over the furniture	over the furniture	over the furniture	open
+wexcombe-devarne-west-1	4	39.26	-51.46	0.97	2.73	admin_entry_bay#14 pbr_plaster_white | admin_entry_bay#26 table.desk	open	open	walks in	the same
+health	0.15	-58.31	-144.94	0.92	2.71	map prop.hp_bed | map table.desk	open	open	over the furniture	the same
+gable-house	0.3	104.69	105.71	0.80	2.42	map appliance.fridge | map table.mess_small	open	walks in	over the furniture	the same
+brick-house	4.65	-18.89	125.71	0.99	2.14	map bed.double | map table.desk	open	open	walks in	the same
+lantern	4	-38.81	-52.34	0.93	1.97	library_end_bay_2#39 wall | library_faceted_end#169 dark_wood	open	open	walks in	the same
+cottage	1	54.89	124.79	0.61	1.36	local.building_6#1 pbr_clapboard | map table.round	over the furniture	over the furniture	over the furniture	the same
+lantern	0	-48.59	-49.21	0.88	1.03	library_faceted_end#139 bookcase.press_tall	open	open	over the furniture	the same
+lantern	0	-48.59	-45.21	0.88	1.03	library_faceted_end#138 bookcase.press_tall	open	open	over the furniture	the same
+gym	0.84	108.34	24.56	0.00	0.80	gym_front#57 pbr_collegiate_rubble | gym_front#64 pbr_steel	open	no way in	no way in	the same
+chapel	0	5.21	39.94	0.88	0.63	map bookcase.press_tall	open	open	over the furniture	the same
+pool	0	175.59	11.06	1.10	0.62	pool_hall#71 paint_matte	open	open	crouched	the same
+chapel	0	6.19	44.91	0.82	0.61	local.building_1#44 pbr_collegiate_rubble | map table.mess_small	open	over the furniture	over the furniture	the same
+gym	0.84	127.24	6.44	1.10	0.58	gym_bay#61 paint_matte	open	open	walks in	the same
+gym	0.84	135.49	25.11	1.10	0.58	gym_bay#69 paint_matte	open	open	crouched	the same
+aldergrove-0	0	45.49	29.11	0.63	0.50	map cabinet.sink_mirror | map paint_matte	walks in	over the furniture	over the furniture	open
+aldergrove-1	4	45.49	29.11	0.63	0.50	map cabinet.sink_mirror | map paint_matte	over the furniture	over the furniture	over the furniture	open
+hollow-east	-6.85	191.16	-83.09	0.82	0.49	local.building_9#5 pbr_clapboard | map table.mess_small	open	over the furniture	over the furniture	the same
+gym	0.84	108.39	25.51	0.54	0.42	gym_front#62 pbr_steel	walks in	open	open	the same
+farmhouse	-0.3	-147.06	116.94	0.89	0.39	local.building_4#3 whitewash | map sofa.two_seat	open	open	over the furniture	the same
+pryce-1	4	-110.29	-61.56	0.94	0.38	barracks_centre#118 wall.fireplace | barracks_centre#119 sofa.two_seat	open	open	over the furniture	the same
+hollow-east	-6.85	193.26	-76.84	0.67	0.35	local.building_9#10 pbr_clapboard | map bed.double	open	over the furniture	over the furniture	the same
+chapel	-4	10.76	51.24	0.69	0.33	map bookcase.wide | map table.mess_small	open	over the furniture	over the furniture	the same
+wexcombe-devarne-west-0	1.25	35.56	-40.04	0.00	0.32	gate_tower_front#0 wall | stair_down_bay#0 wall	open	crouched	crouched	the same
+hall	-0.65	-72.84	-123.56	0.67	0.31	local.building_11#33 pbr_collegiate_rubble | map table.mess_small	open	over the furniture	over the furniture	the same
+hall	-0.65	-72.84	-120.26	0.67	0.31	local.building_11#33 pbr_collegiate_rubble | map table.mess_small	open	over the furniture	over the furniture	the same
+brennock-0	0	-28.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-0	0	-20.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-0	0	-19.59	-79.06	0.72	0.30	classroom_entry_bay#11 pbr_plaster_white | classroom_entry_bay#12 door.oak_open	open	no way in	no way in	the same
+brennock-0	0	-4.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	4	-28.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	8	-28.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	4	-20.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	8	-20.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	4	-12.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	8	-12.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	4	-4.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+brennock-1	8	-4.41	-74.14	0.72	0.30	classroom_bay#11 pbr_plaster_white | classroom_bay#19 door.oak_open	open	no way in	no way in	the same
+pryce-1	4	-100.84	-62.44	0.67	0.30	barracks_centre#0 wall | barracks_centre#122 bed.double	open	over the furniture	over the furniture	the same
+pryce-2	8	-100.84	-62.44	0.67	0.30	barracks_centre#0 wall | barracks_centre#132 bed.double	open	over the furniture	over the furniture	the same
+wexcombe-devarne-east-0	0	45.86	-67.59	0.72	0.30	admin_bay#15 pbr_plaster_white | admin_bay#62 door.oak_open	open	no way in	no way in	the same
+wexcombe-devarne-east-0	-4	45.86	-59.59	0.72	0.30	admin_bay#15 pbr_plaster_white | admin_bay#62 door.oak_open	open	no way in	no way in	the same
+wexcombe-devarne-east-0	0	45.86	-51.59	0.72	0.30	admin_entry_bay#15 pbr_plaster_white | admin_entry_bay#16 door.oak_open	open	no way in	no way in	the same
+wexcombe-devarne-east-1	4	45.86	-67.59	0.72	0.30	admin_bay#15 pbr_plaster_white | admin_bay#62 door.oak_open	open	no way in	no way in	the same
+wexcombe-devarne-east-1	4	45.86	-51.59	0.72	0.30	admin_entry_bay#15 pbr_plaster_white | admin_entry_bay#16 door.oak_open	open	no way in	no way in	the same
+wexcombe-devarne-west-0	0.9	35.51	-39.71	0.00	0.30	gate_tower_front#0 wall | stair_down_bay#0 wall	open	open	crouched	the same
+gym	0.01	108.76	10.01	0.74	0.29	gym_front#16 pbr_collegiate_rubble | map table.desk	open	over the furniture	no way in	the same
+wexcombe-devarne-east-0	1	40.11	-28.51	0.93	0.29	stair_end_bay_roof#36 wall	open	open	walks in	the same
+wexcombe-devarne-west-0	0.9	35.51	-39.71	0.65	0.29	gate_tower_front#0 wall | gate_tower_front#51 stone_trim	walks in	crouched	open	the same
+aldergrove-0	0	45.21	33.06	0.60	0.27	dorm_corner_bay#74 door.oak_slim_open | map cabinet.sink_mirror	over the furniture	over the furniture	no way in	open
+aldergrove-1	4	45.21	33.06	0.60	0.27	dorm_corner_bay#74 door.oak_slim_open | map cabinet.sink_mirror	over the furniture, once not out again	over the furniture	no way in	open
+wexcombe-devarne-east-0	-0.5	42.29	-76.96	0.74	0.26	refectory_bay#48 stone_trim | refectory_bay#96 table.mess_small	open	over the furniture	over the furniture	the same
+wexcombe-devarne-west-0	-0.5	26.29	-76.96	0.74	0.26	refectory_bay#48 stone_trim | refectory_bay#96 table.mess_small	open	over the furniture	over the furniture	the same
+wexcombe-devarne-west-0	-0.5	36.86	-76.96	0.74	0.26	refectory_bay#48 stone_trim | refectory_bay#95 table.mess_small	open	over the furniture	over the furniture	the same
+pool	0	162.71	27.04	0.93	0.25	pool_locker_wing#44 wall | pool_locker_wing#79 white_tiles	open	open	no way in	the same
+pool	1.5	163.91	14.06	1.10	0.23	pool_locker_wing#1 wall	open	open	walks in	the same
+wexcombe-devarne-east-0	-0.5	44.94	-88.24	0.88	0.21	refectory_bay#64 wall.arcade	open	open	crouched	the same
+wexcombe-devarne-west-0	-0.5	28.94	-88.24	0.88	0.21	refectory_bay#64 wall.arcade	open	open	crouched	the same
+pool	0	162.91	8.59	0.99	0.20	pool_locker_wing#58 white_tiles | pool_locker_wing#76 white_tiles	open	open	walks in	the same
+pool	0	162.91	9.61	0.99	0.20	pool_locker_wing#58 white_tiles | pool_locker_wing#77 white_tiles	open	open	walks in	the same
+pool	0	162.91	24.99	0.99	0.20	pool_locker_wing#67 white_tiles | pool_locker_wing#78 white_tiles	open	open	walks in	the same
+pool	0	162.91	26.01	0.99	0.20	pool_locker_wing#67 white_tiles | pool_locker_wing#79 white_tiles	open	open	walks in	the same
+pryce-0	0	-111.31	-69.21	0.92	0.20	barracks_centre#164 paint_matte | barracks_centre#18 pbr_plaster_white	open	open	no way in	open
+pryce-1	4	-111.31	-69.21	0.92	0.20	barracks_centre#166 paint_matte | barracks_centre#28 pbr_plaster_white	open	open	no way in	open
+pryce-2	8	-111.31	-69.21	0.92	0.20	barracks_centre#168 paint_matte | barracks_centre#38 pbr_plaster_white	open	open	no way in	open
+wexcombe-devarne-east-0	-0.5	66.74	-77.01	0.85	0.20	refectory_kitchen#32 appliance.stove | refectory_kitchen#5 stone_trim	open	walks in	over the furniture	the same
+wexcombe-devarne-west-1	4	2.74	-79.91	0.88	0.20	stair_end_bay_3#34 solid | stair_end_bay_3#38 door.oak_slim_open_pair_left	open	open	no way in	the same
+wexcombe-devarne-west-1	4	40.09	-75.06	0.88	0.20	stair_end_bay_3#35 pbr_collegiate_rubble	open	open	no way in	the same
+pryce-1	4	-115.06	-61.24	0.89	0.19	barracks_centre#0 wall | barracks_centre#123 cabinet.kitchen	open	open	over the furniture	the same
+pryce-2	8	-115.06	-61.24	0.89	0.19	barracks_centre#0 wall | barracks_centre#133 cabinet.kitchen	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	19.01	-91.04	0.93	0.19	dorm_bay_end#0 wall | map paint_matte	open	open	over the furniture	open
+wexcombe-devarne-west-1	8	19.01	-91.04	0.93	0.19	dorm_bay_end#0 wall | map paint_matte	open	open	no way in	open
+aldergrove-0	0	47.16	28.51	0.85	0.18	map paint_matte	open	open	no way in	open
+aldergrove-1	4	47.16	28.51	0.85	0.18	map paint_matte	open	open	no way in	open
+chapel	-4	11.19	49.34	0.62	0.17	local.building_1#15 pbr_collegiate_rubble | map table.mess_small	over the furniture	open	open	the same
+wexcombe-devarne-west-0	-0.5	20.91	-77.04	0.82	0.17	refectory_bay#112 stone_trim	open	walks in	over the furniture	the same
+wexcombe-devarne-west-0	0	33.39	-73.61	0.76	0.17	entrance_porch#10 stone_trim	open	no way in	no way in	the same
+wexcombe-devarne-west-0	0	33.39	-70.39	0.76	0.17	entrance_porch#11 stone_trim	open	no way in	no way in	the same
+brick-house	0.65	-18.64	124.91	0.80	0.16	local.building_5#3 pbr_brick_red | map table.mess_small	open	over the furniture	over the furniture	the same
+gym	0.01	113.04	5.19	0.66	0.16	gym_front#10 pbr_collegiate_rubble | gym_front#122 cabinet.sink_mirror	walks in	over the furniture	no way in	the same
+health	0.15	-42.91	-128.96	0.91	0.16	local.building_10#13 pbr_collegiate_rubble | map prop.hp_bench	open	open	over the furniture	the same
+health	0.15	-42.64	-139.31	0.86	0.16	local.building_10#10 pbr_collegiate_rubble | map prop.hp_bench	open	open	over the furniture	the same
+lantern	0	-45.86	-35.36	0.70	0.15	gable_annex#1 pbr_concrete | gable_annex#4 pbr_plaster_white	open	over the furniture	over the furniture	the same
+lantern	0	-42.76	-35.36	0.70	0.15	gable_annex#1 pbr_concrete | gable_annex#5 pbr_plaster_white	open	over the furniture	over the furniture	the same
+wexcombe-devarne-west-1	4	19.01	-90.06	0.86	0.15	map paint_matte	open	open	no way in	the same
+wexcombe-devarne-west-1	8	19.01	-90.06	0.86	0.15	map paint_matte	open	open	no way in	the same
+aldergrove-0	0	46.26	28.51	0.86	0.14	map paint_matte	open	open	no way in	open
+aldergrove-1	4	46.26	28.51	0.86	0.14	map paint_matte	open	open	no way in	open
+hall	-0.65	-79.34	-125.96	0.82	0.14	local.building_11#29 pbr_collegiate_rubble	open	walks in	over the furniture	the same
+pryce-0	0	-112.21	-67.44	0.90	0.14	barracks_centre#143 sofa.two_seat | barracks_centre#20 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-115.21	-65.31	0.57	0.14	barracks_centre#0 wall | barracks_centre#124 table.mess_small	over the furniture	over the furniture	over the furniture	the same
+pryce-2	8	-115.21	-65.31	0.57	0.14	barracks_centre#0 wall | barracks_centre#134 table.mess_small	over the furniture	over the furniture	over the furniture	the same
+wexcombe-devarne-west-0	-0.5	20.94	-88.24	0.88	0.14	refectory_bay#64 wall.arcade	open	open	crouched	the same
+wexcombe-devarne-west-0	-0.5	41.06	-88.01	0.88	0.13	refectory_bay#64 wall.arcade	open	open	crouched	the same
+chapel	-4	7.81	45.56	0.81	0.12	map bookcase.wide | map seat.office	open	closed	over the furniture	the same
+long-house	2.35	159.29	120.96	0.90	0.12	map school.pictures | map sofa.two_seat	open	open	over the furniture	the same
+wexcombe-devarne-east-0	-0.5	47.84	-88.81	0.80	0.12	refectory_bay#100 table.mess_small | refectory_bay#64 wall.arcade	open	over the furniture	over the furniture	the same
+wexcombe-devarne-west-0	-0.5	23.84	-88.81	0.80	0.12	refectory_bay#100 table.mess_small | refectory_bay#64 wall.arcade	open	over the furniture	over the furniture	the same
+wexcombe-devarne-west-0	-0.5	31.84	-88.81	0.80	0.12	refectory_bay#100 table.mess_small | refectory_bay#64 wall.arcade	open	over the furniture	over the furniture	the same
+health	0.15	-34.86	-130.29	0.67	0.11	map seat.office | map table.desk	closed	over the furniture	over the furniture	the same
+lantern	4	-49.41	-58.64	0.74	0.11	library_end_bay_2#54 bookcase.double_tall | library_end_bay_2#59 pbr_plaster_white	open	open	no way in	the same
+wexcombe-devarne-east-0	0	38.51	-51.46	0.97	0.11	admin_entry_bay#14 pbr_plaster_white | admin_entry_bay#26 table.desk	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	12.91	-87.89	0.83	0.11	dorm_bay_end#0 wall | dorm_bay_end#15 door.oak_slim_open	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	12.91	-87.89	0.83	0.11	dorm_bay_end#0 wall | dorm_bay_end#15 door.oak_slim_open	open	open	over the furniture	the same
+cottage	1	60.64	124.89	0.79	0.10	local.building_6#3 pbr_clapboard | map bookcase.wide	open	no way in	no way in	the same
+gym	0.01	112.59	12.94	0.79	0.10	gym_front#107 pbr_brick_old | map prop.hh_toilet	open	closed	over the furniture	the same
+health	0.15	-38.86	-147.14	0.73	0.10	map prop.hp_bed | map shelf.end	open	over the furniture	over the furniture	the same
+wexcombe-devarne-east-1	8	38.51	-78.79	0.56	0.10	dorm_bay#71 room.cadet	walks in	walks in	walks in	the same
+wexcombe-devarne-west-1	4	41.49	-89.21	0.56	0.10	dorm_entry_bay#51 room.cadet	walks in	walks in	walks in	the same
+wexcombe-devarne-west-1	8	41.49	-89.21	0.56	0.10	dorm_bay#73 room.cadet	walks in	walks in	walks in	the same
+brick-house	0.65	-32.44	131.06	0.89	0.08	local.building_5#28 oak_planks | map bookcase.wide	open	open	no way in	the same
+farmhouse	-0.3	-147.16	134.21	0.62	0.08	map appliance.fridge | map cabinet.kitchen	closed	over the furniture	over the furniture	the same
+health	0.15	-49.26	-140.91	0.82	0.08	local.building_10#9 pbr_collegiate_rubble	open	open	over the furniture	the same
+hollow-east	-6.85	183.36	-77.09	0.78	0.08	map school.pictures	open	open	walks in	the same
+pryce-0	0	-104.64	-75.11	0.60	0.08	barracks_centre#12 pbr_plaster_white | barracks_centre#144 oak_beam	over the furniture	over the furniture	no way in	the same
+pryce-1	4	-111.21	-60.86	0.70	0.08	barracks_centre#0 wall | barracks_centre#118 wall.fireplace	open	over the furniture	open	the same
+aldergrove-0	0	44.46	38.34	0.66	0.07	dorm_corner_bay#19 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-0	0	48.46	38.34	0.66	0.07	dorm_corner_bay#16 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-0	0	49.66	4.46	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-0	0	49.66	8.46	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+aldergrove-0	0	49.66	20.46	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-0	0	49.66	24.46	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+aldergrove-0	0	54.34	15.54	0.66	0.07	dorm_entry_bay#53 wall	open	open	over the furniture	the same
+aldergrove-0	0	54.34	19.54	0.66	0.07	dorm_entry_bay#7 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-0	0	54.34	23.54	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+aldergrove-0	0	54.34	27.54	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-0	0	54.34	31.54	0.66	0.07	dorm_corner_bay#18 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	44.46	38.34	0.66	0.07	dorm_corner_bay#19 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	48.46	38.34	0.66	0.07	dorm_corner_bay#16 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	49.66	4.46	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	49.66	8.46	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+aldergrove-1	4	49.66	12.46	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	49.66	16.46	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+aldergrove-1	4	49.66	20.46	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	49.66	24.46	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+aldergrove-1	4	54.34	7.54	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+aldergrove-1	4	54.34	11.54	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	54.34	15.54	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+aldergrove-1	4	54.34	19.54	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+aldergrove-1	4	54.34	31.54	0.66	0.07	dorm_corner_bay#18 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-131.54	-73.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-128.46	-78.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+pryce-0	0	-127.54	-73.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+pryce-0	0	-124.46	-78.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-120.46	-78.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+pryce-0	0	-116.46	-78.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-103.84	-67.49	0.85	0.07	barracks_centre#158 school.cabinet | barracks_centre#19 pbr_plaster_white	open	closed	over the furniture	the same
+pryce-0	0	-99.54	-73.66	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-95.54	-73.66	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+pryce-0	0	-91.54	-73.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-88.46	-78.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+pryce-0	0	-87.54	-73.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+pryce-0	0	-84.46	-78.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-131.54	-73.66	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-127.54	-73.66	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+pryce-1	4	-123.54	-73.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-120.46	-78.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+pryce-1	4	-119.54	-73.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+pryce-1	4	-116.46	-78.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-99.54	-73.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-96.46	-78.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+pryce-1	4	-95.54	-73.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+pryce-1	4	-92.46	-78.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-88.46	-78.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+pryce-1	4	-84.46	-78.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-131.54	-73.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-128.46	-78.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+pryce-2	8	-127.54	-73.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+pryce-2	8	-124.46	-78.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-123.54	-73.66	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-119.54	-73.66	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+pryce-2	8	-96.46	-78.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+pryce-2	8	-92.46	-78.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-91.54	-73.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-88.46	-78.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+pryce-2	8	-87.54	-73.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+pryce-2	8	-84.46	-78.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	40.46	-81.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-67.54	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-63.54	0.66	0.07	dorm_bay#11 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-59.54	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-55.54	0.66	0.07	dorm_bay_closed#11 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-51.54	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-47.54	0.66	0.07	dorm_bay#11 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-43.54	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	41.66	-39.54	0.66	0.07	dorm_bay_closed#11 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	43.54	-86.34	0.66	0.07	dorm_entry_bay#7 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	43.54	-86.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	44.46	-81.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	46.34	-64.46	0.66	0.07	dorm_bay#10 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	46.34	-60.46	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	46.34	-48.46	0.66	0.07	dorm_bay#10 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	46.34	-44.46	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	47.54	-86.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	47.54	-86.34	0.66	0.07	dorm_entry_bay#53 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	48.46	-81.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	51.54	-86.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	51.54	-86.34	0.66	0.07	dorm_entry_bay#7 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	52.46	-81.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	52.46	-81.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	55.54	-86.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	55.54	-86.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	56.46	-81.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	56.46	-81.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	59.54	-86.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	59.54	-86.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	63.54	-86.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	63.54	-86.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+wexcombe-devarne-east-1	4	67.54	-86.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-east-1	8	67.54	-86.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	20.46	-81.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	20.46	-81.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	23.54	-86.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	23.54	-86.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	24.46	-81.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	24.46	-81.66	0.66	0.07	dorm_bay#76 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	27.54	-86.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	27.54	-86.34	0.66	0.07	dorm_bay#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	31.54	-86.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	31.54	-86.34	0.66	0.07	dorm_bay_closed#69 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	35.54	-86.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	35.54	-86.34	0.66	0.07	dorm_bay_closed#13 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	36.46	-81.66	0.66	0.07	dorm_bay#14 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	39.54	-86.34	0.66	0.07	dorm_entry_bay#53 wall	open	open	over the furniture	the same
+wexcombe-devarne-west-1	8	39.54	-86.34	0.66	0.07	dorm_bay#75 wall	open	open	over the furniture	the same
+cottage	1	59.21	124.79	0.56	0.06	map door.painted_open | map pbr_clapboard	no way in	no way in	no way in	the same
+cottage	1	64.81	125.74	0.81	0.06	map table.desk	open	open	over the furniture	the same
+gable-house	0.3	107.14	119.14	0.90	0.06	local.building_7#10 pbr_brick_old | local.building_7#4 pbr_brick_old	open	open	walks in	the same
+pryce-0	0	-112.44	-78.34	0.76	0.06	barracks_centre#14 pbr_plaster_white	open	open	over the furniture	the same
+pryce-0	0	-100.94	-67.51	0.53	0.06	barracks_centre#17 pbr_plaster_white	open	closed	over the furniture	the same
+pryce-0	0	-100.44	-78.34	0.76	0.06	barracks_centre#169 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-112.44	-78.34	0.76	0.06	barracks_centre#24 pbr_plaster_white	open	open	over the furniture	the same
+pryce-1	4	-100.44	-78.34	0.76	0.06	barracks_centre#173 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-112.44	-78.34	0.76	0.06	barracks_centre#34 pbr_plaster_white	open	open	over the furniture	the same
+pryce-2	8	-111.21	-60.86	0.70	0.06	barracks_centre#0 wall | barracks_centre#128 wall.fireplace	open	closed	no way in	the same
+pryce-2	8	-100.44	-78.34	0.76	0.06	barracks_centre#177 pbr_plaster_white	open	open	over the furniture	the same
+wexcombe-devarne-west-1	4	12.91	-87.71	0.79	0.06	dorm_bay_end#5 pbr_plaster_white	open	over the furniture	open	the same
+wexcombe-devarne-west-1	8	12.91	-87.71	0.79	0.06	dorm_bay_end#5 pbr_plaster_white	open	over the furniture	open	the same
+farmhouse	-0.3	-146.21	116.89	0.79	0.05	local.building_4#3 whitewash | map bookcase.wide	open	closed	open	the same
+gym	0.01	112.84	11.11	0.60	0.05	gym_front#121 paint_matte | map prop.hh_toilet	closed	closed	closed	the same
+health	0.15	-39.79	-129.49	0.66	0.05	map prop.hh_cupboard_sink | map prop.hp_bench	closed	closed	closed	the same
+pryce-1	4	-104.86	-67.51	0.78	0.05	barracks_centre#27 pbr_plaster_white	open	open	closed	the same
+pryce-2	8	-104.86	-67.51	0.78	0.05	barracks_centre#37 pbr_plaster_white	open	open	closed	the same
+brick-house	0.65	-35.21	130.84	0.59	0.04	local.building_5#11 pbr_brick_red | map bookcase.wide	closed	closed	closed	the same
+gym	0.01	112.49	10.06	0.56	0.04	gym_front#120 paint_matte | map prop.hh_toilet	closed	closed	closed	the same
+gym	0.01	112.49	11.76	0.56	0.04	gym_front#121 paint_matte | map prop.hh_toilet	closed	closed	closed	the same
+health	0.15	-56.61	-147.24	0.54	0.04	map cabinet.kitchen | map prop.hp_bed	closed	closed	closed	the same
+health	0.15	-55.19	-147.24	0.54	0.04	map cabinet.kitchen | map prop.hp_bed	closed	closed	closed	the same
+health	0.15	-50.61	-147.24	0.54	0.04	map cabinet.kitchen | map prop.hp_bed	closed	closed	closed	the same
+health	0.15	-49.19	-147.24	0.54	0.04	map cabinet.kitchen | map prop.hp_bed	closed	closed	closed	the same
+hollow-east	-6.85	174.04	-83.16	0.68	0.04	local.building_9#1 pbr_clapboard	open	open	closed	the same
+lantern	0	-51.14	-48.64	0.71	0.04	library_faceted_end#105 wall | library_faceted_end#139 bookcase.press_tall	open	closed	open	the same
+lantern	0	-51.14	-44.64	0.71	0.04	library_faceted_end#105 wall | library_faceted_end#138 bookcase.press_tall	open	closed	open	the same
+lantern	0	-49.84	-58.56	0.43	0.04	library_end_bay_2#39 wall | library_end_bay_2#53 bookcase.double_tall	open	closed	closed	the same
+pool	0	162.79	24.14	0.58	0.04	map prop.hh_toilet | pool_locker_wing#78 white_tiles	closed	closed	closed	the same
+pryce-0	0	-112.41	-80.11	0.91	0.04	barracks_centre#57 room.cadet | barracks_centre#58 cabinet.sink_mirror	open	open	closed	the same
+pryce-0	0	-100.41	-80.11	0.91	0.04	barracks_centre#54 room.cadet | barracks_centre#55 cabinet.sink_mirror	open	open	closed	the same
+pryce-1	4	-112.41	-80.11	0.91	0.04	barracks_centre#79 room.cadet | barracks_centre#80 cabinet.sink_mirror	open	open	closed	the same
+pryce-1	4	-100.41	-80.11	0.91	0.04	barracks_centre#76 room.cadet | barracks_centre#77 cabinet.sink_mirror	open	open	closed	the same
+pryce-2	8	-112.41	-80.11	0.91	0.04	barracks_centre#101 room.cadet | barracks_centre#102 cabinet.sink_mirror	open	open	closed	the same
+pryce-2	8	-100.41	-80.11	0.91	0.04	barracks_centre#98 room.cadet | barracks_centre#99 cabinet.sink_mirror	open	open	closed	the same
+wexcombe-devarne-west-0	-0.5	20.79	-83.96	0.60	0.04	refectory_bay#123 wall.fireplace | refectory_bay#139 shop.drink_station	closed	closed	closed	the same
+wexcombe-devarne-west-0	-0.5	20.79	-80.16	0.60	0.04	refectory_bay#123 wall.fireplace | refectory_bay#140 shop.drink_station	closed	closed	closed	the same
+gable-house	0.3	101.21	117.26	0.57	0.03	map bookcase.tall | map sofa.armchair	closed	closed	closed	the same
+gym	0.01	111.56	12.99	0.68	0.03	gym_front#112 pbr_brick_old	open	open	closed	the same
+lantern	0	-41.51	-59.19	0.00	0.03	library_end_bay_2#39 wall	open	closed	closed	the same
+wexcombe-devarne-west-1	4	11.81	-76.99	0.60	0.03	clock_tower_forward#0 wall | map pbr_floorboards	closed	closed	closed	the same
+wexcombe-devarne-west-1	8	41.49	-67.61	0.61	0.02	dorm_bay#40 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-63.61	0.61	0.02	dorm_bay#49 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-59.61	0.61	0.02	dorm_bay_closed#34 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-55.61	0.61	0.02	dorm_bay_closed#43 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-51.61	0.61	0.02	dorm_bay#40 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-47.61	0.61	0.02	dorm_bay#49 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-43.61	0.61	0.02	dorm_bay_closed#34 cabinet.sink_mirror	closed	closed	over the furniture	the same
+wexcombe-devarne-west-1	8	41.49	-39.61	0.61	0.02	dorm_bay_closed#43 cabinet.sink_mirror	closed	closed	over the furniture	the same
+cottage	1	64.94	125.59	0.46	0.01	map bed.double | map table.desk	open	closed	open	the same
+health	0.15	-32.94	-144.74	0.54	0.01	map seat.bench | map table.desk	closed	closed	closed	the same
+lantern	4	-49.76	-58.51	0.26	0.01	library_end_bay_2#54 bookcase.double_tall | library_end_bay_2#58 pbr_plaster_white	open	closed	closed	the same
+long-house	2.35	160.51	120.76	0.35	0.01	local.building_8#13 pbr_clapboard | map bin.waste	closed	closed	closed	the same
+brick-house	0.65	-34.16	124.76	0.15	0.00	local.building_5#1 pbr_brick_red | map sofa.armchair	open	open	closed	the same
+cottage	1	66.14	131.24	0.11	0.00	local.building_6#7 pbr_clapboard | map sofa.armchair	open	open	closed	the same
+gym	0.84	108.39	23.96	0.00	0.00	gym_front#57 pbr_collegiate_rubble | gym_front#61 pbr_steel	open	closed	open	the same
+gym	0.84	108.41	23.99	0.58	0.00	gym_front#57 pbr_collegiate_rubble	open	open	closed	the same
+gym	3	108.66	8.59	0.00	0.00	gym_front#11 pbr_collegiate_rubble | gym_front#15 pbr_collegiate_rubble	open	open	closed	the same
+gym	3	112.59	4.66	0.00	0.00	gym_front#100 pbr_brick_old | gym_front#11 pbr_collegiate_rubble	open	open	closed	the same
+lantern	4	-36.76	-54.06	0.00	0.00	library_end_bay_2#39 wall | library_end_bay_2#69 pbr_plaster_white	open	closed	open	the same
+pryce-0	0.8	-106.51	-68.51	0.58	0.00	barracks_centre#17 pbr_plaster_white	open	open	closed	the same
+wexcombe-devarne-west-0	-0.5	20.79	-88.91	0.80	0.00	refectory_bay#64 wall.arcade | refectory_bay#99 table.mess_small	open	open	closed	the same
+brennock-0	0	-34.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-0	0	-33.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-0	0	-26.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-0	0	-25.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-0	0	-13.46	-80.79	0.59	only a shorter way	classroom_entry_bay#13 table.school_desks | classroom_entry_bay#16 table.desk	closed	open	open	open
+brennock-0	0	-10.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-0	0	-9.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	4	-34.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	8	-34.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	4	-33.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	8	-33.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	4	-26.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	8	-26.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	4	-25.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	8	-25.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	4	-18.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	8	-18.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	4	-17.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	8	-17.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	4	-10.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	8	-10.54	-80.79	0.59	only a shorter way	classroom_bay#13 table.school_desks | classroom_bay#16 table.desk	closed	open	open	open
+brennock-1	4	-9.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brennock-1	8	-9.46	-70.69	0.80	only a shorter way	classroom_bay#20 table.school_desks | classroom_bay#21 table.school_desks	closed	open	open	open
+brick-house	0.65	-17.96	124.89	0.80	only a shorter way	local.building_5#3 pbr_brick_red | map table.mess_small	open	closed	closed	the same
+chapel	0	5.21	41.89	0.88	only a shorter way	map bookcase.press_tall	open	open	closed	the same
+chapel	-4	8.46	45.56	0.81	only a shorter way	map bookcase.wide | map seat.office	open	closed	closed	the same
+chapel	-4	10.86	48.74	0.72	only a shorter way	map table.mess_small	open	closed	open	the same
+chapel	-4	11.19	50.89	0.62	only a shorter way	local.building_1#15 pbr_collegiate_rubble | map table.mess_small	closed	open	open	the same
+farmhouse	-0.3	-145.69	116.89	0.79	only a shorter way	local.building_4#3 whitewash | map bookcase.wide	open	closed	closed	the same
+hall	-0.65	-74.31	-123.59	0.77	only a shorter way	map table.mess_small	open	closed	closed	the same
+hall	-0.65	-74.31	-120.29	0.77	only a shorter way	map table.mess_small	open	closed	closed	the same
+health	0.15	-40.09	-129.49	0.66	only a shorter way	map prop.hh_cupboard_sink | map prop.hp_bench	closed	closed	closed	the same
+health	0.15	-34.86	-131.06	0.67	only a shorter way	map seat.office | map table.desk	closed	open	open	open
+health	0.15	-33.54	-130.06	0.77	only a shorter way	map seat.office	open	closed	open	open
+health	0.15	-33.46	-131.16	0.90	only a shorter way	map school.cabinet | map seat.office	open	open	closed	the same
+hollow-east	-6.85	180.51	-77.66	0.96	only a shorter way	map bookcase.tall | map sofa.armchair	open	open	closed	the same
+hollow-east	-6.85	192.79	-83.09	0.82	only a shorter way	local.building_9#5 pbr_clapboard | map table.mess_small	open	closed	closed	the same
+lantern	0	-51.14	-48.34	0.71	only a shorter way	library_faceted_end#105 wall | library_faceted_end#139 bookcase.press_tall	open	closed	open	the same
+lantern	0	-51.14	-44.34	0.71	only a shorter way	library_faceted_end#105 wall | library_faceted_end#138 bookcase.press_tall	open	closed	open	the same
+long-house	2.35	151.61	120.99	1.00	only a shorter way	local.building_8#1 pbr_clapboard | map table.mess_small	open	open	closed	the same
+pool	0	176.49	11.06	1.02	only a shorter way	pool_hall#57 white_tiles | pool_hall#71 paint_matte	open	open	closed	the same
+pryce-1	4	-113.96	-63.29	0.59	only a shorter way	barracks_centre#124 table.mess_small	closed	closed	closed	the same
+pryce-1	4	-110.29	-63.99	0.94	only a shorter way	barracks_centre#118 wall.fireplace | barracks_centre#120 sofa.two_seat	open	open	closed	the same
+pryce-2	8	-113.96	-63.29	0.59	only a shorter way	barracks_centre#134 table.mess_small	closed	closed	closed	the same
+pryce-2	8	-110.29	-63.99	0.94	only a shorter way	barracks_centre#128 wall.fireplace | barracks_centre#130 sofa.two_seat	open	open	closed	the same
+wexcombe-devarne-east-0	-0.5	44.49	-88.79	0.80	only a shorter way	refectory_bay#64 wall.arcade | refectory_bay#99 table.mess_small	open	closed	closed	the same
+wexcombe-devarne-east-0	-0.5	48.36	-88.81	0.80	only a shorter way	refectory_bay#100 table.mess_small | refectory_bay#64 wall.arcade	open	closed	closed	the same
+wexcombe-devarne-west-0	-0.5	24.36	-88.81	0.80	only a shorter way	refectory_bay#100 table.mess_small | refectory_bay#64 wall.arcade	open	closed	closed	the same
+wexcombe-devarne-west-0	-0.5	28.49	-88.79	0.80	only a shorter way	refectory_bay#64 wall.arcade | refectory_bay#99 table.mess_small	open	closed	closed	the same
+wexcombe-devarne-west-0	-0.5	32.36	-88.81	0.80	only a shorter way	refectory_bay#100 table.mess_small | refectory_bay#64 wall.arcade	open	closed	closed	the same
+wexcombe-devarne-west-0	0	39.21	-51.46	0.97	only a shorter way	admin_entry_bay#14 pbr_plaster_white | admin_entry_bay#26 table.desk	open	open	closed	the same
+wexcombe-devarne-west-0	-0.5	40.81	-87.21	1.00	only a shorter way	refectory_bay#64 wall.arcade	open	open	closed	the same
+wexcombe-devarne-west-1	4	38.24	-49.19	0.54	only a shorter way	admin_entry_bay#26 table.desk | admin_entry_bay#29 door.oak_open	closed	closed	open	the same

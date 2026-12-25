@@ -1,0 +1,25 @@
+{
+ "setpiece.classroom_bay": {
+  "14": {"position": [-0.235, null, null]},
+  "21": {"position": [-0.235, null, null]},
+  "15": {"position": [1.295, null, null]},
+  "22": {"position": [1.295, null, null]},
+  "47": {"position": [1.065, null, null]},
+  "73": {"position": [1.065, null, null]},
+  "42": {"position": [1.165, null, null]},
+  "68": {"position": [1.165, null, null]}
+ },
+ "setpiece.classroom_entry_bay": {
+  "14": {"position": [-0.235, null, null]},
+  "15": {"position": [1.295, null, null]}
+ },
+ "setpiece.dorm_bay_end": {
+  "29": {"position": [null, null, -2.35]},
+  "31": {"position": [null, null, -2.35]},
+  "32": {"position": [null, null, -2.94]},
+  "33": {"position": [null, null, -1.18]},
+  "34": {"position": [-2.75, null, -2.35]},
+  "35": {"position": [-2.8, null, -2.35]},
+  "36": {"position": [null, null, -1.765]}
+ }
+}

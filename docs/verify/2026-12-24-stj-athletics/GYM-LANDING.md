@@ -103,7 +103,8 @@ What I don't like in them, apart from the two thin lines that are gone since:
 
 ## Two small lists beside it
 
-**The two thin lines: `steps-gym-lines.json`, eight paints. No block, no prop, no light** ([before and after](pictures/34-gym-lines.jpg)).
+**The two thin lines: `steps-gym-lines.json`, eight paints. No block, no prop, no light** ([before and after](pictures/34-gym-lines.jpg)). Since 25 December, 11:20 UTC, the list also
+takes [a strip of grass out of the front hall's floor](INDOORS.md#grass-through-the-gyms-floor), one point of the ground.
 
 - **The pale strip is gone.** It ran along the foot of the pool's and the lockers' walls, not the gym's as I had written, on the street side and at the back: the ground
   lies 22 cm under the floor there, and the floor's own white side showed. It is red brick now, so the wall goes on down to the grass:

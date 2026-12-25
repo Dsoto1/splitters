@@ -1,0 +1,6 @@
+{
+ "$comment": "NOT APPLIED: The Architecture session's step: the new lintel over Lantern Hall's north door (steps-inside-lantern-hall.json) in the stone the porch has from their list steps-places.json. Only when that list is on the map before mine; otherwise their own landing takes it along. SEED=210.",
+ "steps": [
+  {"op": "paint", "id": "block_10emf9as8e", "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "what": "The lintel over Lantern Hall's north door"}
+ ]
+}

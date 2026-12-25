@@ -14,6 +14,8 @@ It waits for the owner's yes.
 a copy, one list for each building: **[seven lists for the halls, indoors](INDOORS.md),** with the washrooms' and their numbers on the map as it
 will be after the gym's landing, and [one command that lands them](INDOORS.md#how-they-land). And, finished as a patch: **[the cadet rooms' washstands, two rooms' as one prop](SINKS.md),** 50 props back.
 
+**[Stalls, doors and gaps a player can't get into](OPENINGS.md):** every indoor floor looked through for the three bodies, my own lists mended, and numbers for three pieces of lane A's.
+
 **What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked. The last row has another reason: bots now
 take the north lockers' new door and walk along the deck, though through the hall it would be 9.8 m.
 
@@ -279,6 +281,9 @@ leads. Closing them cleanly means a second roof model with solid gables.
 **Built on the common copy of 24 December, 23:44 UTC (1ee9ff6f, content b39e97c6f9f0). No piece changed, nothing on the map.** One family in four
 halls, eight rooms: white tile 2.2 m high behind stalls, showers and sinks, one stall shut and one open, navy doors with pale handles, our
 cabinet with the mirror. [Before and after on one sheet](pictures/9-washrooms.jpg): ten rows on High, two on Low.
+
+**Changed on 25 December, 10:20 UTC,** because the largest body didn't get into 11 of these 14 showers ([the page](OPENINGS.md)): they are 15 to 17 % larger now and stand up to 17 cm elsewhere, Aldergrove's sinks stand
+closer together, Wexcombe's two side by side. The lists have 62, 74 and 72 steps now; blocks, props, kinds and lights are the same as below. The sheet shows the older state.
 
 | List, seed | What it does | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|---|

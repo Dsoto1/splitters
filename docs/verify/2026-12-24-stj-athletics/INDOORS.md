@@ -9,13 +9,16 @@ stood in 407692bb. "After" is the same with the seven lists below, content bf24d
 | List, seed | What it does | Blocks | Props | Lights |
 |---|---|---|---|---|
 | `steps-inside-pryce-ravelstone.json`, 11 steps, 211 | **Harlan Pryce and Ravelstone:** floorboards on the second floor, corridor and cadet rooms. In the arcade of the low west wing one door instead of two, and the lawn up to its sill | 0 | −2 | 0 |
-| `steps-inside-gym.json`, 3, 212 | **The gym's entry hall:** a trophy case and an honours board | 0 | +2 | 0 |
+| `steps-inside-gym.json`, 8, 212 | **The gym's entry hall:** a trophy case and an honours board. **The girls' lockers:** the last bare step up to the pool has the stair's terrazzo, and it and the next one their red edges ([picture](pictures/36-openings-high.jpg), last row) | +3 | +2 | 0 |
 | `steps-inside-brennock.json`, 23, 213 | **Brennock:** the ground corridor's street side in the hall's sage (`#cde0c1`, the campus session's). The crest and an honours board in the entry for the two single chairs. Four strings of pennants from classrooms | 0 | 0 | 0 |
 | `steps-inside-wexcombe.json`, 12, 214 | **Wexcombe:** white tiles for the kitchen, a lamp at the clock tower's foot, two window seats over the arch | +2 | 0 | +1 |
 | `steps-inside-lantern-hall.json`, 5, 215 | **Lantern Hall:** a cross beam under the ends of the three ceiling beams, a board over the strip of lawn inside the north door, and that doorway 15 cm higher | +2 | 0 | 0 |
 | `steps-inside-wexcombe-arch.json`, 8, 216 | **Wexcombe's arch:** the brick walk goes on through it to the street | 0 | 0 | 0 |
 | `steps-inside-gym-office.json`, 5, 217 | **The gym's office:** the desk's front against the tower, the bookcase 1.4 m further along its wall | 0 | 0 | 0 |
-| **Together** | 2,892 blocks, 1,498 props, 116 kinds, 231 lights | **+4** | **0** | **+1** |
+| **Together** | 2,895 blocks, 1,498 props, 116 kinds, 231 lights | **+7** | **0** | **+1** |
+
+List 212 grew by five steps and three blocks on 25 December, 10:20 UTC, for the step in the lockers. The copy's content number and the checks on it, further down, are from before that; the landing's numbers
+and its check are new.
 
 **Each can go on alone, with its hall, in any order.** I tried each alone on the plain common copy as well as all in a row. One thing to
 know: the gym's two props are the two the first list gives back. If the gym goes on first, it costs two props until then.
@@ -26,79 +29,87 @@ know: the gym's two props are the two the first list gives back. If the gym goes
 
 ## How they land
 
-**One landing for all thirteen lists,** after the gym's and after the outdoor places, as you decided on 25 December, 08:42 UTC, and once the owner has said yes to them.
+**One landing for all thirteen lists,** any time after the gym's, once the owner has said yes to them; as you decided on 25 December, 08:42 UTC, after the outdoor places.
 In a checkout of main with those landings on it:
 
 ```
 OWNER_YES="<where and when the owner said it>" bash …/scripts/landing-indoors.sh <checkout>
 ```
 
-It takes a minute and a half. It writes the map, the two records every map step rewrites, the lists under the next step numbers with the owner's yes in each, and two lines
+It takes about a minute. It writes the map, the two records every map step rewrites, the lists under the next step numbers with the owner's yes in each, and two lines
 for the changelog. It commits nothing. No piece and no test has to come along. Without the owner's yes it stops; `OWNER_YES=rehearsal` tries it.
 
-| What is on the map before, each time with the two maples moved | Its number | Map after the landing |
+**It needs no table of maps any more** (your message of 25 December, 10:36 UTC). What the lists change has a number of its own, and that is what the script goes by:
+
+| What | Its own number | Worked out on |
 |---|---|---|
-| the gym with Tide's flag | `109cb06a6b35` | `cd008bce22f3` |
-| the gym without the flag | `71cccebc7599` | `2dad4c7c5942` |
-| the gym with the flag, all six outdoor places | `bbc2467d09fa` | `8aefcf7691bf` |
-| the gym without the flag, all six outdoor places | `dd664097b7c9` | `3aebbe1bfc68` |
-| DeVarne's rooms, the gym with the flag | `8aa41c6e9f1e` | `06b91e04d43e` |
-| the starts let down, the gym with the flag | `09db3b8c9980` | `f83187ed5eb3` |
+| the thirteen lists | `735fb010ca83` | ten maps: the gym with and without the flag, the starts let down, DeVarne's rooms, the campus session's five halls, Architecture's six and seven outdoor lists, each with and without the halls, and their walks and `places` alone |
+| the step for Lantern Hall's porch | `20b562d8a53b` | the three of them that have `places` |
 
-**On any other map it stops, and says which of two things is new.** What the lists change has a number of its own, `0ca447235d91`: every thing they touch, as it was and as it
-is afterwards. It is the same on all six maps. If it is right, only what came before differs, say five outdoor places instead of six. Then
-`landing-indoors.sh <checkout> table <map.json>` adds that map's line, or `ANYWAY=1` goes on. If it is wrong, something the lists touch has changed, and somebody has to look.
+- **The number holds what they change part by part, and on what:** each part hidden, painted or moved, each new thing. What else has happened to the same building doesn't count. The halls' landings change
+  six of the classrooms and the annex that my lists touch too, and it is still the same number. So the campus session's `mends`, or whatever else comes before, needs nothing new here.
+- **With another number it stops,** writes nothing and leaves the map to look at. Then something the lists touch has changed, and somebody has to look; `ANYWAY=1` goes on.
+- **It ends with the counts against the map's limits** and stops over one, since the map before can be any.
+- **Lantern Hall's porch in stone:** is the Architecture session's `places` on the map before, their one step for my higher lintel (`steps-places-lantern-door.json`, seed 210) goes along as the fourteenth list.
+  If `places` comes later, their own script sees to it.
 
-**Rehearsed** in a throwaway checkout of main (41e6e0ed), after the campus session's own script had made the three landings before it: first buildings, Harlan Pryce, the gym
-with flag and maples. Every number came out as announced, and the map is, thing by thing, the one checked below. I also tried three ways it must stop: without a yes; on a map
-with only the walks; and with one of Aldergrove's showers turned by 6 degrees. It stopped each time, named the right reason and wrote nothing.
+**Rehearsed on 25 December, 11:26 to 11:31 UTC,** in a throwaway checkout:
+
+| On | What it did |
+|---|---|
+| The gym's map, `109cb06a6b35` | The lists' number is right. The map after is `810557a59d93`: 2,869 blocks, 1,448 props, 118 kinds, 229 lights, an estimate of 129 draws |
+| All seven outdoor lists and the five halls | The lists' number is right, the step for the porch goes along and its number is right too: 2,900 blocks, **1,499 of 1,500 props,** 116 kinds, 231 lights, 129 draws |
+| One of Aldergrove's showers turned by 6 degrees first | Stops, nothing written |
+| One of Brennock's classrooms 5 cm higher | Stops, nothing written |
+| A map without the gym's landing | Stops at the first step, nothing written |
+| Without the owner's yes | Stops at once |
+
+The turned shower had slipped through my first version of the number, which looked only at a thing's place. That is why a block or a prop counts whole now.
 
 ## On the chain that lands
 
-You asked for the lists' numbers on the map as it will be: the first buildings, Harlan Pryce, then the gym and the pool with the flag and the two trees, `109cb06a6b35`.
-**My twelve lists, the five for the washrooms and then these seven, go on there without a refusal,** and each of their steps names the same part of the same piece as on the
+The map as it will be: the first buildings, Harlan Pryce, then the gym and the pool with the flag and the two trees, `109cb06a6b35`. With my lists it is `810557a59d93`.
+**All my lists, the five for the washrooms and then these seven, go on there without a refusal,** and each of their steps names the same part of the same piece as on the
 common copy. That was worth a look: Brennock's classrooms have none of their new purposes there yet. The paint for [the gym's two thin lines](GYM-LANDING.md#two-small-lists-beside-it) goes on
-with them, first of all.
+with them, first of all, and in the same list the mend for [the grass in the gym's front hall](#grass-through-the-gyms-floor).
 
-| List, seed | Blocks | Props | Kinds | Lights | Estimate | Map after it | With the starts let down | After DeVarne's rooms: blocks, props, kinds | Map after it |
-|---|---|---|---|---|---|---|---|---|---|
-| *the gym's landing* | 2,820 | 1,444 | 120 | 223 | 131 | `109cb06a6b35` | `09db3b8c9980` | 2,781, 1,491, 117 | `8aa41c6e9f1e` |
-| `steps-gym-lines`, 137 | 2,820 | 1,444 | 120 | 223 | 131 | `48fa421c9dc1` | `fff782a06925` | 2,781, 1,491, 117 | `f81b1627900a` |
-| `steps-washroom-wexcombe`, 221 | 2,824 | 1,442 | 119 | 223 | 130 | `0d1d4115c4b4` | `7ca396599f86` | 2,785, 1,489, 116 | `1a876acf30e2` |
-| `steps-washroom-aldergrove`, 222 | 2,834 | 1,444 | 118 | 225 | 129 | `100135cf7c56` | `385dddfab51e` | 2,795, 1,491, 115 | `895f5a0fb489` |
-| `steps-washroom-pryce`, 223 | 2,849 | 1,444 | 118 | 225 | 129 | `e03fd8fa918a` | `b3eaaeccfbe6` | 2,810, 1,491, 115 | `7871d07a3da4` |
-| `steps-washroom-brennock`, 224 | 2,862 | 1,448 | 118 | 226 | 129 | `14395a8d0d15` | `38d2d7a2948d` | 2,823, 1,495, 115 | `0d69479e8f37` |
-| `steps-washroom-wexcombe-lamps`, 225 | 2,862 | 1,448 | 118 | 228 | 129 | `5928da87b93e` | `84b46b30290b` | 2,823, 1,495, 115 | `a8dccc98a1c0` |
-| `steps-inside-pryce-ravelstone`, 211 | 2,862 | 1,446 | 118 | 228 | 129 | `b8500a149b57` | `9d1351a10933` | 2,823, 1,493, 115 | `038138e9d83c` |
-| `steps-inside-gym`, 212 | 2,862 | 1,448 | 118 | 228 | 129 | `56924522f049` | `a394cddbe483` | 2,823, 1,495, 115 | `703923676d3b` |
-| `steps-inside-brennock`, 213 | 2,862 | 1,448 | 118 | 228 | 129 | `b73fcafd87b5` | `35d6b1948cff` | 2,823, 1,495, 115 | `87a2cf6ddb0b` |
-| `steps-inside-wexcombe`, 214 | 2,864 | 1,448 | 118 | 229 | 129 | `cbd437830fde` | `a334c88dc3f3` | 2,825, 1,495, 115 | `ab1dedcf68ba` |
-| `steps-inside-lantern-hall`, 215 | 2,866 | 1,448 | 118 | 229 | 129 | `cf0a5ff33d6d` | `e7608019644e` | 2,827, 1,495, 115 | `67d918a7c289` |
-| `steps-inside-wexcombe-arch`, 216 | 2,866 | 1,448 | 118 | 229 | 129 | `86e64e1d3f68` | `9eca084db8f7` | 2,827, 1,495, 115 | `dc6089c59f5d` |
-| `steps-inside-gym-office`, 217 | 2,866 | 1,448 | 118 | 229 | 129 | `cd008bce22f3` | `f83187ed5eb3` | 2,827, 1,495, 115 | `06b91e04d43e` |
+| List, seed | Blocks | Props | Kinds | Lights | Estimate |
+|---|---|---|---|---|---|
+| *the gym's landing* | 2,820 | 1,444 | 120 | 223 | 131 |
+| `steps-gym-lines`, 137 | 2,820 | 1,444 | 120 | 223 | 131 |
+| `steps-washroom-wexcombe`, 221 | 2,824 | 1,442 | 119 | 223 | 130 |
+| `steps-washroom-aldergrove`, 222 | 2,834 | 1,444 | 118 | 225 | 129 |
+| `steps-washroom-pryce`, 223 | 2,849 | 1,444 | 118 | 225 | 129 |
+| `steps-washroom-brennock`, 224 | 2,862 | 1,448 | 118 | 226 | 129 |
+| `steps-washroom-wexcombe-lamps`, 225 | 2,862 | 1,448 | 118 | 228 | 129 |
+| `steps-inside-pryce-ravelstone`, 211 | 2,862 | 1,446 | 118 | 228 | 129 |
+| `steps-inside-gym`, 212 | 2,865 | 1,448 | 118 | 228 | 129 |
+| `steps-inside-brennock`, 213 | 2,865 | 1,448 | 118 | 228 | 129 |
+| `steps-inside-wexcombe`, 214 | 2,867 | 1,448 | 118 | 229 | 129 |
+| `steps-inside-lantern-hall`, 215 | 2,869 | 1,448 | 118 | 229 | 129 |
+| `steps-inside-wexcombe-arch`, 216 | 2,869 | 1,448 | 118 | 229 | 129 |
+| `steps-inside-gym-office`, 217 | 2,869 | 1,448 | 118 | 229 | 129 |
 
-"With the starts let down" is the same with `STARTS=yes` in the campus session's script: three starts and a health pack that hang in the air today
-([the gym's page](GYM-LANDING.md#two-small-lists-beside-it)).
-
+- **They add the same on every ground,** in any order with the halls' and the outdoor lists. After DeVarne's rooms it comes to 2,830 blocks, 1,495 props and 115 kinds. With all seven outdoor lists it is 2,914 blocks, 1,450 props, 118 kinds, 229 lights
+  and 132 draws. With those and the five halls it is 2,900 blocks, 116 kinds, 231 lights, 129 draws and 1,499 props, one below the limit; the campus session counted the same.
 - **The limit on kinds is no trouble.** The gym's landing leaves 120 of 120. Mine need none; the washrooms give two back.
-- **Any order.** I put my lists before and after the other halls' six (Brennock, Aldergrove, Wexcombe, Lantern Hall, the clock tower's door, the timber) and before and after
-  Architecture's fourteen outdoor lists as they stand in 8a32fcb6: each time the same things on the map, only listed in another order, so the number is another one.
-- **Room is left with all their outdoor places on as well:** 2,911 blocks, 1,450 props, 118 kinds, 229 lights, an estimate of 132 draws.
-- Has something before them changed, `scripts/indoor-table.sh <checkout> <folder>` prints this table for the map in that checkout, in one to two minutes.
+- `scripts/indoor-table.sh <checkout> <folder>` prints this table for the map in that checkout, in one to two minutes.
 
-**Checked there the same way** (the capacity session's `check.sh`, 901f4b5b), all twelve lists together against the map without them: **nothing failed.**
+**Checked there the same way** (the capacity session's `check.sh`, 901f4b5b), all thirteen lists together against the map without them, once more on 25 December, 10:58 UTC, after the showers and the step in the
+lockers had changed: **nothing failed.** The one point of ground in the gym's front hall came after that. On the final map I repeated everything but the walks and the bodies let loose (11:32 UTC): nothing failed there either.
 
 | | Before | After |
 |---|---|---|
 | Three bodies, both ways, walking and running, between the 78 places of the washrooms and these lists | | all 476 arrive, for each body |
+| Every shower, by itself, in and out again | 7 of 18 for the largest body | all 18 for each body ([how](OPENINGS.md)) |
 | Room overhead on those ways | | 2.15 m at the least, at Lantern Hall's north door |
-| Bodies let loose for 20 s, 144 of each size, 41 runs in all the halls these lists touch and the gym | | none caught, none shut in |
-| Gaps in Harlan Pryce that could hold a body fast, with the shower mend that lands along with it | | none these lists make |
+| Bodies let loose for 20 s, 144 at a time, 44 runs in the halls these lists touch, the gym and the pool, with each size | | none caught, none shut in |
+| Gaps that could hold a body fast | | none these lists make |
 | Bots | 1,888 ways, 342.8 km | the same ways, 342.7 km; none more than 3.3 m longer; no trap, no floor newly out of reach |
 | Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
-| Flicker audit for this map | | passes |
-| Once more, without the walks and the loose bodies, on the finished map with the gym's paint and the starts let down, `f83187ed5eb3` | | nothing failed, the bots' ways as above |
-| Every test file that reads the campus map, 54 of them, on that finished map | | 932 tests pass, 7 skip themselves, none fails |
+| Every test file that reads the campus map, 54 of them, in the rehearsal's checkout; the flicker audit is one of them | | running on the final map (11:35 UTC); all green on the lists as they were in the morning |
+
+With the starts let down as well I ran it this morning, on the lists as they were then, without the walks: nothing failed either.
 
 **It looks the same there.** I took the washrooms' and these lists' places again on that map, 51 on High and 41 on Low, and looked at every one, beside its picture from the common
 copy where there was one. What differs comes from other lists:
@@ -142,6 +153,17 @@ If the owner of `setpiece.gable_annex` changes that piece anyway: the same is it
 these three steps can go.
 
 ![Lantern Hall's north door before and after, High and Low](pictures/29-lantern-door.jpg)
+
+## Grass through the gym's floor
+
+**In the gym's front hall, at the foot of the west wall (108.5, 19.2), a strip of lawn lay on the floor,** 1.3 m long and 35 cm wide, as soon as the walks are on the map. The campus session found it. It is
+gone with one step more in `steps-gym-lines.json`: no block, no prop.
+
+The ground's points stand 2.5 m apart. One is outside, where the lawn lies 5 cm over the floor then; the next, at (110, 20), is inside, right on the seam of two floor tiles, and there the game keeps the ground only 5 cm
+under a floor, not 52. In between the lawn came through. That point lies 17 cm under the floor now. So the lawn is 3 cm under it at the wall and 8 cm half a metre further in, and outside it still covers the
+floor slab's edge. I looked over the whole gym and pool for the same, with the outdoor lists and without: there was no other place.
+
+![The strip of grass before and after, from the hall, near and from the lawn; High, and near on Low](pictures/38-gym-grass.jpg)
 
 ## The gym's office
 
