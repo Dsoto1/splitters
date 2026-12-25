@@ -533,6 +533,20 @@ export class BackdropVisuals {
   }
 
   /**
+   * How a thing `w` by `l` m is turned at (x, z), whose own turn would be `yaw`: on a hillside its long side goes along
+   * the hill (give or take: `yaw` still tells). It stands level, so lying up and down one its upper end would be deep in the ground.
+   */
+  private turnOn(x: number, z: number, yaw: number, w: number, l: number): number {
+    const r = Math.max(w, l) / 2;
+    const gx = this.drawnAt(x + r, z) - this.drawnAt(x - r, z);
+    const gz = this.drawnAt(x, z + r) - this.drawnAt(x, z - r);
+    if (Math.hypot(gx, gz) < 2 * r * HILLSIDE) return yaw;
+    const along = Math.atan2(gx, gz) + (l > w ? Math.PI / 2 : 0);
+    const off = yaw - along - Math.round((yaw - along) / Math.PI) * Math.PI;
+    return along + off * HILL_SPREAD;
+  }
+
+  /**
    * Dress the belt past the border so the map's edge blends into the
    * scenery: trees and rocks, cacti, ruins, containers or low city blocks,
    * thick close in and thinning out, chosen by the theme and scenery.
@@ -585,9 +599,10 @@ export class BackdropVisuals {
             (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw, scale });
             continue;
           }
-          const yaw = rand() * Math.PI * 2;
+          const own = rand() * Math.PI * 2;
           const scale = (1 + rand() * 0.7) * far * 1.2;
           const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
+          const yaw = this.turnOn(px, pz, own, w * scale, l * scale);
           const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
           props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
         }
@@ -1340,6 +1355,10 @@ interface GroundLine {
   first: number;
   end: number;
 }
+
+/** From this slope on (8 degrees) things past the border lie along the hill, within 14 degrees of it either way (BackdropVisuals.turnOn). */
+const HILLSIDE = 0.14;
+const HILL_SPREAD = 0.15;
 
 /** What of a thing has to be in the ground: places from its middle at scale 1, the second how far up (BackdropVisuals.seat). */
 type Foot = readonly EnvVec3[];

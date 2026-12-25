@@ -96,6 +96,25 @@ describe('what stands past the border, on a steep edge', () => {
     expect(most(rocks.map((c) => c.y - under(c)))).toBeLessThan(0.001);
   });
 
+  it.each([['city', 'core.factory'], ['forest', 'core.ruins']] as const)('%s, %s: a long thing lies along the hillside, not with one end deep in it', (scenery, theme) => {
+    const { props, under } = belt(scenery, theme);
+    let hill = 0;
+    for (const e of props) {
+      const [w, h, l] = getProp(e.model)!.size.map((v) => v * e.scale) as [number, number, number];
+      const at = { x: e.position[0], z: e.position[2], yaw: 0 };
+      const r = Math.max(w, l) / 2;
+      const up = [under(at, r, 0) - under(at, -r, 0), under(at, 0, r) - under(at, 0, -r)] as const;
+      const steep = Math.hypot(...up);
+      if (!(steep > 2 * r * 0.15)) continue;
+      hill++;
+      // How much of its long side goes uphill: within 14 degrees of the level line (its own x goes along (cos, -sin) of its turn, its z along (sin, cos)).
+      const long = w >= l ? [Math.cos(e.yaw), -Math.sin(e.yaw)] : [Math.sin(e.yaw), Math.cos(e.yaw)];
+      expect(Math.abs(long[0]! * up[0] + long[1]! * up[1]) / steep, e.id).toBeLessThan(Math.sin((14 * Math.PI) / 180));
+      expect((under({ ...at, yaw: e.yaw }) - e.position[1]) / h, `${e.id}, ${e.model}`).toBeLessThan(0.5);
+    }
+    expect(hill).toBeGreaterThan(15);
+  });
+
   it.each([['city', 'core.prototype'], ['city', 'core.factory']] as const)('%s, %s: no corner of a prop or a building over the ground', (scenery, theme) => {
     const { props, blocks, under } = belt(scenery, theme);
     expect(Math.min(props.length, blocks.length)).toBeGreaterThan(15);

@@ -286,8 +286,11 @@ triangle of its mesh under the place), its foot in it all round (`seat`): for a 
 walls reach down, its roof stays as high), for a rock the places below which its outline turns in by more than 45 degrees
 (`rockFoot`). Until 2026-12-24 it stood by its middle on the curve the ground's points lie on, up to 3 m off between two of
 them: on slopes two rocks in three showed their round undersides, and half of Cinder Foundry's blocks had more than a metre
-of daylight under a corner (7 m the worst). Same things, places, turns and sizes, no more to draw, about 2 ms more as a map
-loads. Nothing leans with the slope: a flat slab on a steep one is a ledge sticking out of it. Test:
+of daylight under a corner (7 m the worst). Same things, places and sizes, no more to draw, about 2 ms more as a map
+loads. Nothing leans with the slope: a flat slab on a steep one is a ledge sticking out of it. So on a hillside (8 degrees
+and more) a prop's long side goes along the hill, within 14 degrees either way (`turnOn`); lying up and down it, its upper
+end would be deep in the ground. Of 5,843 props on the 26 shipped maps that have any, 1,366 are turned so; none stands more
+than half its height in the ground (30 would, a tank wagon up to its frame), 20 more than a third (136). Test:
 `packages/client/test/beltGround.test.ts`.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
