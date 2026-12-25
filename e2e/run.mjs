@@ -116,6 +116,13 @@ async function sim(page, fn, arg) {
 }
 
 /**
+ * How many characters the page draws, as soon as it draws `least` of them; else what it draws when the time is up. (Counted
+ * in the look that finds them: a second look later one may be down.)
+ */
+const charactersDrawn = (page, least, ms) => page.waitForFunction((n) => window.__cs.view.characterCount() >= n && window.__cs.view.characterCount(), least, { timeout: ms })
+  .then((h) => h.jsonValue(), () => page.evaluate(() => window.__cs.view.characterCount()));
+
+/**
  * No end to this page's match by the clock (each new match has its own): on a slow runner a flow outlasts the mode's
  * minutes, and the scoreboard then hides what it looks at. For flows that aren't about the time limit.
  */
@@ -13413,8 +13420,7 @@ async function outpostFlow(browser) {
   const objectives = await page.textContent('#objectives');
   check((objectives ?? '').includes('Clear the courtyard'), `co-op mission shows its first objective (${objectives})`);
   // Player, two bot teammates and at least one NPC squad, all as animated characters.
-  await page.waitForFunction(() => window.__cs.view.characterCount() >= 7, null, { timeout: T(20000) }).catch(() => {});
-  const chars = await page.evaluate(() => window.__cs.view.characterCount());
+  const chars = await charactersDrawn(page, 7, T(20000));
   check(chars >= 7, `players, bots and NPC squads are rendered as characters (${chars})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -13429,8 +13435,7 @@ async function sandgateFlow(browser) {
   await page.waitForFunction(() => /Embers/.test(document.getElementById('scorebar')?.textContent ?? '') && /Tide/.test(document.getElementById('scorebar')?.textContent ?? ''), null, { timeout: T(10000) }).catch(() => {});
   const score = (await page.textContent('#scorebar')) ?? '';
   check(score.includes('Embers') && score.includes('Tide'), `team deathmatch shows both team scores (${score})`);
-  await page.waitForFunction(() => window.__cs.view.characterCount() >= 8, null, { timeout: T(20000) }).catch(() => {});
-  const chars = await page.evaluate(() => window.__cs.view.characterCount());
+  const chars = await charactersDrawn(page, 8, T(20000));
   check(chars >= 8, `5 v 5 bots are rendered as characters (${chars})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -13445,10 +13450,11 @@ async function citadelFlow(browser) {
   await page.waitForFunction(() => window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('prop_') && !n.name.includes('_model')).length >= 35, null, { timeout: T(15000) }).catch(() => {});
   const props = await page.evaluate(() => window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('prop_') && !n.name.includes('_model')).length);
   check(props >= 35, `Citadel's props are placed (${props})`);
-  // A bot can down you in the first seconds (the HUD blanks until you respawn): wait for it to show again.
-  await page.waitForFunction(() => /1/.test(document.getElementById('throwable').textContent ?? ''), null, { timeout: T(15000) }).catch(() => {});
-  const grenades = await page.evaluate(() => document.getElementById('throwable').textContent);
-  check(/1/.test(grenades ?? ''), `HUD shows the starting grenade (${grenades})`);
+  // A bot can down you in the first seconds (the HUD blanks until you respawn): wait for it to show again, and take the
+  // text from that very look (read a second time it was blank now and then: downed in between).
+  const shown = await page.waitForFunction(() => /1/.test(document.getElementById('throwable').textContent ?? '') && document.getElementById('throwable').textContent, null, { timeout: T(15000) }).catch(() => null);
+  const grenades = shown ? await shown.jsonValue() : await page.evaluate(() => `${document.getElementById('throwable').textContent}, ${window.__cs.local?.alive ? 'alive' : 'down'}, ${window.__cs.phase()}`);
+  check(!!shown, `HUD shows the starting grenade (${grenades})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -18695,8 +18701,7 @@ async function zombiesFlow(browser) {
   const label = await page.evaluate(() => [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /Zombies ·/.test(e.textContent ?? ''))?.textContent);
   check(/wave 1 · \d+ left/.test(label ?? ''), `the HUD counts the wave down (${label})`);
   // Zombies are drawn as shambling characters with nothing in their hands.
-  await page.waitForFunction(() => window.__cs.view.characterCount() > 3, null, { timeout: T(15000) }).catch(() => {});
-  const drawn = await page.evaluate(() => window.__cs.view.characterCount());
+  const drawn = await charactersDrawn(page, 4, T(15000));
   check(drawn > 3, `zombies are drawn as characters (${drawn})`);
   // Every zombie wears one of the roster's zombie characters (never the stock creature body, which had no ragdoll).
   const worn = await page.evaluate(() => {
