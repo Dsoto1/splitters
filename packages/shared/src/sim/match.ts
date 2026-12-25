@@ -3491,6 +3491,7 @@ export class Match {
         inventory: this.inventoryOf(c),
         throwables: c.throwable?.count ?? 0,
         throwable: c.throwable?.kind ?? null,
+        struck: c.throwable?.kind === 'rewind' ? (slot: number) => this.assistHits.last(c.slot, slot) : undefined,
         held: c.current,
         reloading: c.reloadTicks > 0,
         blockers: blockersFor(c.faction),
@@ -6689,7 +6690,7 @@ export class Match {
         ours: by === c || !this.hostile(by, c),
         shootable: !!p.spec.shootable,
         lifts: !!p.spec.float,
-        ...(p.spec.rewind ? { rewinds: true } : {}),
+        ...(p.spec.rewind ? { rewinds: true, own: by === c } : {}),
       };
     });
   }

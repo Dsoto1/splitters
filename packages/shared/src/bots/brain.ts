@@ -205,6 +205,8 @@ export interface MineView {
   lifts: boolean;
   /** A Rewind Mine (it sends back whoever steps on it, its layer too): gone round and shot by proxWay's rule. */
   rewinds?: boolean;
+  /** It laid it itself. */
+  own?: boolean;
 }
 
 /** A body's own eye, where its rounds and throws start (Match.eyeOf): it scales with its size, and leans out with it. */
@@ -284,6 +286,8 @@ export interface BotWorldView {
    * armed one for every bot, as before: lane B's lead, 2026-12-17.)
    */
   mines?: readonly MineView[];
+  /** Holding Rewind Mines: the tick it last hurt that player (-Infinity: not lately). */
+  struck?: (slot: number) => number;
   /** Armed Proximity Mines that go off for it (an enemy's), to go round or shoot (proxWay); think() adds the Rewind Mines it knows of. */
   prox?: readonly ProxMine[];
   /**
@@ -826,6 +830,12 @@ const POP_SPLASH_MARGIN = 0.5;
 const INVERTER_CHASED: readonly [number, number] = [7, 14];
 const INVERTER_LAY: readonly [number, number] = [4, 6.5];
 const INVERTER_DROP = 2.6;
+/** A Rewind Mine's: a little further, its reach being 1.5 m. It arms 1 s after it lands. */
+const REWIND_DROP = 2.7;
+/** Somebody hurt this lately (ticks) isn't laid a Rewind Mine: it would give them back the health they had 3 s ago. */
+const REWIND_HURT = TICK_RATE * 3;
+/** Rewind Mines a bot has down at most: a third would take up its oldest (Match.takeUpOldest). */
+const REWIND_EACH = 2;
 
 /** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
 const FIRED_GRENADE_TICKS = TICK_RATE * 10;
@@ -1387,6 +1397,7 @@ export class BotBrain {
   private chase: { slot: number; dist: number; tick: number } | null = null;
   /** Gravity Inverters laid, and mines shot out of its way (measuring). */
   invertersLaid = 0;
+  rewindsLaid = 0;
   minesPopped = 0;
   private popFired = false;
   // Turrets and vehicles.
@@ -2857,7 +2868,7 @@ export class BotBrain {
 
     this.considerGrenade(view, target);
     this.considerSmoke(view, target);
-    this.considerInverter(view, target, underFire, holding || !!goal?.stand);
+    this.considerInverter(view, target, underFire, holding || !!goal?.stand, !!goal?.run);
     this.considerMount(view, target);
   }
 
@@ -5648,22 +5659,27 @@ export class BotBrain {
    * enemy seen or heard lately off that way, it lays one 4-6.5 m out toward them, in a doorway where the line crosses
    * one. Never by a teammate, nor on its own way out (one under its feet would lift it).
    */
-  private considerInverter(view: BotWorldView, target: CombatantView | undefined, underFire: boolean, holding: boolean): void {
+  private considerInverter(view: BotWorldView, target: CombatantView | undefined, underFire: boolean, holding: boolean, running = false): void {
     const tick = view.tick;
     const me = view.self;
     const was = this.chase;
     this.chase = target ? { slot: target.slot, dist: horizontalDistance(me.pos, target.pos), tick } : null;
-    if (view.throwable !== 'inverter' || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
-    const spec = THROWABLE_DEFS.inverter.projectile;
+    if ((view.throwable !== 'inverter' && view.throwable !== 'rewind') || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
+    const rewind = view.throwable === 'rewind';
+    if (rewind && (view.mines?.filter((m) => m.rewinds && m.own).length ?? 0) >= REWIND_EACH) return;
+    const spec = THROWABLE_DEFS[view.throwable].projectile;
     const eye = ownEye(me);
     let at: Vec3 | null = null;
     let backOff = false;
     if (target && was && was.slot === target.slot && tick - was.tick < TICK_RATE) {
       const d = this.chase!.dist;
-      const closing = was.dist - d > 0.25;
-      if (closing && d >= INVERTER_CHASED[0] && d <= INVERTER_CHASED[1] && !target.mounted && Math.abs(target.pos.y - me.pos.y) < 1.2 && this.rng() < 0.35 + this.tactical * 0.5) {
+      // (On the run with a flag it needn't be gained on, nor does it leave it to chance: 3 s are worth most there.)
+      const flee = rewind && running;
+      const closing = was.dist - d > 0.25 || flee;
+      const healed = rewind && tick - (view.struck?.(target.slot) ?? -Infinity) < REWIND_HURT;
+      if (closing && !healed && d >= INVERTER_CHASED[0] && d <= INVERTER_CHASED[1] && !target.mounted && Math.abs(target.pos.y - me.pos.y) < 1.2 && (flee || this.rng() < 0.35 + this.tactical * 0.5)) {
         // Just out of its own reach on the line to them: they arrive after it arms.
-        const k = INVERTER_DROP / d;
+        const k = (rewind ? REWIND_DROP : INVERTER_DROP) / d;
         at = { x: me.pos.x + (target.pos.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (target.pos.z - me.pos.z) * k };
         backOff = true;
       }
@@ -5690,7 +5706,9 @@ export class BotBrain {
     }
     if (!at) return;
     // Not by a teammate, nor one of its side's mines already there.
-    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.mine!.triggerRadius + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < 3)) {
+    // (Nor where a teammate is about to lay one: two in a doorway decided at the same moment, neither seeing the other's.)
+    const side = rewind ? view.plan?.claims : null;
+    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.mine!.triggerRadius + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < 3) || side?.mineNear(at, 3, me.slot, tick)) {
       this.nextThrow = tick + TICK_RATE;
       return;
     }
@@ -5700,8 +5718,10 @@ export class BotBrain {
       return;
     }
     // Chased: it backs off the way it came while the mine arms (the dodge runs it clear of where it landed).
-    this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, ...(backOff ? { clear: sol.impact, fuse: 1.2 } : {}) };
-    this.invertersLaid++;
+    this.throwPlan = { yaw: sol.yaw, pitch: sol.pitch, until: tick + TICK_RATE, ...(backOff ? { clear: sol.impact, fuse: spec.mine!.armSeconds } : {}) };
+    side?.layMine(sol.impact, me.slot, tick);
+    if (rewind) this.rewindsLaid++;
+    else this.invertersLaid++;
   }
 
   // ------------------------------------------------------------------ turrets and vehicles
@@ -9029,8 +9049,6 @@ export function pickupNeed(e: ItemEffect, me: CombatantView, inventory: readonly
     const low = inventory.filter((w) => w.def.magazine > 0 && (!e.ammo || w.def.ammo === e.ammo) && w.reserve < w.def.reserveMax / 3);
     return low.length ? (low.some((w) => w.mag + w.reserve === 0) ? 0.9 : 0.6) : 0;
   }
-  // (Rewind Mines: no use to a bot until it knows how to lay one.)
-  if (e.kind === 'throwable' && e.throwable === 'rewind') return 0;
   if (e.kind === 'throwable') return throwables === 0 ? 0.5 : throwable === e.throwable && throwables < 2 ? 0.3 : 0;
   // Power discs (Disc Arena), for disc throwers.
   if (e.kind === 'disc') return inventory.some((w) => w.def.projectile?.disc) ? 0.8 : 0;

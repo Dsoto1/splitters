@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, getItem, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
 import { pickupNeed } from '../src/bots/brain.ts';
+import { LAY_TICKS, PickupClaims } from '../src/bots/pickupClaims.ts';
 import { Match, OUT_OF_BOUNDS, initNavigation } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { Past, REWIND_TICKS } from '../src/sim/rewind.ts';
@@ -271,7 +272,7 @@ describe('bots and a Rewind Mine on their way', () => {
   });
 });
 
-describe('a bot holding Rewind Mines (until it learns to lay them)', () => {
+describe('a bot holding Rewind Mines', () => {
   /** How often a bot whose enemy went out of sight `far` m off a moment ago plans a throw with `kind` in its hand. */
   function throws(kind: ThrowableKind, far: number) {
     const { m, bot } = walk(tiles(grid(5, 3)), { x: 4, y: 0, z: 8 }, { x: 30, y: 0, z: 8 }, 0.1);
@@ -293,9 +294,87 @@ describe('a bot holding Rewind Mines (until it learns to lay them)', () => {
     expect(throws('rewind', 7.2)).toBe(0);
     expect(throws('rewind', 7.8)).toBe(0);
   });
-  it('B6: goes for no pickup of them', () => {
+  it('B6: goes for a pickup of them as for any other throwable', () => {
     const need = (id: string) => pickupNeed(getItem(id)!.effect, { health: 100, armor: 0 } as Any, [], new Map(), 0, null);
     expect(need('core.inverter_mines')).toBeGreaterThan(0);
-    expect(need('core.rewind_mines')).toBe(0);
+    expect(need('core.rewind_mines')).toBe(need('core.inverter_mines'));
+  });
+
+  /** An enemy running straight at a bot with two of them, from 14 m off; neither gets hurt. What was laid, who went back. */
+  function chased(kind: ThrowableKind, seed: number, struck = false) {
+    const m: Any = new Match(tiles(grid(5, 3)), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2], scoreLimit: 0, timeLimitSeconds: 0 } as Any, seed);
+    const foe = m.addHuman('foe')!;
+    const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
+    const bot = m.addBot('bot', CORE_BOT_PROFILES[3]!, BOT_DIFFICULTIES.normal, true, { team });
+    for (let i = 0; i < 3; i++) m.step();
+    m.rewinds = true;
+    hold(bot, 'core.pistol');
+    bot.throwable = { kind, count: 2 };
+    bot.move = { pos: { x: 2, y: 0, z: 8 }, velY: 0, grounded: true };
+    foe.move = { pos: { x: 16, y: 0, z: 8 }, velY: 0, grounded: true };
+    remember(foe, { x: 30, y: 0, z: 8 });
+    let back = 0;
+    for (let t = 0; t < TICK_RATE * 5; t++) {
+      const yaw = Math.atan2(bot.move.pos.x - foe.move.pos.x, bot.move.pos.z - foe.move.pos.z);
+      m.queueInputs(foe.slot, [{ seq: t + 1, forward: 1, right: 0, yaw, pitch: 0, buttons: 0 }]);
+      foe.health = foe.maxHealth;
+      bot.health = bot.maxHealth;
+      // (Its shots count as hits only where the case says so.)
+      m.assistHits.reset();
+      if (struck) m.assistHits.hurt(bot.slot, foe.slot, m.tick);
+      for (const e of m.step()) if (e.e === 'rewind') back += e.t.filter((x: Any) => x[0] === foe.slot).length;
+    }
+    return { laid: bot.bot.rewindsLaid, back };
+  }
+  const SEEDS = [1, 2, 3, 4];
+  it('B9: chased, it lays one in their way, and the chaser goes back', () => {
+    const r = SEEDS.map((s) => chased('rewind', s));
+    expect(r.reduce((n, x) => n + x.laid, 0)).toBeGreaterThan(1);
+    expect(r.reduce((n, x) => n + x.back, 0)).toBeGreaterThan(0);
+  });
+  it('B9: not for somebody it has just hurt: they would get that health back', () => {
+    expect(SEEDS.map((s) => chased('rewind', s, true).laid)).toEqual([0, 0, 0, 0]);
+  });
+
+  /** The laying rule alone: a bot at (4, 8), what it sees and carries as given; the throw it plans, if any. */
+  function lays(view: Any, o: { target?: Any; was?: number; holding?: boolean; running?: boolean; heard?: Vec3; slot?: number; tries?: number } = {}) {
+    const { m, bot } = walk(tiles(grid(5, 3)), { x: 4, y: 0, z: 8 }, { x: 30, y: 0, z: 8 }, 0.1);
+    const b = bot.bot;
+    b.throwPlan = null;
+    if (o.heard) b.lastKnown = { pos: o.heard, tick: 990 };
+    let n = 0;
+    for (let i = 0; i < (o.tries ?? 30) && !b.throwPlan; i++, n++) {
+      b.nextThrow = 0;
+      if (o.target) b.chase = { slot: o.target.slot, dist: o.was ?? 11, tick: 994 };
+      b.considerInverter({ tick: 1000, self: { slot: o.slot ?? 4, pos: { x: 4, y: 0, z: 8 }, stance: 0, alive: true, health: 100, grounded: true }, physics: m.physics, throwable: 'rewind', throwables: 2, ...view }, o.target, false, !!o.holding, !!o.running);
+    }
+    return { plan: b.throwPlan, tries: n };
+  }
+  const foe = (x: number) => ({ slot: 9, pos: { x, y: 0, z: 8 }, alive: true });
+  it('B9: on the run with a flag it always lays one, gained on or not', () => {
+    expect(lays({}, { target: foe(14), was: 10, running: true, tries: 1 }).plan).not.toBeNull();
+    // Without a flag, one that isn't closing in gets none.
+    expect(lays({}, { target: foe(14), was: 10 }).plan).toBeNull();
+  });
+  it('B9: holding a spot, one 4 to 6.5 m out toward where an enemy was last seen', () => {
+    const { plan } = lays({}, { holding: true, heard: { x: 24, y: 0, z: 8 } });
+    expect(Math.sin(plan.yaw)).toBeGreaterThan(0.9);
+    expect(lays({}, { heard: { x: 24, y: 0, z: 8 } }).plan).toBeNull();
+  });
+  it('B9: no third while its own two lie; a teammate\'s two don\'t count', () => {
+    const two = (own: boolean) => [20, 26].map((x, id) => ({ id, pos: { x, y: 0, z: 2 }, reach: 1.5, armed: true, ours: true, shootable: true, lifts: false, rewinds: true, own }));
+    const o = { holding: true, heard: { x: 24, y: 0, z: 8 } };
+    expect(lays({ mines: two(true) }, o).plan).toBeNull();
+    expect(lays({ mines: two(false) }, o).plan).not.toBeNull();
+  });
+  it('B10: two teammates deciding on one place at the same moment: one mine', () => {
+    const claims = new PickupClaims();
+    const o = { holding: true, heard: { x: 24, y: 0, z: 8 } };
+    expect(lays({ plan: { claims } }, { ...o, slot: 4 }).plan).not.toBeNull();
+    expect(lays({ plan: { claims } }, { ...o, slot: 5 }).plan).toBeNull();
+    // The other side has a board of its own.
+    expect(lays({ plan: { claims: new PickupClaims() } }, { ...o, slot: 6 }).plan).not.toBeNull();
+    // Once the time is up (it lies there by then, on everybody's list), the place is free again.
+    expect(claims.mineNear({ x: 10.5, y: 0, z: 8 }, 3, 5, 1000 + LAY_TICKS)).toBe(false);
   });
 });
