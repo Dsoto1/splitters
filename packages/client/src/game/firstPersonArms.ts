@@ -5,6 +5,8 @@ import type { FirstPersonMode } from './graphicsSettings.ts';
 
 /** Your own character may be this long in coming (its file on a slow line) before its arms stand in for it (ms). */
 export const ARMS_STAND_IN_MS = 1000;
+/** The arms a seat or a shield will show are fetched this long after the warm-up (ms; GameView.armsBehind). */
+export const ARMS_BEHIND_MS = 4000;
 
 /**
  * Whether first person shows your arms alone, not your whole character seen from its eyes: you chose Arms only

@@ -1,7 +1,7 @@
 // SHADERS-LATE (docs/perf/2026-12-25-shaders-late): on a phone the loading screen's warm-up is over before play begins,
 // and still one to five shaders were built in the fight, each for a thing the warm-up never drew the way play does. Here
 // each of them is warmed as the loading screen does it, then drawn as play draws it: nothing new may be built.
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
@@ -14,7 +14,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { CHUTE_GLIDER, CHUTE_PARACHUTE, NPC_LOOKS, NPC_ROLE_SPECS, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, armsLookFor } from '@tiletrigger/shared';
+import { CHUTE_GLIDER, CHUTE_PARACHUTE, CORE_WEAPONS, NPC_LOOKS, NPC_ROLE_SPECS, PICKABLE_LOOKS, STATUS_BURN, STATUS_FROZEN, armsLookFor } from '@tiletrigger/shared';
 import { GameView } from '../src/game/view.ts';
 import { FirstPersonBodyRig } from '../src/game/firstPersonBody.ts';
 import type { CharacterAnimator } from '../src/game/characterAnimator.ts';
@@ -159,7 +159,10 @@ describe('what a fight draws first is what the loading screen drew', () => {
       return ch;
     };
     const stage = new TransformNode('stage', s);
-    const warm = (fpMode: 'arms' | 'body', look?: string) => (GameView.prototype as unknown as { warmArms(look: string | undefined, stage: TransformNode): Promise<unknown> }).warmArms.call({ fpMode, characters: { create } }, look, stage);
+    const warm = (fpMode: 'arms' | 'body', look?: string) => {
+      const v = Object.defineProperties(Object.create(GameView.prototype), { fpMode: { value: fpMode }, characters: { value: { create } } }) as { warmArms(look: string | undefined, stage: TransformNode): Promise<unknown> };
+      return v.warmArms(look, stage);
+    };
     // Your whole body in first person: their file isn't loaded for nothing. Nobody's look (a spectator's): none either.
     const look = PICKABLE_LOOKS.find((l) => l.whole?.body !== false)!.id;
     expect(await warm('body', look)).toBeUndefined();
@@ -178,6 +181,50 @@ describe('what a fight draws first is what the loading screen drew', () => {
     stage.dispose();
     expect(await warm('arms', look)).toBeUndefined();
     expect(made[1]!.ch.gone).toBe(true);
+  });
+
+  it('the arms a seat or a shield will show: fetched and drawn out of sight once play is under way, only where a match has one', async () => {
+    vi.useFakeTimers();
+    try {
+      const s = scene();
+      const made: { spec: unknown; at: number; mesh: Mesh; gone: boolean }[] = [];
+      const create = async (spec: unknown, name: string) => {
+        const root = new TransformNode(name, s);
+        const mesh = CreateBox(`${name}_arms`, { size: 1 }, s);
+        mesh.parent = root;
+        const m = { spec, at: performance.now(), mesh, gone: false };
+        made.push(m);
+        return { root, meshes: [mesh], dispose: () => void ((m.gone = true), root.dispose()) };
+      };
+      const look = PICKABLE_LOOKS.find((l) => l.whole?.body !== false)!.id;
+      const proto = GameView.prototype as unknown as { armsBehind(look: string | undefined, guns: readonly string[]): Promise<void> };
+      const behind = async (o: { fpMode?: 'arms' | 'body'; seats?: boolean; guns?: string[]; leave?: boolean }) => {
+        const v = Object.assign(Object.create(GameView.prototype), { seatsHere: !!o.seats, afterFrames: async () => undefined });
+        Object.defineProperties(v, { fpMode: { value: o.fpMode ?? 'body' }, scene: { value: o.leave ? { isDisposed: true } : s }, characters: { value: { create } } });
+        const from = performance.now();
+        const done = proto.armsBehind.call(v, look, o.guns ?? []);
+        await vi.runAllTimersAsync();
+        await done;
+        return made.splice(0).map((m) => ({ ...m, after: m.at - from }));
+      };
+      // On foot, no shield in the match: never fetched. Nor again where the warm-up has them already (Arms only).
+      expect(await behind({ guns: ['guns/ak47_modular.glb'] })).toEqual([]);
+      expect(await behind({ seats: true, fpMode: 'arms' })).toEqual([]);
+      // A vehicle on the map, or a shield among the guns: once, a few seconds in, and nothing of it stays.
+      const shield = Object.values(CORE_WEAPONS).find((w) => w.guard)!.view.model;
+      for (const o of [{ seats: true }, { guns: [shield] }]) {
+        const [arms, ...more] = await behind(o);
+        expect(more).toEqual([]);
+        expect(arms!.spec).toEqual({ look: armsLookFor(look), armsOnly: true });
+        expect(arms!.after).toBeGreaterThanOrEqual(3000);
+        expect([arms!.mesh.renderingGroupId, arms!.mesh.alwaysSelectAsActiveMesh, arms!.gone]).toEqual([1, true, true]);
+      }
+      // The match left meanwhile: nothing is fetched.
+      expect(await behind({ seats: true, leave: true })).toEqual([]);
+      expect(s.transformNodes.filter((n) => n.name.startsWith('prewarm'))).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the ball that casts your own head's shadow: no camera draws it, so it has no shader but the shadow's", async () => {

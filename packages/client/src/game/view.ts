@@ -252,7 +252,7 @@ import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
-import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
+import { ARMS_BEHIND_MS, armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
@@ -2246,6 +2246,7 @@ export class GameView {
   /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
   buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
+    this.seatsHere = doc.entities.some((e) => e.kind === 'mount');
     const styler = new MapStyler(this.scene);
     // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones), and with three or four views
     // (the view budget); it collides at full.
@@ -2571,15 +2572,40 @@ export class GameView {
     ]);
   }
 
-  /**
-   * Your own arms as first person draws them where it shows the arms alone (firstPersonArms.ts armsAlone), on the warm-up's
-   * stage: over the world and in nobody's shadow (buildFpArms). Their shader was built in play, for the first thing you
-   * see. None with your whole body in first person: the arms' file isn't fetched before a seat or a shield wants them.
-   */
-  private async warmArms(look: string | undefined, stage: TransformNode): Promise<CharacterInstance | undefined> {
-    if (!look) return undefined;
+  /** Whether this map has anything to sit in (buildMap): a seat shows your arms alone. */
+  private seatsHere = false;
+
+  /** Whether first person shows this look's arms alone from the start of a match (firstPersonArms.ts armsAlone). */
+  private armsFromStart(look: string): boolean {
     const role = npcLookRole(look);
-    if (!armsAlone(this.fpMode, { body: getLook(look).whole?.body !== false, creature: !!role && !!NPC_ROLE_SPECS[role].creature })) return undefined;
+    return armsAlone(this.fpMode, { body: getLook(look).whole?.body !== false, creature: !!role && !!NPC_ROLE_SPECS[role].creature });
+  }
+
+  /** Your own arms on the warm-up's stage where first person shows the arms alone: their shader was built in play, for the first thing you see. */
+  private async warmArms(look: string | undefined, stage: TransformNode): Promise<CharacterInstance | undefined> {
+    return look && this.armsFromStart(look) ? this.armsOn(look, stage) : undefined;
+  }
+
+  /**
+   * The arms a vehicle's seat or a shield will show, fetched and drawn out of sight for a few frames once play is under way:
+   * else you'd wait for their file and their shader as you get in. With neither in the match, nothing is fetched.
+   */
+  private async armsBehind(look: string | undefined, guns: readonly string[]): Promise<void> {
+    if (!look || this.armsFromStart(look) || !(this.seatsHere || WEAPONS_BY_SLOT.some((w) => w.guard && guns.includes(w.view.model)))) return;
+    await new Promise((r) => setTimeout(r, ARMS_BEHIND_MS));
+    if (this.scene.isDisposed) return;
+    const stage = new TransformNode('prewarm_arms_stage', this.scene);
+    stage.position.set(0, -10000, 0);
+    const arms = await this.armsOn(look, stage);
+    for (const m of arms?.meshes ?? []) m.alwaysSelectAsActiveMesh = true;
+    if (arms) await this.afterFrames(3, 2000);
+    if (this.scene.isDisposed) return;
+    arms?.dispose();
+    stage.dispose();
+  }
+
+  /** A look's arms under `stage` as first person draws them: over the world and in nobody's shadow (buildFpArms). */
+  private async armsOn(look: string, stage: TransformNode): Promise<CharacterInstance | undefined> {
     const ch = await this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'prewarm_arms').catch(() => undefined);
     if (!ch) return undefined;
     if (stage.isDisposed()) return void ch.dispose();
@@ -2762,6 +2788,7 @@ export class GameView {
       if (!r.includes(far ? 'far' : 'near')) r.push(far ? 'far' : 'near');
     });
     this.prewarmed = { ms: Math.round(performance.now() - t0), shaders: this.shaderCount(), characters: made.filter(Boolean).length, effects, guns: held.filter(Boolean).length, rows };
+    void this.armsBehind(o.own, guns);
     return this.prewarmed.shaders;
   }
 
