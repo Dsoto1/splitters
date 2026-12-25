@@ -189,7 +189,8 @@ for any hub code change). Step 3 moves the relay to
   site is built (`packages/client/assetFolders.ts`, `src/assetUrl.ts`). It stays the same until something in that folder
   changes, so browsers and the edge keep their copies from one update to the next. Until then the version was the
   build's commit, every file had a new address after every update, and a match on St. Jasper's was 81 MB again on a
-  phone; in the two weeks before, the characters had changed once, the guns seven times, the textures never. The box
+  phone; in the two weeks before, main had landed 136 times, and with it the characters had changed once, the guns seven
+  times, our kit four times, the textures never. The box
   serves its own file whatever the version says; the `t` keeps a version from being taken for a commit. (One folder is
   the grain: a new gun makes a player fetch all the guns of their match again.)
 - **The hub and the relay stay on the box:** the hub's paths go through CloudFront uncached (same origin for
