@@ -29762,6 +29762,29 @@ async function shieldInViews(page, n) {
   const worn = (arms) => arms.length === n && arms.every((id) => id === 'core.gladiator_shield');
   const arms = await taken(blade, () => page.evaluate(() => window.__cs.view.seats.map((s) => (s.shieldView?.isEnabled(false) && s.shieldUp > 0 && s.shieldModel?.node ? s.shieldModel.id : null))), worn, ['core.riot_shield']);
   check(worn(arms), `${n} players: a shield carried beside a blade is on the left arm in each view (${JSON.stringify(arms)})`);
+  // Its second trigger: each player's LT raises their own shield, for as long as it is held, and nobody else's; with no
+  // shield it aims, as it did.
+  const guests = await page.evaluate(() => window.__couch.seats.map((o) => o.seat.input.padChoice));
+  const pads = [[0, 1, 2, 3].find((p) => !guests.includes(p)), ...guests];
+  const trigger = (who, on) => page.evaluate(([pads, on]) => { for (const p of pads) window.__pads[p].buttons[6] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [who.map((i) => pads[i]), on]);
+  // (8: the host's aim button, BUTTON_ZOOM.)
+  const host = () => sim(page, (m, me, seats) => seats.map((s) => (m.slots[s].shieldUp ? 'up' : m.slots[s].prevButtons & 8 ? 'aims' : '')), seats);
+  const lt = [];
+  for (let i = 0; i < n; i++) {
+    const seen = new Set();
+    const look = async () => { const h = await host(); h.forEach((v, k) => v === 'up' && seen.add(k)); return h; };
+    await trigger([i], true);
+    const held = await taken(blade, look, (h) => h[i] === 'up');
+    await trigger([i], false);
+    const after = await taken(blade, look, (h) => h.every((v) => !v));
+    lt.push({ held, after, raised: [...seen] });
+  }
+  check(lt.every(({ held, after, raised }, i) => held[i] === 'up' && after.every((v) => !v) && raised.join() === `${i}`), `${n} players: LT held raises that player's own shield and nobody else's, and letting go lowers it (${JSON.stringify({ pads, lt })})`);
+  const all = Array.from({ length: n }, (_, i) => i);
+  await trigger(all, true);
+  const aims = await taken(['core.gladius'], host, (h) => h.every((v) => v === 'aims'), blade.slice(0, 1));
+  await trigger(all, false);
+  check(aims.every((v) => v === 'aims'), `${n} players: with no shield on the arm LT still aims (${JSON.stringify(aims)})`);
   await sim(page, (m, me, was) => {
     m.slots.forEach((c, i) => {
       for (const [slot, w] of c ? [...c.weapons.entries()] : []) {
