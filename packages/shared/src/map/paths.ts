@@ -91,18 +91,22 @@ export function pathTargets(t: TerrainData, p: MapPath): number[] {
 /** Is the path drawn in the game (a road, or a race track drawn as a road)? */
 export const pathDrawn = (p: MapPath): boolean => pathUses(p, 'road');
 
-/** Per style: the surface drawn (materials.ts), the ground painted under it, and edge lines. */
-export const PATH_LOOKS: Record<PathStyle, { label: string; surface: string; tint: string | null; ground: TerrainMaterial; lines: boolean }> = {
+/**
+ * Per style: the surface drawn (materials.ts), the ground painted under it, and edge lines. `size`: how large its pattern
+ * is drawn beside the material's own size (1). Underfoot bricks and setts are half as large as on walls, floors and
+ * blocks, about as small as real ones: with the walk's 3 m as the ruler a brick was 53 to 68 cm long, a sett 34 by 27.
+ */
+export const PATH_LOOKS: Record<PathStyle, { label: string; surface: string; tint: string | null; ground: TerrainMaterial; lines: boolean; size?: number }> = {
   asphalt: { label: 'Asphalt road', surface: 'core.pbr_asphalt', tint: null, ground: 'gravel', lines: true },
   concrete: { label: 'Concrete', surface: 'core.pbr_concrete', tint: null, ground: 'gravel', lines: false },
-  cobble: { label: 'Cobbles', surface: 'core.pbr_mossy_cobble', tint: null, ground: 'gravel', lines: false },
+  cobble: { label: 'Cobbles', surface: 'core.pbr_mossy_cobble', tint: null, ground: 'gravel', lines: false, size: 0.5 },
   flagstone: { label: 'Flagstones', surface: 'core.pbr_flagstone', tint: null, ground: 'stone', lines: false },
   gravel: { label: 'Gravel', surface: 'core.pbr_gravel', tint: null, ground: 'gravel', lines: false },
   dirt: { label: 'Dirt trail', surface: 'core.pbr_dusty_road', tint: null, ground: 'dirt', lines: false },
   sand: { label: 'Sand', surface: 'core.pbr_sand', tint: null, ground: 'sand', lines: false },
   planks: { label: 'Boardwalk', surface: 'core.pbr_weathered_planks', tint: null, ground: 'dirt', lines: false },
   // A red brick walk (St. Jasper's step 4; map format v43): Red Brick laid flat, stone ground under it.
-  brick: { label: 'Brick walk', surface: 'core.pbr_brick_red', tint: null, ground: 'stone', lines: false },
+  brick: { label: 'Brick walk', surface: 'core.pbr_brick_red', tint: null, ground: 'stone', lines: false, size: 0.5 },
 };
 
 /** How far past a drawn path's edge (m) the ground's own plants keep off it (owner, 2026-12-14). */

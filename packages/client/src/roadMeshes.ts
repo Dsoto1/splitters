@@ -20,6 +20,9 @@ import type { FloorsOverWalks, RibbonMesh } from './underFloors.ts';
  */
 export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: 0, units: -2 - 8 * rank - 3 * on });
 
+/** How many metres of a path one repeat of its surface's texture covers, across it and along it. */
+export const pavingRepeat = (surface: string, look: (typeof PATH_LOOKS)[keyof typeof PATH_LOOKS]): number => (coreMaterials.get(surface)?.scale ?? 4) * (look.size ?? 1);
+
 /**
  * The race track (the map's race path) drawn: the road ribbon (in its style, laid on
  * the ground it follows), white edge lines and a dashed centre line, red and
@@ -52,7 +55,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const look = PATH_LOOKS[path.style];
     const surfaceId = path.style === 'dirt' ? 'core.pbr_forest' : path.style === 'asphalt' ? 'core.pbr_asphalt' : look.surface;
     const tint = path.style === 'dirt' ? '#b49a74' : path.style === 'asphalt' ? null : look.tint;
-    const scale = coreMaterials.get(surfaceId)?.scale ?? 4;
+    const scale = pavingRepeat(surfaceId, look);
     // The ground material as the road's own, with its depth bias.
     const roadMat = styler.ownSurfaceMaterial(doc, surfaceId, tint, `${name}_surface`);
     roadMat.zOffset = bias.factor;
