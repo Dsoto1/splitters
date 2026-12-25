@@ -1,19 +1,20 @@
-// PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on the pale and the dark floor of one map.
-// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | glowtriggers | lifts
+// PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on dark and pale floors.
+// IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | wide | lifts
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
-const E = process.env, PORT = E.IV_PORT ?? '4892', C = `http://127.0.0.1:${PORT}`, OUT = E.IV_OUT, MAP = 'runway_nine';
+const E = process.env, PORT = E.IV_PORT ?? '4892', C = `http://127.0.0.1:${PORT}`, OUT = E.IV_OUT;
 if (await fetch(C).then(() => true, () => false)) { console.error('port taken'); process.exit(2); }
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', E.IV_DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
 for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
-const FLOORS = { dark: [6, -80], pale: [36, -28], grass: [-96, 40] };
+// Flat open places: Runway Nine at dusk (asphalt, brown earth under a green lamp, grass), sand by day, snow. A job's floors are one map's.
+const FLOORS = { dark: [6, -80], brown: [36, -28], grass: [-96, 40], sand: [-18, -27, 'pharaohs_reach'], snow: [4, -5, 'glacier_line'] };
 const frames = (page, n) => page.evaluate((n) => new Promise((res) => { const sc = window.__cs.view.scene; let k = 0; const o = sc.onAfterRenderObservable.add(() => { if (++k >= n) { sc.onAfterRenderObservable.remove(o); res(); } }); }), n);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 for (const job of E.IV_JOBS.split(',')) {
-  const [quality, seats, calm, what, only] = job.split(':'), floors = (all) => (only ? only.split('+') : all), t0 = Date.now(), n = +seats;
+  const [quality, seats, calm, what, only] = job.split(':'), floors = (all) => (only ? only.split('+') : all), [fx, fz, MAP = 'runway_nine'] = FLOORS[floors(['dark'])[0]], t0 = Date.now(), n = +seats;
   const ctx = await browser.newContext({ viewport: { width: 960, height: n === 1 ? 540 : 1080 } });
   try {
     await ctx.addInitScript(([g, c]) => { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.reduceFlashing', c); }, [quality, calm]);
@@ -22,20 +23,20 @@ for (const job of E.IV_JOBS.split(',')) {
     await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 }); await sleep(8000);
     await page.addStyleTag({ content: '#hud, .hud, #crosshair, #viewmodel, .noticed-cue, [class*="hud"] { visibility: hidden !important; }' });
     console.log('  calm', await page.evaluate(() => localStorage.getItem('tiletrigger.reduceFlashing')));
-    await page.evaluate(() => { const v = window.__cs.view, m = window.__match, sc = v.scene, V = sc.activeCamera.position.constructor; m.phaseEndTick = Infinity; window.__eyes = null; v.setViewmodel?.(undefined); v.setViewmodel = () => {};
+    await page.evaluate((park) => { const v = window.__cs.view, m = window.__match, sc = v.scene, V = sc.activeCamera.position.constructor; m.phaseEndTick = Infinity; window.__eyes = null; v.setViewmodel?.(undefined); v.setViewmodel = () => {};
       const o = v.setCamera.bind(v), aim = (s) => { const d = { x: s.tx - s.x, y: s.ty - s.y, z: s.tz - s.z }; return [Math.atan2(d.x, d.z), Math.asin(d.y / Math.hypot(d.x, d.y, d.z))]; };
       if (!sc.activeCameras?.length) v.setCamera = (...a) => { const s = window.__eyes?.[0]; return s ? o({ x: s.x, y: s.y, z: s.z }, ...aim(s), 0.95, 0) : o(...a); };
       else sc.onBeforeRenderObservable.add(() => { if (window.__eyes) sc.activeCameras.forEach((c, i) => { const s = window.__eyes[i % window.__eyes.length]; c.position.copyFromFloats(s.x, s.y, s.z); c.setTarget(new V(s.tx, s.ty, s.tz)); }); }, -1, true);
       const bots = m.combatants().filter((c) => c.kind === 'bot'), step = m.step.bind(m); window.__bots = bots; window.__hold = new Map();
-      m.step = (...x) => { for (const c of bots) { if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: window.__hold.get(c.slot)?.yaw ?? 0, pitch: 0 }); const p = window.__hold.get(c.slot); if (c.alive && p && !c.float) c.move = { ...c.move, pos: { x: p.x, y: p.y, z: p.z }, velY: 0, grounded: true }; else if (c.alive && !p) c.move = { ...c.move, pos: { x: 0, y: 0.05, z: 90 }, velY: 0, grounded: true }; } return step(...x); };
+      m.step = (...x) => { for (const c of bots) { if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: window.__hold.get(c.slot)?.yaw ?? 0, pitch: 0 }); const p = window.__hold.get(c.slot); if (c.alive && p && !c.float) c.move = { ...c.move, pos: { x: p.x, y: p.y, z: p.z }, velY: 0, grounded: true }; else if (c.alive && !p) c.move = { ...c.move, pos: { x: park[0], y: 0.05, z: park[1] }, velY: 0, grounded: true }; } return step(...x); };
       window.__floor = (x, z) => { const h = v.raycastLevel({ x, y: 20, z }, { x: 0, y: -1, z: 0 }, 40); return h ? 20 - h.dist : 0; };
       // Every planted one gone, then one at (x, z), its picture made anew in the look and trigger set.
-      window.__plant = (list, spec) => { const me = m.combatants().find((c) => c.kind === 'human'); window.__inv.set(spec); m.projectiles.length = 0; for (const [x, z] of list) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: { ...window.__spec, mine: { ...window.__spec.mine, triggerRadius: window.__inv.trial.trigger === 'today' ? 1.4 : 2, ...(window.__inv.trial.trigger === 'square' ? { corner: 0.6 } : {}) } }, weapon: 'core.inverter', pos: { x, y: window.__floor(x, z) + 0.06, z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 540000, age: 0, stuck: true, armAt: 1e12 }); }; });
+      window.__plant = (list, spec) => { const me = m.combatants().find((c) => c.kind === 'human'); window.__inv.set(spec); m.projectiles.length = 0; for (const [x, z] of list) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: { ...window.__spec, mine: { ...window.__spec.mine, triggerRadius: window.__inv.trial.trigger === 'today' ? 1.4 : 2, ...(window.__inv.trial.trigger === 'square' ? { corner: 0.6 } : {}) } }, weapon: 'core.inverter', pos: { x, y: window.__floor(x, z) + 0.06, z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 540000, age: 0, stuck: true, armAt: 1e12 }); }; }, MAP === 'runway_nine' ? [0, 90] : [fx, fz - 90]);
     await page.evaluate((spec) => { window.__spec = spec; }, JSON.parse(readFileSync(new URL('../../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile);
-    const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'glowtriggers' ? ['cueglow,today', 'cueglow,circle', 'cueglow,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
+    const LOOKS = what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'wide' ? ['today,today', 'cueglow,today', 'cueglow,circle', 'cueglow,square', 'cue,today', 'cue,circle', 'cue,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
     const shot = async (name) => { await frames(page, 3); await sleep(700); await frames(page, 2); await page.screenshot({ path: `${OUT}/${quality}-${n}-${calm}-${name}.png`, timeout: 300000 }); };
     // lifts: three enemies in the air at once, each on an Inverter of its own (its middle, its edge), the match held still 0.35 s and 1.2 s into it.
-    for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of floors(['dark', 'pale'])) {
+    for (const spec of what === 'lifts' ? ['today,today', 'cue,today', 'cue,circle', 'cue,square'] : []) for (const floor of floors(['dark', 'brown'])) {
       const [x, z] = FLOORS[floor], tag = `${floor}-${spec.replace(',', '-')}-lifts`;
       await page.evaluate(([x, z, spec]) => { const m = window.__match, me = m.combatants().find((c) => c.kind === 'human'), at = [[x, z], [x - 4.6, z + 2.2], [x + 4.6, z + 3]];
         if (!window.__halt) { const go = m.step.bind(m); window.__halt = { at: Infinity }; m.step = (...a) => (m.tick >= window.__halt.at ? [] : go(...a)); }
@@ -54,7 +55,7 @@ for (const job of E.IV_JOBS.split(',')) {
       }
     }
     if (what === 'lifts') { await ctx.close(); console.log(`${job} ${Math.round((Date.now() - t0) / 1000)} s`); continue; }
-    for (const floor of floors(n === 1 ? ['dark', 'pale', 'grass'] : ['dark', 'pale'])) for (const spec of LOOKS) {
+    for (const floor of floors(n === 1 ? ['dark', 'brown', 'grass'] : ['dark', 'brown'])) for (const spec of LOOKS) {
       const [x, z] = FLOORS[floor];
       await page.evaluate(([x, z, spec]) => { const y = window.__floor(x, z); window.__plant([[x, z]], spec); window.__inv.trial.still = 4000; window.__hold.clear(); const b = window.__bots[0], r = window.__inv.trial.trigger === 'today' ? 1.4 : 2; window.__hold.set(b.slot, { x: x + r + 0.45, y: y + 0.02, z: z + 0.5, yaw: -Math.PI / 2 }); window.__at = { x, y, z }; }, [x, z, spec]);
       const views = { near: [0.6, -5], far: [2, -12] }, eye = ([a, b]) => ({ x: x + a, z: z + b, tx: x, tz: z });
