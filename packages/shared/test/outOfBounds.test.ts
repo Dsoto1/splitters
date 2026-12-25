@@ -283,7 +283,15 @@ describe('outside the play area', () => {
     expect(stands(at, 0.95)).toBe(true);
     expect(stands(at, 0.95, false)).not.toBe(true);
     expect(match.inPlay(at)).toBe(false);
-    expect(bot.kind).toBe('bot');
+    // Nor does a Rewind Mine send one back up there; a person it does (`freeAt`, in play as the watch sees each of them).
+    me.move = { pos: { x: 0, y: 8.02, z: 31 }, velY: 0, grounded: true };
+    const up = { ...at, stance: 0, swim: false };
+    const free = (who: typeof me) => (match as unknown as { freeAt: (c: typeof me, p: typeof up, a: ReadonlySet<unknown>, b: ReadonlySet<unknown>, g: ReadonlyMap<unknown, unknown>) => boolean }).freeAt(who, up, new Set(), new Set(), new Map());
+    // (Whether a hop leads back is worked out over a few ticks, null till then.)
+    for (let i = 0; i < TICK_RATE * 5 && stands(at, 0.95, false) === null; i++) match.step();
+    expect(stands(at, 0.95, false)).toBe(false);
+    expect(free(me)).toBe(true);
+    expect(free(bot)).toBe(false);
     match.destroy();
   });
 

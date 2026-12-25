@@ -5851,7 +5851,7 @@ export class Match {
     // (The ground: the same body a little lower meets something. A ray under its middle finds none for one on a ledge's rim.)
     if (p.swim ? !liquidAt(this.liquids, { x: p.x, y: p.y + SWIM_DEPTH, z: p.z }) : this.physics.headroom({ x: p.x, y: p.y - REWIND_GROUND, z: p.z }, height, radius)) return false;
     // (Not worked out yet, null, counts as in play, as it does there. The watch leaves NPCs alone.)
-    return c.kind === 'npc' || this.standsInPlay(p, leastGap(c)) !== false || this.inOpenWater(p);
+    return c.kind === 'npc' || this.standsInPlay(p, leastGap(c), c.kind === 'human') !== false || this.inOpenWater(p);
   }
 
   /**
