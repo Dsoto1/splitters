@@ -168,6 +168,9 @@ interface Beam {
   /** The middle ray's reach (m): how far the beam goes before it meets something, by its last rays, and eased (0 at first). */
   wall: number;
   ahead: number;
+  /** How far behind the gun's own lamp it starts (m), because the gun is poked into something, and when it last had to. */
+  back: number;
+  backAt: number;
   /** The sheet: how strong it is beside what is there (eased; 0 at first), and whether its middle falls under a roof. */
   strong: number;
   roofed: boolean;
@@ -179,6 +182,9 @@ interface Beam {
   sheet: Mesh | null;
   cone: Mesh | null;
 }
+
+/** How far behind a gun's lamp its carrier's body is (m): what lies between them the gun is poked into. */
+const POKE = 0.7;
 
 /** Whether a gun has moved since its light's rays went out, or turned by about half the way between two of them. */
 const moved = (b: Beam, now: Vector3): boolean => Vector3.DistanceSquared(b.castAt, now) > 0.015 ** 2 || Vector3.Dot(b.castDir, b.dir) < 0.9993;
@@ -323,11 +329,12 @@ export class RailLights {
         b.frame = null;
         b.ahead = 0;
         b.strong = 0;
+        b.back = 0;
         b.sway = new RailSway();
       }
       if (place.key === null || place.level <= 0) return this.dark(b);
       const s = stands.get(place.key);
-      if (s) rays += this.aim(b, s, dt, calm, !b.frame || ((due >> i) & 1) === 1);
+      if (s) rays += this.aim(b, s, now, dt, calm, !b.frame || ((due >> i) & 1) === 1);
       if (!b.frame) return this.dark(b);
       lit++;
       // (Your own light goes with your own view and doesn't flash there; for whoever sits beside you, and with Reduce
@@ -374,7 +381,7 @@ export class RailLights {
   }
 
   /** The beam's start and way now, and its rays if it is its turn (`rays`). */
-  private aim(b: Beam, { source, at: p, way }: Stand, dt: number, calm: boolean, rays: boolean): number {
+  private aim(b: Beam, { source, at: p, way }: Stand, now: number, dt: number, calm: boolean, rays: boolean): number {
     // Following the gun with a breath's lag: a shot's kick or a step doesn't shake the whole room.
     const lag = calm ? RAIL.calm.turn : source.own ? 0.02 : RAIL.turn;
     if (!b.frame) b.dir.copyFrom(way);
@@ -392,10 +399,16 @@ export class RailLights {
     b.cast = this.frameNo;
     b.castAt.copyFrom(p);
     b.castDir.copyFrom(b.dir);
-    // A gun poked through a wall lights this side of it: from the body to the lamp, no further than what is between.
-    const back = { x: p.x - way.x * 0.7, y: p.y - way.y * 0.7, z: p.z - way.z * 0.7 };
-    const wall = this.cast!(back, way, 0.7);
-    const from = wall === null ? { x: p.x, y: p.y, z: p.z } : { x: back.x + way.x * Math.max(0, wall - 0.05), y: back.y + way.y * Math.max(0, wall - 0.05), z: back.z + way.z * Math.max(0, wall - 0.05) };
+    // A gun poked through a wall lights this side of it: from the body to the lamp, no further than what is between. (Back
+    // at once, forward again only when it has been clear for half a second, and slowly: the light of a gun that sways at a
+    // door frame would jump to and fro.)
+    const wall = this.cast!({ x: p.x - way.x * POKE, y: p.y - way.y * POKE, z: p.z - way.z * POKE }, way, POKE);
+    const back = wall === null ? 0 : POKE - Math.max(0, wall - 0.05);
+    if (back >= b.back - 0.01) {
+      b.back = back;
+      b.backAt = now;
+    } else if (now - b.backAt > 0.5) b.back = Math.max(back, b.back - 0.05);
+    const from = { x: p.x - way.x * b.back, y: p.y - way.y * b.back, z: p.z - way.z * b.back };
     b.frame = beamFrame(from, b.dir);
     const n = castGrid(b.frame, this.cast!, b.grid, this.cells, at, !this.hostUsed);
     const mid = RAIL.grid / 2;
@@ -550,7 +563,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS), wall: 0, ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { key: null, frame: null, dir: new Vector3(0, 0, 1), sway: new RailSway(), grid: new Float32Array(RAIL_CELLS), wall: 0, ahead: 0, back: 0, backAt: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

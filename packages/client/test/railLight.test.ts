@@ -331,6 +331,39 @@ describe('RAIL-LIGHT: whose light it is', () => {
     done();
   });
 
+  it('a gun poked into a wall lights this side of it, and one that sways at a door frame doesn\'t throw its light to and fro', () => {
+    const { lights, gun, run, done } = setUp();
+    const mine = gun(0, true, of(0));
+    // A wall 4 m on; and a door frame that the gun's tip touches in every other look at it.
+    let touched = false;
+    lights.cast = (o, d, max, n) => {
+      if (n) Object.assign(n, { x: 0, y: 0, z: -1 });
+      const frame = touched && d.z > 0 && o.z < -0.2 ? (-0.2 - o.z) / d.z : Infinity;
+      const t = Math.min(frame, d.z > 0 ? (4 - o.z) / d.z : Infinity);
+      return t <= max ? t : null;
+    };
+    const start = () => (lights as unknown as { beams: { frame: { o: { z: number } } }[] }).beams[0]!.frame.o.z;
+    run(1);
+    expect(start()).toBeCloseTo(0.05, 5);
+    touched = true;
+    mine.position.x += 0.1;
+    run(0.1);
+    // (On this side of the frame, by a hand.)
+    expect(start()).toBeLessThan(-0.2);
+    const held = start();
+    for (let i = 0; i < 60; i++) {
+      touched = i % 2 === 0;
+      mine.position.x += i % 2 ? 0.03 : -0.03;
+      run(3 / 60);
+      expect(start()).toBeCloseTo(held, 2);
+    }
+    // Clear of it, the light comes forward again.
+    touched = false;
+    run(2);
+    expect(start()).toBeCloseTo(0.05, 5);
+    done();
+  });
+
   it('more lights than places: the nearest light the world, the others show their lens', () => {
     const { gun, run, done } = setUp();
     for (let i = 0; i < 7; i++) gun(i * 2, false, of(i));
