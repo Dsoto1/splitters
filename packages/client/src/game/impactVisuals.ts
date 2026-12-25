@@ -312,7 +312,7 @@ export class ImpactVisuals {
     this.drawHoles(0);
   }
 
-  /** The level's mesh draws `n` holes. With none it is off: drawn all the same, it had a shader of its own, for nothing. */
+  /** The level's mesh draws `n` holes. With none it is off: at a count of 0 Babylon draws the disc itself, a hole at the map's middle. */
   private drawHoles(n: number): void {
     this.holes.thinInstanceCount = n;
     this.holes.isVisible = n > 0;
