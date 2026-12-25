@@ -38,6 +38,9 @@ each mesh as it stands at that moment:
 - **Everything new:** Babylon announces a new mesh or material a moment after it is made. What a frame made and drew was drawn
   once without shadows and without the clouds' shade, in shaders of its own: 33 of 223 on Market Town, 23 of 177 on Breakyard (High).
 
+One shader built by that last accident is needed after all: your gun at full aim, when the gun's lens no longer stretches it (the
+flow `warmvariants2` found it missing). The warm-up asks for it by name now, as for a gun in a pickup's batch.
+
 Now each mesh is asked for the shader play draws it with (`game/askedAsDrawn.ts`), the two halves of a pair are one
 (`indexSize.ts`), and what is new is dressed before it is drawn or asked (`game/newInScene.ts`). `?perfoff=askdrawn` asks the old
 way, to compare on one build.

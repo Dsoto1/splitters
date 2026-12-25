@@ -13,6 +13,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/Meshes/instancedMesh';
@@ -211,6 +212,44 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     // (Gone meanwhile: not asked any more.)
     molotov.dispose();
     await wait(s);
+  });
+
+  it('your gun, stretched at the hip and not at full aim: both shaders, also in a frame that has just drawn it', async () => {
+    const s = scene(false);
+    const stretched = new Set<Mesh>();
+    const batched = new Set<Mesh>();
+    askAsDrawn(s, { stretched, batched });
+    const lens = new TransformNode('opticRoot', s);
+    lens.scaling.set(1.35, 1.35, 1);
+    const gun = CreateBox('view_core.pistol', { size: 1 }, s);
+    gun.material = new StandardMaterial('meshy', s);
+    gun.parent = lens;
+    gun.alwaysSelectAsActiveMesh = true;
+    s.render();
+    await wait(s);
+    const built = () => Object.keys((s.getEngine() as unknown as { _compiledEffects: object })._compiledEffects).filter((k) => k.startsWith('default+'));
+    expect(built().map((k) => k.includes('#define NONUNIFORMSCALING\n'))).toEqual([true]);
+    s.render();
+    stretched.add(gun);
+    // (Asked right after a frame that drew it: its material would answer for that one.)
+    await wait(s);
+    expect(built().map((k) => k.includes('#define NONUNIFORMSCALING\n')).sort()).toEqual([false, true]);
+    expect(gun.nonUniformScaling).toBe(true);
+    stretched.clear();
+    const before = built().length;
+    s.render();
+    lens.scaling.setAll(1);
+    s.render();
+    expect(gun.nonUniformScaling).toBe(false);
+    expect(built().length).toBe(before);
+    // The same for a pickup to be, asked in a frame that has just drawn it.
+    const pile = CreateBox('whole_guns/ak.glb', { size: 1 }, s);
+    pile.material = new StandardMaterial('steel', s);
+    pile.alwaysSelectAsActiveMesh = true;
+    s.render();
+    batched.add(pile);
+    await wait(s);
+    expect(programs(s)).toContain('default instanced');
   });
 
   it('everything else is asked as it stands, a hidden plain mesh too (it may be shown any moment)', async () => {

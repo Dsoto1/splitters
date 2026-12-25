@@ -1527,7 +1527,7 @@ export class GameView {
         dressNewMaterials(this.scene);
         this.atmosphere?.sortNew();
       };
-      askAsDrawn(this.scene, { dress, batched: this.pickupsToBe });
+      askAsDrawn(this.scene, { dress, batched: this.pickupsToBe, stretched: this.gunsToAim });
     }
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
@@ -2753,6 +2753,8 @@ export class GameView {
     // Each gun as the pickup it becomes when somebody drops it, one of a batch (pickupBatch.ts): asked for that shader too
     // (the first molotov on the ground built three).
     for (const g of held) for (const m of g?.getChildMeshes() ?? []) if (m instanceof InstancedMesh) this.pickupsToBe.add(m.sourceMesh);
+    // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both.
+    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.add(m);
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
     filesIn();
     if (this.scene.isDisposed) return 0;
@@ -2779,6 +2781,7 @@ export class GameView {
       releaseCanopy(this.scene, c.node, c.kind);
     }
     this.pickupsToBe.clear();
+    this.gunsToAim.clear();
     endAuras();
     for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
@@ -2798,6 +2801,8 @@ export class GameView {
 
   /** The guns' shared meshes while the warm-up runs: asked for the shader of a pickup's batch too (askedAsDrawn.ts). */
   private readonly pickupsToBe = new Set<Mesh>();
+  /** The copies of them held as your own, at the hip: asked for the shader of full aim too. */
+  private readonly gunsToAim = new Set<Mesh>();
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
   prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;

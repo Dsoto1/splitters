@@ -11,7 +11,8 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
  *
  * From here on this scene asks each mesh as play draws it:
  * - one drawn by thin instances, or a template such ones are copied from, with none out: as if one were;
- * - a shape no camera draws, there for a light's shadows: for its shadow's shader alone.
+ * - a shape no camera draws, there for a light's shadows: for its shadow's shader alone;
+ * - what play draws in two ways, for both (`Asking`).
  * Everything else as before, hidden plain meshes too (a muzzle flash is shown from one frame to the next).
  */
 export function askAsDrawn(scene: Scene, o: Asking = {}): void {
@@ -37,7 +38,8 @@ export function askAsDrawn(scene: Scene, o: Asking = {}): void {
       before = asked.slice();
       scene.meshes = asked;
       const ready = ask(checkRenderTargets) && shadows;
-      return batchedReady(o.batched) && ready;
+      const batched = batchedReady(o.batched);
+      return unstretchedReady(o.stretched) && batched && ready;
     } finally {
       for (const mesh of lent) mesh.forcedInstanceCount = 0;
       scene.meshes = all;
@@ -52,6 +54,17 @@ export interface Asking {
   dress?: () => void;
   /** Meshes drawn as they stand now, and one of a batch later (a gun in a hand lies there as a pickup): asked for both. */
   batched?: ReadonlySet<Mesh>;
+  /** Meshes stretched as they stand now, and not later (your gun, at the hip and at full aim): asked for both. */
+  stretched?: ReadonlySet<Mesh>;
+}
+
+/**
+ * A mesh's answer after something about it was changed for the question: a material that was ready in this frame
+ * answers from memory, so it forgets that first.
+ */
+function askAfresh(mesh: Mesh): boolean {
+  for (const sub of mesh.subMeshes) if (sub.materialDefines) sub.materialDefines._renderId = -1;
+  return mesh.isReady(true);
 }
 
 function batchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
@@ -60,9 +73,24 @@ function batchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
     if (mesh.isDisposed() || mesh.hasThinInstances) continue;
     mesh.forcedInstanceCount = 1;
     try {
-      ready = mesh.isReady(true) && ready;
+      ready = askAfresh(mesh) && ready;
     } finally {
       mesh.forcedInstanceCount = 0;
+    }
+  }
+  return ready;
+}
+
+/** (Whether it is stretched, wider than high, is a line of its shader: the light's directions are worked out another way.) */
+function unstretchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
+  let ready = true;
+  for (const mesh of meshes ?? []) {
+    if (mesh.isDisposed() || !mesh.nonUniformScaling) continue;
+    mesh._updateNonUniformScalingState(false);
+    try {
+      ready = askAfresh(mesh) && ready;
+    } finally {
+      mesh._updateNonUniformScalingState(true);
     }
   }
   return ready;
