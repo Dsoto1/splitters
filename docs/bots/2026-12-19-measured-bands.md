@@ -129,3 +129,31 @@ Which guns bots fire, by set (bots' rounds and kills, before → after; guns und
 | chaos | flak | 0 → 0 | 9 → 1 |
 | chaos | barrel | 0 → 0 | 2 → 5 |
 | chaos | **all** | 6825 → 6506 | 606 → 640 |
+
+## The launching guns measured anew after PROJ-OWN-KICK: not taken (2026-12-25, 12:53 UTC)
+
+`wip/own-kick-bands` 5813f8c03 (six rows measured anew, on d576fa017) is not taken. The lead's rule, set before the matches: all six rows or none; taken if the 20 limits hold on both sides, stuck and frozen stay within chance, and no gun gets fewer kills for its time in hand beyond chance. The first two hold, the third doesn't: **the Harpoon Bolter loses.** The table stays as it is; the kick repair (d576fa017) doesn't depend on it.
+
+**368 matches, same seeds, d576fa017 → 5813f8c03.** Every limit held on both. Stuck a bot-minute 1.22 → 1.22 (±0.01), frozen 1.06 → 1.07 % (+0.01 ±0.02), kills a minute 30.55 → 30.51 (−0.03 ±0.04). 346 matches have the same kills and deaths. Kills: Crossbow 95 → 66 with 285 → 281 rounds (16 matches with a Crossbow in play; 95 % range of the difference −72 to +9, so not beyond chance, but not nothing either), Blaster X-42 159 → 159, Stormvolt 66 → 78, Scorpio Carbine 8 → 15. Tick times can't be compared: other matches ran beside the second set.
+
+**Every bot also given the gun, 6 maps, 6 seeds, 2 minutes: 36 matches a gun and side.** Kills a minute in hand; the range is a 95 % bootstrap over the 36 pairs:
+
+| Gun | minutes in hand | kills | kills a minute in hand | range of the difference |
+|---|---|---|---|---|
+| Crossbow | 876 → 979 | 1665 → 1906 | 1.900 → 1.946 | −0.043 to +0.139 |
+| Blaster X-42 | 1042 → 1071 | 2058 → 2155 | 1.976 → 2.013 | −0.023 to +0.104 |
+| Stormvolt | 1078 → 1130 | 2074 → 2150 | 1.925 → 1.903 | −0.107 to +0.059 |
+| Scorpio Carbine | 566 → 584 | 911 → 907 | 1.608 → 1.553 | −0.173 to +0.059 |
+| **Harpoon Bolter** | 111 → 132 | 138 → 132 | **1.240 → 1.001** | **−0.687 to −0.066** |
+
+The Hornet's band is the same in both tables; it and the Heart Taser weren't played here.
+
+**How firm the Harpoon's loss is: thin.** Nearly all of its time is on two maps. On Market Town it goes from 88 kills in 105 minutes to 97 in 123; on Diamond Park from 44 in 5.4 minutes to 29 in 7.0. Without Diamond Park the difference is −0.06 instead of −0.24. With five guns tested, one false loss turns up in roughly one of eight such tests. The rule was set first, so it stands, and no matches were added after seeing the result.
+
+**Where it loses:** within 20 m (128 kills from 613 shots → 109 from 608), not far off; at 20 to 40 m it gets 10 from 124 → 22 from 266. Its times to kill up to 15 m are practically the same in both tables (2.1 to 2.3 s). So the flight time doesn't explain this loss. What the matches show is only that bots hold it longer and get no more for it.
+
+### Proposal (nothing built)
+
+**What the rule lacks:** the time a round is in the air against somebody who moves. The sweep's target stands still, held to its spot (`gun-report.ts`, `step`), while about four of five targets in the matches were moving, and bots lead with only part of the flight time (`aim.ts`: 0.35 + 0.5 × prediction). At 50 m a bolt flies 0.67 s, a Stormvolt round 0.42 s, a harpoon 1 s. So the new rows promise kills far off that don't come: at 40 to 70 m the Scorpio Carbine fired 1091 → 1682 shots for 13 → 16 kills, the Stormvolt 8029 → 8961 for 63 → 74. The Crossbow is the exception: 203 → 891 shots, 24 → 136 kills.
+
+**One measure:** for guns that launch what they fire, the sweep's target sidesteps as a bot does in a fight, at the same distances and with the bots' own aim, and the table takes that time to kill. Every other row stays. It is judged by the same rule and the same two sets of matches. It would answer the far shots; whether it cures the Harpoon's loss close by is open.
