@@ -4843,7 +4843,7 @@ export class Match {
         const def = THROWABLE_DEFS[c.throwable.kind];
         c.throwCooldown = def.throwIntervalTicks;
         if (--c.throwable.count === 0) c.throwable = null;
-        this.launch(c, def.projectile, throwableWeaponId(def.kind), 0.12);
+        this.toss(c, def.projectile, throwableWeaponId(def.kind));
         this.pendingEvents.push({ e: 'throw', s: c.slot });
       }
 
@@ -5024,10 +5024,13 @@ export class Match {
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
   private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
 
-  /** Launch a projectile from the eye along the aim (lifted a little for throws, so they arc). */
-  private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, lift = 0, spread = 0): void {
+  /**
+   * Launch a projectile from the eye: a gun's (`o.muzzle`) along `along`, the aim its trigger was pulled with (fireNow;
+   * asked for again here, it already had this round's own kick, and enemies where they are now), with its spread.
+   */
+  private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, along: Vec3, o: { muzzle?: boolean; spread?: number } = {}): void {
     const eye = this.eyeOf(shooter);
-    const aim = this.spreadDir(lift ? normalize(add(viewDirection(shooter.yaw, shooter.pitch), { x: 0, y: lift, z: 0 })) : this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, 0, true) : undefined), spread);
+    const aim = this.spreadDir(along, o.spread ?? 0);
     this.projectiles.push({
       id: this.nextProjectileId++,
       owner: shooter.slot,
@@ -5040,8 +5043,13 @@ export class Match {
       ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE),
       age: 0,
       ...(shooter.mount ? { fromMount: shooter.mount.index } : {}),
-      ...(lift === 0 && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
+      ...(o.muzzle && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
     });
+  }
+
+  /** Throw what is held in the off hand, from the eye along the view, lifted a little so it arcs. */
+  private toss(c: Combatant, spec: ProjectileSpec, weapon: string): void {
+    this.launch(c, spec, weapon, normalize(add(viewDirection(c.yaw, c.pitch), { x: 0, y: 0.12, z: 0 })));
   }
 
   private fire(shooter: Combatant, def: Trigger, viewTick: number): void {
@@ -5177,7 +5185,7 @@ export class Match {
       return;
     }
     if (def.kind === 'projectile' && def.projectile) {
-      for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, 0, spread);
+      for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, aim, { muzzle: true, spread });
       if (def.alt) this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], alt: 1 });
       else this.launchedShot(shooter, def, eye);
       return;
