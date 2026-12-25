@@ -4,10 +4,12 @@ import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import type { GameEvent, Vec3 } from '@tiletrigger/shared';
+import { FLAG_DROPPED, type GameEvent, type Vec3 } from '@tiletrigger/shared';
 import { SOUNDS, type AudioSystem, type PlayOptions } from '../src/audio/audio.ts';
+import { Hud } from '../src/game/hud.ts';
 import { rewoundLevel } from '../src/game/hurtVignette.ts';
 import { spawnedIn } from '../src/game/interpolation.ts';
+import { ModeHud } from '../src/game/modeHud.ts';
 import { REWIND_ARM_MS, RewindDial, RewindFx, handAngle, irisPoints, trailOf } from '../src/game/rewindMine.ts';
 import { REWIND_SOUNDS, SessionAudio, pickupSoundOf, weaponSoundIds } from '../src/game/sessionAudio.ts';
 import { CAPTION_RULES, captionRule } from '../src/game/soundCaptions.ts';
@@ -61,10 +63,11 @@ describe('its moments', () => {
   it('the way back: three shapes and arrows from where they stood to where they stand, none in their own eyes', () => {
     const way = trailOf({ from: v(0), to: v(0, 0, 9) })!;
     expect(way.ghosts.map((g) => g.z)).toEqual([0, 9 * 0.33, 9 * 0.66]);
+    expect(trailOf({ from: v(0), to: v(0, 0, 5) })!.ghosts).toHaveLength(2);
     expect(way.yaw).toBeCloseTo(0);
     expect(way.chevrons.length).toBeGreaterThan(5);
     expect(way.chevrons.every((c, i) => !i || c.z > way.chevrons[i - 1]!.z)).toBe(true);
-    expect(Math.max(...way.chevrons.map((c) => c.z))).toBeLessThan(8.2);
+    expect(Math.max(...way.chevrons.map((c) => c.z))).toBeLessThan(7.3);
     expect(trailOf({ from: v(0), to: v(0.3) })).toBeNull();
     expect(trailOf({ from: v(0), to: v(1.5) })!.ghosts).toHaveLength(1);
   });
@@ -132,5 +135,84 @@ describe('it is heard', () => {
     }
     expect(pickupSoundOf('core.rewind_mines')).toBe('pickup.rewind');
     expect(pickupSoundOf('core.inverter_mines')).toBe('pickup.throwable');
+  });
+});
+
+describe('what its player is told', () => {
+  const hud = () => {
+    const said: string[] = [];
+    const h = Object.create(Hud.prototype) as Hud;
+    Object.assign(h, { rewoundNow: false, rewoundLoss: false, badge: (sign: string, more: string) => said.push(`${sign} ${more}`.trim()), healthBar: { style: {}, parentElement: null }, hpShown: 0 });
+    // (The bar's own drawing left out: only what is told about the change.)
+    const health = (hp: number) => {
+      const r = h as unknown as { rewoundNow: boolean; hpShown: number; tellRewound(by: number): void };
+      if (r.rewoundNow) r.tellRewound(hp - r.hpShown);
+      r.hpShown = hp;
+    };
+    return { h, said, health };
+  };
+  it('which way their health went and by how much; nowhere to go says so', () => {
+    const { h, said, health } = hud();
+    health(40);
+    h.rewound(true);
+    health(100);
+    h.rewound(true);
+    health(55);
+    h.rewound(true);
+    health(55);
+    h.rewound(false);
+    expect(said).toEqual(['⟲ 3 s ▲ 60', '⟲ 3 s ▼ 45', '⟲ 3 s', '⟲ ✕ no place free']);
+  });
+  it('less health from it is no hit; the next loss is one again', () => {
+    const { h, health } = hud();
+    const left = () => (h as unknown as { rewoundLoss: boolean }).rewoundLoss;
+    health(90);
+    h.rewound(true);
+    health(45);
+    expect(left()).toBe(true);
+    h.hurt(null, 45);
+    expect(left()).toBe(false);
+  });
+});
+
+describe('the flag dropped at it', () => {
+  const setup = (me = 3) => {
+    const said: string[] = [];
+    const rings: (Vec3 | null)[] = [];
+    const m = Object.create(ModeHud.prototype) as ModeHud;
+    Object.assign(m, { dropped: null, retake: null, retakeShown: false, teams: [{ id: 'a' }, { id: 'b' }], md: { fl: [[1, FLAG_DROPPED, 5, 0, 5]] }, slot: () => me, hud: { showMessage: (t: string) => said.push(t), pickup: (t: string) => said.push(t), name: String, team: () => ({ id: 'a' }) }, view: { retakeRing: (_s: number, at: Vec3 | null) => rings.push(at) }, btWait: () => {} });
+    const x = m as unknown as { event(e: object): void; showRetake(eye: Vec3 | null): void };
+    const p = [5, 0, 5];
+    const drop = { e: 'flag', a: 'drop', s: me, team: 'b' };
+    return { m: x, said, rings, drop, back: (slot = me) => ({ e: 'rewind', s: 9, p, t: [[slot, p, p]] }) };
+  };
+  const tell = (s: ReturnType<typeof setup>, ...evs: object[]) => {
+    for (const e of evs) s.m.event(e);
+  };
+  it('its carrier has the ring until they have stepped out of it once', () => {
+    const s = setup();
+    tell(s, s.drop, s.back());
+    expect(s.said).toContain('Flag dropped: carried under 3 s');
+    s.m.showRetake(v(5, 1.6, 5.8));
+    expect(s.rings.at(-1)).toEqual(v(5, 0, 5));
+    s.m.showRetake(v(5, 1.6, 7));
+    expect(s.rings.at(-1)).toBeNull();
+    const n = s.rings.length;
+    s.m.showRetake(v(5, 1.6, 5));
+    expect(s.rings).toHaveLength(n);
+  });
+  it('nobody has it who only saw it, dropped it otherwise, or went back without one', async () => {
+    const seen = setup();
+    tell(seen, seen.drop, seen.back(4));
+    const without = setup();
+    tell(without, without.back());
+    const before = setup();
+    tell(before, before.drop);
+    await Promise.resolve();
+    tell(before, before.back());
+    for (const s of [seen, without, before]) {
+      s.m.showRetake(v(5, 1.6, 5));
+      expect(s.rings).toEqual([]);
+    }
   });
 });

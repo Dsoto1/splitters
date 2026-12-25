@@ -3450,6 +3450,31 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 
 Use these as **design poles**, not final balance values.
 
+### As built: the Rewind Mine (new kinds, group 2, 2026-12-25)
+
+`rewind`, throwable code 15, our own model (content/guns.json `guns/rewind_mine.glb`, made by
+tools/content/build-kit-props.mjs `rewindMine`). Pickup `core.rewind_mines`, 2 of them, `rolls: false` (map pickups only).
+
+- **The rule** (sim/rewind.ts, `Match.rewind`, `Match.sendBack`): it arms 1 s after it lies still; whoever then steps
+  within 1.5 m, its layer too, is put back where they stood 3 s ago with the health they had then, else at the oldest
+  place since that is free and in play. Crouched, prone, swimming and foam-walled places count. Nowhere free: the mine is
+  used up and nothing about them changes. Ammunition, spears and discs stay as they are. Two down for each layer: a third
+  takes up their oldest. Shot, it breaks. Everybody's last 3 s are remembered only in a match that holds one (`Match.rewinds`).
+- **Objectives:** a flag goes back with its carrier only after 3 s of carrying it without a break; else it is dropped at the
+  mine, and that carrier must leave its reach once before taking it again (ctf.ts `barred`). A bomb stays with its carrier;
+  planting and defusing stop.
+- **Look** (client game/rewindMine.ts): an iris over the glass, shut while it arms and open once armed; a hand that steps back
+  one of three marks a second; a 0.4 m hourglass of grains running upwards; three arrows at its reach, against the clock.
+  Sent back: the hand whips one turn back, with arrowheads and up to three violet shapes along the way, gone in 0.6 s (under
+  0.8 m of way: none). Nowhere to go: the hand judders, no trail. Shot: cogs, plates and springs. Taken up or run out: it
+  shuts and sinks. No light and no flash; with Reduce flashing the grains stand still and the hand doesn't judder.
+- **Whoever it moves** is told on their own HUD (ownLines.ts, `Hud.rewound`): a steady violet tint at the edges (0.7 s, calmer
+  with Reduce flashing) and "⟲ 3 s" by the health bar with ▲ or ▼ and by how much their health changed (never the red hurt cue
+  for it); "⟲ ✕ no place free" when it failed. The flag's carrier reads "Flag dropped: carried under 3 s" and, while they
+  still stand in its reach, sees a dashed ring round it that nobody else on the screen sees (modeHud.ts `showRetake`).
+- Others are cut to the new place, never drawn sliding there (interpolation.ts `spawnedIn`).
+- **In the hand** it is smaller and held by its sides, the dial towards you (view.ts `DISC_HOLD`).
+
 ## Benchmark A — Service Pistol
 
 Purpose: baseline responsiveness.

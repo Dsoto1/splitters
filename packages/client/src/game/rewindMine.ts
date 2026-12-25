@@ -41,6 +41,7 @@ const IRIS_MS = 260;
 const GRAINS = 18;
 /** Pale and violet: told apart from the ground by lightness, not by colour. */
 const PALE = '#e9e0ff';
+const GHOST = '#8c6fd0';
 const BRASS = '#b88d3c';
 const DARK = '#1d1428';
 
@@ -55,11 +56,13 @@ export function rewindMaterial(scene: Scene, name: 'brass' | 'dark' | 'pale' | '
   let m = of.get(name);
   if (!m) {
     m = new StandardMaterial(`rewind_${name}`, scene);
-    m.diffuseColor = Color3.FromHexString(name === 'brass' ? BRASS : name === 'dark' ? DARK : PALE);
+    m.diffuseColor = Color3.FromHexString(name === 'brass' ? BRASS : name === 'dark' ? DARK : name === 'ghost' ? GHOST : PALE);
     m.specularColor = name === 'brass' ? new Color3(0.35, 0.28, 0.14) : Color3.Black();
     // (Some light of their own, steady and under the ground's in daylight, so the marks read at night.)
     m.emissiveColor = name === 'dark' ? Color3.Black() : m.diffuseColor.scale(name === 'brass' ? 0.12 : 0.4);
     m.backFaceCulling = false;
+    // (The shapes are parts run together: only their nearest side is drawn, or the joints show through.)
+    m.needDepthPrePass = name === 'ghost';
     cloudReady(m);
     of.set(name, m);
   }
@@ -231,7 +234,7 @@ export class RewindDial {
     const shown = clamp(armed / 0.5);
     for (const m of this.arrows) {
       m.setEnabled(shown > 0);
-      m.visibility = 0.62 * shown;
+      m.visibility = 0.5 * shown;
     }
     this.grains.setEnabled(shown > 0);
     if (shown > 0) this.pour(calm ? 0 : now / 1000, shown);
@@ -275,7 +278,9 @@ const GHOST_MS = 620;
 const TRAIL_MS = 450;
 /** Under this far (m) nobody saw them jump: no trail. */
 const TRAIL_MIN = 0.8;
-const CHEVRON_GAP = 0.9;
+const CHEVRON_GAP = 1.1;
+/** Kept clear in front of who went back (m). */
+const CLEAR = 1.8;
 const MAX_CHEVRONS = 28;
 
 /** Where the shapes and chevrons of a trip stand (for the tests too). Straight from place to place, `up` over the feet. */
@@ -284,12 +289,16 @@ export function trailOf({ from, to }: Trip): { yaw: number; pitch: number; ghost
   const far = Math.hypot(d.x, d.y, d.z);
   if (far < TRAIL_MIN) return null;
   const along = (f: number, up = 0): Vec3 => ({ x: from.x + d.x * f, y: from.y + d.y * f + up, z: from.z + d.z * f });
-  // (The last stops short of them: it would stand in their own eyes.)
-  const ghosts = GHOSTS.filter((f) => (1 - f) * far > 1.1).map((f) => along(f));
+  // (The last stops short of them: it would stand between their own eyes and whoever is after them.)
+  const ghosts = GHOSTS.filter((f) => !f || (1 - f) * far > CLEAR).map((f) => along(f));
   const n = Math.min(MAX_CHEVRONS, Math.max(2, Math.round(far / CHEVRON_GAP)));
-  const chevrons = Array.from({ length: n }, (_, i) => along((i + 0.5) / n, 1)).filter((_, i) => (1 - (i + 0.5) / n) * far > 0.9);
+  const chevrons = Array.from({ length: n }, (_, i) => along((i + 0.5) / n, 1)).filter((_, i) => (1 - (i + 0.5) / n) * far > Math.min(CLEAR, far / 2));
   return { yaw: Math.atan2(d.x, d.z), pitch: -Math.atan2(d.y, Math.hypot(d.x, d.z)), ghosts, chevrons };
 }
+
+/** An arrowhead's arms, turned back from the way it points (yaw, pitch). */
+const ARMS = [[2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]] as const;
+const FACE = new Quaternion();
 
 /** Shot: what flies off. Cogs, plates and a spring. */
 const PIECES = 9;
@@ -373,29 +382,31 @@ export class RewindFx {
     });
   }
 
-  /** Chevrons and three shapes of them from where they stood towards where they stand, the first to go first. */
+  /** Arrowheads and three shapes of them from where they stood towards where they stand, the first to go first. */
   private trail(trip: Trip): void {
     const way = trailOf(trip);
     if (!way) return;
     this.counts.trails++;
-    const arm = 0.15;
-    for (const [what, thick, back] of [['dark', 0.05, 0.012], ['ghost', 0.026, 0]] as const) {
+    const arm = 0.13;
+    // Which way they went, by shape: each head has four arms swept back (left, right, up, down), so it reads from the side,
+    // from above and from behind alike.
+    Quaternion.RotationYawPitchRollToRef(way.yaw, way.pitch, 0, FACE);
+    for (const [what, thick] of [['dark', 0.06], ['pale', 0.034]] as const) {
       const c = CreateBox('rewindChevrons', { size: 1 }, this.scene);
       c.material = rewindMaterial(this.scene, what);
-      const of = thin(c, way.chevrons.length * 2);
+      const of = thin(c, way.chevrons.length * ARMS.length);
       way.chevrons.forEach((p, i) => {
-        for (const side of [-1, 1]) {
-          // Two arms, their joint ahead: an arrowhead lying flat, pointing the way they went.
-          const yaw = way.yaw + side * 2.4;
-          Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, Q);
-          P.set(p.x + Math.sin(yaw) * arm, p.y - back, p.z + Math.cos(yaw) * arm);
-          S.set(thick, thick * 0.5, arm * 2 + (what === 'dark' ? 0.03 : 0));
+        ARMS.forEach(([yaw, pitch], k) => {
+          Quaternion.RotationYawPitchRollToRef(yaw, pitch, 0, Q);
+          FACE.multiplyToRef(Q, Q);
+          P.set(0, 0, arm).applyRotationQuaternionInPlace(Q).addInPlaceFromFloats(p.x, p.y, p.z);
+          S.set(thick, thick, arm * 2 + (what === 'dark' ? 0.03 : 0));
           Matrix.ComposeToRef(S, Q, P, M);
-          M.copyToArray(of, (i * 2 + (side > 0 ? 1 : 0)) * 16);
-        }
+          M.copyToArray(of, (i * ARMS.length + k) * 16);
+        });
       });
       c.thinInstanceBufferUpdated('matrix');
-      const most = what === 'dark' ? 0.45 : 0.8;
+      const most = what === 'dark' ? 0.4 : 0.75;
       this.add(c, TRAIL_MS, (f) => (c.visibility = most * (1 - f)));
     }
     way.ghosts.forEach((p, i) => {
@@ -405,7 +416,7 @@ export class RewindFx {
       // They ran from there to here: their face stays towards where they stood.
       g.rotation.y = way.yaw + Math.PI;
       const hold = 0.25 + i * 0.18;
-      this.add(g, GHOST_MS, (f) => (g.visibility = 0.42 * (1 - clamp((f - hold) / (1 - hold)))));
+      this.add(g, GHOST_MS, (f) => (g.visibility = 0.4 * (1 - clamp((f - hold) / (1 - hold)))));
     });
   }
 

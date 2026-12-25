@@ -359,6 +359,11 @@ const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
 /** How a throwable lies in your hands while you line up a throw: held like a pistol's grip, the support hand round it. */
 const THROW_HOLD: WeaponHold = { style: 'pistol', grip: [0, -0.012, -0.012], support: [-0.03, -0.022, 0], rake: 0 };
+/** A Rewind Mine: a disc between the two hands, by its sides, so nothing covers its dial or pokes through the glass; smaller, and leaning to you. */
+const DISC_HOLD: WeaponHold = { style: 'pistol', grip: [0.11, -0.03, -0.03], support: [-0.11, -0.03, 0], rake: 0 };
+const DISC_HAND_SCALE = 0.62;
+const DISC_HAND_LEAN = -0.45;
+const throwHoldOf = (kind: ThrowableKind): WeaponHold => (kind === 'rewind' ? DISC_HOLD : THROW_HOLD);
 /** Where that hold sits in your view (right, up, forward of the eye): low and a little right, as a pistol is held. */
 const THROW_HOLD_AT = [0.14, -0.16, 0.34] as const;
 
@@ -4278,8 +4283,8 @@ export class GameView {
       hold.node = node;
       node.setEnabled(true);
       this.viewmodel?.setEnabled(false);
-      this.fpArms?.anim?.gripExternal(node, THROW_HOLD);
-      if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(node, THROW_HOLD);
+      this.fpArms?.anim?.gripExternal(node, throwHoldOf(kind));
+      if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(node, throwHoldOf(kind));
     }));
   }
 
@@ -4303,6 +4308,11 @@ export class GameView {
           node.parent = root;
           // (The Ammo Box Kit's model is the full-size crate: in the hand it is a small one.)
           if (path === AMMO_BOX_MODEL) node.scaling.setAll(AMMO_BOX_KIT_HAND_SCALE);
+          else if (path === throwableModel('rewind')) {
+            node.scaling.setAll(DISC_HAND_SCALE);
+            node.rotationQuaternion = null;
+            node.rotation.x = DISC_HAND_LEAN;
+          }
           // Drawn over the world like the gun, so it never clips into a wall in front of you.
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
           node.setEnabled(false);
