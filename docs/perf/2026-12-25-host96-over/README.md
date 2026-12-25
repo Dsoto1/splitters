@@ -7,6 +7,11 @@ reads 55 to 64 on main 75f2e3057 (no CI job runs it).
 would take the match over, is also sent a copy of the whole match, every 3 seconds and at every change of the team score. In Team
 Deathmatch that is every kill. In a crowd of 96 it is half of all that friend is sent. In rooms of 8 and 16 it is 0.2 and 0.5 KB/s.
 
+**Who fits the limit of 30 KB/s today:** everybody in a room of 8 to 16 (at most 8.2 KB/s of snapshots measured, checkpoints 0.2 to 0.5 on
+top). Over it goes only the successor, in a match of 96 with a crowd: 32 to 37 KB/s, 55 to 61 in the first seconds. Every other friend
+there gets 17 to 19, and 29 to 31 in the first seconds, at the limit itself. (One of four runs with the 96 spread out had 31.0 without
+checkpoints.)
+
 ## Measured
 
 Real pages (one host, one friend, Low, software); the friend's messages caught and packed again as the link packs them
