@@ -1,0 +1,710 @@
+From 478eea183da91e763e053583186c5eb0b91f82e2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 10:22:52 +0000
+Subject: [PATCH 1/2] Our own furniture in one material on Low
+ (KIT-ONE-MATERIAL, ?perfoff=kitone)
+
+A square's merged kit furniture was a mesh for each of its surfaces (nine in a furnished house). On Low they differ by
+roughness and metalness alone, so they share one material that reads both from a small table by the second texture
+coordinates. Medium and High, MapMaker and copies that aren't merged are as they were.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
+---
+ packages/client/src/game/kitOne.ts       | 114 +++++++++++
+ packages/client/src/game/perfSwitches.ts |   4 +-
+ packages/client/src/game/propBatches.ts  |  34 +++-
+ packages/client/src/game/propMerge.ts    |   9 +-
+ packages/client/src/game/view.ts         |   6 +-
+ packages/client/test/kitOne.test.ts      | 240 +++++++++++++++++++++++
+ 6 files changed, 392 insertions(+), 15 deletions(-)
+ create mode 100644 packages/client/src/game/kitOne.ts
+ create mode 100644 packages/client/test/kitOne.test.ts
+
+diff --git a/packages/client/src/game/kitOne.ts b/packages/client/src/game/kitOne.ts
+new file mode 100644
+index 000000000..bed49eeba
+--- /dev/null
++++ b/packages/client/src/game/kitOne.ts
+@@ -0,0 +1,114 @@
++import type { Scene } from '@babylonjs/core/scene';
++import type { Material } from '@babylonjs/core/Materials/material';
++import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
++import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
++import { Texture } from '@babylonjs/core/Materials/Textures/texture';
++import type { GraphicsQuality } from './graphicsSettings.ts';
++import { perfOn } from './perfSwitches.ts';
++
++/**
++ * Our own furniture in one material on Low (KIT-ONE-MATERIAL, `?perfoff=kitone`; docs/PERF_PROPS_2026-11-23.md, "Our own
++ * furniture in one material").
++ *
++ * A kit prop is one material, named after its surface (wood, metal, fabric …: content/surfaces.json), its colours in its
++ * vertices. Two things tell the surfaces apart: how rough and how metallic they are, and the grain Medium and High put on
++ * them (content/propSurfaces.ts). Low puts no grain on, so there the merged furniture of a square (game/propBatches.ts) was
++ * a mesh, and a draw, for each of nine materials that differ by two numbers. Here a square's furniture is one mesh in one
++ * material, which reads the two numbers from a small table, a texel a surface, as the characters' gear does
++ * (content/mergeParts.ts, gearFinish). Where in the table is each vertex's second texture coordinate: the grain's, which
++ * nothing reads on Low.
++ *
++ * Only the merged squares draw with it. The models keep their materials, so a copy fading between levels, a copy that isn't
++ * merged, MapMaker and its palette's pictures are drawn as they were.
++ */
++
++/** Surfaces one table holds (content/surfaces.json has 11). A square's furniture past them keeps its own material. */
++export const KIT_ONE_SLOTS = 16;
++
++/** Whether a match's merged furniture shares one material: on Low, where the surfaces carry no grain. */
++export function kitOneOn(quality: GraphicsQuality): boolean {
++  return quality === 'low' && perfOn('kitone');
++}
++
++/** What only Medium and High read of a surface: which it is and its grain (propSurfaces.ts), and its weathering (kitWear.ts). */
++interface SurfaceNotes {
++  surface?: string;
++  tile?: unknown;
++  uv?: unknown;
++  detail?: unknown;
++  wear?: unknown;
++  atlas?: unknown;
++}
++
++/**
++ * What a material of our furniture may not differ in to be drawn as one with others: everything it carries (its colour,
++ * transparency, glow, back faces, and whatever is set on it one day) but its name, its roughness and its metalness, and
++ * the notes Low doesn't read. Null: not one of ours, or with a picture of its own (the grain, once it is on): drawn in
++ * its own material, as before.
++ */
++export function kitOneKind(mat: Material | null): string | null {
++  if (!(mat instanceof PBRMaterial) || typeof mat.roughness !== 'number' || typeof mat.metallic !== 'number') return null;
++  const extras = (mat.metadata as { gltf?: { extras?: SurfaceNotes } } | null)?.gltf?.extras;
++  // (An atlas pack's surfaces already share the pack's material: content/models.ts, atlasMaterial.)
++  if (!extras?.surface || extras.atlas || mat.getActiveTextures().length) return null;
++  const { surface: _s, tile: _t, uv: _u, detail: _d, wear: _w, ...rest } = extras;
++  const { id: _i, uniqueId: _q, name: _n, roughness: _r, metallic: _m, metadata: _g, plugins, ...carried } = mat.serialize() as Record<string, unknown>;
++  // (The dither of a prop changing its level of detail is off on every mesh but its own: game/propFade.ts.)
++  const { PropFadePlugin: _f, ...parts } = (plugins ?? {}) as Record<string, unknown>;
++  return JSON.stringify([carried, parts, rest]);
++}
++
++/** Where a surface's two numbers are in its kind's table, and the material the kind is drawn in. */
++export interface KitFinish {
++  material: PBRMaterial;
++  /** The second texture coordinate of all its vertices: the middle of its texel. */
++  uv2: readonly [number, number];
++}
++
++interface One {
++  material: PBRMaterial;
++  table: RawTexture;
++  texels: Uint8Array;
++  finishes: string[];
++}
++const ones = new WeakMap<Scene, Map<string, One>>();
++
++/** The shared material for a piece of our furniture and its place in the table; null: it keeps its own (kitOneKind, or a full table). */
++export function kitOneFinish(mat: Material | null): KitFinish | null {
++  const kind = kitOneKind(mat);
++  if (kind === null) return null;
++  const own = mat as PBRMaterial;
++  const scene = own.getScene();
++  let kinds = ones.get(scene);
++  if (!kinds) ones.set(scene, (kinds = new Map()));
++  let one = kinds.get(kind);
++  if (!one) {
++    const texels = new Uint8Array(KIT_ONE_SLOTS * 4);
++    const table = RawTexture.CreateRGBATexture(texels, KIT_ONE_SLOTS, 1, scene, false, false, Texture.NEAREST_SAMPLINGMODE);
++    table.name = 'kitFinishes';
++    table.wrapU = table.wrapV = Texture.CLAMP_ADDRESSMODE;
++    // Data, not colour, read with the second coordinates.
++    table.gammaSpace = false;
++    table.coordinatesIndex = 1;
++    // A copy of the first surface's, so everything the kind has in common comes along.
++    const material = own.clone('kit_one');
++    material.metadata = { gltf: { extras: { surface: 'kit_one' } } };
++    material.metallic = 1;
++    material.roughness = 1;
++    material.metallicTexture = table;
++    material.useRoughnessFromMetallicTextureAlpha = false;
++    material.useRoughnessFromMetallicTextureGreen = true;
++    material.useMetallnessFromMetallicTextureBlue = true;
++    one = { material, table, texels, finishes: [] };
++    kinds.set(kind, one);
++  }
++  const finish = `${own.roughness}|${own.metallic}`;
++  let i = one.finishes.indexOf(finish);
++  if (i < 0) {
++    if (one.finishes.length >= KIT_ONE_SLOTS) return null;
++    i = one.finishes.push(finish) - 1;
++    one.texels.set([255, Math.round(own.roughness! * 255), Math.round(own.metallic! * 255), 255], i * 4);
++    one.table.update(one.texels);
++  }
++  return { material: one.material, uv2: [(i + 0.5) / KIT_ONE_SLOTS, 0.5] };
++}
+diff --git a/packages/client/src/game/perfSwitches.ts b/packages/client/src/game/perfSwitches.ts
+index 794cca4b9..2fc9c0edf 100644
+--- a/packages/client/src/game/perfSwitches.ts
++++ b/packages/client/src/game/perfSwitches.ts
+@@ -104,10 +104,12 @@
+  * nearest player, instead of by the first (environment/envScatter.ts).
+  * Furniture that can break drawn with its square's other props (docs/PERF_PROPS_2026-11-23.md, "What can break too") adds
+  * `breakmerge`: in batches of its own, or a draw for every model file, instead of merged while it stands (propBatches.ts).
++ * Our own furniture in one material on Low (docs/PERF_PROPS_2026-11-23.md, "Our own furniture in one material") adds `kitone`: a square's
++ * furniture a mesh for each of its surfaces, as on Medium and High, instead of one mesh for all of them (kitOne.ts).
+  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+  * Players never set it; everything is on by default.
+  */
+-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge';
++export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'kitone';
+ 
+ let off: Set<string> | null = null;
+ 
+diff --git a/packages/client/src/game/propBatches.ts b/packages/client/src/game/propBatches.ts
+index efe7677ab..1bf993a04 100644
+--- a/packages/client/src/game/propBatches.ts
++++ b/packages/client/src/game/propBatches.ts
+@@ -10,6 +10,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
+ import { pickPropLevel, propLodEdges, reachDistance } from './propLod.ts';
+ import { bySquare, smallCasts } from './shadowCasters.ts';
+ import { mergeItems, shownIndices } from './propMerge.ts';
++import { kitOneFinish, type KitFinish } from './kitOne.ts';
+ import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropFade } from './propFade.ts';
+ 
+ /**
+@@ -352,8 +353,9 @@ export class PropBatches {
+      * through their shared sources). `instanceLod`: levels switch where the model's GPU instances switch theirs (sized by
+      * the model as written, content/models.ts), not by each copy's own size: the backdrop's look as it was.
+      * `mergeBreakable` false: copies that can break aren't merged (`?perfoff=breakmerge`).
++     * `kitOne`: a square's merged furniture of our own kit shares one material (kitOne.ts, `kitOneOn`: a match on Low).
+      */
+-    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean } = {},
++    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean; kitOne?: boolean } = {},
+   ) {
+     this.names = opts.names ?? 'static';
+     this.shadows = opts.shadows ?? true;
+@@ -361,6 +363,7 @@ export class PropBatches {
+     this.receive = opts.receive ?? false;
+     this.instanceLod = opts.instanceLod ?? false;
+     this.mergeBreakable = opts.mergeBreakable ?? true;
++    this.kitOne = opts.kitOne ?? false;
+     // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
+     // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
+     const engine = scene.getEngine();
+@@ -391,6 +394,7 @@ export class PropBatches {
+ 
+   private readonly instanceLod: boolean;
+   private readonly mergeBreakable: boolean;
++  private readonly kitOne: boolean;
+ 
+   private readonly receive: boolean;
+ 
+@@ -592,22 +596,32 @@ export class PropBatches {
+     for (const m of cell.meshes) m.mesh.dispose(false, false);
+     cell.meshes = [];
+     type Part = Level['parts'][number];
+-    const byPart = new Map<string, { part: Part; items: { copy: Copy; level: number; part: Part }[] }>();
++    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once a square.
++    const finishes = new Map<Material | null, KitFinish | null>();
++    const finishOf = (m: Material | null): KitFinish | null => {
++      let f = finishes.get(m);
++      if (f === undefined) finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
++      return f;
++    };
++    const byPart = new Map<string, { part: Part; material: Material | null; items: { copy: Copy; level: number; part: Part; finish: KitFinish | null }[] }>();
+     for (const k of cell.copies) {
+       k.group.model.levels.forEach((lv, l) => {
+         for (const part of lv.parts) {
+-          const key = `${materialId(part.material)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
++          const finish = finishOf(part.material);
++          const material = finish?.material ?? part.material;
++          const key = `${materialId(material)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
+           let e = byPart.get(key);
+-          if (!e) byPart.set(key, (e = { part, items: [] }));
+-          e.items.push({ copy: k, level: l, part });
++          if (!e) byPart.set(key, (e = { part, material, items: [] }));
++          e.items.push({ copy: k, level: l, part, finish });
+         }
+       });
+     }
+-    for (const { part, items } of byPart.values()) {
++    for (const { part, material, items } of byPart.values()) {
+       const merged = mergeItems(
+-        items.map(({ copy: k, part: p }) => {
++        items.map(({ copy: k, part: p, finish: f }) => {
+           const d = p.data;
+-          return { positions: d.positions!, normals: d.normals, tangents: d.tangents, uvs: d.uvs, uvs2: d.uvs2, colors: d.colors, indices: d.indices!, matrix: k.matrix, tint: k.color[0] === 1 && k.color[1] === 1 && k.color[2] === 1 ? null : k.color };
++          // (The shared material reads its table with the second coordinates and nothing with the first.)
++          return { positions: d.positions!, normals: d.normals, tangents: d.tangents, uvs: f ? null : d.uvs, uvs2: f ? null : d.uvs2, uv2: f?.uv2, colors: d.colors, indices: d.indices!, matrix: k.matrix, tint: k.color[0] === 1 && k.color[1] === 1 && k.color[2] === 1 ? null : k.color };
+         }),
+       );
+       const data = new VertexData();
+@@ -618,7 +632,7 @@ export class PropBatches {
+       data.uvs2 = merged.uvs2;
+       data.colors = merged.colors;
+       data.indices = merged.indices;
+-      const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(part.material)}_${cell.key}`, this.scene);
++      const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(material)}_${cell.key}`, this.scene);
+       data.applyToMesh(mesh, false);
+       // Its vertices are on the graphics card now and nothing reads them back (a rebuild starts again from the models'
+       // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. Jasper's: 1.1
+@@ -629,7 +643,7 @@ export class PropBatches {
+         // mesh's index list changes with its copies' levels: the count follows the list again.
+         (mesh.geometry as unknown as { _totalIndices?: number })._totalIndices = undefined;
+       }
+-      mesh.material = part.material;
++      mesh.material = material;
+       mesh.sideOrientation = part.sideOrientation;
+       mesh.hasVertexAlpha = part.hasVertexAlpha;
+       mesh.isPickable = false;
+diff --git a/packages/client/src/game/propMerge.ts b/packages/client/src/game/propMerge.ts
+index 088cf21e3..94ef93622 100644
+--- a/packages/client/src/game/propMerge.ts
++++ b/packages/client/src/game/propMerge.ts
+@@ -12,6 +12,8 @@ export interface MergeItem {
+   tangents?: ArrayLike<number> | null;
+   uvs?: ArrayLike<number> | null;
+   uvs2?: ArrayLike<number> | null;
++  /** One second texture coordinate for all its vertices, instead of `uvs2` (kitOne.ts: its surface's place in the table). */
++  uv2?: readonly [number, number] | null;
+   /** RGBA per vertex (Babylon's VertexData colours). */
+   colors?: ArrayLike<number> | null;
+   indices: ArrayLike<number>;
+@@ -49,7 +51,7 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
+     if (it.normals) has.normals = true;
+     if (it.tangents) has.tangents = true;
+     if (it.uvs) has.uvs = true;
+-    if (it.uvs2) has.uvs2 = true;
++    if (it.uvs2 || it.uv2) has.uvs2 = true;
+     if (it.colors || (it.tint && it.tint.some((v) => v !== 1))) has.colors = true;
+   }
+   const positions = new Float32Array(vertices * 3);
+@@ -111,7 +113,10 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
+         uvs[(v0 + v) * 2] = it.uvs[v * 2]!;
+         uvs[(v0 + v) * 2 + 1] = it.uvs[v * 2 + 1]!;
+       }
+-      if (uvs2 && it.uvs2) {
++      if (uvs2 && it.uv2) {
++        uvs2[(v0 + v) * 2] = it.uv2[0];
++        uvs2[(v0 + v) * 2 + 1] = it.uv2[1];
++      } else if (uvs2 && it.uvs2) {
+         uvs2[(v0 + v) * 2] = it.uvs2[v * 2]!;
+         uvs2[(v0 + v) * 2 + 1] = it.uvs2[v * 2 + 1]!;
+       }
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index fa3da4a4e..5a2f39e7a 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -158,6 +158,7 @@ import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts
+ import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
+ import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
+ import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
++import { kitOneOn } from './kitOne.ts';
+ import { castSmall } from './shadowFlags.ts';
+ import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
+ import { ImpactVisuals, VEHICLE_SMOKE } from './impactVisuals.ts';
+@@ -2338,11 +2339,12 @@ export class GameView {
+     // A batch reads a prop's matrix once its model is in (never in this loop), so the hung and flush lifts below are in it.
+     this.propBatches?.dispose();
+     // With `propmerge` (docs/PERF_PROPS_2026-11-23.md) still props are merged per square and material, those that can break
+-    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before).
++    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before). On Low our own furniture's surfaces
++    // share a material there (kitOne.ts; `?perfoff=kitone`: a mesh a surface, as Medium and High have it for their grain).
+     const merge = perfOn('propmerge');
+     const breakMerged = perfOn('breakmerge');
+     // With `propfade` a copy changing its level of detail dithers from one look to the other (game/propFade.ts).
+-    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged }) : null;
++    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged, kitOne: kitOneOn(loadGraphicsQuality()) }) : null;
+     const batches = this.propBatches;
+     // Only models with enough copies on the map (PROP_BATCH_MIN) are batched.
+     const copies = new Map<string, number>();
+diff --git a/packages/client/test/kitOne.test.ts b/packages/client/test/kitOne.test.ts
+new file mode 100644
+index 000000000..9613f55f1
+--- /dev/null
++++ b/packages/client/test/kitOne.test.ts
+@@ -0,0 +1,240 @@
++import { afterEach, describe, expect, it } from 'vitest';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
++import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
++import { Color3 } from '@babylonjs/core/Maths/math.color';
++import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
++import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
++import { Vector3 } from '@babylonjs/core/Maths/math.vector';
++import { Mesh } from '@babylonjs/core/Meshes/mesh';
++import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
++import '@babylonjs/core/Meshes/meshLODLevel';
++import surfaces from '../../../content/surfaces.json';
++import { PropBatches } from '../src/game/propBatches.ts';
++import { KIT_ONE_SLOTS, kitOneFinish, kitOneKind, kitOneOn } from '../src/game/kitOne.ts';
++
++/**
++ * KIT-ONE-MATERIAL (docs/verify/2026-12-24-stj-capacity/one-kit-material.md): our own furniture is a material a surface,
++ * nine in a furnished house; on Low they differ by roughness and metalness alone, yet each was a mesh, and a draw, of its
++ * own in every square of the map. On Low a square's furniture is one mesh; on Medium and High, where every surface has
++ * its own grain, it stays a mesh a surface.
++ */
++const engines: NullEngine[] = [];
++afterEach(() => {
++  for (const e of engines.splice(0)) e.dispose();
++});
++
++function scene(): Scene {
++  const engine = new NullEngine();
++  engines.push(engine);
++  return new Scene(engine);
++}
++
++const SURFACES = new Map(surfaces.surfaces.map((s) => [s.id, { roughness: s.roughness, metallic: s.metallic }]));
++/** The nine St. Jasper's furniture is made of. */
++const NINE = ['wood', 'painted_wood', 'metal', 'painted_metal', 'stone', 'fabric', 'plastic', 'glass', 'glazed'];
++
++/** A surface's material as a kit file brings it (tools/content/kit/glb.mjs), on Low: no picture of any kind. */
++function material(s: Scene, surface: string, extras: Record<string, unknown> = {}): PBRMaterial {
++  const m = new PBRMaterial(`kit_${surface}`, s);
++  m.albedoColor = Color3.White();
++  m.roughness = SURFACES.get(surface)!.roughness;
++  m.metallic = SURFACES.get(surface)!.metallic;
++  m.metadata = { gltf: { extras: { surface, tile: 0.9, uv: 0.001, detail: [0.5, 0.5, 0.5], ...extras } } };
++  return m;
++}
++
++/** A kit model as ModelLibrary.staticSources gives it: one mesh in one material, parked; with a lighter level at 30 m. */
++function source(s: Scene, name: string, mat: PBRMaterial, lod = false): Mesh[] {
++  const a = CreateBox(`${name}_a`, { size: 1 }, s);
++  a.setVerticesData(VertexBuffer.UV2Kind, Array.from({ length: a.getTotalVertices() * 2 }, (_, i) => 100 + i));
++  a.material = mat;
++  a.position.y = -10000;
++  if (lod) {
++    const low = CreateBox(`${name}_low`, { size: 0.9 }, s);
++    low.material = mat;
++    low.position.y = -10000;
++    a.addLODLevel(30, low);
++  }
++  return [a];
++}
++
++function placed(s: Scene, name: string, x: number, z = 4): TransformNode {
++  const n = new TransformNode(name, s);
++  n.position.set(x, 0, z);
++  return n;
++}
++
++const merged = (s: Scene) => s.meshes.filter((m) => m.name.startsWith('static_merged_') && !m.isDisposed()) as Mesh[];
++
++/** A room in one square: a piece of each surface, 3 m apart, that can break. */
++async function room(one: boolean, mats?: (s: Scene) => PBRMaterial[]) {
++  const s = scene();
++  const list = mats ? mats(s) : NINE.map((n) => material(s, n));
++  const models = new Map(list.map((m, i) => [`kit/p${i}`, source(s, `p${i}`, m, true)]));
++  const batches = new PropBatches(s, async (p) => models.get(p)!, 15, false, true, true, false, { kitOne: one });
++  const nodes = list.map((_, i) => placed(s, `n${i}`, 2 + 3 * i));
++  await Promise.all(nodes.map((n, i) => batches.add(`kit/p${i}`, n, false, null, false, true, 1)));
++  batches.update(new Vector3(0, 2, 0), 0);
++  return { s, list, batches, nodes };
++}
++
++/** The roughness and metalness each vertex of a merged mesh reads, by the place (n of the room's pieces) it belongs to. */
++function finishes(mesh: Mesh): Map<number, Set<string>> {
++  const table = (mesh.material as PBRMaterial).metallicTexture as RawTexture;
++  const texels = table.getInternalTexture()!._bufferView as Uint8Array;
++  const pos = mesh.getVerticesData(VertexBuffer.PositionKind)!;
++  const at = mesh.getVerticesData(VertexBuffer.UV2Kind)!;
++  const out = new Map<number, Set<string>>();
++  for (let v = 0; v < pos.length / 3; v++) {
++    const piece = Math.round((pos[v * 3]! - 2) / 3);
++    const slot = Math.floor(at[v * 2]! * KIT_ONE_SLOTS);
++    expect([at[v * 2], at[v * 2 + 1]]).toEqual([(slot + 0.5) / KIT_ONE_SLOTS, 0.5]);
++    out.set(piece, (out.get(piece) ?? new Set()).add(`${texels[slot * 4 + 1]}|${texels[slot * 4 + 2]}`));
++  }
++  return out;
++}
++
++/** The places (x) of the pieces a merged mesh draws, from its index list. */
++function drawnAt(m: Mesh): number[] {
++  if (!m.isEnabled()) return [];
++  const pos = m.getVerticesData(VertexBuffer.PositionKind)!;
++  return [...new Set(Array.from(m.getIndices()!, (i) => Math.round((pos[i * 3]! - 2) / 3)))].sort((a, b) => a - b);
++}
++
++describe('our own furniture in one material on Low (KIT-ONE-MATERIAL)', () => {
++  it('nine surfaces in one square are one mesh on Low, nine on Medium and High and with ?perfoff=kitone', async () => {
++    expect(merged((await room(kitOneOn('low'))).s).length).toBe(1);
++    expect(merged((await room(kitOneOn('medium'))).s).length).toBe(9);
++    expect(merged((await room(kitOneOn('high'))).s).length).toBe(9);
++    expect(merged((await room(false)).s).length).toBe(9);
++  });
++
++  it('every vertex reads its own surface\'s roughness and metalness, at every level of detail', async () => {
++    const { s } = await room(true);
++    const mesh = merged(s)[0]!;
++    const want = NINE.map((n) => [`${Math.round(SURFACES.get(n)!.roughness * 255)}|${Math.round(SURFACES.get(n)!.metallic * 255)}`]);
++    const got = finishes(mesh);
++    expect([...got.keys()].sort((a, b) => a - b)).toEqual(NINE.map((_, i) => i));
++    expect(NINE.map((_, i) => [...got.get(i)!])).toEqual(want);
++    // Both levels of each piece are in it (24 corners a box), only one of them drawn.
++    expect(mesh.getTotalVertices()).toBe(9 * 2 * 24);
++    expect(mesh.getTotalIndices()).toBe(9 * 36);
++    const m = mesh.material as PBRMaterial;
++    expect([m.roughness, m.metallic, m.useRoughnessFromMetallicTextureGreen, m.useMetallnessFromMetallicTextureBlue, m.useRoughnessFromMetallicTextureAlpha]).toEqual([1, 1, true, true, false]);
++    expect(m.metallicTexture!.coordinatesIndex).toBe(1);
++  });
++
++  it('the models keep their own materials and coordinates: what fades, stands alone or shows in MapMaker is as it was', async () => {
++    const { list, s } = await room(true);
++    expect(list.map((m) => m.name)).toEqual(NINE.map((n) => `kit_${n}`));
++    expect(list.every((m) => !m.metallicTexture && m.metallic === SURFACES.get(m.name.slice(4))!.metallic && m.roughness === SURFACES.get(m.name.slice(4))!.roughness)).toBe(true);
++    expect((s.getMeshByName('p0_a') as Mesh).getVerticesData(VertexBuffer.UV2Kind)![0]).toBe(100);
++    expect((s.getMeshByName('p0_a') as Mesh).material).toBe(list[0]);
++  });
++
++  it('only roughness and metalness may differ: glow, back faces, see-through, colour and any other setting keep a material apart', async () => {
++    const differ: Record<string, (m: PBRMaterial) => void> = {
++      glow: (m) => (m.emissiveColor = new Color3(0.5, 0.2, 0)),
++      'both sides': (m) => (m.backFaceCulling = false),
++      colour: (m) => (m.albedoColor = new Color3(0.5, 0.5, 0.5)),
++      transparency: (m) => (m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST),
++      alpha: (m) => (m.alpha = 0.995),
++      unlit: (m) => (m.unlit = true),
++      'depth offset': (m) => (m.zOffset = -1),
++      'a coat of varnish': (m) => (m.clearCoat.isEnabled = true),
++      'a note of its own': (m) => ((m.metadata.gltf.extras as Record<string, unknown>).lamp = 2),
++    };
++    for (const [what, change] of Object.entries(differ)) {
++      const s = scene();
++      const [a, b, c] = [material(s, 'wood'), material(s, 'metal'), material(s, 'stone')];
++      change(b);
++      expect(kitOneKind(a), what).toBe(kitOneKind(c));
++      expect(kitOneKind(b), what).not.toBe(kitOneKind(a));
++      expect(kitOneFinish(b)?.material, what).not.toBe(kitOneFinish(a)!.material);
++      expect(kitOneFinish(c)!.material, what).toBe(kitOneFinish(a)!.material);
++      // What the kind has in common comes along.
++      const shared = kitOneFinish(b)!.material;
++      expect([shared.emissiveColor.asArray(), shared.backFaceCulling, shared.albedoColor.asArray(), shared.transparencyMode, shared.alpha, shared.unlit, shared.zOffset, shared.clearCoat.isEnabled], what).toEqual([b.emissiveColor.asArray(), b.backFaceCulling, b.albedoColor.asArray(), b.transparencyMode, b.alpha, b.unlit, b.zOffset, b.clearCoat.isEnabled]);
++    }
++    // See-through glass is never merged at all: it is sorted by how far it is, a draw of its own.
++    const { s, list } = await room(true, (q) => {
++      const panes = NINE.map((n) => material(q, n));
++      panes[7]!.alpha = 0.4;
++      return panes;
++    });
++    expect(merged(s).length).toBe(1);
++    expect(drawnAt(merged(s)[0]!)).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
++    expect(kitOneFinish(list[7]!)!.material).not.toBe(merged(s)[0]!.material);
++  });
++
++  it('a surface with a picture (the grain Medium and High put on), an atlas pack\'s and any other material keep their own', () => {
++    const s = scene();
++    const grained = material(s, 'wood');
++    grained.detailMap.texture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, s);
++    grained.detailMap.isEnabled = true;
++    const pictured = material(s, 'wood');
++    pictured.albedoTexture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, s);
++    const plain = new PBRMaterial('tree', s);
++    plain.roughness = plain.metallic = 0.5;
++    for (const m of [grained, pictured, material(s, 'wood', { atlas: 'pack' }), plain, null]) expect(kitOneFinish(m)).toBeNull();
++    expect(kitOneFinish(material(s, 'wood', { wear: { map: 'rust', tile: 1, macro: 4 } }))!.material).toBe(kitOneFinish(material(s, 'metal'))!.material);
++  });
++
++  it('a table holds sixteen surfaces: the seventeenth keeps its own material; another scene has a table of its own', () => {
++    const s = scene();
++    const many = Array.from({ length: KIT_ONE_SLOTS + 1 }, (_, i) => {
++      const m = material(s, 'wood');
++      m.roughness = 0.3 + i / 100;
++      return kitOneFinish(m);
++    });
++    expect(many.slice(0, KIT_ONE_SLOTS).every((f) => f?.material === many[0]!.material)).toBe(true);
++    expect(new Set(many.slice(0, KIT_ONE_SLOTS).map((f) => f!.uv2[0])).size).toBe(KIT_ONE_SLOTS);
++    expect(many[KIT_ONE_SLOTS]).toBeNull();
++    expect(surfaces.surfaces.length).toBeLessThanOrEqual(KIT_ONE_SLOTS);
++    expect(kitOneFinish(material(scene(), 'wood'))!.material).not.toBe(many[0]!.material);
++  });
++
++  it('a broken piece leaves the one mesh and is back the next round, its lighter level drawn from afar', async () => {
++    const { s, batches, nodes } = await room(true);
++    const mesh = merged(s)[0]!;
++    const all = NINE.map((_, i) => i);
++    expect(drawnAt(mesh)).toEqual(all);
++    // As GameView.setPropShown does it: the root off (or on again), then told.
++    const stand = (i: number, on: boolean) => {
++      nodes[i]!.setEnabled(on);
++      batches.shown(nodes[i]!);
++    };
++    stand(2, false);
++    stand(5, false);
++    batches.update(new Vector3(0, 2, 0), 8);
++    expect(drawnAt(mesh)).toEqual(all.filter((i) => i !== 2 && i !== 5));
++    expect(batches.stats()).toMatchObject({ merged: 9, mergedMeshes: 1, breakable: 9, hidden: 2 });
++    stand(2, true);
++    stand(5, true);
++    batches.update(new Vector3(0, 2, 0), 12);
++    expect(drawnAt(mesh)).toEqual(all);
++    batches.update(new Vector3(0, 2, 200), 16);
++    expect(drawnAt(mesh)).toEqual(all);
++    // (The lighter boxes are 0.9 m: their corners stand 0.45 m from the middle.)
++    const pos = mesh.getVerticesData(VertexBuffer.PositionKind)!;
++    expect(new Set(Array.from(mesh.getIndices()!, (i) => Math.round(Math.abs(pos[i * 3 + 1]!) * 100)))).toEqual(new Set([45]));
++    expect(batches.copyState(nodes[3]!)).toMatchObject({ drawn: 9, drawnHere: true, level: 1 });
++    expect(merged(s)).toEqual([mesh]);
++  });
++
++  it('after a lost graphics context the square is made again in the same material', async () => {
++    const s = scene();
++    const list = NINE.map((n) => material(s, n));
++    const models = new Map(list.map((m, i) => [`kit/p${i}`, source(s, `p${i}`, m)]));
++    const batches = new PropBatches(s, async (p) => models.get(p)!, 15, false, true, false, false, { kitOne: true });
++    await Promise.all(list.map((_, i) => batches.add(`kit/p${i}`, placed(s, `n${i}`, 2 + 3 * i), false, null, false, false, 1)));
++    batches.update(new Vector3(0, 2, 0), 0);
++    const before = merged(s)[0]!;
++    const { material: shared } = before;
++    s.getEngine().onContextRestoredObservable.notifyObservers(s.getEngine());
++    const after = merged(s);
++    expect([after.length, before.isDisposed(), after[0]!.material === shared, after[0]!.getTotalIndices()]).toEqual([1, true, true, 9 * 36]);
++  });
++});
+-- 
+2.43.0
+
+
+From 3cce5e47cd45a44a8b3600b1e48dff3a3e9c8c29 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 10:35:05 +0000
+Subject: [PATCH 2/2] Our own furniture in one material: a square made again
+ keeps the material it had
+
+What a running match changes on a material (the scene's exposure, a settled material frozen) counted as a difference of
+look, so a square made again after a lost graphics context or a late model got a second shared material.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
+---
+ packages/client/src/game/kitOne.ts      | 22 +++++++++++++++-------
+ packages/client/src/game/propBatches.ts | 11 +++++++----
+ packages/client/test/kitOne.test.ts     | 17 +++++++++++++++++
+ 3 files changed, 39 insertions(+), 11 deletions(-)
+
+diff --git a/packages/client/src/game/kitOne.ts b/packages/client/src/game/kitOne.ts
+index bed49eeba..45cb18ebf 100644
+--- a/packages/client/src/game/kitOne.ts
++++ b/packages/client/src/game/kitOne.ts
+@@ -41,10 +41,17 @@ interface SurfaceNotes {
+ }
+ 
+ /**
+- * What a material of our furniture may not differ in to be drawn as one with others: everything it carries (its colour,
+- * transparency, glow, back faces, and whatever is set on it one day) but its name, its roughness and its metalness, and
+- * the notes Low doesn't read. Null: not one of ours, or with a picture of its own (the grain, once it is on): drawn in
+- * its own material, as before.
++ * What a material's record holds beside its look: its names and notes, the two numbers the table takes, and what a running
++ * match changes: the scene's brightness and colours of the moment, and whether the material has settled (frozen:
++ * game/meshSelection.ts). Read as differences, they gave a square made again later (a late model, a lost graphics context)
++ * a second material.
++ */
++const NOT_ITS_LOOK = new Set(['id', 'uniqueId', 'name', 'metadata', 'roughness', 'metallic', '_imageProcessingConfiguration', 'checkReadyOnlyOnce', 'checkReadyOnEveryCall', 'state', 'plugins']);
++
++/**
++ * What a material of our furniture may not differ in to be drawn as one with others: everything its look is made of (its
++ * colour, transparency, glow, back faces, and whatever is set on it one day) but its roughness and its metalness. Null:
++ * not one of ours, or with a picture of its own (the grain, once it is on): drawn in its own material, as before.
+  */
+ export function kitOneKind(mat: Material | null): string | null {
+   if (!(mat instanceof PBRMaterial) || typeof mat.roughness !== 'number' || typeof mat.metallic !== 'number') return null;
+@@ -52,10 +59,11 @@ export function kitOneKind(mat: Material | null): string | null {
+   // (An atlas pack's surfaces already share the pack's material: content/models.ts, atlasMaterial.)
+   if (!extras?.surface || extras.atlas || mat.getActiveTextures().length) return null;
+   const { surface: _s, tile: _t, uv: _u, detail: _d, wear: _w, ...rest } = extras;
+-  const { id: _i, uniqueId: _q, name: _n, roughness: _r, metallic: _m, metadata: _g, plugins, ...carried } = mat.serialize() as Record<string, unknown>;
++  const record = mat.serialize() as Record<string, unknown>;
++  const look = Object.entries(record).filter(([k]) => !NOT_ITS_LOOK.has(k));
+   // (The dither of a prop changing its level of detail is off on every mesh but its own: game/propFade.ts.)
+-  const { PropFadePlugin: _f, ...parts } = (plugins ?? {}) as Record<string, unknown>;
+-  return JSON.stringify([carried, parts, rest]);
++  const parts = Object.entries((record.plugins ?? {}) as Record<string, unknown>).filter(([k]) => k !== 'PropFadePlugin');
++  return JSON.stringify([look, parts, rest, mat.imageProcessingConfiguration === mat.getScene().imageProcessingConfiguration]);
+ }
+ 
+ /** Where a surface's two numbers are in its kind's table, and the material the kind is drawn in. */
+diff --git a/packages/client/src/game/propBatches.ts b/packages/client/src/game/propBatches.ts
+index 1bf993a04..c1f8843d5 100644
+--- a/packages/client/src/game/propBatches.ts
++++ b/packages/client/src/game/propBatches.ts
+@@ -390,11 +390,14 @@ export class PropBatches {
+   restored(): void {
+     if (this.disposed || this.keepMergedData) return;
+     for (const cell of this.cells.values()) if (!cell.stale && cell.meshes.length) this.buildCell(cell);
++    this.finishes.clear();
+   }
+ 
+   private readonly instanceLod: boolean;
+   private readonly mergeBreakable: boolean;
+   private readonly kitOne: boolean;
++  /** What `kitOneFinish` said of each material, while the squares of one update are made (`buildCell`). */
++  private readonly finishes = new Map<Material | null, KitFinish | null>();
+ 
+   private readonly receive: boolean;
+ 
+@@ -558,6 +561,7 @@ export class PropBatches {
+       if (cell.stale && (this.joining === 0 || this.live)) this.buildCell(cell, now);
+       else if (cell.levels && !cell.stale) this.showLevels(cell);
+     }
++    this.finishes.clear();
+     for (const g of this.fadingGroups) for (const f of g.fades!) this.fillFade(f, g, now);
+     this.eyes = many ? many.map((e) => e.clone()) : null;
+     for (const n of this.near.values()) this.fillNear(n, camera);
+@@ -596,11 +600,10 @@ export class PropBatches {
+     for (const m of cell.meshes) m.mesh.dispose(false, false);
+     cell.meshes = [];
+     type Part = Level['parts'][number];
+-    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once a square.
+-    const finishes = new Map<Material | null, KitFinish | null>();
++    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now.
+     const finishOf = (m: Material | null): KitFinish | null => {
+-      let f = finishes.get(m);
+-      if (f === undefined) finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
++      let f = this.finishes.get(m);
++      if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
+       return f;
+     };
+     const byPart = new Map<string, { part: Part; material: Material | null; items: { copy: Copy; level: number; part: Part; finish: KitFinish | null }[] }>();
+diff --git a/packages/client/test/kitOne.test.ts b/packages/client/test/kitOne.test.ts
+index 9613f55f1..121f44261 100644
+--- a/packages/client/test/kitOne.test.ts
++++ b/packages/client/test/kitOne.test.ts
+@@ -10,9 +10,11 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+ import { Mesh } from '@babylonjs/core/Meshes/mesh';
+ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+ import '@babylonjs/core/Meshes/meshLODLevel';
++import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+ import surfaces from '../../../content/surfaces.json';
+ import { PropBatches } from '../src/game/propBatches.ts';
+ import { KIT_ONE_SLOTS, kitOneFinish, kitOneKind, kitOneOn } from '../src/game/kitOne.ts';
++import { withPropFade } from '../src/game/propFade.ts';
+ 
+ /**
+  * KIT-ONE-MATERIAL (docs/verify/2026-12-24-stj-capacity/one-kit-material.md): our own furniture is a material a surface,
+@@ -169,6 +171,21 @@ describe('our own furniture in one material on Low (KIT-ONE-MATERIAL)', () => {
+     expect(kitOneFinish(list[7]!)!.material).not.toBe(merged(s)[0]!.material);
+   });
+ 
++  it('what changes while a match runs keeps no material apart: the scene\'s exposure, a settled material frozen, a fade given', () => {
++    const s = scene();
++    const [a, b, c] = [material(s, 'wood'), material(s, 'metal'), material(s, 'stone')];
++    const first = kitOneFinish(a)!;
++    s.imageProcessingConfiguration.exposure = 1.7;
++    s.imageProcessingConfiguration.contrast = 0.9;
++    b.freeze();
++    withPropFade(c);
++    for (const m of [a, b, c]) expect(kitOneFinish(m)!.material).toBe(first.material);
++    expect(kitOneFinish(a)!.uv2).toEqual(first.uv2);
++    // A look of its own (not the scene's) does.
++    b.imageProcessingConfiguration = new ImageProcessingConfiguration();
++    expect(kitOneFinish(b)!.material).not.toBe(first.material);
++  });
++
+   it('a surface with a picture (the grain Medium and High put on), an atlas pack\'s and any other material keep their own', () => {
+     const s = scene();
+     const grained = material(s, 'wood');
+-- 
+2.43.0
+

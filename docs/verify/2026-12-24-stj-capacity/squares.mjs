@@ -154,7 +154,7 @@ for (const arg of maps) {
   }, quality);
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${URL0}/?offline=${id}&test=1&god=1`, { waitUntil: 'commit', timeout: 120000 });
+  await page.goto(`${URL0}/?offline=${id}&test=1&god=1${process.env.PERFOFF ? `&perfoff=${process.env.PERFOFF}` : ''}`, { waitUntil: 'commit', timeout: 120000 }); // (PERFOFF=kitone: without a saving that has a switch)
   await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__cs.view.environment, null, { timeout: 400000 });
   await page.evaluate(setUp, FACTOR);
   await sleep(3000);
