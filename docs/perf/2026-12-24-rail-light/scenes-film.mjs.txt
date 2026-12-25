@@ -1,0 +1,16 @@
+// The owner's sweep as clips: from the street and from inside; and the beam shaken at a wall, for the flicker measure.
+const yaw = (x, z) => Math.atan2(x, z); const ease = (t) => t * t * (3 - 2 * t); const mix = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
+export default async (shot, page, measure, film) => {
+  // Somebody inside, hidden by the wall beside the window: they sweep the room, then walk into view.
+  await film('street', (t) => ({ eye: [-0.9, 1.7, -7.2], at: [-3.1, 1.45, 0], fov: 0.5, him: { x: mix(-0.8, -2.7, ease(Math.max(0, (t - 0.55) / 0.45))), z: 1.2, yaw: 0.25 - 0.95 * ease(Math.min(1, t / 0.6)) + 0.35 * ease(Math.max(0, (t - 0.6) / 0.4)), pitch: -0.02 } }), 5);
+  // You wait inside; somebody walks along the front outside with their light on the window.
+  await film('inside', (t) => { const x = mix(-9.5, -1.5, t); return { eye: [-4.8, 1.65, 5.6], at: [-0.2, 1.2, 3.6], fov: 1.15, him: { x, z: -4.5, yaw: yaw(-2.6 - x, 5), pitch: 0.02 } }; }, 5);
+  // Your own light, a turn through the room and back.
+  await film('own', (t) => ({ me: { x: -2.6, z: 3.5, yaw: 1.9 * Math.sin(t * Math.PI * 2), pitch: -0.05 } }), 4);
+  // Shaken as fast as a hand can, four times a second: at the wall you both face, and your own.
+  await film('shake-other', (t) => ({ eye: [-4.6, 1.6, 2], at: [-3.4, 1.4, 8], fov: 1.2, him: { x: -2.2, z: 3.4, yaw: -0.15 + 0.5 * Math.sin(t * 2 * Math.PI * 8), pitch: 0 } }), 2);
+  await film('shake-own', (t) => ({ me: { x: -2.6, z: 3.5, yaw: 0.45 * Math.sin(t * 2 * Math.PI * 8), pitch: 0 } }), 2);
+  // The worst there is: a white wall 2.6 m off filling the view, the light shaken over it; your own, and somebody else's beside you.
+  await film('white-own', (t) => ({ me: { x: -2.6, z: 4.8, yaw: Math.PI / 2 + 0.5 * Math.sin(t * 2 * Math.PI * 8), pitch: 0 } }), 2);
+  await film('white-other', (t) => ({ eye: [-2.9, 1.6, 4.8], at: [0, 1.4, 4.8], fov: 1.1, him: { x: -3, z: 3.6, yaw: Math.PI / 2 - 0.25 + 0.6 * Math.sin(t * 2 * Math.PI * 8), pitch: 0 } }), 2);
+};

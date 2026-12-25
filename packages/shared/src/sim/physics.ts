@@ -1289,6 +1289,22 @@ export class PhysicsWorld {
     return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but);
   }
 
+  /**
+   * How far along a unit ray sight goes (what lineOfSight asks: through glass and bars, not through doors), or null within
+   * maxDist. `normal` takes the direction the surface it meets faces, and whether that is a prop's.
+   */
+  sightDistance(origin: Vec3, dir: Vec3, maxDist: number, normal?: Vec3 & { prop?: boolean }): number | null {
+    const ray = this.rayFrom(origin, dir);
+    if (!normal) return this.world.castRay(ray, maxDist, true, undefined, SIGHT_QUERY)?.timeOfImpact ?? null;
+    const hit = this.world.castRayAndGetNormal(ray, maxDist, true, undefined, SIGHT_QUERY);
+    if (!hit) return null;
+    normal.x = hit.normal.x;
+    normal.y = hit.normal.y;
+    normal.z = hit.normal.z;
+    normal.prop = this.propBoxSources.has(hit.collider.handle) || this.scenarioProps.has(hit.collider.handle);
+    return hit.timeOfImpact;
+  }
+
   free(): void {
     this.world.free();
   }

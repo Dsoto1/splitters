@@ -57,6 +57,8 @@ const PINNED: Record<string, number> = {
   'game/muzzleVisuals.ts': 1,
   'game/opticHousing.ts': 1,
   'game/pickupVisuals.ts': 1,
+  // (Unlit and without fog: the sheet, the lens and the cone in smoke.)
+  'game/railLight.ts': 1,
   'game/scenarioVisuals.ts': 7,
   'game/shadowProxy.ts': 1,
   'game/shieldView.ts': 1,
