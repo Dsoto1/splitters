@@ -45,7 +45,7 @@ function grain(rand, g) {
 /** The same for a drum that starts at `at` in the picture, turned up to `most` radians. */
 const drumGrain = (at = 0, most) => [at, 0, (((at * 31.7) % 1) - 0.5) * most];
 /** The place of a stone's point (u across, v up, in metres) in its own grain. */
-const lay = ([u0, v0, turn = 0], u, v) => [u0 + (u * Math.cos(turn) - v * Math.sin(turn)) * FINE, v0 + (u * Math.sin(turn) + v * Math.cos(turn)) * FINE];
+const lay = ([u0, v0, turn = 0], u, v, fine = FINE) => [u0 + (u * Math.cos(turn) - v * Math.sin(turn)) * fine, v0 + (u * Math.sin(turn) + v * Math.cos(turn)) * fine];
 
 // ---------------------------------------------------------------- the sides stones are laid on
 
@@ -410,7 +410,7 @@ function boulder(m, S, cell, o, ink, rand) {
       rim.push([p[0] + da[0] * ra, p[1] + da[1] * ra], [p[0] + db[0] * rb, p[1] + db[1] * rb]);
     } else if (turns > 0.25) rim.push(p);
   });
-  const R = rim.map(([u, v]) => put(u, v, o.under, 1.0, 'set'));
+  const R = rim.map(([u, v]) => put(u, v, o.under, 0.6, 'set'));
   const r = R.length;
   if (!o.top || corners.length < 3) {
     const c = put(cu, cv, o.belly, 0, 'mid');
@@ -472,7 +472,7 @@ function stoneInk(seed, look, g, H) {
     let c = scale3(T, wash * tone * (1 + 0.09 * slow + 0.08 * fine));
     if (kind === 'face' || kind === 'arris') c = mix3(c, scale3(edge, tone), worn * clamp01(0.55 + 0.7 * fine) * (kind === 'arris' ? 1 : 0.7));
     if (kind === 'broken') c = mix3(c, scale3(edge, 0.86), 0.55);
-    if (kind === 'flute') c = scale3(c, 0.74);
+    if (kind === 'flute') c = scale3(c, 0.6);
     const foot = smooth(0.13 * H, 0, p[1]);
     c = mix3(c, dirt, 0.42 * foot * (0.75 + 0.5 * fine));
     if (kind === 'rim') c = mix3(seam, c, 0.16);
@@ -814,7 +814,8 @@ function heart(m, y0, y1, a, b, c, inks) {
     const j = (i + 1) % low.length;
     const [q, t, r] = [low[j], high[j], high[i]];
     const n = unit([(q[2] - p[2]) * (r[1] - p[1]) * -1 + 0, 0, (q[0] - p[0]) * (r[1] - p[1])]);
-    m.quad(...[p, q, t, r].map((x) => vertex(m, x, n, inks.heart(x, n), 0, 0)));
+    // (Mortar has a grain of its own, finer than a stone's.)
+    m.quad(...[p, q, t, r].map((x) => vertex(m, x, n, inks.heart(x, n), (x[0] * n[2] - x[2] * n[0]) * FINE * 1.5, x[1] * FINE * 1.5)));
   });
   unseen(m, from);
 }
@@ -922,7 +923,7 @@ function crack(rand, [bl, br, tr, tl]) {
  * darker face (a true joint is a third of a pixel here: thin and black, it would come and go with every step). Level 2:
  * its bands.
  */
-function farWall({ rows, fill, face, g, H, hx, hz }, near, level) {
+function farWall({ rows, fill, face, inks, g, H, hx, hz }, near, level) {
   const m = new Mesh();
   const see = shown(near);
   const { set } = g;
@@ -957,16 +958,26 @@ function farWall({ rows, fill, face, g, H, hx, hz }, near, level) {
   }
   const [gap, back] = [0.034, 0.012];
   const [y0, y1] = [plinth.y1, coping.y0];
-  // How bright the seams are beside the stones: the wider the stones' edges are worn, the darker (but mortar is pale).
-  const dark = fill ? 0.62 : Math.max(0.46, 1 - (0.9 * g.edge) / gap);
+  /** The share of side `name`'s body, `x` to either side of its middle, that its stones take as they are drawn, a seam apart. */
+  const stones = (name, x) => {
+    const wide = (r) => (fill?.[name] ? r[name][1] - r[name][0] + r[name][r[name].length - 1] - r[name][r[name].length - 2] - 2 * gap : 2 * x);
+    const rough = fill?.[name] ? sum(fill[name].map((q) => size(inset(q.cell.map((c) => [c.u, c.v]), q.cell.map(() => gap))))) : 0;
+    return (rough + sum(body.map((r) => (r.y1 - r.y0 - 2 * gap) * wide(r)))) / (2 * x * (y1 - y0));
+  };
+  // How bright the seams are beside the stones: the wider the stones' edges are worn, the darker. Mortar shows its own
+  // colour, the less of it the wider these seams are than the true ones.
+  const dark = Math.max(0.46, 1 - (0.9 * g.edge) / gap);
   for (const [name, w, x] of [['front', hz - set, hx], ['back', hz - set, hx], ['right', hx, hz - set], ['left', hx, hz - set]]) {
     const S = face[name](w - back);
-    flat(S, box(-x + back, y0, x - back, y1), see(S.dir(0, 0, 1), y0, y1), dark);
+    const run = see(S.dir(0, 0, 1), y0, y1);
+    const much = fill && Math.min(1, Math.max(0, (1 - run.area / (2 * x * (y1 - y0))) / (1 - stones(name, x))));
+    flat(S, box(-x + back, y0, x - back, y1), fill ? run.map((q) => ({ ...q, c: mix3(q.c, inks.heart(S.at(0, q.y), S.dir(0, 0, 1)), much) })) : run, fill ? 1 : dark);
   }
-  // (A stone is so much brighter than its place on the wall as the seams round it are darker.)
+  // A stone is so much brighter than its place on the wall as the seams round it are darker; a rough one's rounded head and
+  // sides catch a little more light than a flat face does.
   const lay = (S, place, drawn) => {
     const seams = 1 - size(drawn) / size(place);
-    flat(S, drawn, within(S, place), (1 - seams * dark) / (1 - seams));
+    flat(S, drawn, within(S, place), fill ? 1.06 : (1 - seams * dark) / (1 - seams));
   };
   for (const row of rows) {
     const j = row.kind === 'body' ? gap : 0;
@@ -1189,7 +1200,7 @@ function fluted(m, rows, n, inks, eight = 0) {
       const r = inner * eased(a, eight) + (kind === 'rim' && q.deep ? q.deep * (inks.fill?.([s * q.r, q.y, c * q.r]) ?? 0) : 0);
       const p = [s * r + (q.x ?? 0), q.y, c * r + (q.z ?? 0)];
       const nn = unit([Math.sin(a + tip) * Math.cos(q.lean ?? 0), Math.sin(q.lean ?? 0), Math.cos(a + tip) * Math.cos(q.lean ?? 0)]);
-      return vertex(m, p, nn, inks.ink(q.T)(kind, p, nn, q.tone), ...lay(drumGrain(q.grain, 0.4), a * rows[0].r, q.y));
+      return vertex(m, p, nn, inks.ink(q.T)(kind, p, nn, q.tone), ...lay(drumGrain(q.grain, 0.4), a * rows[0].r, q.y, 1));
     };
     return Array.from({ length: n }, (_, k) => {
       const a = (q.turn ?? 0) + k * step;
@@ -1268,10 +1279,13 @@ function shown(m) {
       const mean = sum(all.map((b) => b[1])) / sum(all.map((b) => b[0]));
       crisp = Math.min(0.9, courses * Math.sqrt((12 * sum(all.map((b) => b[0] * (b[1] / b[0] - mean) ** 2))) / sum(all.map((b) => b[0]))));
     }
-    return [0, 1].map((t) => {
+    const run = [0, 1].map((t) => {
       const v = at(t);
       return { c: scale3(v, 1 + (t - 0.5) * crisp), up: v[3], y: t ? to : from };
     });
+    // (How large it all looks from there, m².)
+    run.area = sums[0];
+    return run;
   };
 }
 
@@ -1493,7 +1507,7 @@ export function ruinColumnMesh(seed, size, g, look, level) {
 }
 
 /** How much of its joints' dark a lighter model's courses show, as a darker foot and a paler head (0-1). */
-const COURSES = 0.7;
+const COURSES = 0.45;
 
 /** The lines up a round pier that its stones' corners stand on. */
 const PIER = 16;
@@ -1557,7 +1571,8 @@ function farColumn(m, near, { drums, radius, foot, neck, p2, c1, h, H }, g, leve
   if (g.head) plainRound(m, see, neck, c1, radius(neck) * out(n), g.splay[1], n, { n1: 6 });
   let y = foot;
   for (const d of drums) {
-    plainRound(m, see, y, y + d.d, radius(y) * out(n), radius(y + d.d) * out(n), n, { courses: COURSES });
+    // (A pier's rounded stones are light above and dark below as it is.)
+    plainRound(m, see, y, y + d.d, radius(y) * out(n), radius(y + d.d) * out(n), n, { courses: g.work === 'rubble' ? 0 : COURSES });
     y += d.d;
   }
   return m;
