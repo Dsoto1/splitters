@@ -92,16 +92,17 @@ there, beside what a body put down there does (it crawls 0.4 s in 16 directions,
 | Mercy Ward | 25 / 3 / 5 | 25 / 3 / 2 | 0 / 0 / 0 | 0 / 0 / 3 | 0 / 0 / 0 |
 | Neon Galleria | 146 / 142 / 96 | 146 / 142 / 96 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | Neon Spire | 16 / 7 / 17 | 16 / 7 / 17 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
-| Pharaoh's Reach (every 2 m) | 1,105 / 1,105 / – | 1,105 / 1,105 / – | 0 / 0 / – | 0 / 0 / – | 0 / 0 / – |
+| Pharaoh's Reach (every 2 m) | 1,105 / 1,105 / 902 | 1,105 / 1,105 / 902 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | Pump Tower | 23 / 32 / 27 | 11 / 19 / 8 | 0 / 0 / 0 | 12 / 10 / 16 | 0 / 3 out / 3 out |
 | Qasr Medina | 264 / 847 / 856 | 264 / 847 / 853 | 0 / 0 / 0 | 0 / 0 / 3 | 0 / 0 / 0 |
 | Riot Junction | 104 / 6 / 0 | 74 / 6 / 0 | 0 / 0 / 0 | 30 / 0 / 0 | 0 / 0 / 0 |
 | Serene City | 22 / 14 / 11 | 17 / 6 / 5 | 0 / 0 / 0 | 5 / 5 / 5 | 0 / 3 out / 1 out |
 | Silo Complex | 15 / 12 / 20 | 15 / 12 / 7 | 0 / 0 / 0 | 0 / 0 / 13 | 0 / 0 / 0 |
 | Underdrain | 0 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 1 out / 0 |
+| Verdant Ziggurat (every 2 m) | 722 / 722 / 698 | 722 / 722 / 698 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 
 No such place at all: Concrete Annex, Erosion, Outpost Siege, Phase 0 Arena, Ravenscroft Hall, Razor Edge, Training Range, The Vault, Vinefall Sanctum. Pharaoh's Reach and Verdant Ziggurat are so large
-that they are looked at every 2 m; a dash, and all of Verdant Ziggurat: still running.
+that they are looked at every 2 m.
 
 **The places called in where a body finds no way out** are small hollows between blocks. What matters is whether anybody gets into one:
 
