@@ -14,12 +14,3 @@ for (const [name, ent, setup, health, h] of T) { const row = [name]; for (const 
 for (const g of guns) { const d = I.getWeapon(g); console.log(g, 'pellets', d.pellets, 'impact', d.projectile?.impactDamage ?? d.damage, 'status', d.projectile?.status?.kind ?? '', 'vehicle', d.vehicleDamage ?? ''); }
 console.log('--- every gun that sticks or bounces and hurts what it strikes'); for (const w of Object.values(I.CORE_WEAPONS) as any[]) for (const [k, p] of [['', w.projectile], ['alt', w.alt?.projectile]] as any) if (p && (p.sticky || p.bounce !== undefined || p.mine || p.retrievable) && p.impactDamage) console.log(w.id, k, 'sticky', p.sticky, 'bounce', p.bounce, 'impact', p.impactDamage, 'splash', p.splashDamage);
 for (const [k, t] of Object.entries(I.THROWABLE_DEFS) as any[]) { const p = t.projectile ?? t; if ((p.sticky || p.bounce !== undefined || p.retrievable) && p.impactDamage) console.log('thrown', k, p.impactDamage, p.splashDamage); }
-
-## 368 matches and the tick (25 December)
-On the gameplay round 1cb2bcc8d, against that round alone, same maps and seeds: **all 20 limits hold.** 345 of the 368 matches are the same in
-kills, deaths and searches; the other 23 are on six maps (Breakyard, Cinder Foundry, Flatpack Depot, Market Town, Neon Galleria, Primeval Park).
-Kills a minute 30.34 to 30.39 (+0.05 ± 0.06), idle 6.69 to 6.68 %, stuck 1.24 both.
-
-**Tick: no cost that can be measured, +0.03 ± 0.04 ms on 3.35.** Seven matches, three times each, both versions side by side, the order swapped
-each round. The two whole sets can't answer this: played one after the other, the second was slower by 0.36 ms in the 345 equal matches, half
-of it in the bots' thinking, which this change doesn't touch. That was the machine.
