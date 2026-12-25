@@ -36,29 +36,32 @@ In a checkout of main with those landings on it:
 OWNER_YES="<where and when the owner said it>" bash …/scripts/landing-indoors.sh <checkout>
 ```
 
-It takes about a minute. It writes the map, the two records every map step rewrites, the lists under the next step numbers with the owner's yes in each, and two lines
+It takes a minute to a minute and a half. It writes the map, the two records every map step rewrites, the lists under the next step numbers with the owner's yes in each, and two lines
 for the changelog. It commits nothing. No piece and no test has to come along. Without the owner's yes it stops; `OWNER_YES=rehearsal` tries it.
 
 **It needs no table of maps any more** (your message of 25 December, 10:36 UTC). What the lists change has a number of its own, and that is what the script goes by:
 
 | What | Its own number | Worked out on |
 |---|---|---|
-| the thirteen lists | `735fb010ca83` | ten maps: the gym with and without the flag, the starts let down, DeVarne's rooms, the campus session's five halls, Architecture's six and seven outdoor lists, each with and without the halls, and their walks and `places` alone |
-| the step for Lantern Hall's porch | `20b562d8a53b` | the three of them that have `places` |
+| the thirteen lists | `735fb010ca83` | fourteen maps. Ten on today's main: the gym with and without the flag, the starts let down, DeVarne's rooms, the campus session's five halls, Architecture's six and seven outdoor lists, each with and without the halls, and their walks and `places` alone. Four on tomorrow's main (below) |
+| the step for Lantern Hall's porch | `20b562d8a53b` | the five of them that have `places` |
 
 - **The number holds what they change part by part, and on what:** each part hidden, painted or moved, each new thing. What else has happened to the same building doesn't count. The halls' landings change
   six of the classrooms and the annex that my lists touch too, and it is still the same number. So the campus session's `mends`, or whatever else comes before, needs nothing new here.
+- **It stays the same on tomorrow's main:** lane A's two waiting branches (`wip/path-junctions`, 4a4f99f53, and `wip/fixes-20261225-mapmaker`, 14ff66896), the campus session's third set of pieces, and every landing in
+  their order. MapMaker builds a few things a hair differently there, so four of the campus session's landings have a second right number. Nothing in my lists depends on it.
 - **With another number it stops,** writes nothing and leaves the map to look at. Then something the lists touch has changed, and somebody has to look; `ANYWAY=1` goes on.
 - **It ends with the counts against the map's limits** and stops over one, since the map before can be any.
 - **Lantern Hall's porch in stone:** is the Architecture session's `places` on the map before, their one step for my higher lintel (`steps-places-lantern-door.json`, seed 210) goes along as the fourteenth list.
   If `places` comes later, their own script sees to it.
 
-**Rehearsed on 25 December, 11:26 to 11:31 UTC,** in a throwaway checkout:
+**Rehearsed on 25 December, 11:26 to 11:45 UTC,** in throwaway checkouts:
 
 | On | What it did |
 |---|---|
 | The gym's map, `109cb06a6b35` | The lists' number is right. The map after is `810557a59d93`: 2,869 blocks, 1,448 props, 118 kinds, 229 lights, an estimate of 129 draws |
 | All seven outdoor lists and the five halls | The lists' number is right, the step for the porch goes along and its number is right too: 2,900 blocks, **1,499 of 1,500 props,** 116 kinds, 231 lights, 129 draws |
+| Tomorrow's main with every landing and every proposal of the four sessions | The same two numbers. 2,923 blocks, 1,499 props, 116 kinds, 231 lights, 129 draws; 84 seconds |
 | One of Aldergrove's showers turned by 6 degrees first | Stops, nothing written |
 | One of Brennock's classrooms 5 cm higher | Stops, nothing written |
 | A map without the gym's landing | Stops at the first step, nothing written |
@@ -107,7 +110,7 @@ lockers had changed: **nothing failed.** The one point of ground in the gym's fr
 | Gaps that could hold a body fast | | none these lists make |
 | Bots | 1,888 ways, 342.8 km | the same ways, 342.7 km; none more than 3.3 m longer; no trap, no floor newly out of reach |
 | Double partitions, pieces of the two old packs, map check | 93 of 93 asked for, 26, OK | the same |
-| Every test file that reads the campus map, 54 of them, in the rehearsal's checkout; the flicker audit is one of them | | running on the final map (11:35 UTC); all green on the lists as they were in the morning |
+| Every test file that reads the campus map, 54 of them, in the rehearsal's checkout; the flicker audit is one of them | | green on `810557a59d93`, 11:45 UTC: 932 tests, and no face flickers against another. Seven of the files are parts of the all-maps test with no map in them here |
 
 With the starts let down as well I ran it this morning, on the lists as they were then, without the walks: nothing failed either.
 
