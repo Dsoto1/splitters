@@ -1,5 +1,6 @@
 // PROTOTYPE, by hand (proto/inverter-cues): the Gravity Inverter's looks and triggers, on dark and pale floors.
 // IV_DIST IV_OUT IV_JOBS="quality:seats:calm(1|0):what[:floor+floor],…" what: looks | triggers | wide | lifts | light (cue + light alone)
+// IV_STRONG=1.5,2: the light drawn that many times as strong (view.ts INVERTER_LIFT_LEVEL is 0.4), each strength photographed in turn.
 // IV_SKIP="Lift_02|Upward" IV_TAG=-lean: those shells of the light left out (as an entry's `skip` in content/vfx.json does), the pictures named so.
 // IV_QUERY=&perfoff=clouds: the same light in every picture (on Medium and High a cloud's shade passes over the floor).
 import { spawn } from 'node:child_process';
@@ -15,6 +16,7 @@ for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++
 const FLOORS = { dark: [6, -80], brown: [36, -28], grass: [-96, 40], sand: [-18, -27, 'pharaohs_reach'], snow: [-80, -112, 'glacier_line'] };
 const frames = (page, n) => page.evaluate((n) => new Promise((res) => { const sc = window.__cs.view.scene; let k = 0; const o = sc.onAfterRenderObservable.add(() => { if (++k >= n) { sc.onAfterRenderObservable.remove(o); res(); } }); }), n);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const STRONG = (E.IV_STRONG ?? '1').split(',').map(Number);
 for (const job of E.IV_JOBS.split(',')) {
   const [quality, seats, calm, what, only] = job.split(':'), floors = (all) => (only ? only.split('+') : all), [fx, fz, MAP = 'runway_nine'] = FLOORS[floors(['dark'])[0]], t0 = Date.now(), n = +seats;
   const ctx = await browser.newContext({ viewport: { width: 960, height: n === 1 ? 540 : 1080 } });
@@ -34,6 +36,7 @@ for (const job of E.IV_JOBS.split(',')) {
       window.__floor = (x, z) => { const h = v.raycastLevel({ x, y: 20, z }, { x: 0, y: -1, z: 0 }, 40); return h ? 20 - h.dist : 0; };
       // Every planted one gone, then one at (x, z), its picture made anew in the look and trigger set.
       window.__plant = (list, spec) => { const me = m.combatants().find((c) => c.kind === 'human'); window.__inv.set(spec); m.projectiles.length = 0; for (const [x, z] of list) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: { ...window.__spec, mine: { ...window.__spec.mine, triggerRadius: window.__inv.trial.trigger === 'today' ? 1.4 : 2, ...(window.__inv.trial.trigger === 'square' ? { corner: 0.6 } : {}) } }, weapon: 'core.inverter', pos: { x, y: window.__floor(x, z) + 0.06, z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 540000, age: 0, stuck: true, armAt: 1e12 }); }; }, MAP === 'runway_nine' ? [0, 90] : [fx, fz - 90]);
+    await page.evaluate(() => { const l = window.__cs.view.lasting, want = l.want.bind(l); window.__strong = 1; l.want = (id, key, at, place) => want(id, key, at, key === 'mine.inverter' && place ? { ...place, level: Math.min(1, (place.level ?? 1) * window.__strong) } : place); });
     if (E.IV_SKIP) await page.evaluate((out) => { const sc = window.__cs.view.scene, gone = new RegExp(`^gv_(${out})_`); sc.onBeforeRenderObservable.add(() => { for (const x of sc.meshes) if (gone.test(x.name)) x.isVisible = false; }); }, E.IV_SKIP);
     await page.evaluate((spec) => { window.__spec = spec; }, JSON.parse(readFileSync(new URL('../../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile);
     const LOOKS = what === 'light' ? ['cueglow,today'] : what === 'looks' ? ['today,today', 'cueglow,today', 'cue,today'] : what === 'wide' ? ['today,today', 'cueglow,today', 'cueglow,circle', 'cueglow,square', 'cue,today', 'cue,circle', 'cue,square'] : ['cue,today', 'cue,circle', 'cue,square', 'today,today', 'today,circle', 'today,square'];
@@ -64,10 +67,12 @@ for (const job of E.IV_JOBS.split(',')) {
       const views = { near: [0.6, -5], far: [2, -12] }, eye = ([a, b]) => ({ x: x + a, z: z + b, tx: x, tz: z });
       const put = (list) => page.evaluate((list) => { const y = window.__at.y; window.__eyes = list.map((e) => ({ ...e, y: y + (e.up ?? 1.65), ty: y + 0.25 })); }, list);
       const tag = `${floor}-${spec.replace(',', '-')}`; await sleep(1200);
-      if (n === 1) { for (const [k, at] of Object.entries(views)) { await put([eye(at)]); await shot(`${tag}-${k}`); }
-        await put([{ x: x + 0.01, z: z - 0.4, tx: x, tz: z, up: 7 }]); await shot(`${tag}-top`);
+      if (n === 1) {
+        for (const by of STRONG) { await page.evaluate((by) => (window.__strong = by), by); const s = by === 1 ? '' : `-x${by}`;
+          for (const [k, at] of Object.entries(views)) { await put([eye(at)]); await shot(`${tag}-${k}${s}`); }
+          await put([{ x: x + 0.01, z: z - 0.4, tx: x, tz: z, up: 7 }]); await shot(`${tag}-top${s}`); }
         if (what === 'looks') { for (const ms of [140, 420, 900]) { await page.evaluate((ms) => (window.__inv.trial.still = ms), ms); await put([eye(views.near)]); await shot(`${tag}-cue${ms}`); } } }
-      else { await put([eye(views.near), eye(views.far), eye([-5, 1]), eye([7.3, 6.6])]); await shot(tag); }
+      else { await put([eye(views.near), eye(views.far), eye([-5, 1]), eye([7.3, 6.6])]); for (const by of STRONG) { await page.evaluate((by) => (window.__strong = by), by); await shot(`${tag}${by === 1 ? '' : `-x${by}`}`); } }
     }
   } catch (e) { console.log(`  FAILED ${job}: ${e.message.slice(0, 500)}`); }
   await ctx.close(); console.log(`${job} ${Math.round((Date.now() - t0) / 1000)} s`);

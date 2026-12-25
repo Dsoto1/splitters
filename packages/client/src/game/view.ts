@@ -6623,7 +6623,7 @@ export class GameView {
         }
         // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
         // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
-        if (shown > 0 && INVERTER_TRIAL.look !== 'cue') this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+        if (shown > 0 && INVERTER_TRIAL.look !== 'cue') this.lasting.want(`proj:${id}`, INVERTER_TRIAL.lean ? 'mine.inverterLean' : 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: Math.min(1, INVERTER_LIFT_LEVEL * (INVERTER_TRIAL.lean || 1)) * shown, ...(calm ? { steady: true } : {}) });
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));

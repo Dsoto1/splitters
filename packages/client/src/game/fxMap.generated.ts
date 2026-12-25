@@ -793,6 +793,16 @@ export const FX_MAP = {
       "scale": 0.7,
       "tint": "#e8a860"
     },
+    "mine.inverterLean": {
+      "pack": "magic_area_fx",
+      "effect": "lift_area_vfx_02",
+      "scale": 0.7,
+      "tint": "#e8a860",
+      "skip": [
+        "Lift_02",
+        "Upward"
+      ]
+    },
     "area.light.glow": {
       "pack": "magic_area_fx",
       "effect": "basic_area_vfx_01",

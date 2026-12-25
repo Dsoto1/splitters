@@ -4,17 +4,19 @@ import { THROWABLE_DEFS } from '../content/equipment.generated.ts';
  * PROTOTYPE ONLY (proto/inverter-cues; nothing of it lands): the Gravity Inverter's looks and triggers beside each other.
  * look: `today` · `cue` (no lasting ring and no light: a short cue as it arms, then stones along the edge) · `cueglow`
  * (the same, with today's faint light left on). trigger: `today` (1.4 m round) · `circle` (4 m across) · `square` (4 x 4 m,
- * corners rounded). Set by the page's `?inv=look,trigger`, or a script's INV.
+ * corners rounded). Set by the page's `?inv=look,trigger`, or a script's INV. A third part, a number: the light without its
+ * two inner curtains (content/vfx.json `mine.inverterLean`), drawn that many times as strong as today's.
  */
 export type InverterLook = 'today' | 'cue' | 'cueglow';
 export type InverterTrigger = 'today' | 'circle' | 'square';
 /** `still`: for pictures, the moment to draw every planted one at (ms since it armed; null: the clock's own). */
-export const INVERTER_TRIAL: { look: InverterLook; trigger: InverterTrigger; still: number | null } = { look: 'today', trigger: 'today', still: null };
+export const INVERTER_TRIAL: { look: InverterLook; trigger: InverterTrigger; still: number | null; lean: number } = { look: 'today', trigger: 'today', still: null, lean: 0 };
 /** The square's corners (m). */
 export const INVERTER_CORNER = 0.6;
 
 export function setInverterTrial(spec: string | null | undefined): void {
-  const [look = 'today', trigger = 'today'] = (spec ?? '').split(',');
+  const [look = 'today', trigger = 'today', lean = '0'] = (spec ?? '').split(',');
+  INVERTER_TRIAL.lean = Math.max(0, Number(lean) || 0);
   INVERTER_TRIAL.look = (['today', 'cue', 'cueglow'] as const).find((l) => l === look) ?? 'today';
   INVERTER_TRIAL.trigger = (['today', 'circle', 'square'] as const).find((l) => l === trigger) ?? 'today';
   const mine = THROWABLE_DEFS.inverter.projectile.mine as { armSeconds: number; triggerRadius: number; corner?: number };
