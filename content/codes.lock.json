@@ -118,7 +118,8 @@
     "dynamite": 11,
     "smoke": 12,
     "ammo_box": 13,
-    "inverter": 14
+    "inverter": 14,
+    "rewind": 15
   },
   "classes": {
     "runner": 0,

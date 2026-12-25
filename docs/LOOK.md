@@ -1256,10 +1256,11 @@ the scenes its moments need:
 | `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
+| `flashing14` | | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
-| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel) | |
+| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts

@@ -12813,6 +12813,39 @@
      "model": "guns/inverter_cube.glb"
     }
    }
+  },
+  {
+   "code": 15,
+   "kind": "rewind",
+   "weaponId": "core.rewind",
+   "def": {
+    "kind": "rewind",
+    "displayName": "Rewind Mine",
+    "max": 2,
+    "throwIntervalTicks": 45,
+    "projectile": {
+     "speed": 10,
+     "gravity": 14,
+     "fuseSeconds": 90,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 0,
+     "visual": "rewind",
+     "mine": {
+      "armSeconds": 1,
+      "triggerRadius": 1.5
+     },
+     "rewind": {
+      "seconds": 3,
+      "each": 2
+     },
+     "shootable": true
+    },
+    "view": {
+     "model": "guns/rewind_mine.glb"
+    }
+   }
   }
  ],
  "classes": [

@@ -78,6 +78,8 @@ const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers',
 
 /** Run `fn(match, me, arg)` where the page's match runs (its worker, or the page), and return what it returns. */
 /** The Gravity Inverter's projectile (content/throwables.json), for the flicker check's `inverter` moment to plant one. */
+/** The Rewind Mine's projectile, for the flicker check's `rewind` and `rewindsplit` moments to lay some. */
+const REWIND_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'rewind').projectile;
 const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
 /** The props by Kenney and Quaternius (content/legacy-packs.json): on maps that have one, never offered for a new placement. */
 const LEGACY_PROPS = Object.values(JSON.parse(readFileSync(new URL('../content/legacy-packs.json', import.meta.url), 'utf8')).packs).flat().flatMap((f) => (f.startsWith('props/') ? [`prop.${f.slice(6, -4)}`] : []));
@@ -18265,6 +18267,18 @@ async function arsenalFlow(browser) {
   await sim(page, (m) => {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
+  // A Rewind Mine thrown (throwable 15): it lands and is drawn with its dial and its hand, open once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'rewind', count: 2 }));
+  await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
+  const rewind = await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^rewind_\d+_hand$/.test(n.name) && n.isEnabled()), null, { timeout: T(12000) }).then(() => true, () => false);
+  check(rewind, 'a Rewind Mine thrown is drawn where it lands, its hand going once it has armed');
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  // Broken at once like the Inverter (nobody below is to be sent back by it), and drawn breaking.
+  await sim(page, (m) => {
+    for (const p of m.projectiles) if (p.spec.rewind) p.popped = true;
+  });
+  const rewindBroke = await page.waitForFunction(() => window.__cs.view.rewinds.counts.pop === 1, null, { timeout: T(8000) }).then(() => true, () => false);
+  check(rewindBroke, 'shot, it breaks');
   await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
   // The Barrier Foam Cannon: fired at the ground a few metres out, its wall is drawn as foam (eight cells), and gone from
   // the picture once shot to pieces. (The trigger held until a wall stands: with a bot in the way the charge comes back.)
@@ -21601,7 +21615,7 @@ function installFrameGrab(size) {
       ctx.drawImage(canvas, 0, 0, out.width, out.height);
       // The HUD's own layers over the picture (HTML: the hurt vignette, a heavy hit's and the low-health warning's
       // darkened edge, the noticed cue's eyes at the screen's edge (noticedCue.ts), night sight's cue, a scope's
-      // surround and shadow), each player's over their own view (split
+      // surround and shadow, a Rewind Mine's violet edge), each player's over their own view (split
       // screen: their box).
       const boxes = [...document.querySelectorAll('.hud-split')];
       const whole = canvas.getBoundingClientRect();
@@ -21609,7 +21623,7 @@ function installFrameGrab(size) {
       huds.forEach((hud, i) => {
         const r = boxes.length > 1 ? boxes[i]?.getBoundingClientRect() : null;
         const at = r ? [((r.left - whole.left) / whole.width) * out.width, ((r.top - whole.top) / whole.height) * out.height, (r.width / whole.width) * out.width, (r.height / whole.height) * out.height] : [0, 0, out.width, out.height];
-        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
+        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.(), hud.rewoundOverlay?.()]) {
           if (!o || !(o.opacity > 0.002)) continue;
           ctx.globalAlpha = Math.min(1, o.opacity);
           ctx.drawImage(o.image, ...at);
@@ -21836,6 +21850,8 @@ const FLASHING_PARTS = {
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
+  // (Alone in a flow of its own since 2026-12-25: every flow with one view was over four minutes on CI.)
+  flashing14: { day: ['rewind'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
@@ -21859,7 +21875,7 @@ const FLASHING_PARTS = {
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
-  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
+  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit', 'rewindsplit'] },
 };
 
 /**
@@ -21895,7 +21911,7 @@ const FLASHING_DAY = {
       return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
   made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
-  moments: ({ page, stage, step, frameMs, blast }) => {
+  moments: ({ page, stage, step, frameMs, blast, rewindScene, fireRewind, stepRewind, seenRewind, endRewind }) => {
     /** The `lootlight` moment's ground and where a body stands on it (measured in its `before`). */
     let lootStand = { ground: null, stand: null };
     // Sprinting (8 m/s): out over the first second, back in over the second.
@@ -22629,6 +22645,28 @@ const FLASHING_DAY = {
         sees: (_on, s) => s.lifts >= 1 && s.top > 1.5,
       },
       {
+        // The Rewind Mine (docs/GUNPLAY_SPEC.md, "Rewind Mine"; group 2, 2026-12-25), all its moments by day in two
+        // seconds: a bot 3 m ahead sent back across the view, then you, 5 m (the picture cuts to the old place, the
+        // violet edge comes and goes), then a mine that can send nobody anywhere, then one shot to pieces.
+        name: 'rewind',
+        label: 'Rewind Mines by day: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.12 },
+        bots: [[-25.4, 0, -21.2], [-23, 0, -17]],
+        before: () => rewindScene([['me', { then: [-24.4, 0, -13.5], now: [-24.4, 0, -18.5] }], [0, { then: [-22, 0, -20.8], now: [-25.4, 0, -21.2] }], [1, { then: [-23, 0, -17], now: [-23, 0, -17] }]], [[-25.4, 0, -21.2], [-24.4, 0, -18.5], [-23, 0, -17], [-25.8, 0, -16.8]]),
+        at: {
+          4: () => fireRewind([-25.4, 0, -21.2]),
+          16: () => fireRewind([-24.4, 0, -18.5]),
+          34: () => fireRewind([-23, 0, -17], { none: 1 }),
+          44: () => fireRewind([-25.8, 0, -16.8], { pop: true }),
+        },
+        stepAt: stepRewind,
+        seen: seenRewind,
+        sees: (on, s) => s.back === 2 && s.trails === 2 && s.none === 1 && s.pop === 1 && (on ? s.tints[0] > 0.5 && s.tints[0] <= 0.601 : s.tints[0] > 0.9),
+        after: endRewind,
+      },
+      {
         name: 'dusk',
         label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
         weapon: 'core.arc_caster',
@@ -22927,6 +22965,78 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       self.__botsHoldPin = setInterval(pin, 1000 / 60);
       return code;
     }, [id, on]);
+  /**
+   * Rewind Mines for a moment (`rewind`, `rewindsplit`): each of `who` (`me`, `two`, a bot's index) stands at `now` and
+   * remembers standing at `then`, given to them as written: held in place (`stage`), they count as in the air every other
+   * tick, which isn't remembered. A mine lies at each of `lie`, open, and goes off when fireRewind says so.
+   */
+  const rewindScene = async (who, lie) => {
+    await sim(page, (m) => {
+      m.rewinds = true;
+      m.projectiles = m.projectiles.filter((p) => !p.spec.rewind);
+    });
+    // (A tick, so everybody has a memory.)
+    clockErrors.push(...(await step(2)));
+    await sim(page, (m, me, [who, second]) => {
+      const bots = m.combatants().filter((c) => c.bot);
+      const of = (k) => (k === 'me' ? me : k === 'two' ? m.slots[second] : bots[k]);
+      const remember = (c, p) => {
+        c.past = new c.past.constructor();
+        c.past.write({ pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, grounded: true }, c.health, false);
+      };
+      self.__flashAt = new Map();
+      // (Whoever goes back stays there, the pin follows; and that is the oldest place they know from then on.)
+      delete m.rewind;
+      const real = m.rewind.bind(m);
+      m.rewind = (on) => {
+        const out = real(on);
+        for (const { c, to } of out) if (to) (self.__flashAt.set(c.slot, [to.x, to.y, to.z]), remember(c, [to.x, to.y, to.z]));
+        return out;
+      };
+      for (const [k, p] of who) (self.__flashAt.set(of(k).slot, p.now), remember(of(k), p.then));
+    }, [who, second]);
+    await sim(page, (m, me, [lie, spec]) => {
+      for (const p of lie) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x: p[0], y: p[1] + 0.06, z: p[2] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity });
+    }, [lie, REWIND_SPEC]);
+    // (Over a second: they lie open, their reach's arrows about to go.)
+    clockErrors.push(...(await step(38)));
+    await page.evaluate(() => {
+      window.__rewindsBefore = { ...window.__cs.view.rewinds.counts };
+      window.__tints = [0, 0];
+    });
+  };
+  /** The mine at `p` goes off (`pop`: is shot); `none`: that bot remembers nothing. */
+  const fireRewind = (p, { pop = false, none = null } = {}) =>
+    sim(page, (m, _me, [p, pop, none]) => {
+      const mine = m.projectiles.find((q) => q.spec.rewind && Math.hypot(q.pos.x - p[0], q.pos.z - p[2]) < 0.2);
+      if (!mine) return;
+      if (none !== null) {
+        const c = m.combatants().filter((x) => x.bot)[none];
+        c.past = new c.past.constructor();
+      }
+      if (pop) mine.popped = true;
+      else mine.armAt = m.tick;
+    }, [p, pop, none]);
+  /** One frame, and how strong each view's violet edge was in it. */
+  const stepRewind = () =>
+    page.evaluate((ms) => {
+      const thrown = window.__frameClock.step(ms);
+      [window.__cs.hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)].forEach((hud, i) => (window.__tints[i] = Math.max(window.__tints[i] ?? 0, hud.rewoundOverlay().opacity)));
+      return thrown;
+    }, frameMs);
+  const seenRewind = () =>
+    page.evaluate(() => {
+      const c = window.__cs.view.rewinds.counts;
+      const b = window.__rewindsBefore;
+      return { back: c.back - b.back, none: c.none - b.none, pop: c.pop - b.pop, trails: c.trails - b.trails, tints: window.__tints };
+    });
+  const endRewind = () =>
+    sim(page, (m) => {
+      delete m.rewind;
+      self.__flashAt = undefined;
+      m.projectiles = m.projectiles.filter((p) => !p.spec.rewind);
+      m.rewinds = false;
+    });
   /** The gun room's Heavy MG Turret manned and fired by a bot, or by you (your own trigger then); `on` false: they step off. */
   const manTurret = (who, on) =>
     sim(page, (m, me, [who, on]) => {
@@ -22996,8 +23106,10 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
         else c.move = { ...c.move, pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, vx: 0, vz: 0, grounded: true };
       };
       const bots = m.combatants().filter((c) => c.bot);
+      // (A moment may move somebody while it records: `self.__flashAt`, slot to place.)
+      const at = (c, p) => put(c, self.__flashAt?.get(c.slot) ?? p);
       const pin = () => {
-        put(me, mo.me);
+        at(me, mo.me);
         // (A moment may hold your health low: `self.__flashHp`, out of a real 100.)
         me.maxHealth = self.__flashHp ? 100 : 100000;
         me.health = self.__flashHp ?? 100000;
@@ -23006,12 +23118,12 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
           // (A moment may set a bot's health: `self.__flashBotHp[i]`.)
           b.maxHealth = 100000;
           b.health = self.__flashBotHp?.[i] ?? 100000;
-          put(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
+          at(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
         });
         // (Split screen: the second player 0.9 m to your side, as hard to kill and as low on health as you.)
         const two = mo.second >= 0 ? m.slots[mo.second] : null;
         if (two) {
-          put(two, mo.two ?? [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
+          at(two, mo.two ?? [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
           two.maxHealth = me.maxHealth;
           two.health = me.health;
           for (const w of two.weapons.values()) if (w.def.magazine) w.mag = w.def.magazine;
@@ -23028,7 +23140,7 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
   const blast = (at) => sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), at);
   // The moments (a few metres apart in the scene; 2 s each, setting on then off). A moment with something to do on
   // every frame gives `stepAt(f)`: its work and the frame's step in one trip to the page (it returns the step's errors).
-  const all = (scene ? scene.moments({ page, stage, aim, step, frameMs, blast }) : [
+  const all = (scene ? scene.moments({ page, stage, aim, step, frameMs, blast, rewindScene, fireRewind, stepRewind, seenRewind, endRewind }) : [
     {
       name: 'arc',
       label: 'an arc fight up close (an Arc Turret locked on you 4.5 m off, your Arc Caster on three bots between you)',
@@ -23296,6 +23408,35 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: mountFlashes,
       sees: (_on, s) => atBarrel(s),
+    },
+    {
+      // Split screen: both players sent back by Rewind Mines in turn, twice each in two seconds (one mine where the first
+      // sent them): each view cuts from the dark to the old place, the map's lit starting room, and has its own violet edge.
+      name: 'rewindsplit',
+      label: 'two players at night, 3 m apart, each sent back twice by Rewind Mines, in turn: four violet edges and four cuts in two seconds, out of the dark into the lit starting room',
+      weapon: 'core.arc_caster',
+      me: [-1.5, 0, 8],
+      look: aim([-1.5, 0, 8], [0, 1, 14]),
+      two: [1.5, 0, 8],
+      look2: aim([1.5, 0, 8], [0, 1, 14]),
+      bots: [],
+      before: () => rewindScene([['me', { then: [-1.5, 0, 2], now: [-1.5, 0, 8] }], ['two', { then: [1.5, 0, 2], now: [1.5, 0, 8] }]], [[-1.5, 0, 8], [1.5, 0, 8]]),
+      at: {
+        4: () => fireRewind([-1.5, 0, 8]),
+        14: () => fireRewind([1.5, 0, 8]),
+        // (Onto the next one: moved up to it again, it lies there open already.)
+        ...Object.fromEntries([['me', -1.5, 24], ['two', 1.5, 34]].flatMap(([who, x, f]) => [
+          [f, () => sim(page, (m, me, [who, second, x, spec]) => {
+            self.__flashAt.set((who === 'me' ? me : m.slots[second]).slot, [x, 0, 8]);
+            m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x, y: 0.06, z: 8 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity });
+          }, [who, second, x, REWIND_SPEC])],
+          [f + 6, () => fireRewind([x, 0, 8])],
+        ])),
+      },
+      stepAt: stepRewind,
+      seen: seenRewind,
+      sees: (on, s) => s.back === 4 && s.trails === 4 && s.tints.length === 2 && s.tints.every((t) => (on ? t > 0.5 && t <= 0.601 : t > 0.9)),
+      after: endRewind,
     },
     {
       // Your own Stormvolt, burst after burst (STORMVOLT-BURST, 2026-12-23): all three bolts of a burst flash and light the
@@ -23882,6 +24023,13 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     const pairIn = await page.waitForFunction(() => window.__cs.view.pairShown() && window.__cs.view.hasPairArm(), null, { timeout: T(30000) }).then(() => true, () => false);
     check(pairIn, 'a pair of machine pistols is drawn in first person: the second gun and its arm are in');
     await pairOf(false);
+  }
+  // The Rewind Mine's model, which loads in real time: one lying far off until it is in.
+  if (moments.some((mo) => /^rewind/.test(mo.name))) {
+    await sim(page, (m, me, spec) => void m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x: me.move.pos.x + 3, y: me.move.pos.y + 0.06, z: me.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity }), REWIND_SPEC);
+    const laid = await page.waitForFunction(() => { const n = window.__cs.view.scene.transformNodes.find((x) => /^rewind_\d+_dial$/.test(x.name)); return !!n && n.parent.getChildMeshes().some((x) => !/^rewind_/.test(x.name) && x.getTotalVertices() > 100); }, null, { timeout: T(30000) }).then(() => true, () => false);
+    check(laid, 'the Rewind Mine lies there as its own model');
+    await sim(page, (m) => void (m.projectiles = m.projectiles.filter((p) => !p.spec.rewind)));
   }
   await page.evaluate(() => window.__frameClock.freeze());
   // Through the wait for players and the start countdown (nobody fires before play), on the page's clock.

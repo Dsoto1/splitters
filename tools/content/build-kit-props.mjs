@@ -64,6 +64,11 @@ const COLOURS = {
   woodGrey: '#77705f',
   paintGrey: '#6a726c',
   twine: '#7c6a44',
+  // The Rewind Mine: a clockwork brass disc under violet glass.
+  brass: '#b88d3c',
+  brassDark: '#6b4f22',
+  violetGlass: '#4a2f86',
+  dialMark: '#f4e8c8',
 };
 
 // ---------------------------------------------------------------- geometry
@@ -411,7 +416,36 @@ function timber(w, len, [x, y, z], ry = 0, colour = 'woodGrey') {
   return out.map((p) => place(p, { at: [x, y, z], ry }));
 }
 
+/**
+ * The Rewind Mine's body (content/guns.json, not a map prop): a flat brass disc with a toothed rim and a violet glass
+ * dial with only three marks, a second each. Its hand and iris move, so the game draws them (client rewindMine.ts).
+ */
+function rewindMine() {
+  const out = [
+    cylinder('brassDark', 0.146, 0, 0.012, 32, 0.15),
+    cylinder('brass', 0.138, 0.012, 0.034, 32, 0.134),
+    cylinder('brassDark', 0.126, 0.034, 0.038, 32),
+    cylinder('violetGlass', 0.098, 0.038, 0.04, 28),
+  ];
+  // The rim round the glass, a lip above it.
+  out.push(place(ring('brass', 0.108, 0.009, 32, 6), { at: [0, 0.04, 0], rx: Math.PI / 2 }));
+  // Teeth, as on a clock wheel.
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    out.push(place(box('brass', [0.017, 0.018, 0.02]), { at: [Math.sin(a) * 0.146, 0.022, Math.cos(a) * 0.146], ry: a }));
+  }
+  // Three marks, and three screws between them.
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    out.push(place(box('dialMark', [0.012, 0.003, 0.03]), { at: [Math.sin(a) * 0.079, 0.0415, Math.cos(a) * 0.079], ry: a }));
+    const b = a + Math.PI / 3;
+    out.push(place(cylinder('brassDark', 0.007, 0, 0.004, 8), { at: [Math.sin(b) * 0.123, 0.037, Math.cos(b) * 0.123] }));
+  }
+  return out;
+}
+
 const PIECES = {
+  rewind_mine: rewindMine,
   // ------------------------------------------------ 01 Military Compound
   sandbag_wall: () => bagRows(2.48, 4, 2),
   sandbag_wall_low: () => bagRows(2.48, 2, 2),

@@ -13,7 +13,7 @@ import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites
 import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
 import type { EndReason } from './careerTally.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
-import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
+import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, REWOUND_LOOK, paintVignette, rewoundLevel } from './hurtVignette.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
 import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 
@@ -771,6 +771,8 @@ export class Hud {
 
   setHealth(hp: number, armor: number, alive: boolean): void {
     // (Every frame, every seat: only what changed is written; domWrites.ts.)
+    if (this.rewoundNow) this.tellRewound(alive ? hp - this.hpShown : 0);
+    this.hpShown = hp;
     setText(this.health, alive ? String(Math.max(0, hp)) : '');
     setText(this.armor, alive && armor > 0 ? String(armor) : '');
     setStyle(this.healthBar, 'width', `${alive ? Math.max(0, Math.min(100, hp)) : 0}%`);
@@ -1568,6 +1570,11 @@ export class Hud {
    * draws it each frame.
    */
   hurt(direction: number | null, amount: number): void {
+    // (Less health than before because a Rewind Mine gave them their health of 3 s ago: nobody hit them.)
+    if (this.rewoundLoss) {
+      this.rewoundLoss = false;
+      return;
+    }
     const el = this.$('hurt');
     if (!el) return;
     el.style.setProperty('--hurt-dir', `${direction ?? 0}rad`);
@@ -1679,6 +1686,69 @@ export class Hud {
     return { image: (this.lowPicture ??= paintVignette(LOW_HEALTH_LOOK)), opacity: Number(this.lowShown || 0) };
   }
   private lowPicture: HTMLCanvasElement | null = null;
+
+  /**
+   * A Rewind Mine under you (its `rewind` event): `back`, you are where you were 3 s ago. A violet tint at the screen's
+   * edges, and by the health bar "⟲ 3 s" with an arrow up or down and by how much your health changed; not `back`, no
+   * place was free: the same sign struck through and no tint. Shapes and words: nothing hangs on the colour.
+   */
+  rewound(back: boolean): void {
+    if (back) {
+      this.rewoundNow = true;
+      this.rewoundAt = performance.now();
+    } else this.badge('⟲ ✕', 'no place free');
+  }
+  private rewoundNow = false;
+  private rewoundLoss = false;
+  private rewoundAt = -Infinity;
+  private hpShown = 0;
+  private rewoundEl: HTMLElement | null = null;
+  private rewoundShown = '';
+  private badgeEl: HTMLElement | null = null;
+  private badgeUntil = 0;
+
+  /** The first health shown after it: by how much it changed. */
+  private tellRewound(by: number): void {
+    this.rewoundNow = false;
+    this.rewoundLoss = by < 0;
+    this.badge('⟲ 3 s', by > 0 ? `▲ ${by}` : by < 0 ? `▼ ${-by}` : '');
+  }
+
+  private badge(sign: string, more: string): void {
+    if (!this.badgeEl) {
+      this.badgeEl = document.createElement('span');
+      this.badgeEl.id = 'rewound';
+      this.badgeEl.setAttribute('role', 'status');
+      (this.healthBar.closest('.vit-row') ?? this.$('vitals') ?? document.body).append(this.badgeEl);
+    }
+    setText(this.badgeEl, more ? `${sign} ${more}` : sign);
+    this.badgeEl.hidden = false;
+    this.badgeUntil = performance.now() + 2200;
+  }
+
+  /** Its tint and its sign this frame. */
+  tickRewound(): void {
+    const now = performance.now();
+    this.rewoundLoss = false;
+    if (this.badgeEl && !this.badgeEl.hidden && now > this.badgeUntil) this.badgeEl.hidden = true;
+    const level = rewoundLevel(now - this.rewoundAt, reduceFlashing());
+    const shown = level > 0.002 ? level.toFixed(3) : '0';
+    if (shown === this.rewoundShown || (!this.rewoundEl && level <= 0.002)) return;
+    if (!this.rewoundEl) {
+      this.rewoundEl = document.createElement('div');
+      this.rewoundEl.id = 'rewound-edge';
+      this.rewoundEl.style.backgroundImage = `url(${this.rewoundOverlay().image.toDataURL()})`;
+      (this.$('hud') ?? document.body).prepend(this.rewoundEl);
+    }
+    this.rewoundShown = shown;
+    this.rewoundEl.style.opacity = shown;
+  }
+
+  /** That tint as drawn now (the flicker check draws it over its frames). */
+  rewoundOverlay(): { image: HTMLCanvasElement; opacity: number } {
+    return { image: (this.rewoundPicture ??= paintVignette(REWOUND_LOOK)), opacity: Number(this.rewoundShown || 0) };
+  }
+  private rewoundPicture: HTMLCanvasElement | null = null;
 
   /** You took a heavy hit (content/match-play.json heavyHit): the screen's edges darken for a moment (hurtVignette.ts HeavyFade). */
   heavyHit(amount: number): void {
