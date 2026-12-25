@@ -48,7 +48,7 @@ kit's, and the bell is from our own medieval pack.
 | Up and down the clock tower, small, standard and large body, both ways | 144 of 144 for each |
 | Room under the bell | 2.22 m; the largest body is 2.12 m tall |
 | Places to get caught (`nav-audit`) | none |
-| Both lists in MapMaker's own page | the same map as the step tool gives, with the list as it was at 20:39 UTC; once more with today's nine steps: open |
+| Both lists in MapMaker's own page | the same map as the step tool gives, with the list as it was at 20:39 UTC, and once more with all nine steps (25 December, 04:48 UTC; the two paint steps by the page's own command, the rest by hand) |
 
 **In play:** the stair at Wexcombe's east end was blind; now one sees and shoots out of it on every floor, and is seen. Of 23,290 level lines
 past that end 2,630 come through today, 4,451 with the pairs of sashes. The duty desk gives cover on a landing that had none, and breaks as desks do elsewhere.

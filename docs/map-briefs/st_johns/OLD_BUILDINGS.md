@@ -227,7 +227,7 @@ center's sign and gables can be made out; indoors every room is lit. Out of door
 
 **Why the sixth** (25 December, 03:36 UTC): the court's fence is a kind of prop of its own. With it on the map these buildings would have brought 121 kinds, one over the limit, and so would Harlan Pryce. The family car on the
 drive and in the garage was a kind this landing brought itself, for two pieces; they are a pickup and a small old car now, kinds the campus has already. [Before and after](../../verify/2026-12-24-front-rooms/18-two-cars.jpg).
-All 72 bots' ways round them are there, every walk arrives in three body sizes (432 of 432), and nobody of 120 let loose there stays caught. The Architecture session found another way (`steps-court-pier.json`: the one plain gate pier
+All 72 bots' ways round them are there, every walk arrives in three body sizes (432 of 432), and nobody of 120 let loose there stays caught. The four steps were taken in MapMaker's own page as well, each by hand: the same map (25 December, 04:50 UTC). The Architecture session found another way (`steps-court-pier.json`: the one plain gate pier
 before Harlan Pryce becomes the kind with a lamp); it frees a second kind should one be needed.
 
 **In one command** (a minute and a half; tried on top of the chapel's and the court's, 25 December): `bash docs/map-briefs/st_johns/scripts/landing.sh <a checkout of main> front`, from a checkout of this branch. It stops if the map
@@ -251,7 +251,7 @@ and every way is as long as before to the centimetre. Both steps were taken in M
 check on the common copy finds nothing (02:12 UTC). [Before and after](../../verify/2026-12-24-front-rooms/17-cottage-door.jpg). The door itself keeps its place: its frame is exactly as wide as the opening, so moved
 aside it would leave a slit.
 
-**On main before it:** `patches/face-frames.patch` together with lane A's 0eb25f54f (see "Tests" below), and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
+**On main before it:** `patches/face-frames.patch` together with lane A's 0eb25f54f (see "Tests" below): **both are on main** since 25 December, 04:19 UTC (`38c288c1b3`); and the mend of the content check that the chapel's landing needs as well (`CHAPEL_PIECES.md`, "How the new layout and outside land").
 
 **Tried from end to end** (25 December, 04:00 UTC): `scripts/landing.sh <checkout> front` and, on top of it, `… pryce`, in a checkout of main with the second set of pieces, lane A's drawing batch and the court. Both give the maps the checks were made on, in 56 and 48 seconds, with the
 records, the changelog's lines, the menu's picture and its card.
@@ -270,7 +270,7 @@ records, the changelog's lines, the menu's picture and its card.
   and out, with furnished rooms and more ways in."
 
 **Tests.** Every unit test that reads this map was run with this landing's map in its place, on top of the chapel and on the second set of pieces (25 December, 01:04 UTC): 54 files. 50 pass as they are.
-Two are the records above and pass once written anew; `indoors.test.ts` passes with its new number; and **`zfight.test.ts` needs `patches/face-frames.patch`** (request 39 in `MAPMAKER_REQUESTS.md`): the face
+Two are the records above and pass once written anew; `indoors.test.ts` passes with its new number; and **`zfight.test.ts` needs `patches/face-frames.patch`** (request 39 in `MAPMAKER_REQUESTS.md`; on main now): the face
 check takes random points, and on this map one of them hits a strip inside a round tower's stone that nobody sees. With the patch and lane A's 0eb25f54f it passes, at its own start and at 12 others; with the patch alone 4 of the 13 are red. The mended content check passes too.
 **Once more with the cottage's corner, on the newest second set** (`abf130824`, 25 December, 02:17 UTC): the same 54 files, the same result; the content check passes whole. (On 24 December, without the chapel, all but the first three passed; the Capacity session found no fault in the map with everything on it: 2,873 tests, `wip/stj-capacity`, `own-tests.md`.)
 

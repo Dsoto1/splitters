@@ -8,7 +8,7 @@
 # (steps-court.json of the Architecture session, SEED=202, right after the chapel) and without it.
 # It writes the map, the two records every map step rewrites, the lists under the next free step numbers, the changelog's lines;
 # for the first buildings also the number in indoors.test.ts and the menu's picture (pictures/menu-chapel-rear.jpg, and its card);
-# for Harlan Pryce it takes the piece's own mend along (patches/stall-gaps.patch). It commits nothing.
+# for Harlan Pryce it takes the piece's own mends along (patches/stall-gaps.patch, with their test). It commits nothing.
 # The order is chapel, front, pryce; what has to be on main first stands in CHAPEL_PIECES.md, OLD_BUILDINGS.md and HALL_PIECES.md.
 # The chapel's commit is made already, by lane B's lead (25 December, 02:28 UTC, steps 21 to 23); here it serves rehearsals.
 set -eo pipefail
@@ -40,8 +40,8 @@ for x in $LISTS; do IFS=: read -r seed list <<< "$x"; j=$((i+1))
 done
 is "$D/$i.json" "$AFTER" "The map after" || { echo "STOPPED (ANYWAY=1 goes on); nothing is written, the results are in $D"; exit 1; }
 if [ $WHAT = pryce ] && ! grep -q '"position":\[7.795,0.12,-2.96\]' content/setpieces/campus.json; then
-  git apply --include=content/setpieces/campus.json "$HERE/patches/stall-gaps.patch" && node tools/content/setpieces.mjs > "$D/pieces.log" 2>&1 || { echo "STOPPED at patches/stall-gaps.patch"; exit 1; }
-  echo "With it: patches/stall-gaps.patch (campus.json, setPieces.generated.ts). By hand: pnpm content:rebuild, for the piece's picture in MapMaker's palette."
+  git apply --include=content/setpieces/campus.json --include=packages/shared/test/setPiecesCampus.test.ts "$HERE/patches/stall-gaps.patch" && node tools/content/setpieces.mjs > "$D/pieces.log" 2>&1 || { echo "STOPPED at patches/stall-gaps.patch"; exit 1; }
+  echo "With it: patches/stall-gaps.patch (campus.json, setPieces.generated.ts, setPiecesCampus.test.ts). By hand: pnpm content:rebuild, for the piece's picture in MapMaker's palette."
 fi
 cp "$D/$i.json" $M; k=0; N=$(ls $B | sed -nE 's/^steps-([0-9]+)-.*/\1/p' | sort -n | tail -1)
 for x in $LISTS; do IFS=: read -r seed list <<< "$x"; k=$((k+1)); python3 - "$HERE/draft-$list.json" "$B/steps-$((N+k))-$list.json" $((N+k)) "$k" $i "$seed" "$TITLE" <<'PY'

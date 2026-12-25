@@ -1,7 +1,12 @@
 diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
-index 57a86835e6..1dfd6d7fdb 100644
+index 57a86835e6..7360e3e026 100644
 --- a/content/setpieces/campus.json
 +++ b/content/setpieces/campus.json
+@@ -2132,3 +2132,3 @@
+         {"kind":"prop","model":"kit.seat.office","position":[-1.6,0.0,-5.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.sofa.two_seat","position":[9.6,0.0,-4.55],"yaw":3.141593,"scale":1,"variant":3},
++        {"kind":"prop","model":"kit.sofa.two_seat","position":[9.56,0.0,-4.55],"yaw":3.141593,"scale":1,"variant":3},
+         {"kind":"block","name":"Duty desk","position":[0.35,0.0,4.2],"size":[0.6,1.05,1.6],"material":"core.oak_beam"},
 @@ -2152,8 +2152,8 @@
          {"kind":"prop","model":"kit.school.wall","position":[9.6,1.25,-4.305],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true},
 -        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,0,-2.84],"yaw":0,"scale":1,"variant":12},
@@ -18,9 +23,14 @@ index 57a86835e6..1dfd6d7fdb 100644
 +        {"kind":"block","name":"Shower partition","position":[7.795,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
          {"kind":"block","name":"End partition","position":[-3.97,0.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
 diff --git a/packages/shared/src/content/setPieces.generated.ts b/packages/shared/src/content/setPieces.generated.ts
-index cc3098d04e..9088d16e04 100644
+index cc3098d04e..fd0f9dff51 100644
 --- a/packages/shared/src/content/setPieces.generated.ts
 +++ b/packages/shared/src/content/setPieces.generated.ts
+@@ -4976,3 +4976,3 @@
+       { kind: 'prop', model: 'kit.seat.office', position: [-1.6, 0, -5.5], yaw: 3.141593, scale: 1, variant: 1 },
+-      { kind: 'prop', model: 'kit.sofa.two_seat', position: [9.6, 0, -4.55], yaw: 3.141593, scale: 1, variant: 3 },
++      { kind: 'prop', model: 'kit.sofa.two_seat', position: [9.56, 0, -4.55], yaw: 3.141593, scale: 1, variant: 3 },
+       { kind: 'block', name: 'Duty desk', position: [0.35, 0, 4.2], size: [0.6, 1.05, 1.6], material: 'core.oak_beam' },
 @@ -4996,8 +4996,8 @@
        { kind: 'prop', model: 'kit.school.wall', position: [9.6, 1.25, -4.305], yaw: 3.141593, scale: 1, variant: 0, unbreakable: true },
 -      { kind: 'prop', model: 'kit.sport.fittings', position: [7.82, 0, -2.84], yaw: 0, scale: 1, variant: 12 },
@@ -36,3 +46,21 @@ index cc3098d04e..9088d16e04 100644
 +      { kind: 'prop', model: 'kit.sport.fittings', position: [7.795, 8, -2.84], yaw: 0, scale: 1, variant: 12 },
 +      { kind: 'block', name: 'Shower partition', position: [7.795, 8.12, -2.96], size: [0.05, 1.82, 0.94], material: 'core.paint_matte', tint: '#c9cdc6' },
        { kind: 'block', name: 'End partition', position: [-3.97, 0, 8.71], size: [0.06, 3.5, 5.58], material: 'core.pbr_plaster_white' },
+diff --git a/packages/shared/test/setPiecesCampus.test.ts b/packages/shared/test/setPiecesCampus.test.ts
+index f3ea89f55b..30098a83fc 100644
+--- a/packages/shared/test/setPiecesCampus.test.ts
++++ b/packages/shared/test/setPiecesCampus.test.ts
+@@ -467,2 +467,13 @@
+ 
++  it('leaves no gap beside the sofa on the ground floor that just holds a large body (94 cm to the wall until 25 December; such a body is 94.4 cm wide)', () => {
++    const map = front(0);
++    const sofa = map.entities.find((e) => e.kind === 'prop' && e.model === 'kit.sofa.two_seat' && Math.hypot(e.position[0] - 9.6, e.position[2] + 4.55) < 0.3)!;
++    const wall = map.entities.find((e) => e.kind === 'block' && e.name === 'Room wall' && Math.hypot(e.position[0] - 7.65, e.position[2] + 7.8) < 0.01)! as Extract<MapDocument['entities'][number], { kind: 'block' }>;
++    const end = Math.min(...propBoxes(map, true).filter((b) => b.sourceId === sofa.id).map((b) => boxBounds(b).min[0]));
++    const gap = end - (wall.position[0] + wall.size[0] / 2);
++    // Wide enough for the usual body to turn round in, too narrow for the large one to get into.
++    expect(gap).toBeGreaterThan(0.86);
++    expect(gap).toBeLessThan(2 * 0.4 * BODY_SIZES.large.scale - 0.02);
++  });
++
+   it.each([undefined, { offices: 'double' }])('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them (%j)', (options) => {

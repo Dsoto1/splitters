@@ -219,6 +219,8 @@ gets away only crouched and jumping (18 of 48 tries, in Wexcombe 2 of 48), by no
 In Wexcombe the partition is 3 cm thicker toward the wall (`draft-old-showers.json`, two steps changed); nobody of that size gets into 92 cm. In Harlan Pryce the pair of stalls stands 2.5 cm further along in the piece itself
 (`patches/stall-gaps.patch`, after lane B's second set, six numbers, no part more): one stall is 1.00 m wide now, which the largest body walks into and out of, the other 0.92. The search for narrow gaps finds none in these
 washrooms any more, and with the seeds that had caught somebody nobody is caught. The usual body and the small one had room before and have it now.
+**The same patch moves one sofa by 4 cm** (since 25 December, 04:54 UTC): beside it, on the ground floor by the room's wall, 94 cm stood open, the largest body's own width. Nobody was caught there (the Athletics session found the place);
+it is 90 cm now, and a test holds it.
 
 **Found on the way, mended in the same patch:**
 
@@ -236,6 +238,15 @@ washrooms any more, and with the seeds that had caught somebody nobody is caught
 | Double partitions | 93 of 96, no half left over, as decided |
 | Map check, traps for bots, hairlines | 4 known notes, 0 traps, 0 hairlines |
 | Tests of the pieces | campus 61, rooms 39, expanding 23, kit 104, generator 17, play 13, check 7, part index 1, coverage map 11 with its step (`steps-pryce-offices-coverage.json`, SEED 26): all green; both type checks clean. Once more with the five details in (24 December, 23:54 UTC): campus 71, treads 5, play 13, tiles 14, coplanar faces and headroom 214, expanding and part index 25, pieces 63, paint 75, rooms 83, kit 104: all green |
+
+## The third set: a corridor's own paint, the teacher's desk (25 December)
+
+Asked for by lane B's lead (03:02 UTC). Two patches, each by itself, for lane A to read, because `academy.json` is theirs: `patches/corridor-paint.patch` and `patches/teacher-desk.patch`.
+[The page with pictures, checks and what to run when they land](../../verify/2026-12-25-third-set/README.md).
+
+- **The cadets' corridors take their hall's colour** by one click in MapMaker, for no block. White until somebody paints them, and no list and no map does that today. `draft-corridor-colours.json` (87 steps, `SEED=136`)
+  is the proposal that uses it, after `draft-hall-colours.json`.
+- **The teacher's desk** in the classroom bays stands across the corner by the hall instead of 26 cm from the board. The parts keep their numbers, so Brennock's lists stay as they are.
 
 ## What the map's list does, in its order
 

@@ -83,7 +83,7 @@ The pieces are on main, or in lane B's second set (section 6).
 - **`roomDoors: slim_room`**: the thin walls of two rooms side by side are part of the floor's tile (`core.room_pair`) instead of
   ten blocks a bay, in the same places and of the same plaster and wood. They are walls there too (`"kind": "wall"`), so the plan, the
   minimap and the ground treat them as walls. They keep their white plaster; the blocks of the choice Slim can be painted, and the
-  choice's text says so. Section 3 measures it apart from the furniture, because it is only worth having if more than the counter falls.
+  choice's text says so. (The third set, 25 December, gives their side to the hall a paint of its own, white until somebody paints it: `patches/corridor-paint.patch`, section 6.) Section 3 measures it apart from the furniture, because it is only worth having if more than the counter falls.
 
 ### What stays exactly as it was
 
@@ -314,6 +314,7 @@ Sources and tests only. Where they are on 24 December, 23:05 UTC:
 | `porch-slots.patch` | two blocks close the slots beside the chapel's porch arch, where a large body got stuck | |
 | `chapel-roof-tiles.patch`, `chapel-rose-arch.patch`, `chapel-bay-ends.patch`, `chapel-rear.patch` (**the first and the last new, 24 December, 19:41 UTC**), in this order | the chapel's approved outside: seven tiles in `core.json`, among them the rounded building corner and its two tops, the rose window in its arch in `window.json`, choices on the Great Chapel Bay, the rear roof and the rear building ([page](../../verify/2026-12-24-chapel-outside/README.md)) | `steps-chapel-outside-coverage.json` (`SEED=25`) |
 | `barracks-end-walls.patch` (**new, 24 December, 17:05 UTC**), two files, with or without the four above | twelve end walls at the end of Harlan Pryce's middle, three wash basins 5 cm further in, a test (`HALL_PIECES.md`, "Its double walls") | |
+| `corridor-paint.patch` and `teacher-desk.patch` (**new, 25 December, 04:47 UTC; the third set, on `wip/campus-pieces-2`, `abf130824e`; each alone or both, in either order**) | a paint of its own for the corridor's side of `core.room_pair`, white by default; the teacher's desk across the corner in `setpiece.classroom_bay` and `classroom_entry_bay` ([page](../../verify/2026-12-25-third-set/README.md)). Sixteen lines of `academy.json`, which is lane A's | |
 
 After them `node tools/content/kitprops.mjs` once, until lane A's repair of `rebuild.mjs` is on main, then `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
 `a47108d2d1` and to `adf661a1fe`, which holds the chapel and the solid rooftop walls. Both states are tested by themselves, without the tile and with it:

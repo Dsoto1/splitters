@@ -55,4 +55,4 @@ mean, 54 % at Wexcombe.
 71 MapMaker steps (`docs/map-briefs/st_johns/draft-hall-colours.json`, `SEED=135`, after all halls and grounds). 14 solid blocks, all from this session's share of 15; no prop, no kind, no light, and the same 131 draws
 in MapMaker's count (2,838 of 3,000 blocks on the finished copy). Every bot's way is as long as before to the centimetre (1,888 of 1,888), 0 traps.
 
-**Not done:** the corridors between the ends stay white; the steps in MapMaker's own page (they are paint and plain blocks, both taken there many times).
+**The corridors between the ends** can take these colours too: a paint of their own and a list of 87 steps, both drafts ([the third set](../2026-12-25-third-set/README.md)). **Not done:** the steps in MapMaker's own page (they are paint and plain blocks, both taken there many times).
