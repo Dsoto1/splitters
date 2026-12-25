@@ -108,7 +108,7 @@ describe.each([0.78, 1, 1.18])('a body of size %f', (size) => {
     bot.yaw = plan.yaw;
     bot.pitch = plan.pitch;
     const spec = THROWABLE_DEFS[kind].projectile;
-    m.launch(bot, spec, throwableWeaponId(kind), 0.12);
+    m.toss(bot, spec, throwableWeaponId(kind));
     const p = m.projectiles[m.projectiles.length - 1];
     for (let k = 0; k < 240; k++) {
       hide();

@@ -1,7 +1,11 @@
+import { endJoin, pathJoins } from '../map/pathJoins.ts';
+import { pathDrawn } from '../map/paths.ts';
 import { MapPath as PathSchema, type MapDocument, type MapPath } from '../map/schema.ts';
 import type { TerrainData } from '../map/terrain.ts';
-import { pathGeometry, trackPointAt } from '../map/track.ts';
+import { DEFAULT_RACE, pathGeometry, trackPointAt } from '../map/track.ts';
+import { hypot } from '../math.ts';
 import type { EditCommand } from './commands.ts';
+import { newId } from './ids.ts';
 
 type PathPoint = MapPath['points'][number];
 
@@ -12,6 +16,23 @@ export function setPathsCommand(doc: MapDocument, after: readonly MapPath[]): Ed
     if (!ok.success) return { error: ok.error.issues[0]?.message ?? 'invalid path' };
   }
   return { kind: 'setPaths', before: doc.paths ?? null, after: after.length ? [...after] : null };
+}
+
+/** What a new path is drawn as: the Paths pane's choice, or the palette card (Shift+G) that opened the tool. */
+export type PathKind = 'road' | 'race' | 'route' | 'river';
+/** A new path of each kind: its uses, style, width, and whether it starts closed (a track is a circuit at once). */
+export const NEW_PATHS: Readonly<Record<PathKind, Pick<MapPath, 'uses' | 'style' | 'width' | 'closed' | 'lay'>>> = {
+  road: { uses: ['road'], style: 'dirt', width: 3, closed: false, lay: true },
+  race: { uses: ['road', 'race'], style: 'asphalt', width: 12, closed: true, lay: true },
+  route: { uses: ['route'], style: 'dirt', width: 3, closed: false, lay: false },
+  // A river (terrain T5): 6 m of water, its bed gravel, carved at load from its first point down to its last.
+  river: { uses: ['river'], style: 'gravel', width: 6, closed: false, lay: true },
+};
+
+/** A new path of a kind through these points; `look`: the style and width chosen for it (absent: the kind's own). */
+export function newPath(kind: PathKind, points: readonly PathPoint[], look: Partial<Pick<MapPath, 'style' | 'width'>> = {}, id = newId(kind === 'road' ? 'path' : kind)): MapPath {
+  const k = NEW_PATHS[kind];
+  return PathSchema.parse({ ...k, id, points, style: look.style ?? k.style, width: look.width ?? k.width, ...(kind === 'race' ? { race: { ...DEFAULT_RACE } } : {}) });
 }
 
 /** A path with its point `index` at `at` (a point dragged). */
@@ -37,6 +58,45 @@ export function pathStretchAt(path: MapPath, x: number, z: number): number | nul
   const along = path.points.map((q) => g.nearest(q[0], q[2], 5)?.sample.s ?? 0);
   const index = along.findIndex((s, i) => i > 0 && s > near.sample.s);
   return index < 0 ? path.points.length : index;
+}
+
+/**
+ * Where an open end of a path is joined to another (`on`) as the map is drawn: at that one's own `end`, or where the
+ * path's middle comes to that one's edge. `path`: the path with its end put right `at` it.
+ */
+export interface PathEndJoin {
+  on: MapPath;
+  at: PathPoint;
+  end: boolean;
+  path: MapPath;
+}
+
+/**
+ * What an end of a path (its point `index`) is joined to among the map's paths, by the very rule the map is drawn by
+ * (map/pathJoins.ts): one within a metre of another path, or within half its own width. Null: it joins none, or is no open
+ * end of a drawn path. `terrain`: the end put there sits on it. (Where the path, ending there, would be joined elsewhere or
+ * not at all, its end stays where it is.)
+ */
+export function pathEndJoin(paths: readonly MapPath[], path: MapPath, index: number, terrain: TerrainData | null = null): PathEndJoin | null {
+  const last = path.points.length - 1;
+  const way = index === last ? 1 : index === 0 ? -1 : 0;
+  if (!way || path.closed || !pathDrawn(path)) return null;
+  // (An end in hand is near no other path most of the time: that is seen without working out a map's joins.)
+  const [x, , z] = path.points[index]!;
+  const other = path.points[last - index]!;
+  const near = (q: MapPath): boolean => {
+    if (q.id === path.id) return hypot(other[0] - x, other[2] - z) <= Math.max(1, path.width);
+    return pathDrawn(q) && q.points.length > 1 && !!pathGeometry(q).nearest(x, z, q.width / 2 + Math.max(1, path.width / 2, q.width / 2) + 2);
+  };
+  if (![path, ...paths].some(near)) return null;
+  const joined = (p: MapPath) => endJoin(p, way, pathJoins(paths.some((q) => q.id === p.id) ? paths.map((q) => (q.id === p.id ? p : q)) : [...paths, p]));
+  const to = joined(path);
+  if (!to) return null;
+  const at = to.end ? to.at : trackPointAt(terrain, ...to.at);
+  const put = withPathPoint(path, index, at);
+  const then = joined(put);
+  const stays = !!then && then.on.id === to.on.id && then.end === to.end && hypot(then.at[0] - at[0], then.at[2] - at[2]) < 0.3;
+  return { on: to.on, at, end: to.end, path: stays ? put : path };
 }
 
 /** A path is never set shorter than this (m): two points this far apart still draw. */
