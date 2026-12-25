@@ -263,6 +263,11 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
       )
       .finally(() => (where.disabled = false));
   });
+  /** In the dialog's own line, in the place of what it said last, and as a toast (which shows behind the dialog). */
+  const tell = (text: string, error?: boolean): void => {
+    status.textContent = `${text}.`;
+    host.toast(text, error);
+  };
   const fillVersions = async (): Promise<void> => {
     const id = target();
     const builtIn = host.builtIn(id);
@@ -282,8 +287,8 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
         restore.addEventListener('click', () => {
           if (!confirm(`Publish the ${new Date(v.at).toLocaleString()} version of ${v.name} again, for everyone?`)) return;
           restoreVersion(id, v.at).then(
-            () => (host.toast(`Restored the ${new Date(v.at).toLocaleString()} version`), void fillVersions()),
-            (e: Error) => host.toast(`Couldn't restore: ${e.message}`, true),
+            () => (tell(`Restored the ${new Date(v.at).toLocaleString()} version`), void fillVersions()),
+            (e: Error) => tell(`Couldn't restore: ${e.message}`, true),
           );
         });
         li.append(restore);
@@ -295,8 +300,8 @@ export async function openPublishDialog(dialog: HTMLDialogElement, host: Publish
       const what = builtIn ? `Stop using the published ${id}? Everyone gets the version built into the site again (the published versions are kept).` : `Take ${id} down? It leaves the map list (its versions are kept).`;
       if (!confirm(what)) return;
       takeDown(id).then(
-        () => (host.toast(builtIn ? 'Back to the built-in version' : 'Taken down'), void fillVersions()),
-        (e: Error) => host.toast(`Couldn't: ${e.message}`, true),
+        () => (tell(builtIn ? 'Back to the built-in version' : 'Taken down'), void fillVersions()),
+        (e: Error) => tell(`Couldn't: ${e.message}`, true),
       );
     });
     const now = list.some((v) => v.current);

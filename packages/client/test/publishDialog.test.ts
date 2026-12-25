@@ -174,6 +174,8 @@ describe('the Publish dialog', () => {
 
     d.button('Go back to the built-in version')!.click();
     await until(() => d.said.includes('Back to the built-in version'));
+    expect(d.text()).toContain('Back to the built-in version.');
+    expect(d.text()).not.toContain('Published New Yard in the place');
     expect(store.list()).toEqual([]);
     expect((await publishedMaps()).size).toBe(0);
   });
@@ -193,6 +195,11 @@ describe('the Publish dialog', () => {
     next.go.click();
     await until(() => store.list()[0]?.release?.revision === 10);
     expect([...(await publishedMaps()).values()].map((e) => e.description)).toEqual(['A yard, again.']);
+    // And the one before it, back again.
+    await until(() => next.button('Restore'));
+    next.button('Restore')!.click();
+    await until(() => next.text().includes('Restored the'));
+    expect(store.list().map((e) => [e.id, e.release?.revision, e.description])).toEqual([['old_yard', 9, 'A yard.']]);
   });
 
   it('what it would break is named and waits for a tick; an error of the map itself never goes', async () => {
