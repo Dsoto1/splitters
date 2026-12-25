@@ -8,14 +8,14 @@ makes it ready for that moment. What it brings and how it looks stands on [the m
 - **One command, under a minute**, in the campus session's own `landing.sh`, once `patches/landing-gym.patch` is in it. It refuses without the owner's yes.
 - **It goes on after Harlan Pryce,** before or after DeVarne's rooms: both orders give the same map, thing by thing.
 - **It fits:** 2,820 of 3,000 blocks, 1,444 of 1,500 props, 120 of 120 kinds, 223 of 256 lights, estimated draws unchanged at 131 of 136.
-- **Two choices in it.** `MAPLES=yes` moves the two trees that hide the new door from the street; **I'd take it** ([before and after](pictures/32-landing-maples.jpg)).
-  `FLAG=no` leaves Tide's flag and its six starts as they are today.
+- **Two choices to name; without a word for one of them it stops and asks.** `FLAG=yes` puts Tide's flag on the court with its six starts, `FLAG=no` leaves them as they
+  are today. `MAPLES=yes` moves the two trees that hide the new door from the street; **I'd take it** ([before and after](pictures/32-landing-maples.jpg)).
 - **One thing to say openly:** with the flag on the court it is 265.3 m from Embers' flag to Tide's and 258.4 m back. Today it is 257.7 both ways, and
   the plan asks for 258 ± 5.
 
 ## How
 
-For the campus session, on `claude/cool-allen-ckicpb` (tried on 64ac4e0a):
+For the campus session, on `claude/cool-allen-ckicpb` (tried on bba23e31):
 
 ```
 git show origin/wip/stj-athletics:docs/verify/2026-12-24-stj-athletics/patches/landing-gym.patch | git apply
@@ -25,7 +25,7 @@ It adds a `gym` case to `docs/map-briefs/st_johns/scripts/landing.sh` and four l
 the two steps for the trees. Then, in a checkout with Harlan Pryce's landing on it:
 
 ```
-OWNER_YES="<where and when the owner said it>" MAPLES=yes bash …/scripts/landing.sh <checkout> gym
+OWNER_YES="<where and when the owner said it>" FLAG=yes MAPLES=yes bash …/scripts/landing.sh <checkout> gym
 ```
 
 | | List | Seed | Steps | What it does | Map after it | After DeVarne's |
@@ -60,7 +60,7 @@ once it is moved, by this landing or by the grounds.
 ## Checked, on the map as it would land
 
 I ran the whole chain in a throwaway checkout of `wip/chapel-map-4` (abb2a6d0) with the script itself: first buildings, Harlan Pryce, gym, 137 seconds together,
-every number as announced. "Before" is the map after Harlan Pryce's landing.
+every number as announced. "Before" is the map after Harlan Pryce's landing, "after" exactly the map that lands with `MAPLES=yes`, `109cb06a6b35`.
 
 | | Before | After |
 |---|---|---|
@@ -75,13 +75,11 @@ every number as announced. "Before" is the map after Harlan Pryce's landing.
 | Floors out of the bots' reach in all 25 buildings | | the same as before |
 | The flag and the six starts | | level ground, nothing higher than a knee within 3 m of the flag and 1 m of the starts |
 | Map check | OK | OK, the same four old remarks |
-| With the trees moved as well | | ways, traps, map check, headroom and the largest body's walks again, all as good |
-| With DeVarne's rooms first | | the same map; its ways, traps, map check, headroom and the largest body's walks again, all as good |
-| In MapMaker's own page, in a browser | | running as this is written |
-| The script itself | | without the owner's yes, with a wrong word for a choice, or on a map without Harlan Pryce it stops and writes nothing; the four combinations and DeVarne's order give their numbers |
-
-Three rows (28 places, loose bodies, narrow gaps) I ran before you made one farmhouse roof slab 4 cm narrower (05:36 UTC). I compared the two maps thing by
-thing: that slab is the only difference, and it is no part of this building.
+| Without the trees moved, `fbbab1829dcd` | | ways, traps, map check, headroom and the walks of all three bodies between 12 places: all as good |
+| After DeVarne's rooms, trees moved, `8aa41c6e9f1e` | | the same: all as good |
+| In MapMaker's own page, clicked step by step in a browser: the ways, the flag, the trees | | the same map, thing by thing, but for the new portal's own id and 2 cm in the walk's five new points: a mouse click lands on a whole pixel |
+| There too, the front's 23 painted surfaces | | three of them clicked, each took; the other 20 I left out, one takes two to three minutes here |
+| The script itself | | without the owner's yes, without a word or with a wrong one for either choice, or on a map without Harlan Pryce it stops and writes nothing; the four combinations and DeVarne's order give their numbers |
 
 | Shortest way, metres, bots | Before | After |
 |---|---|---|
@@ -92,7 +90,8 @@ thing: that slab is the only difference, and it is no part of this building.
 
 ## Pictures
 
-Fourteen places before and after, at 15:00, on High and on Low, on this chain's own map. Software pictures from this container; I looked at every one.
+Fourteen places before and after, at 15:00, on High and on Low, on this chain's own map. Software pictures from this container; I looked at every one. They are older than
+two last changes: a farmhouse roof slab, 4 cm narrower, and the start turned by 20°.
 [Outside](pictures/30-landing-outside.jpg), [inside](pictures/31-landing-inside.jpg), [the trees](pictures/32-landing-maples.jpg) and
 [eight of them on Low](pictures/33-landing-low.jpg). I looked at the views from the six starts too, and at the moved trees on Low: the portal
 stands free there as well.
