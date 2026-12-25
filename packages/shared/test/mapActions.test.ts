@@ -518,6 +518,49 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
     const withPath = (over: object = {}): MapActions => new MapActions({ ...blank(), paths: [MapPath.parse({ ...PATH, ...over }), MapPath.parse({ ...PATH, id: 'path_b', style: 'dirt', points: [[0, 0, 30], [40, 0, 30]] })] });
     const points = (m: MapActions, id = 'path_a') => m.doc.paths!.find((p) => p.id === id)!.points;
 
+    it('draws a new path through points, each on the ground as shown', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[-30, 20]], radius: 8, hold: 1500 });
+      const before = m.shownGround()!;
+      const said = m.step({ op: 'path', style: 'cobble', width: 2, points: [[-30, 0], [-30, 20], [-20, 34.5]] });
+      const p = m.doc.paths!.at(-1)!;
+      expect(m.doc.paths!.slice(0, 2)).toEqual(withPath().doc.paths);
+      expect(p).toEqual({ id: expect.stringMatching(/^path_\w{10}$/), points: [[-30, 0, 0], [-30, expect.any(Number), 20], [-20, expect.any(Number), 34.5]], closed: false, uses: ['road'], width: 2, style: 'cobble', lay: true });
+      expect(p.points[1]![1]).toBeCloseTo(terrainHeightAt(before, -30, 20)!, 1);
+      expect(p.points[1]![1]).toBeGreaterThan(0.5);
+      expect(said).toBe(`${p.id}: cobble, 2 m wide, ${Math.round(pathGeometry(p).length * 100) / 100} m long, its start open, its end open`);
+      // (As the tool's clicks: the first two make it, each one after is a step of its own.)
+      expect(m.history).toEqual(['Terrain raise', 'Draw path', 'Add path point']);
+      // A later step finds it by its style and place, and the pane's own width goes without saying.
+      expect(m.step({ op: 'pathlength', find: { path: 'cobble', near: [-30, 10] }, length: 12 })).toContain(p.id);
+      m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ width: 3, style: 'dirt', points: [[-50, 0, 0], [-50, 0, 9]] });
+    });
+
+    it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {
+      const m = withPath();
+      // (40 cm short of the edge of path_b, 3 m wide, and 20 cm over it: both are drawn joined. A metre and a half off is a gap.)
+      expect(m.step({ op: 'path', style: 'gravel', width: 2, points: [[10, 14], [10, 28.1]] })).toMatch(/its start open, its end joined to path_b$/);
+      expect(m.step({ op: 'path', style: 'gravel', width: 2, points: [[20, 28.7], [20, 1.4]] })).toMatch(/its start joined to path_b, its end joined to path_a$/);
+      expect(m.step({ op: 'path', style: 'gravel', width: 2, points: [[30, 14], [30, 27]] })).toMatch(/its start open, its end open$/);
+      expect(m.doc.paths!.slice(2).map((p) => p.points)).toEqual([[[10, 0, 14], [10, 0, 28.1]], [[20, 0, 28.7], [20, 0, 1.4]], [[30, 0, 14], [30, 0, 27]]]);
+    });
+
+    it('refuses a path that no clicks draw, and leaves the map as it was', () => {
+      const m = withPath();
+      const doc = m.doc;
+      const path = (o: object) => () => m.step({ op: 'path', style: 'brick', points: [[0, 50], [10, 50]], ...o });
+      expect(path({ points: [[0, 50]] })).toThrow('a path needs 2 points or more');
+      expect(path({ points: [[0, 50], [10, 50], [10.5, 50.5]] })).toThrow('the path has a point at 10.5, 50.5 already (its point 1): a click there takes hold of that one');
+      expect(path({ style: 'marble' })).toThrow(/^no path style marble \(asphalt, .*, brick\)$/);
+      expect(path({ width: 31 })).toThrow('a path is 0.5 to 30 m wide');
+      expect(path({ width: 'wide' })).toThrow('a path is 0.5 to 30 m wide');
+      expect(path({ points: undefined })).toThrow('the step needs `points`');
+      expect(path({ style: undefined })).toThrow('the step needs `style`');
+      expect(m.doc).toBe(doc);
+      expect(m.history).toEqual([]);
+    });
+
     it('bends a path at a point, by its number, its end or the place it is at', () => {
       const m = withPath();
       m.step({ op: 'pathmove', find: { path: 'brick', near: [30, 1] }, point: 1, to: [20, 6] });

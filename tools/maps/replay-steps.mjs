@@ -10,8 +10,9 @@
 // `delete` (an entity's inspector X / Y / Z, or Delete), `place` (a prop from the palette, or a light's or block's
 // card: `scenario:light:bulb`), `flatten` (the Terrain tool's Flatten brush, held at each point), `probe` (palette
 // search; with `from` and `at` what a Paint click there would paint), `paint` (a click of Structure paint from the eye
-// `from` at the point `at`; a target named by its part has no click), `set` (a thing's inspector rows), `pathmove` /
-// `pathadd` / `pathdelete` / `pathlength` (the Paths tool) and `time` (Map settings' hour and day cycle).
+// `from` at the point `at`; a target named by its part has no click), `set` (a thing's inspector rows), `path` / `pathmove` /
+// `pathadd` / `pathdelete` / `pathlength` (the Paths tool, Alt held: an end stays where it is told) and `time` (Map
+// settings' hour and day cycle).
 // A step names its target by `id`, or finds it in the map being edited (so the file replays on any base): `find`
 // {piece, at: [x, y, z]} for a set piece by its anchor cell, {model | kind, near: [x, z], r} for the entity nearest a
 // point; `findAll` a list of those for `ids`.
@@ -94,6 +95,26 @@ const ball = async (i, q) => {
   }, [i, q[0], q[2]]);
   if (!h) throw new Error(`no ball for point ${i}`);
   return h;
+};
+/**
+ * Click a new point into the path in hand at (x, z), from straight above, Alt held (an end stays where it is told);
+ * `stretch`: with Shift, into the stretch there. On another path a plain click would pick that one: Shift there too.
+ */
+const clickPoint = async (x, z, stretch = false) => {
+  await above(x, z);
+  await drawn(2000);
+  const box = await middle();
+  await page.keyboard.down('Alt');
+  await page.mouse.move(box.x + 2, box.y);
+  await page.mouse.move(box.x, box.y);
+  await drawn(300);
+  const over = await page.evaluate(() => window.__editor.paths.hovering);
+  const shift = stretch || !!over;
+  if (shift) await page.keyboard.down('Shift');
+  await page.mouse.click(box.x, box.y);
+  if (shift) await page.keyboard.up('Shift');
+  await page.keyboard.up('Alt');
+  await drawn();
 };
 /** The pointer on point i's ball, from straight above it (the view runs on under the side panels: seen from far off, a ball can be behind one). */
 const reach = async (i, q) => {
@@ -225,12 +246,34 @@ for (const o of ops) {
     await typeRows(o);
     console.log('set', JSON.stringify(await entityNow(o.id)));
     await page.keyboard.press('Escape');
+  } else if (o.op === 'path') {
+    // The Paths pane's "New path" as a road, its style and width, then a click a point.
+    const ids = () => page.evaluate(() => (window.__editor.doc.paths ?? []).map((p) => p.id));
+    const had = await ids();
+    await page.evaluate(() => { const ed = window.__editor; ed.setTool({ kind: 'path' }); });
+    if (had.length) await page.selectOption('#ed-path-list', '');
+    await page.selectOption('#ed-path-kind', 'road');
+    await page.selectOption('#ed-path-style', o.style);
+    await page.fill('#ed-path-width', String(o.width ?? 3));
+    await page.dispatchEvent('#ed-path-width', 'change');
+    for (const [i, [x, z]] of o.points.entries()) {
+      // (The two clicks that make it: beside another path's point they would take hold of that one, Shift or not.)
+      const by = i > 1 ? undefined : await page.evaluate(([x, z]) => (window.__editor.doc.paths ?? []).find((p) => p.points.some((q) => Math.hypot(q[0] - x, q[2] - z) <= 1.5))?.id, [x, z]);
+      if (by) throw new Error(`the new path's point ${i} lies by a point of ${by}: a click there takes hold of that one (this step runs headless only)`);
+      await clickPoint(x, z);
+      const p = i && (await pathNow((await ids()).find((p) => !had.includes(p))));
+      const at = p && p.points[i];
+      if (i && !(at && Math.hypot(at[0] - x, at[2] - z) < 0.1)) throw new Error(`the new path's point ${i} isn't at ${x}, ${z}: ${JSON.stringify(p?.points ?? 'no path')}`);
+      if (i === o.points.length - 1) console.log('path', p.id, JSON.stringify(p.points));
+    }
+    await page.keyboard.press('Escape');
   } else if (o.op === 'pathmove' || o.op === 'pathdelete') {
     const was = await pathNow(o.id);
     const i = pointOf(was, o);
     const q = was.points[i];
     await pathTool(o.id);
     await reach(i, q);
+    await page.keyboard.down('Alt');
     await page.mouse.down();
     if (o.op === 'pathmove') {
       // Carried there with the button held: the view goes over where the ball goes, so the pointer lets go exactly there.
@@ -242,21 +285,15 @@ for (const o of ops) {
       await drawn(300);
     }
     await page.mouse.up();
+    await page.keyboard.up('Alt');
     if (o.op === 'pathdelete') await page.keyboard.press('Delete');
     await drawn();
     console.log(o.op, i, JSON.stringify((await pathNow(o.id))?.points ?? 'the path is gone'));
     await page.keyboard.press('Escape');
   } else if (o.op === 'pathadd') {
     await pathTool(o.id);
-    await above(o.at[0], o.at[1]);
-    await drawn(2000);
     if (o.end) { await page.click(`#ed-path-extend-${o.end}`); await drawn(300); }
-    const box = await middle();
-    await page.mouse.move(box.x + 2, box.y);
-    if (!o.end) await page.keyboard.down('Shift');
-    await page.mouse.click(box.x, box.y);
-    if (!o.end) await page.keyboard.up('Shift');
-    await drawn();
+    await clickPoint(o.at[0], o.at[1], !o.end);
     console.log('pathadd', JSON.stringify((await pathNow(o.id)).points));
     await page.keyboard.press('Escape');
   } else if (o.op === 'pathlength') {

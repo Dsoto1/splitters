@@ -1,0 +1,15 @@
+{
+ "$comment": "St. Jasper's step 33 (SEED=122), list 3 of 3 of Harlan Pryce's landing. As drafted and checked; the owner approved placing it (oversight list, 25 December 2026, 02:01 UTC).",
+ "steps": [
+  {"op": "hide", "what": "The pool's locker rooms, north: the two old showers", "id": "setpiece_n1ivu5wo3p", "parts": [24, 25]},
+  {"op": "place", "what": "two stalls of our own in their place", "pick": "prop:kit.sport.fittings", "x": 162.9, "z": 6.25, "pos": [162.9, 0, 6.25], "facing": 270, "rowSelects": {"Variant": 12}},
+  {"op": "place", "what": "the partition at the one end too", "pick": "scenario:block:solid", "x": 163.02, "z": 5.335, "pos": [163.02, 0.12, 5.335], "facing": 270, "fields": {"Width": 0.05, "Thickness": 1.82, "Depth": 0.94}, "rowSelects": {"Material": "core.paint_matte"}},
+  {"op": "place", "what": "the partition between them stands firm", "pick": "scenario:block:solid", "x": 163.02, "z": 6.25, "pos": [163.02, 0.12, 6.25], "facing": 270, "fields": {"Width": 0.05, "Thickness": 1.82, "Depth": 0.94}, "rowSelects": {"Material": "core.paint_matte"}},
+  {"op": "place", "what": "the partition at the other end too", "pick": "scenario:block:solid", "x": 163.02, "z": 7.165, "pos": [163.02, 0.12, 7.165], "facing": 270, "fields": {"Width": 0.05, "Thickness": 1.82, "Depth": 0.94}, "rowSelects": {"Material": "core.paint_matte"}},
+  {"op": "hide", "what": "The pool's locker rooms, south: the two old showers", "id": "setpiece_n1ivu5wo3p", "parts": [35, 36]},
+  {"op": "place", "what": "two stalls of our own in their place", "pick": "prop:kit.sport.fittings", "x": 162.9, "z": 25.75, "pos": [162.9, 0, 25.75], "facing": 270, "rowSelects": {"Variant": 12}},
+  {"op": "place", "what": "the partition at the one end too", "pick": "scenario:block:solid", "x": 163.02, "z": 24.835, "pos": [163.02, 0.12, 24.835], "facing": 270, "fields": {"Width": 0.05, "Thickness": 1.82, "Depth": 0.94}, "rowSelects": {"Material": "core.paint_matte"}},
+  {"op": "place", "what": "the partition between them stands firm", "pick": "scenario:block:solid", "x": 163.02, "z": 25.75, "pos": [163.02, 0.12, 25.75], "facing": 270, "fields": {"Width": 0.05, "Thickness": 1.82, "Depth": 0.94}, "rowSelects": {"Material": "core.paint_matte"}},
+  {"op": "place", "what": "the partition at the other end too", "pick": "scenario:block:solid", "x": 163.02, "z": 26.665, "pos": [163.02, 0.12, 26.665], "facing": 270, "fields": {"Width": 0.05, "Thickness": 1.82, "Depth": 0.94}, "rowSelects": {"Material": "core.paint_matte"}}
+ ]
+}

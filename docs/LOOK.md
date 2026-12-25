@@ -184,6 +184,10 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one
+  height. The one that ends comes to the other's edge 1.5 cm under it (1.2 cm more for each path that comes in over it at
+  the same place) and runs on for 20 cm, 3 cm under it: no two of them ever lie at the same height at the same place.
+  Only paths that lie over one another anywhere else still have a rank each.
 
 - **In a match nothing of it lies under a floor** (underFloors.ts, `FloorsOverWalks`). Where the top of a solid lies at
   most 20 cm over a walk or road, the ribbon is cut along that solid's sides, and where it comes out through its top; the

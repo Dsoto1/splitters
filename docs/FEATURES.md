@@ -287,7 +287,7 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 ### MapMaker
 - Every item, NPC and prop.
 - Style packs: military, frontier, imperial, orbital, gothic, jungle, neon, suburban, egypt.
-- Paths: one tool for roads, the track (NPC traffic) and AI routes (loops, one-way, direction arrows); squads patrol routes, driving bots follow them.
+- Paths: one tool for roads, the track (NPC traffic) and AI routes (loops, one-way, direction arrows); squads patrol routes, driving bots follow them. Roads and paths that meet are joined by themselves: rounded corners, one height, road lines that open and go round.
 - Logic panel.
 - Owner-only Publish.
 
