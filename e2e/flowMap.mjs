@@ -69,6 +69,7 @@ const MAP_USERS = {
   twin_spires: ['classes', 'ctf'],
   grid_rings: ['classes'],
   apex_ring: ['traffic'],
+  jungle_steps: ['story'],
   atomic_court: ['hostcontrols'],
   void_yard: ['hostcontrols', 'slidepeek', 'dodgeroll'],
   [COVERAGE_MAP]: ['coverage'],

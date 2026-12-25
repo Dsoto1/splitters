@@ -185,6 +185,8 @@ describe('change-based selection', () => {
     expect(s.flows).toEqual(['traffic', 'maps']);
     expect(s.maps).toEqual(['apex_ring']);
     expect(s.unit).toBe('all');
+    // (Story's flow plays its first mission, on this map.)
+    expect(sel('maps/jungle_steps.json')).toMatchObject({ full: false, flows: ['maps', 'story'], maps: ['jungle_steps'] });
     const own = sel('maps/m3_vault.json');
     expect(own.flows).toEqual(['vault']);
     expect(own.maps).toEqual([]);
