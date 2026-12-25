@@ -3511,6 +3511,15 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-quads #fire-mode kbd { box-sizing: border-box; height: 14px; padding: 0 4px; line-height: 12px; }
   #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
   #hud.hud-quads #vitals { padding-block: 2px; }
+  /* (Armour under the health, and how you stand under either, in the height the health has alone: the prompt stands just
+     above. With armour the stance gives its row up and stamina is a line along the foot.) */
+  #hud.hud-quads .vit { gap: 1px; }
+  #hud.hud-quads .vit-row.st b { min-width: 0; font-size: 12px; letter-spacing: 0; }
+  #hud.hud-quads .vit:has(.ar b:not(:empty)) .hp b { font-size: 20px; }
+  #hud.hud-quads .vit:has(.ar b:not(:empty)) .ar b { font-size: 12px; }
+  #hud.hud-quads .vit:has(.ar b:not(:empty)) .st { position: absolute; left: 6px; right: 18px; bottom: 1px; }
+  #hud.hud-quads .vit:has(.ar b:not(:empty)) .st b { display: none; }
+  #hud.hud-quads .vit:has(.ar b:not(:empty)) .st .bar { width: 100%; height: 2px; }
   #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }
   #hud.hud-quads #prompt:not(:empty) { padding: 0 6px; }
   #hud.hud-quads:has(> #ammo.named) #prompt { left: 8px; transform: none; }

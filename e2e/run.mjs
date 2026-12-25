@@ -29863,7 +29863,8 @@ async function altLineInViews(page, n) {
     bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
       const out = [];
-      for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
+      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+        const root = hud.root;
         const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
         const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML, mode.className];
         const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
@@ -29873,7 +29874,10 @@ async function altLineInViews(page, n) {
         prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
         // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
         // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
-        for (const gun of ['second trigger', 'fire mode']) {
+        // (Health alone, crouched, and with armour too: the panel's rows.)
+        for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const gun of ['second trigger', 'fire mode']) {
+          hud.setHealth(100, armor, true);
+          hud.setStamina(0.5, false, true, stance);
           const alt = gun === 'second trigger';
           panel.classList.add('named');
           name.textContent = alt ? 'Assault Rifle' : 'Compact Carbine';
@@ -29883,14 +29887,14 @@ async function altLineInViews(page, n) {
           const [said, words] = alt ? [line, box(line)] : [mode, box(mode)];
           const [a, v, r] = [panel, root.querySelector('#vitals'), root].map(box);
           const cut = words[0] < a[0] || words[2] > a[2] || words[3] > a[3] || said.scrollWidth > said.clientWidth + 1;
-          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, panel: a, line: words, health: v, view: r });
+          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, panel: a, line: words, health: v, view: r });
           // (The crosshair's own 20 px in the middle of the view.)
           const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
           const middle = [x - 10, y - 10, x + 10, y + 10];
           for (const open of [true, false]) {
             panel.classList.toggle('named', open);
             const [rounds, health, use] = [panel, root.querySelector('#vitals'), prompt].map(box);
-            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, open, prompt: use, rounds, health, view: r });
+            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, armor, stance, open, prompt: use, rounds, health, view: r });
           }
         }
         [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML, mode.className] = kept;
@@ -29982,7 +29986,9 @@ async function shieldInViews(page, n) {
         panel.style.display = 'grid';
         prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
         hud.setShield('Gladiator Shield', 40);
-        for (const hold of [{ ready: true }, { ready: false }, null]) {
+        for (const [armor, stance] of [[0, 0], [0, 1], [100, 1]]) for (const hold of [{ ready: true }, { ready: false }, null]) {
+          hud.setHealth(100, armor, true);
+          hud.setStamina(0.5, false, true, stance);
           hud.setPlantHint(hold);
           // The rows that stand with a shield: no fire mode, and a second trigger only on the spear beside one.
           name.textContent = hold ? 'Riot Shield' : 'Spear';
@@ -29996,7 +30002,7 @@ async function shieldInViews(page, n) {
             const middle = [x - 10, y - 10, x + 10, y + 10];
             const inside = (e) => e[2] > e[0] && e[3] > e[1] && e[0] >= rounds[0] && e[2] <= rounds[2] && e[1] >= rounds[1] && e[3] <= rounds[3];
             const whole = inside(bar) && rounds[0] >= view[0] && rounds[1] >= view[1] && rounds[3] <= view[3] && (!hold || (inside(box(plant)) && plant.scrollWidth <= plant.clientWidth + 1));
-            if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, open, whole, prompt: said, rounds, health, view });
+            if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, armor, stance, open, whole, prompt: said, rounds, health, view });
           }
         }
         [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short, line.dataset.left, fire.style.display] = kept;
