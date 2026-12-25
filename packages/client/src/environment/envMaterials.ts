@@ -703,6 +703,65 @@ float envRough = vReflectivityColor.y;
   }
 }
 
+/**
+ * How thick the haze (the scene's fog density) may be for a plant to take it as the land does: wholly up to `full` (a
+ * map's own haze, mist and weather together stay under it), not at all from `none` (inside smoke, under water), eased
+ * between, so stepping into smoke doesn't step the picture.
+ */
+export const LAND_HAZE = { full: 0.022, none: 0.06 } as const;
+
+/**
+ * Far trees in their hill's haze (docs/LOOK.md). Babylon mixes the haze into land and walls (its plain material) as
+ * display values, and into every model (its physical material) in linear light with the share put to the power 2.2
+ * first: a dark tree 300 m off took on 36 % of the haze's colour where its hill took on 5 %. Here trees, bushes, rocks
+ * and grass take it as the land does, mixed as square roots (all but display values, a power fewer than before). People,
+ * vehicles and every other model keep the engine's own, and so does everything inside smoke and under water, where
+ * nobody may be seen further. It replaces the engine's two lines (landHaze.test.ts fails if an update moves them). GLSL
+ * and WGSL.
+ */
+class EnvLandHazePlugin extends MaterialPluginBase {
+  constructor(material: Material) {
+    super(material, 'EnvLandHaze', 230, { ENVLANDHAZE: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string {
+    return 'EnvLandHazePlugin';
+  }
+
+  override isCompatible(shaderLanguage: ShaderLanguage): boolean {
+    return shaderLanguage === ShaderLanguage.GLSL || shaderLanguage === ShaderLanguage.WGSL;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines['ENVLANDHAZE'] = true;
+  }
+
+  override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
+    if (shaderType !== 'fragment') return null;
+    const range = `${LAND_HAZE.full.toFixed(3)}, ${LAND_HAZE.none.toFixed(3)}`;
+    if (shaderLanguage === ShaderLanguage.WGSL) {
+      return {
+        '!fog=toLinearSpace\\(fog\\);': '',
+        '!finalColor= *vec4f\\(mix\\(uniforms\\.vFogColor,finalColor\\.rgb,fog\\),finalColor\\.a\\);': `
+var envHaze: vec3f = mix(sqrt(uniforms.vFogColor), sqrt(max(finalColor.rgb, vec3f(0.0))), fog);
+envHaze = mix(envHaze * envHaze, mix(uniforms.vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${range}, uniforms.vFogInfos.w));
+finalColor = vec4f(envHaze,finalColor.a);
+`,
+      };
+    }
+    return {
+      '!fog=toLinearSpace\\(fog\\);': '',
+      '!finalColor\\.rgb=mix\\(vFogColor,finalColor\\.rgb,fog\\);': `
+vec3 envHaze = mix(sqrt(vFogColor), sqrt(max(finalColor.rgb, vec3(0.0))), fog);
+finalColor.rgb = mix(envHaze * envHaze, mix(vFogColor, finalColor.rgb, toLinearSpace(fog)), smoothstep(${range}, vFogInfos.w));
+`,
+    };
+  }
+}
+
+RegisterClass('BABYLON.EnvLandHazePlugin', EnvLandHazePlugin);
+
 const perScene = new WeakMap<Scene, EnvMaterials>();
 
 /** The scene's environment materials (made on first use, at the chosen graphics tier). */
@@ -866,6 +925,8 @@ export class EnvMaterials {
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
     if (fade) new EnvFadePlugin(m);
+    // The haze as the land behind takes it (`?perfoff=landhaze`: as every other model does).
+    if (perfOn('landhaze')) new EnvLandHazePlugin(m);
     // (A forest border's trees are made anew with every stroke on the edge: with the clouds' shade in their first picture.)
     cloudReady(m);
     this.cache.set(key, m);
