@@ -137,22 +137,30 @@ interface Group {
 /** Which frame a box is compared in: its key (boxes with the same key share it), its turn within a quarter (t), and whether x and z swap. */
 function boxFrame(b: WorldBox): { key: string; t: number; swap: boolean } {
   // Tilted: only boxes turned and tilted exactly the same way share a frame.
-  if (b.pitch || b.roll) return { key: `t${Math.round((b.yaw ?? 0) * 1e6)},${Math.round(b.pitch! * 1e6 || 0)},${Math.round(b.roll! * 1e6 || 0)}`, t: NaN, swap: false };
+  if (b.pitch || b.roll) return { key: `t${Math.round(turnOf(b.yaw ?? 0) * 1e6)},${Math.round(b.pitch! * 1e6 || 0)},${Math.round(b.roll! * 1e6 || 0)}`, t: NaN, swap: false };
   // Turned: a quarter turn more or less is the same frame with x and z swapped.
   const yaw = b.yaw ?? 0;
   if (!yaw) return UNTURNED;
   let t = ((yaw % QUARTER) + QUARTER) % QUARTER;
-  // A turn is stored rounded, so two pieces set a quarter turn apart differ in its last places and could end up in two
-  // frames (the round towers' rings: strips of their sides drew inside the tower's stones). One that near a whole eighth
-  // of a degree is that turn, whichever box comes first.
   const n = Math.round(t / TURN);
   if (Math.abs(t - n * TURN) <= TURN_STORED) t = (n % 720) * TURN;
   const k = (((Math.round((yaw - t) / QUARTER) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
   return { key: `y${Math.round(t * 1e6)}`, t, swap: k % 2 === 1 };
 }
 const UNTURNED = { key: 'y0', t: 0, swap: false } as const;
+/**
+ * The turn a stored one stands for. It is stored rounded, so two pieces set a quarter turn apart differ in its last places
+ * and could end up in two frames (the round towers' rings: strips of their sides drew inside the tower's stones). One that
+ * near a whole eighth of a degree is that turn, whichever box comes first, and for a tilted box as for one upright: else a
+ * ramp and the walkway it runs on from had sides three millionths apart, which 70 m from the middle of the map no longer
+ * counted as one plane, and both drew (Iron Maw's rails).
+ */
+const turnOf = (yaw: number): number => {
+  const n = Math.round(yaw / TURN);
+  return Math.abs(yaw - n * TURN) <= TURN_STORED ? n * TURN : yaw;
+};
 /** The rotation of a frame, from a box in it. */
-const frameQuat = (b: WorldBox, t: number): Rot => (Number.isNaN(t) ? boxQuat(b.yaw, b.pitch, b.roll) : boxQuat(t));
+const frameQuat = (b: WorldBox, t: number): Rot => (Number.isNaN(t) ? boxQuat(turnOf(b.yaw ?? 0), b.pitch, b.roll) : boxQuat(t));
 
 /**
  * The frames of a box list, in the order they first appear in it, each with its rotation (from the first box in it).
