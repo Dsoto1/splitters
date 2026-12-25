@@ -157,7 +157,17 @@ matches a mode decide, and that is mostly chance:
 
 ## The gym's solid roof
 
-Weighed next, on a quiet machine: the whole copy with and without it.
+**Keep it: it costs nothing one can measure, and without it the new gym would be worse than today's.** On today's map the roof over gym and pool stops rounds and bodies. Over the new
+gym nothing solid would lie without these six pieces: from above one would shoot and fall right through, everywhere. They close all of it, 8 to 11 m up, without a gap (rays straight
+down, one for each square metre).
+
+| Whole copy | Without the solid roof | With it |
+|---|---|---|
+| Props, kinds, model files | 1,486, 117, 209 | 1,492, 118, 212 |
+| Solid boxes in the match, after joining | 14,486 | 14,756 |
+| Loading the map on the server, middle of 7 rounds | 4.24 s | 4.04 s; within the spread |
+| A tick with 32 bots, mean and slowest hundredth, four seeds | 5.48 and 10.5 ms | 5.44 and 10.6 ms |
+| Draws at six places round and over the gym, Low and High | | the same at each; 200 to 6,500 triangles more |
 
 ## Not proven
 
