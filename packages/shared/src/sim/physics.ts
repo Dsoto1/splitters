@@ -639,8 +639,10 @@ export class PhysicsWorld {
     const startY = feet.y + START_LIFT;
     collider.setTranslation({ x: feet.x, y: startY + centerY, z: feet.z });
     this.controller.computeColliderMovement(collider, { x: delta.x, y: delta.y - START_LIFT, z: delta.z }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, query);
-    let m = this.controller.computedMovement();
+    const m = this.controller.computedMovement();
     let next = { x: feet.x + m.x, y: startY + m.y, z: feet.z + m.z };
+    let grounded = this.controller.computedGrounded();
+    let movedY = m.y + START_LIFT;
     // The controller can let a capsule creep into a gap a little smaller than it (a standing
     // player through a window): refuse a move that ends inside the level when it didn't start there.
     // Asked of the place as it is kept, to the millimetre (movement.ts): rounded only afterwards, a body that just fitted
@@ -663,11 +665,12 @@ export class PhysicsWorld {
       const ways = sank <= 0 ? [] : sank > SUNK ? [upright, level, lifted] : [lifted, level];
       const way = inside ? ways.find(fits) : undefined;
       const along = way ? null : this.alongFoot(collider, feet, delta, next, height, radius, query, fits);
-      next = way ?? along?.next ?? (!inside ? next : fits(upright) ? upright : { ...feet });
-      if (along) m = along.m;
+      next = way ?? along ?? (!inside ? next : fits(upright) ? upright : { ...feet });
+      if (along) {
+        grounded ||= this.controller.computedGrounded();
+        movedY = along.y - feet.y;
+      }
     }
-    let grounded = this.controller.computedGrounded();
-    let movedY = m.y + START_LIFT;
     const g1 = ground?.(next.x, next.z) ?? null;
     if (ground && g1 !== null) {
       let at = g1;
@@ -695,7 +698,7 @@ export class PhysicsWorld {
    * two; with the whole step refused, the body stuck there. So the push is turned along the slope's foot, as the guard's own
    * capsule finds it, and the controller is asked once more. Null if the body leans against nothing with a side to it.
    */
-  private alongFoot(collider: RAPIER.Collider, feet: Vec3, delta: Vec3, next: Vec3, height: number, radius: number, query: number, fits: (at: Vec3) => boolean): { next: Vec3; m: RAPIER.Vector } | null {
+  private alongFoot(collider: RAPIER.Collider, feet: Vec3, delta: Vec3, next: Vec3, height: number, radius: number, query: number, fits: (at: Vec3) => boolean): Vec3 | null {
     let n: RAPIER.Vector | undefined;
     for (let i = 0; !n && i < Math.min(4, this.controller.numComputedCollisions()); i++) {
       const met = this.controller.computedCollision(i)?.normal1;
@@ -731,7 +734,7 @@ export class PhysicsWorld {
       for (const lift of y > feet.y ? [Math.max(feet.y, y - START_LIFT), y] : [y])
         for (const aside of [0, 0.001, 0.003, 0.006]) {
           const to = { x: feet.x + m.x + nx * aside, y: lift, z: feet.z + m.z + nz * aside };
-          if (fits(to)) return { next: to, m };
+          if (fits(to)) return to;
         }
     }
     return null;
