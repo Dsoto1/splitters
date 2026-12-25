@@ -1690,6 +1690,7 @@ is closed to players, and to shots as the glass kind says. Kit families, each wi
 | `kit.fence.chainlink` Chain-link Fence | 3 x 2.4 x 0.08 | galvanised, green, rusty | posts, rails, an upright bar every 0.25 m |
 | `kit.fence.chainlink_gate` Chain-link Gate (shut, a still prop) | 3 x 2.4 x 0.08 | galvanised, green, rusty | posts, leaf frames, bars |
 | `kit.fence.site_panel` Site Fence Panel | 3.4 x 2 x 0.6 | galvanised, green, rusty | two block feet, frame, bars |
+| `kit.fence.tennis_court` Tennis Court Fence and Net (a whole court, one piece) | 16.6 x 3.05 x 29.3 | green | posts, an upright bar every 0.25 m, open gate leaves, the net's band; the rails are drawn only |
 
 The mailbox and the newspaper box are plain paint: no postal service's or publisher's name, sign or livery. Nothing
 glows or blinks. **No curb drop wedge** (plan C8): a vehicle moves on the same controller as a player (autostep 0.3 m)

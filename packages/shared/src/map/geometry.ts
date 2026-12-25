@@ -736,10 +736,10 @@ export function envHalfSize(e: Extract<MapEntity, { kind: 'prop' }>): [number, n
 
 /**
  * Kit prop generators whose pieces are bars or mesh with gaps (tools/content/kitprops.mjs KINDS): the Iron Fence,
- * the chain-link fences and the Volleyball Net. Their collision box is a lattice to sight (WorldBox.lattice): bots see you through them, as
+ * the chain-link fences, the Volleyball Net and the Tennis Court Fence and Net. Their collision box is a lattice to sight (WorldBox.lattice): bots see you through them, as
  * you see them; the box still stops bodies, and rounds as the surface does (sheet metal: rifles go through).
  */
-const LATTICE_KIT_KINDS: ReadonlySet<string> = new Set(['railing', 'chainlink', 'volleynet']);
+const LATTICE_KIT_KINDS: ReadonlySet<string> = new Set(['railing', 'chainlink', 'volleynet', 'tenniscourt']);
 
 /** Each solid prop's boxes and whether it is breakable, kept with the prop (entities are never changed in place) for the map's `destruction` they were worked out under. */
 const propBoxCache = new WeakMap<MapEntity, { everything: boolean; breakable: boolean; boxes: readonly WorldBox[] }>();

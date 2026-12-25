@@ -1014,7 +1014,9 @@ barrels and boxes first; fences and walls, then containers, come next.
   Awning, no collision; the Street Bollard, the Street Mailbox, the Newspaper Box and the Cable Spool, each colliding as
   its box; the Bike Rack, colliding as its hoops only), `fence.mjs` `chainlinkMesh` (the Chain-link Fence, the
   Chain-link Gate and the Site Fence Panel on feet: each collides as its posts, rails, frames and feet and an upright
-  bar every 0.25 m across the mesh, as the Iron Fence does, so nobody walks through and most rounds pass), `glb.mjs`
+  bar every 0.25 m across the mesh, as the Iron Fence does, so nobody walks through and most rounds pass), `court.mjs`
+  (the Tennis Court Fence and Net: a whole court's fence, two gateways and net as one piece, colliding as posts and
+  upright bars: a body in the air steps onto a level rail and climbs from one to the next), `glb.mjs`
   (the writer).
   `geom.mjs` also has square bars between any two points, wire panels (flat strips seen from both sides), and
   cylinders and rings along any axis.

@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_zbwyxmxy6co2h47p",
-      "revision": 85,
-      "contentHash": "sha256:d36cf3ae6eb05477d1135716d160469b8a6aed8f73dd243028947ff70d097284",
+      "versionId": "v_tjb45dj6iz77vi6k",
+      "revision": 86,
+      "contentHash": "sha256:4c8207a1546f57ad094c564d533b52479996094d28e7e9d1282cdf4c2bf39648",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-24T22:49:46.723Z"
+      "releasedAt": "2026-12-25T04:30:12.657Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5997,14 +5997,28 @@
     },
     {
       "id": "prop_pz00jkpc8p",
-      "kind": "prop",
       "position": [
         -85,
         0,
         112
       ],
+      "kind": "prop",
       "model": "kit.wall.banner",
       "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l8kdsejq52",
+      "kind": "prop",
+      "position": [
+        -60,
+        -0.15,
+        143.5
+      ],
+      "model": "kit.fence.tennis_court",
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
