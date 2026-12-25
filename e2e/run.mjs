@@ -28363,11 +28363,13 @@ async function quarters(browser, n) {
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
     await altLineInViews(page, 3);
+    await shieldInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
     await killCamInViews(page, 4);
     await altLineInViews(page, 4);
+    await shieldInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29728,6 +29730,54 @@ async function altLineInViews(page, n) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${n} players: a controller's second trigger is written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
+}
+
+/** A shield in hand (what plants it, its count, its wear) or on the arm beside another gun: the panel whole in each view, clear of health and the crosshair, and the use prompt clear of all three. */
+async function shieldInViews(page, n) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written by the HUD itself, read and taken back in one step: the game writes both every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
+      const out = [];
+      for (const hud of [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) {
+        const root = hud.root;
+        const [panel, prompt, wear, plant, name, line, fire] = ['#ammo', '#prompt', '#shield-wear', '#plant-hint', '#weapon-name', '#ammo-alt', '#fire-mode'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short ?? '', line.dataset.left ?? '', fire.style.display];
+        panel.style.display = 'grid';
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        hud.setShield('Gladiator Shield', 40);
+        for (const hold of [{ ready: true }, { ready: false }, null]) {
+          hud.setPlantHint(hold);
+          // The rows that stand with a shield: no fire mode, and a second trigger only on the spear beside one.
+          name.textContent = hold ? 'Riot Shield' : 'Spear';
+          line.textContent = line.dataset.short = hold ? '' : 'LT Throw';
+          line.dataset.left = '';
+          fire.style.display = 'none';
+          for (const open of [true, false]) {
+            panel.classList.toggle('named', open);
+            const [rounds, bar, health, said, view] = [panel, wear.querySelector('.bar'), root.querySelector('#vitals'), prompt, root].map(box);
+            const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+            const middle = [x - 10, y - 10, x + 10, y + 10];
+            const inside = (e) => e[2] > e[0] && e[3] > e[1] && e[0] >= rounds[0] && e[2] <= rounds[2] && e[1] >= rounds[1] && e[3] <= rounds[3];
+            const whole = inside(bar) && rounds[0] >= view[0] && rounds[1] >= view[1] && rounds[3] <= view[3] && (!hold || (inside(box(plant)) && plant.scrollWidth <= plant.clientWidth + 1));
+            if (!whole || said[2] <= said[0] || said[0] < view[0] || over(rounds, health) || over(rounds, middle) || over(said, rounds) || over(said, health) || over(said, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, hold, open, whole, prompt: said, rounds, health, view });
+          }
+        }
+        [panel.className, panel.style.display, prompt.innerHTML, name.innerHTML, line.innerHTML, line.dataset.short, line.dataset.left, fire.style.display] = kept;
+        hud.setShield(null, 100);
+        hud.setPlantHint(null);
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad)})`);
 }
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */

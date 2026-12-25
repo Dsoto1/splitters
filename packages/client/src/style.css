@@ -3437,6 +3437,11 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The two upper views' lower corners stand clear of the strip. */
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
+/* Three and four with a shield in hand: its key on one row no taller than the second trigger's, and its name once. */
+#hud.hud-quads #plant-hint { margin-top: 0; line-height: 14px; letter-spacing: 0.04em; }
+#hud.hud-quads #plant-hint kbd { box-sizing: border-box; height: 14px; line-height: 12px; }
+#hud.hud-quads #ammo.named:has(#plant-hint:not([hidden])) #shield-wear small { display: none; }
+#hud.hud-quads #ammo.named:has(#plant-hint:not([hidden])) #shield-wear { margin: 1px 0 2px; }
 /* Three and four in a low window (on a phone a quarter is some 195 px high): the second trigger's line takes one word for
    what it does and the gun's name stays away, so the panel ends below the crosshair; the prompt stands between the
    crosshair and the lower corners, and beside the rounds while the line shows. */
@@ -3451,6 +3456,14 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }
   #hud.hud-quads #prompt:not(:empty) { padding: 0 6px; }
   #hud.hud-quads:has(> #ammo.named) #prompt { left: 8px; transform: none; }
+  /* (A shield: what plants it in one word too, dimmed while it can't; its wear a thin line under the count without its
+     name; and the prompt beside the rounds as long as either shows.) */
+  #hud.hud-quads #ammo > #plant-hint { font-size: 0; }
+  #hud.hud-quads #plant-hint::before { content: 'Plant'; font-size: 12px; }
+  #hud.hud-quads #shield-wear { margin: 1px 0 2px; }
+  #hud.hud-quads #shield-wear small { display: none; }
+  #hud.hud-quads #shield-wear .bar { height: 3px; }
+  #hud.hud-quads:has(:is(#plant-hint, #shield-wear):not([hidden])) #prompt { left: 8px; transform: none; }
 }
 /* (A narrow one too: health as its number, smaller rounds.) */
 @media (max-height: 600px) and (max-width: 720px) {
