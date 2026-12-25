@@ -631,6 +631,10 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
   // Each shared plane's faces once in 2D (on one basis per plane: it depends on the normal only).
   const flat2 = new Map<string, { pl: Plane; items: { w: WholeFace; poly: P2[]; bb: [number, number, number, number] }[] }>();
   for (const [key, list] of shared) {
+    // In the boxes' own order (CUT-ORDER). The frames come in the order of their first box, and an edit far away can take
+    // that one: the same cutters in another order leave the same area in other pieces, so MapMaker's quick pass, which
+    // keeps the pieces from before, no longer matched a full one.
+    list.sort((a, b) => a.box - b.box);
     const pl = planeOf(list[0]!.normal, list[0]!.corners[0]!);
     flat2.set(key, {
       pl,
@@ -655,7 +659,9 @@ function clipAcrossFrames(boxes: readonly WorldBox[], groups: readonly Group[], 
     const top = f.normal[1] > 0.5;
     for (const { w, poly, bb } of plane.items) {
       if (bb[0] >= fb[2] - EPS || bb[2] <= fb[0] + EPS || bb[1] >= fb[3] - EPS || bb[3] <= fb[1] + EPS) continue;
-      if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - pl.d) > EPS) continue;
+      // Whether they lie in one plane goes by the cutter's own normal: the plane here is that of whichever face came first in
+      // it, and one turned three millionths more puts two that touch 0.2 mm apart 70 m along the wall.
+      if (w.frame === frame || w.box === f.box || Math.abs(dot(w.normal, f.normal) - 1) > 1e-6 || Math.abs(dot(w.normal, w.corners[0]!) - dot(w.normal, f.corners[0]!)) > EPS) continue;
       if (!outranks(boxes, w.box, f.box, top)) continue;
       const [x0, y0, x1, y1] = bb;
       const next: P2[][] = [];
