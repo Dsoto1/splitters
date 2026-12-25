@@ -22,6 +22,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: lying under a parked truck or behind a market stall you are no longer told that you left the play area, and moved away after six seconds. Whoever can crawl out is left alone.
 - Fixed: a player pressed into a very tight spot, under a sloped block or a wall hanging too low, could creep into it and come out on the other side. Solid blocks hold now, at any size and in every stance.
 - Fixed: running, crawling or sprinting exactly from corner to corner of a very large floor could still stand still for up to a second.
+- Roads, streets and walks that meet run into one another, in every map: rounded corners instead of square ends lying over the other road, a street's lines open for another street and go round into its own, and a road no longer sinks or heaves where a drive or a walk ends on it.
+- MapMaker: the end of a road or path goes right onto the path it is dropped beside, and a ring shows where. With Alt held it stays where you put it; for a gap leave more than 1 m, or more than half the path's width.
 - You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
 - Fixed: a large character could hang at the top of a ladder under a low roof (on Maple Court and Ironhold Prison's towers) and never get onto the floor.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
