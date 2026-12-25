@@ -1,0 +1,72 @@
+diff --git a/content/kitprops/room.json b/content/kitprops/room.json
+index a91eb3b5..d55f3cc7 100644
+--- a/content/kitprops/room.json
++++ b/content/kitprops/room.json
+@@ -404,6 +404,67 @@
+           }
+         }
+       ]
++    },
++    {
++      "id": "kit.room.sink_pair",
++      "displayName": "Two Sinks with Mirror Cabinets, One Room Apart",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (a trial, 2026-12-25, St. Jasper's): the washstands of two dorm rooms beside each other as one prop. The rooms are 4 m wide and each washstand stands at the same place in its own, so the two stand 4 m apart along the way they face. Both are kit.cabinet.sink_mirror white as it is, every level of detail, its own enamel and its own box: nothing looks or stops anything differently. A mirrored bay's two stand the same way, so it needs no mirrored one."
++      },
++      "size": [
++        0.95,
++        1.95,
++        4.652
++      ],
++      "bounds": "within",
++      "surface": "wood",
++      "detail": "glazed",
++      "generator": {
++        "kind": "set"
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 12
++        },
++        {
++          "distance": 35
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "white",
++          "seed": 42003,
++          "look": {},
++          "set": {
++            "of": [
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  0,
++                  0,
++                  -2
++                ]
++              },
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  0,
++                  0,
++                  2
++                ]
++              }
++            ]
++          }
++        }
++      ]
+     }
+   ]
+ }

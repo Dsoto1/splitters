@@ -66,8 +66,9 @@ place.
   a paint slot for the corridor's wall alone, so that a room's window wall and partition stay white. It needs `content:rebuild`, so it is not mine.
 - **The cadet rooms' sinks could give back about 108 props.** 108 of the 129 washstands stand at exactly the same place beside their room's furniture
   set (`kit.room.cadet`), 102 of them in one look. As part of the set, in two more variants of it, they would cost nothing. The snag: a set has one
-  surface, so the enamel would share the wood's fine detail, and the capacity page keeps the enamel sink apart for now. Not tried and not measured;
-  that is role 4's to judge.
+  surface, so the enamel would share the wood's fine detail, and the capacity page keeps the enamel sink apart for now. ~~Not tried and not measured;
+  that is role 4's to judge.~~ **Corrected on 25 December: role 4 had tried it the day before** (47a6d969, with the enamel in a second material): 108 props
+  fewer on the counter, one draw more. It was closed at zero. More in [SINKS.md](SINKS.md).
 
 ## Looked for and not found
 

@@ -77,6 +77,8 @@ piece is next changed; I'd take the list, because it needs nobody else.
 
 ![The gym's office, before and after](pictures/26-gym-office.jpg)
 
+The sheet is High. On Low I looked at the same two places: the desk stands against the stone, everything on the floor.
+
 ## Draws at the changes
 
 **Next to nothing: 247.0 draws before, 247.4 after, on average over 39 places** on Low at a phone's size (844 × 390), two to seven places for each

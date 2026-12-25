@@ -8,7 +8,8 @@ piece: the gym's roof now stops shots (its own section below), and the corner at
 **The washrooms of the four other halls** are four more step lists with a section of their own, near the end.
 
 **[A walk through the halls](WALK-INSIDE.md):** the ten weakest places indoors, with an idea and its cost for each. What you chose from it is built on
-a copy, one list for each building: **[six lists for the halls, indoors](INDOORS.md).**
+a copy, one list for each building: **[six lists for the halls, indoors](INDOORS.md).** And a trial on a throwaway copy: **[the cadet rooms'
+washstands, two ways to give props back](SINKS.md).**
 
 **What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked. The last row has another reason: bots now
 take the north lockers' new door and walk along the deck, though through the hall it would be 9.8 m.

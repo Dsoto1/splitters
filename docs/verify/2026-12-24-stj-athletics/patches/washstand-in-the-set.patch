@@ -1,0 +1,171 @@
+diff --git a/content/kitprops/room.json b/content/kitprops/room.json
+index a91eb3b5..95d9e128 100644
+--- a/content/kitprops/room.json
++++ b/content/kitprops/room.json
+@@ -68,6 +68,17 @@
+                   0,
+                   -2.774
+                 ]
++              },
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  -1.61,
++                  0,
++                  -1.405
++                ],
++                "turn": 1,
++                "plain": true
+               }
+             ]
+           }
+@@ -106,6 +117,17 @@
+                   0,
+                   -2.774
+                 ]
++              },
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  -1.61,
++                  0,
++                  -1.405
++                ],
++                "turn": 1,
++                "plain": true
+               }
+             ]
+           }
+@@ -178,6 +200,17 @@
+                   0,
+                   -2.774
+                 ]
++              },
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  1.61,
++                  0,
++                  -1.405
++                ],
++                "turn": 3,
++                "plain": true
+               }
+             ]
+           }
+@@ -216,6 +249,17 @@
+                   0,
+                   -2.774
+                 ]
++              },
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  1.61,
++                  0,
++                  -1.405
++                ],
++                "turn": 3,
++                "plain": true
+               }
+             ]
+           }
+diff --git a/tools/content/kit/academy.mjs b/tools/content/kit/academy.mjs
+index c8bd11d0..326c39ab 100644
+--- a/tools/content/kit/academy.mjs
++++ b/tools/content/kit/academy.mjs
+@@ -719,11 +719,13 @@ export function sinkMirrorMesh(seed, size, g, look, level) {
+   if (level === 0) m.boxes = [[-X, 0, -Z, X, vh, Z]];
+   const ct = 0.04;
+   // The vanity: a carcass on a recessed plinth, a counter over it.
+-  box(m, [-X + 0.01, 0, -Z], [X - 0.01, 0.08, Z - 0.06], scale3(wood, 0.55), ['ny', 'nz']);
+-  box(m, [-X, 0.08, -Z], [X, vh - ct, Z - 0.035], tone(wood, 1), ['ny', 'nz']);
++  // (From the farthest level on, 94 m away and more, no plinth, and no top and bottom to the mirror cabinet: 12 triangles.)
++  const far = level >= 2;
++  if (!far) box(m, [-X + 0.01, 0, -Z], [X - 0.01, 0.08, Z - 0.06], scale3(wood, 0.55), ['ny', 'nz']);
++  box(m, [-X, far ? 0 : 0.08, -Z], [X, vh - ct, Z - 0.035], tone(wood, 1), ['ny', 'nz']);
+   box(m, [-X, vh - ct, -Z], [X, vh, Z], (p, n) => scale3(top, n[1] > 0.5 ? 1.05 : 0.9), ['ny', 'nz']);
+   // The mirror cabinet: its box against the wall, a framed mirror door on its front.
+-  box(m, [-MX, my0, -Z], [MX, my1, -Z + md], tone(frame, 2), ['nz']);
++  box(m, [-MX, my0, -Z], [MX, my1, -Z + md], tone(frame, 2), far ? ['ny', 'py', 'nz'] : ['nz']);
+   if (level >= 2) {
+     quadN(m, [-MX + 0.04, my0 + 0.04, -Z + md + 0.002], [MX - 0.04, my0 + 0.04, -Z + md + 0.002], [MX - 0.04, my1 - 0.04, -Z + md + 0.002], [-MX + 0.04, my1 - 0.04, -Z + md + 0.002], [0, 0, 1], glass);
+     return m;
+diff --git a/tools/content/kit/set.mjs b/tools/content/kit/set.mjs
+index 738a2bf9..846f9dae 100644
+--- a/tools/content/kit/set.mjs
++++ b/tools/content/kit/set.mjs
+@@ -16,6 +16,13 @@ import { norm } from '../env/mesh.mjs';
+ import { Mesh } from './geom.mjs';
+ import { detailCoords } from './glb.mjs';
+ 
++/**
++ * A quiet place in a surface's detail picture (metres in the detail coordinates): middle grey, so it changes no colour. A piece
++ * that is smooth where the set has a grain (`plain`: an enamelled washstand in a set of wooden furniture) reads it with every
++ * corner. It has no grain then; its sheen stays the set's own, for a model has one material.
++ */
++const QUIET = { wood: [0.209, -0.775] };
++
+ const COS = [1, 0, -1, 0];
+ const SIN = [0, 1, 0, -1];
+ const mm = (v) => Math.round(v * 1000) / 1000 || 0;
+@@ -39,7 +46,7 @@ export function setMesh(seed, size, g, look, level) {
+   const m = new Mesh();
+   m.detail = [];
+   const boxes = [];
+-  for (const { levels, boxes: own, at, turn } of g.parts) {
++  for (const { levels, boxes: own, at, turn, plain } of g.parts) {
+     const sub = levels[Math.min(level, levels.length - 1)];
+     const [c, s] = [COS[turn & 3], SIN[turn & 3]];
+     const o = m.vertexCount;
+@@ -48,7 +55,7 @@ export function setMesh(seed, size, g, look, level) {
+       const [x, y, z] = [file(sub.P[v * 3]), file(sub.P[v * 3 + 1]), file(sub.P[v * 3 + 2])];
+       const [nx, ny, nz] = [sub.N[v * 3], sub.N[v * 3 + 1], sub.N[v * 3 + 2]];
+       m.vertex([at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c], [nx * c + nz * s, ny, -nx * s + nz * c], [0, 0], [sub.C[v * 3], sub.C[v * 3 + 1], sub.C[v * 3 + 2]]);
+-      m.detail.push(...detailCoords(x, y, z, norm([nx, ny, nz])));
++      m.detail.push(...(plain ? QUIET[plain] : detailCoords(x, y, z, norm([nx, ny, nz]))));
+     }
+     for (const i of sub.I) m.I.push(i + o);
+     if (level === 0) for (const b of own) boxes.push(placeBox(b, at, turn));
+diff --git a/tools/content/kitprops.mjs b/tools/content/kitprops.mjs
+index 590f6649..8f577105 100644
+--- a/tools/content/kitprops.mjs
++++ b/tools/content/kitprops.mjs
+@@ -142,7 +142,7 @@ export function validate(content, root = ROOT) {
+     if (!breaks.length && f.unbreakable !== undefined) problems.push(`${f.file}: ${f.id}: none of its pieces breaks, so it needs no "unbreakable"`);
+     for (const v of f.variants) {
+       const where = `${f.file}: ${f.id}#${v.name}`;
+-      const bad = check(v.set, obj({ of: arr(obj({ prop: str, variant: int, at: tup(3), 'turn?': int }), 2) }), where);
++      const bad = check(v.set, obj({ of: arr(obj({ prop: str, variant: int, at: tup(3), 'turn?': int, 'plain?': bool }), 2) }), where);
+       problems.push(...bad);
+       if (bad.length) continue;
+       for (const p of v.set.of) {
+@@ -150,13 +150,13 @@ export function validate(content, root = ROOT) {
+         if (!part) problems.push(`${where}: no kit family ${p.prop}`);
+         else if (part.generator.kind === 'set') problems.push(`${where}: ${p.prop} is a set itself`);
+         else if (!part.variants.some((x) => x.index === p.variant)) problems.push(`${where}: ${p.prop} has no variant ${p.variant}`);
+-        else if (part.surface !== f.surface || part.detail !== f.detail) problems.push(`${where}: ${p.prop} is ${part.surface} with the detail ${part.detail}, the set ${f.surface} with ${f.detail} (one material a model)`);
++        else if (part.surface !== f.surface || (part.detail !== f.detail && !(p.plain && f.detail === 'wood'))) problems.push(`${where}: ${p.prop} is ${part.surface} with the detail ${part.detail}, the set ${f.surface} with ${f.detail} (one material a model)`);
+         else if (part.wear || part.passage) problems.push(`${where}: ${p.prop} is weathered or a doorway: it stays a prop of its own`);
+       }
+     }
+     // Its pieces come with it (`set.parts`), as their own generators make them, so a set is made like any other family
+     // (`KINDS[kind](seed, size, { ...generator, ...set }, look, level)`); `build` hands in their finished levels instead.
+-    if (!problems.length) f.variants = f.variants.map((v) => ({ ...v, set: { ...v.set, parts: v.set.of.map((p) => ({ ...pieceOf(byId.get(p.prop), p.variant), at: p.at, turn: p.turn ?? 0 })) } }));
++    if (!problems.length) f.variants = f.variants.map((v) => ({ ...v, set: { ...v.set, parts: v.set.of.map((p) => ({ ...pieceOf(byId.get(p.prop), p.variant), at: p.at, turn: p.turn ?? 0, plain: p.plain ? f.detail : null })) } }));
+   }
+   // Aliases: a catalogue prop (still there: its file stays until no map needs it) → a family and one of its variants.
+   const known = new Set(catalogue.props.map((p) => `prop.${p.id}`));
+@@ -208,7 +208,7 @@ export async function build(content, families) {
+     let boxes;
+     for (const v of f.variants) {
+       const g = { ...f.generator, ...(v.set ?? {}) };
+-      if (f.generator.kind === 'set') g.parts = v.set.of.map((p) => ({ ...inSets.get(`${p.prop}#${p.variant}`), at: p.at, turn: p.turn ?? 0 }));
++      if (f.generator.kind === 'set') g.parts = v.set.of.map((p) => ({ ...inSets.get(`${p.prop}#${p.variant}`), at: p.at, turn: p.turn ?? 0, plain: p.plain ? f.detail : null }));
+       const levels = f.lods.map((l, i) => ({ distance: l.distance, mesh: make(v.seed, f.size, g, v.look, i) }));
+       let far;
+       const made = levels.map((l) => l.mesh);
