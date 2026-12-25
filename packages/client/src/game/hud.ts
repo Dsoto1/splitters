@@ -1,3 +1,4 @@
+import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
 import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
@@ -431,6 +432,20 @@ export class Hud {
 
   setRoster(players: RosterEntry[]): void {
     this.roster = new Map(players.map((p) => [p.slot, p]));
+  }
+
+  /** You are idle and a bot plays for you: one calm line under the crosshair, for as long as it does (person.ts awayLine; null: gone). */
+  setAwayLine(text: string | null): void {
+    let el = this.root.querySelector<HTMLElement>('.away-line');
+    if (!el) {
+      if (!text) return;
+      el = document.createElement('div');
+      el.className = 'away-line';
+      el.setAttribute('role', 'status');
+      this.root.append(el);
+    }
+    setText(el, text ?? '');
+    setHidden(el, !text);
   }
 
   setTeams(teams: readonly Faction[] | null): void {
@@ -1831,7 +1846,7 @@ export class Hud {
   /** What the scoreboards show: the teams (or everyone), sorted, with each row's stats. */
   boardData(scores: readonly ScoreEntry[], localSlot: number, final: boolean): BoardData {
     // Guests are marked once more than one person plays (an online match), so a typed name can't pass for an account.
-    const people = [...this.roster.values()].filter((p) => !p.bot).length;
+    const people = [...this.roster.values()].filter(isPerson).length;
     // Your party (net/party.ts): the people who came with you, when there are any.
     const myParty = this.roster.get(localSlot)?.py;
     const inParty = myParty ? [...this.roster.values()].filter((p) => !p.bot && p.py === myParty).length > 1 : false;
@@ -1849,11 +1864,11 @@ export class Hud {
         slot: s.s,
         name: this.name(s.s),
         ins: this.insignia(s.s),
-        em: p && !p.bot ? (p.em ?? null) : null,
-        bot: !!p?.bot,
-        ...(p && !p.bot ? (p.acct ? { who: 'acct' as const } : people > 1 ? { who: 'guest' as const } : {}) : {}),
+        em: p && isPerson(p) ? (p.em ?? null) : null,
+        bot: !!p && !isPerson(p),
+        ...(p && isPerson(p) ? (p.acct ? { who: 'acct' as const } : people > 1 ? { who: 'guest' as const } : {}) : {}),
         ...(inParty && p && !p.bot && p.py === myParty ? { party: true } : {}),
-        ...(p && !p.bot && s.s !== localSlot && this.isMuted?.(p.name) ? { muted: true } : {}),
+        ...(p && isPerson(p) && s.s !== localSlot && this.isMuted?.(ownName(p)) ? { muted: true } : {}),
         color: this.nameColor(s.s, localSlot),
         sym: this.teamIndex(s.s),
         cls: cls === undefined ? '' : (CLASS_DEFS[CLASS_IDS[cls] ?? 'rocketeer']?.name ?? ''),

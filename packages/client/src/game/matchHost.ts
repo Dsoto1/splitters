@@ -869,7 +869,8 @@ export class MatchHost {
     if (cmd.c === 'kick' || cmd.c === 'ban') {
       const r = [...this.remotes.values()].find((x) => x.slot === cmd.slot);
       if (!r || r.slot === null) return cmd.slot === this.me?.slot ? "You can't remove yourself" : 'Only friends who joined can be removed (bots come and go by themselves)';
-      const name = this.match?.slots[r.slot]?.name ?? 'A player';
+      const c0 = this.match?.slots[r.slot];
+      const name = c0?.away?.name ?? c0?.name ?? 'A player';
       // Host game bans last while this game runs, by the friend's browser key (weak: there is no account to hold on to here).
       if (cmd.c === 'ban' && r.pk) this.banned.add(r.pk);
       const why = cmd.reason ? `: ${cmd.reason}` : '';

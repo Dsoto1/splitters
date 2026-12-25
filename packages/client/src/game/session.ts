@@ -302,6 +302,7 @@ import { Interpolator, spawnedIn, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
 import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { HandSigns } from './handSign.ts';
+import { awayLine, isPerson, ownName } from './person.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
@@ -1296,6 +1297,8 @@ export class GameSession {
     signal.addEventListener('abort', offOptics);
     const lock = () => {
       opts.audio.unlock();
+      // (Whoever asks for play is there: the idle rule hears of it with the next input.)
+      this.input.noteHand();
       if (this.touch) {
         // A phone plays fullscreen (no browser bars over the controls) where it can, turned sideways.
         if (!this.input.touchEngaged && !isFullscreen() && !testMode()) void toggleFullscreen().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
@@ -2908,9 +2911,9 @@ export class GameSession {
   private travel: Travel | null = null;
   private dedicatedPanel = false;
   private lastRoster: RosterEntry[] | null = null;
-  /** The roster's people other than you, for the host's kick and ban buttons. */
+  /** The roster's people other than you (whoever is idle too), for the host's kick and ban buttons and its question before a restart. */
   private peopleIn(players: readonly RosterEntry[]): { slot: number; name: string }[] {
-    return players.filter((p) => !p.bot && p.slot !== this.slot).map((p) => ({ slot: p.slot, name: p.name }));
+    return players.filter((p) => isPerson(p) && p.slot !== this.slot).map((p) => ({ slot: p.slot, name: ownName(p) }));
   }
 
   /** The match's teams' IDs in order (team modes), for counting the people on each. */
@@ -3044,9 +3047,9 @@ export class GameSession {
     const npc = CARD_NPC_LOOKS.find((l) => l.id === p.look);
     return {
       slot,
-      name: row.name,
-      username: p.acct ? p.name : null,
-      kind: you ? 'you' : p.bot ? 'bot' : p.acct ? 'acct' : 'guest',
+      name: p.aw ?? row.name,
+      username: p.acct ? ownName(p) : null,
+      kind: you ? 'you' : !isPerson(p) ? 'bot' : p.acct ? 'acct' : 'guest',
       character: mine?.character ?? npc?.name ?? cardLook(p.look).name,
       emblem: you ? (mine?.emblem ?? p.em ?? null) : (p.em ?? null),
       title: you ? (mine?.title ?? null) : (p.tt ?? null),
@@ -3057,11 +3060,18 @@ export class GameSession {
     };
   }
 
+  /** Whether this device mutes whoever has `slot` (idle, they are still themselves). */
+  private mutedSlot(slot: number): boolean {
+    const p = this.hud.rosterOf(slot);
+    return this.mutes.has(p && ownName(p));
+  }
+
   /** The buttons on another person's card: Mute or Unmute their chat (this device), and Kick when you run the match. */
   private cardActions(p: PlayerCardSubject): PlayerCardAction[] {
     if (p.kind !== 'acct' && p.kind !== 'guest') return [];
-    const name = this.hud.rosterOf(p.slot)?.name;
-    if (!name) return [];
+    const entry = this.hud.rosterOf(p.slot);
+    if (!entry) return [];
+    const name = ownName(entry);
     const muted = this.mutes.has(name);
     const out: PlayerCardAction[] = [
       {
@@ -3495,6 +3505,8 @@ export class GameSession {
       case 'roster':
         this.hud.setRoster(msg.players);
         this.lastRoster = msg.players;
+        // (Your own place as a bot's: you are idle, on an older host too. The warning's notice goes; this stays.)
+        this.hud.setAwayLine(msg.players.some((p) => p.slot === this.slot && p.bot) ? awayLine(this.touch ? 'touch' : this.input.padActive ? 'pad' : 'keys') : null);
         for (const o of this.others) o.roster(msg.players);
         this.hostPanel.setPeople(this.peopleIn(msg.players), this.teamPeople(msg.players));
         if (this.peerHost) {
@@ -4138,7 +4150,7 @@ export class GameSession {
         this.chatHeard++;
         this.chatLine(msg.s, msg.x, msg.tm === 1);
         // The others at this screen: each in their own view's log, a team line only for that team.
-        if (msg.s >= 0 && !this.mutes.has(this.hud.rosterOf(msg.s)?.name)) for (const o of this.others) o.chat(msg.s, msg.x, msg.tm === 1);
+        if (msg.s >= 0 && !this.mutedSlot(msg.s)) for (const o of this.others) o.chat(msg.s, msg.x, msg.tm === 1);
         break;
       case 'notice':
         this.hud.note(msg.text);
@@ -4671,7 +4683,7 @@ export class GameSession {
       mounts: () => this.mounts?.mounts ?? null,
       freeBounds: () => this.freeBounds,
       knowsShoulder: () => this.knowsShoulder,
-      muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
+      muted: (slot) => this.mutedSlot(slot),
       health: (slot) => this.hp.get(slot),
       hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
       sizeOf: (slot) => this.sizeOf(slot),
@@ -5377,7 +5389,7 @@ export class GameSession {
 
   /** A line in the chat log: text chat (`quick`: a quick message) from `from` (-1: the host's answer), unless muted. */
   private chatLine(from: number, text: string, team: boolean, quick = false): void {
-    if (from >= 0 && from !== this.slot && this.mutes.has(this.hud.rosterOf(from)?.name)) return;
+    if (from >= 0 && from !== this.slot && this.mutedSlot(from)) return;
     // (A team line this browser got for someone else at its screen is not this player's to read.)
     if (from >= 0 && team && !quick && !chatHears(true, this.hud.team(from)?.id, this.hud.team(this.slot)?.id)) return;
     this.chatBox.add({ from, name: from >= 0 ? this.hud.name(from) : '', color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });

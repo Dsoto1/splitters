@@ -1579,6 +1579,10 @@ img:not([src]) { visibility: hidden; }
    Steady (no blinking or pulse: Reduce flashing), low contrast, clicks go through to the view. */
 .fight-hint { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: rgba(8, 12, 18, 0.55); color: rgba(255, 255, 255, 0.86); font: 600 15px var(--font-body); letter-spacing: 0.03em; pointer-events: none; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .fight-hint[hidden] { display: none; }
+/* Idle, a bot playing for you (hud.ts setAwayLine): it stands still, where "Click to fight" stands, which it takes the place of. */
+.away-line { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); padding: 6px 16px; border-radius: 14px; background: rgba(8, 12, 18, 0.72); color: #fff; font: 600 15px/1.3 var(--font-body); text-align: center; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.away-line[hidden] { display: none; }
+#hud:has(> .away-line:not([hidden])) .fight-hint { visibility: hidden; }
 #countdown-info b { font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: #fff; }
 #countdown-info span { font: 500 15px var(--font-display); color: #d6deea; }
 #countdown-info.go { animation: countdown-info-out 0.9s ease-out forwards; }
