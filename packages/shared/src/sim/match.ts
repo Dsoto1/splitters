@@ -3395,6 +3395,10 @@ export class Match {
     // (Horde holds out the same way: the squad together against the waves.)
     const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
+    // What stands still and solid that the bots' map doesn't know of: the mounts, and the ammo boxes (walked round, but
+    // for the one a bot is going to: hullDetour).
+    const standing = this.boxes.filter((b) => b.body);
+    const hulls = standing.length ? [...(mounts ?? []), ...standing.map((b): MountView => ({ index: -100 - b.id, kind: 'sentry', pos: b.pos, yaw: b.yaw, health: 1, alive: true, enterRadius: 0, seats: [], half: AMMO_BOX_HALF }))] : mounts;
     const noises = this.noises.length ? this.noises : undefined;
     const steps = this.steps.length ? this.steps : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
@@ -3521,7 +3525,7 @@ export class Match {
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
         mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
         // Every mount's hull, for walking round the ones standing still (BotBrain.pastHulls), even for a focused bot.
-        hulls: c.mount ? undefined : mounts,
+        hulls: c.mount ? undefined : hulls,
         deepAt: this.liquids.length ? this.deepAt : undefined,
         seat: c.mount ? this.seatView(c) : null,
         guides: this.guides,
