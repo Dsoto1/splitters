@@ -1224,18 +1224,20 @@ export function ruinColumnMesh(seed, size, g, look, level) {
     drums.forEach((d, i) => {
       const [y0, y1] = [y, y + d.d];
       const o = { T: d.T, x: d.x, z: d.z, grain: rand.range(0, 1.6) };
-      if (i) rows.push({ y: y0 + b, r: radius(y0) - 0.002, lean: -0.35, kind: 'face', ...o });
+      if (i) rows.push({ y: y0 + b, r: radius(y0) - 0.002, lean: -0.12, kind: 'face', ...o });
       else rows.push({ y: y0, r: radius(y0) + 0.004, lean: 0.1, kind: 'foot', ...o });
-      // Two soft beds between harder ones, all dipping the way the stone lay in its quarry.
-      const dip = [rand.jitter(g.dip), rand.jitter(g.dip)];
+      // Two soft beds between harder ones, all dipping the way the stone lay in its quarry (and staying in their drum).
+      const slope = [rand.jitter(g.dip), rand.jitter(g.dip)];
       const at = [rand.range(0.14, 0.24), rand.range(0.32, 0.42), rand.range(0.58, 0.68), rand.range(0.76, 0.86)];
+      const room = Math.min(at[0], 1 - at[3]) * (y1 - y0) - b;
+      const dip = slope.map((q) => q * Math.min(1, (room * 0.85) / (Math.hypot(...slope) || 1)));
       const soft = rand.int(0, 1) ? [0, 3] : [1, 2];
       at.forEach((t, k) => {
         const low = soft.includes(k);
         rows.push({ y: y0 + (y1 - y0) * t, r: radius(y0 + (y1 - y0) * t) + (low ? -g.rib * rand.range(0.7, 1.2) : g.rib * 0.35), lean: 0, tone: low ? 0.93 : 1.05, kind: low ? 'bed' : 'mid', dip, ...o });
       });
       if (i < drums.length - 1) {
-        rows.push({ y: y1 - b, r: radius(y1) - 0.002, lean: 0.35, kind: 'face', ...o });
+        rows.push({ y: y1 - b, r: radius(y1) - 0.002, lean: 0.12, kind: 'face', ...o });
         rows.push({ y: y1, r: radius(y1) - g.deep, kind: 'rim', ...o });
       } else rows.push({ y: y1, r: radius(y1), lean: -0.1, kind: 'foot', ...o });
       y = y1;
