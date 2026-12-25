@@ -1,4 +1,4 @@
-# St. John's in a match, 2026-11-14 (owner's recording)
+# St. Jasper's in a match, 2026-11-14 (owner's recording)
 
 Read by lane A's lead session. Files are in the owner's Drive (`tiletrigger-perf-st_john_s-2026-11-14-15-39-27.json`, `tiletrigger-st_john_s-2026-11-14-15-38-48.trace.json`); not in the repo.
 
@@ -24,7 +24,7 @@ The matches differ (11-10 was Roulette with 104 players), so read the trend, not
 ## What it says
 
 1. **The character work since 11-10 paid off:** characters cost less than half, hitches fell about twentyfold.
-2. **Rendering is now the frame:** scene, shadows and culling are about 21 of 29 ms, and the draw count has not moved. Fewer draws (merging or instancing St. John's static props and blocks, fewer shadow casters at a distance) is the next big gain: St. John's performance step 1.
+2. **Rendering is now the frame:** scene, shadows and culling are about 21 of 29 ms, and the draw count has not moved. Fewer draws (merging or instancing St. Jasper's static props and blocks, fewer shadow casters at a distance) is the next big gain: St. Jasper's performance step 1.
 3. **One match-start spike:** at 5.0 s one frame spent 185 ms busy, 157 ms of it charAnim, with 34 characters animated and 63 skinned in that frame (the animation budget not applied, or every character's first full pose taken in the same frame). Spread first poses over frames. Lane A, small.
 4. **The other 27 hitches** are 50 to 120 ms frames with about 30 ms busy and 18 to 60 ms "outside" our code (GPU or browser); they should shrink with the draw count.
 
@@ -48,9 +48,9 @@ The matches differ (11-10 was Roulette with 104 players), so read the trend, not
 
 (Two runs each; the bots in view differ a little between runs. Timings are this box's CPU, about 2–5 times an M1 Pro's.)
 
-## St. John's performance step 1: the draws (2026-11-14, `wip/render-draws`)
+## St. Jasper's performance step 1: the draws (2026-11-14, `wip/render-draws`)
 
-**Where the 1,519 came from.** Measured with `PERF_STILL=1 PERF_GRAPHICS=high PERF_BREAKDOWN=1` (`tools/perf/client-perf.mjs`: every draw put down to its pass and the mesh drawing it), St. John's, nobody else in the map, SwiftShader. The "before" build is main (c681e8bc) with one change: the sun shafts' occluder list refreshed every 2 s instead of every 120 frames, as on a real GPU at about 34 fps (120 frames in software rendering was a minute, so the pass was often still empty). The eye-level views came to 1,312-1,663 draws, the owner's 1,519. Typical eye-level view, "eye, sun" (1,411):
+**Where the 1,519 came from.** Measured with `PERF_STILL=1 PERF_GRAPHICS=high PERF_BREAKDOWN=1` (`tools/perf/client-perf.mjs`: every draw put down to its pass and the mesh drawing it), St. Jasper's, nobody else in the map, SwiftShader. The "before" build is main (c681e8bc) with one change: the sun shafts' occluder list refreshed every 2 s instead of every 120 frames, as on a real GPU at about 34 fps (120 frames in software rendering was a minute, so the pass was often still empty). The eye-level views came to 1,312-1,663 draws, the owner's 1,519. Typical eye-level view, "eye, sun" (1,411):
 
 | Source | Sun shafts pass | Main view | Shadow map (3 cascades) | Water reflection, depth | All |
 |---|---|---|---|---|---|
@@ -64,7 +64,7 @@ The matches differ (11-10 was Roulette with 104 players), so read the trend, not
 | Doors (oak doors, about 13 boxes each) | 0 | 39 | 0-72 | 0 | 39-111 |
 | Everything else (vehicles, pickups, fixtures, backdrop, post) | 20 | 46 | 5 | 8 | 79 |
 
-So: **the sun shafts' occluder pass (High, sunny skies) was half of it** (700-740 draws a frame, as many as the main view), then the environment's batches (St. John's 139 trees in 8 variants made 133 batches: one or two trees each, in the view, the shafts and three cascades), the doors, the paths.
+So: **the sun shafts' occluder pass (High, sunny skies) was half of it** (700-740 draws a frame, as many as the main view), then the environment's batches (St. Jasper's 139 trees in 8 variants made 133 batches: one or two trees each, in the view, the shafts and three cascades), the doors, the paths.
 
 **What changed (general code, every map; looks the same on High):**
 1. **Sun shafts** (`game/skyEffects.ts`): the pass is cleared black and occluders draw black, so only an occluder that hides the sun's disc changes a pixel. Each frame it now draws the disc and only the occluders whose bounds reach the narrow cone from the camera to the disc (`coversSun`), and the disc alone when the sun is out of view (`sunInView`, with a 20 degree margin). Its list is gathered every 2 s (was every 120 frames). 700+ draws to 1-90.
@@ -93,14 +93,14 @@ So: **the sun shafts' occluder pass (High, sunny skies) was half of it** (700-74
 
 | Map | Draws before | Draws after | Meshes drawn before / after | Triangles before / after | Casters before / after |
 |---|---|---|---|---|---|
-| St. John's (7 views) | 1,486 | 545 | 688 / 578 | 2.79 / 1.44 M | 378 / 303 |
+| St. Jasper's (7 views) | 1,486 | 545 | 688 / 578 | 2.79 / 1.44 M | 378 / 303 |
 | Norman Shores | 2,206 | 1,058 | 951 / 825 | 5.03 / 3.32 M | 380 / 304 |
 | Capitol Mall | 969 | 529 | 709 / 708 | 3.51 / 2.03 M | 437 / 440 |
 | Backwoods | 1,690 | 851 | 771 / 730 | 3.24 / 2.13 M | 940 / 880 |
 
 Norman Shores keeps about 310 draws in the scene's own depth map (`DepthRenderer`: the mist and water read it; on High it should come from the pre-pass), the next thing to look at there; it was not changed here.
 
-**Looks:** pictures of every view before and after (the helper's scratchpad, `compare/`: before, after, difference ×4) differ only where things move by the clock (grass and leaves in the wind, water ripples, a boat, a spinning pickup): mean difference 0.1-2.9 levels of 255. The sun's shafts with the sun in view (St. John's "eye, sun", Norman Shores' middle spawn) are the same.
+**Looks:** pictures of every view before and after (the helper's scratchpad, `compare/`: before, after, difference ×4) differ only where things move by the clock (grass and leaves in the wind, water ripples, a boat, a spinning pickup): mean difference 0.1-2.9 levels of 255. The sun's shafts with the sun in view (St. Jasper's "eye, sun", Norman Shores' middle spawn) are the same.
 
 **Not changed:** MapMaker (doors and paths stay one mesh a part; the environment and prop batches are the same code there), destructibles (breakable props are not batched; destructible blocks unchanged), quality tiers (Low has no shadows or shafts: it gets the batch, door and path savings). Not yet on a real GPU: the owner's next recording will say what the 21 ms of rendering became.
 
@@ -128,7 +128,7 @@ The owner's recording `tiletrigger-perf-st_john_s-2026-11-15-02-01-45.json` (bui
 ## The hitches left in the 11-15 recording (2026-11-15, `wip/hitches-1115`)
 
 Read by a helper of lane A's lead from the owner's 11-15 recording and its 10 s trace, then measured in a scratch
-Playwright driver (not in the repo): St. John's, Low, 63 bots, SwiftShader on a loaded 4-core box, three bots killed
+Playwright driver (not in the repo): St. Jasper's, Low, 63 bots, SwiftShader on a loaded 4-core box, three bots killed
 a second so the bodies run past the 32-body limit, then a new round (`clearCorpses`). Going bodies' work (taking a
 body past the limit out, the bodies of a new round, the spread steps) timed in the page per frame; before and after
 in the same build (`?perfoff=bodyspread` is the old code), two runs each.
@@ -153,11 +153,11 @@ Unit tests: `client/test/frameSpread.test.ts`. On an M1 Pro expect roughly a thi
 
 **The rest of the recording's 31 hitches, not changed here:**
 - **13 outside the frame (60-110 ms, our own work about 25 ms):** garbage collection or the browser. An allocation
-  profile of the page (St. John's, 40 s) puts most of the frame's garbage in Babylon itself: starting and stopping
+  profile of the page (St. Jasper's, 40 s) puts most of the frame's garbage in Babylon itself: starting and stopping
   clips (`driveClipGait`: Animatables for every clip change, about 13 MB), the scene's per-frame instance lists
   (`_registerInstanceForRenderId`, 9 MB), skinning on the CPU (`getPositionData` for `TorsoSurface.measure`, once per
   new body: 17 MB in 40 s with bots respawning, the biggest site that is ours), `propVisuals.apply` iterating every
-  prop visual as `[id, visual]` pairs each frame (6 MB; Smythe Hall's claim, left alone), interpolation's `sample`
+  prop visual as `[id, visual]` pairs each frame (6 MB; Aldergrove Hall's claim, left alone), interpolation's `sample`
   (4 MB). Candidates: the torso surface measured once per look instead of once per body (it is a few ms a body too,
   4-5 ms on an M1 Pro); `propVisuals.apply` over only the visuals that animate.
 - **13 renderScene (8-23 ms of a 50-60 ms frame):** the main pass itself, the "Main scene drawing" item in the queue.
@@ -174,9 +174,9 @@ Unit tests: `client/test/frameSpread.test.ts`. On an M1 Pro expect roughly a thi
 
 ## Main scene drawing: what renderScene spends (2026-11-15, `wip/render-scene-2`)
 
-The queue item "Main scene drawing on St. John's": renderScene stayed about 9.6 ms on the owner's M1 Pro when the draws
+The queue item "Main scene drawing on St. Jasper's": renderScene stayed about 9.6 ms on the owner's M1 Pro when the draws
 fell 58 %. Measured by a helper of lane A's lead in a scratch Playwright driver (not in the repo; built on
-`client-perf.mjs`'s still mode): St. John's, High, nobody else in the map, the eye-level views "eye, middle spawn" and
+`client-perf.mjs`'s still mode): St. Jasper's, High, nobody else in the map, the eye-level views "eye, middle spawn" and
 "eye, far spawn", an unminified build, SwiftShader on a shared 4-core box at a load of 11-16. Two readings per frame:
 every WebGL call counted by the pass it falls in (the render targets: shadow cascades and sun shafts; the main
 pass: Babylon's draw phase) and whether it changed anything (a uniform set to the value its program already holds, a
@@ -242,7 +242,7 @@ machine can say.
 
 **Looks:** pictures of the three views (overview SW, eye middle spawn, eye far spawn; 640 x 360, High) before and after differ only where the wind moves things: overview 0.18 levels of 255 on average (0.35 % of pixels by more than 8), far spawn 0.43 (0.72 %), middle spawn 2.71 (8 %: the oak in front and the grass swaying, the walls, sky and gun identical). The helper's scratchpad, `shots/` (before, after, difference x4).
 
-**For the owner's next recording (St. John's, a match, High; F3's copy plus a 10 s trace):**
+**For the owner's next recording (St. Jasper's, a match, High; F3's copy plus a 10 s trace):**
 - renderScene against 9.6 ms, and the frame rate. A fall of 1-2 ms says the page's GL calls were the cost.
 - In the trace, the **GPU process's main thread** (`CrGpuMain`): how busy it is in a frame. If it is busy nearly the
   whole frame, the page waits on it inside GL calls (the wait shows as renderScene on the page), and these cuts

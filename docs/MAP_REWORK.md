@@ -243,7 +243,7 @@ Inside a wave: brief → owner's sign-off → build in MapMaker → report card 
 
 | Map (id) | Built from | Section | Work | Notes |
 |---|---|---|---|---|
-| Rockfall Canyon + Coldwater Gulch (`canyon`, `coldwater_gulch`) | T22 · T30, 12 mounts each | Battlegrounds (owner, 2026-12-12) | Merge | owner, 2026-11-29: one map that "should still feel like the Halo map's layout", a long grassy canyon with vehicles; neither a red-rock nor a frozen sector suits that, so it sits outside the story |
+| Rockfall Canyon + Coldwater Gulch (`canyon`, `coldwater_gulch`) | T22 · T30, 12 mounts each | Battlegrounds (owner, 2026-12-12) | Merge | owner, 2026-11-29: one map that "should still feel like the Halo map's layout", a long grassy canyon with vehicles; neither a red-rock nor a frozen sector suits that, so it sits outside the story. With the merge, set the two rocks `prop_197` and `prop_195` of Coldwater Gulch on the ground (3.5 and 3.4 m deep in the slope today: GULCH-ROCKS, docs/QUEUE.md) |
 | Bunker Cross | T155 | Arenas | Reimagine | "rebuilt to the original's layout" (Half-Life Crossfire): the closest copy we have |
 | Glasswork Office + Dockside Depot | T136 · T107 | Arenas | Merge | the office wins (owner, 2026-11-29); CS Office and cs_assault made original; the office stands in for The Cold Cells until that has its map |
 | Razor Edge | T78 | Arenas | Reimagine | Quake II's The Edge |

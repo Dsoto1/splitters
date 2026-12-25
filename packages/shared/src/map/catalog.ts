@@ -187,7 +187,7 @@ function flight(axis: 'x' | 'z', dir: 1 | -1, from: number, a0: number, a1: numb
 }
 
 /**
- * A spiral stair (the kit's `spiral`; St. John's chapel, docs/map-briefs/st_johns): `n` treads round a centre (cx,
+ * A spiral stair (the kit's `spiral`; St. Jasper's chapel, docs/map-briefs/st_johns): `n` treads round a centre (cx,
  * cz), each from radius `r0` to `r1` turned to face out from the centre, sweeping from angle `a0` by `sweep`
  * (radians; 0 = +x/east, π/2 = +z/north; negative turns clockwise seen from above), the k-th one's top `base +
  * height * k / n` high. Treads are slabs `slab` thick (so the turn below keeps its headroom), save those numbered

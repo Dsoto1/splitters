@@ -31,7 +31,7 @@ describe('props stay bedded on the ground as played', () => {
     expect(out.entities.find((e) => e.id === 'loose')!.position[1]).toBeCloseTo(bed + 0.2, 2);
   });
 
-  it("St. John's as played: every prop MapMaker bedded on the ground is bedded on the ground with the walks laid in", () => {
+  it("St. Jasper's as played: every prop MapMaker bedded on the ground is bedded on the ground with the walks laid in", () => {
     const raw = JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')) as MapDocument;
     const r = loadMap(JSON.stringify(raw));
     expect(r.ok).toBe(true);

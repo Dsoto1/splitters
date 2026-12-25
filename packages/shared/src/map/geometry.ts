@@ -736,10 +736,10 @@ export function envHalfSize(e: Extract<MapEntity, { kind: 'prop' }>): [number, n
 
 /**
  * Kit prop generators whose pieces are bars or mesh with gaps (tools/content/kitprops.mjs KINDS): the Iron Fence,
- * the chain-link fences and the Volleyball Net. Their collision box is a lattice to sight (WorldBox.lattice): bots see you through them, as
+ * the chain-link fences, the Volleyball Net and the Tennis Court Fence and Net. Their collision box is a lattice to sight (WorldBox.lattice): bots see you through them, as
  * you see them; the box still stops bodies, and rounds as the surface does (sheet metal: rifles go through).
  */
-const LATTICE_KIT_KINDS: ReadonlySet<string> = new Set(['railing', 'chainlink', 'volleynet']);
+const LATTICE_KIT_KINDS: ReadonlySet<string> = new Set(['railing', 'chainlink', 'volleynet', 'tenniscourt']);
 
 /** Each solid prop's boxes and whether it is breakable, kept with the prop (entities are never changed in place) for the map's `destruction` they were worked out under. */
 const propBoxCache = new WeakMap<MapEntity, { everything: boolean; breakable: boolean; boxes: readonly WorldBox[] }>();
@@ -1933,14 +1933,14 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
   adobe: { skin: 'core.pbr_adobe', tint: null, depth: 0.16 },
   // 05 Gothic Estate, 06 Jungle Ruins, 08 Suburban Chaos.
   gothic_stone: { skin: 'core.pbr_castle_stone', tint: '#9a9aa4', depth: 0.14 },
-  // Collegiate Gothic (the set pieces' look for St. John's): grey lannonstone laid as rubble, dressed limestone trim.
+  // Collegiate Gothic (the set pieces' look for St. Jasper's): grey lannonstone laid as rubble, dressed limestone trim.
   // Roman Rubblework's photo laid round corners, its ochre stones toned to a grey buff (the tint is a multiply), a
   // shade darker than the trim.
   collegiate_stone: { skin: 'core.pbr_collegiate_rubble', tint: '#c8cad2', depth: 0.14 },
-  // The same rubble with its dressing (plinth, string course, hood moulds, pinnacle caps) in red sandstone (St. John's
-  // Scott Johnston / Hazelwood: PLAN_2026-11-12.md, "red trim").
+  // The same rubble with its dressing (plinth, string course, hood moulds, pinnacle caps) in red sandstone (St. Jasper's
+  // Harlan Pryce / Ravelstone: PLAN_2026-11-12.md, "red trim").
   collegiate_red: { skin: 'core.pbr_collegiate_rubble', tint: '#c8cad2', depth: 0.14 },
-  // The same rubble left warm, brown and buff field stones (St. John's Stangeland / Cord: the 1902 fieldstone hall,
+  // The same rubble left warm, brown and buff field stones (St. Jasper's Brennock: the 1902 fieldstone hall,
   // PLAN_2026-11-12.md Q13), with dressed limestone trim.
   collegiate_fieldstone: { skin: 'core.pbr_collegiate_rubble', tint: '#e8dcc6', depth: 0.14 },
   manor_brick: { skin: 'core.pbr_brick_red', tint: '#a07c70', depth: 0.1 },

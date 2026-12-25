@@ -178,7 +178,7 @@ Alpine look, a jungle set, then the polish). docs/CONTENT_PIPELINE.md, "Environm
   so its bounds cull a little less). Shadow casters 350 → 284 and 463 → 281, partly because the hidden templates no
   longer sit in the caster list (they never drew), partly the shared shadow sets.
 - **The Alpine look:** the "dark solid cones with no trunk" in the painted Alpine preset were the Spruce (foliage to the
-  ground, the darkest green; at the editor's distance its lighter levels). The Spruce model is unchanged (St. John's
+  ground, the darkest green; at the editor's distance its lighter levels). The Spruce model is unchanged (St. Jasper's
   and the other maps keep theirs); it gains a lighter `alpine` look, and the Alpine preset paints fewer of them, in that
   look, among more mountain pines and larches, a little less densely. The Mountain Pine (on no map) is assetVersion 2:
   brighter, a bare trunk under its branches, more open, smaller far sprays.
@@ -195,7 +195,7 @@ Alpine look, a jungle set, then the polish). docs/CONTENT_PIPELINE.md, "Environm
 - **Left for later:** ground-material transitions (MapMaker's painted ground already blends its borders softly; a
   noisier, less straight edge would change every shipped map's ground, so it waits for the owner); a consistency pass
   over the older species' colours and levels of detail (the same reason: shipped maps); far-level tuning of the Spruce
-  and Tall Pine (their lighter levels read heavy; changing them changes St. John's).
+  and Tall Pine (their lighter levels read heavy; changing them changes St. Jasper's).
 
 **The nature swap (2026-11-18; owner: "start removing quaternius nature for our procedurally generated ones"):**
 MapMaker's Environment pane (Nature), **Swap natural props for ours**: every bought or downloaded natural prop on the
@@ -267,7 +267,7 @@ Rocks came out sandstone on Sunstone Crag, Iron Maw, Sandsweep, Dustwater and Su
 (2026-11-19, the same way): the 19 Red Rock Spires as Sandstone Spires (Dustwater 12, Sunken Kingdom 6, Iron Maw 1);
 the shards on sandy ground in their sandstone look (Sandsweep 10, Dustwater 1, Iron Maw 1; those three maps swapped
 again from their files before the first swap, so nothing else on them changed); the Kenney Big Logs (Backwoods 9,
-Primeval Park 1, Serpent Gorge 1); St. John's (95: oaks, maples, birches, jungle trees, shrubs and laurels) and the
+Primeval Park 1, Serpent Gorge 1); St. Jasper's (95: oaks, maples, birches, jungle trees, shrubs and laurels) and the
 coverage map (its wheat and its two Meshy rocks).
 
 **The Quaternius nature pack has left the build** (2026-11-19), with the one-prop Meshy pack of the Mossy Rock Spire,
@@ -312,7 +312,7 @@ the environment lab's `meshy-trees`/`meshy-banana` views), `retire-trees-banana-
 triangles · shadow casters): Dustwater 226 · 0.358 M · 179 → 226 · 0.350 M · 181; Sunken Kingdom 242 · 0.589 M · 90 →
 244 · 0.586 M · 91; Iron Maw 319 · 1.417 M · 99 → 316 · 1.417 M · 94; Sandsweep 94 · 0.215 M · 143 → 94 · 0.218 M · 146;
 Backwoods 440 · 0.842 M · 269 → 442 · 0.843 M · 272; Primeval Park 439 · 1.188 M · 134 → 441 · 1.183 M · 134; Serpent
-Gorge 380 · 0.651 M · 265 → 386 · 0.652 M · 276; **St. John's 478 · 1.363 M · 82 → 438 · 1.209 M · 81**. The rest is
+Gorge 380 · 0.651 M · 265 → 386 · 0.652 M · 276; **St. Jasper's 478 · 1.363 M · 82 → 438 · 1.209 M · 81**. The rest is
 within the noise of a busy machine (the coverage map's views did not settle). The download: the client build
 503.8 → 501.0 MB (the 40 retired models 2.67 MB, their palette atlases; the spires and the sandstone shard add 0.4 MB). **Cost, measured** (`PERF_STILL=1`, Medium, mean of 4 views, same code
 before and after; draws, triangles, shadow casters):

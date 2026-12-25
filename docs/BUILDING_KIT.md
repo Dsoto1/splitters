@@ -140,7 +140,7 @@ is still there; this says where each one is now.
   point with one more point, shorter ends where the path was that far along; shared `editor/pathEdit.ts`) and **Add
   points at the end / at the start**.
 - **What an edit costs on a big map** (owner, 2026-11-11: selecting and editing lagged). After an edit MapMaker
-  clips again only the level boxes near what changed (`map/facesUpdate.ts`; a full pass on St. John's 2,500 blocks
+  clips again only the level boxes near what changed (`map/facesUpdate.ts`; a full pass on St. Jasper's 2,500 blocks
   took a third of a second), in the whole map's frames for turned boxes (`faceFrames`), so the faces come out exactly
   as a full pass cuts them, rebuilds only the level meshes the edit touched (cut by style and 48 m ground square),
   puts an entity's marker again only when it or what it stands on changed, and runs the map's own checks and the
@@ -1186,7 +1186,7 @@ CONTENT_PIPELINE.md and ASSET_SOURCES.md).
 
 | Pack | Themes | Facades (box-built) | Own tiles | Own props | Demo map |
 |---|---|---|---|---|---|
-| 05 Gothic Estate (Victorian horror) | **Gothic Estate** (`core.gothic_estate`: old floorboards, Damask Wallpaper, walnut, dark panels, brass); Gothic Manor, Castle Keep | **Gothic stone** (buttresses, string course, hood moulds, battlements and pinnacles), **Victorian brick** (stone plinth, quoins, sills and lintels, bracketed cornice); also **Collegiate stone** (Gothic stone's dressing in grey lannonstone and dressed limestone: the set pieces' Collegiate Gothic for St. John's) | 8 | 19 (category *Gothic Estate*) | Ravenscroft Hall |
+| 05 Gothic Estate (Victorian horror) | **Gothic Estate** (`core.gothic_estate`: old floorboards, Damask Wallpaper, walnut, dark panels, brass); Gothic Manor, Castle Keep | **Gothic stone** (buttresses, string course, hood moulds, battlements and pinnacles), **Victorian brick** (stone plinth, quoins, sills and lintels, bracketed cornice); also **Collegiate stone** (Gothic stone's dressing in grey lannonstone and dressed limestone: the set pieces' Collegiate Gothic for St. Jasper's) | 8 | 19 (category *Gothic Estate*) | Ravenscroft Hall |
 | 06 Jungle Ruins (lost civilisation) | **Jungle Temple** (`core.jungle_temple`: mossy cobbles, mossy castle stone, layered rock), **Ancient Temple** (`core.ancient_temple`, from the refresh); Jungle Ruins, Forest Camp | **Temple stone** (stepped base, glyph frieze, stepped merlons), **Overgrown rock** (moss at foot and top, vines hanging down, never across openings) | 12 + 20 (refresh) | 17 + 26 (refresh; category *Jungle Ruins*) | Vinefall Sanctum (was Verdant Ziggurat; see *06 Jungle Ruins refresh* below) |
 | 08 Suburban Chaos (everyday modern) | **Suburban** (`core.suburban`: oak boards, white plaster, painted clapboard, white trim); Walled Garden, Downtown | **Clapboard siding** (corner boards, brick plinth, shutters, sills and lintels, fascia), **Suburban brick** (the same trim on brick) | 8 | 20 (category *Suburban Chaos*) | Cedar Lane |
 
@@ -1690,6 +1690,7 @@ is closed to players, and to shots as the glass kind says. Kit families, each wi
 | `kit.fence.chainlink` Chain-link Fence | 3 x 2.4 x 0.08 | galvanised, green, rusty | posts, rails, an upright bar every 0.25 m |
 | `kit.fence.chainlink_gate` Chain-link Gate (shut, a still prop) | 3 x 2.4 x 0.08 | galvanised, green, rusty | posts, leaf frames, bars |
 | `kit.fence.site_panel` Site Fence Panel | 3.4 x 2 x 0.6 | galvanised, green, rusty | two block feet, frame, bars |
+| `kit.fence.tennis_court` Tennis Court Fence and Net (a whole court, one piece) | 16.6 x 3.05 x 29.3 | green | posts, an upright bar every 0.25 m, open gate leaves, the net's band; the rails are drawn only |
 
 The mailbox and the newspaper box are plain paint: no postal service's or publisher's name, sign or livery. Nothing
 glows or blinks. **No curb drop wedge** (plan C8): a vehicle moves on the same controller as a player (autostep 0.3 m)
@@ -1872,7 +1873,7 @@ small and exact.
   **Trace image** lays a picture (a plan, a map render; north up) over the
   ground at the edges typed in, see-through, drawn over everything, to build
   on. Neither file is kept in the map, and players never bring files in
-  (CLAUDE.md, content rules). St. John's was made this way
+  (CLAUDE.md, content rules). St. Jasper's was made this way
   (docs/references/ST_JOHNS.md).
 - **Rockfall Canyon** (`maps/canyon.json`, built by
   `pnpm --filter @tiletrigger/server build-canyon`) is the worked example: a

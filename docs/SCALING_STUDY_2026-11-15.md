@@ -8,7 +8,7 @@ was changed. Written by a helper of lane A's lead.
 ## In plain words (for the owner)
 
 - **Yes, all four can be done, but they are not equally worth it.** Our maps are capped at 400 m across and 4,096
-  entities, and the biggest map file is 1.3 MB (St. John's). At that size the whole map already fits comfortably in
+  entities, and the biggest map file is 1.3 MB (St. Jasper's). At that size the whole map already fits comfortably in
   memory on the host and on every player's machine. What costs time is drawing it and, on the host, building the bots'
   navmesh when a match starts.
 - **1. Region streaming (load near, unload far): not now.** In an FPS where a sniper sees across a 400 m map, you
@@ -22,7 +22,7 @@ was changed. Written by a helper of lane A's lead.
   "impostor" pictures instead of two crossed cards), and grass that fades instead of popping. GPU culling needs WebGPU
   and isn't worth it yet. Small items, not a project.
 - **3. Interiors drawn only when they matter: the best win of the four.** Most furniture on our big maps is indoors:
-  about three quarters of St. John's props (621 of 844), 59 % of Norman Shores', 69 % of Capitol Mall's. Today all of it
+  about three quarters of St. Jasper's props (621 of 844), 59 % of Norman Shores', 69 % of Capitol Mall's. Today all of it
   is drawn whenever it is in front of the camera, even behind solid walls. Hiding a building's insides when no doorway
   or window of it can be seen, and loading its furniture models only when you come near, cuts work on every map with
   buildings, for official and community maps alike, with nothing for the map maker to do (the game works out the
@@ -58,7 +58,7 @@ Questions for you are at the end.
 
 | Map | File | Extent (m) | Level boxes | Props (env species) | Terrain triangles | Colliding env shapes |
 |---|---|---|---|---|---|---|
-| St. John's | 1,295 KB | 402 × 306 | 5,604 | 983 (139) | 38,400 | 678 |
+| St. Jasper's | 1,295 KB | 402 × 306 | 5,604 | 983 (139) | 38,400 | 678 |
 | Iron Coast | 998 KB | 386 × 324 | 5,808 | 333 (170) | 155,648 | 167 |
 | Apex Ring | 1,011 KB | 402 × 402 | 2,588 | 276 (0) | 51,200 | 0 |
 | The Spillway | 830 KB | 322 × 322 | 1,006 | 2,248 (2,239) | 51,200 | 1,946 |
@@ -69,7 +69,7 @@ Questions for you are at the end.
 | Frost Basin | 284 KB | 306 × 306 | 1,043 | 257 (0) | 45,000 | 0 |
 
 Map budgets (docs/MAP_BUDGETS.md): 400 m footprint, terrain up to 320 m, 4,096 entities, 1,500 props, 3,000 blocks,
-4,000 env species. Every map is inside them; St. John's sits at the footprint limit.
+4,000 env species. Every map is inside them; St. Jasper's sits at the footprint limit.
 
 ## 1. Region-based streaming
 
@@ -96,7 +96,7 @@ Map budgets (docs/MAP_BUDGETS.md): 400 m footprint, terrain up to 320 m, 4,096 e
   model on demand.
 - **Host:** nothing. Bots go everywhere; the host must keep the whole map's physics and navmesh (the shared
   deterministic sim needs the same world everywhere it runs).
-- **Client physics:** small. Building the prediction physics of the whole level took 0.07-0.8 s wall here (St. John's
+- **Client physics:** small. Building the prediction physics of the whole level took 0.07-0.8 s wall here (St. Jasper's
   0.2-0.66 s, Iron Coast 0.8 s); Rapier's broad phase already ignores far colliders.
 - **Client drawing and memory:** this is where streaming would act. See "Client scene inventory" for what a whole-map
   build holds. Frustum culling and levels of detail already keep far regions cheap to draw; what remains is memory
@@ -164,16 +164,16 @@ Spawn-first build order: M. Real streaming: L (several landings), not recommende
 | Grass pop | thinned by chunk with distance | a dithered fade per instance (alpha by distance in the shader) | Looks only (S). |
 | Grass in depth passes | — | check grass and flowers stay out of `DepthRenderer` and the water's depth (Norman Shores keeps about 310 draws there, docs/PERF_STJOHNS_2026-11-14.md) | Possibly a real saving (S, measure first). |
 
-### Measured on St. John's, Backwoods, Norman Shores
-Resident counts (browser, High; "Client scene inventory" below): St. John's holds 45,478 plants (1.54 M triangles if
+### Measured on St. Jasper's, Backwoods, Norman Shores
+Resident counts (browser, High; "Client scene inventory" below): St. Jasper's holds 45,478 plants (1.54 M triangles if
 all drawn; 78 of 366 sectors drawn) and 139 trees at 26.7 k triangles; Backwoods 29,392 plants (0.99 M; 131 of 206
 drawn) and 177 trees at 30.9 k. Norman Shores did not start in the browser on this box; from HANDOFF its grass was
-0.6 M triangles at 60 m before the graphics-level thinning. From the 2026-11-14 work (High, still cameras, all passes): St. John's 1,486 → 545 draws, Norman Shores
-2,206 → 1,058, Backwoods 1,690 → 851, with environment batches the largest single source before (526 of St. John's
+0.6 M triangles at 60 m before the graphics-level thinning. From the 2026-11-14 work (High, still cameras, all passes): St. Jasper's 1,486 → 545 draws, Norman Shores
+2,206 → 1,058, Backwoods 1,690 → 851, with environment batches the largest single source before (526 of St. Jasper's
 1,411 draws in its "eye, sun" view). The owner's 11-15 recording then showed renderScene almost unchanged (10.7 →
 9.6 ms) for 58 % fewer draws: the main pass is no longer bound by draw count, so more foliage batching would not move
 the frame much. Triangles and fill (alpha-tested leaves and grass at 1920×1080@2) are the candidates; the queued
-"Main scene drawing on St. John's" item should profile them on the owner's GPU before any foliage work.
+"Main scene drawing on St. Jasper's" item should profile them on the owner's GPU before any foliage work.
 
 ### Size
 Each remaining item S (impostors M). No foliage project is recommended before the main-scene profile.
@@ -183,8 +183,8 @@ Each remaining item S (impostors M). No foliage project is recommended before th
 ### What exists today
 - **Indoor props out of the sun's shadow** (landed 2026-11-14): `shared/map/indoors.ts` `indoorProps` decides from
   the level's geometry whether a prop is under a ceiling, roof or the floor above; such props cast no sun shadow
-  (`propVisuals.ts`, `propBatches.ts` quiet batches). St. John's middle-spawn casters 506 → 387.
-- **Set pieces** (St. John's dorm bays, the airliner cabin...) are placements in the map file (`setPieces`, v27) that
+  (`propVisuals.ts`, `propBatches.ts` quiet batches). St. Jasper's middle-spawn casters 506 → 387.
+- **Set pieces** (St. Jasper's dorm bays, the airliner cabin...) are placements in the map file (`setPieces`, v27) that
   `loadMap` expands into parts (`sp_<placement>_<part>`) before geometry, physics, nav and drawing. The client then
   draws parts like any tile, block or prop: merged level squares, prop batches by 128 m square.
 - **Doors** are scenario entities (`scenarioVisuals.ts`; a door's moving parts merged, render cost step 1); the
@@ -195,7 +195,7 @@ Each remaining item S (impostors M). No foliage project is recommended before th
 ### Measured
 | Map | Props (not env) | Indoors | Share | 64 m squares with indoor props | Most in one square |
 |---|---|---|---|---|---|
-| St. John's | 844 | 621 | 74 % | 13 | 283 (Smythe Hall) |
+| St. Jasper's | 844 | 621 | 74 % | 13 | 283 (Aldergrove Hall) |
 | Capitol Mall | 649 | 445 | 69 % | 12 | 100 |
 | Norman Shores | 689 | 406 | 59 % | 15 | 62 |
 | Ironhold Prison | 260 | 212 | 82 % | 9 | 107 |
@@ -203,9 +203,9 @@ Each remaining item S (impostors M). No foliage project is recommended before th
 | Backwoods | 605 | 113 | 19 % | 4 | 52 |
 | Iron Coast | 163 | 35 | 21 % | 9 | 7 |
 
-(St. John's also has 13 set-piece placements expanding to 1,149 level boxes and 517 entities; Iron Coast 24 to
-1,900 boxes.) Before render cost step 1, St. John's prop batches were 180 of 1,411 draws in a typical eye-level view
-and props drawn as instances 67 more; most of those are furniture indoors. Triangles held: St. John's prop batches
+(St. Jasper's also has 13 set-piece placements expanding to 1,149 level boxes and 517 entities; Iron Coast 24 to
+1,900 boxes.) Before render cost step 1, St. Jasper's prop batches were 180 of 1,411 draws in a typical eye-level view
+and props drawn as instances 67 more; most of those are furniture indoors. Triangles held: St. Jasper's prop batches
 and prop nodes 0.70 M, Backwoods 0.93 M ("Client scene inventory").
 
 ### Design that fits
@@ -225,7 +225,7 @@ and prop nodes 0.70 M, Backwoods 0.93 M ("Client scene inventory").
    unaffected (it comes from the map's boxes, `propBoxes`, never from models), and the host never loads models.
 4. **Indoor lights** (clustered lights, `clusteredLights.ts`) could follow the same relevance later.
 
-What it would buy: on St. John's, most of the prop batches' draws and triangles and three quarters of prop models'
+What it would buy: on St. Jasper's, most of the prop batches' draws and triangles and three quarters of prop models'
 memory and download stop when you are outdoors and can't see in; on any building-heavy map (Capitol Mall, Ironhold,
 Diamond Park) the same. It also shortens the loading gate (fewer models to wait for).
 
@@ -270,7 +270,7 @@ the loaded box; "slowest, repeated" is the best of three repeats of the six slow
 | Map | Polygons (ground) | Places | Searches p50 | p95 | Slowest first time | Slowest, repeated | Long trips (150 m+) p50 |
 |---|---|---|---|---|---|---|---|
 | Norman Shores | 5,042 | 2,252 | 0.14 ms | 1.1-2.6 ms | 12.8 ms | **0.54 ms** | 0.30 ms |
-| St. John's | 3,790 (3,600) | 3,088 | 0.08 ms | 0.37-0.45 ms | 8.0 ms | **0.25 ms** | 0.11 ms |
+| St. Jasper's | 3,790 (3,600) | 3,088 | 0.08 ms | 0.37-0.45 ms | 8.0 ms | **0.25 ms** | 0.11 ms |
 | The Spillway | 3,791 | 1,451 | 0.07 ms | 0.25 ms | 4.2 ms | — | 0.11 ms |
 | Iron Coast | 3,475 | 2,932 | 0.10 ms | 0.29 ms | 4.3 ms | — | 0.14 ms |
 | Capitol Mall | 3,033 | 1,149 | 0.07 ms | 0.45 ms | 10.1 ms | — | 0.12 ms |
@@ -282,14 +282,14 @@ the loaded box; "slowest, repeated" is the best of three repeats of the six slow
 No search failed (main-area places all route to each other) and none ran out of nodes: the biggest navmesh has
 5,042 polygons against 65,535 nodes, so Detour's partial routes never start on today's maps. **Every slow first
 search was noise** (the loaded box, garbage collection): repeated, the worst real search on any map was 0.54 ms here
-(roughly 0.15-0.25 ms on a desktop core). A typical long search across St. John's is 0.1 ms.
+(roughly 0.15-0.25 ms on a desktop core). A typical long search across St. Jasper's is 0.1 ms.
 
 ### Measured: on the host at 64 v 64
 `pnpm bench 128 20` (Team Deathmatch, spread, the first 20 s; load 24):
 
 | Map | Tick CPU avg | Bot thinking | Paths (CPU) | Navmesh searches | nav, ms a tick (wall) |
 |---|---|---|---|---|---|
-| St. John's | 8.2 ms | 3.54 ms | 0.26 ms | 39 a second | 0.14 |
+| St. Jasper's | 8.2 ms | 3.54 ms | 0.26 ms | 39 a second | 0.14 |
 | Norman Shores | 9.6 ms | 4.02 ms | 0.56 ms | 59 a second | 0.20 (0.09 CPU) |
 
 So route searching is **about 1-2 % of the host's tick at 64 v 64**; character moves (3.7-4.5 ms) and the rest of bot
@@ -300,7 +300,7 @@ taken) at the worst real search (0.5 ms here) is about 12 ms on this box, 3-5 ms
 | Map | Build (wall) | Build CPU, with parkour | Build CPU, without parkour |
 |---|---|---|---|
 | Iron Coast | 12.1 s | 5.6 s | 3.3 s |
-| St. John's | 10.2 s | 4.0-5.3 s | 3.6 s* |
+| St. Jasper's | 10.2 s | 4.0-5.3 s | 3.6 s* |
 | Norman Shores | 9.4-10.0 s | 4.0-4.1 s | 3.5 s* |
 | Apex Ring | 7.1 s | 3.8 s | 3.6 s |
 | The Spillway | 6.6 s | 4.3 s | 3.3 s |
@@ -353,10 +353,10 @@ A scratch Playwright script (not committed) played each map offline (`?offline=<
 960 × 540), waited 20 s after play began, and counted everything the scene holds, drawn or not. "Triangles held"
 counts each thin-instance copy (what drawing every copy at once would cost); textures are estimated as uncompressed
 RGBA with mips (an upper bound). Norman Shores did not reach play within the script's limit on this loaded box (St.
-John's took 6.5 min and Backwoods 11 min of software rendering and shader building to start, so start-up times from
+Jasper's took 6.5 min and Backwoods 11 min of software rendering and shader building to start, so start-up times from
 here mean nothing; on a real GPU they are seconds).
 
-| | St. John's | Backwoods |
+| | St. Jasper's | Backwoods |
 |---|---|---|
 | Meshes in the scene | 2,285 | 1,870 |
 | Vertices held | 2.29 M | 1.28 M |
@@ -372,11 +372,11 @@ here mean nothing; on a real GPU they are seconds).
 | The level (merged) | 28 meshes, 0.16 M | 11 meshes, 0.08 M |
 
 What it says:
-- **Plants are the largest store of triangles** (40 % of St. John's, a third of Backwoods'), but only the sectors near
+- **Plants are the largest store of triangles** (40 % of St. Jasper's, a third of Backwoods'), but only the sectors near
   the camera draw (78 of 366): the distance rules work, and streaming the far ones would save memory (a few MB of
   matrices), not drawing.
-- **Furniture is the next largest** (prop batches and prop nodes: 0.70 M triangles held on St. John's, 0.93 M on
-  Backwoods), and on St. John's three quarters of it is indoors (section 3). This is what interiors-by-relevance cuts.
+- **Furniture is the next largest** (prop batches and prop nodes: 0.70 M triangles held on St. Jasper's, 0.93 M on
+  Backwoods), and on St. Jasper's three quarters of it is indoors (section 3). This is what interiors-by-relevance cuts.
 - **Trees cost little** at their levels (27-31 k triangles drawn): environment batching is done.
 - **Textures, not geometry, are the big memory item** (hundreds of MB held, a good share of it the characters' and
   weapons'), and the JS heap is 0.5-0.7 GB. Neither is per region: they come from the models a map uses. Lazy
