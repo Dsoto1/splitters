@@ -197,17 +197,22 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
     const fn = flatNormalOf(b, quatRotate(boxQuat(b.yaw, b.pitch, b.roll), n0[0]!, n0[1]!, n0[2]!));
     const fAxis = fn.findIndex((v) => v !== 0);
     const lf = flatOf(b, w);
-    const covered = (byBox.get(i) ?? []).filter((f) => {
+    // The pieces of the face that hold the point, `by` metres or more inside their edges.
+    const holding = (by: number) => (byBox.get(i) ?? []).filter((f) => {
       const fl = f.flat;
       if (f.flatNormal[fAxis] !== fn[fAxis]) return false;
       // Inside the (convex) piece, on the face's two in-plane axes.
       const [ua, va] = [0, 1, 2].filter((k) => k !== fAxis) as [number, number];
       const sides = fl.map((p, j) => {
         const q = fl[(j + 1) % fl.length]!;
-        return (q[ua]! - p[ua]!) * (lf[va]! - p[va]!) - (q[va]! - p[va]!) * (lf[ua]! - p[ua]!);
+        const [du, dv] = [q[ua]! - p[ua]!, q[va]! - p[va]!];
+        return { side: du * (lf[va]! - p[va]!) - dv * (lf[ua]! - p[ua]!), least: by * Math.hypot(du, dv) };
       });
-      return sides.every((x) => x >= -1e-9) || sides.every((x) => x <= 1e-9);
+      return sides.every(({ side, least }) => side >= least - 1e-9) || sides.every(({ side, least }) => side <= 1e-9 - least);
     }).length;
+    // Where two pieces of one face meet they reach past each other by a hair, on purpose (JOIN and SEAM in map/faces.ts,
+    // under a millimetre together): a point in there is in both, and still drawn once.
+    const covered = Math.min(holding(0), Math.max(1, holding(1e-3)));
     if (near.every((d) => d > 0.01)) {
       seen++;
       expect(covered, `box ${i} (${b.kind} ${b.sourceId}) face ${face} at ${w.map((v) => v.toFixed(3))}: open to view, drawn ${covered} times`).toBe(1);
