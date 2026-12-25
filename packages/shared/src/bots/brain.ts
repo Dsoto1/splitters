@@ -7394,6 +7394,9 @@ export class BotBrain {
       // On a ladder's rungs, planned from the floor just over (or under) it: up to that floor first. (Its first corner counts
       // as where the bot stands: it pushed sideways after the second one and hung there under the floor.)
       if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
+      // In mid-hop past the navmesh's edge: a route starts at its first corner, not under the bot. There first, or a bot
+      // that hopped onto a stair from beside it runs along the stair and falls off its side again.
+      if (found?.length && me.grounded === false && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       // No route to the goal: cut off on a patch of navmesh players walk off (a step or a hop from the goal's part)?
       // Then off it first. Else as near the goal as a route gets (the stand-in), rather than standing.

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: bots that drop into a nook beside a stair, as on Serpent Gorge's temple stairs, get out of it in seconds; some hopped there for half a minute and more.
 - MapMaker's check names a start point where a large character gets stuck, between the legs of a desk or in a gap narrower than it is.
 - Fixed: bots that hop over a sill or a low wall no longer turn back in mid-air.
 - Fixed: bots that drop off a roof no longer stop on its curb, right over where they wanted to land.

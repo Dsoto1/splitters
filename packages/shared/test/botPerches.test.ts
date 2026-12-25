@@ -10,9 +10,9 @@ import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-const yard = (away: [number, number, number] = [16, 0, 16]): MapDocument => {
+const yard = (away: [number, number, number] = [16, 0, 16], deep = 3): MapDocument => {
   const tiles: MapDocument['classicStructure']['tiles'] = [];
-  for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) tiles.push({ id: `y${x}${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
+  for (let x = 0; x < 3; x++) for (let z = 0; z < deep; z++) tiles.push({ id: `y${x}${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
   return makeMap(tiles, [[0, 0, 0], away]);
 };
 const block = (id: string, [x, y, z]: readonly [number, number, number], size: readonly [number, number, number]) =>
@@ -147,6 +147,17 @@ const gallery = (): MapDocument => {
   return map;
 };
 
+/**
+ * A nook 2 m wide beside a stair, walls round its other three sides: too narrow for the bots' map, and its only way out is
+ * a hop onto the lowest steps. The stair leads up to a long deck, so the way to its far end runs along the stair's side.
+ */
+const nook = (): MapDocument => {
+  const map = yard([16, 0, 0], 5);
+  for (let i = 0; i < 16; i++) map.entities.push(block(`step_${i}`, [6, 0, 4.25 + i * 0.5], [4, 0.25 * (i + 1), 0.5]));
+  map.entities.push(block('deck', [7, 0, 23], [10, 4, 22]), block('east', [10.2, 0, 8], [0.4, 5, 8.8]), block('south', [9.2, 0, 3.8], [2.4, 5, 0.4]));
+  return map;
+};
+
 /** The match's bots' map made anew, as Fort Wars does with every piece built: without the jumps found as the map loads. */
 const rebuilt = (m: Match) => expect((m as unknown as { rebuildNav(extra: readonly unknown[]): boolean }).rebuildNav([])).toBe(true);
 
@@ -270,6 +281,33 @@ describe('a room cut off from its own floor by a sill', () => {
     } finally {
       m.destroy();
     }
+  }, 60000);
+});
+
+describe('a nook beside a stair, off the bots\' map', () => {
+  it('is left by the hop onto the steps: planned anew in mid-hop, the way starts on the stair, not beside it', () => {
+    const map = nook();
+    const goal = { x: 6.6, y: 4, z: 32 };
+    const took = Array.from({ length: 10 }, (_, seed) => {
+      const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed + 1);
+      try {
+        const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+        for (let i = 0; i < 60; i++) m.step();
+        setDown(c, { x: 9, y: 0, z: 9 });
+        expect((m as unknown as { nav: { nearestPoly(p: Vec3, e: Vec3): unknown } }).nav.nearestPoly(c.move.pos, { x: 0.3, y: 0.6, z: 0.3 })).toBeFalsy();
+        // (Sent there and nowhere else.)
+        (m as unknown as { botGoal(): unknown }).botGoal = () => ({ pos: goal, radius: 1.2 });
+        for (let i = 1; i <= 900; i++) {
+          m.step();
+          if (c.move.grounded && c.move.pos.y > 3.8 && c.move.pos.z > 13) return i / 60;
+        }
+        return Infinity;
+      } finally {
+        m.destroy();
+      }
+    });
+    // (Before: some took over 20 s, and others were still in there after 40, hopping onto the steps and running off their side.)
+    expect(Math.max(...took)).toBeLessThan(8);
   }, 60000);
 });
 
