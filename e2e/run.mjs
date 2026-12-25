@@ -9854,6 +9854,8 @@ async function editorTerrainGridChecks(browser) {
   await frames(page, 3);
   await page.selectOption('#ed-bd-border-east', 'coast');
   await page.waitForFunction(() => window.__editor.view.scene.meshes.some((m) => m.name === 'border_coast' && !m.isDisposed()), null, { timeout: T(10000) }).catch(() => {});
+  // (Its forest is trees, which are loaded: they stand a moment after the land does.)
+  await page.waitForFunction(() => window.__editor.view.border.scatters.some((s) => (s.stats()?.copies ?? 0) > 0), null, { timeout: T(30000) }).catch(() => {});
   const coast = await page.evaluate(() => {
     const ed = window.__editor;
     const t = ed.doc.terrain;
@@ -9862,10 +9864,10 @@ async function editorTerrainGridChecks(browser) {
     const sea = ed.view.scene.meshes.find((m) => m.name === 'border_coast_sea' && !m.isDisposed());
     land?.refreshBoundingInfo();
     const b = land?.getBoundingInfo().boundingBox;
-    return { sides: ed.doc.backdrop?.borderSides, verts: land?.getTotalVertices() ?? 0, minX: b?.minimumWorld.x, x1, sea: !!sea, canopy: ed.view.scene.meshes.some((m) => m.name === 'border_canopy' && !m.isDisposed()) };
+    return { sides: ed.doc.backdrop?.borderSides, verts: land?.getTotalVertices() ?? 0, minX: b?.minimumWorld.x, x1, sea: !!sea, trees: Math.max(0, ...ed.view.border.scatters.map((s) => s.stats()?.copies ?? 0)) };
   });
   check(!mainHasCoast && coast.sides?.east === 'coast' && coast.sides?.south === 'water', `the coast is a per-side border choice (${JSON.stringify(coast.sides)})`);
-  check(coast.verts > 500 && coast.minX >= coast.x1 - 1 && coast.sea && coast.canopy, `the coast is drawn past the east line: its land, the sea past the beach, forest inland (${JSON.stringify(coast)})`);
+  check(coast.verts > 500 && coast.minX >= coast.x1 - 1 && coast.sea && coast.trees > 100, `the coast is drawn past the east line: its land, the sea past the beach, forest inland (${JSON.stringify(coast)})`);
   await page.evaluate(([x, z]) => window.__editor.view.focus({ x, y: 0, z }), [coast.x1 + 10, -20]);
   await frames(page, 4);
   await shot('coast-border');
