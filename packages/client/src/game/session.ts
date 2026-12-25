@@ -4550,7 +4550,7 @@ export class GameSession {
     if (n === 2) {
       // One above the other or side by side: the choice in Options → Display, or by the window's shape.
       const lay = () => {
-        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight);
+        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight, isTouchDevice());
         layTwoHuds(side);
         this.view.setSideBySide(side);
       };
@@ -5014,8 +5014,8 @@ export class GameSession {
       }
       this.specCam.setFree(!this.specCam.free, from);
     }
-    // Nobody to follow: a spectator flies instead.
-    if (!list.length && rule.freeCam && !this.specCam.free) this.specCam.setFree(true, this.view.cameraPosition());
+    // Nobody to follow: a spectator flies instead, until there is somebody.
+    if (rule.freeCam) this.specCam.freeAlone(list.length > 0, this.view.cameraPosition());
     if (!rule.freeCam && this.specCam.free) this.specCam.setFree(false, this.view.cameraPosition());
     const at = this.specCam.freeAt;
     if (this.specCam.free && at) {

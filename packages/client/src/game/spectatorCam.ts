@@ -153,6 +153,7 @@ export class SpectatorCam {
     this.killCamEnd = null;
     this.free = false;
     this.freePos = null;
+    this.alone = false;
   }
 
   /**
@@ -216,9 +217,24 @@ export class SpectatorCam {
     return { pos: { x: at.x + dir.x * d, y: at.y + dir.y * d, z: at.z + dir.z * d }, yaw: watch.yaw, pitch: -0.2 };
   }
 
+  /** It flies because there was nobody to follow, and the player hasn't flown it since. */
+  private alone = false;
+
+  /**
+   * Nobody to follow (`some` false): the free camera flies by itself, from `from`. When there is somebody (whoever comes in
+   * while down has seen nobody in the first frames), it follows them, unless the player has flown it meanwhile.
+   */
+  freeAlone(some: boolean, from: Vec3): void {
+    if (!some && !this.free) {
+      this.setFree(true, from);
+      this.alone = true;
+    } else if (some && this.free && this.alone) this.setFree(false, from);
+  }
+
   /** Start (or stop) the free camera, from `from` (the view as it is). */
   setFree(on: boolean, from: Vec3): void {
     this.free = on;
+    this.alone = false;
     this.freePos = on ? { ...from } : null;
   }
 
@@ -234,6 +250,7 @@ export class SpectatorCam {
   moveFree(dt: number, forward: number, right: number, up: number, yaw: number, pitch: number, fast: boolean, bounds: FreeBounds | null): boolean {
     const p = this.freePos;
     if (!p || (!forward && !right && !up)) return false;
+    this.alone = false;
     const speed = (fast ? FREE_CAM_FAST : FREE_CAM_SPEED) * dt;
     const f = viewDirection(yaw, pitch);
     const r = { x: Math.cos(yaw), z: -Math.sin(yaw) };

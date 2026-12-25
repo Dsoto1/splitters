@@ -7,21 +7,32 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- You no longer start a life looking at a wall: where a fixed starting point faced one, you now look at the nearest open way. Nobody starts at another place.
+- Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
+- Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
+- Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
 - MapMaker's Test on a big map starts sooner: the level it draws comes ready from the check that runs while you build. With a slow graphics card, MapMaker no longer keeps it busy while nothing moves.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
+- Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.
 - Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Added: new pieces in MapMaker: the middle of a three-storey barracks with a room behind every door, a cadet room's furniture as one piece, office and classroom furniture, painted portraits, potted plants and shower stalls. The dorm and admin pieces have more choices for their rooms, a large one behind an arched window among them.
 - Fixed: beside the arch of the Sentinel Chapel's porch a large player could walk into a narrow slot and not get out again. Both are closed with stone.
 - Fixed: shots and falling players no longer go through the curved roof of the gym on St. Jasper's.
+- Split screen on a phone with a touch player: the views stand side by side on every phone, and Chat, the stick and the buttons no longer cover a player's badge, health, rounds, minimap or crosshair.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
+- Fixed: bots no longer jam on the stairs of lighthouses, watch towers and outside stairs, trying to jump down through the flight below them.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
 - Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
 - Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
 - Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
+- While you wait to come back, whom you are watching is no longer hidden behind the box about your death.
+- Coming into a running match to watch, or while down in Deathmatch, you follow a player after a moment; you were left with a free camera outside the walls.
+- Small windows: Fort Wars' building list stands under the crosshair, not over it; Breakthrough's "Respawning…" no longer covers the objectives; the featured map's buttons stay inside its card.
+- Split screen on a phone or tablet beside controllers, two to four players: health, ammo, minimaps and player numbers keep their size and stand clear of the touch buttons and the move pad.
 - On a phone the kill feed no longer covers the score, in either hand: it keeps to the room beside it and shortens the names. Chat stands beside the minimap instead of on it.
 - On a phone or tablet, power-ups, the kill streak and the jetpack's fuel stand beside the move pad instead of under it.
 - The line under your ammo names the button that fires a gun's second trigger: middle mouse, not right mouse, which aims. On a controller or a phone, which have no button for it, it only says what the trigger does.
@@ -31,6 +42,8 @@ made only on a commit that passed CI on a check branch.
 - In a small window the kill feed, the map, the health panel and the weapon bar no longer lie over the score or each other; a long kill line shortens its names.
 - While a character still loads, the plain shape standing in for them wears their team's colour, so a team mate no longer looks like an enemy for a moment.
 - A match left while it still loads is let go at once; it used to take up the computer's memory for up to half a minute more.
+- Fixed: bots lying in wait with a sniper rifle, or camping, no longer watch a wall: they turn to where they can see something, or crouch instead of lying down.
+- Whoever steps off a map's open edge and lands on the hidden floor below it, with no way back up, is put back into play after about six seconds (Ravenscroft Hall's yard, Riot Junction and 15 more maps); before, they stayed down there.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.
@@ -39,6 +52,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: climbing onto a wall that leans a little towards you stopped halfway when you stood right at it.
 - Story: after a mission you come back to its sector's page with the next mission ready to launch, not to the main menu. The card after it offers Play again and Back to Story, whichever comes next already chosen.
 - Story: the card after a mission says at its top whether you won or lost it, with the final score.
+- Every other match's card says so too: Match won, lost or drawn, with the final score.
 - The card after a match keeps its buttons in sight in a small window, however much it unlocked.
 - Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.

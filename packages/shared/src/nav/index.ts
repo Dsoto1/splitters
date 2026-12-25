@@ -1924,6 +1924,17 @@ export class NavWorld {
     return out;
   }
 
+  /** Whether any ground that routes to the main area lies between two heights. */
+  mainBetween(low: number, high: number): boolean {
+    const g = this.graph();
+    const toMain = this.toMainNow();
+    for (let i = 0; i < g.count; i++) {
+      if (g.type[i] !== 0 || toMain[i] !== 1) continue;
+      for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) if (g.vxyz[v * 3 + 1]! >= low && g.vxyz[v * 3 + 1]! <= high) return true;
+    }
+    return false;
+  }
+
   private readonly hopCache = new Map<number, boolean>();
   /** Searches under way (hopsBack), by ground: a few ticks' work each. */
   private readonly hopSearches = new Map<number, Generator<number, boolean>>();

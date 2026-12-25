@@ -14,6 +14,9 @@ describe('the second trigger under the rounds', () => {
     expect(line('core.rifle', { ...mouse, altFire: 'G' })).toBe('G Underbarrel grenade · 2');
     expect(line('core.pistol', mouse)).toBe('');
   });
+  it('no gun has fire modes too: the rounds panel has one row for either (a low window has no room for both: style.css, e2e altLineInViews)', () => {
+    expect(Object.values(CORE_WEAPONS).filter((w) => w.alt && w.fireModes).map((w) => w.id)).toEqual([]);
+  });
   it('a controller: LT + D-pad down for a gun, LT alone for a melee weapon', () => {
     const pad = { aim: 'LT', altFire: 'LT + D-pad down' };
     expect(line('core.rifle', pad)).toBe('LT + D-pad down Underbarrel grenade · 2');
