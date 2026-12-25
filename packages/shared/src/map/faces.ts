@@ -982,10 +982,14 @@ function cutInOthers(f: RenderFace, others: readonly Placed[], own: readonly Pla
   if (!reached.length) return null;
   const pl = planeOf(f.normal, f.corners[0]!);
   const face = f.corners.map((p) => to2(pl, p));
-  const into = hiders(f.normal, pl, face, reached, axes);
-  if (!into.length) return null;
-  if (hidden(face, into)) return [];
-  const cutters = into.filter((sides) => runsCloseUnder(face, sides));
+  const met = crossing(f.normal, pl, face, reached, axes);
+  // Few faces are hidden whole or cut: what each box takes of one is worked out only where every corner lies in some box,
+  // or an edge runs close under one.
+  const whole = face.every((p) => met.some((sides) => holds(sides, p)));
+  const cutters = met.filter((sides) => runsCloseUnder(face, sides) && hides(sides, face));
+  if (!whole && !cutters.length) return null;
+  const into = met.filter((sides) => hides(sides, face));
+  if (whole && hidden(face, into)) return [];
   if (!cutters.length) return null;
   // Each cut stops SEAM short of the side it is made at, so the face still reaches just under the other's surface, and the
   // pieces of one face lap by JOIN.
@@ -993,59 +997,74 @@ function cutInOthers(f: RenderFace, others: readonly Placed[], own: readonly Pla
   for (const sides of cutters) pieces = pieces.flatMap((p) => outsideOf(p, sides, SEAM, SEAM - JOIN));
   // What two boxes that meet both leave of it along their joint lies in them all the same (one of them may stand in the
   // face's own frame).
-  const all = [...into, ...hiders(f.normal, pl, face, own.filter((o) => !apart(lo, hi, o)), axes)];
+  const beside = crossing(f.normal, pl, face, own.filter((o) => !apart(lo, hi, o)), axes);
+  const all = [...into, ...beside.filter((sides) => hides(sides, face))];
   return pieces.filter((p) => !hidden(p, all)).map((p) => p.map((q) => to3(pl, q)));
 }
 
-/** Those of these boxes that hide some of a face, by the sides that cross its plane. */
-function hiders(normal: Vec3, pl: Plane, face: P2[], boxes: readonly Placed[], axes: readonly (readonly Vec3[])[]): Side[][] {
+/** Whether a point of a face's plane lies in a box (its sides on that plane). */
+const holds = (sides: readonly Side[], p: P2): boolean => sides.every((s) => depthIn(s, p) >= -EPS * s.l);
+
+/** Whether a box (its sides on a face's plane) hides more of the face than a line. */
+function hides(sides: readonly Side[], face: P2[]): boolean {
+  let hit: P2[] = face;
+  for (const s of sides) if (hit.length >= 3) hit = partWhere(hit, (p) => depthIn(s, p));
+  return hit.length >= 3 && width(hit) > EPS;
+}
+
+/** Those of these boxes that a face may run through, by the sides that cross its plane. */
+function crossing(normal: Vec3, pl: Plane, face: P2[], boxes: readonly Placed[], axes: readonly (readonly Vec3[])[]): Side[][] {
   const found: Side[][] = [];
   let frame = -1;
-  // The face's plane in a frame's own coordinates: the frame's axis k reads c[k] + a[k]·x + b[k]·y there, and n[k] is how far the face looks along it.
+  // The face's plane in a frame's own coordinates, for the first `known` axes: axis k reads c[k] + a[k]·x + b[k]·y there
+  // (from low[k] to high[k] over the face), l[k] is how fast that grows and n[k] how far the face looks along the axis.
+  let known = 0;
   const a: Vec3 = [0, 0, 0];
   const b: Vec3 = [0, 0, 0];
   const c: Vec3 = [0, 0, 0];
+  const l: Vec3 = [0, 0, 0];
   const n: Vec3 = [0, 0, 0];
   const low: Vec3 = [0, 0, 0];
   const high: Vec3 = [0, 0, 0];
   for (const { m, frame: g } of boxes) {
     if (g !== frame) {
       frame = g;
-      for (let k = 0; k < 3; k++) {
+      known = 0;
+    }
+    // Beside the box, or in the plane of one of its sides: hidden there only if they look at one another (the same way: clipAcrossFrames).
+    let beside = false;
+    for (let k = 0; k < 3 && !beside; k++) {
+      if (k === known) {
+        known++;
         const axis = axes[g]![k]!;
         a[k] = dot(axis, pl.u);
         b[k] = dot(axis, pl.v);
+        l[k] = Math.hypot(a[k]!, b[k]!);
         n[k] = dot(axis, normal);
         c[k] = n[k]! * pl.d;
         low[k] = Infinity;
         high[k] = -Infinity;
         for (const p of face) {
           const at = c[k]! + a[k]! * p[0] + b[k]! * p[1];
-          low[k] = Math.min(low[k]!, at);
-          high[k] = Math.max(high[k]!, at);
+          if (at < low[k]!) low[k] = at;
+          if (at > high[k]!) high[k] = at;
         }
       }
-    }
-    // Beside the box, or in the plane of one of its sides: hidden there only if they look at one another (the same way: clipAcrossFrames).
-    const sides: Side[] = [];
-    let beside = false;
-    for (let k = 0; k < 3 && !beside; k++) {
-      const l = Math.hypot(a[k]!, b[k]!);
-      if (l < 1e-6) beside = n[k]! > 0 ? high[k]! > m.max[k]! - EPS || low[k]! < m.min[k]! - EPS : low[k]! < m.min[k]! + EPS || high[k]! > m.max[k]! + EPS;
-      else if (high[k]! <= m.min[k]! + EPS * l || low[k]! >= m.max[k]! - EPS * l) beside = true;
-      else sides.push({ a: -a[k]!, b: -b[k]!, c: m.max[k]! - c[k]!, l }, { a: a[k]!, b: b[k]!, c: c[k]! - m.min[k]!, l });
+      if (l[k]! >= 1e-6) beside = high[k]! <= m.min[k]! + EPS * l[k]! || low[k]! >= m.max[k]! - EPS * l[k]!;
+      else beside = n[k]! > 0 ? high[k]! > m.max[k]! - EPS || low[k]! < m.min[k]! - EPS : low[k]! < m.min[k]! + EPS || high[k]! > m.max[k]! + EPS;
     }
     if (beside) continue;
-    let hit: P2[] = face;
-    for (const s of sides) if (hit.length >= 3) hit = partWhere(hit, (p) => depthIn(s, p));
-    if (hit.length >= 3 && width(hit) > EPS) found.push(sides);
+    const sides: Side[] = [];
+    for (let k = 0; k < 3; k++) if (l[k]! >= 1e-6) sides.push({ a: -a[k]!, b: -b[k]!, c: m.max[k]! - c[k]!, l: l[k]! }, { a: a[k]!, b: b[k]!, c: c[k]! - m.min[k]!, l: l[k]! });
+    found.push(sides);
   }
   return found;
 }
 
-/** Whether these boxes hide a face whole between them (each corner in one of them, to begin with). */
+/** Whether these boxes hide a face whole between them (each corner in one of them, to begin with; most often all in one). */
 function hidden(face: P2[], by: readonly (readonly Side[])[]): boolean {
-  if (!face.every((p) => by.some((sides) => sides.every((s) => depthIn(s, p) >= -EPS * s.l)))) return false;
+  if (!face.every((p) => by.some((sides) => holds(sides, p)))) return false;
+  if (by.some((sides) => face.every((p) => holds(sides, p)))) return true;
   let left: P2[][] = [face];
   for (const sides of by) left = left.flatMap((p) => outsideOf(p, sides, -EPS, -EPS));
   return !left.length;
