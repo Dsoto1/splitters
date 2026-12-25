@@ -14,6 +14,7 @@ map. Times and pictures are this container's (4 cores, drawn in software): they 
 | Handover 2, the drill field's assault course | holds | [page](handover-2-drill-field.md) |
 | Handover 3, the tennis court's fence | holds; it opens the ground to sight | [page](handover-3-tennis-court.md) |
 | **Handover 4, the nine front buildings as they will land** | holds: nothing failed, about a tenth more draws than today, 605 of 650 at night | [page](handover-4-front-stage.md) |
+| **Handover 5, Harlan Pryce as it will land** | holds: no dearer than the front, 607 of 650 at night, one small flaw in the west wing | [page](handover-5-harlan-pryce.md) |
 | Flowers and tufts in squares of 256 m instead of 64 | fewer draws; handed over as a finished commit | [wide-squares.md](wide-squares.md) |
 | The first count, 24 December: where the extra draws come from, and the wash basin that saved nothing | closed | [first-count.md](first-count.md) |
 
