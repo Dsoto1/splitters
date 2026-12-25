@@ -36,16 +36,17 @@ const FINE = 1.6;
 /**
  * Where in the picture a stone's own grain starts, and how far it is turned there: every block was worked by itself, so its
  * grain never runs on in one line with its neighbours' (a few lie a quarter turned; a bedded stone keeps nearly level).
+ * `g.fine`: how much finer still, for a piece that mostly stands at several times its size.
  */
 function grain(rand, g) {
   const [u, v] = [rand.range(0, 1.6), rand.range(0, 1.6)];
   const [q, r] = [(u * 7.3 + v * 3.7) % 1, (u * 31.7 + v * 17.9) % 1];
-  return g.work === 'bedded' ? [u, v, (r - 0.5) * 0.12] : [u, v, (r - 0.5) * 0.5 + (q < 0.3 ? Math.PI / 2 : 0)];
+  return [u, v, g.work === 'bedded' ? (r - 0.5) * 0.12 : (r - 0.5) * 0.5 + (q < 0.3 ? Math.PI / 2 : 0), g.fine];
 }
 /** The same for a drum that starts at `at` in the picture, turned up to `most` radians. */
 const drumGrain = (at = 0, most) => [at, 0, (((at * 31.7) % 1) - 0.5) * most];
 /** The place of a stone's point (u across, v up, in metres) in its own grain. */
-const lay = ([u0, v0, turn = 0], u, v, fine = FINE) => [u0 + (u * Math.cos(turn) - v * Math.sin(turn)) * fine, v0 + (u * Math.sin(turn) + v * Math.cos(turn)) * fine];
+const lay = ([u0, v0, turn = 0, much = 1], u, v, fine = FINE * much) => [u0 + (u * Math.cos(turn) - v * Math.sin(turn)) * fine, v0 + (u * Math.sin(turn) + v * Math.cos(turn)) * fine];
 
 // ---------------------------------------------------------------- the sides stones are laid on
 
@@ -1627,8 +1628,8 @@ function stones(rand, inks, T, parts, k = 0) {
  * head, the head's height], `courses` (the shaft's, their share of its height), `split` (how many of them, from the
  * bottom, are two stones, turned a quarter from course to course), `dieParts`, `collarParts` (stones in each), `tip`
  * (half the width of the point's end, m); `edge`, `deep`, `arris`, `bite`, `wear`, `dips`, `chips`, `lean`, `soft`,
- * `rib`, `moss`, `filled`, `fringe`: as the wall's and the column's. It is placed at up to four times its size, so its
- * joints are sized to read at 10 m tall too.
+ * `rib`, `moss`, `filled`, `fringe`: as the wall's and the column's; `fine`: how much finer its grain is than theirs. It
+ * is placed at up to four times its size, so its joints and its grain are sized to hold at 10 m tall too.
  */
 export function ruinObeliskMesh(seed, size, g, look, level) {
   const [W, H] = size;
