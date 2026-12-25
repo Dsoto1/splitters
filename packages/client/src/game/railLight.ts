@@ -16,7 +16,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
-import { CORNERS, EDGE, EDGE_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE, EDGE_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, steadyGain, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT, a prototype (owner, 2026-12-24; railLightPlan.ts has the reasoning): a weapon's Rail Light lights what it
@@ -140,6 +140,9 @@ interface Beam {
   source: RailSource | null;
   frame: BeamFrame | null;
   dir: Vector3;
+  /** The gun's own way in the frame before, and how fast it has been turning (radians a second, over a third of a second). */
+  gun: Vector3;
+  spin: number;
   grid: Float32Array;
   /** The middle ray's reach (m), eased: how far the beam goes before it meets something. */
   ahead: number;
@@ -237,13 +240,14 @@ export class RailLights {
         b.frame = null;
         b.ahead = 0;
         b.strong = 0;
+        b.spin = 0;
       }
       if (!s || place.level <= 0) return this.dark(b);
       const p = at.get(s);
       if (p) rays += this.aim(b, s, p, dt, calm, !b.frame || ((due >> i) & 1) === 1);
       if (!b.frame) return this.dark(b);
       lit++;
-      const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * (1 - RAIL.day * day);
+      const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain * steadyGain(b.spin) : 1) * (1 - RAIL.day * day);
       if (this.hostUsed) this.shine(b, i, level);
       else this.lay(b, level, day);
       this.air(b, level, eyes);
@@ -262,6 +266,8 @@ export class RailLights {
     way.normalize();
     // Following the gun with a breath's lag: a shot's kick or a step doesn't shake the whole room.
     const lag = calm ? RAIL.calm.turn : s.own ? 0.02 : RAIL.turn;
+    if (b.frame && dt > 0) b.spin += (Math.acos(Math.min(1, Math.max(-1, Vector3.Dot(way, b.gun)))) / dt - b.spin) * (1 - Math.exp(-dt / 0.35));
+    b.gun.copyFrom(way);
     if (!b.frame) b.dir.copyFrom(way);
     else Vector3.LerpToRef(b.dir, way, 1 - Math.exp(-dt / lag), b.dir);
     b.dir.normalize();
@@ -407,7 +413,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
+      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), gun: new Vector3(0, 0, 1), spin: 0, grid: new Float32Array(RAIL_CELLS), ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

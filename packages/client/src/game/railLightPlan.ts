@@ -47,8 +47,11 @@ const LOOK = {
   strong: { roof: [47, 3.5], open: [22, 1.5] } as { roof: [number, number]; open: [number, number] },
   /** Seconds for a beam to come up or go out when it gets or loses its place. */
   ease: 0.25,
-  /** Reduce flashing: how bright, and how slowly it follows the gun and the wall it falls on. */
-  calm: { gain: 0.6, turn: 0.14, near: 0.35 },
+  /**
+   * Reduce flashing: how bright, and how slowly it follows the gun and the wall it falls on; and how fast a gun may keep
+   * turning (radians a second, over a third of a second) before its light goes down: shaken at a wall it would flash there.
+   */
+  calm: { gain: 0.6, turn: 0.14, near: 0.35, steady: 2.5 },
   /** How fast the light follows somebody else's gun (s), and its own on your screen. */
   turn: 0.05,
   /** Facing a wall this near it turns itself down to `dim`; from `far` on it is at full strength (m). */
@@ -137,6 +140,10 @@ export const NEARER = -6;
 export const FURTHER = -7;
 export const CORNERS = -9;
 export const ROUND = 1e4;
+/** The sheet's own: one thing all over it but for an opening between two of its headings (a doorway no ray went through). */
+export const GAP = -10;
+/** Two rays this far apart on a wall may have missed a doorway between them (m). */
+const WIDE = 0.9;
 
 const pair = (): [Float32Array, Float32Array] => [new Float32Array(RAIL_CELLS), new Float32Array(RAIL_CELLS)];
 // What each ray's surface does a step across (0) and up (1): how its number changes. Between a ray and the next one: where the
@@ -441,7 +448,10 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
       w4[p] = w4[q] = Math.min(w4[p]!, w4[q]!);
     }
     const [p, q, r] = got.use;
-    if (p === q) return numbers(out, o);
+    if (p === q) {
+      numbers(out, o);
+      return exact ? opening(f, net, cast, x, y, out, o) : 0;
+    }
     out[o] = got.way > 0 ? NEARER : FURTHER;
     third(out, o, r);
     surface(out, o + 4, p);
@@ -519,6 +529,32 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   return ray;
 }
 
+/**
+ * The sheet's squares of one thing, far off: a doorway in it that its rays missed would hold a pane of light. One ray through
+ * the middle looks, and if it goes on there a few more find the two sides. Returns the rays cast.
+ */
+function opening(f: BeamFrame, net: RailNet, cast: RailCast, x: number, y: number, out: Float32Array, o: number): number {
+  const [a, b] = [1 / Math.max(1e-4, w4[0]!), 1 / Math.max(1e-4, w4[1]!)];
+  if (net.yaw === GUN || a > RAIL.reach || a * a + b * b - 2 * a * b * Math.cos(net.turn) < WIDE * WIDE) return 0;
+  /** Whether a ray `m` of the way across is on it (or on something before it). */
+  const on = (m: number): boolean => {
+    const w = shoot(f, net, cast, x + m, y + 0.5);
+    return w === null || w > ((w4[0]! + w4[2]!) * (1 - m) + (w4[1]! + w4[3]!) * m) * 0.5 * (1 - SAME);
+  };
+  if (on(0.5)) return 1;
+  const ends = [0, 1].map((side) => {
+    let [wall, air] = [side, 0.5];
+    for (let i = 0; i < HALVE - 1; i++) {
+      const m = (wall + air) / 2;
+      if (on(m)) wall = m;
+      else air = m;
+    }
+    return wall;
+  });
+  out.set([GAP, w4[1]!, w4[2]!, w4[3]!, w4[0]!, ends[0]!, ends[1]!], o);
+  return 1 + 2 * (HALVE - 1);
+}
+
 /** The third surface, in what the others leave free. */
 function third(out: Float32Array, o: number, c: number): void {
   out[o + 3] = level(c, 0);
@@ -559,7 +595,8 @@ export function seenAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number
   const by = (i: number): number => cells[k + i]!;
   if (by(0) >= 0) return behind(by(0) * (1 - fx) * (1 - fy) + by(1) * fx * (1 - fy) + by(2) * (1 - fx) * fy + by(3) * fx * fy, here);
   const mark = by(0);
-  if (mark === CORNERS) {
+  if (mark === GAP && fx > by(5) && fx < by(6)) return 0;
+  if (mark === CORNERS || mark === GAP) {
     const w = [by(4), by(1), by(2), by(3)];
     const m = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
     return w.reduce((s, v, i) => s + (here >= v * EDGE_SLACK ? m[i]! : 0), 0);
@@ -711,6 +748,10 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
         continue;
       }
       const mark = by(0);
+      if (mark === GAP) {
+        for (const part of [rect(0, 0, by(5), 1, one), rect(by(6), 0, 1, 1, two)]) piece(part, x, y, by(4), by(1) - by(4), by(2) - by(4), by(4) - by(1) - by(2) + by(3));
+        continue;
+      }
       // More than one edge in a square: each ray's surface over its own quarter.
       if (mark === CORNERS) {
         for (let q = 0; q < 4; q++) {
@@ -827,6 +868,9 @@ export class RailPlaces {
     }
   }
 }
+
+/** With Reduce flashing: how much of its strength a light keeps whose gun has been turning at `spin` radians a second. */
+export const steadyGain = (spin: number): number => Math.min(1, RAIL.calm.steady / Math.max(1e-3, spin));
 
 /** How strong a beam is that falls on something `distance` metres off in its middle: it turns itself down at a wall. */
 export function nearGain(distance: number, calm: boolean): number {

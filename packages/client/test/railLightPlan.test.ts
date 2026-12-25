@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, steadyGain, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -339,6 +339,28 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(twice / once).toBeLessThan(0.0005);
   });
 
+  it('for phones: a doorway far off that falls between two rays holds no pane of light', () => {
+    // A wall 13 m off: its rays meet it about a metre apart, one straight ahead and the next at 1.02 m; the doorway is between them.
+    const wall = [GROUND, box(-20, 0, 13, 0.08, 4, 13.2), box(0.94, 0, 13, 20, 4, 13.2), box(0.08, 2.1, 13, 0.94, 4, 13.2), box(-20, 0, 19, 20, 6, 19.2)];
+    const f = beamFrame({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 });
+    const pos = new Float32Array(SHEET_POINTS * 3);
+    const index = new Uint16Array(SHEET_POINTS * 3);
+    const met = new Float32Array(RAIL_CELLS);
+    const used = sheetOf(f, grid(f, wall, true, met), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index, met);
+    /** Whether a piece on that wall lies where the gun sees it at x, y. */
+    const on = (x: number, y: number): boolean => {
+      for (let i = 0; i < used; i += 3) {
+        const p = [index[i]!, index[i + 1]!, index[i + 2]!].map((k) => [pos[k * 3]! / pos[k * 3 + 2]! - x / 13, (pos[k * 3 + 1]! - 1.4) / pos[k * 3 + 2]! - (y - 1.4) / 13, pos[k * 3 + 2]!] as const);
+        if (p.some((c) => Math.abs(c[2] - 13) > 0.5)) continue;
+        const [a, b, c] = [0, 1, 2].map((k) => p[k]![0] * p[(k + 1) % 3]![1] - p[k]![1] * p[(k + 1) % 3]![0]) as [number, number, number];
+        if ((a > 0 && b > 0 && c > 0) || (a < 0 && b < 0 && c < 0)) return true;
+      }
+      return false;
+    };
+    for (const y of [0.6, 1.2, 1.6]) for (const x of [0.2, 0.5, 0.8]) expect(on(x, y), `in the doorway at ${x}, ${y}`).toBe(false);
+    for (const y of [0.6, 1.2, 1.6, 2.6]) for (const x of [-1.3, -0.3, 1.2, 2.3]) expect(on(x, y), `on the wall at ${x}, ${y}`).toBe(true);
+  });
+
   it('turning with the gun, what it lights changes little from one frame to the next', () => {
     const room = [GROUND, box(-0.5, 0, 2, 0.5, 1.2, 3), box(-20, 0, 7, 20, 6, 7.2), box(2, 0, 4, 2.4, 3, 4.4)];
     let last: number[][] | null = null;
@@ -400,5 +422,9 @@ describe('RAIL-LIGHT: whose light gets a place', () => {
     expect(nearGain(0.5, false)).toBe(RAIL.near.dim);
     expect(nearGain(20, false)).toBe(1);
     expect(nearGain(0.5, true)).toBeLessThan(nearGain(0.5, false));
+    // Reduce flashing: looking round it keeps its strength, shaken four times a second it goes down to a quarter.
+    expect(steadyGain(0)).toBe(1);
+    expect(steadyGain(2)).toBe(1);
+    expect(steadyGain(4 * 0.6 * 4)).toBeLessThan(0.27);
   });
 });
