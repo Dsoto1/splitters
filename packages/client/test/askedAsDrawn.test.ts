@@ -216,7 +216,7 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
 
   it('your gun, stretched at the hip and not at full aim: both shaders, also in a frame that has just drawn it', async () => {
     const s = scene(false);
-    const stretched = new Set<Mesh>();
+    const stretched = new Map<Mesh, boolean>();
     const batched = new Set<Mesh>();
     askAsDrawn(s, { stretched, batched });
     const lens = new TransformNode('opticRoot', s);
@@ -230,7 +230,7 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     const built = () => Object.keys((s.getEngine() as unknown as { _compiledEffects: object })._compiledEffects).filter((k) => k.startsWith('default+'));
     expect(built().map((k) => k.includes('#define NONUNIFORMSCALING\n'))).toEqual([true]);
     s.render();
-    stretched.add(gun);
+    stretched.set(gun, false);
     // (Asked right after a frame that drew it: its material would answer for that one.)
     await wait(s);
     expect(built().map((k) => k.includes('#define NONUNIFORMSCALING\n')).sort()).toEqual([false, true]);
@@ -250,6 +250,34 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     batched.add(pile);
     await wait(s);
     expect(programs(s)).toContain('default instanced');
+  });
+
+  it('a gun whose lens is not on yet (nothing in your hands: you start in the plane): both shaders; one no lens stretches, its own alone', async () => {
+    const s = scene(false);
+    const stretched = new Map<Mesh, boolean>();
+    askAsDrawn(s, { stretched });
+    const hold = (name: string) => {
+      const m = CreateBox(name, { size: 1 }, s);
+      m.material = new StandardMaterial(name, s);
+      m.alwaysSelectAsActiveMesh = true;
+      return m;
+    };
+    const ways = () => Object.keys((s.getEngine() as unknown as { _compiledEffects: object })._compiledEffects).filter((k) => k.startsWith('default+')).map((k) => k.includes('#define NONUNIFORMSCALING\n')).sort();
+    stretched.set(hold('view_core.knife'), false);
+    s.render();
+    await wait(s);
+    expect(ways()).toEqual([false]);
+    const gun = hold('view_core.plasma');
+    stretched.set(gun, true);
+    s.render();
+    await wait(s);
+    expect(ways()).toEqual([false, true]);
+    expect(gun.nonUniformScaling).toBe(false);
+    // At the hip in play: nothing to build.
+    gun.scaling.set(1.35, 1.35, 1);
+    s.render();
+    expect(gun.nonUniformScaling).toBe(true);
+    expect(ways()).toEqual([false, true]);
   });
 
   it('everything else is asked as it stands, a hidden plain mesh too (it may be shown any moment)', async () => {
