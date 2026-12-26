@@ -130,3 +130,8 @@ fall has a twin with the same chance numbers that isn't stopped for ten seconds)
 Most that would sink further sit with the hips on the floor and the back against the wall, and slide down it for two to
 ten seconds more. Nothing is done about them here: a fallen fighter propped against a wall looks right, and each second
 is a body kept awake.
+
+**Whether the last step costs near bodies anything (23:45 UTC 12-25, twelve runs, closed):** the step that turns a body toward the
+free side acts only on bodies laid down out of view. Near bodies that stopped with the trunk tilted more than 35 degrees, Runway
+Nine, 63 bots, two views, Low and High, three runs each way: 19 of 1,296 with the step, 29 of 1,356 without. The difference is
+within chance (about one in five), so the step neither causes the leaning nor cures it.

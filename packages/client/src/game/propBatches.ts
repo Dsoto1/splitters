@@ -10,6 +10,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { pickPropLevel, propLodEdges, reachDistance } from './propLod.ts';
 import { bySquare, smallCasts } from './shadowCasters.ts';
 import { mergeItems, shownIndices } from './propMerge.ts';
+import { kitOneFinish, type KitFinish } from './kitOne.ts';
 import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropFade } from './propFade.ts';
 
 /**
@@ -352,8 +353,9 @@ export class PropBatches {
      * through their shared sources). `instanceLod`: levels switch where the model's GPU instances switch theirs (sized by
      * the model as written, content/models.ts), not by each copy's own size: the backdrop's look as it was.
      * `mergeBreakable` false: copies that can break aren't merged (`?perfoff=breakmerge`).
+     * `kitOne`: a square's merged furniture of our own kit shares one material (kitOne.ts, `kitOneOn`: a match on Low).
      */
-    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean; kitOne?: boolean } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
@@ -361,6 +363,7 @@ export class PropBatches {
     this.receive = opts.receive ?? false;
     this.instanceLod = opts.instanceLod ?? false;
     this.mergeBreakable = opts.mergeBreakable ?? true;
+    this.kitOne = opts.kitOne ?? false;
     // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
     // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
     const engine = scene.getEngine();
@@ -387,10 +390,14 @@ export class PropBatches {
   restored(): void {
     if (this.disposed || this.keepMergedData) return;
     for (const cell of this.cells.values()) if (!cell.stale && cell.meshes.length) this.buildCell(cell);
+    this.finishes.clear();
   }
 
   private readonly instanceLod: boolean;
   private readonly mergeBreakable: boolean;
+  private readonly kitOne: boolean;
+  /** What `kitOneFinish` said of each material, while the squares of one update are made (`buildCell`). */
+  private readonly finishes = new Map<Material | null, KitFinish | null>();
 
   private readonly receive: boolean;
 
@@ -554,6 +561,7 @@ export class PropBatches {
       if (cell.stale && (this.joining === 0 || this.live)) this.buildCell(cell, now);
       else if (cell.levels && !cell.stale) this.showLevels(cell);
     }
+    this.finishes.clear();
     for (const g of this.fadingGroups) for (const f of g.fades!) this.fillFade(f, g, now);
     this.eyes = many ? many.map((e) => e.clone()) : null;
     for (const n of this.near.values()) this.fillNear(n, camera);
@@ -592,22 +600,31 @@ export class PropBatches {
     for (const m of cell.meshes) m.mesh.dispose(false, false);
     cell.meshes = [];
     type Part = Level['parts'][number];
-    const byPart = new Map<string, { part: Part; items: { copy: Copy; level: number; part: Part }[] }>();
+    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now.
+    const finishOf = (m: Material | null): KitFinish | null => {
+      let f = this.finishes.get(m);
+      if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
+      return f;
+    };
+    const byPart = new Map<string, { part: Part; material: Material | null; items: { copy: Copy; level: number; part: Part; finish: KitFinish | null }[] }>();
     for (const k of cell.copies) {
       k.group.model.levels.forEach((lv, l) => {
         for (const part of lv.parts) {
-          const key = `${materialId(part.material)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
+          const finish = finishOf(part.material);
+          const material = finish?.material ?? part.material;
+          const key = `${materialId(material)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
           let e = byPart.get(key);
-          if (!e) byPart.set(key, (e = { part, items: [] }));
-          e.items.push({ copy: k, level: l, part });
+          if (!e) byPart.set(key, (e = { part, material, items: [] }));
+          e.items.push({ copy: k, level: l, part, finish });
         }
       });
     }
-    for (const { part, items } of byPart.values()) {
+    for (const { part, material, items } of byPart.values()) {
       const merged = mergeItems(
-        items.map(({ copy: k, part: p }) => {
+        items.map(({ copy: k, part: p, finish: f }) => {
           const d = p.data;
-          return { positions: d.positions!, normals: d.normals, tangents: d.tangents, uvs: d.uvs, uvs2: d.uvs2, colors: d.colors, indices: d.indices!, matrix: k.matrix, tint: k.color[0] === 1 && k.color[1] === 1 && k.color[2] === 1 ? null : k.color };
+          // (The shared material reads its table with the second coordinates and nothing with the first.)
+          return { positions: d.positions!, normals: d.normals, tangents: d.tangents, uvs: f ? null : d.uvs, uvs2: f ? null : d.uvs2, uv2: f?.uv2, colors: d.colors, indices: d.indices!, matrix: k.matrix, tint: k.color[0] === 1 && k.color[1] === 1 && k.color[2] === 1 ? null : k.color };
         }),
       );
       const data = new VertexData();
@@ -618,7 +635,7 @@ export class PropBatches {
       data.uvs2 = merged.uvs2;
       data.colors = merged.colors;
       data.indices = merged.indices;
-      const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(part.material)}_${cell.key}`, this.scene);
+      const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(material)}_${cell.key}`, this.scene);
       data.applyToMesh(mesh, false);
       // Its vertices are on the graphics card now and nothing reads them back (a rebuild starts again from the models'
       // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. Jasper's: 1.1
@@ -629,7 +646,7 @@ export class PropBatches {
         // mesh's index list changes with its copies' levels: the count follows the list again.
         (mesh.geometry as unknown as { _totalIndices?: number })._totalIndices = undefined;
       }
-      mesh.material = part.material;
+      mesh.material = material;
       mesh.sideOrientation = part.sideOrientation;
       mesh.hasVertexAlpha = part.hasVertexAlpha;
       mesh.isPickable = false;

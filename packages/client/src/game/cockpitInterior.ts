@@ -138,6 +138,33 @@ export class CockpitInterior {
     this.animate(this.shown.built, drive);
   }
 
+  /**
+   * The loading screen's warm-up (GameView.prewarm): the cockpits of the vehicles on the map (`ids`) made and drawn under
+   * `stage`. They stay made, so the first one you look out of is only shown: making it and its surfaces' shader took a
+   * frame of play. Returns what ends it.
+   */
+  warmDraw(ids: readonly string[], stage: TransformNode): () => void {
+    const drawn: Built[] = [];
+    for (const id of new Set(ids)) {
+      const def = COCKPITS[id];
+      if (!def) continue;
+      const built = this.build(id, def);
+      if (built === this.shown?.built) continue;
+      built.root.parent = stage;
+      built.root.setEnabled(true);
+      drawn.push(built);
+    }
+    return () => {
+      for (const built of drawn) {
+        for (const m of built.root.getChildMeshes()) m.alwaysSelectAsActiveMesh = false;
+        // (Somebody has got in meanwhile: it is theirs.)
+        if (built === this.shown?.built) continue;
+        built.root.setEnabled(false);
+        built.root.parent = null;
+      }
+    };
+  }
+
   private animate(built: Built, drive: CockpitDrive | null): void {
     const now = performance.now();
     const dt = Math.min(0.1, Math.max(0.001, (now - (this.last || now)) / 1000));

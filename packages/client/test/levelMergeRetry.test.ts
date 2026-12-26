@@ -7,7 +7,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { cloudShadowMaterials, enableCloudShadows } from '../src/game/cloudShadows.ts';
+import { cloudShadowMaterials, dressNewMaterials, enableCloudShadows } from '../src/game/cloudShadows.ts';
 import { MapStyler } from '../src/mapMeshes.ts';
 
 /**
@@ -115,6 +115,8 @@ describe('the level merge when a picture fails to load', () => {
     const never = merge();
     await vi.runAllTimersAsync();
     expect(await never).toBe('skipped: TypeError: Failed to fetch');
+    // (As before every frame: cloudShadows.ts.)
+    dressNewMaterials(scene);
     expect(cloudShadowMaterials(scene)).toBeGreaterThan(0);
     // (Thrown away with the sizes merged by then, it left the match without ground, walls, players and guns: Sandgate, 2026-12-23.)
     expect(scene.textures).toContain(shade);
