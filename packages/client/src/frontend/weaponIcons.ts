@@ -42,6 +42,15 @@ export function weaponIcon(weaponId: string, className = 'wicon'): HTMLImageElem
   return model ? modelIcon(model, className) : null;
 }
 
+/** The address of a weapon's side-on picture, its muzzle to the left (weaponModels.ts shows the model the same way round). */
+export async function weaponPicture(weaponId: string): Promise<string> {
+  const model = (await loadWeaponTable()).CORE_WEAPONS[weaponId]!.view.model;
+  const shipped = SHIPPED_WEAPON_ICONS[model];
+  if (shipped) return `${import.meta.env.BASE_URL}weapon-icons/${shipped}`;
+  if (!source) throw new Error(`no picture of ${model}`);
+  return source.get(model, 'side');
+}
+
 /** An <img> of a throwable's model (the Weapon Manager's pictures), or null when it is drawn in code. */
 export function throwableIcon(kind: ThrowableKind, className = 'wicon'): HTMLImageElement | null {
   const model = throwableModel(kind);

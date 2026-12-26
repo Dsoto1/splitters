@@ -1,0 +1,137 @@
+import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
+import type { WeaponDefinition } from '@tiletrigger/shared';
+import { GLB, versioned } from '../assetUrl.ts';
+import type { FileFetcher } from '../content/fileFetcher.ts';
+import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
+import { opticOf } from '../game/optics.ts';
+import { myOpticFor } from '../opticPrefs.ts';
+import { armoryModel } from './armoryData.ts';
+
+/** The longest side of a weapon on show (m): every weapon large, a pistol as big as a rifle. */
+export const SHOW_SIZE = 0.95;
+/** Its textures and shaders are waited for this long (ms) at most before it is shown. */
+const READY_MS = 4000;
+
+/** A weapon to look at: its middle is its node's, its longest side SHOW_SIZE. Out of sight until whoever asked for it shows it. */
+export interface WeaponOnShow {
+  id: string;
+  /** What is turned and placed. */
+  node: TransformNode;
+  /** How tall it stands (m). */
+  tall: number;
+  /** Its sight and its attachments as your loadout has them now. */
+  dress(): Promise<void>;
+  free(): void;
+}
+
+/** A model made in code, not a file. */
+const isMade = (path: string) => path.startsWith('procedural/');
+/** The URL a model's file is fetched from (as content/models.ts loads it). */
+const urlOf = (path: string) => versioned(`${MODEL_BASE}${path}`);
+/** The ways to have a weapon's own model: the sharpest copy, as held, else the one lying about in a match. */
+const waysTo = (d: WeaponDefinition): string[] => [...new Set([armoryModel(d), d.view.model])];
+
+/**
+ * Weapons as the Armory's stage shows them (design/weaponStage.ts), their files through the menu's one fetcher, so that a prefetch and a pick share a
+ * download. A weapon whose own model can't be had is nothing here: a stand-in, as a match has one, would be a wrong picture of it.
+ */
+export class WeaponModels {
+  private readonly made: ModelLibrary;
+
+  constructor(private readonly scene: Scene, private readonly fetcher: () => FileFetcher | null) {
+    this.made = new ModelLibrary(scene);
+  }
+
+  /** This one may be next: its file now, then those of the ones beside it. */
+  soon(d: WeaponDefinition, near: readonly WeaponDefinition[]): void {
+    const fetcher = this.fetcher();
+    if (!fetcher || isMade(armoryModel(d))) return;
+    const later = near.map(armoryModel).filter((p) => !isMade(p)).map(urlOf);
+    fetcher.want([urlOf(armoryModel(d))], 'soon', later);
+    for (const u of later) fetcher.get(u, 'later').catch(() => undefined);
+  }
+
+  /** How much of its file is in (0 to 1); null: nobody knows. */
+  progress(d: WeaponDefinition): number | null {
+    const { loaded, total } = this.fetcher()?.progress(waysTo(d).map(urlOf)) ?? { loaded: 0, total: 0 };
+    return total > 0 ? loaded / total : null;
+  }
+
+  /** The weapon, ready to be drawn; null: its model can't be had. */
+  async get(d: WeaponDefinition): Promise<WeaponOnShow | null> {
+    const { scene } = this;
+    let file: AssetContainer | null = null;
+    let model: TransformNode | null = null;
+    for (const path of waysTo(d)) {
+      try {
+        if (isMade(path)) model = await this.made.instantiate(path, `armory_${d.id}`);
+        else file = await this.load(path);
+        break;
+      } catch {
+        // The next way to have it.
+      }
+    }
+    if (file) model = this.stand(file, `armory_${d.id}`);
+    if (!model) return null;
+    const node = new TransformNode('armoryShow', scene);
+    model.parent = node;
+    const { min, max } = model.getHierarchyBoundingVectors(true);
+    const k = SHOW_SIZE / Math.max(0.05, max.x - min.x, max.y - min.y, max.z - min.z);
+    model.scaling.setAll(k);
+    model.position.set(-((min.x + max.x) / 2) * k, -((min.y + max.y) / 2) * k, -((min.z + max.z) / 2) * k);
+    node.setEnabled(false);
+    let gone = false;
+    let on: { dispose(): void }[] = [];
+    const dress = async () => {
+      const [{ attachOptic }, { attachAttachments, attachmentsFor }] = await Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts')]);
+      if (gone) return;
+      for (const part of on.splice(0)) part.dispose();
+      // (A scope model of our own, content/optics.json `scopeModel`, comes in as the weapon did, its sharper copy.)
+      const scope = (path: string) => this.load(path).then((c) => {
+        const s = this.stand(c, 'armoryScope');
+        s.onDisposeObservable.add(() => c.dispose());
+        return s;
+      });
+      on = [attachOptic(scene, model, d, false, opticOf(d, myOpticFor(d.id)), scope, 'high'), attachAttachments(model, d, false, attachmentsFor(d), scope)].filter((x) => !!x);
+      for (const m of model.getChildMeshes()) m.isPickable = false;
+    };
+    await dress().catch(() => undefined);
+    const until = performance.now() + READY_MS;
+    while (!scene.isDisposed && !model.getChildMeshes().every((m) => m.isReady(true)) && performance.now() < until) await new Promise((r) => setTimeout(r, 30));
+    return {
+      id: d.id,
+      node,
+      tall: (max.y - min.y) * k,
+      dress,
+      free() {
+        gone = true;
+        node.dispose();
+        file?.dispose();
+      },
+    };
+  }
+
+  /** A file's model in the scene, under one node, still. */
+  private stand(file: AssetContainer, name: string): TransformNode {
+    const entries = file.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
+    for (const g of entries.animationGroups) g.stop();
+    const node = new TransformNode(name, this.scene);
+    for (const n of entries.rootNodes) n.parent = node;
+    return node;
+  }
+
+  /** A model's file: from the prefetch's bytes where there are any, else by its URL. */
+  private async load(path: string): Promise<AssetContainer> {
+    const { scene } = this;
+    const url = urlOf(path);
+    const rootUrl = url.slice(0, url.lastIndexOf('/') + 1);
+    const byUrl = () => LoadAssetContainerAsync(url, scene, GLB);
+    const fetcher = this.fetcher();
+    const c = fetcher ? await fetcher.get(url, 'now').then((buf) => (fetcher.take(url), LoadAssetContainerAsync(new Uint8Array(buf), scene, { ...GLB, rootUrl })), byUrl) : await byUrl();
+    if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, scene);
+    return c;
+  }
+}
