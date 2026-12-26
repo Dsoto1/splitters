@@ -133,7 +133,8 @@ export class CockpitInterior {
       built.root.setEnabled(true);
       this.shown = { index, body, built, cut: [], cutDone: false };
     }
-    // The body model loads in the background: cut it once it is there.
+    // The body model loads in the background: cut it once it is there (and the right one, in after its stand-in).
+    if (this.shown.cut.some((c) => c.mesh.isDisposed())) Object.assign(this.shown, { cut: [], cutDone: false });
     if (!this.shown.cutDone) this.cutBody(this.shown, cockpit);
     this.animate(this.shown.built, drive);
   }

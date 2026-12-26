@@ -44,7 +44,8 @@ function view(m: MapDocument, rules: MatchRules) {
   engines.push(engine);
   const scene = new Scene(engine);
   const asked: string[] = [];
-  const models = { instantiateWhole: async (path: string, name: string) => (asked.push(path), new TransformNode(name, scene)) };
+  // (Every file comes: no copy here is a stand-in, so nobody waits for the right one.)
+  const models = { instantiateWhole: async (path: string, name: string) => (asked.push(path), new TransformNode(name, scene)), whenRight: () => undefined };
   const v = Object.create(GameView.prototype) as {
     pickupsDealt: ReadonlySet<string>;
     addPickup(e: PickupEntity, item?: string): void;

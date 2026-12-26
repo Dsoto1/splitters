@@ -870,6 +870,27 @@ export class CharacterAnimator {
   }
 
   /**
+   * The same weapon from another file (the right model, in after its stand-in: ModelLibrary.whenRight), in place of
+   * `old` in whichever hand has it: put exactly where `old` is, shown or hidden as it is, the pose of the hands kept.
+   * False, and nothing done, when neither hand nor the shield arm has `old`.
+   */
+  swapHeld(old: TransformNode, copy: TransformNode): boolean {
+    const held = old === this.weapon, second = old === this.weapon2, worn = old === this.shield?.node;
+    if (!held && !second && !worn) return false;
+    copy.parent = old.parent;
+    copy.position.copyFrom(old.position);
+    copy.rotationQuaternion = (old.rotationQuaternion ?? Quaternion.Identity()).clone();
+    if (!worn) growHeld(copy, this.grip);
+    copy.setEnabled(old.isEnabled(false));
+    if (held) this.weapon = copy;
+    else if (second) this.weapon2 = copy;
+    else this.shield = { node: copy, hold: this.shield!.hold };
+    for (const g of [this.gunPose, this.gunPose2]) if (g.node === old) g.node = copy;
+    old.dispose();
+    return true;
+  }
+
+  /**
    * Dual wielding in third person (docs/GUNPLAY_SPEC.md, "Akimbo / Dual Wield", step 4): the second gun of a pair of
    * the weapon in hand (`hold`'s), in the left hand; null puts it away (both hands back on the one gun). Each gun is
    * then held in one hand, out in front at arm's length (pairView.ts pairHold3p); the animator owns the node.

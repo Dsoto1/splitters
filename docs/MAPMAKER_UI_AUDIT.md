@@ -439,9 +439,10 @@ The editor flows (`e2e/flowMap.mjs EDITOR_UX_FLOWS` and `editor`) and their chec
 | Flow | Checks | Phase 1 controls it touches |
 |---|---|---|
 | `editor` | `editorFlow`, `ziplineChecks`, `dropRouteChecks` | `#ed-name`, `#ed-dirty`, `#ed-open`, `#ed-logic-btn`, `#ed-issues`, **Map properties by Esc**: thumbnail `#ed-thumb-set/-capture/-clear`, plan in `.ed-map-thumbs`, `#ed-cast` |
-| `editorux` | `editoruxFlow`, `editorInterfaceChecks`, `editorTourChecks`, `editorInspectorKeepChecks`, `editorPhase1aChecks` | `#ed-modes` (every tab and its panes), `#ed-pal-tabs`, folding `.ed-panel` + `tiletrigger.editor.panels` across a reload, the outliner (`#ed-ol-*`: 4,096 rows, search, select and frame, hide, lock), favourites `#ed-pal-quick`, `#ed-toolbar` and `#ed-tb-select/place/erase/rotate/delete/keys/help`, `#ed-keys`, `#ed-toolhint`, `#ed-budget`, `#ed-target`, `#ed-bottom`, `#ed-level`, `#ed-level-up`, `#ed-mode-section`, `#ed-tp-play/here`, `#ed-test`, `#ed-test-here`, `#ed-maptest`, `#ed-skill`, `#ed-grid`, `#ed-grid-full`, Export and Import |
+| `editorux`, and `editorpanels` since 2026-12-26 | `editoruxFlow`, `editorTourChecks`, `editorInspectorKeepChecks`, `editorPhase1aChecks`; `editorpanels`: `editorInterfaceChecks`, `editorLayoutChecks` | `#ed-modes` (every tab and its panes), `#ed-pal-tabs`, folding `.ed-panel` + `tiletrigger.editor.panels` across a reload, the outliner (`#ed-ol-*`: 4,096 rows, search, select and frame, hide, lock), favourites `#ed-pal-quick`, `#ed-toolbar` and `#ed-tb-select/place/erase/rotate/delete/keys/help`, `#ed-keys`, `#ed-toolhint`, `#ed-budget`, `#ed-target`, `#ed-bottom`, `#ed-level`, `#ed-level-up`, `#ed-mode-section`, `#ed-tp-play/here`, `#ed-test`, `#ed-test-here`, `#ed-maptest`, `#ed-skill`, `#ed-grid`, `#ed-grid-full`, Export and Import |
 | `editorpieces` | set pieces (parts 1–5), ground, measure | `#ed-inspector` (set-piece inspector, Parts), `#ed-tb-measure`, `#ed-pack`, `#ed-search` |
-| `editortools` | turn, workflow, part B, terrain grid, bot hints, tile options, buried pick | `#ed-plan`, `#ed-new`, `#ed-env-btn`, `#ed-grid`, ▶ Here, PLAY TEST, `#ed-hint`, **Map properties by Esc**: card shot `#ed-card-*` (workflow), notes `#ed-notes-list` (part B), `#ed-prop-*` (measure) |
+| `editortools` | paint, turn, Tile View, workflow | `#ed-plan`, `#ed-new`, `#ed-env-btn`, ▶ Here, PLAY TEST, **Map properties by Esc**: card shot `#ed-card-*` (workflow) |
+| `editorground` (`editortools`' until 2026-12-26) | part B, terrain grid, bot hints, tile options, buried pick, below ground, doors, building up | `#ed-new`, `#ed-env-btn`, `#ed-grid`, `#ed-hint`, **Map properties by Esc**: notes `#ed-notes-list` (part B), `#ed-prop-*` (measure) |
 | `editorenv` | bot test, environment, sky and weather | `#ed-pal-toggle`, `#ed-palette`, `#ed-right`, `#ed-plan`, `#ed-maptest`, **Map properties by Esc**: `#ed-skyweather`, `.ed-tod-preset`, `#ed-weather-*` |
 
 Outside the editor flows, these reach Map properties by Esc too: `canyon` (`#ed-prop-also`), `traffic`
@@ -459,7 +460,7 @@ runs `canyon`, `traffic` and `weaponsets` for any change under `editor/`. **`cov
 - In Map properties: Teams (`#ed-team-*`), Boundary (`#ed-bounds-*`), Blood, Gravity, Fall damage, Glass, Tier, Map
   ID, Description, Min/Max players, Players by mode, Map layers, Dress all, Settle all, `#ed-group-row`.
 
-The new checks Phase 1 needs (in a new `editorLayoutChecks`, inside `editorux`, as `editorux` already holds the
+The new checks Phase 1 needs (in a new `editorLayoutChecks`, inside `editorux`, since 2026-12-26 `editorpanels`, as `editorux` already holds the
 interface checks):
 1. **Every old action still works from its new place.** Click each relocated control (the list above), assert its
    effect (a toggle's `aria-pressed`, a command's undo label, a dialog opening).
