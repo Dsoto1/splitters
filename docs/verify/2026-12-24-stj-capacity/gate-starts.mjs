@@ -2,7 +2,7 @@
 // given, instead of at the one start the match draws by lot. It is the gate's own script, tools/perf/perf96.mjs, with one addition: a
 // scenario "startN" holds the player on the N-th start of the list, looking the way that start looks, with everybody else where the match has
 // them. The list: every STEP-th start with a side (3) that stands in the same place on the two maps named first.
-//   [STEP=3 | START=<id>,<id>] [STAND=40] [KEPT=600] [PERF_MIN_FRAMES=12] [QUALITY=high] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
+//   [STEP=3 | START=<id>,<id>] [STAND=40] [KEPT=600] [KEPT_S=120] [PERF_MIN_FRAMES=12] [QUALITY=high] node gate-starts.mjs <a scratch checkout> <today's map.json> <the finished map.json> <out.json> <built client with a map in it> …
 // Writes the counts, prints them beside each other (all draws, and those without the characters and what they hold) and leaves what drew them, by
 // pass and mesh, in <out.json>.<build>.json for gate-who.mjs. Five minutes of warming up a map, then ten seconds a start. (A copy of the script
 // stands beside the original while it runs: hence a scratch checkout.)
@@ -52,7 +52,7 @@ put('            await sim(PROFILE, true);\n', `            if (scenario.startsW
                 });
                 (row.stood ??= {})[scenario] = stood + ', mirror ' + mirror;
               }
-              if (${+(process.env.KEPT ?? 0)}) (row.kept ??= {})[scenario] = await page.evaluate(${watch.toString()}, [${+(process.env.KEPT ?? 0)}, 6]);
+              if (${+(process.env.KEPT ?? 0)}) (row.kept ??= {})[scenario] = await page.evaluate(${watch.toString()}, [${+(process.env.KEPT ?? 0)}, 6, ${+(process.env.KEPT_S ?? 120)}]);
               await waitFrames(page, 3, FIXTURE_WAIT_MS);
             }
 `);
