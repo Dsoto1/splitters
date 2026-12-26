@@ -31041,6 +31041,18 @@ async function progressionFlow(browser) {
   await page.evaluate(() => document.getElementById('am-again').click());
   const again = await page.waitForFunction((was) => window.__cs?.phase?.() === 'playing' && window.__cs.map === was && document.getElementById('match-progress')?.hidden !== false ? { map: window.__cs.map } : null, acts?.map, { timeout: T(120000) }).then((x) => x.jsonValue(), () => null);
   check(!!again, `Play again starts the same map again, the card gone (${JSON.stringify({ was: acts?.map, again })})`);
+  // A page far behind its own match (RESULTS-SLOW): it stands still over the match's end and all of its pause, half a second here.
+  await page.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+  await sim(page, (m) => {
+    m.rules.intermissionTicks = 30;
+    setTimeout(() => m.endMatch(), 300);
+  });
+  await page.evaluate(() => {
+    for (const end = performance.now() + 4000; performance.now() < end; );
+  });
+  const late = await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false && document.getElementById('am-again'), null, { timeout: T(20000) }).then(() => true, () => false);
+  const after = await page.evaluate(() => ({ phase: window.__cs.phase(), matches: JSON.parse(localStorage.getItem('tiletrigger.career')).matches }));
+  check(late && after.phase === 'intermission' && after.matches === 3, `a page that reads the match's end after its pause still gets the results, the match counted once (${JSON.stringify({ late, ...after })})`);
   await context.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }

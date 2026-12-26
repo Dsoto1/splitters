@@ -654,6 +654,11 @@ export class LocalTransport implements Transport {
     this.toHost({ k: 'hold' });
   }
 
+  /** The match's end was read here, and nothing is asked of its pause (it waits for a page far behind: MatchHost.waitForPage). */
+  heardEnd(): void {
+    this.toHost({ k: 'heardend' });
+  }
+
   /** Between matches: open the vote on these maps (the page picked them from our suite). */
   openVote(options: VoteOption[]): void {
     this.toHost({ k: 'voteopen', options });
