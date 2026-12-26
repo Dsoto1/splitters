@@ -78,7 +78,7 @@ describe('Jungle Ruins refresh tiles', () => {
   });
 
   it('the beam over the overgrown ruins reads as weathered wood, not as a black plate', () => {
-    const beam = coreCatalog.get('jungle.overgrown_ruin')!.solids.filter((b) => b.kind === 'trim' && b.yaw === -0.7);
+    const beam = coreCatalog.get('jungle.overgrown_ruin')!.solids!.filter((b) => b.kind === 'trim' && b.yaw === -0.7);
     expect(beam).toHaveLength(1);
     const { material, tint } = beam[0]!.surface!;
     const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
