@@ -1776,7 +1776,7 @@ count what it stores (a placement is one entry, at most 1024).
 
 ### Painted characters (the Characters page)
 
-Five characters have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Collection"): Balam, Juno, Rio,
+Five characters have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"): Balam, Juno, Rio,
 T-350 and Quartzanox. Astra (GPT) made them for the owner with OpenAI image generation; the owner chose them on
 2026-12-23. The paintings themselves never ship and lie in no folder here, only in the repository's history
 (the branch `wip/gpt-engine-audit`, commit 266e854186).
