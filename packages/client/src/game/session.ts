@@ -206,11 +206,11 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
-import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.ts';
+import { type PadChoice, defaultPads, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
@@ -221,7 +221,9 @@ import { shorterHalfTan } from './viewsProbe.ts';
 import { fourStrip, panelHtml, threeStrip, type StripInput } from './fourStrip.ts';
 import { dealtPickups } from './matchPreload.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
-import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
+import { couchLineup, couchSeats, lineupPads, seatName, seatSecond, unseatSecond } from '../couchSeats.ts';
+import { couchLineOf, couchLineShown } from './couchJoin.ts';
+import { type HeldChange, HeldPicture, type Programs } from './heldPicture.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
@@ -275,7 +277,7 @@ import { sendPlayReport } from '../communityMaps.ts';
 import { statusColor } from './arsenalVisuals.ts';
 import { InputState, saveMousePrefs } from './input.ts';
 import { saveSeatStickPrefs, type SeatStickPrefs } from './mousePrefs.ts';
-import { rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
+import { loadGuests, newcomer, rememberSeatControls, rememberSeatPicks } from '../couchGuests.ts';
 import { ASSIST_CONE, aimAssistChoice, aimAssistIn, aimAssistPull, onTargetCone, saveSeatAimAssist, stickSlowdown } from './aimAssist.ts';
 import { CATEGORY_ACTIONS, hintKey } from './keyBindings.ts';
 
@@ -349,6 +351,8 @@ const moveKeys = (): string => {
   return k.every((x) => x.length === 1) ? k.join('') : k.join('/');
 };
 
+/** Somebody who sat down in the match and isn't alive after this waits for a round: their view is as good as it gets. */
+const SAT_MS = 700;
 /** Kills this close together escalate the kill marker (and its sound). */
 const MULTI_KILL_MS = 4000;
 /** How near (m) your middle comes to a prize bubble's to find it. */
@@ -1175,6 +1179,7 @@ export class GameSession {
       opts.transport.botDebug((f) => v.update(f));
     }
     this.playerSeat.input = new InputState(opts.canvas);
+    this.held = new HeldPicture(opts.canvas, $('pause'), () => (this.view.scene.getEngine() as unknown as { _compiledEffects?: ReturnType<Programs> })._compiledEffects, () => this.viewsReady());
     if (opts.onFoot) {
       this.thirdPerson = opts.onFoot.thirdPerson;
       this.shoulder.left = opts.onFoot.left;
@@ -1302,6 +1307,12 @@ export class GameSession {
       opts.audio.unlock();
       // (Whoever asks for play is there: the idle rule hears of it with the next input.)
       this.input.noteHand();
+      // Under a held picture the menu stays up until the views are there: nobody plays blind (viewsReady). The mouse is
+      // taken all the same, while the browser gives it for this press.
+      if (this.held.busy && !this.playAsked) {
+        this.playAsked = true;
+        this.drawPause(true);
+      }
       if (this.touch) {
         // A phone plays fullscreen (no browser bars over the controls) where it can, turned sideways.
         if (!this.input.touchEngaged && !isFullscreen() && !testMode()) void toggleFullscreen().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
@@ -1371,6 +1382,8 @@ export class GameSession {
         // with Menu; only the first turns Reduce flashing off (docs/SPLIT_SCREEN.md, "Reduce flashing").
         pads: () => {
           const out: { seat: number; pad: Gamepad }[] = [];
+          // (Player 1 on the keyboard asked for a player: the controllers are free, their A sits somebody down.)
+          if (this.couchAsked) return out;
           const first = seatPad(this.input.padChoice);
           if (first) out.push({ seat: 0, pad: first });
           for (const o of this.others) {
@@ -1386,6 +1399,8 @@ export class GameSession {
       },
       signal,
     );
+    // Split screen in the match: a second player sits down, or leaves (couchJoin.ts).
+    $('pause-couch-act').addEventListener('click', () => this.couchPressed(), { signal });
     // Classes: pick your next class from the menu too.
     $('pause-class').addEventListener(
       'click',
@@ -2052,15 +2067,27 @@ export class GameSession {
       // (The mouse is let go a frame after the press; on a frame longer than the time allowed, the frames count.)
       this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
-      $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
-      this.showMouse();
-      this.showAssist();
-      this.showShoulder();
+      this.couchAsked = this.couchSure = false;
+      // (Alone, the first controller is the one that plays them: a press on another was somebody else's.)
+      const first = standardPads()[0];
+      this.menuPad = first !== undefined && hintMode() === 'pad' && lastPadIndex() === first ? first : 'none';
+      this.couchRefused = null;
+      this.freePads = null;
+      this.showPauser();
+      this.couchPads();
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
       this.pauseMenu.opening();
       this.drawPause(true);
       ($('resume') as HTMLButtonElement).focus({ preventScroll: true });
     }
+  }
+
+  /** Whose the pause menu is: its heading, and the settings that are each player's own. */
+  private showPauser(): void {
+    $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
+    this.showMouse();
+    this.showAssist();
+    this.showShoulder();
   }
 
   /** What the pause menu shows about the match: its line (map, mode, time), the scores, your online state. */
@@ -2073,6 +2100,7 @@ export class GameSession {
     if (this.pauseMenu.tab === 'match') {
       this.hud.renderPauseScores($('pause-scores'), this.scores, this.slot, this.phase === 'intermission');
     }
+    this.drawCouchLine();
     ($('pause-class') as HTMLButtonElement).hidden = !this.classesOn;
     $('pause-class').textContent = this.others.length ? `Change class (${seatName(this.pausedBy)})` : 'Change class';
     this.drawSpectateButton();
@@ -3152,6 +3180,7 @@ export class GameSession {
     this.opts.transport.close();
     this.abort.abort();
     this.input.dispose();
+    this.held.dispose();
     this.dropCouch();
     this.activeSound.stop();
     this.engineSound.stop();
@@ -3443,6 +3472,9 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        this.held.drop();
+        // (Whoever was on their way in sits down with everyone, or presses A again.)
+        this.couchJoining = false;
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
@@ -3500,7 +3532,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), heldOverlay: () => this.held.overlay(), floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -4175,7 +4207,17 @@ export class GameSession {
         // Split screen: the host's answer to a seat sitting down (its place in the match) or leaving.
         const o = this.others.find((x) => x.index === msg.i);
         if (!o) break;
-        if (msg.slot === null && msg.reason) this.hud.note(`${seatName(msg.i)} can't join: ${msg.reason}`);
+        if (msg.slot === null && msg.reason) {
+          this.hud.note(`${seatName(msg.i)} can't join: ${msg.reason}`);
+          // (Sat down in the match: the screen is player 1's alone again, and the line says why.)
+          if (this.couchJoining) {
+            this.couchRefused = `${seatName(msg.i)} can't join: ${msg.reason}`;
+            this.leaveCouch(false);
+            break;
+          }
+        }
+        this.couchJoining = false;
+        this.couchSatAt = performance.now();
         o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
         if (this.lastRoster) o.roster(this.lastRoster);
         if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules.mode);
@@ -4632,7 +4674,7 @@ export class GameSession {
   }
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
-  private sitCouch(): void {
+  private sitCouch(ask = true): void {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
@@ -4641,9 +4683,7 @@ export class GameSession {
     const connected = standardPads();
     const chosen = lineupPads(n, connected);
     const owners = new PadOwners(chosen?.pads ?? defaultPads(n, connected), [...(navigator.getGamepads?.() ?? [])], chosen?.missing ?? []);
-    this.padOwners = owners;
-    this.padsAbort = new AbortController();
-    window.addEventListener('gamepaddisconnected', (e) => owners.drop(e.gamepad.index), { signal: this.padsAbort.signal });
+    const signal = this.watchPads(owners);
     const pads = Array.from({ length: n }, (_, i) => owners.padOf(i));
     this.input.padChoice = pads[0]!;
     // (Their key hints go by their own device from here: inputMode.ts hintMode.)
@@ -4656,7 +4696,7 @@ export class GameSession {
     this.couchGoal = '';
     if (panel) {
       this.sizeCouchMap();
-      window.addEventListener('resize', () => this.sizeCouchMap(), { signal: this.padsAbort.signal });
+      window.addEventListener('resize', () => this.sizeCouchMap(), { signal });
     }
     this.view.setSeats(n);
     $('two-layout-row').hidden = n !== 2;
@@ -4668,8 +4708,8 @@ export class GameSession {
         this.view.setSideBySide(side);
       };
       lay();
-      window.addEventListener('resize', lay, { signal: this.padsAbort.signal });
-      window.addEventListener(TWO_LAYOUT_EVENT, lay, { signal: this.padsAbort.signal });
+      window.addEventListener('resize', lay, { signal });
+      window.addEventListener(TWO_LAYOUT_EVENT, lay, { signal });
     }
     this.floorWatch = n >= 3 && perfOn('splitscale') ? new FloorWatch(n) : null;
     this.quarter = quarterView(n);
@@ -4719,16 +4759,170 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    for (const o of this.others) {
-      const card = couchLineup()?.[o.index];
-      const op = seatPicks(card?.sight, card?.picks);
-      this.seatOptics.set(o.index, op ?? {});
-      transport.addSeat!(o.index, seatName(o.index), card?.look, op);
-    }
+    if (ask) this.askPlaces();
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n, pads: () => ({ pads: this.others.map((o) => o.seat.input?.padChoice), first: this.input.padChoice, lost: this.padOwners?.lostSeats() ?? [] }) };
     if (owners.lostSeats().length) this.padsLost(owners.lostSeats());
+  }
+
+  /** The screen's other players ask the host for their places. */
+  private askPlaces(): void {
+    for (const o of this.others) {
+      const card = couchLineup()?.[o.index];
+      const op = seatPicks(card?.sight, card?.picks);
+      this.seatOptics.set(o.index, op ?? {});
+      this.opts.transport.addSeat!(o.index, seatName(o.index), card?.look, op);
+    }
+  }
+
+  /** `owners` keep the controllers from now; what listens for as long as they do hangs on the signal given back. */
+  private watchPads(owners: PadOwners): AbortSignal {
+    this.padsAbort?.abort();
+    this.padsAbort = new AbortController();
+    this.padOwners = owners;
+    window.addEventListener('gamepaddisconnected', (e) => owners.drop(e.gamepad.index), { signal: this.padsAbort.signal });
+    return this.padsAbort.signal;
+  }
+
+  /*
+   * A second player sits down in the running match, or leaves it (docs/design/2026-12-26-couch-midmatch.md, step 1): the
+   * pause menu's Match tab has the line (couchJoin.ts).
+   */
+
+  /** Player 1, on the keyboard, asked for a player; leaving was pressed once; why the last one couldn't sit down. */
+  private couchAsked = false;
+  private couchSure = false;
+  private couchRefused: string | null = null;
+  /** Somebody sat down in the match and the host hasn't answered yet. */
+  private couchJoining = false;
+  private couchSatAt = 0;
+  /** Play was asked for (Resume, Respawn…) while the last picture is held over a change of views. */
+  private playAsked = false;
+
+  /** Change the views under the last picture; until they are there the pause menu stays (input.ts `blocked`). */
+  private changeViews(change: HeldChange): void {
+    if (this.held.over(change)) this.input.blocked = true;
+  }
+
+  /** The new views are there and the picture dissolves: whoever asked for play while it was held is in play now. */
+  private viewsReady(): void {
+    const asked = this.playAsked;
+    this.playAsked = false;
+    this.input.blocked = false;
+    if (this.closed) return;
+    // (The mouse went again, or the browser refused it so soon after an Esc.)
+    if (asked && !this.input.locked) this.takeMouse?.();
+    this.updatePause();
+    // (Listening from now, as the line says.)
+    this.couchPads();
+    this.drawPause(true);
+  }
+  /** The last picture over the change of views (heldPicture.ts). */
+  private readonly held: HeldPicture;
+
+  /** While the line listens: player 1's own controller, and the free ones (padOwners.ts `open`). */
+  private freePads: PadOwners | null = null;
+
+  private couchLineUp(): boolean {
+    const o = this.opts;
+    return couchLineShown({ local: o.transport instanceof LocalTransport, special: !!(o.range || o.exitOnF5 || o.tutorial || o.story), playing: this.phase !== 'intermission' && !this.loadingUp, offered: splitScreenOffered(isTouchDevice(), standardPads().length), seats: 1 + this.others.length });
+  }
+
+  /**
+   * Player 1's own controller as somebody sits down: the one they kept, else what they opened the menu with (menuPad: read
+   * then, for the newcomer's first press makes theirs the last one used).
+   */
+  private ownPad(): 'none' | number {
+    return this.padOwners ? this.padOwners.chosen(0) : this.menuPad;
+  }
+  private menuPad: 'none' | number = 'none';
+
+  /** The line on the pause menu's Match tab, and while it asks for a player, one look at the free controllers. */
+  private drawCouchLine(): void {
+    const up = this.couchLineUp();
+    $('pause-couch').hidden = !up;
+    if (!up) return void (this.freePads = null);
+    const ownPad = this.ownPad() !== 'none';
+    // (Nothing to press while a change is under its picture: neither the button nor a controller's A is read then.)
+    const busy = this.couchJoining && !this.playAsked ? `${seatName(1)} is joining…` : !this.held.busy ? null : this.others.length || this.couchJoining ? 'Getting both views ready…' : 'Getting your view ready…';
+    const { text, button } = couchLineOf({ seats: 1 + this.others.length, ownPad, asked: this.couchAsked, busy, by: this.pausedBy, second: seatName(1), sure: this.couchSure, refused: this.couchRefused });
+    const count = $('pause-couch-count');
+    const act = $('pause-couch-act') as HTMLButtonElement;
+    if (count.textContent !== text) count.textContent = text;
+    if (act.textContent !== (button ?? '')) act.textContent = button ?? '';
+    act.hidden = button === null;
+  }
+
+  /** One frame of the pause menu: while its line asks for a player, A on a free controller sits them down. */
+  private couchPads(): void {
+    const own = this.ownPad();
+    const asks = !this.others.length && !this.held.busy && !this.couchRefused && this.pauseMenu.tab === 'match' && (own !== 'none' || this.couchAsked) && this.couchLineUp();
+    if (!asks) return void (this.freePads = null);
+    const pads = [...(navigator.getGamepads?.() ?? [])];
+    if (!this.freePads) {
+      this.freePads = new PadOwners([own], pads);
+      this.freePads.open = true;
+      return;
+    }
+    const { joined } = this.freePads.frame(pads);
+    if (joined !== undefined) this.joinCouch(joined);
+  }
+
+  /** The line's button: ask for a player, or let the second one go (asked once). */
+  private couchPressed(): void {
+    if (this.held.busy) return;
+    if (!this.others.length) {
+      this.couchRefused = null;
+      this.couchAsked = this.ownPad() === 'none';
+      // (Listening from this moment, not from the next frame: a press on a slow page counts.)
+      this.couchPads();
+    } else if (!this.couchSure) this.couchSure = true;
+    else this.leaveCouch();
+    this.drawPause(true);
+  }
+
+  /** The player on controller `pad` sits down as player 2, in a bot's place. */
+  private joinCouch(pad: number): void {
+    const own = this.ownPad();
+    this.freePads = null;
+    this.couchAsked = false;
+    this.couchJoining = true;
+    // (Their place is asked for when their view can be drawn: the match goes on, and nobody is shot behind a picture.)
+    this.changeViews({
+      change: () => {
+        seatSecond(own, newcomer(pad, loadGuests(currentAccount()?.sub ?? null)));
+        this.sitCouch(false);
+        this.showPauser();
+      },
+      views: () => this.askPlaces(),
+      done: () => !this.couchJoining && this.others.every((o) => o.seat.local?.alive || performance.now() - this.couchSatAt > SAT_MS),
+    });
+    this.drawPause(true);
+  }
+
+  /** The second player leaves: a bot takes the place, the screen is player 1's again (`tell`: the host doesn't know yet). */
+  private leaveCouch(tell = true): void {
+    this.couchSure = false;
+    // (Refused while their picture is held: that change is over, and this one goes under the same picture.)
+    this.held.forget();
+    this.changeViews({ change: () => this.unseatCouch(tell) });
+  }
+
+  private unseatCouch(tell: boolean): void {
+    const own = this.ownPad();
+    if (tell) this.opts.transport.dropSeat?.(1);
+    unseatSecond();
+    this.seatOptics.delete(1);
+    this.couchJoining = this.couchSure = false;
+    this.dropCouch(true);
+    // Player 1 keeps the device they have: the controller that is free now must not play them too.
+    const owners = new PadOwners([own], [...(navigator.getGamepads?.() ?? [])]);
+    this.watchPads(owners);
+    this.setSeatPad(0, owners.padOf(0));
+    this.pausedBy = 0;
+    this.showPauser();
+    this.drawPause(true);
   }
 
   /** Each seat's controller kept through the match (padOwners.ts), and the browser's word that one went. */
@@ -4761,10 +4955,30 @@ export class GameSession {
     this.padNoteAt = performance.now();
   }
 
+  /**
+   * Alone again after somebody left, and back in play: any controller plays player 1 as before anybody sat down, once
+   * nothing is held on it (the press or the stick that closed the menu, or that the one who left still holds, moves nobody).
+   */
+  private padBack(owners: PadOwners): boolean {
+    const first = standardPads()[0];
+    const own = owners.chosen(0);
+    if (!$('pause').hidden || (own !== 'none' && own !== first)) return false;
+    const pad = first === undefined ? null : navigator.getGamepads?.()[first];
+    if (own === 'none' && pad && (pad.buttons.some((b) => b.pressed || b.value > 0.1) || pad.axes.some((v) => Math.abs(v) > 0.25))) return false;
+    this.padOwners = null;
+    this.padsAbort?.abort();
+    this.padsAbort = null;
+    this.input.padChoice = 'first';
+    setFirstPad('first');
+    if (own === 'none') this.input.rebasePad();
+    return true;
+  }
+
   /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
   private padsFrame(now: number): void {
     const owners = this.padOwners;
     if (!owners) return;
+    if (!this.others.length && this.padBack(owners)) return;
     const change = owners.frame([...(navigator.getGamepads?.() ?? [])]);
     for (const i of change.lost) this.setSeatPad(i, owners.padOf(i));
     for (const f of change.found) {
@@ -4810,8 +5024,8 @@ export class GameSession {
   }
 
   /** The screen's other players leave with the match (or before the next one is set up). */
-  private dropCouch(): void {
-    if (!this.others.length && !this.undoSplit) return;
+  private dropCouch(keep = false): void {
+    if (!this.others.length && !this.undoSplit && !this.padOwners) return;
     for (const o of this.others) o.dispose();
     this.others = [];
     this.seatRooms.length = 0;
@@ -4834,7 +5048,7 @@ export class GameSession {
     this.padsAbort = null;
     this.input.onMenu = null;
     this.pauseAsk = null;
-    this.view.setSeats(1);
+    this.view.setSeats(1, keep);
     this.view.setSideBySide(false);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }
@@ -5672,6 +5886,7 @@ export class GameSession {
 
   private drawFrame(t0: number): void {
     if (!$('pause').hidden) {
+      this.couchPads();
       this.pauseMenu.pollPad();
       this.drawPause();
     }
@@ -6054,7 +6269,7 @@ export class GameSession {
       this.view.useSeat(0);
       // Their ears (docs/SPLIT_SCREEN.md, "Sound"): a sound in the world is heard by the local player nearest to it.
       this.opts.audio.setEars(this.others.map((o) => o.ear()).filter((e): e is Ear => !!e));
-    }
+    } else this.padsFrame(now);
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities);
       // Physics barrels drawn on the remote players' clock (between snapshots, as everyone else is).
@@ -6256,10 +6471,15 @@ export class GameSession {
     // behind it: the editor flow's TEST-start flake (2026-11-18). Those shaders build after the map, under the loading screen.
     if (!this.map) return;
     this.view.behindVeil = this.loadingUp && perfOn('veildraws');
-    if (!perfProbe.on) return this.view.render();
+    this.held.before(performance.now());
+    if (!perfProbe.on) {
+      this.view.render();
+      return this.held.after(performance.now());
+    }
     this.view.countDraws();
     const r0 = performance.now();
     this.view.render();
+    this.held.after(performance.now());
     const end = performance.now();
     perfProbe.render = end - r0;
     const counts = this.view.perfCounts();

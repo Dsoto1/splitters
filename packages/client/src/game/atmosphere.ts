@@ -444,7 +444,7 @@ export class Atmosphere {
     this.highEffects = fx;
     const fxaa = fx.samples <= 1;
     if (this.oneView) Object.assign(this.oneView, { samples: fx.samples, fxaa });
-    if (this.cameras.length > 1) return;
+    if (this.cameras.length > 1 || this.splitKept) return;
     if (p.samples !== fx.samples) p.samples = fx.samples;
     if (p.fxaaEnabled !== fxaa) p.fxaaEnabled = fxaa;
   }
@@ -478,12 +478,18 @@ export class Atmosphere {
     this.budget = b;
   }
 
-  setCameras(cameras: readonly Camera[]): void {
+  /**
+   * `keep`: one camera again in the middle of a match (a player left the screen): anti-aliasing and ambient occlusion
+   * stay as two views have them until the next map (oneViewAgain), for changing them back builds a hundred programs in play.
+   */
+  setCameras(cameras: readonly Camera[], keep = false): void {
     const was = this.cameras.length ? this.cameras : [this.camera];
     const next = cameras.length ? [...cameras] : [this.camera];
     this.cameras = next;
     this.boxAt = null;
     const many = next.length > 1;
+    const split = many || (keep && was.length > 1) || (keep && this.splitKept);
+    this.splitKept = split && !many;
     this.seatCascades(many ? next.filter((cam) => cam !== this.camera) : []);
     const p = this.pipeline;
     if (p) {
@@ -494,8 +500,8 @@ export class Atmosphere {
       const bloom = many ? this.budget.bloom : 1;
       p.bloomWeight = this.oneView.bloom * bloom;
       if (p.bloomEnabled !== bloom > 0) p.bloomEnabled = bloom > 0;
-      const samples = many ? 1 : this.oneView.samples;
-      const fxaa = many ? true : this.oneView.fxaa;
+      const samples = split ? 1 : this.oneView.samples;
+      const fxaa = split ? true : this.oneView.fxaa;
       if (p.samples !== samples) p.samples = samples;
       if (p.fxaaEnabled !== fxaa) p.fxaaEnabled = fxaa;
     }
@@ -503,11 +509,11 @@ export class Atmosphere {
       // Ambient occlusion is one view's (its pre-pass draws for one camera's size): off while the screen is split.
       const manager = this.scene.postProcessRenderPipelineManager;
       try {
-        if (many && !this.aoParked) {
+        if (split && !this.aoParked) {
           manager.detachCamerasFromRenderPipeline('atmosAO', [this.camera]);
           this.aoParked = true;
           shadesPictureOf(this.scene, null);
-        } else if (!many && this.aoParked) {
+        } else if (!split && this.aoParked) {
           manager.attachCamerasToRenderPipeline('atmosAO', [this.camera]);
           this.aoParked = false;
           shadesPictureOf(this.scene, this.camera);
@@ -586,6 +592,13 @@ export class Atmosphere {
 
   /** Ambient occlusion is detached while the screen is split (setCameras). */
   private aoParked = false;
+  /** One camera with a split screen's settings kept (setCameras `keep`). */
+  private splitKept = false;
+
+  /** The next map loads behind its own screen: one view has its own settings back. */
+  oneViewAgain(): void {
+    if (this.splitKept) this.setCameras(this.cameras);
+  }
 
   /** What High draws on this device (null below High): tests and the perf tools read it. */
   highEffects: HighEffects | null = null;

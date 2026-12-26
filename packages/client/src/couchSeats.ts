@@ -110,6 +110,22 @@ export function couchOthers(): { i: number; name: string; look?: string; side?: 
   });
 }
 
+/**
+ * A match player 1 began alone gets its second player (the pause menu's Add a player): from here two sit there, for this
+ * match and the next maps. `first`: player 1's own controller ('none': the keyboard and mouse).
+ */
+export function seatSecond(first: 'none' | number, second: CouchSeat): void {
+  sides.length = 0;
+  setCouchSeats(2);
+  setCouchLineup([{ pad: first }, second]);
+}
+
+/** The second player left the match: one player again. */
+export function unseatSecond(): void {
+  setCouchSeats(1);
+  lineup = null;
+}
+
 /** Seat `i`'s place in the lineup changed in the match (a guest's controls set in their pause menu). */
 export function updateLineupSeat(i: number, patch: Partial<CouchSeat>): CouchSeat | null {
   const seat = lineup?.[i];
