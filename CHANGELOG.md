@@ -8,11 +8,18 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
+- With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
+- MapMaker: type a value and go on: after Tab or a click on the next field you can type at once in every panel (before, the field lost the focus, what you typed was dropped, and Backspace deleted the thing); a button or a list pressed right after typing works at the first try; a number is never saved half typed; Ctrl+Z takes your last edit back though a field has the focus.
+- Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.
 - MapMaker: "Settle on ground" sets a picked thing down on the floor under it on any storey, however little it hovers, with what stands on it if that is picked too; before, a chair just over an upper floor stayed in the air.
 - MapMaker: a Dorm Bay's one large room behind the arched window can be a bedroom for four cadets (South side, "One room: four cadets").
+- Bots that come to a ladder from behind or from the side walk round to its front and climb; some went back and forth under the ledge above, or hung there.
+- Bots walk round an ammo box in their way; they ran into it and stood there for a second or two.
+- Bots that end up behind an open door or in a corner indoors find their way out again; under a low ceiling some hopped on the spot.
+- On High, maps with water or a low sun give the graphics card less to draw: trees, plants and props far from the water or out of the sun's line no longer count for the water's depth and the sun's shafts.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
 - St. Jasper's Military Academy: beside the arches of Harlan Pryce's low west wing the wall ends on one stone foot, no longer on two short ends that looked like loose stubs.
@@ -32,6 +39,8 @@ made only on a commit that passed CI on a check branch.
 - Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
 - St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
 - Split screen: a second player can sit down in a match you started alone, and leave it. Pause, open Match, and press A on a free controller (on the keyboard, press Add a player first). They take a bot's place, and a bot takes it back when they go.
+- Fairer sides: both teams' bots now get the same mix of characters, whatever the size of the teams, and also when a map brings its own bots. Before, with 5, 6, 7 or 10 a side, one team had more attackers.
+- Bots lying on a lookout no longer give it up because they crawl back to it slowly.
 - Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Through a scope, things far away keep their detail: market stalls their stripes, containers their doors. They were drawn as the plain shapes meant for the naked eye.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.

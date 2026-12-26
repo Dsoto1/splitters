@@ -97,6 +97,28 @@ describe('a second player sits down in a running match, and leaves it', () => {
     expect(seat()).toMatchObject({ i: 1, slot: null });
   });
 
+  it("an EMP on the bot whose place it was, or on the one who leaves, jams nobody who sits down or stays (the EMP's display: empOut.ts)", async () => {
+    const { host, match, one, seat, second, next, bots, all } = await playing('core.tdm');
+    const bot = bots()[0]!;
+    next(bot);
+    const eu = (c: Combatant) => match.privateState(c.slot)!.eu;
+    const jam = (c: Combatant) => ((c as unknown as { emp?: number }).emp = match.tick + 180);
+    jam(bot);
+    host.seatJoin(1, 'Two');
+    const two = second()!;
+    expect(two.slot).toBe(seat().slot);
+    expect([eu(two), eu(one)]).toEqual([undefined, undefined]);
+    // Player 1's own goes on through a neighbour coming and going, and is theirs alone.
+    const until = jam(one);
+    expect([eu(two), eu(one)]).toEqual([undefined, until]);
+    jam(two);
+    host.seatLeave(1);
+    expect(eu(one)).toBe(until);
+    expect((all().find((c) => c.slot === two.slot) as unknown as { emp?: number }).emp).toBeUndefined();
+    host.seatJoin(1, 'Two');
+    expect(eu(second()!)).toBeUndefined();
+  });
+
   it('Bomb: the bomb that bot had lies on the ground for the others, and so does the leaver\'s', async () => {
     const { host, match, one, sides, lives, second, next, bots } = await playing('core.bomb');
     const mode = (match as unknown as { mode: { carrier: number | null } }).mode;

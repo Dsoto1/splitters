@@ -45,6 +45,7 @@ import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
 import { seededRng, testMode } from './testMode.ts';
+import { watchCalm } from './game/reduceFlashing.ts';
 import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
 import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { guardRoute, isCurrentRoute } from './routeGuard.ts';
@@ -61,6 +62,8 @@ const params = new URLSearchParams(location.search);
 const TEST = testMode();
 // Phones and tablets: html.touch (bigger tap targets; the match shows on-screen controls).
 markTouchDevice();
+// html.calm: the style sheet's calm rules, from the first screen on (Reduce flashing).
+watchCalm();
 // …and, just after the menu's first JS, no page zoom and the iPhone's Add to Home Screen line (phone.ts).
 if (isTouchDevice()) void import('./phone.ts').then((m) => m.installPhone());
 // Browser tests drive the page at once: no start-up loading screen in test mode.

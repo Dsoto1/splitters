@@ -12,6 +12,7 @@ import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/item
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, type PlayerInput } from '../sim/movement.ts';
 import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
+import type { Ladder } from '../sim/movement.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
@@ -310,6 +311,8 @@ export interface BotWorldView {
    * this bot may ride it (team lines are shut to the other teams).
    */
   ziplines?: readonly { start: Vec3; end: Vec3; on: boolean }[];
+  /** The map's ladders (a navmesh link up and down each): where their rungs are, which the link's ends don't say (its foot is as near them as the navmesh gets). */
+  ladders?: readonly Ladder[];
   /**
    * Squad order (NPCs) or co-op goal (Player Bots): when not fighting, go here
    * instead of roaming, and wait within `radius` of it. Objective goals (CTF)
@@ -473,6 +476,15 @@ const CONCEAL_SPOT = 4;
 const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
+/** Moved less than this (m) over that window while going somewhere: stuck. */
+const STUCK_M = 0.6;
+/**
+ * Lying down or crouched it goes slower than that on purpose (a sniper crawls back to its post at 0.57 m/s): stuck only
+ * under this share of the pace it means to go (the rest is room for a slope, or a wall it brushes along).
+ */
+const STUCK_LOW_SHARE = 0.25;
+/** Further than this (m) off the post it holds (a fight, a grenade), it walks back by its route; nearer it creeps straight back. */
+const POST_CREEP_M = 4;
 /** How long a place where a bot jammed again and again is closed to it (s), and how wide when nothing it knows of stands there (m). */
 const JAM_SHUT = 30;
 const JAM_R = 1.1;
@@ -709,6 +721,12 @@ const SLAB_DRIFT = 0.35;
 const LEDGE_RADIUS = 0.2;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
+/** In front of a ladder's rungs (at least this far out from them, m) and within their width and this much (movement.ts ladderAt takes hold up to 0.2 beside them): from there the way in is the way up. */
+const RUNGS_OUT = 0.3;
+const RUNGS_SIDE = 0.15;
+/** Where a bot heads that isn't: this far out from the middle of the rungs (m), and from this near the foot of its route on. */
+const RUNGS_FRONT = 0.55;
+const RUNGS_NEAR = 1;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
 const SEPARATE_MAX = 0.8;
 /** Ticks between looks for a still hull in the way (pastHulls). */
@@ -772,6 +790,15 @@ const EASE_IN_K = 1 - Math.exp(-TICK_DT / 0.12);
 const BACK_ANGLE = 0.45;
 const BACK_CHECK_TICKS = 12;
 const GROUND_REACH = { x: 0.5, y: 1.2, z: 0.5 };
+
+/** In front of a ladder's rungs and within their width: a body there goes up as it walks in facing them (sim/movement.ts ladderAt). */
+function beforeRungs(l: Ladder, p: Vec3): boolean {
+  const dx = p.x - l.pos.x;
+  const dz = p.z - l.pos.z;
+  const fx = Math.sin(l.yaw);
+  const fz = Math.cos(l.yaw);
+  return dx * fx + dz * fz > RUNGS_OUT && Math.abs(dx * fz - dz * fx) < l.width / 2 + RUNGS_SIDE;
+}
 
 /** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.6 at the spot. */
 const ARRIVE_EASE = 1;
@@ -2569,6 +2596,12 @@ export class BotBrain {
         return { moveYaw, stance: 0, moveScale: 1 };
       }
     }
+    // Well off the spot it holds, or with something between them (a wall it fought round): on its feet, by its route.
+    // (Straight back on its belly it pushed along the wall, or crawled for a minute.)
+    if (d > POST_CREEP_M || (d > 1.2 && !view.nav.walkable(me, spot.pos))) {
+      const moveYaw = this.followPathTo(view, spot.pos, false);
+      if (moveYaw !== null) return { moveYaw, stance: 0, moveScale: 1 };
+    }
     const sweepWide = p.kind === 'sniper' ? 0.35 : 0.7;
     // (A shot at it from anywhere, and for a camper a remembered enemy within the spot's view: watched instead
     // (memory.ts). A sniper otherwise keeps to its lane: looking off it at old sightings cost its scoped kills.)
@@ -4275,7 +4308,7 @@ export class BotBrain {
     // foot, a hop is what gets you on or off it.)
     // (Strafing on the spot in a fight isn't being stuck: its runs reverse when something stops them, updateStrafe; a
     // stuck recovery there only threw away its cover and route. Going somewhere, or backing off, is judged.)
-    if ((this.checkStuck(view, this.meantToMove && (moveYaw !== null || backOff)) && (!me.climbing || me.grounded)) || this.jumpNext) {
+    if ((this.checkStuck(view, this.meantToMove && (moveYaw !== null || backOff), STANCES[stance].speed * PLAYER.runSpeed * Math.min(1, hypot(forward, right))) && (!me.climbing || me.grounded)) || this.jumpNext) {
       buttons |= BUTTON_JUMP;
       this.jumpNext = false;
     }
@@ -6226,6 +6259,8 @@ export class BotBrain {
         this.driveLeft = { left: Infinity, tick };
       }
       let ctl = holding ? { forward: 0, right: 0 } : steer(this.drive, tick, m, aimPt, left);
+      // Stopped by an EMP: it waits for the power, not stuck and not getting nowhere (steer's watch starts again after).
+      const waiting = !!m.stopped;
       // Its speed hint: off the throttle above it.
       if (guided?.speed && (m.speed ?? 0) > guided.speed) ctl = { ...ctl, forward: Math.min(ctl.forward, 0) };
       // A gun ahead on board: its own (or the empty cannon seat's, driverFires), or a crewmate's in a forward arc.
@@ -6265,15 +6300,19 @@ export class BotBrain {
       // its goal read as getting nowhere.)
       const ahead = Math.min(Math.max(this.pathIndex, 1), this.path.length - 1);
       const routeLeft = this.path.length > 1 ? horizontalDistance(m.pos, this.path[ahead]!) + pathLength(this.path.slice(ahead)) : left;
-      if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
+      if (waiting) {
+        this.drive = freshDrive();
+        this.driveLeft = { left: Infinity, tick };
+      } else if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
         if (!fireAt && !engaging && routeLeft > this.driveLeft.left - DRIVE_MIN_PROGRESS) this.drive.stuck = true;
         this.driveLeft = { left: routeLeft, tick };
       } else if (this.driveLeft.left === Infinity) this.driveLeft = { left: routeLeft, tick };
       // Get out: arrived (and not fighting from it), about to blow (or on fire), stuck for good (a back-out didn't free
       // it), or a fight with no gun (not from a sealed one: inside is the safest place there is).
       if ((left < 14 && !engaging && !resupply) || aboutToBlow(m) || this.drive.stuck || (target && !seat.weapon && !m.sealed && horizontalDistance(m.pos, target.pos) < 22)) leave = true;
+      if (waiting) leave = aboutToBlow(m);
       // (Not over water, or off the walkable ground: out there it would only have to swim back. On it drives till it is.)
-      if (this.routeTooNarrow && !engaging) {
+      if (this.routeTooNarrow && !engaging && !waiting) {
         leave = true;
         this.avoidMounts.set(m.index, tick + TICK_RATE * NO_FIT_SECONDS);
       }
@@ -6316,9 +6355,14 @@ export class BotBrain {
       // the gap alone read every moving vehicle as parked for good, and riders got out as soon as the driver set off.)
       const parked = this.rideIdleSince !== -Infinity && tick - this.rideIdleSince > TICK_RATE * RIDE_PARKED_SECONDS && tick - this.lastTargetTick > TICK_RATE * 4;
       // (A human at the wheel may stop on purpose; a bot driver never parks with riders.)
-      const stuck = driven && !ally.human && noHeadway(this.riderHeadway, m.pos, tick, RIDER_STUCK_TICKS, RIDER_MIN_PROGRESS);
+      const stuck = !m.stopped && driven && !ally.human && noHeadway(this.riderHeadway, m.pos, tick, RIDER_STUCK_TICKS, RIDER_MIN_PROGRESS);
       if (stuck) this.giveUpOn(m.index, tick);
-      if ((!driven && tick - this.noDriverSince >= this.bailDelay) || aboutToBlow(m) || parked || stuck) leave = true;
+      // Stopped by an EMP: it waits for the power with whoever is aboard, unless the thing is about to blow.
+      if (m.stopped) {
+        this.riderHeadway = { pos: null, tick: 0 };
+        this.rideIdleSince = this.noDriverSince = -Infinity;
+        if (aboutToBlow(m)) leave = true;
+      } else if ((!driven && tick - this.noDriverSince >= this.bailDelay) || aboutToBlow(m) || parked || stuck) leave = true;
       // Still going fast with nobody braking it for us: wait till it slows (an empty one brakes on its own: idleBrake).
       if (leave && !aboutToBlow(m) && ((m.speed ?? 0) > BAIL_SPEED || this.overWater(view, m, tick))) slowing = true;
       if (!fireAt) this.turnToward(m.yaw, 0);
@@ -7022,6 +7066,12 @@ export class BotBrain {
       this.turnToward(a.yaw, clamp(a.pitch * 0.3, -0.4, 0.4));
       return;
     }
+    // Behind a ladder's rungs or beside them, on its way to their front (followPathNow): it turns to them as it goes, so that they take it there.
+    const up = horizontalDistance(me.pos, corner) < RUNGS_NEAR ? this.ladderUpFrom(view, this.pathIndex) : null;
+    if (up && !beforeRungs(up, me.pos)) {
+      this.turnToward(up.yaw + Math.PI, 0);
+      return;
+    }
     // On stairs the look keeps to the way it goes (STAIR_LOOK_RAD): glances and pre-aims stay small.
     const stairs = this.onStairs(view, corner);
     // On the way, an angle where it remembers an enemy close by (seen, a shot from it, a callout: memory.ts) is checked
@@ -7340,6 +7390,15 @@ export class BotBrain {
     return 'down';
   }
 
+  /** The ladder whose foot is corner `i` of the route, the next leg going up its rungs. */
+  private ladderUpFrom(view: BotWorldView, i: number): Ladder | null {
+    const c = this.path[i];
+    const n = this.path[i + 1];
+    if (!view.ladders?.length || !c || !n || n.y - c.y < 1 || n.y - c.y < horizontalDistance(c, n)) return null;
+    for (const l of view.ladders) if (Math.abs(l.pos.y - c.y) < 0.8 && Math.abs(l.pos.y + l.height - n.y) < 0.8 && horizontalDistance(l.pos, c) < 2 && horizontalDistance(l.pos, n) < 2) return l;
+    return null;
+  }
+
   /** On the level leg between a ladder's ledge and the floor behind its rail (NavWorld.ledges), at the rail. */
   private overRail(view: BotWorldView): boolean {
     const c = this.path[this.pathIndex];
@@ -7654,6 +7713,10 @@ export class BotBrain {
       // under the floor above and hangs there.)
       if (!(view.nav.ledges.length && view.nav.ledgeAt(c) ? d < LEDGE_RADIUS : d < CORNER_RADIUS || past)) break;
       if (this.padStillToTake(view, c, this.path[this.pathIndex + 1])) break;
+      // (A ladder's foot, near as it is: not from behind the rungs, under the ledge they lead to, nor from beside them.
+      // Sent for the top from there, a body walks back in under the ledge, or past them, and hangs on there.)
+      const up = this.ladderUpFrom(view, this.pathIndex);
+      if (up && !beforeRungs(up, me.pos)) break;
       this.pathIndex++;
     }
     const corner = this.path[this.pathIndex];
@@ -7689,6 +7752,9 @@ export class BotBrain {
       if (horizontalDistance(me.pos, grab) < 1.1) this.zipPress = true;
       return Math.atan2(grab.x - me.pos.x, grab.z - me.pos.z);
     }
+    // By a ladder's foot, behind its rungs or beside them: to the place in front of them, which the foot of the route can be a metre off.
+    const up = horizontalDistance(me.pos, corner) < RUNGS_NEAR ? this.ladderUpFrom(view, this.pathIndex) : null;
+    if (up && !beforeRungs(up, me.pos)) return Math.atan2(up.pos.x + Math.sin(up.yaw) * RUNGS_FRONT - me.pos.x, up.pos.z + Math.cos(up.yaw) * RUNGS_FRONT - me.pos.z);
     // A parked vehicle, a wreck or a turret on the way (not on the navmesh): round its nearer corner first.
     const aim = this.pastHulls(view, corner);
     if (aim === corner) {
@@ -7913,15 +7979,25 @@ export class BotBrain {
   private wayRound(view: BotWorldView): Vec3[] | null {
     const me = view.self.pos;
     const clear = this.walkClear(view);
+    // The ground at a place with room for a body over it, felt for from 4 m over the feet. Under a ceiling lower than that
+    // (a storey is 4 m) such a ray begins inside the floor above: from 2 m, then.
+    const ground = (x: number, z: number): number | null => {
+      for (const up of [4, 2]) {
+        const drop = view.physics.raycastWorld({ x, y: me.y + up, z }, { x: 0, y: -1, z: 0 }, up + 4);
+        if (drop === null) return null;
+        if (drop >= 1.9) return me.y + up - drop;
+      }
+      return null;
+    };
     let best: { via: Vec3; onto: Vec3 | null; d: number } | null = null;
     for (const r of [3, 6, 9]) {
       for (let k = 0; k < 12; k++) {
         const a = (k * Math.PI) / 6;
         const x = me.x + Math.sin(a) * r;
         const z = me.z + Math.cos(a) * r;
-        const drop = view.physics.raycastWorld({ x, y: me.y + 4, z }, { x: 0, y: -1, z: 0 }, 8);
-        if (drop === null || drop < 1.9) continue;
-        const via = { x, y: me.y + 4 - drop, z };
+        const y = ground(x, z);
+        if (y === null) continue;
+        const via = { x, y, z };
         // No steeper than legs climb (about 40°), and nothing in the way.
         if (via.y - me.y > r * 0.85 || !clear(me, via)) continue;
         const on = view.nav.nearestPoly(via, { x: 0.5, y: 1, z: 0.5 });
@@ -8705,8 +8781,8 @@ export class BotBrain {
     return splash <= 0 || horizontalDistance(view.self.pos, at) > splash + PLAYER.radius + POP_SPLASH_MARGIN;
   }
 
-  /** Detect lack of progress while trying to move; repath and hop when stuck. */
-  private checkStuck(view: BotWorldView, moving: boolean): boolean {
+  /** Detect lack of progress while trying to move at `pace` (m/s, in its stance); repath and hop when stuck. */
+  private checkStuck(view: BotWorldView, moving: boolean, pace: number): boolean {
     const pos = view.self.pos;
     if (!moving) {
       this.stuckCheck = null;
@@ -8718,7 +8794,9 @@ export class BotBrain {
       return false;
     }
     if (view.tick - this.stuckCheck.tick < STUCK_WINDOW_TICKS) return false;
-    const progressed = horizontalDistance(pos, this.stuckCheck.pos) > 0.6 || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
+    const low = (view.self.stance ?? 0) > 0;
+    const enough = low ? Math.min(STUCK_M, Math.max(UNWEDGE_STILL_M, (pace * STUCK_LOW_SHARE * STUCK_WINDOW_TICKS) / TICK_RATE)) : STUCK_M;
+    const progressed = horizontalDistance(pos, this.stuckCheck.pos) > enough || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
     // Not slowed but held: it pushed for the whole window and moved next to nothing.
     const held = horizontalDistance(pos, this.stuckCheck.pos) < UNWEDGE_STILL_M && Math.abs(pos.y - this.stuckCheck.pos.y) < UNWEDGE_STILL_M;
     this.frozenWindows = held ? this.frozenWindows + 1 : 0;

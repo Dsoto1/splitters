@@ -392,6 +392,8 @@ export const MOUNT_FLAG_BURNING = 4;
 export const MOUNT_FLAG_CHARGING = 8;
 /** An arc sentry's arc locked onto a target. */
 export const MOUNT_FLAG_ARC = 16;
+/** Stopped by an EMP (sim/emp.ts): no drive, and none of its guns fire. */
+export const MOUNT_FLAG_OFF = 32;
 
 export type MountDamageState = 'intact' | 'smoking' | 'heavy' | 'burning';
 

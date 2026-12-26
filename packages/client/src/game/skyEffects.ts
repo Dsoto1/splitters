@@ -18,6 +18,7 @@ import type { GraphicsQuality } from './atmosphere.ts';
 import { markWholeSceneDepth } from './sceneDepth.ts';
 import { perfOn } from './perfSwitches.ts';
 import { mistClearPools } from './mistClear.ts';
+import { copiesOf } from './sideCopies.ts';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
 /**
@@ -137,29 +138,91 @@ export function coversSun(m: AbstractMesh, eye: Vector3, toSun: Vector3): boolea
   if (t < -r) return false;
   const off = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - t * t));
   if (off > Math.max(t, 0) * SUN_CONE_TAN + r / SUN_CONE_COS) return false;
-  // The box, grown by the cone's width where the sun's line leaves it: first with the width at the box's far end
-  // (the most it can be), then with the width at the exit that gave, which is never smaller than the true one.
   const lo = info.boundingBox.minimumWorld;
   const hi = info.boundingBox.maximumWorld;
-  let grow = Math.max(t + r, 0) * SUN_CONE_TAN + SUN_BOX_MARGIN;
+  return coneMeetsBox(eye, toSun, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, t + r, SUN_CONE_TAN, SUN_BOX_MARGIN);
+}
+
+/**
+ * Whether the cone from `eye` along `dir` (unit), `tan` wide, meets the box: the box grown by the cone's width where the
+ * line leaves it: first with the width at the box's far end (`far` or less along the line: the most it can be), then with
+ * the width at the exit that gave, which is never smaller than the true one. `margin`: added to the width (m).
+ */
+function coneMeetsBox(eye: Vector3, dir: Vector3, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, far: number, tan: number, margin: number): boolean {
+  let grow = Math.max(far, 0) * tan + margin;
   for (let pass = 0; pass < 2; pass++) {
-    const exit = lineLeavesBox(eye, toSun, lo, hi, grow);
+    const exit = lineLeavesBox(eye, dir, x0, y0, z0, x1, y1, z1, grow);
     if (exit < 0) return false;
-    grow = Math.min(grow, exit * SUN_CONE_TAN + SUN_BOX_MARGIN);
+    grow = Math.min(grow, exit * tan + margin);
   }
   return true;
 }
+
+/**
+ * An answer about a batch's copies holds while the eye stays within EYE_SLACK (m) of where it was given and the sun within
+ * SUN_SLACK (radians) of where it stood: the cone is asked that much wider, so meanwhile it can only say yes too often.
+ */
+const EYE_SLACK = 1;
+const SUN_SLACK = 0.004;
+
+/** Which batches have a copy that covers the sun (coversSun, copy by copy), each asked again only when it, the eye or the sun changed. */
+export class SunCopies {
+  private readonly told = new WeakMap<AbstractMesh, { version: number; round: number; yes: boolean }>();
+  private readonly eye = new Vector3(Infinity, 0, 0);
+  private readonly sun = new Vector3();
+  /** Counts the places answers were given for. */
+  private round = 0;
+  /** Batches gone through (tests). */
+  asked = 0;
+
+  /** The frame's eye and sun: far enough from the last ones, every batch is asked anew. */
+  from(eye: Vector3, toSun: Vector3): void {
+    if (Vector3.DistanceSquared(eye, this.eye) <= EYE_SLACK * EYE_SLACK && Vector3.DistanceSquared(toSun, this.sun) <= SUN_SLACK * SUN_SLACK) return;
+    this.eye.copyFrom(eye);
+    this.sun.copyFrom(toSun);
+    this.round++;
+  }
+
+  /** Whether a copy `m` draws now covers the sun; true for a mesh that isn't known to draw copies (its bounds decide). */
+  covers(m: AbstractMesh): boolean {
+    const c = copiesOf(m);
+    if (!c) return true;
+    let a = this.told.get(m);
+    if (a && a.version === c.version && a.round === this.round) return a.yes;
+    if (!a) this.told.set(m, (a = { version: 0, round: 0, yes: true }));
+    a.version = c.version;
+    a.round = this.round;
+    a.yes = this.any(c.now);
+    this.asked++;
+    return a.yes;
+  }
+
+  private any(b: Float32Array): boolean {
+    const { eye, sun } = this;
+    const tan = SUN_CONE_TAN + SUN_SLACK * 1.01;
+    for (let i = 0; i < b.length; i += 6) {
+      const x0 = b[i]!, y0 = b[i + 1]!, z0 = b[i + 2]!, x1 = b[i + 3]!, y1 = b[i + 4]!, z1 = b[i + 5]!;
+      // How far along the sun's line its furthest corner lies.
+      const far = Math.max((x0 - eye.x) * sun.x, (x1 - eye.x) * sun.x) + Math.max((y0 - eye.y) * sun.y, (y1 - eye.y) * sun.y) + Math.max((z0 - eye.z) * sun.z, (z1 - eye.z) * sun.z);
+      if (far < -EYE_SLACK) continue;
+      if (coneMeetsBox(eye, sun, x0, y0, z0, x1, y1, z1, far + EYE_SLACK, tan, SUN_BOX_MARGIN + EYE_SLACK)) return true;
+    }
+    return false;
+  }
+}
+
 /** Added to the cone's width at a box (m): the pass's half-size pixels up close. */
 const SUN_BOX_MARGIN = 0.05;
 
 /** Where the line from `eye` along `dir` (unit, forward only) leaves the box grown by `grow` (distance), or -1 if it misses it. */
-function lineLeavesBox(eye: Vector3, dir: Vector3, lo: Vector3, hi: Vector3, grow: number): number {
+function lineLeavesBox(eye: Vector3, dir: Vector3, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, grow: number): number {
   let t0 = 0;
   let t1 = Infinity;
-  for (const k of ['x', 'y', 'z'] as const) {
-    const a = lo[k] - grow - eye[k];
-    const b = hi[k] + grow - eye[k];
-    const d = dir[k];
+  for (let k = 0; k < 3; k++) {
+    const e = k === 0 ? eye.x : k === 1 ? eye.y : eye.z;
+    const a = (k === 0 ? x0 : k === 1 ? y0 : z0) - grow - e;
+    const b = (k === 0 ? x1 : k === 1 ? y1 : z1) + grow - e;
+    const d = k === 0 ? dir.x : k === 1 ? dir.y : dir.z;
     if (Math.abs(d) < 1e-9) {
       if (a > 0 || b < 0) return -1;
       continue;
@@ -396,6 +459,8 @@ export class SkyEffects {
     const toSun = new Vector3();
     let inView = true;
     let nearFrame = -1;
+    // (A batch of copies goes in only if one of them covers the sun: sideCopies.ts.)
+    const copies = perfOn('sidecopies') ? new SunCopies() : null;
     pass.getCustomRenderList = () => {
       if (warmAll) return occluders;
       if (!inView) return sunOnly;
@@ -404,7 +469,8 @@ export class SkyEffects {
       nearFrame = frame;
       near.length = 1;
       const p = camera.globalPosition;
-      for (const m of occluders) if (m !== disc && !m.isDisposed() && coversSun(m, p, toSun)) near.push(m);
+      copies?.from(p, toSun);
+      for (const m of occluders) if (m !== disc && !m.isDisposed() && coversSun(m, p, toSun) && (!copies || copies.covers(m))) near.push(m);
       return near;
     };
     // The warm-up (warmDraw): every occluder at once, so each kind's program for this pass (instanced, thin-instanced,

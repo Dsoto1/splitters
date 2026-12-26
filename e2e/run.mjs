@@ -1041,7 +1041,8 @@ async function editorFlow(browser) {
   await page.keyboard.press('Control+KeyZ');
   check((await doc()).metadata.thumbnail === pic, 'undo brings it back');
   // It is kept with the map (the draft store saves the whole document, as Save and Export do).
-  const kept = await page.waitForFunction(async (p) => ((await window.__editor.draftText(window.__editor.doc.metadata.id)) ?? '').includes(p.slice(0, 200)), pic ?? '-', { timeout: T(10000) }).then(() => true, () => false);
+  // (Asked again from here: waitForFunction takes an async function's promise itself for a yes.)
+  const kept = await until(() => page.evaluate(async (p) => ((await window.__editor.draftText(window.__editor.doc.metadata.id)) ?? '').includes(p.slice(0, 200)), pic ?? '-'), T(10000));
   check(kept, 'the picture is saved with the map');
   // Map properties → Bots → Bot characters: the eleven bot types (Toys since 2026-11-26, Holiday since that evening, Historical since 2026-11-27, Pirates folded into it 2026-11-28), all ticked; None, then Soldiers: the map keeps it (one undo step).
   await openMapSettings(page);
@@ -2203,6 +2204,7 @@ async function editoruxFlow(browser) {
   check((await doc()).entities.length === before, 'a stroke undoes in one step');
   await editorPhase1aChecks(page, { doc, at, clickAt, settle, shot });
   await editorInspectorKeepChecks(page, { doc, clickAt, settle });
+  await editorTypedAcrossChecks(page, { doc, settle });
   // At 1400 px the top bar keeps File, View, Play test with its ▾ (the bots and skill) and ▶ Here (MapMaker 2a).
   await settle();
   const bar1400 = await page.evaluate(() => {
@@ -3565,6 +3567,113 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
   const undone = (await doc()).entities.find((e) => e.id === 'gate_keep_a');
   check(JSON.stringify(shown) === JSON.stringify(['pack', ['Pack effect', 'Painted']]) && painted === 'painted' && undone && !('swirl' in undone), `a portal's inspector picks its swirl (pack effect or painted), one undo step (${JSON.stringify({ shown, painted, undone: undone?.swirl ?? null })})`);
   await page.keyboard.press('Escape');
+}
+
+/**
+ * Typing from field to field in MapMaker's panels, with a person's keys and presses (TAB-NEXT-FIELD, 2026-12-26;
+ * editor/inspectorKeep.ts). A saved value builds its panel again, and what was already going on in it went with the old
+ * one: the field Tab had gone to (the next key was the map's: Backspace deleted the thing), the second digit of a number,
+ * a button held for a tenth of a second (a script's click holds it 0 ms, so no flow saw it), a list just opened.
+ */
+async function editorTypedAcrossChecks(page, { doc, settle }) {
+  const thing = async (id) => (await doc()).entities.find((e) => e.id === id)?.position;
+  const type = async (sel, value) => {
+    await page.locator(sel).first().click();
+    await page.keyboard.press('Control+KeyA');
+    await page.keyboard.type(value);
+  };
+  /** A value, Tab, the next field's, Tab: where the focus is then. */
+  const two = async (sel, value, next) => {
+    await type(sel, value);
+    await page.keyboard.press('Tab');
+    await settle();
+    await page.keyboard.type(next);
+    await page.keyboard.press('Tab');
+    await settle();
+    return page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+  };
+  const place = (...at) => page.evaluate((at) => window.__editor.run('Place spawns', { kind: 'addEntities', entities: at.map((x) => ({ id: `spawn_type_${x}`, kind: 'spawn', position: [x, 0, 4], yaw: 0 })) }), at);
+  await place(4);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['spawn_type_4'] }));
+  await settle();
+  let on = await two('#ed-insp-x', '9', '1.5');
+  const both = await thing('spawn_type_4');
+  check(both?.[0] === 9 && both[1] === 1.5 && on === 'ed-insp-z', `a value, Tab, the next one, Tab: the inspector saves both and waits at the third (${JSON.stringify(both)}, ${on})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  let p = await thing('spawn_type_4');
+  check(both?.[1] === 1.5 && p?.[0] === 9 && p[1] === 0, `in a field only gone to, Ctrl+Z takes the map's last edit back (${JSON.stringify(both)}, then ${JSON.stringify(p)})`);
+  await type('#ed-insp-x', '7');
+  await page.keyboard.press('Tab');
+  await settle();
+  await page.keyboard.press('Backspace');
+  await settle();
+  p = await thing('spawn_type_4');
+  check(p?.[0] === 7, `a value, Tab, Backspace: the field is emptied, not the map (${JSON.stringify(p)})`);
+  if (!p) {
+    await page.evaluate(() => window.__editor.undo());
+    await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['spawn_type_4'] }));
+    await settle();
+  }
+  await type('#ed-insp-x', '1');
+  await place(12);
+  await settle();
+  const half = (await thing('spawn_type_4'))?.[0];
+  await page.keyboard.type('2');
+  await page.keyboard.press('Enter');
+  await settle();
+  p = await thing('spawn_type_4');
+  check(half === 7 && p?.[0] === 12, `another edit between the 1 and the 2 of a 12: 12 is saved, and no 1 on the way (${half}, then ${p?.[0]})`);
+  const focus = () => page.evaluate(() => [document.activeElement?.tagName, document.getElementById('ed-insp-x')?.value]);
+  const entered = await focus();
+  await type('#ed-insp-x', '4');
+  await page.keyboard.press('Escape');
+  await settle();
+  const escaped = await focus();
+  check(entered[0] === 'BODY' && escaped[0] === 'BODY' && escaped[1] === '12' && (await thing('spawn_type_4'))?.[0] === 12, `Enter saves and lets go of the field, Escape puts its number back and lets go (${entered}; ${escaped})`);
+  const count = async () => (await doc()).entities.length;
+  const before = await count();
+  await type('#ed-insp-x', '3');
+  await page.locator('#ed-inspector button', { hasText: /^Duplicate/ }).first().click({ delay: 100 });
+  await settle();
+  check((await count()) === before + 1 && (await thing('spawn_type_4'))?.[0] === 3, `Duplicate, held a tenth of a second right after typing, makes one copy (${before} → ${await count()})`);
+  await type('#ed-insp-x', '5');
+  await page.locator('#ed-inspector select').first().click({ delay: 100 });
+  check(await page.waitForFunction(() => document.activeElement?.matches('#ed-inspector select:open'), null, { timeout: T(3000) }).then(() => true, () => false), 'a list pressed right after typing opens and stays open');
+  await page.keyboard.press('Escape');
+
+  // The panels built by code of their own: two fields each, one after the other.
+  await clickTool(page, '[data-tool="envbrush"]');
+  on = await two('#ed-env-density', '9', '77');
+  const brush = await page.evaluate(() => window.__editor.env.brush);
+  check(brush.density === 9 && brush.seed === 77 && on !== 'BODY', `the Environment brush: density, Tab, seed, Tab (${brush.density}, ${brush.seed}, ${on})`);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.run('Path', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), { id: 'path_type', points: [[-10, 0, -10], [10, 0, -10]], uses: ['route'], style: 'dirt', width: 4, closed: false }] });
+    ed.paths.edit('path_type');
+    ed.showPane('paths');
+  });
+  await settle();
+  on = await two('#ed-path-width', '6', '');
+  const width = (await doc()).paths.find((x) => x.id === 'path_type')?.width;
+  check(width === 6 && on === 'ed-path-speed', `Paths: the width, Tab past One-way, Tab: at the speed (${width}, ${on})`);
+  if (!(await doc()).terrain) await page.evaluate(() => document.getElementById('ed-tr-new').click());
+  await settle();
+  await clickTool(page, '#ed-tr-materials [data-ground="base"]');
+  await page.click('#ed-tr-rules-starter');
+  await settle();
+  on = await two('#ed-tr-rules [data-rule="0"] [data-field="slope0"]', '20', '60');
+  const slope = (await doc()).terrain.paintRules[0].slope;
+  check(JSON.stringify(slope) === '[20,60]' && on !== 'BODY', `Ground rules: the least slope, Tab, the most, Tab (${JSON.stringify(slope)}, ${on})`);
+  await page.evaluate(() => {
+    window.__editor.logic.open();
+    [...document.querySelectorAll('#ed-logic button')].find((b) => b.textContent === '+ Timer').click();
+  });
+  await settle();
+  on = await two('#ed-logic .lg-row:has(.num) input[placeholder="Name"]', 'Fuse', '45');
+  const timer = (await doc()).logic.timers[0];
+  check(timer?.name === 'Fuse' && timer.seconds === 45 && on !== 'BODY', `Logic: a timer's name, Tab, its seconds, Tab (${timer?.name}, ${timer?.seconds}, ${on})`);
+  await page.evaluate(() => window.__editor.logic.close());
 }
 
 /**
@@ -12975,23 +13084,33 @@ async function iphoneRejoin(browser) {
   const mine = () => page.evaluate(() => {
     const me = window.__cs.roster()?.find((p) => p.slot === window.__cs.slot);
     const sc = window.__cs.scores().find((x) => x.s === window.__cs.slot);
-    return { slot: window.__cs.slot, name: me?.name, kills: sc?.k ?? 0, deaths: sc?.d ?? 0 };
+    return { slot: window.__cs.slot, name: me?.name, kills: sc?.k ?? 0, deaths: sc?.d ?? 0, left: Math.round(window.__cs.timeLeft()) };
   });
-  // A score to keep: the server's bots usually find a player standing still within a few seconds.
-  await page.waitForFunction(() => (window.__cs.scores().find((x) => x.s === window.__cs.slot)?.d ?? 0) > 0, null, { timeout: T(30000) }).catch(() => {});
-  const before = await mine();
-  const kept = await page.evaluate(() => sessionStorage.getItem('tiletrigger.liveMatch'));
+  const reloaded = async () => {
+    // A score to keep: the server's bots usually find a player standing still within half a minute. In 4 of 14 tries on CI
+    // none came in 90 s, and by then the away rule had given the place to a bot ("Rita (away)" on the board), as it does
+    // with anybody who stops: a hand on the page takes it back.
+    await page.waitForFunction(() => (window.__cs.scores().find((x) => x.s === window.__cs.slot)?.d ?? 0) > 0, null, { timeout: T(30000) }).catch(() => {});
+    await hereAgain(page, []);
+    const before = await mine();
+    const kept = await page.evaluate(() => sessionStorage.getItem('tiletrigger.liveMatch'));
+    // The reload lands on the plain address: no ?autojoin, the tab's memory alone brings it back.
+    await page.evaluate(() => history.replaceState(null, '', '/'));
+    await page.reload();
+    const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+    await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
+    // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
+    const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
+    return { before, kept, banner, after: back ? await mine() : null };
+  };
+  // (The flows' server plays match after match, 15 kills each. One that begins between the two looks puts every score back
+  // to nothing; its clock tells, which only runs down within a match. Then the reload is asked for once more.)
+  let seen = await reloaded();
+  if (seen.after && seen.after.left > seen.before.left) seen = await reloaded();
+  const { before, kept, banner, after } = seen;
   check(/"kind":"server"/.test(kept ?? ''), `the tab remembers its online match (${kept})`);
-  // The reload lands on the plain address: no ?autojoin, the tab's memory alone brings it back.
-  await page.evaluate(() => history.replaceState(null, '', '/'));
-  await page.reload();
-  const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(/Rejoining your match/.test(banner ?? '') && /Cancel/.test(banner ?? ''), `the reload goes straight to "Rejoining your match…" with Cancel (${banner})`);
-  await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
-  // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
-  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
-  const after = back ? await mine() : null;
-  check(back && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
+  check(!!after && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoined.png` });
   check(errors.length === 0, `iPhone rejoin: no page errors (${errors.join('; ')})`);
   await ctx.close();
@@ -20244,6 +20363,8 @@ async function arcTurretChecks(browser) {
       const st = turret.arc;
       if (st?.target === me.slot) {
         if (log.first < 0 && st.charge > 0) log.first = log.ticks;
+        // (Half way until the page has drawn it: one that draws nothing for the wind-up's 0.75 s never showed the orb.)
+        if (!m.__arcDrawn) st.charge = Math.min(st.charge, log.windUp >> 1);
         if (log.full < 0 && st.charge >= log.windUp) log.full = log.ticks;
       }
       if (log.hit < 0 && me.health < log.start) {
@@ -20255,6 +20376,8 @@ async function arcTurretChecks(browser) {
     };
     return me.health;
   }, at);
+  const orb = await page.waitForFunction(() => window.__orb, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
+  await sim(page, (m) => { m.__arcDrawn = true; });
   const locked = await meWait(page, (m, me, s) => me.health < s, start, 4, T(60000));
   const wind = await sim(page, (m) => {
     m.step = m.__arcStep;
@@ -20262,10 +20385,8 @@ async function arcTurretChecks(browser) {
   });
   // Charging began on you, ran the whole wind-up, and the first hit came only after it.
   check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify(wind)})`);
-  await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
-  // (The page draws behind the match: by the first arc it has drawn, the wind-up before it is drawn too.)
-  const orb = await page.evaluate(() => window.__orb);
   check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
+  await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
   const fired = { ...(await arcState()), arcs: await page.evaluate(() => window.__arcs), health: await sim(page, (m, me) => me.health) };
   check(locked && fired.arcs > 0, `then its arc locks on: you take hits, and the arc is drawn in its colour (${JSON.stringify(fired)})`);
   // Out of its reach: the lock drops.
@@ -22002,11 +22123,12 @@ function stillDiff(a, b, rects, tol = 10) {
 
 const flashingFlow = (part) => async (browser) => {
   const only = askedMoments(part, process.env.E2E_FLASH_MOMENTS);
-  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch, cover } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { only, seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { only, seats: 2 });
   if (quadNight) await flashingScene(browser, null, quadNight, { only, seats: 4 });
   if (couch) await couchFlickerScene(browser, couch, { only });
+  if (cover) await loadingFadeScene(browser, cover, { only });
   if (night) await flashingScene(browser, null, night, { only });
   if (day) await flashingScene(browser, FLASHING_DAY, day, { only });
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { only, noUbo: true });
@@ -22101,7 +22223,8 @@ const FLASHING_PARTS = {
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
   // (Alone in a flow of its own since 2026-12-25: every flow with one view was over four minutes on CI.)
-  flashing14: { day: ['rewind'] },
+  // (`loadfade`: the loading screen's fade into the view of a white wall in the sun, the whole page as seen, loadingFadeScene.)
+  flashing14: { day: ['rewind'], cover: ['loadfade'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
@@ -24503,6 +24626,104 @@ async function couchFlickerScene(browser, names, { only = null } = {}) {
     check(r.pass, `${label}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
   }
   check(thrown.length === 0 && errors.length === 0, `sitting down and leaving on High: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
+  await ctx.close();
+}
+
+/**
+ * The flicker check for the loading screen's fade into the first view (docs/LOOK.md, "Reduce flashing"): out of near
+ * black into a bright room it was one flash of the whole screen. The page's clock stops as the fade begins; then
+ * the page is stepped, and its fades with it, a frame at a time, and the whole page as seen is kept (the loading screen
+ * lies over the canvas). Reduce flashing on: held to the lines for one brightening as well as the flicker limits.
+ */
+async function loadingFadeScene(browser, names, { only = null } = {}) {
+  const [name] = names;
+  if (only && !only.includes(name)) return;
+  const FPS = 30;
+  const [W, H] = [160, 90];
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(installFrameClock);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  // A white floor and a white wall in the sun, 5 m in front of the one start and filling its view.
+  const made = await page.evaluate(() => {
+    const ed = window.__editor;
+    const spawn = ed.doc.entities.find((e) => e.kind === 'spawn');
+    if (!spawn) return { ok: false };
+    const [x, y, z] = spawn.position;
+    const block = (id, at, size) => ({ id, kind: 'block', position: at, size, yaw: 0, material: null, tint: '#ffffff', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    const [ox, oz] = [x, z - 40];
+    const entities = [block('fade_floor', [ox, y, oz], [16, 0.1, 40]), block('fade_wall', [ox - 5, y, oz], [0.4, 14, 40])];
+    const ok = ed.run('Loading fade scene', { kind: 'batch', commands: [{ kind: 'addEntities', entities }, { kind: 'updateEntities', before: [spawn], after: [{ ...spawn, position: [ox, y + 0.1, oz], yaw: -Math.PI / 2 }] }] });
+    return { ok, walls: ed.doc.entities.filter((e) => e.id.startsWith('fade_')).length, spawn: ed.doc.entities.find((e) => e.id === spawn.id)?.position };
+  });
+  check(made.ok && made.walls === 2, `${name}: MapMaker makes a white wall in the sun before the start (${JSON.stringify(made)})`);
+  await page.evaluate(() => {
+    const el = document.getElementById('loading-screen');
+    new MutationObserver(() => {
+      if (window.__fades || !el.classList.contains('ls-out') || el.hidden) return;
+      window.__frameClock.freeze();
+      void getComputedStyle(el).opacity;
+      window.__fades = document.getAnimations().filter((a) => a.transitionProperty === 'opacity' && (a.effect.target === el || a.effect.target.id === 'scoreboard'));
+      for (const a of window.__fades) {
+        a.pause();
+        a.currentTime = 0;
+      }
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  await page.keyboard.press('F5');
+  // (Asked from here: a wait in the page would stand still with its clock.)
+  let began = false;
+  for (const end = Date.now() + T(60000); !began && Date.now() < end; await new Promise((r) => setTimeout(r, 100))) began = await page.evaluate(() => window.__fades?.length > 0);
+  check(began, `${name}: the loading screen fades out as the match starts`);
+  if (!began) return void (await ctx.close());
+  const { PNG } = await import('pngjs');
+  const frames = [];
+  const seen = [];
+  const thrown = [];
+  // (Five frames before it begins, then two seconds: the fade, and the view with it gone.)
+  for (let i = 0; i < 65; i++) {
+    const t = Math.max(0, i - 5) * (1000 / FPS);
+    const at = await page.evaluate(([t, ms]) => {
+      for (const a of window.__fades) a.currentTime = Math.min(t, a.effect.getTiming().duration - 0.01);
+      // (Looking up a little, so the wall fills the view.)
+      window.__cs.input.pitch = 0.3;
+      const bad = window.__frameClock.step(ms);
+      const el = document.getElementById('loading-screen');
+      return { bad, over: el.hidden ? 0 : Number(getComputedStyle(el).opacity), calm: document.documentElement.classList.contains('calm') };
+    }, [t, i < 5 ? 0.01 : 1000 / FPS]);
+    thrown.push(...at.bad);
+    seen.push(at);
+    const png = PNG.sync.read(await page.screenshot({ timeout: T(60000) }));
+    const px = Buffer.alloc(W * H * 4);
+    const k = png.width / W;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) {
+      let sum = 0;
+      for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) sum += png.data[((y * k + b) * png.width + x * k + a) * 4 + c];
+      px[(y * W + x) * 4 + c] = Math.round(sum / k / k);
+    }
+    frames.push({ px, w: W, h: H });
+  }
+  const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+  const r = analyseFrames(stats, FPS);
+  const byView = oneChangeByView(stats, FPS);
+  const strip = await frameStrip(frames, 2, 8);
+  if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}.png`, strip);
+  console.log(whiteLine(name, 1, true, byView.views[0], byView));
+  const [dark, bright] = [r.meanL[0], r.meanL.at(-1)];
+  check(seen[0].calm && seen[0].over === 1 && seen.at(-1).over === 0 && dark < 0.1 && bright > 0.35, `${name}: played from the dark screen into a bright view with Reduce flashing on (brightness ${dark.toFixed(2)} to ${bright.toFixed(2)}; it covered ${seen.filter((s) => s.over > 0.02).length - 5} frames of the fade)`);
+  // The lines alone don't hold the fade to its length here: the HUD keeps a fifth of a small window dark (0.35 s, as with
+  // the setting off, came to 0.21 of line B's 0.25). So the rule itself: spread out, whatever it opens on.
+  const most = Math.max(...r.meanL.map((v, i) => (r.meanL[Math.min(r.meanL.length - 1, i + Math.ceil(FPS / 4))] - v) / (bright - dark)));
+  check(most < 0.6, `${name}: no quarter second of the fade holds 60 % of the brightening (${(100 * most).toFixed(0)} %)`);
+  const faults = whiteFaults(name, byView);
+  check(faults.length === 0, `${name}: no single white-out or wide fade${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+  check(r.pass, `${name}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
+  check(thrown.length === 0 && errors.length === 0, `${name}: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }
 
@@ -29368,6 +29589,15 @@ async function couchheldPage(browser) {
     window.__building = false;
     // (Ready while no picture is up: what was unfinished before the change isn't waited for.)
     Object.assign(window.__cs.view.scene.getEngine()._compiledEffects, { 'e2e@building': { isReady: () => !(window.__building && window.__cs.heldOverlay()), _prepareEffect() {}, dispose() {} } });
+    // (Nor does its longest hold run out meanwhile: a slow machine needs more than those 20 s for a step. That the limit ends it: heldPicture.test.ts.)
+    const { held } = window.__cs;
+    const after = held.after;
+    let last = 0;
+    held.after = function (now) {
+      if (window.__building && last) this.since += now - last;
+      last = now;
+      after.call(this, now);
+    };
   });
   const building = (on) => page.evaluate((on) => void (window.__building = on), on);
   const frames = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => r())); }, n);

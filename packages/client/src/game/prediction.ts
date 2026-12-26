@@ -292,6 +292,12 @@ export class LocalPlayer {
   private reachLife: number | undefined = undefined;
   /** Server tick the latest predicted input will run on (estimate: snapshot tick + inputs not yet acknowledged). */
   predTick = 0;
+  /** The last tick what you sit in is off, stopped by an EMP (PrivateState.eo; 0: it runs). */
+  private offUntil = 0;
+  /** Whether it is off in the tick being predicted. */
+  private get mountOff(): boolean {
+    return this.predTick + 1 <= this.offUntil;
+  }
   /**
    * Gunplay state mirrored exactly from the server (gunplay.ts): the
    * mechanical recoil offset (the camera shows it, and it is where rounds
@@ -664,7 +670,7 @@ export class LocalPlayer {
       // (Rapid Fire as the server reads it: its timer before this input's count down, which the move does here.)
       const rapidLeft = this.power.rapid;
       if (!this.mounted) this.state = this.move(this.state, applied, this.predTick + 1, true);
-      else this.vehicle?.step(input);
+      else this.vehicle?.step(input, this.mountOff);
       if (this.fireCooldown > 0) this.fireCooldown--;
       if (this.fireCooldown2 > 0) this.fireCooldown2--;
       const rapid = rapidSteps(rapidLeft, rapidFireRate(this.damageTicks > 0));
@@ -1038,8 +1044,10 @@ export class LocalPlayer {
   /** The trigger itself. `fired`: a primary round (or swing) went off, as the server counts it. */
   private trigger(def: WeaponDefinition, ammo: [number, number, number, number], input: PlayerInput, fireDown: boolean, ready: (a: [number, number, number, number]) => number, firing: Firing = firingOf(def), paired: AkimboSpec | null = null): { shot: PredictedShot | null; fired: boolean } {
     const none = { shot: null, fired: false };
+    // As the host: a mounted gun on what an EMP has stopped is dead: no shot, no spin-up, no rest of a burst.
+    const dead = !!this.seatGun && this.mountOff;
     if (def.windupTicks) {
-      const able = fireDown && this.raiseTicks === 0 && this.reloadTicks === 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
+      const able = fireDown && !dead && this.raiseTicks === 0 && this.reloadTicks === 0 && ammo[3] < 100 && (def.magazine === 0 || ready(ammo) > 0);
       this.windup = able ? Math.min(def.windupTicks, this.windup + 1) : Math.max(0, this.windup - 2);
     }
     // On a zipline (as the server): one hand on the trolley, so sidearms and blades only.
@@ -1047,7 +1055,7 @@ export class LocalPlayer {
     if (this.burstLeft > 0) {
       if (--this.burstTimer > 0) return none;
       // (As Match.spendRound: a gun with no magazine runs on heat, each round of the burst adding its own.)
-      if ((def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
+      if (dead || (def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
         this.burstLeft = 0;
         return none;
       }
@@ -1080,7 +1088,7 @@ export class LocalPlayer {
       shot.charge = Math.min(1, held / def.charge.maxTicks);
       return { shot, fired: true };
     }
-    if (this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
+    if (dead || this.fireCooldown > 0 || (this.raiseTicks > 0 && !this.seatGun) || this.reloadTicks > 0 || this.statusSpeed === 0) return none;
     if (fireDown || this.fireBuffer > 0) {
       if (this.semiLatch || (def.windupTicks && this.windup < def.windupTicks)) return none;
       this.fireBuffer = 0;
@@ -1202,7 +1210,9 @@ export class LocalPlayer {
     this.armor = server.ar;
     // (After the match's end the host applies nothing more: nothing is kept to replay, halt.)
     this.pending = this.halted ? [] : this.pending.filter((i) => i.seq > ack);
-    if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending);
+    this.offUntil = me?.eo ?? 0;
+    const from = serverTick ?? this.predTick - this.pending.length;
+    if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending, (i) => from + 1 + i <= this.offUntil);
     // The life whose facing the view has taken (the session copies it as the life shows alive, before this runs):
     // echoed in every input from now on (PlayerInput `lf`), so the host takes their facing again.
     if (this.alive && me?.lf !== undefined) this.lifeSeen = me.lf;
@@ -1266,7 +1276,7 @@ export class LocalPlayer {
       ...(me?.cl && me.cl[4] & 4 ? { jumpHeld: true } : {}),
       // What no snapshot carries (LOCAL_MOVE_FIELDS): as this page had it after the same input.
     }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
-    let t = serverTick ?? this.predTick - this.pending.length;
+    let t = from;
     if (this.alive && !this.mounted) {
       // Replayed as the server will apply them: each input's weapon switch first (its raise), then the move with
       // the weapon then in hand, then the raise timer, then a sprint's exit time (Match.applyInputs).

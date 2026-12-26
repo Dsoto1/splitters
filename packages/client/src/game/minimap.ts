@@ -44,6 +44,8 @@ export interface MinimapBlip {
   label?: string;
   /** Your squadmates (Fireteams): a bigger dot, ringed in the HUD's dark, apart from the rest of the team. */
   ring?: boolean;
+  /** It moves with somebody alive (a player, a pinged enemy, a flag being carried): gone from a jammed player's map (empOut.ts). */
+  live?: boolean;
   /** A player on a team: drawn as their team's symbol (teamSymbols.ts) instead of a dot, upright whichever way you face. */
   sym?: number;
 }
@@ -91,6 +93,8 @@ export class Minimap {
   /** The play area, in world metres: what the whole-map view fits (setMap). */
   private focus = { x0: 0, z0: 0, x1: 1, z1: 1 };
   private readonly g: CanvasRenderingContext2D | null;
+  /** An EMP has this player's display (empOut.ts): the corner shows only its empty frame. */
+  out = false;
   /** The ring's colour (two players on one screen: each their own, seatPlayer.ts; the arrow stays cyan, clear of an orange team's). */
   ring = RING;
 
@@ -164,13 +168,14 @@ export class Minimap {
 
   /**
    * The whole map at once on a larger canvas (M in a match): north up, the plan fitted to the canvas, you as an arrow
-   * turned the way you face, teammates as dots and objectives as labelled squares where they are.
+   * turned the way you face (`me`: not while an EMP has your display), teammates as dots and objectives as labelled squares
+   * where they are.
    */
-  drawWhole(canvas: HTMLCanvasElement, x: number, z: number, yaw: number, blips: readonly MinimapBlip[]): void {
+  drawWhole(canvas: HTMLCanvasElement, x: number, z: number, yaw: number, blips: readonly MinimapBlip[], me = true): void {
     const g = canvas.getContext('2d');
     const src = this.planImage ?? this.plan;
     if (!g || !src) return;
-    let key = `${canvas.width}x${canvas.height},${Math.round(x)},${Math.round(z)},${Math.round(yaw * 20)}`;
+    let key = `${canvas.width}x${canvas.height},${Math.round(x)},${Math.round(z)},${Math.round(yaw * 20)}${me ? '' : ',out'}`;
     for (const b of blips) key += `|${Math.round(b.x)},${Math.round(b.z)},${b.color},${b.label ?? ''},${b.sym ?? ''}`;
     if (key === this.lastWhole.get(canvas)) return;
     this.lastWhole.set(canvas, key);
@@ -196,6 +201,7 @@ export class Minimap {
         g.stroke();
       }
     }
+    if (!me) return;
     // You: the arrow, turned the way you face (yaw 0 looks along +Z, up the plan).
     const [mx, my] = at(x, z);
     g.save();
@@ -318,9 +324,34 @@ export class Minimap {
     if (!on) this.last = '';
   }
 
+  /** Jammed (`out`): the frame, empty but for the broken ring, still and the same with Reduce flashing on or off. */
+  private drawOut(g: CanvasRenderingContext2D): void {
+    const size = this.canvas.width;
+    const r = size / 2;
+    const ring = (radius: number, width: number, color: string, from: number, to: number) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.arc(r, r, radius, from, to);
+      g.stroke();
+    };
+    g.clearRect(0, 0, size, size);
+    g.fillStyle = 'rgba(11, 15, 26, 0.82)';
+    g.beginPath();
+    g.arc(r, r, r - 1, 0, Math.PI * 2);
+    g.fill();
+    for (const from of [0.75, 1.75]) ring(r * 0.27, r * 0.075, '#9fb6d8', Math.PI * from, Math.PI * (from + 0.72));
+    ring(r - 1.5, 2, this.ring, 0, Math.PI * 2);
+  }
+
   update(x: number, z: number, yaw: number, blips: readonly MinimapBlip[]): void {
     const g = this.g;
     if (!g || !this.plan || this.canvas.hidden) return;
+    if (this.out) {
+      if (this.last !== 'out') this.drawOut(g);
+      this.last = 'out';
+      return;
+    }
     // Nothing moved by a pixel (you stood still, so did the dots): the canvas already shows it.
     // (Dots wholly outside the circle draw nothing: left out of the key and the drawing, HU06.)
     const size = this.canvas.width;
