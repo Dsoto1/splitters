@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fairer sides with 5, 6, 7 or 10 bots a side: both teams' bots now get the same mix of characters. Before, the first team had one more attacker, and on some maps it won Capture the Flag far more often.
+- Bots lying on a lookout no longer give it up because they crawl back to it slowly.
 - Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
