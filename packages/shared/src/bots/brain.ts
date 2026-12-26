@@ -809,6 +809,22 @@ function beforeRungs(l: Ladder, p: Vec3): boolean {
   return dx * fx + dz * fz > RUNGS_OUT && Math.abs(dx * fz - dz * fx) < l.width / 2 + RUNGS_SIDE;
 }
 
+/** Just enough of the forward or back key to climb with (movement.ts: over 0.3; the pace is the same), so that the other key can hold the middle. */
+const RUNG_KEY = 0.35;
+/**
+ * The keys (forward, right) that take a body up a ladder's rungs (`up`: looking towards them) or down them, looking `yaw`, and keep it in their
+ * middle: the sideways part of both keys moves it along them (movement.ts), and out of their width it falls.
+ */
+function rungKeys(l: Ladder, p: Vec3, yaw: number, up: boolean): [number, number] {
+  const sin = Math.sin(yaw - l.yaw);
+  const cos = Math.cos(yaw - l.yaw);
+  const beside = (p.x - l.pos.x) * Math.cos(l.yaw) - (p.z - l.pos.z) * Math.sin(l.yaw);
+  // (Looking away from the rungs, walking on climbs down as backing off does.)
+  const forward = up || cos > 0.25 ? RUNG_KEY : -RUNG_KEY;
+  // (Looking along the wall, neither key sideways: the look's own turning brings it back.)
+  return [forward, Math.abs(cos) < 0.1 ? 0 : clamp((clamp(-2 * beside, -0.5, 0.5) - forward * sin) / cos, -1, 1)];
+}
+
 /** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.6 at the spot. */
 const ARRIVE_EASE = 1;
 function arrivePace(d: number): number {
@@ -4359,13 +4375,13 @@ export class BotBrain {
     // (No keys into the wall while it pushes off: they outweigh the push.)
     if (slab === 'hold') [forward, right] = [Math.cos(angleDelta(this.yaw, this.slabYaw)), Math.sin(angleDelta(this.yaw, this.slabYaw))];
     else if (slab) [forward, right] = [slab === 'down' ? -1 : 0, 0];
-    // On a ladder's rungs it goes on along its route wherever it looks: up when its next corner is nearer the top's height than the foot's (unless
-    // it looks well away from the rungs: nobody climbs up like that), down otherwise. (With that corner straight under it, or its enemy beside it,
-    // its keys came out sideways or not at all, and it hung there.)
-    else if (rungs && (this.path[this.pathIndex] || target)) {
-      const c = this.path[this.pathIndex];
+    // On a ladder's rungs it goes on along its route wherever it looks: up when its next corner (none yet: its goal) is nearer the top's height than
+    // the foot's (unless it looks well away from the rungs: nobody climbs up like that), down otherwise. (With that corner straight under it, or its
+    // enemy beside it, its keys came out sideways or not at all, and it hung there; with no route yet it walked off them towards its goal.)
+    else if (rungs && (this.path[this.pathIndex] || target || moveYaw !== null)) {
+      const c = this.path[this.pathIndex] ?? (moveYaw === null ? null : this.goal);
       const up = !!c && c.y > rungs.pos.y + rungs.height / 2 && Math.cos(this.yaw - rungs.yaw) < 0.15 && this.pitch > -0.55;
-      [forward, right] = [up ? 1 : -1, 0];
+      [forward, right] = rungKeys(rungs, me.pos, this.yaw, up);
     }
     if (slab === 'push') buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).

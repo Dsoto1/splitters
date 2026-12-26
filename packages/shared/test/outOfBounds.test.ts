@@ -344,6 +344,12 @@ describe('in the water', () => {
     const me = match.addHuman('me')!;
     for (let i = 0; i < 5; i++) match.step();
     const physics = (match as unknown as { physics: { moveRay(o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, n: number): number | null } }).physics;
+    // (Ways lead up out of this sea since BED-EXITS, so its bed is in play as it is. Without them, as in a pool nobody walks out of, the
+    // water's own rule keeps it so, and that is what is looked at here.)
+    const nav = (match as unknown as { nav: { stranded?(p: { y: number }): boolean; escapes?(): unknown[] } }).nav;
+    const stranded = nav.stranded!;
+    nav.stranded = (p) => p.y < -3.9 || stranded.call(nav, p);
+    nav.escapes = () => [];
     // Out at sea, well inside the bounds (±154): the seabed under the water (its top at -3.9).
     let spot: { x: number; y: number; z: number } | null = null;
     for (const [x, z] of [[120, 120], [-120, 120], [120, -120], [-120, -120], [0, 140], [140, 0], [0, -140], [-140, 0]] as const) {
@@ -369,6 +375,9 @@ describe('in the water', () => {
       events.push(...match.step());
     }
     expect(events.some((e) => e.e === 'msg' && e.s === me.slot)).toBe(false);
+    // (The navmesh may be another match's too: as it was.)
+    delete nav.stranded;
+    delete nav.escapes;
     match.destroy();
   });
 
