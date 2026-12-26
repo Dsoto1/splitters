@@ -82,6 +82,32 @@ const deadEndIndoors = (): MapDocument => {
   return map;
 };
 
+/** A shelf 3 m up between two walls, open at its ends, a beam 1.4 m over it at the east one, where the ground is nearer: a line gets through under it, a head doesn't. */
+const lintel = (): MapDocument => {
+  const map = yard();
+  map.entities.push(
+    block('shelf', [7.1, 0, 8], [3, 3, 1.2]),
+    block('wall_n', [7.1, 0, 8.8], [3, 5, 0.4]),
+    block('wall_s', [7.1, 0, 7.2], [3, 5, 0.4]),
+    block('beam', [10.4, 4.4, 8], [3.4, 0.3, 6]),
+  );
+  return map;
+};
+
+/** A ditch 1.4 m wide and 1.5 m deep beside a deck, too narrow for the bots' map, shut at both ends; the wall on the deck's edge has one gap, 1.4 m wide. */
+const ditch = (): MapDocument => {
+  const map = yard();
+  map.entities.push(
+    block('deck', [4, 0, 8], [8, 1.5, 12]),
+    block('parapet_s', [7.8, 1.5, 5.75], [0.4, 3, 7.5]),
+    block('parapet_n', [7.8, 1.5, 12.45], [0.4, 3, 3.1]),
+    block('wall', [9.7, 0, 8], [0.6, 5, 12.8]),
+    block('end_s', [8.7, 0, 1.8], [2, 5, 0.4]),
+    block('end_n', [8.7, 0, 14.2], [2, 5, 0.4]),
+  );
+  return map;
+};
+
 /** A roof 3.5 m up over open ground, a curb 0.4 m high all round: too high to walk over, a hop for a body. */
 const curbed = (): MapDocument => {
   const map = yard();
@@ -233,6 +259,18 @@ describe('a bot off its map', () => {
 
   it('finds it under a ceiling too, where the ground cannot be felt for from 4 m up', () => {
     expect(getsOff(deadEndIndoors(), { x: 9.5, y: 0, z: 10 }, 15)).toBeLessThan(8);
+  }, 60000);
+
+  it('steps clear of a corner its edge stands on, the ground it wants down to right under its middle', () => {
+    expect(getsOff(landing(), { x: 10.7, y: 4, z: 9.3 }, 12)).toBeLessThan(3);
+  }, 60000);
+
+  it('leaves a shelf where its head gets through too, not only a line', () => {
+    expect(getsOff(lintel(), { x: 8.2, y: 3, z: 8 }, 12)).toBeLessThan(4);
+  }, 60000);
+
+  it('climbs out of a ditch by the gap in the wall over it', () => {
+    expect(getsOff(ditch(), { x: 8.7, y: 0, z: 4 }, 12)).toBeLessThan(5);
   }, 60000);
 });
 

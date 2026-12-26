@@ -882,7 +882,13 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   ledges, on wall tops and in gaps beside decks for good. The hops off a cut-off patch and the audit asked the same: on
   our maps 741 of their 1,791 ways led through a floor or a wall. Places are tried by level, a dozen or two of each, so
   that a hall full of posts below doesn't use up the tries for the strip behind a sill. In the air no route starts from
-  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard.
+  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard. Since 26 December 2026
+  the way is asked for with room for the whole body (`bodyCrosses`: shoulders and head all along it, and down), beside
+  the ground right under a body that stands on an edge also a step or two to each side of it, and up onto a ledge of the
+  main area that the mantle reaches (2 m), where nothing level or below will do; a ledge it hasn't got up in 8 s is left
+  alone for 30. Only where the body gets through nowhere does a clear line decide, as before. (Three bots stood for the
+  rest of their matches: on a plate's corner over open ground on Riot Junction, on The Spillway's shelf with a slab at
+  its forehead, and in the strip under Verdant Ziggurat's outer wall, 1.5 m below its gaps.)
 - **Detour's partial route**: a search that runs out of nodes on a very long way gives back the corridor as far as it
   got; the bot walks it and asks again. With doors shut to it and no button to open them, as near the goal as it gets
   this side of them (it waits there, keeping watch, for the door or a button to be ready).
