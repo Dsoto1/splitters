@@ -194,6 +194,18 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
     }
   });
 
+  it('a match that ends lets go of its scene: nothing of the land outside goes on watching the engine, which MapMaker keeps', async () => {
+    const { s, doc, show } = open('snow', 20);
+    const engine = s.getEngine();
+    const watching = () => engine.onContextRestoredObservable.observers.filter((o) => !o._willBeUnregistered).length;
+    expect(watching()).toBe(1);
+    show(doc);
+    await done(s);
+    // (As the match's view does it: the scene goes, and what was built into it isn't let go of one by one.)
+    s.dispose();
+    expect(watching()).toBe(0);
+  });
+
   it('a lost context: the ground as it is, then mixed again; no copy of the bytes is kept meanwhile', async () => {
     const { s, doc, styler, show, own, uv, backdrop } = open('snow', 20);
     show(doc);
