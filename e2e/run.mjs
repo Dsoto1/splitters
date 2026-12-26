@@ -31140,57 +31140,209 @@ async function rangePick(page, id, { tap = false, snap = null } = {}) {
   return { opened, layout, closed, held, fired, same };
 }
 
+/** The weapon with this id stands on the Armory's stage: the page says so, and its model is in the scene. */
+const armoryShows = (page, id) => page.waitForFunction((w) => document.querySelector('.screen.armory')?.dataset.shown === w && window.__front.scene.scene.getTransformNodeByName('armoryShow')?.getChildMeshes().length > 0, id, { timeout: T(60000) }).then(() => true, () => false);
+
 /**
- * The Armory (owner, 2026-11-27; frontend/armory.ts, docs/ARSENAL.md "Armory"): the main menu's Armory opens a weapons
- * page laid out like Character Select; Q / E and a chip change the category in view, a tile shows its weapon large in
- * the menu scene (its held copy, every hero hidden), a drag turns it, and Try it in the range lands in the Practice
- * range holding it; leaving the range comes back to the Armory. Then on a phone held sideways: the main menu still
- * fits, a tap shows a weapon and its details sheet with Try it. No page errors. ARMORY_PICS=<dir>: pictures.
+ * What is wrong on the Armory's page as it stands: which tiles in view, buttons and turn signs don't take a press, whose words are cut or run out of
+ * their block or the window or lie on one another. Every weapon's words in turn, the one shown put back; in the Gunsmith its places, their choices and
+ * the stats. Runs in the page.
+ */
+const armoryMissed = () => {
+  const { collection } = window.__front;
+  const root = document.querySelector('.screen.armory');
+  const at = (q) => root.querySelector(q);
+  const box = (e) => e.getBoundingClientRect();
+  const missed = [];
+  const takes = (b) => {
+    // (A phone's page scrolls to it.)
+    b.scrollIntoView({ block: 'nearest' });
+    const r = box(b);
+    return [0.1, 0.5, 0.9].every((x) => b.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)));
+  };
+  /** Where its words are, whatever room they have (their capitals: a line of type is higher than they are), and in how many lines. */
+  const text = (e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.bottom))).size;
+    const spare = ((bottom - top) / Math.max(1, lines)) * 0.2;
+    return { left, right, top: top + spare, bottom: bottom - spare, lines };
+  };
+  // (What only a finger finds around a sign is wider than it, too: its words are what counts.)
+  const cut = (e) => e.scrollWidth > e.clientWidth + 1 && text(e).right > box(e).right + 1;
+  const over = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  /** Words and pictures that end past the window's sides. (What only a screen reader has is cut away.) */
+  const outside = () => {
+    const past = [...root.querySelectorAll('*')].filter((e) => {
+      if (!(e.tagName === 'IMG' || [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) || !e.checkVisibility() || getComputedStyle(e).clipPath !== 'none') return false;
+      const r = box(e);
+      return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1);
+    });
+    if (past.length) missed.push(`${past.length} past the window's side (${(past[0].textContent || past[0].className).slice(0, 30)})`);
+    if (root.scrollWidth > root.clientWidth + 1) missed.push(`${root.scrollWidth} px wide`);
+    // The weapon, what is fitted on it with it: turned to its side it ends before the window does, and before the list beside it.
+    const { scene } = window.__front;
+    const place = scene.stand?.();
+    const model = scene.scene.getTransformNodeByName('armoryShow');
+    if (!place || !model) return void missed.push('no weapon on the stage');
+    const reach = place.metre * Math.max(...model.getChildMeshes().flatMap((m) => m.getBoundingInfo().boundingBox.vectorsWorld.map((v) => Math.hypot(v.x - model.position.x, v.z - model.position.z))));
+    const middle = place.x + scene.scene.getEngine().getRenderingCanvasClientRect().left;
+    const list = box(smith.hidden ? at('#armory-grid') : smith);
+    if (middle + reach > innerWidth + 1 || middle - reach < (list.right < middle ? list.right : 0) - 1) missed.push(`the weapon reaches from ${Math.round(middle - reach)} to ${Math.round(middle + reach)}`);
+  };
+  /** What stands under the stage ends where the footer begins (a phone's page scrolls), none of it on another. */
+  const told = (parts) => {
+    const boxes = parts.map((q) => [q, text(at(`#armory-info ${q}`))]);
+    const end = root.scrollHeight > root.clientHeight + 1 ? Infinity : Math.min(innerHeight, box(at('footer')).height ? box(at('footer')).top : Infinity);
+    return boxes.flatMap(([q, r], i) => [...(r.bottom > end + 1 ? [`${q} under the footer`] : []), ...boxes.slice(i + 1).filter(([, b]) => over(r, b)).map(([p]) => `${q} on ${p}`)]);
+  };
+  const smith = at('#gunsmith');
+  if (!smith.hidden) {
+    const press = [...smith.querySelectorAll('.gunsmith-slot, .gunsmith-choice, #gunsmith-back'), at('#armory-try'), ...root.querySelectorAll('.spin-btn')];
+    for (const b of press) {
+      const name = b.dataset.slot ?? b.dataset.choice ?? (b.id || 'a turn sign');
+      if (!takes(b)) missed.push(`${name || 'none'} covered`);
+      if ([b, ...b.children].some((e) => e instanceof HTMLElement && cut(e))) missed.push(`${name || 'none'} cut`);
+    }
+    const rows = [...root.querySelectorAll('#armory-stats .stat-row')];
+    const words = ['.c-plate', '#armory-name', '.c-bio', '#armory-try'];
+    missed.push(...told(words));
+    for (const row of rows) {
+      row.scrollIntoView({ block: 'nearest' });
+      const [r, [label, bar, value]] = [box(row), [...row.children].map((e) => (e.tagName === 'I' ? box(e) : text(e)))];
+      if (r.bottom > innerHeight + 1 || r.top < 0) missed.push(`${row.dataset.stat} out of the window`);
+      if (label.right > bar.left + 1 || bar.right > value.left + 1 || bar.width < 40 || label.lines > 1) missed.push(`${row.dataset.stat} runs together`);
+      if (words.some((q) => over(r, box(at(`#armory-info ${q}`))))) missed.push(`${row.dataset.stat} on the words beside it`);
+    }
+    outside();
+    root.scrollTop = 0;
+    return { told: rows.length, missed };
+  }
+  const g = box(at('#armory-grid'));
+  const all = [...root.querySelectorAll('#armory-grid .char-tile')];
+  const inView = all.filter((t) => box(t).top >= g.top - 1 && box(t).bottom <= Math.min(g.bottom, innerHeight) + 1);
+  if (!inView.length) missed.push('no whole tile in view');
+  for (const t of inView) if (!takes(t)) missed.push(`the tile of ${t.dataset.weapon} covered`);
+  for (const t of all) if (cut(t.querySelector('.c-name'))) missed.push(`the name on the tile of ${t.dataset.weapon} cut`);
+  for (const { dataset } of all) {
+    collection.tell(dataset.weapon);
+    const wrong = new Set();
+    const info = box(at('#armory-info'));
+    for (const b of root.querySelectorAll('.spin-btn')) if (!takes(b)) wrong.add('a turn sign covered');
+    for (const b of root.querySelectorAll('#armory-info button')) {
+      if (!takes(b)) wrong.add(`${b.id} covered`);
+      if (cut(b)) wrong.add(`${b.id} cut`);
+      if (box(b).right > info.right + 1) wrong.add(`${b.id} out of its block`);
+    }
+    for (const q of ['#armory-name', '.c-bio']) if (cut(at(`#armory-info ${q}`)) || box(at(`#armory-info ${q}`)).right > innerWidth + 1) wrong.add('its words cut');
+    for (const w of told(['.c-plate', '#armory-name', '.c-bio', '#armory-try'])) wrong.add(w);
+    if ([...root.querySelectorAll('.spin-btn')].some((b) => over(box(b), box(at('#armory-info'))))) wrong.add('on a turn sign');
+    if (wrong.size) missed.push(`${dataset.weapon} ${[...wrong].join(', ')}`);
+  }
+  collection.tell(root.dataset.shown);
+  outside();
+  root.scrollTop = 0;
+  return { told: all.length, missed };
+};
+
+/**
+ * What is drawn on the weapon on the Armory's stage against what its Gunsmith's places say is fitted there: the places that differ, in words (none: ''). Runs
+ * in the page.
+ */
+const armoryUnlike = () => {
+  const model = window.__front.scene.scene.getTransformNodeByName('armoryShow');
+  if (!model) return 'no weapon on the stage';
+  const parts = { sights: /^(optic|scope)_/, muzzle: /^attachment_muzzle$/, underbarrel: /^attachment_underbarrel$/, side: /^attachment_side$/ };
+  const kept = JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}');
+  const id = document.querySelector('.screen.armory').dataset.shown;
+  return Object.entries(parts)
+    .flatMap(([place, name]) => {
+      const says = document.querySelector(`#gunsmith .gunsmith-slot[data-slot="${place}"] b`)?.textContent ?? 'None';
+      const drawn = model.getDescendants(false, (n) => name.test(n.name)).flatMap((n) => n.getChildMeshes()).filter((m) => m.getTotalVertices() > 0 && m.isEnabled() && m.isVisible);
+      if ((says === 'None' || says === 'Iron sights') !== !drawn.length) return [`${place} says ${says}, ${drawn.length} parts are drawn`];
+      // (An attachment's file has its kind in its name.)
+      const kind = place === 'muzzle' && kept[`${id}-mz`];
+      const file = (m) => (m ? (/^armoryPart_/.test(m.name) ? m.name.slice(11) : file(m.parent)) : '');
+      return kind && !drawn.every((m) => file(m).replaceAll('_', '').includes(kind)) ? [`${place} says ${says}, ${file(drawn[0])} is drawn`] : [];
+    })
+    .join('; ');
+};
+/** The same once everything had 20 seconds to come. */
+const armoryFitted = async (page) => {
+  const until = Date.now() + T(20000);
+  for (;;) {
+    const unlike = await page.evaluate(armoryUnlike);
+    if (!unlike || Date.now() > until) return unlike;
+    await frames(page, 5);
+  }
+};
+
+/**
+ * The Armory (owner, 2026-11-27; frontend/design/armoryPage.ts, docs/ARSENAL.md "Armory"), the Collection's other tab: every weapon of the wheel in its
+ * eight categories, opened on the one you start with, live on its stage with every hero hidden; Q / E and the list under it go from category to category; a
+ * tile shows its weapon, the "i" its stats, sight and attachments; the Gunsmith; a drag turns it; and Try it in the range lands in the Practice range
+ * holding it; leaving the range comes back to the Armory. Then on a phone held sideways: the main menu still fits, a tap shows a weapon with Try it in
+ * view. No page errors. ARMORY_PICS=<dir>: pictures.
  */
 async function armoryFlow(browser) {
   const pics = process.env.ARMORY_PICS;
   const errors = [];
   const snap = (page, name) => (pics ? page.screenshot({ path: `${pics}/${name}.png`, timeout: T(90000) }).catch((e) => console.log(`NOTE armory picture ${name}: ${e.message.split('\n')[0]}`)) : null);
-  const shownIs = (page, id) => page.waitForFunction((w) => document.querySelector('.screen.armory')?.dataset.shown === w && window.__front.scene.scene.getTransformNodeByName('armoryShow')?.getChildMeshes().length > 0, id, { timeout: T(60000) }).then(() => true, () => false);
   const yaw = (page) => page.evaluate(() => window.__front.scene.scene.getTransformNodeByName('armoryShow')?.rotation.y ?? null);
+  const fittedOn = (page) => page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
+  const keptMuzzle = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null);
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: pics ? 2 : 1 });
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&look=core.aztecjaguar`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await page.click('#nav-armory');
     await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
-    const first = await shownIs(page, 'core.rifle');
+    // (Balam Nightclaw starts with his Spear: the one shown, the one with the tick.)
+    const first = await armoryShows(page, 'core.spear');
     // (The heroes hide with the next frame drawn: a body still loading as the page opened hides as it arrives.)
     await page.waitForFunction(() => !window.__front.scene.scene.transformNodes.some((n) => n.name.startsWith('menuHero_') && n.isEnabled()), null, { timeout: T(10000) }).catch(() => {});
     const layout = await page.evaluate(() => ({
       sections: [...document.querySelectorAll('#armory-grid .char-sec')].map((s) => s.dataset.section),
       tiles: document.querySelectorAll('#armory-grid .char-tile').length,
+      count: document.getElementById('armory-count').textContent,
+      ticked: [...document.querySelectorAll('#armory-grid .char-tile.on')].map((t) => t.dataset.weapon).join(),
+      plate: document.querySelector('#armory-info .c-plate').textContent,
       hidden: !!document.querySelector('.char-tile[data-weapon="core.space_shield"]'),
       hero: window.__front.scene.scene.transformNodes.filter((n) => n.name.startsWith('menuHero_') && n.isEnabled()).map((n) => n.name).join('/') || 0,
     }));
-    check(first && layout.sections.join(',') === 'pistol,smg,rifle,shotgun,sniper,heavy,energy,melee' && layout.tiles > 50 && !layout.hidden && layout.hero === 0, `the Armory lists the wheel's eight categories (${layout.sections}), ${layout.tiles} weapons (no hidden ones), the rifle on the plinth in place of the hero (${first}, ${layout.hero})`);
+    check(first && layout.sections.join(',') === 'pistol,smg,rifle,shotgun,sniper,heavy,energy,melee' && layout.tiles > 50 && layout.count === `${layout.tiles} shown` && !layout.hidden && layout.hero === 0, `the Armory lists the wheel's eight categories (${layout.sections}), ${layout.tiles} weapons (no hidden ones; "${layout.count}"), one on its stage and no hero (${first}, ${layout.hero})`);
+    check(layout.ticked === 'core.spear' && /^Equipped/.test(layout.plate), `it opens on the weapon you start with, ticked (${layout.ticked}, ${layout.plate})`);
     await snap(page, 'armory-desktop');
-    // Q / E: the next category in view; a chip jumps to one.
-    const before = await page.evaluate(() => document.querySelector('.char-chip.on')?.dataset.section);
+    // Q / E: the next category, said under the list; the list of them there jumps to one.
+    const where = () => page.textContent('#armory-where');
+    const before = await where();
     await page.keyboard.press('KeyE');
-    await page.waitForFunction((b) => document.querySelector('.char-chip.on')?.dataset.section !== b, before, { timeout: T(5000) }).catch(() => {});
-    const after = await page.evaluate(() => document.querySelector('.char-chip.on')?.dataset.section);
-    await page.click('.char-chip[data-section="sniper"]');
-    const chip = await page.waitForFunction(() => document.querySelector('.char-chip.on')?.dataset.section === 'sniper', null, { timeout: T(5000) }).then(() => true, () => false);
-    check(after && after !== before && chip, `E steps to the next category (${before} → ${after}) and the Snipers chip jumps there (${chip})`);
+    const stepped = await page.waitForFunction((b) => document.getElementById('armory-where').textContent !== b, before, { timeout: T(5000) }).then(() => true, () => false);
+    const after = await where();
+    await page.click('#armory-where');
+    await page.click('#armory-section-sniper');
+    const jumped = await page.waitForFunction(() => {
+      const [g, t] = ['#armory-grid', '.char-sec[data-section="sniper"] .char-tile'].map((q) => document.querySelector(q).getBoundingClientRect());
+      return document.getElementById('armory-where').textContent === 'Snipers' && t.top >= g.top - 1 && t.bottom <= g.bottom + 1;
+    }, null, { timeout: T(5000) }).then(() => true, () => false);
+    check(stepped && jumped, `E steps to the next category (${before} → ${after}) and the list of categories jumps to Snipers (${jumped})`);
     await page.click('.char-tile[data-weapon="core.sniper"]');
-    const sniper = await shownIs(page, 'core.sniper');
+    const sniper = await armoryShows(page, 'core.sniper');
+    await page.click('#armory-more');
     const panel = await page.evaluate(() => ({ name: document.querySelector('#armory-info h3')?.textContent, bars: document.querySelectorAll('#armory-stats .stat-row').length, sights: !!document.querySelector('.armory-sights') }));
-    check(sniper && /sniper/i.test(panel.name ?? '') && panel.bars >= 5 && panel.sights, `a tile shows its weapon, with its name, stat bars and sights (${JSON.stringify(panel)})`);
+    check(sniper && /sniper/i.test(panel.name ?? '') && panel.bars >= 5 && panel.sights, `a tile shows its weapon, with its name, and behind the "i" its stat bars and sights (${JSON.stringify(panel)})`);
     // Attachments (content/attachments.json): a suppressor picked on its muzzle goes on the gun shown and is kept with the optic picks.
     await page.selectOption('#armory-attach-muzzle', 'suppressor').catch(() => {});
-    const fitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
-    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null);
+    const fitted = await fittedOn(page);
+    const kept = await keptMuzzle(page);
     check(fitted && kept === 'suppressor', `the Sniper Rifle takes a suppressor on its muzzle in the Armory: drawn on the gun (${fitted}), kept with the picks (${kept})`);
+    await snap(page, 'armory-desktop-about');
     await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
+    await page.click('#armory-about-close');
     // The Gunsmith (docs/ARSENAL.md, "Gunsmith"): the gun's slots on one page, the gun turning by itself; a pick goes on
     // the gun and moves its stats against its own; Esc back to the Armory.
     await page.click('#armory-gunsmith');
@@ -31199,22 +31351,26 @@ async function armoryFlow(browser) {
     const ya = await yaw(page);
     await frames(page, 30);
     const yb = await yaw(page);
+    const recoil = () => page.evaluate(() => ({ steady: document.querySelector('#armory-stats .stat-row[data-stat="recoil"]')?.dataset.change, text: document.querySelector('#armory-stats .stat-row[data-stat="recoil"] .stat-val')?.textContent }));
     await page.click('#gunsmith .gunsmith-slot[data-slot="muzzle"]').catch(() => {});
     await page.click('#gunsmith .gunsmith-choice[data-choice="compensator"]').catch(() => {});
-    const smithFitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
-    const moved = await page.evaluate(() => ({ steady: document.querySelector('#armory-stats .stat-row[data-stat="recoil"]')?.dataset.change, text: document.querySelector('#armory-stats .stat-row[data-stat="recoil"] .stat-val')?.textContent, kept: JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null }));
-    check(smithOpen && slots.includes('muzzle') && slots[slots.length - 1] === 'camo' && ya !== null && yb !== null && Math.abs(yb - ya) > 0.02 && smithFitted && moved.steady === '1' && moved.kept === 'compensator', `the Gunsmith shows the Sniper Rifle's slots (${slots}), turns it by itself (${ya?.toFixed(2)} → ${yb?.toFixed(2)}), puts a compensator on it (${smithFitted}) with its Stability moved against its own (${JSON.stringify(moved)})`);
+    const smithFitted = await fittedOn(page);
+    const moved = { ...(await recoil()), kept: await keptMuzzle(page) };
+    check(smithOpen && slots.includes('muzzle') && slots[slots.length - 1] === 'camo' && ya !== null && yb !== null && Math.abs(yb - ya) > 0.02 && smithFitted && moved.steady === '1' && moved.kept === 'compensator', `the Gunsmith shows the Sniper Rifle's slots (${slots}), turns it by itself (${ya?.toFixed(2)} → ${yb?.toFixed(2)}), puts a compensator on it (${smithFitted}) with its Stability moved against its own (${moved.text}, ${moved.steady}) and kept (${moved.kept})`);
     await snap(page, 'gunsmith-desktop');
-    await page.click(`#gunsmith .gunsmith-choice[data-choice=""]`).catch(() => {});
+    await page.click('#gunsmith .gunsmith-choice[data-choice=""]').catch(() => {});
+    const bare = await page.waitForFunction(() => !window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle'), null, { timeout: T(30000) }).then(() => true, () => false);
+    const own = { ...(await recoil()), kept: await keptMuzzle(page) };
+    check(bare && own.steady === '0' && own.kept === null, `taken off, it is off the gun (${bare}), out of its stats (${own.text}, ${own.steady}) and not kept (${own.kept})`);
     await page.keyboard.press('Escape');
     const smithBack = await page.waitForFunction(() => document.getElementById('gunsmith')?.hidden && !document.getElementById('armory-grid')?.hidden && !document.getElementById('menu').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
     check(smithBack, `Esc leaves the Gunsmith for the Armory's grid, still in the Armory (${smithBack})`);
     // Drag to turn.
     const y0 = await yaw(page);
-    const box = await page.locator('.armory-spin').boundingBox();
-    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
+    const box = await page.locator('.armory .char-spin').boundingBox();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5, { steps: 6 });
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.3, { steps: 6 });
     await page.mouse.up();
     await frames(page, 4);
     const y1 = await yaw(page);
@@ -31237,8 +31393,8 @@ async function armoryFlow(browser) {
       // ] : the next weapon in the Armory's order, without the picker.
       const next = await page.evaluate(() => window.__cs.view.heldWeapon);
       await page.keyboard.press('BracketRight');
-      const stepped = await page.waitForFunction((w) => window.__cs.view.heldWeapon && window.__cs.view.heldWeapon !== w, next, { timeout: T(20000) }).then(() => true, () => false);
-      check(stepped && (await page.evaluate(() => document.getElementById('range-picker')?.hidden)), `] puts the next weapon in hand without opening the picker (${stepped})`);
+      const turned = await page.waitForFunction((w) => window.__cs.view.heldWeapon && window.__cs.view.heldWeapon !== w, next, { timeout: T(20000) }).then(() => true, () => false);
+      check(turned && (await page.evaluate(() => document.getElementById('range-picker')?.hidden)), `] puts the next weapon in hand without opening the picker (${turned})`);
       await page.keyboard.press('BracketLeft');
       await page.waitForFunction(() => window.__cs.view.heldWeapon === 'core.pistol', null, { timeout: T(20000) }).catch(() => {});
       // Back to the Armory: on the weapon held last.
@@ -31250,7 +31406,7 @@ async function armoryFlow(browser) {
     await context.close();
   }
   {
-    // A phone held sideways (docs/MOBILE_AUDIT.md): the main menu, then the grid and the details sheet, Character Select's.
+    // A phone held sideways (docs/MOBILE_AUDIT.md): the main menu, then the list beside the stage, Characters' own.
     const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: pics ? 2 : 1 });
     const page = await context.newPage();
     livePages.add(page);
@@ -31263,19 +31419,193 @@ async function armoryFlow(browser) {
     check(navFits, 'phone sideways: the main menu, Armory added, still fits every entry on screen');
     await page.tap('#nav-armory');
     await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
-    await shownIs(page, 'core.rifle');
+    await page.waitForSelector('.screen.armory[data-shown]', { state: 'attached', timeout: T(60000) }).catch(() => {});
     await snap(page, 'armory-phone');
     await page.locator('.char-tile[data-weapon="core.shotgun"]').scrollIntoViewIfNeeded();
     await page.tap('.char-tile[data-weapon="core.shotgun"]');
-    const shot = await shownIs(page, 'core.shotgun');
-    const sheet = await page.evaluate(() => {
-      const i = document.getElementById('armory-info');
+    const shot = await armoryShows(page, 'core.shotgun');
+    const card = await page.evaluate(() => {
       const t = document.getElementById('armory-try')?.getBoundingClientRect();
-      return { open: i?.classList.contains('sheet-open'), tryShown: !!t && t.width > 0 && t.bottom <= innerHeight + 1, scroll: document.documentElement.scrollWidth <= innerWidth };
+      const at = t && document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+      return { name: document.getElementById('armory-name')?.textContent, tryShown: !!t && t.width > 0 && t.bottom <= innerHeight + 1 && !!at?.closest('#armory-try'), scroll: document.documentElement.scrollWidth <= innerWidth };
     });
-    check(shot && sheet.open && sheet.tryShown && sheet.scroll, `phone sideways: a tap shows the weapon and brings up the details sheet with Try it in the range, no sideways scroll (${shot}, ${JSON.stringify(sheet)})`);
-    await snap(page, 'armory-phone-sheet');
+    check(shot && /shotgun/i.test(card.name ?? '') && card.tryShown && card.scroll, `phone sideways: a tap shows the weapon, its name and Try it in the range beside the list, no sideways scroll (${shot}, ${JSON.stringify(card)})`);
+    await snap(page, 'armory-phone-shotgun');
     await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * The Armory's page at every size, its ways in and out, and what it does when a file doesn't come (docs/design/2026-12-26-armory-story-brief.md). Every
+ * weapon's words, its buttons and its tile are in reach from 2560 x 1080 down to a phone 320 px wide, the Gunsmith and the sheet with its sight and
+ * attachments too (at 1024 x 768 the bottom bar lay over them, under 700 px of height the sheet's lists were gone). Enter held down on the main menu's
+ * Armory goes no further than the Armory. Characters and the Armory are one place: Back leads to where it was opened from, from either. A weapon whose
+ * model doesn't come leaves its own picture there and says so, never the weapon before it, and comes once asked again; so does the page itself.
+ */
+async function armorypageFlow(browser) {
+  const pics = process.env.ARMORY_PICS;
+  const errors = [];
+  const open = async (viewport, more = {}, before = async () => {}) => {
+    const context = await browser.newContext({ viewport, ...more });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await before(page);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&look=core.aztecjaguar`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    return page;
+  };
+  /** At this size: every weapon's words and buttons; then the rifle's sheet with a sight and an attachment picked in it; then its Gunsmith. */
+  const look = async (page, [width, height], press) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height], { timeout: T(5000) }).catch(() => {});
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const bad = [];
+    const page1 = await page.evaluate(armoryMissed);
+    if (page1.told < 80 || page1.missed.length) bad.push(`${page1.missed.length} wrong of ${page1.told} weapons: ${page1.missed.slice(0, 3).join('; ')}`);
+    await press('#armory-more');
+    const sheet = await page.evaluate(() => {
+      const wrong = [];
+      for (const q of ['#armory-optic', '#armory-attach-muzzle', '#armory-attach-magazine', '#armory-about-close']) {
+        const b = document.querySelector(q);
+        b?.scrollIntoView({ block: 'nearest' });
+        const r = b?.getBoundingClientRect();
+        if (!r?.width || !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) wrong.push(q);
+      }
+      return wrong;
+    });
+    if (sheet.length) bad.push(`in the sheet out of reach: ${sheet.join(', ')}`);
+    await page.selectOption('#armory-optic', 'reddot', { timeout: T(5000) }).catch(() => bad.push('no sight picked'));
+    await page.selectOption('#armory-attach-muzzle', 'suppressor', { timeout: T(5000) }).catch(() => bad.push('no attachment picked'));
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}'));
+    if (kept['core.rifle'] !== 'reddot' || kept['core.rifle-mz'] !== 'suppressor') bad.push(`kept ${JSON.stringify(kept)}`);
+    await press('#armory-about-close');
+    await press('#armory-gunsmith');
+    const on = await page.evaluate(() => [...document.querySelectorAll('#gunsmith .gunsmith-choice.on')].map((c) => c.dataset.choice).join());
+    if (on !== 'reddot') bad.push(`the Gunsmith opens with ${on || 'no sight'}`);
+    // The weapon has on it what its places say.
+    const unlike = await armoryFitted(page);
+    if (unlike) bad.push(`on the weapon: ${unlike}`);
+    const smith = await page.evaluate(armoryMissed);
+    if (smith.told < 5 || smith.missed.length) bad.push(`the Gunsmith: ${smith.missed.slice(0, 4).join('; ') || `${smith.told} stats`}`);
+    if (pics) await page.screenshot({ path: `${pics}/gunsmith-${width}x${height}.png` });
+    // (Off again, for the next size: then nothing is on it.)
+    await press('#gunsmith-back');
+    await press('#armory-more');
+    await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
+    await page.$eval('#armory-optic', (s) => ((s.selectedIndex = 0), s.dispatchEvent(new Event('change')))).catch(() => {});
+    await press('#armory-about-close');
+    const left = await armoryFitted(page);
+    if (left) bad.push(`taken off again: ${left}`);
+    if (pics) await page.screenshot({ path: `${pics}/armory-${width}x${height}.png` });
+    return bad.length ? [`${width}x${height}: ${bad.join(', ')}`] : [];
+  };
+  {
+    const page = await open({ width: 1280, height: 720 });
+    // Enter held down since the main menu: into the Armory, never on into the range.
+    for (let i = 0; i < 12 && (await page.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-armory'; i++) await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.down('Enter');
+      await frames(page, 4);
+    }
+    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.down('Enter');
+      await frames(page, 4);
+    }
+    await page.keyboard.up('Enter');
+    const held = await page.evaluate(() => ({ screen: window.__front.screen, menu: !document.getElementById('menu').hidden, match: !!window.__cs?.map }));
+    check(held.screen === 'armory' && held.menu && !held.match, `Enter held down on the main menu's Armory opens the Armory and nothing after it (${JSON.stringify(held)})`);
+    await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.rifle"]').click());
+    await armoryShows(page, 'core.rifle');
+    const bad = [];
+    for (const size of [[1024, 768], [1024, 600], [1280, 720], [960, 540], [800, 450], [800, 600], [1152, 648], [1600, 900], [1920, 1080], [2560, 1080]]) bad.push(...(await look(page, size, (q) => page.click(q))));
+    check(bad.length === 0, `every weapon's words, buttons and tile, its sight, its attachments and the Gunsmith are in reach from 800 x 450 to 2560 x 1080, 1024 x 768 with them (${bad.join(' | ') || 'all'})`);
+    // One place with Characters: whichever tab one is on, Back leads to where it was opened from.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => window.__front.go('home'));
+    await page.click('#profile-badge');
+    await page.click('#profile-change-character');
+    await page.waitForSelector('#char-weapon', { timeout: T(30000) });
+    await page.click('#char-weapon');
+    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    const theirs = await armoryShows(page, 'core.spear');
+    await page.click('#armory-tab-characters');
+    await page.waitForSelector('#char-tab-armory', { timeout: T(30000) });
+    await page.click('#char-tab-armory');
+    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    const word = await page.textContent('.armory .d-back').catch(() => '');
+    await page.keyboard.press('Escape');
+    const out = await page.evaluate(() => window.__front.screen);
+    check(theirs && /Profile/.test(word ?? '') && out === 'profile', `Characters shows its weapon in the Armory (${theirs}); from there and back again, Back still leads to Profile, where the Collection was opened (${word}, ${out})`);
+    await page.context().close();
+  }
+  {
+    const page = await open({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
+    await page.tap('#nav-armory');
+    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.rifle"]').click());
+    await armoryShows(page, 'core.rifle');
+    const bad = [];
+    for (const size of [[390, 844], [360, 640], [320, 568], [844, 390], [915, 412], [740, 360], [768, 1024], [1024, 768]]) bad.push(...(await look(page, size, (q) => page.tap(q))));
+    check(bad.length === 0, `phone and tablet, both ways round: the same are in reach (${bad.join(' | ') || 'all'})`);
+    await page.context().close();
+  }
+  {
+    // A model that doesn't come: nothing of the weapon before it, its own picture, a word, and it comes when asked again.
+    const file = JSON.parse(readFileSync(new URL('../content/weapons/shotgun.json', import.meta.url), 'utf8')).view.model.replace(/\.glb$/, '');
+    let blocked = 0;
+    const page = await open({ width: 1280, height: 720 });
+    await page.click('#nav-armory');
+    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    await armoryShows(page, 'core.spear');
+    const shut = (route) => (blocked++, route.abort());
+    const url = (u) => u.pathname.includes(`${file}.`);
+    await page.route(url, shut);
+    await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.shotgun"]').click());
+    const said = await page.waitForSelector('.a-failed:not([hidden])', { timeout: T(60000) }).then(() => true, () => false);
+    const there = await page.evaluate(() => ({
+      name: document.getElementById('armory-name').textContent,
+      shown: document.querySelector('.screen.armory').dataset.shown ?? null,
+      left: window.__front.scene.scene.transformNodes.filter((n) => n.name === 'armoryShow').length,
+      picture: document.querySelector('.a-still img').hidden ? null : document.querySelector('.a-still img').alt,
+      tried: !!document.getElementById('armory-try'),
+    }));
+    if (pics) await page.screenshot({ path: `${pics}/armory-failed.png` });
+    check(said && blocked > 0 && there.shown === null && there.left === 0 && there.picture === there.name && /shotgun/i.test(there.name) && there.tried, `a weapon whose model doesn't come has its own picture and a word, nothing of the one before it (${JSON.stringify({ said, blocked, ...there })})`);
+    await page.unroute(url, shut);
+    await page.click('#armory-again');
+    check(await armoryShows(page, 'core.shotgun'), 'and Try again brings it onto the stage');
+    // The same with a part fitted on one: the weapon without it, a word, and it is on it once asked again.
+    const part = (u) => u.pathname.includes('/att_suppressor.');
+    await page.route(part, shut);
+    await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.rifle"]').click());
+    await armoryShows(page, 'core.rifle');
+    await page.click('#armory-gunsmith');
+    await page.click('#gunsmith .gunsmith-slot[data-slot="muzzle"]');
+    await page.click('#gunsmith .gunsmith-choice[data-choice="suppressor"]');
+    const word = await page.waitForSelector('.a-failed:not([hidden]) span', { timeout: T(30000) }).then((e) => e.textContent(), () => 'nothing said');
+    const without = await page.evaluate(armoryUnlike);
+    await page.unroute(part, shut);
+    await page.click('#armory-again');
+    const then = await armoryFitted(page);
+    check(/part fitted on it did not load/.test(word ?? '') && /muzzle/.test(without) && !then, `a part whose model doesn't come: a word (${word}), and Try again puts it on the weapon (${without} → ${then || 'as the Gunsmith says'})`);
+    await page.context().close();
+  }
+  {
+    // The page's own file doesn't come: it says so, Back works, and it is there the next time.
+    const url = (u) => /armoryPage[^/]*\.(js|ts)$/.test(u.pathname);
+    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(url, (route) => route.abort()));
+    await page.click('#nav-armory');
+    const said = await page.waitForFunction(() => /did not load/.test(document.querySelector('.screen.collection')?.textContent ?? ''), null, { timeout: T(30000) }).then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    const home = await page.waitForSelector('#nav-armory', { timeout: T(10000) }).then(() => true, () => false);
+    await page.unroute(url);
+    await page.click('#nav-armory').catch(() => {});
+    const there = await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) }).then(() => true, () => false);
+    check(said && home && there, `the Armory's own file missing: a sentence says so, Esc leads back, and it opens once the file is there (${said}, ${home}, ${there})`);
+    await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
@@ -32048,7 +32378,7 @@ async function unlocksFlow(browser) {
     return page.evaluate(() => {
       const t = document.querySelector('#armory-grid .char-tile[data-weapon="core.bubble_blaster"]');
       const tryBtn = document.getElementById('armory-try');
-      return { locked: t.classList.contains('locked'), badge: t.querySelector('.lock-badge')?.textContent ?? '', silhouette: getComputedStyle(t.querySelector('img, svg:not(.padlock), .wicon') ?? t).filter, tryDisabled: !!tryBtn?.disabled, tryText: tryBtn?.textContent ?? '' };
+      return { locked: t.classList.contains('locked'), badge: t.querySelector('.lock-badge')?.textContent ?? '', silhouette: getComputedStyle(t.querySelector('.a-pic img')).filter, tryDisabled: tryBtn?.getAttribute('aria-disabled') === 'true', tryText: tryBtn?.textContent ?? '' };
     });
   };
   const santa = async () => {
@@ -36497,7 +36827,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, armorypage: armorypageFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

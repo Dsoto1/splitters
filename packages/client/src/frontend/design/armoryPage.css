@@ -1,0 +1,185 @@
+/*
+ * The Armory (armoryPage.ts, weaponStage.ts, weaponCard.ts; docs/design/MENU_REDESIGN.md): what it has otherwise than Characters, whose sheet
+ * (collection.css) both tabs share. It comes with its page. Its own names begin with `a-`; what is the other sheet's it changes by its variables:
+ * two in a row instead of four, everything said of the weapon under the stage, the stage's middle in the middle.
+ *
+ * Measured from the owner's picture as collection.css is: `--u` a unit of the page of 1600 × 900, `--s` one of its stage (985 × 750), `--t` one of a tile
+ * (323.3 wide here). Where things stand on the stage are variables of its own, in `--s` from its upper edge, so that a small page only says where.
+ */
+#menu .armory.tt-design main {
+  --c-n: 2; --t: calc(var(--c-tile) / 323.3); --c-wide: calc(var(--u) * 751);
+  --a-mid: calc(var(--s) * 446); --a-x: calc(100% - var(--a-mid)); /* the middle of all of it, from the stage's right edge */
+  --a-ring: calc(var(--s) * 216); --a-gun: calc(var(--s) * 209); --a-foot: calc(var(--s) * 383); --a-turn: calc(var(--s) * 440.3); /* the middles of ring, weapon, plinth and turn signs */
+  --a-long: 373; --a-tall: 300; /* the room the weapon is drawn in (in `--s`) */
+}
+/* (The lit tab is the second one here: the first one's word begins where the page does.) */
+#menu .armory.tt-design nav { margin-left: calc(var(--u) * -20.5); }
+
+/* ---- the tiles: a weapon from its side, against the upper edge */
+#menu .armory.tt-design .char-tile { aspect-ratio: 324 / 148.3; }
+#menu .armory.tt-design .char-tile .a-pic > img { inset: 0 0 auto; width: 87%; height: auto; margin: 0 auto; aspect-ratio: 128 / 56; object-fit: contain; }
+#menu .armory.tt-design .char-tile:not(.locked) .a-pic > img { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); }
+
+/* ---- the stage: a ring upright, a plinth, a still glow between them; the weapon before the ring, over the plinth. The canvas lies over them. */
+#menu .armory.tt-design .a-glow { position: absolute; left: var(--a-x); top: calc(var(--a-foot) - var(--s) * 57); width: calc(var(--s) * 740); height: calc(var(--s) * 600); translate: -50% -50%; background: radial-gradient(closest-side, rgb(23 63 101), rgb(23 63 101 / 0)); -webkit-mask: linear-gradient(180deg, #000 calc(50% + var(--s) * 30), transparent calc(50% + var(--s) * 120)); mask: linear-gradient(180deg, #000 calc(50% + var(--s) * 30), transparent calc(50% + var(--s) * 120)); }
+#menu .armory.tt-design .a-ring { position: absolute; left: var(--a-x); top: var(--a-ring); box-sizing: border-box; width: calc(var(--s) * 422); aspect-ratio: 1; translate: -50% -50%; border: calc(var(--s) * 24) solid rgb(10 80 108 / 0.27); border-radius: 50%; }
+#menu .armory.tt-design .a-plinth {
+  position: absolute; left: var(--a-x); top: var(--a-foot); box-sizing: border-box; width: calc(var(--s) * 376); height: calc(var(--s) * 55); translate: -50% -50%; border: max(1px, calc(var(--s) * 1.6)) solid #57a0c2; border-radius: 50%;
+  background: radial-gradient(closest-side, #070e1e 4%, #0c192a 20%, #16273b 40%, #1a2e47 50%, #1d3856 70.5%, #16293f 72.5%, #1a3047 85%, #1f3856);
+  box-shadow: 0 calc(var(--s) * 4.7) 0 #001424, 0 calc(var(--s) * 6.2) 0 #2f5667;
+}
+#menu .armory.tt-design .a-stand { left: var(--a-x); top: var(--a-gun); bottom: auto; width: calc(var(--s) * var(--a-long)); height: calc(var(--s) * var(--a-tall)); translate: -50% -50%; }
+/* (Its still picture, until the model is there, and as large as that will be: of the picture's width, the weapon's longest side takes `--a-of`, its height `--a-up`.) */
+#menu .armory.tt-design .a-still { position: absolute; left: var(--a-x); top: var(--a-gun); width: min(calc(var(--s) * var(--a-long) / var(--a-of)), calc(var(--s) * var(--a-tall) / var(--a-up))); aspect-ratio: 128 / 56; translate: -50% -50%; }
+#menu .armory.tt-design .a-still > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#menu .armory.tt-design .a-still > img[hidden] { display: none; }
+/* How far it is, a thin steady line on the plinth. */
+#menu .armory.tt-design .a-load { position: absolute; left: var(--a-x); top: var(--a-foot); width: calc(var(--s) * 200); height: max(3px, calc(var(--s) * 4)); translate: -50% -50%; overflow: hidden; background: rgb(190 201 221 / 0.18); }
+#menu .armory.tt-design .a-load[hidden] { display: none; }
+#menu .armory.tt-design .a-load > i { display: block; height: 100%; background: var(--d-cyan); transform: scaleX(0); transform-origin: 0 50%; }
+/* It did not come: a sentence between the picture and the plinth, the button in its middle. */
+#menu .armory.tt-design .a-failed { position: absolute; left: var(--a-x); top: calc(var(--a-foot) + var(--u) * 19); display: grid; justify-items: center; gap: max(6px, calc(var(--u) * 10)); width: max-content; max-width: min(calc(var(--s) * 640), 100% - 24px); translate: -50% -100%; text-align: center; font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.3 var(--d-body); color: var(--d-text); }
+#menu .armory.tt-design .a-failed[hidden] { display: none; }
+/* The two turn signs in boxes, close under the plinth. */
+#menu .armory.tt-design .spin-bar { left: var(--a-x); top: var(--a-turn); gap: calc(var(--s) * 19); }
+#menu .armory.tt-design .spin-btn { width: max(40px, calc(var(--s) * 72)); height: max(40px, calc(var(--s) * 68.4)); border-radius: calc(var(--s) * 4); background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); }
+#menu .armory.tt-design .spin-btn svg { width: max(15px, calc(var(--s) * 23)); height: max(15px, calc(var(--s) * 23)); }
+#menu .armory.tt-design .spin-label { font-size: max(var(--d-min), calc(var(--s) * 17)); color: var(--d-quiet); }
+
+/* ---- what is said of it, under the stage */
+#menu .armory.tt-design #armory-info { position: absolute; left: max(calc(50% + 50vw - var(--a-mid) - var(--s) * 362.4), calc(var(--u) * 79 + var(--c-list))); top: calc(var(--s) * 503); bottom: auto; display: flex; width: var(--c-wide); min-height: 0; margin: 0; }
+#menu .armory.tt-design .a-plate { height: calc(var(--u) * 21); margin: calc(var(--u) * 5) 0 calc(var(--u) * -5.5); padding-left: 0; background: none; }
+#menu .armory.tt-design .a-plate > b { font: inherit; }
+#menu .armory.tt-design .c-bio { margin-top: calc(var(--u) * 6.4); letter-spacing: 0.005em; color: var(--d-quiet); }
+#menu .armory.tt-design .a-others { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 10); }
+#menu .armory.tt-design .a-quiet { height: max(var(--d-hit), 24px, calc(var(--u) * 38)); padding: 0 calc(var(--u) * 16); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); }
+#menu .armory.tt-design .a-quiet:hover { color: var(--d-text); box-shadow: inset 0 0 0 1px #2f87a8; }
+
+/* ---- the sheet behind the "i": its sight and attachments */
+#menu .armory.tt-design .a-fits { display: grid; gap: calc(var(--u) * 8); }
+#menu .armory.tt-design .a-fit { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 12); min-height: max(var(--d-hit), calc(var(--u) * 45)); font: 700 max(var(--d-min), calc(var(--u) * 18.5)) / 1 var(--d-cond); letter-spacing: 0.05em; text-transform: uppercase; }
+#menu .armory.tt-design .a-fit > b { font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.25 var(--d-body); letter-spacing: 0; text-transform: none; }
+#menu .armory.tt-design .a-fit > select { width: 100%; letter-spacing: 0; cursor: pointer; }
+#menu .armory.tt-design .a-fit option { color: var(--d-text); background: #0d1625; }
+
+/* ---- the Gunsmith: the gun's places and what goes there in the list's place, the gun larger, its stats beside its name (the panel's own rules, for the pause menu too: gunsmithPanel.css) */
+#menu .armory.tt-design .a-smith { position: relative; z-index: 1; flex: 1; min-height: 0; box-sizing: border-box; width: calc(var(--c-list) + 8px); margin: calc(var(--u) * 20.55 - 4px) -4px calc(var(--u) * 16); padding: 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; }
+#menu .armory.tt-design .a-smith[hidden] { display: none; }
+#menu .armory.smithing.tt-design main { --a-long: 600; --a-tall: 330; }
+#menu .armory.smithing.tt-design .c-tabs > :is(.d-find, .d-search, .c-count) { display: none; }
+#menu .armory.smithing.tt-design .c-tabs > nav { display: flex; }
+#menu .armory.tt-design .gunsmith-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(5px, calc(var(--u) * 8)); margin-top: calc(var(--u) * 17); }
+#menu .armory.tt-design .gunsmith-slot { gap: max(4px, calc(var(--u) * 7)); min-height: var(--d-hit); padding: max(7px, calc(var(--u) * 12)) max(9px, calc(var(--u) * 14)); border: 0; border-radius: 0; background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); color: var(--d-text); }
+#menu .armory.tt-design .gunsmith-slot > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 max(var(--d-min), calc(var(--u) * 14.5)) / 1.1 var(--d-mono); letter-spacing: 0.047em; text-transform: uppercase; color: var(--d-quiet); }
+#menu .armory.tt-design .gunsmith-slot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 max(var(--d-min), calc(var(--u) * 20.5)) / 1.1 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; }
+#menu .armory.tt-design .gunsmith-slot:hover:not(.on, .later), #menu .armory.tt-design .gunsmith-choice:hover:not(.on) { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .armory.tt-design .gunsmith-slot.on { background: rgb(12 33 50); box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 3)) var(--d-cyan); }
+#menu .armory.tt-design .gunsmith-slot.on > span { color: var(--d-cyan); }
+#menu .armory.tt-design .gunsmith-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: max(5px, calc(var(--u) * 8)); margin-top: calc(var(--u) * 20); }
+#menu .armory.tt-design .gunsmith-choice { align-content: center; gap: max(3px, calc(var(--u) * 5)); min-height: max(var(--d-hit), calc(var(--u) * 64)); padding: max(6px, calc(var(--u) * 9)) max(10px, calc(var(--u) * 16)); border: 0; border-radius: 0; background: rgb(12 33 50 / 0.95); box-shadow: inset 0 0 0 1px rgb(48 65 81); color: var(--d-text); }
+#menu .armory.tt-design .gunsmith-choice b { font: 700 max(var(--d-min), calc(var(--u) * 20.5)) / 1.05 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; }
+#menu .armory.tt-design .gunsmith-choice span { font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.2 var(--d-body); color: var(--d-quiet); }
+#menu .armory.tt-design .gunsmith-choice.on { background: rgb(16 52 73); box-shadow: inset max(3px, calc(var(--u) * 4)) 0 0 var(--d-cyan), inset 0 0 0 1px var(--d-cyan); }
+#menu .armory.tt-design .gunsmith-choice.on b { color: var(--d-cyan); }
+#menu .armory.tt-design .gunsmith-hint { display: block; margin-top: calc(var(--u) * 16); font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.35 var(--d-body); color: var(--d-quiet); }
+#menu .armory.tt-design .gunsmith-hint.warn { color: var(--d-amber); }
+#menu .armory.tt-design .a-built .c-stats { gap: max(5px, calc(var(--u) * 10.5)); }
+/* (Two columns: what it is and what to do at the left, its stats at the right.) */
+@media (min-width: 680px) {
+  #menu .armory.smithing.tt-design #armory-info { display: grid; grid-template: repeat(4, auto) minmax(0, 1fr) / minmax(0, 0.9fr) minmax(0, 1fr); column-gap: calc(var(--u) * 36); }
+  #menu .armory.smithing.tt-design #armory-info > *, #menu .armory.smithing.tt-design .c-acts { grid-area: auto / 1; }
+  #menu .armory.smithing.tt-design #armory-info > .a-built { grid-area: 1 / 2 / -1; align-self: start; justify-self: stretch; padding-top: calc(var(--u) * 5); }
+  #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc(var(--u) * 330); }
+}
+
+/* ---- Wide screens: five in a row; the stage's middle is the middle of what the list leaves, the words stand under it as everywhere. */
+@media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
+  #menu .armory.tt-design main {
+    --c-n: 5; --a-end: calc((100vw - min(100vw, var(--u) * 1600)) / 2 + var(--u) * 55 + var(--c-list)); /* the list's */
+    --a-mid: calc((100vw - var(--a-end)) / 2); --c-wide: min(calc(var(--u) * 720), 100vw - var(--a-end) - var(--u) * 77); --t: calc(var(--c-tile) / 270);
+  }
+  #menu .armory.tt-design #armory-info > .c-do { align-self: stretch; }
+  #menu .armory.smithing.tt-design main { --a-long: 500; }
+  #menu .armory.smithing.tt-design #armory-info { grid-template-columns: calc(var(--u) * 278) minmax(0, 1fr); column-gap: calc(var(--u) * 28); }
+  #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc(var(--u) * 278); }
+  #menu .armory.smithing.tt-design .c-equip { white-space: nowrap; }
+  #menu .armory.tt-design .a-built .c-stat { grid-template-columns: calc(var(--u) * 78) minmax(0, 1fr) 3.6em; gap: calc(var(--u) * 10); }
+}
+
+/* ---- Two narrow columns, or a window higher than wide: the list at the left, the stage in the right half with the words under it. */
+@media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
+  #menu .armory.tt-design main { --c-n: 2; --c-wide: calc(100vw - var(--c-list) - var(--u) * 134); --s: calc(48vw / 470); --a-mid: 24vw; --a-long: 400; }
+  #menu .armory.tt-design #armory-info { top: calc(var(--s) * 503); }
+  #menu .armory.smithing.tt-design main { --a-long: 440; }
+  #menu .armory.smithing.tt-design #armory-info { display: flex; }
+  #menu .armory.smithing.tt-design #armory-info > .a-built { align-self: stretch; margin: calc(var(--u) * 20) 0 calc(var(--u) * 12); }
+  #menu .armory.smithing.tt-design .c-nameline { --c-wide: inherit; }
+  #menu .armory.tt-design .gunsmith-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #menu .armory.tt-design .gunsmith-choices { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Low (a phone on its side), or small and low: the list at the left, at the right the weapon between its two turn signs, the words under it. */
+@media (min-width: 680px) and (max-height: 559.98px), (min-width: 680px) and (max-width: 1023.98px) and (max-height: 759.98px) {
+  #menu .armory.tt-design main {
+    --a-words: 178px; --c-wide: calc(50vw - 12px - max(14px, env(safe-area-inset-right))); --a-mid: calc(var(--c-wide) / 2 + max(14px, env(safe-area-inset-right)));
+    --a-room: calc(100vh - var(--c-bars, calc(var(--u) * 147)) - var(--a-words)); --s: calc(min(var(--a-room), (50vw - 130px) * 0.74) / 420); --a-down: calc((var(--a-room) - var(--s) * 420) / 2);
+    --a-ring: calc(var(--a-down) + var(--s) * 216); --a-gun: calc(var(--a-down) + var(--s) * 209); --a-foot: calc(var(--a-down) + var(--s) * 383); --a-turn: var(--a-gun); --a-long: 480;
+  }
+  #menu .armory.tt-design nav { margin-left: -14px; }
+  #menu .armory.tt-design .c-stage { width: 50vw; }
+  #menu .armory.tt-design .spin-bar { justify-content: space-between; width: var(--c-wide); }
+  #menu .armory.tt-design .spin-label { display: none; }
+  #menu .armory.tt-design #armory-info { left: calc(var(--c-side) + var(--c-list) + 12px); top: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
+  #menu .armory.tt-design .a-plate { height: 18px; margin: 0; }
+  #menu .armory.tt-design .c-nameline { margin-top: 0; }
+  #menu .armory.tt-design .c-full { font-size: min(24px, calc(var(--c-wide) / (var(--c-letters, 12) * 0.5))); line-height: 28px; }
+  #menu .armory.tt-design .c-bio { margin: 2px 0 0; font-size: 13px; line-height: 16px; }
+  #menu .armory.tt-design .c-equip { height: max(var(--d-hit), 34px); margin-top: 7px; padding: 0 16px; font-size: 16px; white-space: nowrap; }
+  #menu .armory.smithing.tt-design #armory-info { column-gap: 16px; }
+  #menu .armory.smithing.tt-design main { --a-long: 480; } /* (Clear of the turn signs beside it.) */
+  #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc((50vw - 42px) * 0.46); }
+  #menu .armory.smithing.tt-design .c-equip { gap: 8px; padding: 0 11px; font-size: min(16px, 1.95vw); }
+  #menu .armory.tt-design .a-built .c-stat { grid-template-columns: 62px minmax(0, 1fr) 3.7em; gap: 8px; }
+  #menu .armory.tt-design .a-others { gap: 6px; margin-top: 6px; }
+  #menu .armory.tt-design .a-quiet { padding: 0 11px; font-size: 13px; }
+  #menu .armory.tt-design .a-smith { margin-top: 2px; margin-bottom: 0; }
+  #menu .armory.tt-design .gunsmith-slots { margin-top: 8px; }
+  #menu .armory.tt-design .gunsmith-choices { margin-top: 10px; }
+  #menu .armory.tt-design .gunsmith-choice { min-height: 44px; }
+}
+
+/* ---- The compact page: tabs, stage, weapons (five rows, the others scroll in their place), what is said of the one shown; everything in the middle, nothing painted to keep clear of. */
+@media (max-width: 679.98px) {
+  #menu .armory.tt-design main {
+    --t: calc(var(--c-tile) / 237); --a-high: min(calc(100vw * 317 / 390), 78vh, max(300px, calc(100vh - 197px - var(--c-tile) * 148 / 324))); --s: calc(var(--a-high) / 528);
+    --c-wide: calc(100vw - 28px - 46px); --a-mid: 50vw; --a-ring: calc(var(--s) * 235); --a-gun: calc(var(--s) * 228); --a-foot: calc(var(--s) * 402); --a-turn: calc(var(--s) * 460);
+  }
+  #menu .armory.tt-design nav { margin-left: -13.4px; }
+  #menu .armory.tt-design .c-stage { height: var(--a-high); }
+  #menu .armory.tt-design .spin-bar { gap: 14px; }
+  #menu .armory.tt-design .spin-btn { width: 44px; height: 44px; border-radius: 3px; }
+  #menu .armory.tt-design .spin-label { font-size: 12px; }
+  #menu .armory.tt-design .char-grid { height: calc(var(--c-tile) * 148.3 / 324 * 5 + var(--c-row) * 4 + 8px); }
+  #menu .armory.tt-design #armory-info { position: relative; left: auto; top: auto; width: 100%; }
+  #menu .armory.tt-design .a-plate { height: 26.5px; margin: 0; }
+  #menu .armory.tt-design .c-bio { margin-top: 6px; letter-spacing: 0.02em; }
+  #menu .armory.tt-design .c-equip { width: 100%; justify-content: space-between; }
+  #menu .armory.tt-design .a-others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  #menu .armory.tt-design .a-quiet { height: 44px; padding: 0 10px; font-size: 14px; }
+  #menu .armory.tt-design .a-quiet:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #menu .armory.tt-design :is(.a-fits, .gunsmith-slots, .gunsmith-choices) { gap: 7px; }
+  #menu .armory.tt-design .a-fit { gap: 10px; font-size: 13px; }
+  #menu .armory.tt-design .a-fit > :is(b, select) { font-size: 16px; } /* (Under 16 px an iPhone grows the whole page as one opens a list.) */
+  #menu .armory.tt-design .a-smith { width: 100%; margin: 0; padding: 0.7px; overflow: visible; }
+  #menu .armory.smithing.tt-design main { --a-long: 560; }
+  #menu .armory.tt-design .gunsmith-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+  #menu .armory.tt-design .gunsmith-slot > span { font-size: 12px; }
+  #menu .armory.tt-design .gunsmith-slot b { font-size: 15.5px; }
+  #menu .armory.tt-design .gunsmith-choices { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
+  #menu .armory.tt-design .gunsmith-choice { min-height: 50px; }
+  #menu .armory.tt-design .gunsmith-choice b { font-size: 15.5px; }
+  #menu .armory.tt-design :is(.gunsmith-choice span, .gunsmith-hint) { font-size: 13px; }
+  #menu .armory.tt-design .gunsmith-hint { margin: 12px 0 10px; }
+  #menu .armory.tt-design .a-built { align-self: stretch; margin-top: 14px; }
+}
+@media (max-width: 349.98px) { #menu .armory.tt-design nav { margin-left: -10px; } }

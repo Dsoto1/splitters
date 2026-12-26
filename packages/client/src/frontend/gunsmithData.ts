@@ -7,8 +7,8 @@ import { armoryStats, type ArmoryStat } from './armoryData.ts';
  * The Gunsmith (owner, 2026-11-29; docs/ARSENAL.md, "Gunsmith"): one screen per gun for what goes on it, the gun turning
  * on the plinth as it changes. Its slots are the gun's sights (its optic choices) and each attachment slot it has
  * (content/attachments.json), then camo, to come. What is picked is your loadout's (opticPrefs.ts: the same picks as
- * the Armory's selects and the Profile's loadout), so nothing new is stored. The page is frontend/armory.ts's Gunsmith
- * mode; this is its data, kept free of the page so it can be tested.
+ * the Armory's selects and the Profile's loadout), so nothing new is stored. The page is a mode of
+ * design/armoryPage.ts; this is its data, kept free of the page so it can be tested.
  */
 
 /** A slot on the Gunsmith's page. */
@@ -18,6 +18,8 @@ export interface GunsmithChoice {
   /** The pick's id ('' for none). */
   id: string;
   name: string;
+  /** On its slot's own button, where less of it is enough. */
+  short?: string;
   /** What it changes, in a few words. */
   effect: string;
 }
@@ -36,7 +38,7 @@ export interface GunsmithSlot {
 export function gunsmithSlots(def: WeaponDefinition): GunsmithSlot[] {
   const out: GunsmithSlot[] = [];
   const sights = opticChoices(def);
-  if (sights.length) out.push({ id: 'sights', name: 'Sights', key: def.id, choices: sights.map((c, i) => ({ id: c.id, name: i === 0 ? `${c.name} (its own)` : c.name, effect: opticEffect(c.id) })) });
+  if (sights.length) out.push({ id: 'sights', name: 'Sights', key: def.id, choices: sights.map((c, i) => ({ id: c.id, name: i === 0 ? `${c.name} (its own)` : c.name, short: c.name, effect: opticEffect(c.id) })) });
   for (const { slot, kinds } of attachmentChoices(def.id))
     out.push({ id: slot, name: ATTACHMENT_SLOT_NAMES[slot], key: attachmentKey(def.id, slot), choices: [{ id: '', name: `No ${ATTACHMENT_SLOT_NAMES[slot].toLowerCase()} attachment`, effect: 'as the gun comes' }, ...kinds.map((k) => ({ id: k.id, name: k.name, effect: attachmentEffect(ATTACHMENT_KINDS[k.id]!.mods) }))] });
   if (def.kind !== 'melee' && def.slot > 0) out.push({ id: 'camo', name: 'Camo', key: null, choices: [], later: true });

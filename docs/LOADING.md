@@ -154,7 +154,7 @@ is gone), so the menu's first JS lost only what the menu itself carried for it (
 Customise, Yours and the kept design pictures): 2790.0 to 2786.8 kB raw, 792.2 to 791.2 kB gzip (`index` 1038.8 to
 1035.6 kB raw, 340.8 to 339.8 kB gzip), the same budget.
 
-**The Armory and Controls' key list** (2026-11-28): the Armory (docs/ARSENAL.md, "Armory") is its own chunk, the menu
+**The Armory and Controls' key list** (2026-11-28; since December 2026 the Armory's chunk is `frontend/design/armoryPage.ts` with its sheet, fetched after Characters', which it shares the frame, the list and the turntable with; its list of the tiles' larger pictures, `weaponPictureIndex.ts`, comes with it, each picture as its tile comes near): the Armory (docs/ARSENAL.md, "Armory") is its own chunk, the menu
 carrying only its entry hook (about 0.4 kB gzip); to make room, Options → Controls' key list (`frontend/controlsPage.ts`,
 5.2 kB raw) left the menu for a chunk of its own, fetched half a second after the menu opens (a placeholder fills in
 place until it is there): with limbs and the Armory on main, 798.7 kB gzip / 2791.5 kB raw. The owner raised the budget
