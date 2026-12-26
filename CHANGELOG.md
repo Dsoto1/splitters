@@ -27,6 +27,8 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
 - Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
 - St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
+- Fairer sides: both teams' bots now get the same mix of characters, whatever the size of the teams, and also when a map brings its own bots. Before, with 5, 6, 7 or 10 a side, one team had more attackers.
+- Bots lying on a lookout no longer give it up because they crawl back to it slowly.
 - Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.

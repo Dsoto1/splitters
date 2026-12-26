@@ -10937,7 +10937,7 @@ export { BOT_NAMES };
 /** Keeps a match at a target player count by adding or removing Player Bots around the humans. */
 export class BotFiller {
   /** Random bots' base profiles, dealt per side (profile.ts ProfileDealer: every team the same mix). */
-  private readonly dealer = new ProfileDealer();
+  private readonly dealer: ProfileDealer;
   /** The host's bot set (sim/botSet.ts): its bots come first, in order; null: every bot random. */
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
@@ -10956,6 +10956,7 @@ export class BotFiller {
      */
     private readonly opts: { takeBack?: boolean; botSet?: BotSet | null } = {},
   ) {
+    this.dealer = new ProfileDealer(match.seed);
     this.chosen = botSetInUse(opts.botSet);
     this.set = this.chosen ? opts.botSet! : mapBotSet(match.map);
   }
@@ -11011,6 +11012,20 @@ export class BotFiller {
     return i === undefined ? undefined : this.match.teams?.[i]?.id;
   }
 
+  /**
+   * The set's bot `index` by its place among its own side's bots (among those without a side: by the round they come in),
+   * which deals its character: both sides get the same mix whatever their size and the list's order (SIDE-MIX, 2026-12-26:
+   * by the place in the whole list, sides taking turns gave one all the Berserkers and the other all the Marksmen).
+   */
+  private placeOnSide(index: number): number {
+    const sides = this.match.teams?.length;
+    if (!sides) return index;
+    const entries = this.set!.entries;
+    const side = this.teamAt(entries[index]!.team);
+    const before = entries.slice(0, index).filter((e) => this.teamAt(e.team) === side).length;
+    return side === undefined ? Math.floor(before / sides) : before;
+  }
+
   /** The set's bots not in the match now, in order. */
   private waiting(): { entry: BotEntry; index: number }[] {
     const set = this.set;
@@ -11055,7 +11070,7 @@ export class BotFiller {
       return !!this.match.addBot((look) => this.nameFor(look), this.nextProfile(this.match.nextBotTeam()), this.difficulty, true);
     }
     const e = p.entry;
-    const profile = CORE_BOT_PROFILES[p.index % CORE_BOT_PROFILES.length]!;
+    const profile = CORE_BOT_PROFILES[this.placeOnSide(p.index) % CORE_BOT_PROFILES.length]!;
     const botSet = { index: p.index, ...(e.skill ? { skill: e.skill } : {}), ...(e.style ? { style: e.style } : {}), ...(e.squad ? { squad: e.squad } : {}) };
     return !!this.match.addBot(e.name, profile, this.difficulty, true, { ...(p.team ? { team: p.team } : {}), ...(e.look ? { look: e.look } : {}), botSet });
   }
