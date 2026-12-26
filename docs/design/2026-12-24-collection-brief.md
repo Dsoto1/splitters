@@ -86,6 +86,8 @@ two quick changes of page, the screenshot of the first frame (painting there bef
 Camera: a shot of its own (`setShot('stage')`) that fits feet and head to the stage's box at any size: 1.8 m body at 0.78 to 1.18 scale, feathers and horns above the head, feet on the
 ring. The ring and the soft shadow are CSS. Tune the lights only for this shot; Home, Armory and the shipped portraits keep theirs.
 
+Sizes (approved by the owner, 26 December 2026): the same relative body sizes as in play. Feet on one line, the largest bodies (1.18) at the drawn height, standard ones about 85% of it.
+
 **The scene rests** when an opaque page covers it (Match Setup, Change Mode): no `frame()` work beyond the first picture; it wakes at once for this page. Measure the menu's CPU before and
 after.
 

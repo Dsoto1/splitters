@@ -274,7 +274,7 @@ describe('every player on the screen has their own', () => {
     hud.empFrame(3000);
     expect([d.root.on.has('emp'), minimap.out]).toEqual([false, false]);
     expect(src('game/session.ts')).toMatch(/private drawFrame\(t0: number\): void \{\n\s*this\.hud\.empFrame\(t0\);/);
-    expect(src('game/seatPlayer.ts')).toMatch(/hud\.empFrame\(now\);\n\s*if \(!local \|\| this\.slot < 0\) return;/);
+    expect(src('game/seatPlayer.ts')).toMatch(/hud\.empFrame\(now\);\n\s*this\.sounds\.jammed\(hud\.emp\.out, !!local\?\.alive\);\n\s*if \(!local \|\| this\.slot < 0\) return;/);
   });
 
   it('E11, E17: the first player and the further ones by the same rule, the shared map without the arrow of the one it hit', () => {

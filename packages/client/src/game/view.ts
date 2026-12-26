@@ -40,6 +40,7 @@ import { envBatchedOn } from '../environment/envFlag.ts';
 import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
+import { EmpFx, mineOffSeconds, mountOffSeconds } from './empFx.ts';
 import { REWIND_ARM_MS, RewindDial, RewindFx, plainDisc, retakeRing } from './rewindMine.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
@@ -70,6 +71,7 @@ import {
   heldModel,
   CORE_WEAPONS,
   gunplayOf,
+  THROWABLES,
   THROWABLE_DEFS,
   throwableModel,
   SMOKE,
@@ -932,6 +934,9 @@ class SeatView {
   ) {}
 }
 
+/** The EMP's code: whoever holds one has its ring before its muzzle (empFx.ts). */
+const EMP_CODE = weaponCode(getWeapon('core.emp'));
+
 /** First-person match scene: map, viewmodel, remote avatars, pickups, projectiles and effects. */
 export class GameView {
   readonly scene: Scene;
@@ -1461,7 +1466,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -1675,6 +1680,7 @@ export class GameView {
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     this.rewinds = new RewindFx(this.scene);
+    this.empFx = new EmpFx(this.scene);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
     const lost = engine.onContextLostObservable.add(() => {
@@ -2511,6 +2517,7 @@ export class GameView {
     this.fires.warm();
     this.impacts.warm();
     this.rewinds.warm();
+    this.empFx.warm();
     void GodotVfx.preload(...mappedPacks()).then(() => {
       if (this.scene.isDisposed) return;
       // Every effect content/vfx.json's map can play (impacts, explosions, moments of play, lightning, lasting ones),
@@ -2725,7 +2732,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), this.empFx.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -3011,6 +3018,8 @@ export class GameView {
 
   /** The Rewind Mine's moments (rewindMine.ts), and what hears its hand step (the session's sounds). */
   readonly rewinds: RewindFx;
+  /** What an EMP draws: its burst, the ring at its muzzle, the halos over what it has switched off (empFx.ts). */
+  readonly empFx: EmpFx;
   onRewindTick: ((at: Vec3, first: boolean) => void) | null = null;
 
   /** A Rewind Mine said how it ended (its `rewind` event): drawn there, and the mine itself gone from this frame on. */
@@ -4275,6 +4284,32 @@ export class GameView {
   /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
   foamCharges(charges: number | null): void {
     if (this.viewmodel && this.viewWeapon === 'core.barrier_foam') showCharges(this.viewmodel, charges);
+  }
+
+  /** The ring before the muzzle of the EMP in your hands, at its charge (0 to 1), each frame. */
+  empCharge(charge: number): void {
+    const at = this.viewWeapon === 'core.emp' && getWeapon('core.emp').view.muzzleAt;
+    if (this.viewmodel && at) this.empFx.muzzle(this.viewmodel, { x: at[0], y: at[1], z: at[2] }, charge, performance.now(), 1);
+  }
+
+  /**
+   * An EMP burst at `at`, `r` metres wide: its ring on the ground under it (in the air where there is none that near),
+   * and the time each thing it caught is off: `mounts` by their kind, `mines` by their projectile's id.
+   */
+  empBurst(at: Vec3, r: number, mounts: readonly { index: number; kind: string }[], mines: readonly number[]): void {
+    const now = performance.now();
+    const down = this.physics?.raycast({ x: at.x, y: at.y + 0.1, z: at.z }, { x: 0, y: -1, z: 0 }, r);
+    this.empFx.burst({ x: at.x, y: down ? at.y + 0.1 - down.dist + 0.06 : at.y, z: at.z }, r, now);
+    for (const m of mounts) this.empFx.times.hit(`m${m.index}`, mountOffSeconds(m.kind), now);
+    for (const id of mines) {
+      const p = this.projectiles.get(id);
+      const kind = p && THROWABLES.find((k) => THROWABLE_DEFS[k].projectile.mine && THROWABLE_DEFS[k].projectile.visual === PROJECTILE_VISUALS[p.look]);
+      if (!kind) continue;
+      const seconds = mineOffSeconds(kind);
+      this.empFx.times.hit(`p${id}`, seconds, now);
+      // (It arms anew once the EMP's own time is up: until then it counts as moving still, so it draws as one not armed.)
+      p.movedAt = p.armFrom = now + (seconds - (THROWABLE_DEFS[kind].projectile.mine?.armSeconds ?? 0)) * 1000;
+    }
   }
 
   /** The copy of a gun for your own hands (docs/ARSENAL.md, "Texture tiers"): High's is Medium's under a device's texture cap (deviceBudget.ts). */
@@ -5574,6 +5609,7 @@ export class GameView {
         const def = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
         if (def && a.muzzle && avatarOpticKey(def, a.slot) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
       }
+      if (a.muzzle && p.weapon === EMP_CODE) this.empFx.muzzle(a.muzzle.node, a.muzzle.local, (p.wind ?? 0) / 100, now);
       this.setAvatarPair(a, p, now);
       this.setAvatarShield(a, p);
       if (a.shieldCode && a.anim instanceof CharacterAnimator) {
@@ -6905,6 +6941,7 @@ export class GameView {
         p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
       } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
       if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
+      if (this.empFx.times.on(`p${id}`, now)) this.empFx.halo(`p${id}`, { x: pos[0], y: pos[1] + 0.42, z: pos[2] }, 0.13, now);
       if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
       else if (look === 'frag' || look === 'vortexNade' || look === 'smoke') {
@@ -6944,7 +6981,7 @@ export class GameView {
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
         if (light) {
           const blink = indicator(now / 1000, 1000 / 700);
-          light.setEnabled(now - p.born > 1200 && blink.on);
+          light.setEnabled(now - (p.armFrom ?? p.born) > 1200 && blink.on);
           light.visibility = blink.level;
         }
       } else p.node.scaling.setAll(1 + Math.sin(now * 0.03) * 0.12);
@@ -6956,6 +6993,7 @@ export class GameView {
         if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
         p.node.dispose();
         this.projectiles.delete(id);
+        this.empFx.times.drop(`p${id}`);
       }
     }
   }
@@ -7692,6 +7730,7 @@ export class GameView {
       node.position.set(m.shown.pos.x, m.shown.pos.y, m.shown.pos.z);
       this.charMount(m.index, node, !m.alive && shown, m.alive ? 1 : m.wreck ? 1 : Math.max(0, 1 - fade));
       this.mountDamageFx(m, now);
+      if (m.off && shown) this.mountOff(m, now);
       if (m.alive && m.def.vehicle && this.liquids.length) this.wake(m, now);
       node.rotation.y = m.shown.yaw;
       if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node);
@@ -7836,7 +7875,7 @@ export class GameView {
     const calm = reduceFlashing();
     const flicker = calm ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.045);
     const charge = m.alive && m.charging ? Math.min(1, (now - m.charging) / windUp) : 0;
-    const level = !m.alive ? 0 : m.arcing ? 0.8 + 0.2 * flicker : charge ? charge * (0.75 + 0.25 * flicker) : 0;
+    const level = !m.alive || m.off ? 0 : m.arcing ? 0.8 + 0.2 * flicker : charge ? charge * (0.75 + 0.25 * flicker) : 0;
     setMountGlow(node, glow, level);
     let orb = this.chargeOrbs.get(m.index);
     if (!orb) {
@@ -8044,6 +8083,18 @@ export class GameView {
     this.impacts.puff(at(hz * (0.2 + Math.random() * 0.5), s * hx * 1.05), '#f4faf9', 0.35 + k * 0.5, 0.45, 1.2);
     this.wakeAt.set(m.index, now + 110 - k * 60);
   }
+
+  /** A mount an EMP has switched off: the halo that goes out as its time runs, and on a vehicle a spark now and then. */
+  private mountOff(m: ClientMount, now: number): void {
+    const [hx, hy, hz] = m.def.half;
+    const p = m.shown.pos;
+    this.empFx.halo(`m${m.index}`, { x: p.x, y: p.y + hy * 2 + 0.55, z: p.z }, m.def.kind === 'vehicle' ? Math.max(0.35, Math.min(0.55, Math.min(hx, hz) * 0.5)) : 0.3, now);
+    // One spark now and then off a stopped vehicle, never more than one a second.
+    if (m.def.kind !== 'vehicle' || now - (this.offSparkAt.get(m.index) ?? -Infinity) < 1100) return;
+    this.offSparkAt.set(m.index, now);
+    this.impacts.sparkBurst({ x: p.x + (Math.random() - 0.5) * hx, y: p.y + hy * 1.6, z: p.z + (Math.random() - 0.5) * hz }, 1, 0.9);
+  }
+  private readonly offSparkAt = new Map<number, number>();
 
   /**
    * Damage you can read from across the map: light grey smoke under 60%
@@ -8595,6 +8646,7 @@ export class GameView {
     }
     this.skyEnvironment?.update(now);
     this.rewinds.update(now);
+    this.empFx.update(now);
     this.effects = this.effects.filter((fx) => {
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {
