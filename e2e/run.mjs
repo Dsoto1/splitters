@@ -13027,8 +13027,11 @@ async function iphoneRejoin(browser) {
     return { slot: window.__cs.slot, name: me?.name, kills: sc?.k ?? 0, deaths: sc?.d ?? 0, left: Math.round(window.__cs.timeLeft()) };
   });
   const reloaded = async () => {
-    // A score to keep: the server's bots usually find a player standing still within a few seconds.
+    // A score to keep: the server's bots usually find a player standing still within half a minute. In 4 of 14 tries on CI
+    // none came in 90 s, and by then the away rule had given the place to a bot ("Rita (away)" on the board), as it does
+    // with anybody who stops: a hand on the page takes it back.
     await page.waitForFunction(() => (window.__cs.scores().find((x) => x.s === window.__cs.slot)?.d ?? 0) > 0, null, { timeout: T(30000) }).catch(() => {});
+    await hereAgain(page, []);
     const before = await mine();
     const kept = await page.evaluate(() => sessionStorage.getItem('tiletrigger.liveMatch'));
     // The reload lands on the plain address: no ?autojoin, the tab's memory alone brings it back.
