@@ -432,7 +432,7 @@ the five are) and the content build. The figure, the words and the ten-across li
 
 ## Sizes the pictures don't show
 
-The five screens at fourteen sizes: nothing cut off, nothing over anything else, nothing out of reach, no letter under 12 px and nothing to
+The six screens at fourteen sizes: nothing cut off, nothing over anything else, nothing out of reach, no letter under 12 px and nothing to
 press under 40 px on a touch screen.
 
 | Size | What changes |
@@ -449,7 +449,7 @@ press under 40 px on a touch screen.
 | Under 320 px (a phone set to show everything larger; tried at 300 × 650 and 277 × 616) | What has no room side by side stands one above the other: the two steppers (19 px between them, so that a finger finds the name of the second), the facts and the creator. The character's card shows its words alone, the mode's name is 16 px. Under 300 px "8V8 / SANDGATE" on Start Match ends in dots. |
 | 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
 
-`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the fourteen sizes, makes a
+`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the six screens at the fourteen sizes, makes a
 picture of each and lists what it finds: a label out of the window, cut off, past the edge of its button or over another one, a control covered
 or out of reach, too small to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen), `--press`
 what to press first (`'#arcade-host'`: the foot with a line in it), `--map` another map than the picture's (`st_johns` has the longest name), `--seats 2` that many
@@ -484,7 +484,7 @@ beside them stay whole.
 
 ```
 pnpm build && pnpm --filter client exec vite preview --port 5399 --strictPort --host 127.0.0.1
-CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> --screens match-setup,bots,rules,presets,modes
+CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> --screens match-setup,bots,rules,presets,modes,characters,inspect,juno,rio,t-350,quartzanox
 ```
 
 It opens each screen with the reference's own choice at both sizes and writes the two pictures, one beside the other, one over the other at
