@@ -1,4 +1,4 @@
-From 08a0e636cb296208e22ec0df858b39744290c07c Mon Sep 17 00:00:00 2001
+From 013bc5ede062c3c5a5808e69e45ddf963a66d7db Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 14:34:21 +0000
 Subject: [PATCH] SKI-BERTH: a craft on water goes round the dock it ran into
@@ -7,9 +7,9 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
 ---
  docs/BOTS.md                          |  2 +
- packages/shared/src/bots/brain.ts     | 43 ++++++++++++++++++-
+ packages/shared/src/bots/brain.ts     | 44 ++++++++++++++++++-
  packages/shared/test/botBerth.test.ts | 61 +++++++++++++++++++++++++++
- 3 files changed, 105 insertions(+), 1 deletion(-)
+ 3 files changed, 106 insertions(+), 1 deletion(-)
  create mode 100644 packages/shared/test/botBerth.test.ts
 
 diff --git a/docs/BOTS.md b/docs/BOTS.md
@@ -26,7 +26,7 @@ index ce61d213ff..6d28467db4 100644
    whole enter radius (a big hull kept them from getting within 80 % of it).
  - **Holding a spot looks alive** (`keepWatch`): a bot on station (a defender by its flag, an escort, a bot told to
 diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
-index 5390275963..c4cf49918b 100644
+index 5390275963..59a274faf1 100644
 --- a/packages/shared/src/bots/brain.ts
 +++ b/packages/shared/src/bots/brain.ts
 @@ -636,6 +636,9 @@ const FIT_AHEAD = 80;
@@ -52,11 +52,11 @@ index 5390275963..c4cf49918b 100644
        // A route or road running our way (not for boats): drive along it, a point ahead on the line.
        const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
 -      const aimPt = guided?.aim ?? this.path[this.pathIndex] ?? goal;
-+      const aimPt = guided?.aim ?? this.roundOnWater(view, m, goal, tick) ?? this.path[this.pathIndex] ?? goal;
++      const aimPt = guided?.aim ?? this.roundOnWater(view, m, this.path[this.pathIndex] ?? goal, tick) ?? this.path[this.pathIndex] ?? goal;
        // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
        const holding = !!this.mountedFit?.entry;
        if (holding) {
-@@ -6409,6 +6413,43 @@ export class BotBrain {
+@@ -6409,6 +6413,44 @@ export class BotBrain {
    }
  
    private nextMountTick = 0;
@@ -65,16 +65,17 @@ index 5390275963..c4cf49918b 100644
 +
 +  /**
 +   * On water there is no road round a dock on the way: straight for the goal, back out, and straight into it again, then
-+   * out into the water. So after a back-out the way nearest the goal's that is open for WATER_ROUND m comes first (rays at
-+   * the hull's middle and sides), then the goal again. Null: nothing in the way so far, or that point is reached.
++   * out into the water. So after a back-out the open way nearest the one it was going comes first, for WATER_ROUND m
++   * (`to`: its route's next point, or the goal; rays at the hull's middle and sides), then on as before. Null: nothing in
++   * the way so far, or that point is reached.
 +   */
-+  private roundOnWater(view: BotWorldView, m: MountView, goal: Vec3, tick: number): Vec3 | null {
++  private roundOnWater(view: BotWorldView, m: MountView, to: Vec3, tick: number): Vec3 | null {
 +    const w = this.waterRound;
 +    if (!m.floats) return null;
 +    if (this.drive.unstick > w.tries && tick >= this.drive.reverseUntil) {
 +      w.tries = this.drive.unstick;
 +      w.to = null;
-+      const ahead = Math.atan2(goal.x - m.pos.x, goal.z - m.pos.z);
++      const ahead = Math.atan2(to.x - m.pos.x, to.z - m.pos.z);
 +      const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
 +      const wide = hx + 0.3;
 +      // (From outside its own hull; at its foot and near its top: a dock's deck stands on posts, with water under it.)

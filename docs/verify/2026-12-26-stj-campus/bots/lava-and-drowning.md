@@ -2,8 +2,8 @@
 
 Campus session, 26 December 2026. Answers the lead's points 2 (LAVA-FALLS) and 3 (Norman Shores). Counted on lane A's bot batch `wip/bots-small-20261225` 26843e30e,
 bot matches of five minutes with 32 bots; that batch is on main now, and nothing in the bots, the routes or the simulation has changed since. Nothing here is on a
-branch of its own: five patches in `patches/`, made on main 763c8949c, for `git am`: 1 to 3 in their order, then 5. 4 is made on 1 to 3 and has not been tried
-together with 5
+branch of its own: six patches in `patches/`, made on main 763c8949c, for `git am`: 1, 2, 3, 5, 6 in that order (1, 2, 3 and 5 also apply on bc4ad22f4). 4 rests (the lead, 14:20 UTC); it is
+made on 1 to 3 alone
 (`brain.ts` and `nav/` are lane A's).
 
 | patch | what it does | my view |
@@ -12,7 +12,8 @@ together with 5
 | `2-lava` | in a fight a bot doesn't step into lava by itself | take it |
 | `3-up-for-air` | a bot long under water swims up | take it |
 | `5-ski-berth` | a craft on water goes round the dock it ran into | take it, after 1 to 3 |
-| `4-steep-banks-trial` | routes use banks as steep as a body can walk | **a choice to make**: on Norman Shores bots then swim across instead of going round the lake (below); only together with 1 and 3 |
+| `6-bed-exits-trial` | one-way ways out of a lake with steep banks | **half of it**: the ways work, the bots don't take them soon enough; see "Ways out of the lake" |
+| `4-steep-banks-trial` | routes use banks as steep as a body can walk | **rests**: on Norman Shores bots then swim across instead of going round the lake (below); only together with 1 and 3 |
 
 ## Point 2: deaths in lava, acid or a fall that nobody caused
 
@@ -49,7 +50,7 @@ together with 5
 - What is left: 97 of the 212 last stood on the map's trapdoors and crumbling floors, or within half a metre of them, as many as today; those are meant to drop
   people. The rest, on their route outside a fight, I have not taken apart.
 - Acid is left as it is: routes may lead through it, and a guard could stop a bot there for good.
-- Test: `botLava.test.ts`, three matches: 30 bots step into lava in a fight today, 12 allowed with it.
+- Test: `botLava.test.ts`, three matches: 30 bots step into lava in a fight today; with it 4 (2, 1 and 1) in each of three runs of the file, 12 allowed.
 
 ## Point 3: Norman Shores, drowning on the lake's bed
 
@@ -63,8 +64,8 @@ together with 5
   ski; today it never gets away.
 - **Why into the lake and not onto the dock:** the places tried for getting off are beside the hull at the hull's own height. The dock's deck is about a metre higher, so
   it is never one of them. That is the match's rule and holds for players too; I left it alone. The map is sound: no map note needed.
-- The cure: after a back-out the bot first takes the open way nearest the goal's for 14 m, then the goal again. A craft that never had to back out goes as before.
-- Six matches, the first three minutes of each: of 58 rides 21 never got 5 m away; with the patch 1 of 71. Got off into the water: 23, and 10 with it.
+- The cure: after a back-out the bot first takes the open way nearest the one it was going for 14 m (its route's next point, or the goal), then goes on as before. A craft that never had to back out goes as before.
+- Six matches, the first three minutes of each: of 58 rides 21 never got 5 m away; with the patch 1 of 70. Got off into the water: 23, and 9 with it.
 - Whole matches on Norman Shores, 1 to 3 against 1 to 3 and 5: drowned 0.5 and 0.5, kills 71 and 82 (+10 ± 12), seconds in the water 329 and 120 (−209 ± 238).
   Saltmarsh Harbor, three matches: the same in every count.
 
@@ -83,6 +84,38 @@ Shingle Point and The Spillway none.
 - With 4 bots swim across the lake far more often (83 stays a match, before 5.5) and nearly all come out again.
 - The first form of 4 was measured here (its limit 0.5 m, now 0.45 m); two matches with the final form: none drowned.
 - Test: `botUpForAir.test.ts`: a bot under 4.5 m of water drowns twice in a minute today, never with the patch.
+
+## Ways out of the lake (`6-bed-exits-trial`, 15:45 UTC)
+
+**The links do what they should.** From a bed that no route leaves, a body walks straight out over the edge with the real movement; where it reaches dry ground in play, a
+one-way link goes in (`nav/bedExits.ts`, 86 lines; one call where the route map is built; the key only on maps with deep water).
+
+- Norman Shores: 57 links. All 593 places in the lake have a way out (none before), none has a way in. 50 more in a strip at the map's outer edge stay shut in.
+- No other map gets a link. All 147,887 routes on 67 maps are the same as before; the way between the flags stays at 495 m.
+- Building this map's routes takes about 1.4 s longer (4.4 s before), once, then it is kept.
+- Tests: `navBedExits.test.ts`; 111 files, 772 pass, 3 are skipped, none fails.
+
+**King of the Hill, six matches of five minutes, the same seeds** (lane A's finding, 15:08 UTC, holds):
+
+| per match | main | 1 to 3 | 1 to 3, 5 | 1 to 3, 5, 6 | the last against main |
+|---|---|---|---|---|---|
+| stuck recoveries | 188 | 341 | 320 | **283** | +95 ± 95 |
+| of them in the water | 31 | 156 | 157 | **93** | +61 ± 42 |
+| seconds in the water, all bots | 654 | 1,685 | 1,366 | **603** | −52 ± 194 |
+| drowned | 20.2 | 2.3 | 2.8 | **1.8** | −18 ± 3 |
+| kills | 149 | 134 | 153 | **155** | +7 ± 16 |
+
+So the time in the water is back to today's and the drowning stays gone, but **the mark (no more stuck than main) is not reached.** Main's number is low also because 20 bots
+a match drown there instead of getting stuck.
+
+**What the rest is** (`water/sticks.mts`, four of these matches, 433 stuck recoveries in the water): a route out led from the very spot in all 433. What is missing is the choice:
+
+1. **62 % are in a fight, 23 % hold their goal, 11 % are working loose.** A swimmer fights on in the water, or stays on station there.
+2. **Bots now also step in after a swimming enemy** (29 of 274 stays). `NavWorld.escapes` lets a bot hop off only onto ground that leads back to the main area, "never down into a
+   pit". The bed was such a pit; with the links it no longer is.
+
+Not built, because it is a third place in `nav/` and a new rule in `brain.ts`: (a) a bot over its depth takes the way out first and shoots as it goes; (b) `escapes` never hops
+into deep water from dry ground.
 
 ## Why the bed has no way out: routes stop at 37°, bodies at 50°
 
@@ -118,4 +151,4 @@ Patches 1 to 3 and 5: 110 files (the same and those on vehicles, rivers and lake
 - **`botParkedHull` over 48 matches, same seeds, today against patches 1 to 3:** pushes against the aircraft 0.98 and 1.00 a match (+0.02 ± 0.38; 1.5 allowed),
   walking beside it 5.48 and 4.98 (−0.50 ± 1.20). By sixteens, as the test counts: 0.75, 1.38, 0.81 today; 1.00, 0.94, 1.06 with the patches.
 
-Scripts in `water/`: `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts`, `rt.py`, `stick.mts` (point 3 and the berths), `walkl.mts`, `cost.mts` (patch 4), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).
+Scripts in `water/`: `drown3.mts`, `ks.py`, `sticks.mts`, `banks.mts`, `loop.mts` (ways out), `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts`, `rt.py`, `stick.mts` (point 3 and the berths), `walkl.mts`, `cost.mts` (patch 4), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).
