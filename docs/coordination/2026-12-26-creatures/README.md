@@ -25,16 +25,27 @@ In a real match on `primeval_park` (the creature held still, the sky set to day 
 Looked at, all 48:
 
 - **Better:** today's body has no face at all, only a black hole; the trial has an eye, a mouth and a glowing throat, and at 12 and 25 m it can be told from its surroundings by its eye, by night as well. Fallen, it lies on the ground, where today's hangs in the air above its shadow. The same on Low as on High. 2 draws as before, 1,962 triangles instead of 2,084, no page errors in the eight runs.
-- **To mend before it could go in:**
-  1. It looks smaller than today's. Both are 2.0 m tall, but the trial only with its crest; its body ends 10 to 15 % lower. A shot at the upper edge of the hit shape would seem to hit air. The head goes up.
-  2. The attack can hardly be told from standing still in these pictures; the throat should swell and glow more, slowly, with no flash.
-  3. From behind it is nearly black, by night most of all. The back wants a lighter blue.
-  4. The throat's glow shows its flat faces from near; fallen, a part of the eye sinks into the ground.
-- **Not shown:** it moving (walking, turning), and the hit shape drawn over it.
+- **Its flaws then:** the body ended 10 to 15 % lower than today's; the attack hardly showed; nearly black from behind; flat faces in the throat's glow, and the eye partly in the ground when fallen.
+
+## The four mends, walking, and the hit shape
+
+![The trial after the mends](sheet-mended.jpg)
+
+High, software. Yellow and red dots: the hit shape the game has today (body, head), drawn over the trial and over today's body. The four night pictures were taken before the skin was made duller. A set on Low by day (also the shinier skin) was looked at too.
+
+- **Size:** the head now fills the hit shape up to its top, and the eye sits in the head's ball. As with today's body, there is some empty hit shape beside the tail; the side spikes and the tips of the tail stand outside it.
+- **Attack:** an own clip, 1.1 s (the game plays it in 0.85 s): the body throws itself forward, the throat swells to nearly twice its size as the goo leaves, empties, fills again. No light, no flash. It begins with the shot, so it is no warning before it.
+- **Back:** a clear blue, by night too.
+- **Throat and fall:** the glow runs out softly; an own clip lays it on its flank on the ground, eye clear.
+- **Walking and turning** (walk1 to walk6): six steps set by hand along a bend at 2.4 m/s, with the game's own lean; no fault seen. Not a film of it in play.
+- On High a faint line lay across the skin at the horizon's height (skin too shiny); gone with a duller skin.
+- 2,040 triangles (today's 2,084), 2 draws, file 82 kB. The game plays both clips without a change of its code. Its test passes (1 of 1).
+
+**Left:** seen from right above, the fallen body shows flat faces. **Not proven:** it in a played match with several of them, how the attack reads at speed, a graphics card.
 
 ## What the lead or the owner has to say
 
 1. Imp and Puglin: take two characters of our own roster in their place (recommended; no new model). Which ones is a matter of taste: Snikkit for the Puglin; Gorgle or Grimspire for the Imp.
-2. Cyclops: go on with this kind of body (recommended, with the four mends), and then the Oculus the same way.
+2. Cyclops: go on with this kind of body (recommended; the four mends are made), and then the Oculus the same way.
 3. Scolitex last, as a try.
 4. Zombie: delete the unused file, once leave to delete old files is there.
