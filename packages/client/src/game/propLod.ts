@@ -75,15 +75,20 @@ let zoomWas = 1;
 
 /**
  * How much the view magnifies (1 unzoomed), each frame. Says whether the props' levels are to be looked at again:
- * 'now' where the view snapped (the models change in the same frame, unseen), 'fade' where it eases, null: as they are.
+ * 'now' where the view snapped (the models change in the same frame, unseen), 'ease' where it eases, null: as they are.
  */
-export function setPropLodZoom(zoom: number): 'now' | 'fade' | null {
+export function setPropLodZoom(zoom: number): 'now' | 'ease' | null {
   const snapped = Math.max(zoom / zoomWas, zoomWas / zoom) > SNAP;
   zoomWas = zoom;
   const want = zoom < SCOPE_FROM ? 1 : snapped ? zoom : zoom > zoomReach * 1.01 ? Math.max(SCOPE_EASED, zoom) : zoomReach;
   if (want === zoomReach) return null;
   zoomReach = want;
-  return snapped ? 'now' : 'fade';
+  return snapped ? 'now' : 'ease';
+}
+
+/** How many times farther props keep their detail now, through a scope (1: not through one). */
+export function propLodZoom(): number {
+  return zoomReach;
 }
 
 /** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split, nearer through a scope. */

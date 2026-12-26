@@ -127,18 +127,18 @@ describe('props through a scope (docs/perf/2026-12-26-scope-far-models)', () => 
     expect(reachDistance(80)).toBe(80);
   });
 
-  it('an optic that eases in and out: one change up, one down, both faded', async () => {
+  it('an optic that eases in and out: one change up, one down', async () => {
     const { SCOPE_EASED, reachDistance, setPropLodZoom } = await import('../src/game/propLod.ts');
     for (const top of [2, 3.5]) {
       setPropLodZoom(1);
       const said: (string | null)[] = [];
       const steps = Array.from({ length: 13 }, (_, i) => top ** (i / 12));
       for (const z of [...steps, top, top]) said.push(setPropLodZoom(z));
-      expect(said.filter(Boolean)).toEqual(['fade']);
+      expect(said.filter(Boolean)).toEqual(['ease']);
       expect(reachDistance(72)).toBeCloseTo(72 / SCOPE_EASED, 5);
       said.length = 0;
       for (const z of steps.slice().reverse()) said.push(setPropLodZoom(z));
-      expect(said.filter(Boolean)).toEqual(['fade']);
+      expect(said.filter(Boolean)).toEqual(['ease']);
       expect(reachDistance(72)).toBe(72);
     }
   });
