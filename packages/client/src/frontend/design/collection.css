@@ -225,7 +225,7 @@ html.touch #menu .tt-design .c-keys { display: none; }
   #menu .tt-design .c-full { white-space: normal; font-size: calc(var(--u) * 44); line-height: 1; }
 }
 
-/* ---- A touch screen: a portrait is one thing to press, all of it. Its star is there once it is set, only to be seen: SET FAVORITE under the list sets and drops it. */
+/* ---- A touch screen: a portrait is one thing to press, all of it. Its star is there once it is set, only to be seen: SET FAVOURITE under the list sets and drops it. */
 html.touch #menu .tt-design .char-fav { pointer-events: none; }
 html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibility: hidden; }
 /* (On its side a finger's chips would fill the height: one row of them, that slides.) */

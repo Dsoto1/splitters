@@ -93,7 +93,7 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     Change; called Character Select in older notes; the owner's pictures of 2026-12-23, the second screen of the menus' new design:
     `docs/design/MENU_REDESIGN.md`, "Characters", has every measure and says where each control went). On the left one list of
     portraits, four across, ten on a wide screen, that scrolls through every section (CHARACTERS.md), with search, Favourites
-    only and the count over it, the section in view (it opens the list of them) and Set favorite under it. On the right
+    only and the count over it, the section in view (it opens the list of them) and Set favourite under it. On the right
     the one shown, live and turning (drag, `,` `.`), on a painting that stands still: five have their own, behind the
     others stands a dim close-up. A click shows a character; **Equip** (Enter / A again, a double-click) makes them yours;
     hover only highlights. The "i" beside the name holds stats, kit and how they play as a bot. Q / E (LB / RB) go from section

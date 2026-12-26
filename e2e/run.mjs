@@ -13137,7 +13137,7 @@ async function mobileMenus(browser) {
       await page.tap('#char-about-close');
       const shut = await page.waitForFunction(() => !document.getElementById('char-about'), null, { timeout: T(5000) }).then(() => true, () => false);
       check(about.inside && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
-      // Favourites: SET FAVORITE under the list keeps the one shown, whose portrait wears a star from then on (a tap on it is the portrait's); Favourites only shows just it. Search: no match says so.
+      // Favourites: SET FAVOURITE under the list keeps the one shown, whose portrait wears a star from then on (a tap on it is the portrait's); Favourites only shows just it. Search: no match says so.
       await page.tap('#char-fav-shown');
       const starred = await page.evaluate((l) => {
         const star = document.querySelector(`.char-tile[data-look="${l}"] .char-fav`);
@@ -13147,7 +13147,7 @@ async function mobileMenus(browser) {
       }, last1);
       await page.tap('#char-favs-only');
       const favs = await page.evaluate(() => [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => t.offsetParent).map((t) => t.dataset.look));
-      check(starred.set && /char-tile/.test(starred.tap ?? '') && favs.join() === last1, `${label}: SET FAVORITE stars the one shown, a tap on the star is their portrait's, and Favourites only lists just them (${JSON.stringify(starred)}, ${favs.join(', ')})`);
+      check(starred.set && /char-tile/.test(starred.tap ?? '') && favs.join() === last1, `${label}: SET FAVOURITE stars the one shown, a tap on the star is their portrait's, and Favourites only lists just them (${JSON.stringify(starred)}, ${favs.join(', ')})`);
       await page.tap('#char-favs-only');
       await page.tap('#char-find');
       await page.fill('#char-search', 'zzzz');

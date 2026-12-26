@@ -193,7 +193,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
     t.star.title = on ? 'A favourite (press to drop)' : 'Keep as a favourite';
     if (t.look !== tileOf(shown)) return;
     lightStar(starShown, on);
-    starShown.lastElementChild!.textContent = on ? 'Favorite' : 'Set favorite';
+    starShown.lastElementChild!.textContent = on ? 'Favourite' : 'Set favourite';
     starShown.title = on ? `${t.name}: a favourite (press to drop)` : `Keep ${t.name} as a favourite`;
   };
   const flip = (look: string) => {

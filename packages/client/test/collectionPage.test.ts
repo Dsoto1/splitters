@@ -394,9 +394,9 @@ describe('the list', () => {
     expect(star.getAttribute('aria-pressed')).toBe('true');
     expect(scene.setLook).not.toHaveBeenCalled();
     // The one shown has its own under the list.
-    expect(says('#char-fav-shown')).toBe('Set favorite');
+    expect(says('#char-fav-shown')).toBe('Set favourite');
     press(tile(JUNO));
-    expect(says('#char-fav-shown')).toBe('Favorite');
+    expect(says('#char-fav-shown')).toBe('Favourite');
     // (What another tab has kept meanwhile stays.)
     kept.set('tiletrigger.charFavs', JSON.stringify([JUNO, RIO]));
     press(one('#char-fav-shown'));

@@ -361,10 +361,10 @@ figure), `collection.css`; `frontEnd.ts` keeps who there is, the locks and what 
 
 | Before | Now |
 |---|---|
-| `.char-tile` (a click shows, Enter / A again or a double-click takes, hover only highlights), `.char-fav`, the Unknown place, a tile's lock | the same in the grid. A star shows on hover, on focus and while it is set; on a touch screen only while it is set, for there a tile is one thing to press and SET FAVORITE does it |
+| `.char-tile` (a click shows, Enter / A again or a double-click takes, hover only highlights), `.char-fav`, the Unknown place, a tile's lock | the same in the grid. A star shows on hover, on focus and while it is set; on a touch screen only while it is set, for there a tile is one thing to press and SET FAVOURITE does it |
 | `.char-jump`, `.char-chip` (a chip a section), Q / E, LB / RB | `#char-eras` under the grid names the section in view and opens the list of them all (`#char-sections`, `#char-section-…`); Q / E, LB / RB as before, and round from the last to the first. The headings with their counts stand in the grid from the second section on |
 | `#char-search`, `#char-favs-only` | two signs at the tabs' end, `#char-find` and `#char-favs-only`; the field opens on that line. `#char-count` says how many are listed |
-| (the star of the one shown) | `#char-fav-shown`, SET FAVORITE under the grid |
+| (the star of the one shown) | `#char-fav-shown`, SET FAVOURITE under the grid |
 | `#char-info`: portrait, name, text, tags, `#char-stats`, the kit, how they play as a bot | `#char-info` in the stage's lower left: `#char-name` and the text; the rest is in the sheet behind the "i" (`#char-more` opens `#char-about`) |
 | `#char-variants`, `#char-variant-…` | under the text |
 | `#char-choose` ("Choose …", "Chosen", "Locked: …") | EQUIP …; locked, it says how they open and stays in reach of the focus; of the one you have, `#char-weapon`: what they start a match with, and the way to the Armory with it in hand |
@@ -382,7 +382,7 @@ Header and footer as on Match Setup; in the header your own portrait (one of the
 | Tabs: CHARACTERS, dark on a slanted cyan tile; ARMORY | 50–196; 220–281 | 244–287; capitals 259–273 |
 | The count, its right end | 713 | capitals 261–273 |
 | Portraits, four across | 55–714, each 155.3 × 147.7, 12.8 between | from 308, 12.2 between |
-| ALL ERAS; SET FAVORITE (mono 600, 15) | from 56; to 661 with its star before it | capitals 794–805 |
+| ALL ERAS; SET FAVOURITE (the picture's word is a letter shorter; mono 600, 15) | from 56; to 661 with its star before it | capitals 794–805 |
 | The stage: the painting's box | 615–1600 | 87–837 |
 | The ring; where the figure's feet stand in it | 1206–1525; 1365.6 | 684–734; 696 |
 | DRAG TO ROTATE between the two turn signs | 1303–1428; 1247–1269, 1463–1486 | 767–788 |
@@ -397,7 +397,7 @@ Rio's beak comes down to there: with him they begin 54 lower, as drawn (`low` in
 
 Kicker and title as on Match Setup's phone page, tabs 134–178. The stage from 187, 317 high, over the whole width: the ring's middle at 288 (74 %), its line at 448, the
 turn signs at 473. Portraits three across, 116.7 × 101.5, 6.6 between; four rows show and the rest scrolls in its place (at the list's end the page goes on). ALL ERAS and
-SET FAVORITE 962–970. The plate 1003–1028, the name's capitals 1041–1065, the text from 1080 (lines 21 apart), EQUIP 1109–1160 or the card 1136–1200. What is smaller
+SET FAVOURITE 962–970. The plate 1003–1028, the name's capitals 1041–1065, the text from 1080 (lines 21 apart), EQUIP 1109–1160 or the card 1136–1200. What is smaller
 than 12 px in the picture (tabs' and tiles' names, the count, the foot line, the plate, the card's words) is 12 with us, as everywhere on a touch screen.
 While one types into the search, the stage and the slim bar make room, so that what is found stands over the keyboard; a portrait tapped, they are back.
 
