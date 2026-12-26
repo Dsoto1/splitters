@@ -197,7 +197,7 @@ describe('the slot check', () => {
     ['fewer hills', (m) => drop(m, 'hill_2'), 'warning', 'slot.objectives', /2 hills become 1/],
     ['another team layout', (m) => void (m.teamSetup = { ...m.teamSetup!, sizes: [6, 4] }), 'suggestion', 'slot.teams', /5 v 5 becomes 6 v 4/],
     ['other match defaults', (m) => void (m.matchDefaults = { byMode: {} } as unknown as MapDocument['matchDefaults']), 'suggestion', 'slot.defaults', /Custom match/],
-    ['the Experimental tier', (m) => void (m.metadata.tier = 'experimental'), 'error', 'slot.tier', /Quick Play.*Set it to Core: Map card/],
+    ['the Experimental tier', (m) => void (m.metadata.tier = 'experimental'), 'error', 'slot.tier', /leave the vote for the next map and be listed under Experimental\. Set it to Core: Map card/],
     ['the test map mark', (m) => void (m.metadata.testOnly = true), 'error', 'slot.test', /no list/],
     ['another category', (m) => void (m.metadata.category = 'weird'), 'suggestion', 'slot.category', /Weird instead of Historic/],
     ['another name', (m) => void (m.metadata.name = 'New Yard'), 'suggestion', 'slot.name', /"New Yard" \("Old Yard" now/],
@@ -231,6 +231,17 @@ describe('the slot check', () => {
     expect(small.map(([s, c]) => `${s} ${c}`)).toEqual(['suggestion slot.caps', 'warning slot.small']);
     expect(small[1]![2]).toMatch(/14 v 14 here: this map is good for 12 at most \(Team Deathmatch\)/);
     expect(check(mine((m) => void (m.metadata.recommendedPlayers = { min: 4, max: 10 })))).toEqual([['suggestion', 'slot.players', 'Players: 2 to 10 becomes 4 to 10']]);
+  });
+
+  it('the tier: neither message promises what the tier does not change (Quick Play has fixed lists, a rotation names its maps, Story keeps its card and its lock)', () => {
+    const experimental = mine((m) => void (m.metadata.tier = 'experimental'));
+    const was = official();
+    was.metadata.tier = 'experimental';
+    const tier = (from: MapDocument, to: MapDocument) => slotCheck(from, to, { asks: ASKS }).filter((i) => i.code === 'slot.tier');
+    const [down, up] = [tier(official(), experimental), tier(was, mine())];
+    expect([down.map((i) => i.severity), up.map((i) => i.severity)]).toEqual([['error'], ['suggestion']]);
+    expect(up[0]!.message).toBe('It is marked Core: the slot joins the vote for the next map and is listed with the core maps');
+    for (const i of [...down, ...up]) expect(i.message).not.toMatch(/Quick Play|rotation|Story|lock/);
   });
 
   it('over a budget: what CI asks of a core map', () => {

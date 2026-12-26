@@ -15,7 +15,7 @@ The framework of the story campaign (docs/CAMPAIGN_GDD.md Phase 1; the owner's d
 | Operations Database | `packages/client/src/frontend/storyScreen.ts` | Story's screen (the main menu's first item) |
 | The hub | `packages/server/src/profiles.ts` | Keeps `campaign` on the profile, merged by union with every save |
 
-Tests: `packages/shared/test/campaign.test.ts` (the real data: every map and character it names exists and is usable), `campaignProgress.test.ts` (the loop of GDD §16.4), `packages/server/test/profiles.test.ts`, `packages/client/test/storyMatch.test.ts`; e2e flow `story`.
+Tests: `packages/shared/test/campaign.test.ts` (the real data: every map and character it names exists and is usable), `campaignProgress.test.ts` (the loop of GDD §16.4), `packages/server/test/profiles.test.ts`, `packages/client/test/storyMatch.test.ts`; the first trilogy's three places one by one, built in or published over: `storySlots.test.ts` in both packages; e2e flow `story` (all three missions won, the third again on a published version, and taken back).
 
 ## Content: `content/campaign.json`
 
