@@ -36,9 +36,10 @@ export const FLOAT_SOUNDS = { trip: 'fx.30', lift: 'inverter.lift' } as const;
 export const FOAM_SOUNDS = { set: 'foam.set', hit: 'foam.hit', foam: 'foam.break' } as const;
 
 /** What the Rewind Mine says (all ours, synth.ts): each step of its hand, somebody sent back, nowhere to go back to, shot. */
+export const REWIND_SOUNDS = { tick: 'rewind.tick', back: 'rewind.snap', none: 'rewind.fail', pop: 'rewind.break' } as const;
+
 /** The EMP: its pulse, power leaving and coming back; and for the one jammed alone, a thin whine and, whole again, a chime. */
 export const EMP_SOUNDS = { burst: 'emp.burst', down: 'emp.down', up: 'emp.up', jam: 'emp.jam', back: 'emp.back' } as const;
-export const REWIND_SOUNDS = { tick: 'rewind.tick', back: 'rewind.snap', none: 'rewind.fail', pop: 'rewind.break' } as const;
 
 /**
  * What picking up `item` sounds like: its weapon's or grenade's own (content/sounds.json `pickup.<weapon>`, the Barrier

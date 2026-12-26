@@ -37,7 +37,7 @@ zooms.
 
 **Sounds:** docs/AUDIO.md, "The EMP's sounds".
 
-**Known:** bots don't pick it up yet (step 4) and don't use the time a thing is off. The model is recorded as Meshy Community CC0 until the owner says they made it.
+**Known:** bots don't pick it up yet (step 4) and don't use the time a thing is off. Whoever comes into a match while something is off sees a whole ring over it until its power is back: nobody has told them how much time is left. The model is recorded as Meshy Community CC0 until the owner says they made it.
 
 **Tests:** shared/test/empWeapon.test.ts (the gun) and the emp tests of steps 1 and 2 (the rule, the display), client/test/empFx.test.ts, empShot.test.ts, empSounds.test.ts; the flicker check's `emp` and `empsplit`; `arsenal` and `warmvariants`.
 

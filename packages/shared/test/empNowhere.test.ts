@@ -58,7 +58,9 @@ async function played(withEmp: boolean): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   // Every weapon rolled again and again (Mixed bag, mixed pickups), a set's own guns, and one with turrets and vehicles.
   for (const [file, mode, weaponSet] of [['halcyon_station', 'core.tdm', 'mixed'], ['razor_edge', 'core.tdm', 'chaos'], ['saltmarsh_harbor', 'core.tdm', 'standard']] as const) {
-    const map = I.loadMap(readFileSync(at(`maps/${file}.json`), 'utf8')).map!;
+    const loaded = I.loadMap(readFileSync(at(`maps/${file}.json`), 'utf8'));
+    if (!loaded.ok) throw new Error(`${file} doesn't load`);
+    const map = loaded.map;
     const m = new M.Match(map, { ...I.DEFAULT_RULES[mode], teamSizes: [4, 4], weaponSet, mixPickups: true, scoreLimit: 0, timeLimitSeconds: 0 }, 3);
     new M.BotFiller(m).join('Host', 'core.dale', 8);
     const h = createHash('sha1');
