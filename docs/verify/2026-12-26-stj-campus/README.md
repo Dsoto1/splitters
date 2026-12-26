@@ -10,7 +10,7 @@ Main `ebd931bd0`, map content `de9c985e4a38`, 15:00, 73 pictures each on Low and
 - **Harlan Pryce,** walked from the drive through the arch, all three floors, both upstairs homes and the west stairs: the cobbles run up to the arch, the sofas stand with their backs to the walls, the hallways and rooms are clean.
 - **Belfry:** the corner posts cover the plinth all round, inside and up to the top. From the parade ground it cannot be made out: the halls and trees stand before it, at best the top 20 cm clear them.
 
-One small thing, for whoever next works on the low west wing: at the foot of its front arch, left side (about -141, -66), two short stubs stand free on the grass, one pale, one red, about 60 cm high. They belong to the wing's piece, not to these steps.
+One small thing at the low west wing's front arch, left side (about -140, -68): two short ends side by side, one pale, one red, about 60 cm high. **Corrected later the same day:** they do not stand free on the grass, they are the ends of two foot bands against the corner post. Which ones, and a one-block cure: [`west-wing-foot.md`](west-wing-foot.md).
 
 ## 2. A person holding the red tower's platform
 
