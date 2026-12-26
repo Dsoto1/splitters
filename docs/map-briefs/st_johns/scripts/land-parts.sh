@@ -23,7 +23,7 @@ declare -A SAY=(
   [aldergrove]="Aldergrove: a bedroom for four, a common room and the cadet officers' room upstairs" [wexcombe]="Wexcombe and the clock tower: windows on the east end, a stair and a door frame in dressed stone, a duty desk, a bell"
   [lantern]="Lantern Hall: a round stone arch on the annex, dark red boards on the upper floor" [gym]="the gym, the locker rooms and the pool as one building, with a street entrance; two maples moved"
   [walks]="walks up to the doors they stopped short of" [beds]="beds of mulch, shrubs and flowers along the halls" [roads]="brick and gravel for the white concrete" [post-office]="the post office"
-  [planting]="the six houses' gardens and drives, hedges, low stone walls, trees" [places]="a walk past Harlan Pryce, slabs at four doors, Lantern Hall's porch, the cannon's base, the drill field's walls"
+  [planting]="the six houses' gardens and drives, hedges, low stone walls, trees" [places]="a walk past Harlan Pryce, slabs at three doors, Lantern Hall's porch, the cannon's base, the drill field's walls"
   [front-walks]="a short walk to every door of the front buildings" [yard]="the churchyard with its iron fence and the north-east gate")
 for p in $PARTS; do [ -n "${SAY[$p]}" ] || { echo "no such part: $p"; exit 1; }; done
 case "$PARTS" in *" aldergrove "*) grep -q '"cadets_four"' content/setpieces/academy.json || { echo "STOPPED: the Dorm Bay's bedroom for four is not in this checkout, and Aldergrove uses it"; exit 1; };; esac
