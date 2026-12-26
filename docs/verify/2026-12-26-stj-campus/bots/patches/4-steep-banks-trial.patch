@@ -1,4 +1,4 @@
-From f9735450f50fdb01b7a217152572e8866baaba02 Mon Sep 17 00:00:00 2001
+From 776dc84583b2f8cf01b8cef1f78f18aa67585487 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 13:13:19 +0000
 Subject: [PATCH 4/4] STEEP-BANKS (trial): bots' routes take a bank as steep as
@@ -33,10 +33,10 @@ index 986e0a0293..7f008a48b9 100644
    const chf = allocCompactHeightfield();
    inter.compactHeightfield = chf;
 diff --git a/packages/shared/src/sim/mapNav.ts b/packages/shared/src/sim/mapNav.ts
-index 261c4fe331..b4be7a5a77 100644
+index 73dc8ee36f..6d22b05e3a 100644
 --- a/packages/shared/src/sim/mapNav.ts
 +++ b/packages/shared/src/sim/mapNav.ts
-@@ -199,7 +199,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
+@@ -202,7 +202,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
  }
  
  /** Bump when buildMapNav's inputs change (so an old key can't match a new build). */

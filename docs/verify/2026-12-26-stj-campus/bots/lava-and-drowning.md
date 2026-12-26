@@ -1,7 +1,8 @@
 # Bots in lava, and bots that drown
 
 Campus session, 26 December 2026. Answers the lead's points 2 (LAVA-FALLS) and 3 (Norman Shores). Counted on lane A's bot batch `wip/bots-small-20261225` 26843e30e,
-bot matches of five minutes with 32 bots. Nothing here is on a branch of its own: four patches in `patches/`, to be applied in their order with `git am`
+bot matches of five minutes with 32 bots; that batch is on main now, and nothing in the bots, the routes or the simulation has changed since. Nothing here is on a
+branch of its own: four patches in `patches/`, made on main 763c8949c, to be applied in their order with `git am`
 (`brain.ts` and `nav/` are lane A's).
 
 | patch | what it does | my view |
@@ -90,7 +91,16 @@ lie further apart than one step (0.3 m over two cells of 0.2 m). The lake's bank
 
 ## Tests on the patches
 
-Patches 1 to 3 together: 94 bot, route and all-maps test files, 643 tests pass, 3 are skipped, none fails. The other test files have not been run on them.
-All four, before the guard's last form: `nav.test.ts` red (the bridge, above), besides the two lava-guard tests since cured; not run again.
+Patches 1 to 3 on main 763c8949c: 94 bot, route and all-maps test files, 644 tests pass, 3 are skipped, none fails. The other test files have not been run on them.
+With 4 on top, the route test files and three bot files: one of 59 red, `nav.test.ts` (the bridge, above).
+
+**Lane A's three points:**
+
+- **Where the deep ground lies is in the key of the kept navmesh** (`navInputKey`), only on maps that have any, and the area's number no longer in every map's.
+  Of 90 maps the 25 with deep water get a new key, 65 keep theirs. A test in `botDeepWater.test.ts` holds it; without that line it fails.
+- **`botReact` plays further seeds until it has 16 rounds, 20 seeds at the most; no limit lowered.** With patches 1 to 3 it has 17 after its ten, so no further one is
+  played today. Never more than 2 change on a tick (5 allowed), 24 of 130 still face the place (65 allowed), no corpse chasers.
+- **`botParkedHull` over 48 matches, same seeds, today against patches 1 to 3:** pushes against the aircraft 0.98 and 1.00 a match (+0.02 ± 0.38; 1.5 allowed),
+  walking beside it 5.48 and 4.98 (−0.50 ± 1.20). By sixteens, as the test counts: 0.75, 1.38, 0.81 today; 1.00, 0.94, 1.06 with the patches.
 
 Scripts in `water/`: `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts` (point 3), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).

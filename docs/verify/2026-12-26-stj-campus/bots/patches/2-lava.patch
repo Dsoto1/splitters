@@ -1,4 +1,4 @@
-From af83f2e6411a0aa2d94f0182207c73ebaffd5ff2 Mon Sep 17 00:00:00 2001
+From 21814c005534ed7fff55a9215824670f2fdf30e4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 13:43:43 +0000
 Subject: [PATCH 2/4] LAVA-FALLS: bots don't step into lava in a fight: its bed

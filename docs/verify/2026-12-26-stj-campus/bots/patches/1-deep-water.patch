@@ -1,4 +1,4 @@
-From 8c4772293952c183f60628a72710cd8bf0e6eb04 Mon Sep 17 00:00:00 2001
+From ec6a58377c1f1aafb89e97f99c1f49b109b7ebc4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 11:00:17 +0000
 Subject: [PATCH 1/4] Bots go round deep water where that is not much longer
@@ -10,12 +10,13 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
 ---
  docs/BOTS.md                               |  8 +++
- packages/shared/src/nav/index.ts           | 32 ++++++++--
- packages/shared/src/nav/solo.ts            | 20 +++++--
- packages/shared/src/sim/mapNav.ts          | 25 +++++++-
- packages/shared/test/botDeepWater.test.ts  | 69 ++++++++++++++++++++++
+ packages/shared/src/nav/index.ts           | 30 ++++++--
+ packages/shared/src/nav/solo.ts            | 20 ++++--
+ packages/shared/src/sim/mapNav.ts          | 30 +++++++-
+ packages/shared/test/botDeepWater.test.ts  | 83 ++++++++++++++++++++++
  packages/shared/test/botPoolLadder.test.ts | 13 ++--
- 6 files changed, 148 insertions(+), 19 deletions(-)
+ packages/shared/test/botReact.test.ts      |  3 +-
+ 7 files changed, 167 insertions(+), 20 deletions(-)
  create mode 100644 packages/shared/test/botDeepWater.test.ts
 
 diff --git a/docs/BOTS.md b/docs/BOTS.md
@@ -38,7 +39,7 @@ index cfb6b54407..a7d0e5897b 100644
  The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
  then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the
 diff --git a/packages/shared/src/nav/index.ts b/packages/shared/src/nav/index.ts
-index 1de3e2a17b..81b30ee8a4 100644
+index 1de3e2a17b..69407e4dd6 100644
 --- a/packages/shared/src/nav/index.ts
 +++ b/packages/shared/src/nav/index.ts
 @@ -17,10 +17,10 @@ import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapEx
@@ -76,15 +77,6 @@ index 1de3e2a17b..81b30ee8a4 100644
  /** Bodies taller than the navmesh's (size over this multiple of the 1.8 m standard) route as tall (findPath `tall`). */
  export const TALL_SIZE = 1.02;
  const FOUR = [
-@@ -185,7 +193,7 @@ const FOUR = [
- ];
- 
- /** What the navmesh is built with (Recast's settings, the clearance, low headroom), as text: part of a cached navmesh's key (sim/mapNav.ts navInputKey). */
--export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH]);
-+export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH, DEEP_AREA]);
- 
- /** Recast's settings for the bots' navmesh (NavWorld.build). */
- const RECAST_CONFIG = {
 @@ -368,7 +376,7 @@ export class NavWorld {
      // polygon mesh and makes only Detour's tile data again with them (the same polygons: no second voxelisation, which
      // took as long again as the first).
@@ -204,14 +196,16 @@ index 8b09da8cd8..986e0a0293 100644
    const params = new NavMeshCreateParams();
    params.setPolyMeshCreateParams(polyMesh);
 diff --git a/packages/shared/src/sim/mapNav.ts b/packages/shared/src/sim/mapNav.ts
-index b26f746874..261c4fe331 100644
+index b26f746874..73dc8ee36f 100644
 --- a/packages/shared/src/sim/mapNav.ts
 +++ b/packages/shared/src/sim/mapNav.ts
-@@ -4,10 +4,10 @@ import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorl
+@@ -3,11 +3,11 @@ import { blockBoxes, boxFootprint, boxesRay, buildMapGeometry, mapKillY, mapTerr
+ import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorldShape } from '../map/environment.ts';
  import type { MapDocument } from '../map/schema.ts';
  import type { Vec3 } from '../math.ts';
- import { NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
+-import { NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
 -import type { NavFloor } from '../nav/solo.ts';
++import { DEEP_AREA, NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
 +import type { NavCarve, NavFloor } from '../nav/solo.ts';
  import { auditNavigation, type NavAudit } from '../nav/audit.ts';
  import type { ValidationIssue } from '../map/validate.ts';
@@ -255,17 +249,35 @@ index b26f746874..261c4fe331 100644
    };
  }
  
+@@ -154,6 +175,8 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
+   const terrain = mapTerrainMesh(map);
+   // (Only on a map with floors that go: the key, and so the kept navmesh, of every other map stays.)
+   const goes = floorsThatGo(map);
++  // (And only on a map with deep water, a river's too: where it lies, and the area it is built as.)
++  const deep = deepGround(mapLiquids(map.entities, map.terrain, map.paths));
+   const text = JSON.stringify([
+     navSettingsKey(),
+     phys.gravity,
+@@ -168,6 +191,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
+     liftLinks(map),
+     map.entities.map((e, i) => (e.kind === 'prop' ? i : [i, e])),
+     ...(goes.length ? [goes] : []),
++    ...(deep.length ? [{ deep, area: DEEP_AREA }] : []),
+   ]);
+   let h = hashText(text);
+   if (terrain) {
 diff --git a/packages/shared/test/botDeepWater.test.ts b/packages/shared/test/botDeepWater.test.ts
 new file mode 100644
-index 0000000000..fb57e0ca29
+index 0000000000..d9e07b4df7
 --- /dev/null
 +++ b/packages/shared/test/botDeepWater.test.ts
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,83 @@
 +// WATER-SHORTCUT: a route goes round deep water where the way round isn't much longer, and through it where water is the only way. Before, the ground
 +// under water cost a route nothing: bots swam across Saltmarsh Harbor's basin and drowned there.
 +import { beforeAll, describe, expect, it } from 'vitest';
-+import { initPhysics, loadMap, type MapDocument, type Vec3 } from '../src/index.ts';
++import { MapPath, initPhysics, loadMap, newMapDocument, newTerrain, rulesForMode, withPathsLaid, type MapDocument, type Vec3 } from '../src/index.ts';
 +import { initNavigation, mapNavigation } from '../src/match.ts';
++import { mapNavKey } from '../src/sim/mapNav.ts';
 +import { makeMap } from './helpers.ts';
 +
 +beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -330,6 +342,19 @@ index 0000000000..fb57e0ca29
 +    expect(route(yard(0.6, 6), 6).wet).toBeGreaterThan(5);
 +  });
 +});
++
++describe('a kept navmesh and deep water', () => {
++  const key = (map: MapDocument) => mapNavKey(map, rulesForMode(map, 'core.tdm'));
++  /** Level ground with a river's bed dug into it, `depth` m deep. */
++  const river = (depth: number): MapDocument => {
++    const path = MapPath.parse({ id: 'river1', points: [[-36, 0, 0], [36, 0, 0]], uses: ['river'], width: 8, style: 'gravel', river: { depth } });
++    return withPathsLaid({ ...newMapDocument('River', new Date(0)), terrain: newTerrain(96, 2), paths: [path] });
++  };
++  it('is another where the water is: the same bed, with the river and dry', () => {
++    const wet = river(2);
++    expect(key({ ...wet, paths: [] })).not.toBe(key(wet));
++  });
++});
 diff --git a/packages/shared/test/botPoolLadder.test.ts b/packages/shared/test/botPoolLadder.test.ts
 index c7ab3453fb..6b54fb51a5 100644
 --- a/packages/shared/test/botPoolLadder.test.ts
@@ -355,6 +380,20 @@ index c7ab3453fb..6b54fb51a5 100644
  
    it('up the pool ladder when that is the way: from its foot to the deck behind it', () => {
      const r = outOfThePool({ x: 170, y: 0.05, z: 30.5 }, { x: 170, y: 1.5, z: 33.6 }, 45);
+diff --git a/packages/shared/test/botReact.test.ts b/packages/shared/test/botReact.test.ts
+index ba22a20733..72442b9c79 100644
+--- a/packages/shared/test/botReact.test.ts
++++ b/packages/shared/test/botReact.test.ts
+@@ -51,7 +51,8 @@ describe('after a kill', () => {
+     let crowded = 0;
+     let mostAll = 0;
+     let chased = 0;
+-    for (let seed = 1; seed <= 10; seed++) {
++    // Ten seeds, and further ones (20 at the most) until 16 rounds have come about.
++    for (let seed = 1; seed <= 10 || (roundsAll < 16 && seed <= 20); seed++) {
+       const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, seed);
+       const me = match.addHuman('me')!;
+       for (let i = 0; i < 47; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
 -- 
 2.43.0
 

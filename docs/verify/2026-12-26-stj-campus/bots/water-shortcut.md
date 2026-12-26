@@ -1,6 +1,6 @@
 # Bots in deep water (WATER-SHORTCUT): the count and a patch, for lane A
 
-Counted on main f2f110fb50. Since 12:10 UTC `patches/1-deep-water.patch` stands on lane A's bot batch, `wip/bots-small-20261225` 26843e30e (one commit, `git am`; same code as before); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
+Counted on main f2f110fb50. Since the afternoon `patches/1-deep-water.patch` stands on main 763c8949c, which has lane A's bot batch (one commit, `git am`; the routes are the same as before; the kept navmesh's key now holds where the deep ground lies, only on maps that have any; `lava-and-drowning.md`, "Tests on the patches"); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
 
 ## Pharaoh's Reach, looked at again (12:10 UTC)
 
@@ -20,7 +20,7 @@ On lane A's batch, ten seeds each in TDM and CTF (20 matches a side, `water/goal
 - **What the goals on the bed are:** over 90 % of the goals taken there come up in a gunfight, where the goal is the enemy's own position. The enemy is swimming, and whoever closes in on them swims too. About 69 of 224 entries a match are bots "holding range" in a fight. By the code they then carry on toward their objective, and the river has no bridge; I did not count how many of them did that.
 - **Tried and dropped:** a rule that a bot on dry ground doesn't step into deep water to close in or back off. Entries −3 ± 16, seconds −135 ± 113, kills +3 ± 8: too little for another rule.
 - Why the cut makes more, shorter visits I can only narrow down: the time stays the same, so I take it for bots crossing the waterline more often, not for more bots in the river. Not shown.
-- **`botReact` passes on this batch with the patch** (and without). It stays close to its limit; see "Tests".
+- **`botReact` passes on this batch with the patch** (and without), and now plays further seeds until it has its 16 rounds; no limit lowered.
 
 ## What happens today
 
@@ -80,7 +80,7 @@ That is within the spread, but it doesn't show there is no difference: with seed
 
 ## My suggestion
 
-Take it, for Saltmarsh Harbor and the pools. Pharaoh's Reach is no reason against it. Open for lane A: `botReact` is near its limit and can turn red again with any change to the routes.
+Take it, for Saltmarsh Harbor and the pools. Pharaoh's Reach is no reason against it. `botReact` can no longer turn red for want of two rounds.
 
 ## Scripts
 
