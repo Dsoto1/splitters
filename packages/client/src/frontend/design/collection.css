@@ -100,7 +100,9 @@
 #menu .tt-design .c-foot { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 16); height: max(var(--d-hit), calc(var(--u) * 59.5)); padding-bottom: calc(var(--u) * 11.5); }
 #menu .tt-design .c-foot > button { display: flex; align-items: center; gap: calc(var(--u) * 13.5); min-height: max(24px, var(--d-hit), calc(var(--u) * 38)); margin: -14px 0; font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1 var(--d-mono); letter-spacing: 0.065em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); }
 #menu .tt-design .c-foot > button:hover { color: var(--d-cyan); }
-#menu .tt-design .c-foot > .c-fav { margin-right: -0.065em; color: var(--d-amber); }
+/* (Larger letters: a long section's name ends in dots before the star.) */
+#menu .tt-design .c-foot > .c-eras { display: block; min-width: 0; line-height: max(24px, var(--d-hit), calc(var(--u) * 38)); overflow: hidden; text-overflow: ellipsis; }
+#menu .tt-design .c-foot > .c-fav { flex: none; margin-right: -0.065em; color: var(--d-amber); }
 #menu .tt-design .c-foot > .c-fav:hover { color: var(--d-text); }
 #menu .tt-design .c-fav svg { width: calc(var(--u) * 13.6); height: calc(var(--u) * 13.6); stroke-width: 1.45; }
 #menu .tt-design .c-fav.on svg { fill: currentColor; }
