@@ -742,6 +742,14 @@ work of the page's main thread, the middle of five times.
 | Elements on the page | 1,660 | 1,065 |
 | The menu's first download, packed | 743.5 kB | 759.1 kB (limit 810) |
 
+26 Dec 2026, the pages since then, from finished builds; everything packed (gzip), pictures as they are:
+
+| Landing | The menu's first download | The page's own files, loaded with it alone | Its pictures |
+|---|---|---|---|
+| Characters | 767.0 → 761.3 kB | script 12.9 kB, sheet 6.9 kB (6.9 of the script and all of the sheet are the Armory's too) | a painting 143 to 150 kB, a painted portrait 17 to 20 kB |
+| The Armory | 761.3 → 763.1 kB | with those, script 14.3 kB, sheet 3.5 kB; the Gunsmith 2.1 and 0.5 kB more | a tile about 5.9 kB, the ones in view alone |
+| Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, @@K |
+
 ## Tried on the real page
 
 23 and 24 Dec 2026, Match Setup and its other three tabs, then Change Mode, in Chromium with the game's own maps and modes. Not tried: a real
