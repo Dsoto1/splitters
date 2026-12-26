@@ -1,8 +1,9 @@
 // WATER-SHORTCUT: a route goes round deep water where the way round isn't much longer, and through it where water is the only way. Before, the ground
 // under water cost a route nothing: bots swam across Saltmarsh Harbor's basin and drowned there.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { initPhysics, loadMap, type MapDocument, type Vec3 } from '../src/index.ts';
+import { MapPath, initPhysics, loadMap, newMapDocument, newTerrain, rulesForMode, withPathsLaid, type MapDocument, type Vec3 } from '../src/index.ts';
 import { initNavigation, mapNavigation } from '../src/match.ts';
+import { mapNavKey } from '../src/sim/mapNav.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -65,5 +66,18 @@ describe('routes and deep water', () => {
   });
   it('wade through shallow water as over dry ground', () => {
     expect(route(yard(0.6, 6), 6).wet).toBeGreaterThan(5);
+  });
+});
+
+describe('a kept navmesh and deep water', () => {
+  const key = (map: MapDocument) => mapNavKey(map, rulesForMode(map, 'core.tdm'));
+  /** Level ground with a river's bed dug into it, `depth` m deep. */
+  const river = (depth: number): MapDocument => {
+    const path = MapPath.parse({ id: 'river1', points: [[-36, 0, 0], [36, 0, 0]], uses: ['river'], width: 8, style: 'gravel', river: { depth } });
+    return withPathsLaid({ ...newMapDocument('River', new Date(0)), terrain: newTerrain(96, 2), paths: [path] });
+  };
+  it('is another where the water is: the same bed, with the river and dry', () => {
+    const wet = river(2);
+    expect(key({ ...wet, paths: [] })).not.toBe(key(wet));
   });
 });

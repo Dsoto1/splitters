@@ -3,7 +3,7 @@ import { blockBoxes, boxFootprint, boxesRay, buildMapGeometry, mapKillY, mapTerr
 import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorldShape } from '../map/environment.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { Vec3 } from '../math.ts';
-import { NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
+import { DEEP_AREA, NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
 import type { NavCarve, NavFloor } from '../nav/solo.ts';
 import { auditNavigation, type NavAudit } from '../nav/audit.ts';
 import type { ValidationIssue } from '../map/validate.ts';
@@ -165,7 +165,7 @@ function hashWords(words: Uint32Array, seed: [number, number]): [number, number]
 /**
  * What a map's navmesh is built from (buildMapNav, at load: no `extra`, parkour on), as a key: two maps with the same
  * key get the same navmesh. It hashes what the build reads, worked out (the level's boxes, the terrain's triangles, the
- * environment's shapes, the scenario's solids and blockers, deep water, the bot hints' jumps, the lifts' links, the kill height,
+ * environment's shapes, the scenario's solids and blockers, the bot hints' jumps, the lifts' links, the kill height,
  * gravity and fall damage) and every placement but props, by its place in the list (a portal's pair goes by it); a
  * prop counts only through the boxes and shapes it makes. So MapMaker's navigation check, which builds from the map as
  * shown (set pieces expanded, the ground as shown), can hand its navmesh to the Test's match, which plays the map as
@@ -175,7 +175,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
   const terrain = mapTerrainMesh(map);
   // (Only on a map with floors that go: the key, and so the kept navmesh, of every other map stays.)
   const goes = floorsThatGo(map);
-  // (Likewise where ground lies under deep water: a river's level goes by its path, which is nowhere else in here.)
+  // (And only on a map with deep water, a river's too: where it lies, and the area it is built as.)
   const deep = deepGround(mapLiquids(map.entities, map.terrain, map.paths));
   const text = JSON.stringify([
     navSettingsKey(),
@@ -191,7 +191,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
     liftLinks(map),
     map.entities.map((e, i) => (e.kind === 'prop' ? i : [i, e])),
     ...(goes.length ? [goes] : []),
-    ...(deep.length ? [{ deep }] : []),
+    ...(deep.length ? [{ deep, area: DEEP_AREA }] : []),
   ]);
   let h = hashText(text);
   if (terrain) {
