@@ -157,6 +157,19 @@ describe('every sector', () => {
     expect(p.pad(PAD.b)).toBe(false);
   });
 
+  it('who waits at a sector’s end, and who joins there, is said once its last mission is open; its allies from the start', () => {
+    open();
+    $('#story-back').click();
+    const card = () => words($(`#story-sector-${SECTOR.id}`));
+    const secret = [SECTOR.boss.character, ...SECTOR.boss.companions, ...SECTOR.rewards].filter((id) => !SECTOR.expedition.allies.includes(id));
+    for (const id of secret) expect(card()).not.toContain(`Someone ${id}`);
+    for (const id of SECTOR.expedition.allies) expect(card()).toContain(`Someone ${id}`);
+    kept = module.atlasKept();
+    open(winning(M1, M2));
+    $('#story-back').click();
+    for (const id of secret) expect(card()).toContain(`Someone ${id}`);
+  });
+
   it('what is not logged yet has no name there', () => {
     open();
     $('#story-back').click();

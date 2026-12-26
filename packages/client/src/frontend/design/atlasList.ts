@@ -27,6 +27,11 @@ export function atlasList(o: AtlasListOptions): HTMLElement {
   const rows = o.data.sectors.map((s) => {
     const p = placeOf(s.id)!;
     const next = p.missions.find((m) => m.state === 'next');
+    const names = (ids: readonly string[]) => ids.map((id) => o.someone(id)).join(', ');
+    const said = [
+      ...(p.allies.length ? [['Local allies', names(p.allies)]] : []),
+      ...(p.boss ? [['Boss encounter', names(p.boss.who)], ...(p.boss.rewards.length ? [[p.status === 'repaired' ? 'Joined you' : 'Repaired, it unlocks', names(p.boss.rewards)]] : [])] : []),
+    ];
     const status = el('span', { class: `story-status ${p.status}` }, el('b', { textContent: MARK[p.status], ariaHidden: 'true' }), SECTOR_STATUS_LABELS[p.status]);
     const card = el(
       'button',
@@ -35,6 +40,7 @@ export function atlasList(o: AtlasListOptions): HTMLElement {
       el('b', { class: 'd-name', textContent: s.name }),
       el('span', { class: 't-desc', textContent: s.description }),
       el('span', { class: 't-meta' }, status, el('span', { textContent: `${p.won} / ${p.missions.length} won` }), el('span', { textContent: next ? `Next: ${next.state === 'next' ? o.name(next.map) : ''}` : 'All missions won' })),
+      ...said.map(([label, who]) => el('span', { class: 't-who' }, el('b', { textContent: `${label}: ` }), who!)),
     );
     card.addEventListener('click', () => o.open(p));
     const tiles = convergenceTiles(o.data, o.progress, s.id).map((t) => {

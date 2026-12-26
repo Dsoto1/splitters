@@ -24,6 +24,10 @@ export interface Place {
   missions: Mission[];
   /** The crew a mission is played with where it names none. */
   crew: number;
+  /** Who fights at one's side there (look ids). */
+  allies: readonly string[];
+  /** Who waits in its last mission and who joins once it is repaired: null until that mission is open. */
+  boss: { who: readonly string[]; rewards: readonly string[] } | null;
 }
 
 export function places(data: CampaignData, p: CampaignProgress): Place[] {
@@ -43,6 +47,8 @@ export function places(data: CampaignData, p: CampaignProgress): Place[] {
         return x.state === 'locked' ? { n: i + 1, state: 'locked' } : { n: i + 1, state: x.state, map: x.map, match: s.maps[i]!, last, unlocks: [s.maps[i]!.unlock, ...(last ? s.rewards : [])] };
       }),
       crew: s.expedition.crew,
+      allies: s.expedition.allies,
+      boss: states.at(-1)!.state === 'locked' ? null : { who: [s.boss.character, ...s.boss.companions], rewards: s.rewards },
     };
   });
   const found = data.convergences.filter((c) => p.convergences.includes(c.id)).map((c): Place => {
@@ -62,6 +68,8 @@ export function places(data: CampaignData, p: CampaignProgress): Place[] {
         return x.state === 'locked' ? { n: i + 1, state: 'locked' } : { n: i + 1, state: x.state, map: x.map, match: {}, last, unlocks: last ? c.rewards : [] };
       }),
       crew: 10,
+      allies: [],
+      boss: null,
     };
   });
   return [...sectors, ...found];

@@ -70,8 +70,8 @@ describe('the places', () => {
       const words = JSON.stringify(places(data, emptyProgress()));
       for (let i = 2; i <= n; i++) for (const id of ['one', 'two']) for (const w of [`${id}_map${i}`, `core.${id}${i}`]) expect(words, w).not.toContain(w);
       // (Who the whole sector brings is told with its last mission, not before.)
-      if (n > 1) expect(words).not.toContain('core.reward_');
-      expect(words).not.toMatch(/Hidden Meeting|secret|meeting|core\.boss/);
+      if (n > 1) expect(words).not.toMatch(/core\.(reward_|boss)/);
+      expect(words).not.toMatch(/Hidden Meeting|secret|meeting/);
     });
 
   it('a convergence is there once found, and not one word of it before', () => {

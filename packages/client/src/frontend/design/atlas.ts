@@ -214,16 +214,16 @@ export function atlas(o: AtlasOptions): AtlasPage {
       : [];
     const real = start(m, `story-launch-${m.map}`);
     panel.replaceChildren(
-      el('div', { class: 't-line' }, top, ...(time ? [sign(time.sun ? 'sun' : 'moon')] : [])),
-      el('h3', { class: 't-name', textContent: nameOf(m.map) }),
-      el('p', { class: 't-facts' }, ...facts.map((f) => el('span', { textContent: f }))),
-      el('h4', { class: 't-head', textContent: 'Objective' }),
-      el('p', { class: 't-say', textContent: objective(mode, m, place.kind) }),
-      el('h4', { class: 't-head', textContent: 'Difficulty' }),
-      levels,
-      ...why,
-      ...prize,
-      real,
+      el(
+        'div',
+        { class: 't-what' },
+        el('div', { class: 't-line' }, top, ...(time ? [sign(time.sun ? 'sun' : 'moon')] : [])),
+        el('h3', { class: 't-name', textContent: nameOf(m.map) }),
+        el('p', { class: 't-facts' }, ...facts.map((f) => el('span', { textContent: f }))),
+        el('h4', { class: 't-head', textContent: 'Objective' }),
+        el('p', { class: 't-say', textContent: objective(mode, m, place.kind) }),
+      ),
+      el('div', { class: 't-do' }, el('h4', { class: 't-head', textContent: 'Difficulty' }), levels, ...why, ...prize, real),
     );
     bar.show(start(m, 'story-again'), real);
   };
