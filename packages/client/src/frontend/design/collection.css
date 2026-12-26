@@ -205,10 +205,10 @@
 html.touch #menu .tt-design .c-keys { display: none; }
 
 /* ---- Wide screens, from about 1920 across: ten in a row (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side; the painting is
-   as large as leaves its face clear of it (the five begin at 15 to 19% of theirs), and who is shown stands under the list. */
+   as large as leaves its face clear of it (the five begin at 15 to 23% of theirs, Rio's beak first), and who is shown stands under the list. */
 @media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
   #menu .tt-design .c-main { --c-n: 10; --c-list: min(calc(100vw * 0.62 - (100vw - min(100vw, var(--u) * 1600)) / 2 - var(--u) * 55), calc(var(--u) * 1240)); --c-gap: calc(var(--u) * 9); --c-row: calc(var(--u) * 9); }
-  #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 46vw); aspect-ratio: 985 / 750; }
+  #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 44vw); aspect-ratio: 985 / 750; }
   #menu .tt-design .c-top { height: calc(var(--u) * 116); }
   #menu .tt-design .c-main > .c-foot { height: calc(var(--u) * 50); padding-bottom: calc(var(--u) * 6); }
   #menu .tt-design .c-main > .c-who { position: relative; left: auto; bottom: auto; flex: none; display: grid; grid-template: auto auto auto minmax(0, 1fr) / var(--c-wide) minmax(0, 1fr); column-gap: calc(var(--u) * 40); width: var(--c-list); min-height: calc(var(--u) * 176); margin-bottom: calc(var(--u) * 14); }
@@ -250,6 +250,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design .c-foot > button { font-size: 12px; gap: 8px; }
   #menu .tt-design .c-fav svg { width: 13px; height: 13px; }
   #menu .tt-design .c-stage { top: 0; height: 100%; }
+  #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 58vw); aspect-ratio: 985 / 750; } /* (its face clear of the list) */
   #menu .tt-design .c-who { left: calc(var(--c-side) + var(--c-list) + 12px); bottom: 8px; min-height: 0; }
   /* (No room for the plate's first word beside a long section's name: its sign says it, and it is still read out.) */
   #menu .tt-design .c-plate > svg + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

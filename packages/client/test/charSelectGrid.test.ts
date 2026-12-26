@@ -83,9 +83,29 @@ describe('Characters, in the design of December 2026 (design/collection.css)', (
     for (const size of [[1920, 1080], [2560, 1080], [2560, 1440], [3440, 1440]] as const) {
       expect(said(wide, '--c-n', size)).toBe(10);
       expect(tile(wide, size), String(size)).toBeGreaterThan(100);
+      expect(listEnd(size) / size[0], String(size)).toBeLessThanOrEqual(0.6201);
+    }
+  });
+
+  /** Where the list ends on a wide screen (px from the window's left). */
+  const listEnd = (size: readonly [number, number]) => {
+    const unit = Math.min(1.6, Math.min(size[0] / 1600, size[1] / 900));
+    return (size[0] - Math.min(size[0], 1600 * unit)) / 2 + 55 * unit + said(wide, '--c-list', size);
+  };
+
+  it('has none of the five painted faces under the ten, Rio’s beak the nearest', () => {
+    // Where each face begins, in parts of its painting's width (read off the paintings: a snout, the goggles, a cheek, the beak, the skull).
+    const faces: Record<string, number> = { 'core.aztecjaguar': 0.523, 'core.crewpilot': 0.56, 'core.crystalalien': 0.525, 'core.flamingo': 0.534, 'core.t350': 0.565 };
+    const { looks } = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/character-art.json', import.meta.url)), 'utf8')) as { looks: Record<string, { backdrop: [x: number, y: number, width: number] }> };
+    expect(Object.keys(looks).sort()).toEqual(Object.keys(faces).sort());
+    const share = Number(/\.c-art \{[^}]*width: min\(100%, (\d+)vw\)/.exec(wide)![1]) / 100;
+    for (const size of [[1920, 1080], [1920, 950], [2560, 1080], [3440, 1440]] as const) {
       const unit = Math.min(1.6, Math.min(size[0] / 1600, size[1] / 900));
-      const from = (size[0] - Math.min(size[0], 1600 * unit)) / 2 + 55 * unit;
-      expect((from + said(wide, '--c-list', size)) / size[0], String(size)).toBeLessThanOrEqual(0.6201);
+      const art = Math.min(985 * unit, share * size[0]);
+      for (const [look, { backdrop: [x, , width] }] of Object.entries(looks)) {
+        const face = size[0] - art + art * ((x / 100) * (1 - width / 100) + (faces[look]! * width) / 100);
+        expect(face, `${look} at ${size.join(' × ')}`).toBeGreaterThan(listEnd(size));
+      }
     }
   });
 });

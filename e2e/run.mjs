@@ -11546,7 +11546,7 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The five paintings' faces begin at 15 to 19% of the picture from its left.)
+      // (The five paintings' faces begin at 15 to 23% of the picture from its left, Rio's beak first.)
       const art = document.querySelector('.c-art').getBoundingClientRect();
       const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
       return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
@@ -11555,29 +11555,30 @@ async function offlineFlow(browser) {
   const charsSize = page.viewportSize();
   const hitBad = [];
   const overFace = [];
+  const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
   let hitTiles = 0;
   for (const [size, row] of [[charsSize, 4], [{ width: 768, height: 1024 }, 3], [{ width: 1920, height: 1080 }, 10], [{ width: 3440, height: 1440 }, 10]]) {
     await page.setViewportSize(size);
     const h = await charHits(size);
     hitTiles += h.tiles;
     if (h.tiles === 0 || h.missed.length || h.perRow !== row) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, ${h.perRow} to a row, missed ${h.missed.slice(0, 4).join(', ')}`);
-    if (h.over > 18) overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
+    clear(size, h);
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
-  check(overFace.length === 0, `the portraits leave the painted face clear at every size (${overFace.join('; ') || 'clear'})`);
   // So does EQUIP, inside its block, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: at 1,280 px
   // across and under the old panel's columns ran out of it, and its button lay under the strip that turns the model).
   const chooseBad = [];
   let chooseLooks = 0;
   for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450], [768, 1024], [1920, 950], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
-    await charHits({ width, height });
+    clear({ width, height }, await charHits({ width, height }));
     const c = await page.evaluate(chooseMissed);
     chooseLooks = c.looks;
     if (c.looks === 0 || c.missed.length) chooseBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
   }
   await page.setViewportSize(charsSize);
+  check(overFace.length === 0, `the portraits leave the painted face clear at every size (${overFace.join('; ') || 'clear'})`);
   check(chooseBad.length === 0, `EQUIP takes its click inside its block for every character, their words on nothing else, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
   await page.waitForFunction(() => [...document.querySelectorAll('.char-grid .c-pic > img')].every((i) => i.naturalWidth > 0), null, { timeout: T(30000) }).catch(() => {});
