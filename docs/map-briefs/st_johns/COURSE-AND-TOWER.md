@@ -58,7 +58,7 @@ The fall in kills in the first 16 seeds did not come back with fresh ones, so it
 
 ## The moved start (list 208)
 
-**(Lead, 00:09 UTC 12-26: the owner was told of this move with the tower's sheet, 22:24 UTC 12-25, and nothing speaks against it since; it is laid with the tower. If they say no, the list stays out.)** It is the only list that moves a start, and **the owner's standing word is that starts stay fixed until they have seen it.** The landing works without it. What it brings: unmoved, 18 m from the platform, a standing player can be seen from about a quarter of it; moved, a standard body is hidden and only the top of a large body's head shows.
+It is the only list that moves a start, and **the owner's standing word is that starts stay fixed until they have seen it.** The landing works without it. What it brings: unmoved, 18 m from the platform, a standing player can be seen from about a quarter of it; moved, a standard body is hidden and only the top of a large body's head shows.
 In 16 matches without the move nobody was killed from the platform either.
 
 ## Again
