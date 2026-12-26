@@ -1422,8 +1422,8 @@ Default, **Red-green** (deuteranopia, protanopia) or **Tritanopia** (blue-yellow
 teams, in team order, colours chosen for that colour vision, in place of the map's or host's (Grand Marquee's red and
 yellow, an outpost's red and green). The match reads it as it starts (`visionTeams` where session.ts makes the
 match's teams, and the vehicles' team paint in mountState.ts), so the HUD, minimap, kill feed, scoreboard, flags,
-hills, forts and vehicles all take the same colours. Saved in this browser (`tiletrigger.colourVision`; Options saves it through `game/colourVision.ts`, so the next match has it); signed in, also on the account (the profile's
-`prefs`, as Sound captions: Options saves it there, and `game/prefSync.ts` brings this browser in step as a match
+hills, forts and vehicles all take the same colours. Saved in this browser (`tiletrigger.colourVision`; Options saves
+it through `game/colourVision.ts`, so the next match has it); signed in, also on the account (the profile's `prefs`, as Sound captions: Options saves it there, and `game/prefSync.ts` brings this browser in step as a match
 starts). Changes apply from the next match.
 
 | Setting | Team 1 | Team 2 | Teams 3-8 |
