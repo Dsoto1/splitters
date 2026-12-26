@@ -353,8 +353,10 @@ export const PICK_GROUP = 'Community Pick';
  * take maps with no group).
  */
 export const EXPERIMENTAL_GROUP = 'Experimental';
-/** One of our own maps (it has a built-in card picture), core or experimental. */
+/** One of our own maps (it has a built-in card picture; a Story map has its place and its lock), core or experimental. */
 const isBuiltInEntry = (m: ArcadeMap): boolean => !m.group || m.group === EXPERIMENTAL_GROUP;
+/** Our own map with this key, whatever its tier: never a player's own or a community map that carries the same one. */
+export const ownEntry = (maps: readonly ArcadeMap[], key: string): ArcadeMap | undefined => maps.find((m) => m.key === key && isBuiltInEntry(m));
 
 export interface ArcadeMap {
   key: string;
@@ -1259,7 +1261,7 @@ export class FrontEnd {
 
   /** Why this map can't be hosted yet (a Story map not won), or null; a player's own and community maps never are. */
   private hostLock(m: ArcadeMap): string | null {
-    return m.group ? null : (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key));
+    return isBuiltInEntry(m) ? (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key)) : null;
   }
 
   /** A map's name by its key (a prize bubble's hint names its map). */
@@ -2212,7 +2214,7 @@ export class FrontEnd {
           badge,
           note: !m.group && FEATURED_MAPS.includes(m.key) ? 'Featured' : undefined,
           // A Story map not won, or one still to unlock (net/unlocks.ts): how it opens, on the tile itself.
-          lock: lock ? { why: lock, how: (m.group ? null : this.lockHint('map', m.key)) ?? 'Win it in Story' } : null,
+          lock: lock ? { why: lock, how: (isBuiltInEntry(m) ? this.lockHint('map', m.key) : null) ?? 'Win it in Story' } : null,
           favourite: { on: favs.has(m.key), flip: () => flipFavourite(m.key) },
           pick: (t) => pick(m, t),
         });
@@ -2228,11 +2230,11 @@ export class FrontEnd {
           this.browse.kind === 'story' &&
           mod.drawStoryRows(cards, {
             card: (key, note) => {
-              const m = listed.find((x) => x.key === key && !x.group);
+              const m = ownEntry(listed, key);
               return m ? tileFor(m, note?.startsWith('Locked') ? undefined : note) : null;
             },
             pickConvergence: (c) => {
-              const first = listed.find((x) => x.key === c.maps[0] && !x.group);
+              const first = ownEntry(listed, c.maps[0]!);
               if (!first) return;
               pick(first, null);
               drawCards();
