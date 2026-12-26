@@ -179,8 +179,6 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.tactile_paving', displayName: 'Tactile Paving', category: 'Tile', pattern: 'tactile', base: '#d6a416', accent: '#5e4c26', scale: 0.8, shine: 0.1, surface: 'concrete', ballistic: 'stone' },
   // design: One storey (4 m) a repeat, the paint across the middle of it. Abstract shapes only (a cloud, a bolt, a wave, a zigzag scribble, dots, a ring, runs of paint): no letters, words, logos or real marks. Base: the brick; accent: the mortar.
   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
-  // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
-  { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
   { id: 'core.damaged_plaster', displayName: 'Damaged Plaster', category: 'Stone', pattern: 'spalled_plaster', base: '#d9d2c0', accent: '#94503c', scale: 4, shine: 0.05, surface: 'plaster' },
   // section: ART01 Natural Terrain
@@ -198,6 +196,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   // section: ART02 Architecture & Interiors
   // design: Ivory tiles 0.5 m square in rows offset half a tile, each with a seven-blade lapis fan opening upward from its foot. Meant for a band (trim or accent role) over and inside a doorway; as a whole wall it is the loudest thing in a room and as a floor it competes with the walking strip, so styles use it as the band only (study 3.5, ART02-Q5). Painted in-house at 128 px. Base: the ivory (#F1DAB2); accent: the lapis (#204584), both PLAN.md, ART02 Sunken Dynasty (docs/design/art/2026-12-19-art02-art03-study.md, 3.3; 2026-12-21-art02-prep.md).
   { id: 'core.lapis_fan', displayName: 'Lapis Fan Tile', category: 'Tile', pattern: 'fan_tile', base: '#f1dab2', accent: '#204584', scale: 1, shine: 0.5, surface: 'stone' },
+  // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
+  { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

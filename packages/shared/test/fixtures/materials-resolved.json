@@ -4363,33 +4363,6 @@
   },
   {
    "material": {
-    "id": "core.worn_red_boards",
-    "displayName": "Worn Red Boards",
-    "category": "Wood",
-    "pattern": "worn_boards",
-    "base": "#9a3024",
-    "accent": "#94795e",
-    "scale": 8,
-    "shine": 0.05,
-    "surface": "thin_wood"
-   },
-   "keys": [
-    "id",
-    "displayName",
-    "category",
-    "pattern",
-    "base",
-    "accent",
-    "scale",
-    "shine",
-    "surface"
-   ],
-   "found": true,
-   "ballistic": "thin_wood",
-   "terrain": "dirt"
-  },
-  {
-   "material": {
     "id": "core.damaged_plaster",
     "displayName": "Damaged Plaster",
     "category": "Stone",
@@ -4549,6 +4522,33 @@
    "found": true,
    "ballistic": "stone",
    "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.worn_red_boards",
+    "displayName": "Worn Red Boards",
+    "category": "Wood",
+    "pattern": "worn_boards",
+    "base": "#9a3024",
+    "accent": "#94795e",
+    "scale": 8,
+    "shine": 0.05,
+    "surface": "thin_wood"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "thin_wood",
+   "terrain": "dirt"
   }
  ],
  "palette": [
@@ -4707,13 +4707,13 @@
   "core.parking_bays",
   "core.tactile_paving",
   "core.graffiti_brick",
-  "core.worn_red_boards",
   "core.damaged_plaster",
   "core.rippled_sand",
   "core.red_clay",
   "core.river_silt",
   "core.jade_band",
-  "core.lapis_fan"
+  "core.lapis_fan",
+  "core.worn_red_boards"
  ],
  "themes": [
   {
