@@ -413,7 +413,8 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 - **The page says where it stands.** `.c-stand` is the room of a standard body, feet to head; the scene bends its lens so that the figure stands in it, at any size of the stage.
 - **Body sizes are the game's own** (owner, 26 Dec 2026): the largest (1.18) as tall as drawn, a standard one about 85 % of that, the smallest 78 % of a standard one, all with their
   feet on the ring. One place to change it: `stage.ts`, `stand()`.
-- **The painting is there first**, or after 0.6 s the figure stands on the navy. Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
+- **The painting is there first**, or after 0.6 s the figure stands on the navy. The list's portraits out of view are fetched after it, or it would wait behind 180 of them.
+  Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
 - **Behind the other 190 looks** stands a dim close-up of the same model, drawn once by the portrait renderer when one has stayed with a look for 0.35 s, and never kept: one at a time.
   Navy until it is there, and for good where there is little memory (an iPhone, 2 GB or less).
 - **Nothing is drawn that nobody sees:** under Match Setup and Change Mode, and while a phone's page shows another part than the stage, the scene rests (`MenuScene.cover`).
@@ -553,6 +554,30 @@ On Match Setup as it stands (desktop):
   up, the labels are a third of a pixel off on average from 1280 × 720 to 1600 × 900 (the furthest 1.5 px), 0.7 at 1920 × 1080 (2 px) and 1 at
   2560 × 1440 (3 px, in lettering two and a half times as large). Change one only with a look at both 1024 × 576 and 1600 × 900.
 
+**Characters, 26 Dec 2026, 16:20 UTC** (from source; the same measure; each of the five painted beside their own picture):
+
+| Screen | Labels | Edges | The rest |
+|---|---|---|---|
+| Balam, desktop (`characters`, `inspect`) | 37 of 39 | 138 of 142 | HOME, for the picture's MATCH SETUP; 195 SHOWN; SET FAVOURITE |
+| Juno, desktop | 34 of 37 | 139 of 140 | HOME; FAVOURITE; "Chrono Crew", her section |
+| Rio, desktop | 34 of 36 | 137 of 141 | HOME; SET FAVOURITE |
+| T-350, desktop | 28 of 43 | 133 of 165 | his five variants, which the picture leaves out: his words stand higher for them |
+| Quartzanox, desktop | 34 of 37 | 137 of 141 | HOME; SET FAVOURITE; "Otherworldly", their section |
+| Balam, phone | 27 of 33 | 119 of 120 | HOME; 195 SHOWN; SET FAVOURITE; SIGNATURE WEAPON and ARMORY at 12 px |
+| Rio, phone | 26 of 30 | 118 of 119 | HOME; 195 SHOWN; SET FAVOURITE; ANIMALIA, for the picture's ANIMALS |
+
+On Characters, by choice:
+
+- **The figures are the game's own bodies at the game's own sizes** (the owner's choice, 26 Dec 2026). Balam and Quartzanox stand as tall as drawn; Juno, Rio and
+  T-350, standard bodies, at 82 to 84 % of the height drawn. The pictures draw all five equally tall. They stand in their own idle, empty-handed as drawn.
+- **SET FAVOURITE** is a letter longer than the picture's SET FAVORITE: the game writes British English everywhere.
+- **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
+- **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
+  Two signs more stand before the count, search and Favourites only, and the count is lighter than drawn, to be read over every painting.
+- **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
+- **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.
+- **Small lettering on phones** is 12 px here too: tabs, portraits' names, the count, the foot line, the plate, the card's words. SIGNATURE WEAPON is 17 px wider for it.
+
 ## What it costs
 
 24 Dec 2026, this work's first finished build beside a build of the day before without it, both in software rendering on the same machine; the
@@ -609,3 +634,30 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | Split screen | one to four on a screen | The line under Match format says how many play here and leads to the couch screen. With three or four the sizes end at 16 players and Host Online is off and says why. |
 | The ways in | the menu, Home's card, Play, Online → Host for friends…, back from Character Select | The same page each time (Host for friends… with Host Online on); Escape and Back go where they went before. |
 | The pause menu's Host tab | 23 setups, about 3,800 presses each time: before Change Mode, after it and at the very end | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |
+
+### Characters, the page
+
+26 Dec 2026, in Chromium with all 195 looks and their 31 variants. Not tried: a real phone or tablet, Safari, Firefox, a real graphics card, a real screen reader.
+
+| What | Where | What came out |
+|---|---|---|
+| Who is shown, for every look and variant, with everyone unlocked and with every lock shut | 28 sizes from 320 × 568 to 3440 × 1440, a phone on its side, tablets both ways | No name, plate, text, variant or button leaves its place or touches another, the turn signs or the header. Every name stands on one line of its portrait. |
+| The painted faces beside ten portraits a row | 1920 × 1080, 1920 × 950; all five | The list ends 10 px (Rio's beak) to 82 px left of them. |
+| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 22 sizes | At least 4.5 : 1, two pixels round every letter as it is drawn. |
+| Going through many fast: 30 by the arrow keys in 9 s, 20 by mouse, 22 changes of variant | 1600 × 900, every frame looked at | Never anybody else equipped, never a painting behind somebody without one; in the end the right figure and the right picture, the focus where it was. |
+| Nine looks without a painting, Home, the same nine again | 1600 × 900 | On the page 390 MB on the graphics card both times, at Home 304 both times; every close-up drawn again the same. |
+| A phone turned four times, a match begun on its side, back, upright | 390 × 844, 844 × 390, 768 × 1024 | No context lost; the figure in its place each time, the list where it was. |
+| A portrait tapped, and tapped twice, where the list runs on under the slim bar | six phones, 320 × 568 to 430 × 932 | Whole over the bar each time; twice plays as the one tapped, never as whoever the list has moved there. |
+| Search, the sections, the sheet behind the "i" | 13 sizes from 320 × 568 to 1920 × 1080 | Whole in the window, clear of a notch, nothing cut. |
+| Zoom | what 200 % leaves of 1920 × 1080 and 1600 × 900, 250 to 400 % of 1280 × 720 and 1280 × 1024 | Nothing sticks out, is cut or lies over something else. |
+| Phones set to show everything larger | 300 × 650 and 277 × 616 | The same; the count shows its number alone. |
+| Larger letters | the browser's least size at 16 and 18 px, its standard size at 32; all looks | The page holds. What has no more room ends in dots: SIGNATURE WEAPON, a long section's name under the list. |
+| A controller: every way from every control | 1024 × 576, 1920 × 1080, 390 × 844, 844 × 390, 768 × 1024; Balam, and Ziggy with his eleven variants | 207 of 207 and 218 of 218 controls reached, from each a way back to the portraits. |
+| The Tab key | the same | 13 stops with Balam shown, 24 with Ziggy; the portraits are one stop, their arrow keys go on from there. Every focus ring whole, in view, nothing over it. |
+| What a screen reader is told | the same | 402 and 413 controls (207 and 218 on a touch screen), none without a name, no name twice; the sections and the one shown are regions with their names. |
+| Ten phones, upright and turned, the search with the keyboard up | 320 × 568 to 430 × 932, an opened Fold (673 × 841) | Nothing under 12 px to read or 40 px to press; a whole row of portraits in view as the page opens; EQUIP in reach wherever the page is scrolled to; clear of the notch and the home bar; no context lost. |
+| Twelve visits, each left with the sheet open | 1024 × 576, 390 × 844 | Nothing of the pages before the last is left in memory; as many elements and listeners after the twelfth as after the second. The script's own memory: 59.4 MB after the first of ten, 60.6 after the last. |
+| Racing through the painted ones: ten a second, and in the rhythms that change the picture most often | 1600 × 900, 1920 × 1080, 390 × 844 | The project's flicker check (docs/LOOK.md): 0 flashes a second over a quarter of the screen, at most 3 within 10° of view, the limit being 3; no red flash. |
+| The first look at the page, the painting's file 150 ms on its way; a later one | 1600 × 900, 390 × 844, every picture the browser showed | The page stands at once with its words and names; then painting and figure together, or the figure first where the file takes over 0.6 s; the faces fade in. Never a white or an empty picture. |
+| The scene behind Match Setup and Change Mode, and on a phone while one searches | 1600 × 900, 390 × 844 | At rest: not one picture drawn. Home and the stage are drawn again from their first picture on. |
+| The Armory beside main's | 1600 × 900, 390 × 844; also after a visit to Characters | All 546 elements in the same place, the same size. |
