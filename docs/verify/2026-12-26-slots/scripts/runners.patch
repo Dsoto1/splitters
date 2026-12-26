@@ -1,0 +1,53 @@
+diff --git a/tools/bots/modes.ts b/tools/bots/modes.ts
+index 3e060e480..c81c18c80 100644
+--- a/tools/bots/modes.ts
++++ b/tools/bots/modes.ts
+@@ -16,7 +16,7 @@
+ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+ import { resolve } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+-import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, isTeamMode, loadMap, mapCanRun, normalizeSetup, playableModes, rulesFromSetup, type GameEvent, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
++import { BOT_DIFFICULTIES, DEFAULT_RULES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, isTeamMode, loadMap, mapCanRun, normalizeSetup, playableModes, rulesFromSetup, type GameEvent, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
+ import { Match, initNavigation } from '../../packages/shared/src/match.ts';
+ import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
+ 
+@@ -51,7 +51,7 @@ const dist = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.z - b.z);
+ const v3 = (p: number[]) => ({ x: p[0]!, y: p[1]!, z: p[2]! });
+ 
+ for (const id of ids) {
+-  const text = readFileSync(`${root}maps/${id}.json`, 'utf8');
++  const text = readFileSync(`${process.env.SLOTS}/maps/${id}.json`, 'utf8');
+   for (const seed of seeds) {
+     const t0 = performance.now();
+     const res = play(id, text, seed);
+@@ -74,6 +74,8 @@ function play(id: string, text: string, seed: number): Any {
+   const ffaPlayers = playersArg || Math.max(6, Math.min(12, Math.round(((size?.min ?? 4) + (size?.max ?? 8)) / 2)));
+   // As Match Setup starts it: the suggested score and time for the size (scoreAuto, timeAuto), the map's teams.
+   const setup = normalizeSetup({ map: id, mode, bots: ffaPlayers - 1, scoreAuto: true, timeAuto: true }, playableModes(map))!;
++  const st = opt('story', '').split(',').filter(Boolean).map(Number);
++  if (st.length === 2) Object.assign(setup, { bots: st[0]! + st[1]! - 1, teams: st, assign: 'fixed', playerTeam: 0, scoreLimit: DEFAULT_RULES[mode].scoreLimit });
+   const { rules, fill } = rulesFromSetup(setup, map);
+   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
+   const m = match as Any;
+@@ -311,7 +313,7 @@ function play(id: string, text: string, seed: number): Any {
+     scoreline,
+     ffaTop,
+     kills,
+-    teamKills,
++    stuck: (match as Any).combatants().filter((c: Any) => c?.bot).map((c: Any) => c.bot.stuckCount), teamKills,
+     spawnKills,
+     spawnKillsWide,
+     spawnKillsNoContact,
+diff --git a/tools/bots/stuckSpots.ts b/tools/bots/stuckSpots.ts
+index 70fe572f3..575e149f7 100644
+--- a/tools/bots/stuckSpots.ts
++++ b/tools/bots/stuckSpots.ts
+@@ -17,7 +17,7 @@ const seeds = opt('seeds', '1,2,3,4').split(',').map(Number);
+ const capMin = Number(opt('cap', '8'));
+ const cellArg = opt('cell', '');
+ const mapId = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'sky_islands';
+-const map = (loadMap(readFileSync(new URL(`../../maps/${mapId}.json`, import.meta.url), 'utf8')) as Any).map;
++const map = (loadMap(readFileSync(`${process.env.SLOTS}/maps/${mapId}.json`, 'utf8')) as Any).map;
+ const r1 = (n: number) => Math.round(n * 10) / 10;
+ const CELL = 4;
+ const cellOf = (x: number, z: number) => `${Math.floor(x / CELL) * CELL},${Math.floor(z / CELL) * CELL}`;
