@@ -26,7 +26,7 @@ for (const seed of seeds) {
   const setup = normalizeSetup({ map: mapId, mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map))!;
   const { rules, fill } = rulesFromSetup(setup, map);
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-  const dealer = new ProfileDealer();
+  const dealer = new ProfileDealer(seed);
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const m = match as Any;
   const sc = m.scenario as Any;
@@ -39,10 +39,10 @@ for (const seed of seeds) {
     const th = b.think.bind(b);
     const hist: Any[] = [];
     b.think = (v: Any) => { const i = th(v); if (i) { lastIn.doing = i.doing ?? b.lastDoing; } lastIn.view = v; hist.push({ hf: b.hullFreeUntil - v.tick, hp: b.hullPass ? [r1(b.hullPass.pos.x), r1(b.hullPass.pos.z)] : null, pi: b.pathIndex, pl: b.path.length, p: [r1(v.self.pos.x), r1(v.self.pos.z)], yaw: r1(b.yaw), hs: b.holeStops, doing: i?.doing, f: i?.forward ?? 0, r: i?.right ?? 0, crouch: !!i?.crouch, unwedge: !!b.unwedge }); if (hist.length > 90) hist.shift(); return i; };
-    b.checkStuck = (view: Any, moving: boolean) => {
+    b.checkStuck = (view: Any, ...rest: Any[]) => {
       const before = b.stuckCount, loopsBefore = b.stuckLoops;
       const pre = { path: (b.path as Any[]).slice(b.pathIndex, b.pathIndex + 3).map((q: Any) => [r1(q.x), r1(q.y), r1(q.z)]), goal: b.goal, cover: b.cover, hullPass: b.hullPass ? [r1(b.hullPass.pos.x), r1(b.hullPass.pos.z)] : null, move: [r1(b.moveX), r1(b.moveZ)] };
-      const r = cs(view, moving);
+      const r = cs(view, ...rest);
       if (b.stuckCount > before) {
         const p = view.self.pos;
         const near = floors.map((d: Any) => ({ id: d.block.e.id ?? d.id, beh: d.block.e.behaviour, alive: d.alive, dist: Math.hypot(p.x - d.b.box.center.x, p.z - d.b.box.center.z) })).filter((f: Any) => f.dist < 4).sort((a: Any, b2: Any) => a.dist - b2.dist);

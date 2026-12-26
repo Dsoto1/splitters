@@ -31,7 +31,7 @@ Low: 45 to 50 places a map, four ways round each. High: 14 to 16 places, with Lo
 - **Nowhere did I see through or under the ground or a wall**, on either level.
 - **No glare** on either level: at most 0.7 % of a view is near white.
 - **Black surfaces:** the tower's boards above; roof beams and undersides in the shade on all three maps, which is a matter of looks; and at (-2.2, 4.0, 43.7) on `step_temple` a large face that the map itself paints almost black (`#111823`). That one is the map's to change, if the owner minds it.
-- HIGHJUNGLE
+- **Checked by eye:** every marked view. A few rays met something solid where the count found nothing drawn; the nearest of them is the edge of a tree trunk, which is drawn, the others are small patches farther off in views that look right.
 
 ## What is right
 
