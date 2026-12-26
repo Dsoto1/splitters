@@ -213,7 +213,7 @@ html.touch #menu .tt-design .c-keys { display: none; }
   #menu .tt-design .c-main { --c-n: 10; --c-list: min(calc(100vw * 0.62 - (100vw - min(100vw, var(--u) * 1600)) / 2 - var(--u) * 55), calc(var(--u) * 1240)); --c-gap: calc(var(--u) * 9); --c-row: calc(var(--u) * 9); }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 44vw); aspect-ratio: 985 / 750; }
   #menu .tt-design .c-top { height: calc(var(--u) * 116); }
-  #menu .tt-design .c-main > .c-foot { height: calc(var(--u) * 50); padding-bottom: calc(var(--u) * 6); }
+  #menu .tt-design .c-main > .c-foot { height: max(var(--d-hit), calc(var(--u) * 50)); padding-bottom: calc(var(--u) * 6); }
   #menu .tt-design .c-main > .c-who { position: relative; left: auto; bottom: auto; flex: none; display: grid; grid-template: auto auto auto minmax(0, 1fr) / var(--c-wide) minmax(0, 1fr); column-gap: calc(var(--u) * 40); width: var(--c-list); min-height: calc(var(--u) * 176); margin-bottom: calc(var(--u) * 14); }
   #menu .tt-design .c-who > * { grid-column: 1; justify-self: start; }
   #menu .tt-design .c-who > .c-do { grid-area: 1 / 2 / -1; justify-self: stretch; align-self: center; display: block; }
