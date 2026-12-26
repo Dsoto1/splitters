@@ -20,15 +20,15 @@ export function entryCategory(e: WheelEntry): WheelCategory | null {
   return def ? wheelCategoryOf(def) : null;
 }
 
-/** The wheel's entries for an inventory (code → [magazine, reserve, alt ammo, heat]), in the order given. */
-export function wheelEntries(codes: readonly number[], inventory: ReadonlyMap<number, readonly [number, number, number, number]>, held: number): WheelEntry[] {
+/** The wheel's entries for an inventory (code → [magazine, reserve, alt ammo, heat]), in the order given (`jammed`: an EMP has the player's display, so no rounds, nor which are empty). */
+export function wheelEntries(codes: readonly number[], inventory: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, jammed = false): WheelEntry[] {
   const out: WheelEntry[] = [];
   for (const code of codes) {
     const def = weaponByCode(code);
     const a = inventory.get(code);
     if (!def || !a) continue;
-    const ammo = def.heat ? `${Math.round(a[3])}°` : def.magazine === 0 ? (def.alt?.reload ? `∞ · ${a[2]} / ${a[1]}` : '∞') : `${a[0]} / ${a[1]}`;
-    out.push({ code, name: def.displayName, ammo, empty: def.magazine > 0 && !def.heat && a[0] === 0 && a[1] === 0, held: code === held, weaponId: def.id });
+    const ammo = jammed ? '' : def.heat ? `${Math.round(a[3])}°` : def.magazine === 0 ? (def.alt?.reload ? `∞ · ${a[2]} / ${a[1]}` : '∞') : `${a[0]} / ${a[1]}`;
+    out.push({ code, name: def.displayName, ammo, empty: !jammed && def.magazine > 0 && !def.heat && a[0] === 0 && a[1] === 0, held: code === held, weaponId: def.id });
   }
   return out;
 }

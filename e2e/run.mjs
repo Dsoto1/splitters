@@ -29249,6 +29249,15 @@ async function couchheldPage(browser) {
     window.__building = false;
     // (Ready while no picture is up: what was unfinished before the change isn't waited for.)
     Object.assign(window.__cs.view.scene.getEngine()._compiledEffects, { 'e2e@building': { isReady: () => !(window.__building && window.__cs.heldOverlay()), _prepareEffect() {}, dispose() {} } });
+    // (Nor does its longest hold run out meanwhile: a slow machine needs more than those 20 s for a step. That the limit ends it: heldPicture.test.ts.)
+    const { held } = window.__cs;
+    const after = held.after;
+    let last = 0;
+    held.after = function (now) {
+      if (window.__building && last) this.since += now - last;
+      last = now;
+      after.call(this, now);
+    };
   });
   const building = (on) => page.evaluate((on) => void (window.__building = on), on);
   const frames = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => r())); }, n);
