@@ -8,6 +8,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/meshLODLevel';
 import { PROP_BATCH_MIN, PROP_SECTOR, PropBatches, joinsPropBatch, propLoadOrder, propSectorSize } from '../src/game/propBatches.ts';
+import { setPropLodZoom } from '../src/game/propLod.ts';
 import { PROP_FADE_MS } from '../src/game/propFade.ts';
 import { buildShadowProxies, proxyable } from '../src/game/shadowProxy.ts';
 
@@ -350,6 +351,39 @@ describe('prop fades between levels of detail (game/propFade.ts)', () => {
     batches.update(new Vector3(54, 0, 0), 2000);
     expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
   });
+
+  for (const merge of [false, true]) {
+    it(`a scope up and down, standing still (${merge ? 'a square' : 'a batch'}): the far copy at full detail in that very update, and back; an eased optic fades it`, async () => {
+      setPropLodZoom(1);
+      const { s, batches, far } = await walk(merge);
+      const still = new Vector3(5, 0, 0);
+      batches.update(still, 900);
+      batches.update(still, 1300);
+      expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+      const buffers = s.geometries.length;
+      const meshes = s.meshes.length;
+      for (let i = 0; i < 5; i++) {
+        batches.reachChanged(setPropLodZoom(4)!);
+        batches.update(still, 1400 + i * 100);
+        expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+        expect(setPropLodZoom(4)).toBeNull();
+        batches.reachChanged(setPropLodZoom(1)!);
+        batches.update(still, 1450 + i * 100);
+        expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+      }
+      expect(shownFades(s)).toEqual([]);
+      expect([s.geometries.length, s.meshes.length]).toEqual([buffers, meshes]);
+      // Eased in: in small steps, one change, faded.
+      const said = [1.2, 1.5, 1.9, 2.4, 3, 3.5, 3.5].map((z) => setPropLodZoom(z)).filter(Boolean);
+      expect(said).toEqual(['fade']);
+      batches.reachChanged('fade');
+      batches.update(still, 3000);
+      expect(batches.copyState(far)).toMatchObject({ level: 0, fading: true });
+      batches.update(still, 3001 + PROP_FADE_MS);
+      expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+      setPropLodZoom(1);
+    });
+  }
 
   it('a copy whose model comes in after the start dithers in; ?perfoff=propfade (fade off) swaps and pops as before', async () => {
     const { s, batches } = await walk(false);

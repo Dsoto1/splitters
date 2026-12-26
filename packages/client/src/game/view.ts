@@ -233,7 +233,7 @@ import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLo
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
-import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
+import { SPLIT_REACH, setPropLodReach, setPropLodZoom, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2ContextLost, ktx2ContextRestored, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
@@ -4113,6 +4113,9 @@ export class GameView {
     this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
     // (Split screen: as the seat that magnifies most sees them.)
     setCharacterLodZoom(split ? Math.max(...this.seats.map((seat) => seat.lodZoom)) : this.lodZoom);
+    // Props too (propLod.ts). On a shared screen they stay as the view budget has them: their reach is one for everybody.
+    const scope = setPropLodZoom(split ? 1 : this.lodZoom);
+    if (scope) this.propBatches?.reachChanged(scope);
     this.updateUnderwater();
     this.updateSmokeFog();
     // The world's own work once a frame, with the first seat's camera.

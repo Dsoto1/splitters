@@ -104,3 +104,42 @@ describe('props in a split screen keep their detail to SPLIT_REACH of the distan
     }
   });
 });
+
+describe('props through a scope (docs/perf/2026-12-26-scope-far-models)', () => {
+  it('a scope that snaps: its own magnification, in that frame; the wheel\'s next step too; plain sights and the hip: as ever', async () => {
+    const { reachDistance, setPropLodZoom } = await import('../src/game/propLod.ts');
+    const { ADS_FOV } = await import('../src/game/sightPose.ts');
+    const HIP = 1.35;
+    const power = (fov: number) => Math.tan(HIP / 2) / Math.tan(fov / 2);
+    setPropLodZoom(1);
+    // Iron sights come up in small steps, to 1.51 times.
+    for (let a = 0; a <= 1; a += 0.1) expect(setPropLodZoom(power(HIP * (1 - (1 - ADS_FOV) * a)))).toBeNull();
+    expect(setPropLodZoom(power(HIP * ADS_FOV))).toBeNull();
+    expect(reachDistance(80)).toBe(80);
+    expect(setPropLodZoom(1)).toBeNull();
+    // The sniper scope, 4 times: 80 m reads as 20.
+    expect(setPropLodZoom(power(0.4))).toBe('now');
+    expect(reachDistance(80)).toBeCloseTo(80 / power(0.4), 5);
+    for (let i = 0; i < 5; i++) expect(setPropLodZoom(power(0.4))).toBeNull();
+    expect(setPropLodZoom(power(0.18))).toBe('now');
+    expect(reachDistance(80)).toBeCloseTo(80 / power(0.18), 5);
+    expect(setPropLodZoom(1)).toBe('now');
+    expect(reachDistance(80)).toBe(80);
+  });
+
+  it('an optic that eases in and out: one change up, one down, both faded', async () => {
+    const { SCOPE_EASED, reachDistance, setPropLodZoom } = await import('../src/game/propLod.ts');
+    for (const top of [2, 3.5]) {
+      setPropLodZoom(1);
+      const said: (string | null)[] = [];
+      const steps = Array.from({ length: 13 }, (_, i) => top ** (i / 12));
+      for (const z of [...steps, top, top]) said.push(setPropLodZoom(z));
+      expect(said.filter(Boolean)).toEqual(['fade']);
+      expect(reachDistance(72)).toBeCloseTo(72 / SCOPE_EASED, 5);
+      said.length = 0;
+      for (const z of steps.slice().reverse()) said.push(setPropLodZoom(z));
+      expect(said.filter(Boolean)).toEqual(['fade']);
+      expect(reachDistance(72)).toBe(72);
+    }
+  });
+});

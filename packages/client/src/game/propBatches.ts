@@ -479,12 +479,22 @@ export class PropBatches {
   private readonly eyesMoved = new EyesMoved();
   private readonly eyesJumped = new EyesMoved();
 
+  /** A scope went up or down (propLod.ts setPropLodZoom): the next update looks at every level again, without a step taken. */
+  reachChanged(how: 'now' | 'fade'): void {
+    if (Number.isFinite(this.lastX)) this.lastX = Infinity;
+    if (how === 'now') this.atOnce = true;
+  }
+  /** The next update's levels swap at once, as after a jump. */
+  private atOnce = false;
+
   update(camera: Vector3, now = performance.now(), eyes?: readonly Vector3[]): void {
     if (this.fadingGroups.size) this.stepFades(now);
     this.stepBroken();
     // Split screen (`eyes`: every seat's camera): a copy's level, and a small one's shadow, by the nearest of them.
     const many = eyes && eyes.length > 1 ? eyes : null;
     let jumped: boolean;
+    const { atOnce } = this;
+    this.atOnce = false;
     if (many) {
       jumped = this.eyesJumped.moved(many, JUMP);
       this.eyesJumped.take(many);
@@ -495,7 +505,7 @@ export class PropBatches {
       this.lastX = Number.NaN;
     } else {
       // A jump since the last frame (a respawn, a teleport, the first update): levels swap at once, as before.
-      jumped = (camera.x - this.prevX) ** 2 + (camera.y - this.prevY) ** 2 + (camera.z - this.prevZ) ** 2 > JUMP * JUMP;
+      jumped = (camera.x - this.prevX) ** 2 + (camera.y - this.prevY) ** 2 + (camera.z - this.prevZ) ** 2 > JUMP * JUMP || atOnce;
       this.prevX = camera.x;
       this.prevY = camera.y;
       this.prevZ = camera.z;
