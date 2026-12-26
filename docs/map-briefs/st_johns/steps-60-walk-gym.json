@@ -1,0 +1,80 @@
+{
+ "$comment": "St. Jasper's step 60 (SEED=142), list 2 of 3 of the outdoor landing \"walks\". Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture on wip/stj-architecture). The owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {
+   "op": "plateau",
+   "from": [
+    102,
+    13.9
+   ],
+   "to": [
+    105.6,
+    18.1
+   ],
+   "y": 0.05,
+   "blend": 2.2,
+   "snap": false,
+   "what": "The lawn before the arch levelled to the gym's floor, so the walk meets the door without a hump. Not wider: its soft rim must not reach the rooms inside"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045176_21",
+   "end": "end",
+   "at": [
+    89.5,
+    46.6
+   ],
+   "what": "Across the road, clear of the parked car"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045176_21",
+   "end": "end",
+   "at": [
+    97.5,
+    41.6
+   ],
+   "what": "over the lawn"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045176_21",
+   "end": "end",
+   "at": [
+    101.6,
+    31.5
+   ],
+   "what": "along the gym's front"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045176_21",
+   "end": "end",
+   "at": [
+    103,
+    21.5
+   ],
+   "what": "and"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045176_21",
+   "end": "end",
+   "at": [
+    104.6,
+    17.2
+   ],
+   "what": "round"
+  },
+  {
+   "op": "pathadd",
+   "id": "osm_992045176_21",
+   "end": "end",
+   "at": [
+    107.6,
+    16
+   ],
+   "what": "to its arch"
+  }
+ ]
+}
