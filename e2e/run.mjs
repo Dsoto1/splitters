@@ -20132,6 +20132,8 @@ async function arcTurretChecks(browser) {
       const st = turret.arc;
       if (st?.target === me.slot) {
         if (log.first < 0 && st.charge > 0) log.first = log.ticks;
+        // (Half way until the page has drawn it: one that draws nothing for the wind-up's 0.75 s never showed the orb.)
+        if (!m.__arcDrawn) st.charge = Math.min(st.charge, log.windUp >> 1);
         if (log.full < 0 && st.charge >= log.windUp) log.full = log.ticks;
       }
       if (log.hit < 0 && me.health < log.start) {
@@ -20143,6 +20145,8 @@ async function arcTurretChecks(browser) {
     };
     return me.health;
   }, at);
+  const orb = await page.waitForFunction(() => window.__orb, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
+  await sim(page, (m) => { m.__arcDrawn = true; });
   const locked = await meWait(page, (m, me, s) => me.health < s, start, 4, T(60000));
   const wind = await sim(page, (m) => {
     m.step = m.__arcStep;
@@ -20150,10 +20154,8 @@ async function arcTurretChecks(browser) {
   });
   // Charging began on you, ran the whole wind-up, and the first hit came only after it.
   check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify(wind)})`);
-  await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
-  // (The page draws behind the match: by the first arc it has drawn, the wind-up before it is drawn too.)
-  const orb = await page.evaluate(() => window.__orb);
   check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
+  await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
   const fired = { ...(await arcState()), arcs: await page.evaluate(() => window.__arcs), health: await sim(page, (m, me) => me.health) };
   check(locked && fired.arcs > 0, `then its arc locks on: you take hits, and the arc is drawn in its colour (${JSON.stringify(fired)})`);
   // Out of its reach: the lock drops.
