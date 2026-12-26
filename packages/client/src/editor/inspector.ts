@@ -19,7 +19,6 @@ import {
   EDGE_STYLES,
   edgeChoiceAt,
   edgeGlassAt,
-  ENV_SPECIES,
   FACADE_LABELS,
   FACADES,
   FLOOR_INSERT_LABELS,
@@ -58,22 +57,21 @@ import {
   type MapDocument,
   type MapEntity,
   type PaintScope,
-  type ReplaceSize,
   type RoomOptions,
   type RoomType,
   type SurfaceSlot,
   type SurfaceStyle,
   type TilePlacement,
-  getKitFamily,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
-import { $, button, fillWhenOpened, h2, idLine, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
+import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
-import { REPLACEMENTS, offeredProps, offeredTiles } from './paletteCatalog.ts';
+import { offeredTiles } from './paletteCatalog.ts';
+import { replaceRows } from './replaceRows.ts';
 import { quickFacings } from './quickFacings.ts';
 import { buildPartsSection, groundFitSection, settleNames } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
@@ -330,8 +328,8 @@ export class Inspector {
 
   /**
    * "Replace all": every prop placed as `model` becomes another prop or an environment species' variant, keeping each
-   * one's position, facing, name and tint, and its height (or its scale number); one undo step (replacePropsCommand).
-   * A retired piece offers the species that replaced it first (REPLACEMENTS).
+   * one's position, facing, name and tint, and its height (or what Size says); one undo step (replacePropsCommand).
+   * A retired piece offers the species that replaced it first (replaceRows.ts).
    */
   replaceAllSection(el: HTMLElement, model: string): void {
     const count = this.app.doc.entities.filter((x) => x.kind === 'prop' && x.model === model).length;
@@ -339,47 +337,12 @@ export class Inspector {
     const head = document.createElement('h3');
     head.textContent = `Replace all ${count} ${name}`;
     el.append(head);
-    const target = document.createElement('select');
-    target.id = 'ed-replace-with';
-    const suggested = REPLACEMENTS[model];
-    // Every prop and every look of it, by group, in the list's order: [label, value] pairs.
-    const groups: ChoiceGroups = [];
-    const species: [string, string][] = [];
-    for (const s of ENV_SPECIES)
-      for (const v of s.variants) {
-        const value = v.index ? `${s.id}#${v.index}` : s.id;
-        if (value !== model) species.push([`${s.displayName} (${v.name})`, value]);
-      }
-    groups.push(['Our species', species]);
-    for (const [category, props] of offeredProps()) {
-      const group: [string, string][] = [];
-      for (const def of props.filter((d) => d.id !== model)) {
-        group.push([def.displayName, def.id]);
-        // A kit family's other looks (content/kitProps.ts), each its own choice: a retired piece's replacement can
-        // be one of them (the striped barrier, the blue container).
-        for (const v of getKitFamily(def.id)?.variants ?? []) {
-          if (v.index) group.push([`${def.displayName} (${v.name.replace(/_/g, ' ')})`, `${def.id}#${v.index}`]);
-        }
-      }
-      if (group.length) groups.push([category, group]);
-    }
-    fillWhenOpened(target, groups, suggested);
-    el.append(row('With', target));
-    const size = document.createElement('select');
-    size.id = 'ed-replace-size';
-    size.append(new Option('Keep height', 'height', true, true), new Option('Keep scale', 'scale'), new Option('Keep length', 'length'));
-    size.title = 'Keep length: the longest side across the ground stays as it was (rows of hedges or walls stay closed)';
-    el.append(row('Size', size));
-    const turn = document.createElement('select');
-    turn.id = 'ed-replace-turn';
-    turn.title = 'Turn every new piece by this much (for a piece modelled along the other axis)';
-    turn.append(new Option('As placed', '0', true, true), new Option('+90°', '1'), new Option('180°', '2'), new Option('−90°', '3'));
-    el.append(row('Turn', turn));
+    const chosen = replaceRows(el, model, 'ed-replace');
     const go = button(`Replace all ${count}`, () => {
-      const cmd = replacePropsCommand(this.app.doc, model, target.value, size.value as ReplaceSize, Number(turn.value), this.app.viewDoc);
+      const cmd = replacePropsCommand(this.app.doc, model, chosen.to(), chosen.size(), chosen.turn(), this.app.viewDoc);
       const n = cmd.kind === 'updateEntities' ? cmd.after.length : 0;
       if (!n) return this.app.toast('Nothing to replace');
-      const label = target.selectedOptions[0]?.textContent ?? target.value;
+      const label = chosen.name();
       if (this.app.run(`Replace all ${name}`, cmd)) this.app.toast(`Replaced ${n} ${name} with ${label}`);
     });
     go.id = 'ed-replace-all';
