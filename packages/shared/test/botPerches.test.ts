@@ -147,6 +147,13 @@ const lift = (): MapDocument => {
   return map;
 };
 
+/** A deck 6 m up with the ground going on under it, and a lift 3 m wide beside it: its landing lies 2.6 m from the platform's middle (Neon Spire's three). */
+const landingLift = (): MapDocument => {
+  const map = yard();
+  map.entities.push(block('deck', [5, 6, 8], [6, 0.3, 6]), block('cage', [9.8, 0, 8], [3, 0.3, 3]), { id: 'mover_1', kind: 'mover', position: [9.8, 0, 8], yaw: 0, blocks: ['cage'], points: [[0, 0, 0], [0, 6, 0]], mode: 'pingpong', speed: 2.5, turnSpeed: 45, wait: 2.5, startActive: true });
+  return map;
+};
+
 /**
  * An upper floor 3.6 m up over a hall full of posts, a stair up to its east side; the room on its west side opens onto it
  * over a sill 0.45 m high (too high to walk over, a hop for a body), with a screen wall behind: of the floor beyond, only
@@ -379,6 +386,44 @@ describe('a bot on a lift on its way', () => {
     }
     expect(least).toBeGreaterThan(3);
     expect(c.move.pos.y).toBeCloseTo(6.3, 1);
+    m.destroy();
+  }, 60000);
+});
+
+describe('a lift whose landing lies off its platform', () => {
+  /** A match with one bot at `at`, its goal always `goal.pos`. */
+  const one = (map: MapDocument, at: Vec3, goal: { pos: Vec3 }) => {
+    const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: goal.pos, radius: 1.2 });
+    c.move.pos = { ...at };
+    c.move.velY = 0;
+    return { m, c };
+  };
+
+  it('is ridden up, not walked over to stand under the landing', () => {
+    const { m, c } = one(landingLift(), { x: 14, y: 0, z: 12 }, { pos: { x: 4, y: 6.3, z: 8 } });
+    let up = -1;
+    for (let i = 0; i < 60 * 30 && up < 0; i++) {
+      m.step();
+      if (c.move.grounded && c.move.pos.y > 6.2 && c.move.pos.x < 7.8) up = i;
+    }
+    expect(up).toBeGreaterThan(0);
+    m.destroy();
+  }, 60000);
+
+  it('is not left between its ends when the goal moves on', () => {
+    const goal = { pos: { x: 4, y: 6.3, z: 8 } };
+    const { m, c } = one(landingLift(), { x: 14, y: 0, z: 12 }, goal);
+    const top = () => m.scenario.liftViews()[0]!.top.y;
+    const aboard = () => Math.abs(c.move.pos.y - top()) < 0.4 && Math.hypot(c.move.pos.x - 9.8, c.move.pos.z - 8) < 2.2;
+    for (let i = 0; i < 60 * 30 && !(aboard() && top() > 2.5); i++) m.step();
+    expect(aboard()).toBe(true);
+    goal.pos = { x: 20, y: 0, z: 20 };
+    while (top() < 5.6) {
+      m.step();
+      expect(aboard()).toBe(true);
+    }
     m.destroy();
   }, 60000);
 });

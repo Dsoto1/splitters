@@ -169,6 +169,11 @@ Lobby; none now). The forward or back key is pressed just enough to climb with (
 (`rungKeys`): a key pressed fully while it looks aside slid it out of their width, and it fell the rest. With no route planned yet it goes by its goal's height.
 `botLadderHang.test.ts`.
 
+**On a lift (2026-12-26).** A ride's ends lie beside the shaft, as far off the platform's middle as the lift's link reaches (`LIFT_ENDS`). Neon Spire's three
+landings lie 2.60 m off, a hair past what `liftWait` looked for, so its bots stepped on, walked off the other side and stood under the landing: 3 rides up in two
+three-minute King of the Hill matches, 61 since. Between its two ends a bot keeps the route it has (`midRide`) when its goal moves on: planned from there, a new
+one began at the landing over or under it, and it stepped off in mid-air. `botPerches.test.ts`, "a lift whose landing lies off its platform".
+
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
 (`highTaste`): lone wolves, snipers and campers between posts most, tactical bots and natural marksmen and campers

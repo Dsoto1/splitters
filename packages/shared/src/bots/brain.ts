@@ -697,6 +697,12 @@ const LANE_FROM = 50;
  */
 const ROUTE_FROM = 25;
 const STAGE_RADIUS = 6;
+/**
+ * How far (m) from the platform's middle the bots' map may have put an end of a lift's ride: the link's reach
+ * (movers.ts liftLinks: 2.5 m each way) and a cell more. 2.6 missed the landings of Neon Spire's three lifts, which lie
+ * 2.60 m off: their bots stepped on, walked off the other side and stood under the landing.
+ */
+const LIFT_ENDS = 3;
 /** Seconds a bot waits at a lift for the platform before it looks for another way (liftWait). */
 const LIFT_PATIENCE = 6;
 const VEHICLE_MEMORY = 12;
@@ -7671,6 +7677,9 @@ export class BotBrain {
     // Up a lake's steep bank likewise: planned halfway up, off the navmesh, a route began at the bank's foot, and the bot
     // went down and up again with every new goal.
     if (replan && !exhausted && !navChanged && this.onBankLeg(view)) replan = false;
+    // On a lift's platform on its way likewise: planned from there, a route began at the landing over or under the bot, and
+    // it hopped off for it between the two (Neon Spire, as the hill moved on: two of seven aboard fell 12 m).
+    if (replan && !navChanged && this.midRide(view)) replan = false;
     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
     if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH && !this.shutInFor(view, goal)) {
@@ -7767,7 +7776,8 @@ export class BotBrain {
       if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
       // In mid-hop past the navmesh's edge: a route starts at its first corner, not under the bot. There first, or a bot
       // that hopped onto a stair from beside it runs along the stair and falls off its side again.
-      if (found?.length && me.grounded === false && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
+      // (On a lift's platform likewise, level with a landing: onto the landing first, not across the gap beside it.)
+      if (found?.length && (me.grounded === false || this.onLift(view)) && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       const onLeg = onto ?? round?.[1];
       const ledge = onLeg && onLeg.y > this.path.at(-2)!.y + CLIMB_FROM ? onLeg : null;
@@ -8102,6 +8112,12 @@ export class BotBrain {
   private onLift(view: BotWorldView): boolean {
     const me = view.self.pos;
     return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
+  }
+
+  /** On a lift's platform and level with neither of its ends: nothing to walk to from there until it is. */
+  private midRide(view: BotWorldView): boolean {
+    const me = view.self.pos;
+    return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half + 0.2 && Math.abs(me.y - l.top.y) < 0.3 && Math.abs(me.y - l.start.y) > 0.5 && Math.abs(me.y - l.end.y) > 0.5);
   }
 
   /**
@@ -8494,7 +8510,7 @@ export class BotBrain {
   private liftWait(view: BotWorldView, corner: Vec3, prev: Vec3 | null): boolean {
     const me = view.self.pos;
     // The navmesh snaps link ends to the floor beside the shaft, up to a couple of metres off.
-    const near = (a: Vec3, b: Vec3) => horizontalDistance(a, b) < 2.6 && Math.abs(a.y - b.y) < 0.8;
+    const near = (a: Vec3, b: Vec3) => horizontalDistance(a, b) < LIFT_ENDS && Math.abs(a.y - b.y) < 0.8;
     for (const l of view.lifts!) {
       if (prev && near(prev, l.start) && near(corner, l.end)) {
         // Riding (or about to): until the platform has brought us level with the far end.
