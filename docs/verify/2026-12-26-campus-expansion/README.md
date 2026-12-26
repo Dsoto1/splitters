@@ -2,7 +2,7 @@
 
 26 December 2026, 18:00 UTC, St. Jasper's helper session (lane A). Branch `wip/stj-halls-20261226`, on be8a995a0ad (main 5bca1d9e8 with Collection and lane B's round 14). Five commits, one a hall, in the owner's order (their yes: 16:44 UTC), laid by `land-parts.sh`; the map after them is commit 5588693bf.
 
-**In short: the map equals the last rehearsal in every count, every check on it is green, and the halls look like the approved sheets.** Not run yet: `pnpm prepush`. It comes once main holds Collection and lane B's round and is merged in here.
+**In short: the map equals the last rehearsal in every count, every check on it is green, and the halls look like the approved sheets.** `pnpm prepush` passed on 88e974152 (main f7a446bc8 merged in, the map unchanged): 124 test files, 2,542 tests, typecheck and content check.
 
 | Hall | Steps | Its lists' own number |
 |---|---|---|

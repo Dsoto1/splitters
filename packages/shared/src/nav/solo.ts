@@ -52,6 +52,11 @@ import { ownStoreyHeights } from './storeyHeights.ts';
  * splits polygons at it, and tall bodies' route searches price it so they go round (NavWorld.findPath `tall`).
  */
 export const LOW_AREA = 3;
+/**
+ * Ground under deep water (generateSolo `deep`: WATER-SHORTCUT): this area, so that polygons end at the shore, and routes
+ * pay DEEP_COST a metre for it (nav/index.ts).
+ */
+export const DEEP_AREA = 4;
 
 /**
  * A footprint cut out of the walkable area after its erosion (generateSolo `carve`): ground under it at heights from
@@ -335,7 +340,8 @@ function markLow(chf: RecastCompactHeightfield, low: LowHeadroom): number {
  * walkable area's erosion, winding flights' `treads` back where a body has room (treadSpans), low headroom to LOW_AREA
  * (`low`; none of the four: the navmesh is the generator's own), floors that go apart from the rest (`goes`) and `carve`'s
  * footprints cut out. Polygons of
- * LOW_AREA get flags 1, as walkable ones do.
+ * LOW_AREA get flags 1, as walkable ones do. `deep`: ground under deep water, to DEEP_AREA (before the rest: treads, low
+ * ground and floors that go keep their own areas there).
  */
 export function generateSolo(
   positions: Float32Array,
@@ -346,6 +352,7 @@ export function generateSolo(
   carve: readonly NavCarve[] = [],
   treads: readonly NavTread[] = [],
   goes: readonly NavFloor[] = [],
+  deep: readonly NavCarve[] = [],
 ): { success: true; navMesh: NavMesh; intermediates: SoloIntermediates; low: number } | { success: false; error: string; intermediates: SoloIntermediates } {
   const buildContext = new RecastBuildContext();
   const inter: SoloIntermediates = { type: 'solo', buildContext };
@@ -413,16 +420,17 @@ export function generateSolo(
   inter.heightfield = undefined;
   const onTreads = treads.length ? treadSpans(chf, treads, TREAD_CLEARANCE) : null;
   if (!erodeWalkableArea(buildContext, rcConfig.walkableRadius, chf)) return fail('Failed to erode walkable area');
-  onTreads?.forEach(({ area, room }, i) => {
-    if (room || chf.raw.get_areas(i) !== Recast.RC_NULL_AREA) chf.raw.set_areas(i, area);
-  });
-  const lowSpans = low ? markLow(chf, low) : 0;
   const mark = (c: NavCarve, area: number) => {
     const verts = new VerticesArray();
     verts.copy(c.points.flatMap(([x, z]) => [x, 0, z]));
     markConvexPolyArea(buildContext, verts, c.points.length, c.hmin, c.hmax, area, chf);
     verts.destroy();
   };
+  for (const c of deep) mark(c, DEEP_AREA);
+  onTreads?.forEach(({ area, room }, i) => {
+    if (room || chf.raw.get_areas(i) !== Recast.RC_NULL_AREA) chf.raw.set_areas(i, area);
+  });
+  const lowSpans = low ? markLow(chf, low) : 0;
   if (goes.length) {
     const wasLow: number[] = [];
     if (lowSpans) for (let i = 0; i < chf.raw.get_spanCount(); i++) if (chf.raw.get_areas(i) === LOW_AREA) wasLow.push(i);
@@ -454,7 +462,7 @@ export function generateSolo(
     if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA || [...TREAD_AREAS, ...GOES_AREAS].some((t) => t === polyMesh.areas(i))) polyMesh.setAreas(i, 0);
     else if (GOES_LOW_AREAS.some((t) => t === polyMesh.areas(i))) polyMesh.setAreas(i, LOW_AREA);
     const a = polyMesh.areas(i);
-    if (a === 0 || a === LOW_AREA) polyMesh.setFlags(i, 1);
+    if (a === 0 || a === LOW_AREA || a === DEEP_AREA) polyMesh.setFlags(i, 1);
   }
   const params = new NavMeshCreateParams();
   params.setPolyMeshCreateParams(polyMesh);

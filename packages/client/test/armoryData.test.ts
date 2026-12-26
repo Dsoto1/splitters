@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, getWeapon } from '@tiletrigger/shared';
-import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, flightTag, inArmory, loadArmoryFavs, toggleArmoryFav } from '../src/frontend/armoryData.ts';
+import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, flightTag, inArmory, loadArmoryFavs } from '../src/frontend/armoryData.ts';
 import { WHEEL_CATEGORIES, wheelCategoryOf } from '../src/game/wheelCategories.ts';
 
 /** The Armory's data (frontend/armoryData.ts; docs/ARSENAL.md, "Armory"). */
@@ -67,14 +67,10 @@ describe('armory data', () => {
     expect(armoryModel(getWeapon('core.mount_mg'))).toBe(getWeapon('core.mount_mg').view.model);
   });
 
-  it('keeps favourites in storage', () => {
-    const mem = new Map<string, string>();
-    const store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    expect(loadArmoryFavs(store)).toEqual([]);
-    expect(toggleArmoryFav('core.smg', store)).toBe(true);
-    expect(loadArmoryFavs(store)).toEqual(['core.smg']);
-    expect(toggleArmoryFav('core.smg', store)).toBe(false);
-    expect(loadArmoryFavs(store)).toEqual([]);
+  it("reads the favourites the page keeps, and nothing from what is not a list of them (armoryPage.test.ts: how it keeps them)", () => {
+    const store = (kept: string | null) => ({ getItem: (k: string) => (k === 'tiletrigger.armoryFavs' ? kept : null) });
+    expect(loadArmoryFavs(store('["core.smg"]'))).toEqual(['core.smg']);
+    for (const none of [null, '', '{', '{"core.smg":1}', '[1]']) expect(loadArmoryFavs(store(none)), String(none)).toEqual([]);
   });
 });
 
