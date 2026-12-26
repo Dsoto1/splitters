@@ -25,7 +25,7 @@ import { perfOn } from './perfSwitches.ts';
 import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
-import { SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
+import { SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, rowCasts, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
@@ -293,6 +293,10 @@ export class Atmosphere {
           // A static shadow set drawn only into some cascades (the trees' full detail near, their light level far:
           // shadowCasters.ts). Medium's one map is cascade 0.
           if (!castsInLayer((m.metadata as { shadowLayers?: number } | null)?.shadowLayers, layer)) return false;
+          if (!first && (m.metadata as { behindRow?: boolean } | null)?.behindRow) {
+            const dir = this.shadowDir ?? sun.direction;
+            if (!rowCasts(m.metadata, layer, dir.y / (dir.length() || 1))) return false;
+          }
           if (square.frame !== frame || square.layer !== layer) {
             square.frame = frame;
             square.layer = layer;
