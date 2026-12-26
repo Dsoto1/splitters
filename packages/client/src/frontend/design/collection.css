@@ -33,7 +33,7 @@
 #menu .tt-design .c-tab > span { position: relative; top: calc(var(--d-low) * 0.5 - var(--u) * 1.7); }
 #menu .tt-design .c-tabs .d-find { margin: 0 calc(var(--u) * 4) 0 auto; }
 #menu .tt-design .c-tabs .d-search + .d-find { padding-left: calc(var(--u) * 6); }
-#menu .tt-design .c-count { order: 3; flex: none; font: 700 max(var(--d-min), calc(var(--u) * 18.5)) / 1 var(--d-cond); letter-spacing: 0.046em; margin-right: -0.046em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); text-shadow: var(--c-halo); }
+#menu .tt-design .c-count { order: 3; flex: none; font: 700 max(var(--d-min), calc(var(--u) * 18.5)) / 1 var(--d-cond); letter-spacing: 0.046em; margin-right: -0.046em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); text-shadow: var(--c-halo), 0 0 calc(var(--u) * 9) rgb(4 12 24 / 0.9); }
 #menu .tt-design .c-tabs .d-find svg { filter: drop-shadow(0 0 calc(var(--u) * 3) rgb(4 12 24 / 0.95)) drop-shadow(0 0 calc(var(--u) * 9) rgb(4 12 24 / 0.9)); }
 /* (Where the line is short, the two tabs make room for the search.) */
 @media (max-width: 1023.98px) { #menu .tt-design .c-tabs:has(> .d-search:not([hidden])) nav { display: none; } }

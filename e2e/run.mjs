@@ -11557,7 +11557,7 @@ async function offlineFlow(browser) {
   const overFace = [];
   const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
   let hitTiles = 0;
-  for (const [size, row] of [[charsSize, 4], [{ width: 768, height: 1024 }, 3], [{ width: 1920, height: 1080 }, 10], [{ width: 3440, height: 1440 }, 10]]) {
+  for (const [size, row] of [[charsSize, 4], [{ width: 768, height: 1024 }, 3], [{ width: 1080, height: 1920 }, 3], [{ width: 1920, height: 1080 }, 10], [{ width: 3440, height: 1440 }, 10]]) {
     await page.setViewportSize(size);
     const h = await charHits(size);
     hitTiles += h.tiles;
