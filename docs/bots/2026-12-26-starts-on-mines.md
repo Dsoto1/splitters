@@ -42,3 +42,8 @@ Always only the refusal: 17 of 17 and 14 of 14 (and both in the other team modes
 were, and the mine was used up. Nobody went back into an earlier life. Two who stepped on one 2.5 and 3 s after starting
 went back to their start, the oldest place of this life, as the owner's rule has it. A test holds this too
 (`spawnMines.test.ts`).
+
+## The 368 matches (06:25 UTC 26 December)
+Without the rule f0ecb6a8d, with it bbb02470e; raw results on `proto/som-368`. **367 of 368 pairs are the same in everything but computing time.**
+One differs: Void Yard, Team Deathmatch, seed 2, 73 kills without and 70 with the rule. All 20 limits held on both sides. The suite has no Deathmatch
+for all against all; what the rule does there is in the 66 pairs above.
