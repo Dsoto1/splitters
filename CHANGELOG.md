@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Several players on one screen: every player reads their own radar sweep, jammed minimap, power-ups, jetpack fuel and kill streak, no longer player 1 alone; a map's countdowns and objectives stand once in the middle, for everyone; the results after a match are no longer covered by the score strip, nor "Watching …" by the box about your death.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.

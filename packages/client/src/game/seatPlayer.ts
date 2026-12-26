@@ -1,5 +1,5 @@
 import { takeLifeFacing } from './lifeFacing.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, raisableShield, sideShield, weaponByCode } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, JET, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, raisableShield, sideShield, weaponByCode } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
@@ -10,6 +10,7 @@ import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
+import { streakLabel } from './streakLabel.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { mapBlips } from './empOut.ts';
@@ -173,6 +174,8 @@ export class SeatPlayer {
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
+  /** Their kill streak. */
+  private streak = 0;
   /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does; the line says so once it is pressed. */
   respawnIn = 0;
   private readonly respawnWait = new RespawnWait();
@@ -477,6 +480,7 @@ export class SeatPlayer {
     this.myClass = s.me?.cl ?? null;
     this.uav = s.me?.uv ?? 0;
     this.jam = s.me?.jm ?? 0;
+    this.streak = s.me?.ks ?? 0;
     this.respawnIn = s.me?.rw ?? 0;
     this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
@@ -1042,6 +1046,8 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
+    // (The first player's line, session.ts: what runs out for them, and their streak.)
+    hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;
     hud.setStatus(phase, host.timeLeft(), local.alive || this.spectator, host.winner(), null, host.winWhy?.() ?? null, local.health > 0);

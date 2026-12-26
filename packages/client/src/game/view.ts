@@ -2267,6 +2267,8 @@ export class GameView {
       seat.cockpitInteriorRef?.update(null, null, null);
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
+      // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
+      for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
       seat.camera.dispose();
       seat.gone = true;

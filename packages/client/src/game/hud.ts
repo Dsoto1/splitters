@@ -1474,6 +1474,18 @@ export class Hud {
     this.objectives.innerHTML = list.map((o) => `<div class="${o.state}">${escapeHtml(o.text)}</div>`).join('');
   }
 
+  private linesKey = '';
+  private linesIn: HTMLElement | null = null;
+  /** Several players on this screen: the map's countdowns and objectives once for everyone (style.css #four-lines). */
+  shareMapLines(): void {
+    const el = this.compact ? document.getElementById('four-lines') : null;
+    const key = `${this.lastTimers}\n${this.lastObjectives}`;
+    if (key === this.linesKey && el === this.linesIn) return;
+    this.linesKey = key;
+    this.linesIn = el;
+    if (el) el.innerHTML = `${this.scTimers.innerHTML.replaceAll('<div>', '<div class="timer">')}${this.objectives.innerHTML}`;
+  }
+
   /**
    * A message that counts down (null: over). It gives way: while another message is on the line (a flag taken, the last
    * round) it waits, and one that comes takes the line from it.

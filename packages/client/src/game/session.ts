@@ -89,7 +89,6 @@ import {
   isCreature,
   zombieLook,
   ZOMBIE_LOOKS,
-  STREAK_REWARDS,
   matchPhysics,
   combatRulesOf,
   matchTeams,
@@ -315,6 +314,7 @@ import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
+import { streakLabel } from './streakLabel.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
@@ -5247,6 +5247,7 @@ export class GameSession {
       const left = sc.timerLeft(t, now);
       return `${map.logic.timers[t[0]]?.name ?? 'Timer'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }));
+    this.hud.shareMapLines();
 
     // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
     // player on the screen).
@@ -5366,13 +5367,6 @@ export class GameSession {
     this.view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
     this.hud.setSpectating(`Watching ${this.hud.name(watch.slot)}`, hint(false));
     return pose;
-  }
-
-  /** "STREAK 4 · Supply Pulse at 5", while streaks are on and you have one. */
-  private streakLabel(): string {
-    if (!this.streak || this.rules?.killstreaks === false) return '';
-    const next = STREAK_REWARDS.find((r) => r.kills > this.streak);
-    return `STREAK ${this.streak}${next ? ` · ${next.name} at ${next.kills}` : ''}`;
   }
 
   /**
@@ -6256,7 +6250,7 @@ export class GameSession {
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
       this.hud.setStatusLines(this.classStatusLines());
-      this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
+      this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
       this.input.respawnAsked = false;
