@@ -1,5 +1,22 @@
 # DRY-GRASS-GRID: the land outside a map repeats in a plain pattern (core-feel, 26 Dec, a trial; nothing is built)
 
+## Built, 26 Dec: `wip/outside-ground` (first commit fe94a7b9f; crisp rims and draw order 19f444d9b)
+
+Snow, dirt, moss and stone outside a map no longer lie in rows, on Low and High. What is below this section is the trial.
+
+![Low: Whiteout Station, Jade Sanctum close, Sandgate from above; before and after](built-low.jpg)
+
+- **Which grounds:** told by the picture (its 8 by 8 copy swings by 4.5 of 255 or more), only ground that lies as it fell.
+- **A frame:** Whiteout Station on Low, five pairs: 3 % longer at the median (between 2 % shorter and 5 % longer), on software drawing.
+- **Loading:** 130 to 250 ms for both pictures, in small steps, behind the loading screen.
+- **Memory:** 11 MB on the card and 8 in the page (worked out). Made three times over, the texture count stays the same.
+- **A lost graphics context** gives back the same picture.
+
+**Open, for the lead: 2048 on High.** From the border at eye height 1024 is plainly softer than today; 2048 is not.
+It costs 540 to 840 ms while loading, and 45 MB on the card and 34 in the page.
+
+![High, from the border: today, 1024, 2048](built-high-close.jpg)
+
 **Short:** six ways tried. The engine's own hexagon laying looks best but is far too dear here: a frame takes three to six times as
 long on Low where much land is in view. **Mixing the picture once while the map loads, into one that repeats every 16 m
 instead of 4 m, takes away nearly all of the rows for 4 to 7 % of a frame.** At half that size it does the same (the second trial, just below): I would build that one, for the land outside only.
