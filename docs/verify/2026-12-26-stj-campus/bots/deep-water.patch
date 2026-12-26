@@ -1,4 +1,4 @@
-From 1cec1775897f54407766943e7bfd205399ad82af Mon Sep 17 00:00:00 2001
+From 43e174c7bc8adab1616315d414ff01babe9f4bde Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 11:00:17 +0000
 Subject: [PATCH] Bots go round deep water where that is not much longer
@@ -19,10 +19,10 @@ Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
  create mode 100644 packages/shared/test/botDeepWater.test.ts
 
 diff --git a/docs/BOTS.md b/docs/BOTS.md
-index c0221454d2..24234ba055 100644
+index cfb6b54407..a7d0e5897b 100644
 --- a/docs/BOTS.md
 +++ b/docs/BOTS.md
-@@ -1887,6 +1887,14 @@ its length, and crouches through it otherwise; a route that goes under (or start
+@@ -1893,6 +1893,14 @@ its length, and crouches through it otherwise; a route that goes under (or start
  (`BotBrain.lowRoute`, `mustDuck`). Small and standard bodies route as before. `bot-report` prints stuck recoveries by
  body size, ducking, and tall routes under a low roof. Measured: BOT_AI_PLAN.md, "Part 2" and "The moderate price".
  

@@ -1,6 +1,26 @@
 # Bots in deep water (WATER-SHORTCUT): the count and a patch, for lane A
 
-Code of main f2f110fb50. `deep-water.patch` is one commit on it (`git am`); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
+Counted on main f2f110fb50. Since 12:20 UTC `deep-water.patch` stands on lane A's bot batch, `wip/bots-small-20261225` 26843e30e (one commit, `git am`; same code as before); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
+
+## Pharaoh's Reach, looked at again (12:20 UTC)
+
+**It is a retired map** (`packages/shared/src/map/retired.ts`): no menu offers it. I had counted it among five public maps; that was wrong. So the one map where the patch looked worse is one players don't get.
+
+On lane A's batch, ten seeds each in TDM and CTF (20 matches a side, `water/goals.mts`; an entry is counted here from the first tick in the water, so also bots bobbing at the waterline):
+
+| per match | today | with the patch | change |
+|---|---|---|---|
+| entries into the water | 224 | 290 | **+66 ± 27** (TDM +35 ± 39, CTF **+98 ± 31**) |
+| seconds in the water, all bots | 1,681 | 1,724 | +43 ± 241 |
+| drowned | 5 | 3 | **−1.6 ± 1.5** |
+| kills | 258 | 253 | −5 ± 13 |
+
+- They go in more often, not for longer. The 11 kills fewer of the first count were chance.
+- **Places are not drawn by polygon.** The sample places stand at an even spacing: 57 under deep water today, 57 with the cut, 389 and 390 in all; regions 11 and 10 of 74. So a goal rule for dry places would not undo the difference.
+- **What the goals on the bed are:** over 90 % of the goals taken there come up in a gunfight, where the goal is the enemy's own position. The enemy is swimming, and whoever closes in on them swims too. About 55 of 224 entries a match are bots "holding range" in a fight; they carry on to a flag across the river, which has no bridge.
+- **Tried and dropped:** a rule that a bot on dry ground doesn't step into deep water to close in or back off. Entries −3 ± 16, seconds −135 ± 113, kills +3 ± 8: too little for another rule.
+- Why the cut makes more, shorter visits I can only narrow down: the time stays the same, so I take it for bots crossing the waterline more often, not for more bots in the river. Not shown.
+- **`botReact` passes on this batch with the patch** (and without). It stays close to its limit; see "Tests".
 
 ## What happens today
 
@@ -32,7 +52,7 @@ Same seeds, average change per match; the range is the 95 % interval, and **bold
 | Norman Shores | 9 → 8 (−1 ± 3) | 262 → 206 | 8 → 6 | 125 → 131 |
 | **Pharaoh's Reach** | **193 → 217 (+25 ± 9)** | 1,594 → 1,771 (+177 ± 223) | 57 → 61 | **265 → 255 (−11 ± 7)** |
 
-- **Pharaoh's Reach gets a little worse.** Its river has a ferry and no bridge, so swimming is the way across and a price can't send anybody round. Eight more matches with the mesh cut at the shore but the price at 1 show that the cut does it, not the price: +26 ± 24 swims and +617 ± 344 s against today; the price then takes 439 ± 289 s off again. More bots get goals on the river's bed. Why the cut does that I have not found.
+- **Pharaoh's Reach gets a little worse** (retired map; newer count above). Its river has a ferry and no bridge, so swimming is the way across and a price can't send anybody round. Eight more matches with the mesh cut at the shore but the price at 1 show that the cut does it, not the price: +26 ± 24 swims and +617 ± 344 s against today; the price then takes 439 ± 289 s off again. More bots get goals on the river's bed. Why the cut does that I have not found.
 - **No way is lost.** 42,819 routes on 15 maps, from the starts to starts, flags, hills and pickups: 0 lost, 0 gained. Saltmarsh Harbor's routes through water 666 → 144; those that had led through it are 6.7 m longer on average (of 94).
 - **St. Jasper's pool:** 54 of 828 routes through the water → 0, 10 cm longer on average.
 - **Dry routes change a little** where the polygons are cut differently: Primeval Park 1.2 % longer in all, Shingle Point 0.9 % shorter, the other maps under 0.1 %.
@@ -40,7 +60,7 @@ Same seeds, average change per match; the range is the 95 % interval, and **bold
 
 ## Tests
 
-All 406 test files that build a match or a navmesh, with the patch: 5,009 tests pass, 10 are skipped, **one fails, so the patch can't land as it is.** `botReact.test.ts`, "Shingle Point: when the one player many bots are shooting at goes down": 15 of 20 rounds set up, at least 16 asked. A round is set up when six bots shoot at the player at once; how they behave after the kill passes. Thirty fresh seeds on both (`water/react.mts`):
+All 406 test files that build a match or a navmesh, with the patch: 5,009 tests pass, 10 are skipped, **one fails on main f2f110fb50.** (On lane A's batch it passes, with `botDeepWater`, `botPoolLadder`, `botLadderBehind` and `botCreepStuck`; the other files have not been run there.) `botReact.test.ts`, "Shingle Point: when the one player many bots are shooting at goes down": 15 of 20 rounds set up, at least 16 asked. A round is set up when six bots shoot at the player at once; how they behave after the kill passes. Thirty fresh seeds on both (`water/react.mts`):
 
 | seeds 11 to 40 | today | with the patch |
 |---|---|---|
@@ -60,7 +80,7 @@ That is within the spread, but it doesn't show there is no difference: with seed
 
 ## My suggestion
 
-Worth it for Saltmarsh Harbor and the pools, but not ready to land. Two questions for lane A as the mesh's owner: the red test above, and whether to leave a water uncut where there is no dry way across (Pharaoh's Reach) or live with 13 % more swims there.
+Take it, for Saltmarsh Harbor and the pools. Pharaoh's Reach is no reason against it. Open for lane A: `botReact` is near its limit and can turn red again with any change to the routes.
 
 ## Scripts
 
