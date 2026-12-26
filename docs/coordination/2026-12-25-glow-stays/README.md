@@ -43,7 +43,7 @@ Before, only the rocket launcher lay on the grass, the body beside it 6 % (Phant
 
 ![The imp and the puglin before and after, with nothing on, with Overdrive and under the spawn shield, High](creatures.jpg)
 
-The imp and the puglin are the same before and after: their eyes shine in their own white whatever they carry, and a creature's body takes no power-up colour, before or now (CREATURE-GLOW on the bug list). Only the shield's ring on the ground, which turns, stands differently from picture to picture. The two small pink bits in the air are on both pages, in every picture from this place; which mesh they are is being looked up.
+The imp and the puglin are the same before and after: their eyes shine in their own white whatever they carry, and a creature's body takes no power-up colour, before or now (CREATURE-GLOW on the bug list). Only the shield's ring on the ground, which turns, stands differently from picture to picture. The two small pink bits in the air are on both pages, in every picture from this place; they belong to the glow of loot on the ground (`ground_loot_vfx`). (Since 26 Dec a creature's body does take the colours: [CREATURE-GLOW](../2026-12-26-creature-glow/README.md).)
 
 ## The flicker check
 
