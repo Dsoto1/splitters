@@ -23,7 +23,6 @@ made only on a commit that passed CI on a check branch.
 - A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
 - MapMaker: type a value and go on: after Tab or a click on the next field you can type at once in every panel (before, the field lost the focus, what you typed was dropped, and Backspace deleted the thing); a button or a list pressed right after typing works at the first try; a number is never saved half typed; Ctrl+Z takes your last edit back though a field has the focus.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
-- A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
 - The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
 - New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
