@@ -12596,19 +12596,25 @@ function watchPage(page) {
  * Of the meshes a frame drew when `window[keep]` was taken (activeMeshes) that are still in the scene, how many the
  * next frame draws, and the names of those it doesn't (hidden, switched off or culled count as not drawn). Meshes
  * disposed since (the start's warm-up copies, drawn out of sight until a slow page finishes them: GameView.prewarm)
- * aren't the scene's to lose.
+ * aren't the scene's to lose. Nor are things of a moment (MOMENTARY), which end by themselves between the two frames:
+ * a shot's rings, puff and bits went, and the outline of a pickup a bot took (run 51881054459, three at once, twice).
  */
+const MOMENTARY = '^(gv_|lootOutline_)';
+/** The place itself, by its meshes' names: level, plants and rocks, props of the level, what lies around it, the sky. */
+const SCENERY = '^(map_|env_|sc_|backdrop_|cloud_)';
 function drawnStill(page, keep) {
-  return pageEvents(page, page.evaluate((keep) => new Promise((done) => {
+  return pageEvents(page, page.evaluate(([keep, momentary, scenery]) => new Promise((done) => {
     const scene = window.__cs.view.scene;
+    const passing = new RegExp(momentary);
+    const place = new RegExp(scenery);
     scene.onAfterActiveMeshesEvaluationObservable.addOnce(() => {
       const a = scene.getActiveMeshes();
       const now = new Set(Array.from({ length: a.length }, (_, i) => a.data[i]));
-      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed());
+      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed() && !passing.test(m.name));
       const lost = kept.filter((m) => !now.has(m)).map((m) => m.name);
-      done({ kept: kept.length, drawn: kept.length - lost.length, lost: lost.slice(0, 8) });
+      done({ kept: kept.length, drawn: kept.length - lost.length, scenery: kept.filter((m) => place.test(m.name)).length, sceneryLost: lost.filter((n) => place.test(n)).length, lost: lost.slice(0, 8) });
     });
-  }), keep));
+  }), [keep, MOMENTARY, SCENERY]));
 }
 
 /** The canvas as the player sees it: its mean brightness (0-255) and how many of its sampled pixels aren't near black (`path`: the picture kept there). */
@@ -12692,11 +12698,12 @@ async function highshadingFlow(browser) {
   const still = await drawnStill(page, '__aoBefore');
   const shotAfter = await screenStats(page);
   check(dropped === 'Unable to create texture' && !after.prePass, `the failed render target switches ambient occlusion off (${dropped}; ${JSON.stringify(after)})`);
-  // Every mesh drawn before that is still there is drawn after (but two: a pickup a bot takes meanwhile hides its
-  // outline; the level is four merged meshes), each material ready, and the picture as lit (no ambient occlusion: lighter).
+  // Every mesh drawn before that is still there is drawn after (things of a moment aside: drawnStill): the place
+  // itself whole, of the rest all but two (a bot may take a pickup meanwhile), each material ready, and the picture as
+  // lit (no ambient occlusion: lighter).
   check(
-    !!after.meshes && still.kept >= 20 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
-    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
+    !!after.meshes && still.scenery >= 10 && still.sceneryLost === 0 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
+    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after, ${still.sceneryLost} of the place's ${still.scenery} gone${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
   );
   await page.screenshot({ path: `${ARTIFACTS}/high-ao-dropped.png`, timeout: T(30000) }).catch(() => 0);
   // Any other error in a frame is shown once and the loop goes on (main.ts frame): before, the screen stopped.
