@@ -312,6 +312,9 @@ export class Splats {
       p.mat.alpha = data.alpha;
       p.mat.reflectionTexture = null;
       p.mat.reflectionFresnelParameters = null as unknown as FresnelParameters;
+      // (Its shader is asked for afresh: Babylon leaves the fresnel's lines in one that had them, which made a shader of
+      // its own out of every burnt oil patch. Now it is the scorch's, built while the match loads.)
+      p.mesh.resetDrawCache();
       p.kind = p.kind.replace(/^[a-z]+\|/, 'scorch|');
     }
     s.last = '';
