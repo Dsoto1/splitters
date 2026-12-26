@@ -31,8 +31,9 @@ interface Asked {
   id: string;
   comes(): Promise<void>;
   fails(): Promise<void>;
-  /** Once it came: is it to be seen, which way round, how often was it freed and dressed. */
+  /** Once it came: is it to be seen, which way round, how far it reaches (m), how often was it freed and dressed. */
   node: { on: boolean; rotation: { y: number } };
+  reach: number;
   freed: number;
   dressed: number;
 }
@@ -48,10 +49,11 @@ vi.mock('../src/frontend/weaponModels.ts', () => ({
         const a: Asked = {
           id: d.id,
           node: { on: false, rotation: { y: 0 } },
+          reach: 0.475,
           freed: 0,
           dressed: 0,
           async comes() {
-            there({ id: d.id, tall: 0.3, node: { position: { set: none }, rotation: a.node.rotation, setEnabled: (on: boolean) => (a.node.on = on) }, dress: async () => void a.dressed++, free: () => void a.freed++ });
+            there({ id: d.id, tall: 0.3, reach: () => a.reach, node: { position: { set: none }, rotation: a.node.rotation, setEnabled: (on: boolean) => (a.node.on = on) }, dress: async () => void a.dressed++, free: () => void a.freed++ });
             await settled();
           },
           async fails() {
@@ -75,7 +77,9 @@ const scene = {
   cover: vi.fn(),
   hideHero: false,
   characters: { fetcher: null },
-  scene: { onBeforeRenderObservable: { add: (f: () => void) => (frames.add(f), f), remove: (f: () => void) => frames.delete(f) }, getEngine: () => ({ getDeltaTime: () => 16 }) },
+  /** Where the canvas is in the window. */
+  canvas: { left: 0, top: 0, width: 985, height: 750 },
+  scene: { onBeforeRenderObservable: { add: (f: () => void) => (frames.add(f), f), remove: (f: () => void) => frames.delete(f) }, getEngine: () => ({ getDeltaTime: () => 16, getRenderingCanvasClientRect: () => scene.canvas }) },
 };
 const asked = { play: vi.fn(), loadout: vi.fn(), say: vi.fn(), characters: vi.fn(), place: vi.fn() };
 const audio = { unlock: vi.fn(), ensure: vi.fn(async () => undefined), play: vi.fn() };
@@ -105,6 +109,7 @@ const watcher = class {
 vi.stubGlobal('IntersectionObserver', watcher);
 vi.stubGlobal('ResizeObserver', watcher);
 page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
+const screen: { fullscreenElement: unknown } = Object.assign(page, { fullscreenElement: null as unknown });
 
 beforeAll(async () => {
   await (await import('../src/weaponTableLoader.ts')).loadWeaponTable();
@@ -267,6 +272,12 @@ describe('the list', () => {
     expect(found('assault rifle')).toEqual([RIFLE]);
     open({ lock, kept: visit });
     expect(says('#armory-count')).toBe('1 shown');
+    // One asked for from elsewhere stands in the list, whatever was looked for before.
+    open({ shown: RIFLE, kept: visit });
+    expect(says('#armory-count')).toBe('1 shown');
+    open({ shown: REVOLVER, kept: visit });
+    expect(visit.query).toBe('');
+    expect(tile(REVOLVER).closest('[hidden]')).toBeNull();
   });
 
   it('keeps its favourites apart from the characters', () => {
@@ -373,6 +384,23 @@ describe('the stage', () => {
     expect(one('.a-failed').hidden).toBe(true);
   });
 
+  it('is drawn as long as its place says, and smaller where what is fitted on it would end past the window', async () => {
+    await settled();
+    await models[0]!.comes();
+    const place = scene.setShot.mock.calls.at(-1)![1] as () => { x: number; metre: number };
+    const stage = { left: 600, top: 0, width: 1000, height: 750 };
+    one('.c-stand').spot = { left: 1000, top: 60, width: 400, height: 300 };
+    one('.c-stage').spot = stage;
+    scene.canvas = stage;
+    // Its middle at 1200, 400 from the window's side: a weapon of 0.95 m is 400 long there.
+    expect(place()).toMatchObject({ x: 600 });
+    expect(place().metre).toBeCloseTo(400 / 0.95);
+    // (A suppressor as long as the pistol it is on.)
+    models[0]!.reach = 1.4;
+    expect(place().metre * 1.4).toBeGreaterThan(380);
+    expect(place().metre * 1.4).toBeLessThan(400);
+  });
+
   it("stays as it is while a phone's page searches, and gives its weapon up while the menu is away for a match", async () => {
     await settled();
     await models[0]!.comes();
@@ -437,7 +465,7 @@ describe('its sight and attachments', () => {
     press(one('#armory-about-close'));
     key('g');
     expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual(['reddot']);
-    expect(says('.a-plate')).toBe('On it/1 of 3 attachments');
+    expect(says('.a-plate')).toBe('1 of 3 attachments');
     slot('muzzle');
     choice('');
     expect(picks()).toEqual({ [RIFLE]: 'reddot' });
@@ -458,7 +486,7 @@ describe('its sight and attachments', () => {
     expect(says('#armory-attach-hint')).toBe('At most 3 attachments on a gun: take one off first.');
     press(one('#armory-about-close'));
     key('g');
-    expect(says('.a-plate')).toBe('On it/3 of 3 attachments');
+    expect(says('.a-plate')).toBe('3 of 3 attachments');
     slot(fourth.slot);
     choice(fourth.kinds[0]!.id);
     expect(says('#gunsmith-hint')).toBe('At most 3 attachments on a gun: take one off first.');
@@ -490,8 +518,11 @@ describe('the Gunsmith', () => {
     expect(away()).toEqual([false, false, true]);
     key('G');
     expect(away()).toEqual([true, true, false]);
-    // (The key that closed it, still down.)
+    // (The key that closed it, still down; and one that leaves fullscreen, the browser's own.)
     expect(key('Escape', { repeat: true })).toBe(true);
+    screen.fullscreenElement = body;
+    expect(key('Escape')).toBe(true);
+    screen.fullscreenElement = null;
     expect(away()).toEqual([true, true, false]);
     press(one('#gunsmith-back'));
     expect(away()).toEqual([false, false, true]);
@@ -499,6 +530,19 @@ describe('the Gunsmith', () => {
     expect(key('Escape')).toBe(false);
     expect(key('g', { repeat: true })).toBe(true);
     expect(away()).toEqual([false, false, true]);
+  });
+
+  it("says what the arrows do there, and on a slot its sight's name alone", () => {
+    const keys = () => (one('.d-keys').children as El[]).map((s) => s.textContent);
+    const list = keys();
+    expect(list[0]).toContain('Weapon');
+    key('g');
+    expect(keys().join()).toMatch(/Slot.*Choice.*Turn.*Back/);
+    expect(keys().join()).not.toContain('Weapon');
+    expect(all('.gunsmith-slot')[0]!.querySelector('b')!.textContent).toBe('Iron sights');
+    expect(all('.gunsmith-choice')[0]!.querySelector('b')!.textContent).toBe('Iron sights (its own)');
+    key('Escape');
+    expect(keys()).toEqual(list);
   });
 
   it('changes the gun, its stats and what is said of it with every pick, taking off too', async () => {
@@ -559,13 +603,32 @@ describe('the Gunsmith', () => {
     expect(turns()).toBe(false);
     zone.dispatch('pointerup', { timeStamp: 500 });
     expect(turns()).toBe(true);
+    // Back at the list it comes back to its side, the short way, and rests there; whoever takes hold of it meanwhile has it.
+    const side = Math.PI / 2 - 0.12;
+    drawn(600);
     key('Escape');
+    const { rotation } = models.at(-1)!.node;
+    drawn(1);
+    expect(Math.abs(rotation.y - side)).toBeLessThan(Math.PI);
+    drawn(200);
+    expect(rotation.y).toBeCloseTo(side, 3);
     expect(turns()).toBe(false);
+    key('g');
+    drawn(200);
+    key('Escape');
+    drawn(5);
+    zone.dispatch('pointerdown', { pointerId: 1, clientX: 900, timeStamp: 0 });
+    expect(turns()).toBe(false);
+    expect(Math.abs(rotation.y - side)).toBeGreaterThan(0.1);
+    zone.dispatch('pointerup', { timeStamp: 500 });
     Object.assign(media, { matches: true });
     open({ shown: RIFLE });
     await models[0]!.comes();
     key('g');
     expect(turns()).toBe(false);
+    key('Escape');
+    expect(turns()).toBe(false);
+    key('g');
     Object.assign(media, { matches: false });
     // (Its keys turn it all the same, and it comes to rest.)
     key('.');

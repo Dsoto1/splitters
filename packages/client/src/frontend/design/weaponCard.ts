@@ -79,12 +79,12 @@ export function weaponCard(o: WeaponCardOptions): WeaponCard {
   const loadout = quiet('armory-test-loadout', 'Try my loadout', 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', () => o.loadout());
 
   /** Which one it is, whether you have it, how it is to be tried; `rest` fills in what else is said. */
-  const tell = (d: WeaponDefinition, state: readonly [mark: 'check' | 'lock' | 'star', word: string, about: string], text: string, lock: Lock | null, rest: readonly HTMLElement[]): HTMLElement | null => {
+  const tell = (d: WeaponDefinition, state: readonly [mark: 'check' | 'lock' | 'star', about: string, word?: string], text: string, lock: Lock | null, rest: readonly HTMLElement[]): HTMLElement | null => {
     // (What is pressed here is made anew: the focus stays with it.)
     const focused = box.contains(document.activeElement) ? document.activeElement!.id : '';
     at = d;
-    const [mark, word, about] = state;
-    plate.replaceChildren(sign(mark), el('span', { textContent: word }), el('i', { textContent: '/' }), el('span', { textContent: about }));
+    const [mark, about, word] = state;
+    plate.replaceChildren(sign(mark), ...(word ? [el('span', { textContent: word }), el('i', { textContent: '/' }), el('span', { textContent: about })] : [el('b', { textContent: about })]));
     name.textContent = d.displayName;
     name.style.setProperty('--c-letters', String(d.displayName.length));
     more.title = `More about the ${d.displayName}: its stats, sights and attachments`;
@@ -107,7 +107,7 @@ export function weaponCard(o: WeaponCardOptions): WeaponCard {
       more.hidden = false;
       built.hidden = true;
       built.replaceChildren();
-      return tell(d, [yours ? 'check' : lock ? 'lock' : 'star', yours ? 'Equipped' : lock ? 'Locked' : 'Preview', o.section(d.id)], first ? `Signature weapon of ${first}${rest.length ? ` and ${rest.length} more` : ''}.` : `${armoryRole(d)}.`, lock, [
+      return tell(d, [yours ? 'check' : lock ? 'lock' : 'star', o.section(d.id), yours ? 'Equipped' : lock ? 'Locked' : 'Preview'], first ? `Signature weapon of ${first}${rest.length ? ` and ${rest.length} more` : ''}.` : `${armoryRole(d)}.`, lock, [
         ...(hasGunsmith(d) && !lock ? [quiet('armory-gunsmith', 'Gunsmith', `Sights and attachments for the ${d.displayName} on one page, the gun turning as you change it (G)`, () => o.gunsmith())] : []),
         ...(hear ? [quiet('armory-sound', 'Fire sound', `Hear the ${d.displayName} fire (controller X)`, hear)] : []),
         loadout,
@@ -120,7 +120,7 @@ export function weaponCard(o: WeaponCardOptions): WeaponCard {
       more.hidden = true;
       built.hidden = false;
       built.replaceChildren(statRows(stats));
-      return tell(d, ['check', 'On it', `${on.length} of ${ATTACHMENTS_PER_GUN} attachments`], [sight, ...on].filter(Boolean).join(' · ') || 'As it comes.', null, []);
+      return tell(d, ['check', `${on.length} of ${ATTACHMENTS_PER_GUN} attachments`], [sight, ...on].filter(Boolean).join(' · ') || 'As it comes.', null, []);
     },
     again: tryIt,
   };

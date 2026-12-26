@@ -1,5 +1,6 @@
 import { getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import { SOUNDS, type AudioSystem, type SoundId } from '../../audio/audio.ts';
+import { browserTookEscape } from '../../fullscreen.ts';
 import { PAD } from '../../inputMode.ts';
 import { myOptics } from '../../opticPrefs.ts';
 import { armorySections } from '../armoryData.ts';
@@ -60,6 +61,8 @@ export interface ArmoryPage {
   key(e: KeyboardEvent): boolean;
   pad(button: number): boolean;
   scroll(px: number): boolean;
+  /** Say what this one is without showing it (the browser tests read every one's words). */
+  tell(weapon: string): void;
 }
 
 export function armoryPage(o: ArmoryOptions): ArmoryPage {
@@ -70,6 +73,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
   let shown = [o.shown, o.kept.shown, yours].find((id) => !!id && labels.has(id)) ?? sections[0]!.weapons[0]!.id;
   /** One was picked to be looked at: Enter (or A) once more goes into the range with it. */
   let picked = o.shown === shown ? shown : null;
+  // (One asked for stands in the list, whatever was looked for there before.)
+  if (picked && !getWeapon(picked).displayName.toLowerCase().includes(o.kept.query.trim().toLowerCase())) o.kept.query = '';
 
   const tell = (d: WeaponDefinition) => {
     const play = smithing ? card.build(d, gunsmithStats(d, myOptics())) : card.show(d);
@@ -182,6 +187,7 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
     for (const e of [list.box, list.foot]) e.hidden = on;
     smith.hidden = !on;
     stage.turnAlone(on);
+    frame.arrows(on ? [['← →', 'LB RB', 'Slot'], ['↑ ↓', '✛', 'Choice']] : null);
     root.scrollTop = 0;
     tell(getWeapon(shown));
   };
@@ -219,9 +225,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
   return {
     root,
     step: (dir) => (smithing ? void gunsmithMove(smith, dir, 0) : list.step(dir)),
-    leave() {
-      frame.leave();
-    },
+    leave: () => frame.leave(),
+    tell: (weapon) => tell(getWeapon(weapon)),
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       if (!smithing) {
@@ -230,8 +235,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
         return true;
       }
       if (e.key === 'Escape' || e.key === 'Backspace') {
-        // (Held down it closes the Gunsmith, not the page after it.)
-        if (!e.repeat) closeGunsmith();
+        // (One press, one step: held down, or gone into leaving fullscreen, it closes nothing.)
+        if (!e.repeat && !browserTookEscape(e)) closeGunsmith();
       } else if (e.key.startsWith('Arrow')) smithMove(e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0);
       else if (e.key === ',' || e.key === '.') stage.turn(e.key === '.' ? 1 : -1);
       else if (!(e.key === 'Enter' && e.repeat)) return false;

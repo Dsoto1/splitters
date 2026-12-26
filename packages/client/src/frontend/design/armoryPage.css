@@ -37,8 +37,8 @@
 #menu .armory.tt-design .a-load { position: absolute; left: var(--a-x); top: var(--a-foot); width: calc(var(--s) * 200); height: max(3px, calc(var(--s) * 4)); translate: -50% -50%; overflow: hidden; background: rgb(190 201 221 / 0.18); }
 #menu .armory.tt-design .a-load[hidden] { display: none; }
 #menu .armory.tt-design .a-load > i { display: block; height: 100%; background: var(--d-cyan); transform: scaleX(0); transform-origin: 0 50%; }
-/* It did not come: a sentence over the plinth, under the picture. */
-#menu .armory.tt-design .a-failed { position: absolute; left: var(--a-x); top: calc(var(--a-foot) + var(--s) * 30); display: grid; justify-items: center; gap: max(6px, calc(var(--u) * 10)); width: max-content; max-width: min(calc(var(--s) * 420), 100% - 24px); translate: -50% -100%; text-align: center; font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.3 var(--d-body); color: var(--d-text); }
+/* It did not come: a sentence between the picture and the plinth, the button in its middle. */
+#menu .armory.tt-design .a-failed { position: absolute; left: var(--a-x); top: calc(var(--a-foot) + var(--u) * 19); display: grid; justify-items: center; gap: max(6px, calc(var(--u) * 10)); width: max-content; max-width: min(calc(var(--s) * 640), 100% - 24px); translate: -50% -100%; text-align: center; font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.3 var(--d-body); color: var(--d-text); }
 #menu .armory.tt-design .a-failed[hidden] { display: none; }
 /* The two turn signs in boxes, close under the plinth. */
 #menu .armory.tt-design .spin-bar { left: var(--a-x); top: var(--a-turn); gap: calc(var(--s) * 19); }
@@ -49,6 +49,7 @@
 /* ---- what is said of it, under the stage */
 #menu .armory.tt-design #armory-info { position: absolute; left: max(calc(50% + 50vw - var(--a-mid) - var(--s) * 360), calc(var(--u) * 79 + var(--c-list))); top: calc(var(--s) * 503); bottom: auto; display: flex; width: var(--c-wide); min-height: 0; margin: 0; }
 #menu .armory.tt-design .a-plate { height: calc(var(--u) * 21); margin: calc(var(--u) * 5) 0 calc(var(--u) * -5.5); padding-left: 0; background: none; }
+#menu .armory.tt-design .a-plate > b { font: inherit; }
 #menu .armory.tt-design .a-others { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 10); }
 #menu .armory.tt-design .a-quiet { height: max(var(--d-hit), 24px, calc(var(--u) * 38)); padding: 0 calc(var(--u) * 16); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); }
 #menu .armory.tt-design .a-quiet:hover { color: var(--d-text); box-shadow: inset 0 0 0 1px #2f87a8; }
@@ -85,30 +86,33 @@
 /* (Two columns: what it is and what to do at the left, its stats at the right.) */
 @media (min-width: 680px) {
   #menu .armory.smithing.tt-design #armory-info { display: grid; grid-template: repeat(4, auto) minmax(0, 1fr) / minmax(0, 0.9fr) minmax(0, 1fr); column-gap: calc(var(--u) * 36); }
-  #menu .armory.smithing.tt-design #armory-info > *, #menu .armory.smithing.tt-design .c-acts { grid-column: 1; }
-  #menu .armory.smithing.tt-design #armory-info > .a-built { grid-area: 1 / 2 / -1; align-self: start; padding-top: calc(var(--u) * 5); }
+  #menu .armory.smithing.tt-design #armory-info > *, #menu .armory.smithing.tt-design .c-acts { grid-area: auto / 1; }
+  #menu .armory.smithing.tt-design #armory-info > .a-built { grid-area: 1 / 2 / -1; align-self: start; justify-self: stretch; padding-top: calc(var(--u) * 5); }
   #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc(var(--u) * 330); }
-  #menu .armory.smithing.tt-design .a-plate { gap: calc(var(--u) * 13); }
-  #menu .armory.smithing.tt-design .a-plate > svg { margin-right: calc(var(--u) * -4.5); }
 }
 
 /* ---- Wide screens: five in a row; the stage's middle is the middle of what the list leaves, the words stand under it as everywhere. */
 @media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
   #menu .armory.tt-design main {
     --c-n: 5; --a-end: calc((100vw - min(100vw, var(--u) * 1600)) / 2 + var(--u) * 55 + var(--c-list)); /* the list's */
-    --a-mid: calc((100vw - var(--a-end)) / 2); --c-wide: min(calc(var(--u) * 751), 100vw - var(--a-end) - var(--u) * 64); --t: calc(var(--c-tile) / 270);
+    --a-mid: calc((100vw - var(--a-end)) / 2); --c-wide: min(calc(var(--u) * 720), 100vw - var(--a-end) - var(--u) * 77); --t: calc(var(--c-tile) / 270);
   }
   #menu .armory.tt-design #armory-info > .c-do { align-self: stretch; }
+  #menu .armory.smithing.tt-design main { --a-long: 500; }
+  #menu .armory.smithing.tt-design #armory-info { grid-template-columns: calc(var(--u) * 278) minmax(0, 1fr); column-gap: calc(var(--u) * 28); }
+  #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc(var(--u) * 278); }
+  #menu .armory.smithing.tt-design .c-equip { white-space: nowrap; }
+  #menu .armory.tt-design .a-built .c-stat { grid-template-columns: calc(var(--u) * 78) minmax(0, 1fr) 3.6em; gap: calc(var(--u) * 10); }
 }
 
 /* ---- Two narrow columns, or a window higher than wide: the list at the left, the stage in the right half with the words under it. */
 @media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
-  #menu .armory.tt-design main { --c-n: 2; --s: calc(48vw / 470); --a-mid: 24vw; --a-long: 400; }
+  #menu .armory.tt-design main { --c-n: 2; --c-wide: calc(100vw - var(--c-list) - var(--u) * 134); --s: calc(48vw / 470); --a-mid: 24vw; --a-long: 400; }
   #menu .armory.tt-design #armory-info { top: calc(var(--s) * 503); }
   #menu .armory.smithing.tt-design main { --a-long: 440; }
   #menu .armory.smithing.tt-design #armory-info { display: flex; }
-  #menu .armory.smithing.tt-design #armory-info > .a-built { align-self: stretch; margin-top: calc(var(--u) * 20); }
-  #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc(48vw - var(--u) * 55 - 20px); }
+  #menu .armory.smithing.tt-design #armory-info > .a-built { align-self: stretch; margin: calc(var(--u) * 20) 0 calc(var(--u) * 12); }
+  #menu .armory.smithing.tt-design .c-nameline { --c-wide: inherit; }
   #menu .armory.tt-design .gunsmith-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #menu .armory.tt-design .gunsmith-choices { grid-template-columns: minmax(0, 1fr); }
 }
@@ -118,7 +122,7 @@
   #menu .armory.tt-design main {
     --a-words: 178px; --c-wide: calc(50vw - 12px - max(14px, env(safe-area-inset-right))); --a-mid: calc(var(--c-wide) / 2 + max(14px, env(safe-area-inset-right)));
     --a-room: calc(100vh - var(--c-bars, calc(var(--u) * 147)) - var(--a-words)); --s: calc(min(var(--a-room), (50vw - 130px) * 0.74) / 420); --a-down: calc((var(--a-room) - var(--s) * 420) / 2);
-    --a-ring: calc(var(--a-down) + var(--s) * 216); --a-gun: calc(var(--a-down) + var(--s) * 209); --a-foot: calc(var(--a-down) + var(--s) * 383); --a-turn: var(--a-gun); --a-long: 540;
+    --a-ring: calc(var(--a-down) + var(--s) * 216); --a-gun: calc(var(--a-down) + var(--s) * 209); --a-foot: calc(var(--a-down) + var(--s) * 383); --a-turn: var(--a-gun); --a-long: 480;
   }
   #menu .armory.tt-design nav { margin-left: -14px; }
   #menu .armory.tt-design .c-stage { width: 50vw; }
@@ -131,6 +135,7 @@
   #menu .armory.tt-design .c-bio { margin: 2px 0 0; font-size: 13px; line-height: 16px; }
   #menu .armory.tt-design .c-equip { height: max(var(--d-hit), 34px); margin-top: 7px; padding: 0 16px; font-size: 16px; white-space: nowrap; }
   #menu .armory.smithing.tt-design #armory-info { column-gap: 16px; }
+  #menu .armory.smithing.tt-design main { --a-long: 480; } /* (Clear of the turn signs beside it.) */
   #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc((50vw - 42px) * 0.46); }
   #menu .armory.smithing.tt-design .c-equip { gap: 8px; padding: 0 11px; font-size: min(16px, 1.95vw); }
   #menu .armory.tt-design .a-built .c-stat { grid-template-columns: 62px minmax(0, 1fr) 3.7em; gap: 8px; }

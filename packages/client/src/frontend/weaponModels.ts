@@ -22,6 +22,8 @@ export interface WeaponOnShow {
   node: TransformNode;
   /** How tall it stands (m). */
   tall: number;
+  /** How far it reaches from its middle to its side (m), whichever way it is turned, with what is fitted on it now. */
+  reach(): number;
   /** Its sight and its attachments as your loadout has them now. */
   dress(): Promise<void>;
   free(): void;
@@ -101,10 +103,22 @@ export class WeaponModels {
     await dress().catch(() => undefined);
     const until = performance.now() + READY_MS;
     while (!scene.isDisposed && !model.getChildMeshes().every((m) => m.isReady(true)) && performance.now() < until) await new Promise((r) => setTimeout(r, 30));
+    let measured = 0;
+    let reach = 0;
     return {
       id: d.id,
       node,
       tall: (max.y - min.y) * k,
+      reach() {
+        // (What is fitted comes with its own file: measured anew once other parts are there.)
+        const parts = model.getChildMeshes();
+        const now = parts.reduce((n, m) => (n * 31 + m.uniqueId) % 1e12, 1);
+        if (now !== measured) {
+          measured = now;
+          reach = Math.max(0, ...parts.flatMap((m) => (m.computeWorldMatrix(true), m.getBoundingInfo().boundingBox.vectorsWorld.map((v) => Math.hypot(v.x - node.position.x, v.z - node.position.z)))));
+        }
+        return reach;
+      },
       dress,
       free() {
         gone = true;

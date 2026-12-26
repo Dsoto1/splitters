@@ -12,8 +12,9 @@ import { Turntable, type TurntableOptions } from './turntable.ts';
  */
 /** Side on with its muzzle to the left, as the pictures draw them, a little turned: one sees that it is round (radians). */
 const FACING = Math.PI / 2 - 0.12;
-/** How fast it turns by itself in the Gunsmith (radians/s). */
+/** How fast it turns by itself in the Gunsmith (radians/s), and how it comes back to its side after it (of the way, a second). */
 const SLOW = 0.35;
+const HOME = 6;
 /** The bar shows once a weapon has been on its way this long (ms): one that is here already shows none. */
 const BAR_AFTER = 150;
 /** How far the bar is once the file is in: the rest is building it. */
@@ -35,6 +36,7 @@ export class WeaponStage extends Turntable {
   /** Its way to the front of the bar. */
   private filled = 0;
   private alone = false;
+  private home = false;
   private readonly frame: { remove(): void };
 
   constructor(private readonly o: TurntableOptions & { /** Which weapon stands there in full now; '': none. */ stands(id: string): void }) {
@@ -54,17 +56,22 @@ export class WeaponStage extends Turntable {
   }
 
   protected feet(room: DOMRect): Pick<Stand, 'x' | 'y' | 'metre'> {
-    const metre = Math.min(room.width / SHOW_SIZE, room.height / Math.max(0.1, this.on?.tall ?? 0));
-    return { x: room.left + room.width / 2, y: room.top + room.height / 2 + STAGE_EYE * metre, metre };
+    const x = room.left + room.width / 2;
+    // (Smaller where what is fitted on it, a pistol's suppressor, would end past the window's side.)
+    const side = (this.box.getBoundingClientRect().right - x) * 0.97;
+    const metre = Math.min(room.width / SHOW_SIZE, room.height / Math.max(0.1, this.on?.tall ?? 0), side / Math.max(0.1, this.on?.reach() ?? 0));
+    return { x, y: room.top + room.height / 2 + STAGE_EYE * metre, metre };
   }
 
   protected spin(radians: number, flick = 0): void {
+    this.home = false;
     this.yaw += radians;
     this.speed = flick;
   }
 
   private step(dt: number): void {
     if (this.alone && !this.held && this.speed === 0) this.yaw += SLOW * dt;
+    if (this.home) this.yaw *= Math.exp(-dt * HOME);
     if (this.speed !== 0) {
       this.yaw += this.speed * dt;
       this.speed *= Math.exp(-dt * 3);
@@ -89,6 +96,7 @@ export class WeaponStage extends Turntable {
     const token = ++this.token;
     this.asked = d;
     this.clear();
+    this.home = false;
     this.yaw = this.speed = this.filled = 0;
     this.since = performance.now();
     this.failed.hidden = true;
@@ -123,9 +131,14 @@ export class WeaponStage extends Turntable {
     if (d.id !== this.asked?.id) this.models.soon(d, near);
   }
 
-  /** In the Gunsmith it turns slowly by itself, but where less motion is asked for. */
+  /** In the Gunsmith it turns slowly by itself; after it, it comes back to its side the short way. Where less motion is asked for, neither. */
   turnAlone(on: boolean): void {
-    this.alone = on && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.alone = on && !calm;
+    this.home = !on;
+    if (on) return;
+    this.speed = 0;
+    this.yaw = calm ? 0 : Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
   }
 
   private clear(): void {

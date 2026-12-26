@@ -1,7 +1,7 @@
 import { PAD } from '../../inputMode.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
 import { el } from '../setupControls.ts';
-import { footer, header, kicker, lowBar, title, type HeaderOptions } from './parts.ts';
+import { footer, header, kicker, lowBar, setFootKeys, title, type FootKey, type HeaderOptions } from './parts.ts';
 import type { PickList } from './pickList.ts';
 import type { Turntable } from './turntable.ts';
 import './collection.css';
@@ -32,6 +32,8 @@ export interface CollectionFrame {
   bar: ReturnType<typeof lowBar>;
   /** Someone types into the search, or is done with it. */
   finding(on: boolean): void;
+  /** What the footer says of the arrows (a controller's directions) while they go through something else than the list; null: the list again. */
+  arrows(keys: readonly FootKey[] | null): void;
   /** A key, a controller's button, its right stick: whether the page took it. */
   key(e: KeyboardEvent): boolean;
   pad(button: number): boolean;
@@ -59,12 +61,9 @@ export function collectionFrame(o: FrameOptions): CollectionFrame {
     list.foot,
     o.card,
   );
-  const root = el(
-    'div',
-    { class: 'screen collection tt-design' },
-    el('div', { class: 'd-page' }, header(o), main, footer(el('span', { textContent: 'Player profile' }), [['← →', '✛', o.one], [', .', 'LT RT', 'Turn'], ['ESC', 'B', 'Back']], 'star')),
-    bar.el,
-  );
+  const keysOf = (arrows: readonly FootKey[]): FootKey[] => [...arrows, [', .', 'LT RT', 'Turn'], ['ESC', 'B', 'Back']];
+  const foot = footer(el('span', { textContent: 'Player profile' }), keysOf([['← →', '✛', o.one]]), 'star');
+  const root = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(o), main, foot), bar.el);
 
   // ---------------------------------------------------------------- a controller
 
@@ -113,6 +112,7 @@ export function collectionFrame(o: FrameOptions): CollectionFrame {
       root.classList.toggle('c-finding', on);
       root.scrollTop = 0;
     },
+    arrows: (keys) => setFootKeys(foot, keysOf(keys ?? [['← →', '✛', o.one]])),
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const way = ARROWS[e.key];

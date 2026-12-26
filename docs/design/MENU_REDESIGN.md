@@ -11,8 +11,8 @@ reinterpret the design or substitute another aesthetic."
 ## Order
 
 1. **Match Setup**: its four tabs, Change Mode, and the shared parts below. (Landed 24 Dec 2026.)
-2. **Collection**: the character page (*Characters* below), with the five paintings of 03:28 UTC, `menu-reference/portraits/`. (This landing.)
-3. Armory and Story, 4. Home.
+2. **Collection**: the character page (*Characters* below), with the five paintings of 03:28 UTC, `menu-reference/portraits/`. (Landed 26 Dec 2026.)
+3. **Armory** (*The Armory* below; this landing), then Story, 4. Home.
 
 A screen that hasn't had its turn stays exactly as it is. MapMaker's editor isn't touched; its picture gives context only.
 
@@ -354,8 +354,8 @@ five paintings and six mock-ups in `portraits/`. The brief with GPT's answers: `
 its keys and controller), `characterList.ts` (the portraits, what stands over and under them), `characterCard.ts` (who is shown), `stage.ts` (painting and
 figure), `collection.css`; `frontEnd.ts` keeps who there is, the locks and what is yours. It is a chunk of its own, fetched half a second after the menu is up.
 
-**The Armory keeps the old page's looks until its own turn.** It shares names and rules with the old character page (`.screen.characters`, `.char-…` in
-`style.css`), so those rules stay, and `collection.css` answers them under `.tt-design` only.
+The frame, the list and what turns on the stage are the Armory's too since the third landing: `collectionFrame.ts`, `pickList.ts`, `turntable.ts`,
+`startKit.ts` (what one starts with), `aboutSheet` in `characterCard.ts`.
 
 ### Where each of the old page's controls is now
 
@@ -434,6 +434,55 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 **A painting for another look:** its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>` (its head says where
 the five are) and the content build. The figure, the words and the ten-across list follow by themselves; the test asks for each file, its size and its look.
+
+## The Armory (the third landing)
+
+The picture: `armory.jpg`; no picture shows its Gunsmith, a phone, a loading or a locked weapon. The brief with every measure and choice:
+`2026-12-26-armory-story-brief.md`. The code: `design/armoryPage.ts` (the page, its Gunsmith, its keys), `weaponStage.ts` (ring, plinth, the bar and what
+is said when a model doesn't come), `weaponCard.ts` (what is said of a weapon), `armoryPage.css` (only what is otherwise than Characters), `frontend/weaponModels.ts`
+(the weapon's own model, never another); `frontEnd.ts` keeps the locks, whose look you have and the way into the range. What it can do: docs/ARSENAL.md.
+
+### Where each of the old page's controls is now
+
+| Before | Now |
+|---|---|
+| `.char-tile[data-weapon]` (a click shows; Enter / A again or a double-click tries it), its star, its lock | the same; a held key does nothing more, and arrows only move the focus |
+| The strip of categories, Q / E, LB / RB | `#armory-where` under the list names the category in view and opens the list of them (`#armory-sections`, `#armory-section-…`); the keys as before |
+| `#armory-search`, `#armory-favs-only` | two signs at the tabs' end, `#armory-find` and `#armory-favs-only`. It finds by the weapon's name; before, by its lock's words too |
+| Panel: name, role, description, range note, tags, stat bars; `#armory-optic`, `#armory-attach-…` | the plate (EQUIPPED, PREVIEW or LOCKED, and the category), `#armory-name`, a line of text; the rest in the sheet behind the "i" (`#armory-more` opens `#armory-about`), at every size |
+| `#armory-try`, `#armory-gunsmith`, `#armory-sound`, `#armory-test-loadout` | under the text; locked, the first says how it opens and stays in reach of the focus |
+| The Gunsmith | a mode of the page: slots and choices in the list's place, the weapon larger, its stats beside its name. Esc, Backspace, B go back one step |
+| A phone's sheet and its toggle | gone: the phone's page scrolls, `#armory-try-again` in the slim bar while the button is out of view |
+| Back, always to Home | names where one came from, and goes there, as on Characters |
+
+### The Armory, desktop (units of 1600 × 900: left–right, top–bottom)
+
+Header, tabs, list and stage box are Characters'.
+
+| Part | Across | Down |
+|---|---|---|
+| Weapons, two across, three rows in view | 55–379, 391–715 | from 307, each 148, 12 between |
+| The weapon on its tile, from the side, against the upper edge | 282 wide | |
+| The ring, radius 211 outside, 187 inside | centre 1154 | centre 302 |
+| The weapon, its longest side 373, its head to the left, turned 7° | centre 1155 | centre 295 |
+| The plinth, 376 × 55, a second line 6 lower | centre 1154 | centre 469 |
+| The turn signs in boxes of 72 × 67, DRAG TO ROTATE between them | 1003–1305 | 493–561 |
+| The plate; the name; one line of text | from 794 | 597–613; 628–666; 684–703 |
+| TRY IT IN THE RANGE; Gunsmith, Fire sound, Try my loadout | from 794 | in the empty room under the text, not drawn |
+
+**The weapon stands there as the figure does:** the game's one canvas in the page's stage, the scene seen through, its longest side 0.95 m whatever it is, the stage's own two strengths
+of light. Its tile's picture stands in its place until the model is there, a bar on the plinth after 0.15 s; where it can't be had, the picture stays with a sentence and TRY AGAIN.
+
+### The Armory at the sizes the pictures don't show
+
+| Size | What changes |
+|---|---|
+| 1800 px wide or more, 16 : 9 or wider, 700 px high or more | Five weapons across; the stage stands in the middle of what the list leaves. |
+| 680 to 1023 px wide and at least 760 high, or higher than wide | The stage in the right half, the words under it; in the Gunsmith the stats under those, slots two across, choices one. |
+| A phone on its side, a small and low window | The weapon between its two turn signs, the words under it, no title and no footer. |
+| Under 680 px wide | The phone's page: stage, five rows of weapons, the words, the buttons. While one searches, the stage makes room. |
+
+`E2E_ONLY=armorypage` opens the page and its Gunsmith at eighteen sizes, and at each looks whether every button, number and select stands in the window, whole and uncovered.
 
 ## Sizes the pictures don't show
 
