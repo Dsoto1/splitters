@@ -184,7 +184,7 @@ describe('who is shown', () => {
   it('yours: their weapon, and the way to it in the Armory; no EQUIP', () => {
     expect(says('.c-plate')).toBe('Equipped/Historical');
     expect(all('.c-equip')).toEqual([]);
-    expect(says('#char-weapon')).toBe('Signature weaponObsidian SpearArmory');
+    expect(says('#char-weapon')).toBe('Signature weaponSpearArmory');
     press(one('#char-weapon'));
     expect(asked.armory).toHaveBeenLastCalledWith('core.spear');
     press(one('#char-tab-armory'));

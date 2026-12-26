@@ -33,7 +33,8 @@ export class El extends FakeElement {
   /** A list of selectors, each of tags, classes, ids and attributes, inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
   querySelectorAll(s: string): El[] {
     const ways = s.split(',').map((w) => w.trim().split(/\s+/));
-    return (this.all() as El[]).filter((e) => ways.some((w) => e.at(w)));
+    // (Not the bare text among the children: that is no element.)
+    return this.all().filter((e): e is El => e instanceof El && ways.some((w) => e.at(w)));
   }
   override querySelector(s = ''): El | null {
     return this.querySelectorAll(s)[0] ?? null;
@@ -62,7 +63,7 @@ export class El extends FakeElement {
     return (this.children.at(-1) as El | undefined) ?? null;
   }
   get lastElementChild(): El | null {
-    return this.lastChild;
+    return this.children.filter((c): c is El => c instanceof El).at(-1) ?? null;
   }
   get previousElementSibling(): El | null {
     return this.beside(-1);

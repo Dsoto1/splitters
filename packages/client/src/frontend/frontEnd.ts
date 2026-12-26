@@ -788,8 +788,11 @@ export class FrontEnd {
     if (this.screen === 'characters' && screen !== 'characters') this.scene.resetSpin();
     // The character shown stays while you switch Character Select's tabs; leaving (or coming back) shows your own.
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
-    // Back (and Choose) on Character Select return to the screen that opened it.
-    if (screen === 'characters' && this.screen !== 'characters') this.charFrom = this.screen;
+    // Back (and Choose) on Character Select return to the screen that opened it; its search starts empty.
+    if (screen === 'characters' && this.screen !== 'characters') {
+      this.charFrom = this.screen;
+      this.charKept.query = '';
+    }
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
     if (screen !== 'play') {
@@ -801,7 +804,6 @@ export class FrontEnd {
     // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
     // (Not when the couch screen opens the Play picker, which sits on the main menu: closing it does.)
     if (couchSeats() > 1 && !this.quickOpen && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
-    if (screen !== 'characters') this.charKept.query = '';
     this.screen = screen;
     this.footer.dataset.screen = screen;
     this.scene.setLook(this.previewed ?? this.look);
