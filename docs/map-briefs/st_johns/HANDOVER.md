@@ -3,6 +3,12 @@
 Written 25 December 2026 by the campus session (lane B, `claude/cool-allen-ckicpb`), for somebody who has never seen this campus. **The owner's direction, 25 December, 19:56 UTC** (oversight list,
 `wip/gpt-engine-audit`, MASTER.md, "Lane coordination"): lane A takes the next campus work, beginning with the dorm floors; lane B finishes what is under way.
 
+> **State of 26 December, 00:50 UTC (lane A).** The map and this folder are lane A's since 00:11:08 UTC (main `ebd931bd0`, content `de9c985e4a38`: steps 37 to 39 are on it, section 2 is done).
+> The scripts, the lists that still wait and the two pages they lean on (`CAPACITY.md`, `BUILDINGS.md`) lie in this folder now, as they were on `claude/cool-allen-ckicpb` at `65f501027`.
+> **Our campus round, `wip/campus-pieces-3`** (behind the two lanes' drawing rounds), holds the third set of pieces, the tower's piece and three steps on the map:
+> 40 `dorm-floors` (seed 235), 41 `drill-course` (205), 42 `rappel-tower` (206), and `steps-42-coverage.json` (207) on the coverage map. The next free step number is 43.
+> With them: 2,856 solid blocks of 3,000, 1,447 props of 1,500, 120 kinds of 120, 220 lights of 256, 132 draws of 136. Rows 1 to 8 of section 4 still need the owner's yes; row 9 is done with this round, without list 208 (out for good, lane B 26 December, 00:28 UTC).
+
 - **The map's one writer** is this session until steps 37 to 39 are on main. Then lane B's lead writes the moment into HANDOFF, and `maps/st_johns.json`, this folder, `content/setpieces/campus.json` and `content/tiles/core.json` are lane A's.
 - **Order of reading:** this page, [the sum of everything that waits](../../verify/2026-12-25-sum/README.md), `STATUS.md` (row by row, with every page and picture), `scripts/README.md`.
 - **The other sessions' branches,** where some lists live: `wip/stj-athletics` (seen at `c3f178cfcf`), `wip/stj-architecture` (`0d454a594d`), `wip/stj-capacity` (`f1be7a6916`). They are not on main: fetch them, and don't let them be pruned before their lists have landed.
