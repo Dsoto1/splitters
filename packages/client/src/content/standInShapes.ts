@@ -1,0 +1,127 @@
+import type { WeaponDefinition } from '@tiletrigger/shared';
+
+/**
+ * What a gun, a blade or a shield is drawn as while its own model can't be had (models.ts, `procedural/shape/<weapon>`):
+ * a few plain boxes laid out by the weapon's own points (its grip, support, shoulder and muzzle), so the hands fit, the
+ * flash leaves the barrel's end and the sights sit where the eye looks. Dark and neutral, and no bigger than the model
+ * it stands for. Made in code: there is no second file that could fail as well.
+ */
+export interface ShapeBox {
+  name: string;
+  /** Width, height and length (x, y, z), and the middle, in the weapon's model space (+z the barrel, +y up). */
+  size: [number, number, number];
+  at: [number, number, number];
+  tone: 'body' | 'metal' | 'grip';
+  /** Turned about x (a raked grip, a stock's slope) and about z (a second box turned an eighth: a round tube). */
+  tilt?: number;
+  roll?: number;
+}
+
+export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c' };
+
+/** How far above the muzzle's line the sights reach. */
+const SIGHT = 0.022;
+
+type P3 = readonly [number, number, number];
+type Shaped = Pick<WeaponDefinition, 'category' | 'kind' | 'guard'> & { view: Pick<WeaponDefinition['view'], 'hold' | 'muzzleAt' | 'modelScale'> };
+
+export function weaponShape(def: Shaped): ShapeBox[] {
+  const { hold, muzzleAt, modelScale } = def.view;
+  const out: ShapeBox[] = [];
+  const add = (name: string, tone: ShapeBox['tone'], size: [number, number, number], at: [number, number, number], turn: { tilt?: number; roll?: number } = {}) => void out.push({ name, tone, size, at, ...turn });
+  /** From one end to the other along the barrel, round enough from two boxes. */
+  const tube = (name: string, tone: ShapeBox['tone'], width: number, y: number, from: number, to: number) => {
+    const side = width * 0.92;
+    for (const roll of [0, Math.PI / 4]) add(`${name}${roll ? '2' : ''}`, tone, [side, side * 0.72, to - from], [0, y, (from + to) / 2], { roll });
+    add(`${name}3`, tone, [side * 0.72, side, to - from], [0, y, (from + to) / 2]);
+  };
+  const grip = hold.grip as P3;
+
+  if (def.guard) {
+    // A shield: its guard's own width and height (drawn scaled), its corners cut, a boss and a bar to hold it by.
+    const [w, h] = [def.guard.size[0] / (modelScale?.[0] ?? 1), def.guard.size[1] / (modelScale?.[1] ?? 1)];
+    add('face', 'body', [w * 0.98, h * 0.72, 0.022], [0, 0, 0.01]);
+    add('faceTall', 'body', [w * 0.72, h * 0.98, 0.02], [0, 0, 0.01]);
+    add('boss', 'metal', [w * 0.3, h * 0.2, 0.02], [0, 0, 0.025]);
+    add('bar', 'grip', [0.12, 0.03, 0.025], [0, 0, grip[2] + 0.02]);
+    return out;
+  }
+  if (hold.style === 'melee') {
+    // Every blade is about as long before its middle as its handle is behind it.
+    const end = Math.abs(grip[2]) + 0.07;
+    const guard = Math.min(grip[2] + 0.09, end - 0.1);
+    add('handle', 'grip', [0.024, 0.03, guard + end], [0, grip[1], (guard - end) / 2]);
+    add('guard', 'metal', [0.03, 0.055, 0.014], [0, grip[1], guard]);
+    add('blade', 'metal', [0.008, 0.042, end - guard - 0.03], [0, grip[1], (guard + end - 0.03) / 2]);
+    add('tip', 'metal', [0.008, 0.022, 0.03], [0, grip[1], end - 0.015]);
+    return out;
+  }
+  if (!muzzleAt) {
+    // A gun on a stand (turrets, sentries).
+    add('body', 'body', [0.16, 0.17, 0.36], [0, 0.04, -0.12]);
+    tube('barrel', 'metal', 0.05, 0.05, 0.05, 0.54);
+    add('post', 'metal', [0.06, 0.26, 0.06], [0, -0.17, -0.1]);
+    add('foot', 'grip', [0.3, 0.03, 0.3], [0, -0.29, -0.1]);
+    return out;
+  }
+  const muzzle = muzzleAt as P3;
+  const [, y, front] = muzzle;
+  const handle = (height: number, width: number) => add('grip', 'grip', [width, height, 0.036], [0, grip[1] - 0.012, grip[2]], { tilt: 0.3 });
+  const sights = (rear: number) => {
+    add('sightFront', 'grip', [0.005, SIGHT, 0.008], [0, y + SIGHT / 2, front - 0.02]);
+    for (const x of [-0.008, 0.008]) add(`sightRear${x < 0 ? 'L' : 'R'}`, 'grip', [0.005, SIGHT, 0.01], [x, y + SIGHT / 2, rear]);
+  };
+
+  if (hold.style === 'pistol') {
+    const rear = Math.max(-front, grip[2] - 0.04);
+    add('slide', 'metal', [0.022, 0.03, front - rear], [0, y - 0.005, (front + rear) / 2]);
+    add('frame', 'body', [0.02, 0.018, (front - rear) * 0.8], [0, y - 0.028, rear + (front - rear) * 0.42]);
+    const top = y - 0.02;
+    const low = grip[1] - 0.018;
+    add('grip', 'grip', [0.022, top - low, 0.036], [0, (top + low) / 2, grip[2]], { tilt: 0.16 });
+    add('guard', 'body', [0.008, 0.006, 0.045], [0, y - 0.06, grip[2] + 0.05]);
+    sights(rear + 0.015);
+    return out;
+  }
+
+  const support = (hold.support ?? [0, 0, front / 2]) as P3;
+  const shoulder = (hold.shoulder ?? [0, 0, -front]) as P3;
+  if (def.category === 'explosive' && shoulder[2] > -front * 0.7) {
+    // Carried on the shoulder: an open tube, wider at both ends.
+    tube('tube', 'body', 0.07, y, -front + 0.05, front - 0.09);
+    tube('mouth', 'metal', 0.09, y, front - 0.1, front);
+    tube('vent', 'metal', 0.085, y, -front, -front + 0.07);
+    handle(0.066, 0.03);
+    add('foregrip', 'grip', [0.034, Math.max(0.04, y - support[1]), 0.05], [0, (y + support[1]) / 2 - 0.015, support[2]]);
+    sights(grip[2]);
+    return out;
+  }
+  const rear = Math.max(shoulder[2], -front) + 0.006;
+  // The body between the hands, the forestock under the front one, and the barrel out of it.
+  const back = Math.max(grip[2] - 0.05, rear + 0.03);
+  const fore = Math.max(support[2] - 0.05, back + 0.08);
+  const nose = Math.min(support[2] + 0.09, front - 0.04);
+  const wide = def.category === 'explosive' || def.category === 'special';
+  const bottom = Math.min(y - 0.05, grip[1] + 0.012);
+  add('body', 'body', [wide ? 0.06 : 0.038, y + 0.008 - bottom, fore - back], [0, (y + 0.008 + bottom) / 2, (fore + back) / 2]);
+  const under = Math.min(support[1], y - 0.03);
+  add('fore', 'grip', [wide ? 0.054 : 0.04, y + 0.004 - under, Math.max(0.05, nose - fore)], [0, (y + 0.004 + under) / 2, (nose + fore) / 2]);
+  tube('barrel', 'metal', wide ? 0.065 : def.category === 'shotgun' ? 0.034 : 0.022, y, nose - 0.01, front);
+  if (def.category === 'shotgun') tube('tubeUnder', 'metal', 0.026, y - 0.032, nose - 0.01, front - 0.06);
+  // The stock slopes from the body down to the shoulder.
+  const high = y - 0.02;
+  const reach = Math.max(0.02, back - rear);
+  const drop = Math.atan2(high - shoulder[1], reach);
+  add('stock', 'body', [0.03, 0.045, reach / Math.max(0.5, Math.cos(drop)) - 0.01], [0, (high + shoulder[1]) / 2, (back + rear) / 2], { tilt: -drop });
+  add('butt', 'grip', [0.034, 0.09, 0.022], [0, shoulder[1], rear + 0.011]);
+  handle(0.08, 0.03);
+  if (def.category === 'rifle' || def.category === 'smg') {
+    const low = Math.max(-0.095, grip[1] - 0.1);
+    const z = Math.min(grip[2] + 0.11, fore - 0.02);
+    add('magazine', 'metal', [0.024, bottom - low, 0.045], [0, (bottom + low) / 2, z], { tilt: -0.14 });
+  }
+  if (def.category === 'sniper') {
+    tube('scope', 'grip', 0.028, y + 0.024, grip[2] + 0.04, grip[2] + 0.22);
+  } else sights(back + 0.02);
+  return out;
+}

@@ -14,7 +14,7 @@ import '@babylonjs/core/Meshes/instancedMesh';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { LoadOrder } from './loadOrder.ts';
 import { freeIfSceneGone } from './sceneGone.ts';
-import { retrying } from './retryLoad.ts';
+import { madeLater, retrying } from './retryLoad.ts';
 // Side-effect import: registers the glTF 2.0 loader plugin.
 import './gltf.ts';
 import { THROWABLE_DEFS } from '@tiletrigger/shared';
@@ -53,6 +53,18 @@ export const MODEL_BASE = `${import.meta.env.BASE_URL}models/`;
 export class ModelLibrary {
   private readonly containers = new Map<string, Promise<AssetContainer>>();
 
+  /**
+   * Files that failed every try and what is drawn for them instead (`load`): the stand-in is kept under its own name,
+   * never under the right one's, so the right file can still come in (`whenRight`). `error`: how it failed.
+   */
+  private readonly standing = new Map<string, { as: string; error: unknown }>();
+  /** The path each loaded container was built from: a copy of a stand-in knows it is one. */
+  private readonly fileOf = new WeakMap<AssetContainer, string>();
+  /** Copies drawn from a stand-in: the file asked for, and the one they were made from. */
+  private readonly standIns = new WeakMap<TransformNode, { path: string; as: string }>();
+  /** Who swaps their stand-in once the right file is in, by that file; `asking` while it is asked for. */
+  private readonly swaps = new Map<string, { list: { wanted: () => boolean; again: () => void }[]; asking: boolean }>();
+
   /** Files tried again (retryLoad.ts), those that came in on a retry, and those that failed every try (tests, reports). */
   readonly loadStats = { retried: 0, recovered: [] as string[], failed: [] as string[] };
 
@@ -73,49 +85,116 @@ export class ModelLibrary {
    */
   load(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
     let p = this.containers.get(path);
-    if (!p && path.startsWith('procedural/')) {
-      p = Promise.resolve(proceduralModel(this.scene, path));
-      this.containers.set(path, p);
-    }
     if (!p) {
-      // Behind a match's characters while they load first (loadOrder.ts).
-      const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
-      const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
-      // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
-      // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
-      const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
-      // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
-      // (it has had its turn; queued again, it waited behind every character still loading).
-      let tries = 0;
-      const stats = this.loadStats;
-      p = retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
-        if (tries > 1) stats.recovered.push(path);
-        // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
-        if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
-        this.lods.set(path, takeLods(c));
-        // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
-        // the same material extras): shared detail maps on their materials.
-        if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
-        // Environment species drawn as props (MapMaker, and the game without ?env=1) take the environment's
-        // materials: the shared bark, rock and leaf pictures. Loaded on demand, so the menu never carries them.
-        if (path.startsWith('env/')) (await import('../environment/envMaterials.ts')).applyEnvMaterials(c, this.scene);
-        // Weapons with their own metal and roughness reflect a soft gradient in the map's light (bare metal drew black).
-        if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, this.scene);
-        return c;
-      });
+      // Its stand-in is up: that one, until the right file has come in (whenRight).
+      const standing = this.standing.get(path);
+      if (standing) return this.load(standing.as, soon);
+      p = this.own(path, soon);
       // Models from pack downloads (content/guns.json) fall back to the ones they replaced (a weapon's: from the
       // weapon table, which the menu loads apart: weaponTableLoader.ts).
       p = p.catch(async (e: unknown) => {
         const fallback = (await loadWeaponTable().catch(() => null))?.MODEL_FALLBACKS[path] ?? (await mountModelFallbacks().catch(() => null))?.[path];
         if (!fallback) throw e;
-        return this.load(fallback);
+        const c = await this.load(fallback);
+        this.standing.set(path, { as: fallback, error: e });
+        if (this.containers.get(path) === mine) this.containers.delete(path);
+        return c;
       });
       // Still failing: forgotten, so the next ask (a respawn, a pickup, a later copy) tries it afresh.
       const mine = p;
-      p.catch(() => (stats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
+      p.catch(() => (this.loadStats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
       this.containers.set(path, p);
     }
     return p;
+  }
+
+  /** The file itself, with its own tries (retryLoad.ts); no stand-in. */
+  private own(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
+    const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
+    if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
+    // Behind a match's characters while they load first (loadOrder.ts).
+    const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
+    const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
+    // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
+    // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
+    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
+    // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
+    // (it has had its turn; queued again, it waited behind every character still loading).
+    let tries = 0;
+    const stats = this.loadStats;
+    return retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+      if (tries > 1) stats.recovered.push(path);
+      // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
+      if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
+      this.lods.set(path, takeLods(c));
+      // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
+      // the same material extras): shared detail maps on their materials.
+      if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
+      // Environment species drawn as props (MapMaker, and the game without ?env=1) take the environment's
+      // materials: the shared bark, rock and leaf pictures. Loaded on demand, so the menu never carries them.
+      if (path.startsWith('env/')) (await import('../environment/envMaterials.ts')).applyEnvMaterials(c, this.scene);
+      // Weapons with their own metal and roughness reflect a soft gradient in the map's light (bare metal drew black).
+      if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, this.scene);
+      return known(c);
+    });
+  }
+
+  /**
+   * `copy` was drawn from a stand-in: `again` is called once the file it stands for is in (at once if it is by now),
+   * so whoever drew it draws it anew. The file is asked for at madeLater's times, once for everybody, as long as somebody
+   * still wants it (`wanted`: false once the copy has gone) and the scene is up. Does nothing for a copy of the right file.
+   */
+  whenRight(copy: TransformNode, wanted: () => boolean, again: () => void): void {
+    const path = this.standIns.get(copy)?.path;
+    if (!path) return;
+    let s = this.swaps.get(path);
+    if (!s) this.swaps.set(path, (s = { list: [], asking: false }));
+    s.list.push({ wanted, again });
+    if (!s.asking) void this.askAgain(path, s);
+  }
+
+  private async askAgain(path: string, s: { list: { wanted: () => boolean; again: () => void }[]; asking: boolean }): Promise<void> {
+    s.asking = true;
+    const wanted = () => !this.scene.isDisposed && (s.list = s.list.filter((x) => x.wanted())).length > 0;
+    const standing = this.standing.get(path);
+    // (The first of madeLater's tries is the one that failed already: the stand-in is up since.)
+    const c = standing ? await madeLater((n) => (n ? this.own(path) : Promise.reject(standing.error)), wanted).catch(() => null) : null;
+    s.asking = false;
+    if (this.scene.isDisposed) return;
+    // (Nobody wants it any more: let go, with the memory of a sharper copy's maps.)
+    if (c && !wanted()) c.dispose();
+    else if (c) {
+      this.standing.delete(path);
+      this.containers.set(path, Promise.resolve(c));
+      if (!this.loadStats.recovered.includes(path)) this.loadStats.recovered.push(path);
+    }
+    // Still missing: the stand-in stays, and the next copy made from it has the file asked for once more, for all.
+    if (this.standing.has(path)) return void (s.list.length || this.swaps.delete(path));
+    this.swaps.delete(path);
+    for (const x of s.list) if (x.wanted()) x.again();
+  }
+
+  /** The stand-in `copy` was made from, or null for a copy of the file that was asked for. */
+  drawnAs(copy: TransformNode): string | null {
+    return this.standIns.get(copy)?.as ?? null;
+  }
+
+  /** The file drawn for `path` now: its stand-in (or that one's own), or itself. */
+  private standingAs(path: string): string {
+    let as = path;
+    for (let s = this.standing.get(as); s; s = this.standing.get(as)) as = s.as;
+    return as;
+  }
+
+  /** The file `path` is drawn from now, for the container that came for it (its stand-in's, or its own). */
+  private drawnFrom(path: string, c: AssetContainer): string {
+    return this.fileOf.get(c) ?? path;
+  }
+
+  /** `node` is a copy asked for as `path` and made from `as` (whenRight, attachLods). */
+  private noteStandIn(node: TransformNode, path: string, as: string): TransformNode {
+    if (as !== path) this.standIns.set(node, { path, as });
+    return node;
   }
 
   /**
@@ -173,11 +252,20 @@ export class ModelLibrary {
    * prop batches (game/propBatches.ts) copy their geometry from.
    */
   staticSources(path: string): Promise<Mesh[] | null> {
+    if (this.standing.has(path)) return this.staticSources(this.standingAs(path));
     let p = this.merged.get(path);
     if (!p) {
       // A file that didn't load is a failure (passed on, and forgotten so a later ask tries it again, as `load` does), not
       // a model that can't be merged: copied unmerged, it would only be loaded again and fail again.
-      p = this.load(path).then((c) => (this.scene.isDisposed ? null : this.mergeModel(path, c).catch(() => null)));
+      p = this.load(path).then((c) => {
+        if (this.scene.isDisposed) return null;
+        // Its stand-in came: merged under that one's name, and nothing kept under this one.
+        if (this.standing.has(path)) {
+          if (this.merged.get(path) === mine) this.merged.delete(path);
+          return this.staticSources(this.standingAs(path));
+        }
+        return this.mergeModel(path, c).catch(() => null);
+      });
       const mine = p;
       p.catch(() => this.merged.get(path) === mine && this.merged.delete(path));
       this.merged.set(path, p);
@@ -195,6 +283,13 @@ export class ModelLibrary {
    * `instantiateStatic` does.
    */
   async instantiateWhole(path: string, name: string): Promise<TransformNode> {
+    // (A file that didn't load fails here. A stand-in is merged and kept under its own name.)
+    await this.staticSources(path);
+    const as = this.standingAs(path);
+    return this.noteStandIn(await this.wholeCopy(as, name), path, as);
+  }
+
+  private async wholeCopy(path: string, name: string): Promise<TransformNode> {
     let p = this.whole.get(path);
     if (!p) {
       // (A file that didn't load fails here, and is tried again by the next ask: `staticSources`.)
@@ -409,7 +504,7 @@ export class ModelLibrary {
    * attached. `name` is the name the copy was made with.
    */
   attachLods(path: string, name: string, root: TransformNode, distanceScale = 1): number {
-    const levels = (this.lods.get(path) ?? []).filter((l) => !l.billboard && l.owner);
+    const levels = (this.lods.get(this.standIns.get(root)?.as ?? path) ?? []).filter((l) => !l.billboard && l.owner);
     let n = 0;
     for (const mesh of root.getChildMeshes(false)) {
       if (!(mesh instanceof Mesh) || !mesh.getTotalVertices()) continue;
@@ -448,13 +543,15 @@ export class ModelLibrary {
   async instantiate(path: string, name: string, instanced = false): Promise<TransformNode> {
     const container = await this.load(path);
     if (this.scene.isDisposed) return this.gone(name);
+    const as = this.drawnFrom(path, container);
     // A skinned model is its own copy (a skeleton to move), never a GPU instance.
     const skinned = container.skeletons.length > 0;
-    if (instanced && !skinned) this.instanceLods(path, container);
+    if (instanced && !skinned) this.instanceLods(as, container);
     enterMaterials(this.scene, container.materials);
     const entries = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: !instanced || skinned });
     const root = new TransformNode(name, this.scene);
-    const fit = FIT_HEIGHTS.get(path);
+    this.noteStandIn(root, path, as);
+    const fit = FIT_HEIGHTS.get(as);
     const holder = skinned && fit ? new TransformNode(`${name}_fit`, this.scene) : null;
     if (holder) holder.parent = root;
     for (const node of entries.rootNodes) node.parent = holder ?? root;
