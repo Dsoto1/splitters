@@ -238,6 +238,12 @@ export class EnvironmentVisuals {
    * set's templates: the base look's parts with the others' colours on them. A look alone keeps its own batches.
    */
   private shareLooks(): void {
+    // Not on WebGPU: a mesh with two looks needs a ninth vertex buffer, and browsers there have eight (Chrome never offers
+    // more, whatever the graphics card). It would throw away every frame with such a plant in it.
+    if ((this.scene.getEngine() as { isWebGPU?: boolean }).isWebGPU) {
+      for (const g of this.groups) g.shared = [];
+      return;
+    }
     const bySpecies = new Map<string, Group[]>();
     for (const g of this.groups) {
       const k = speciesOfFile(g.file);

@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths, VEHICLE_FLOWS } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -66,7 +66,7 @@ describe('change-based selection', () => {
   it('the match renderer runs every flow that plays a match, and the client unit tests', () => {
     const s = sel('packages/client/src/game/view.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress', 'hostpage', 'webgpu'].includes(f)));
+    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpanels', 'editorpieces', 'editortools', 'editorground', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress', 'hostpage', 'webgpu'].includes(f)));
     expect(s.unit).toEqual(['client']);
     expect(s.perf).toBe(true);
   });
@@ -78,7 +78,7 @@ describe('change-based selection', () => {
     ['content/props.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props/kenney-survival-kit.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props.lock.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
-    ['content/guns.json', ['arsenal', 'vehicles', ...CHARACTER_FLOWS], ['shared']],
+    ['content/guns.json', ['arsenal', ...VEHICLE_FLOWS, ...CHARACTER_FLOWS], ['shared']],
     ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], ['client']],
     ['content/gear.json', ['firstperson', ...CHARACTER_FLOWS, 'visual'], ['shared']],
     ['content/sounds.json', ['offline'], ['client']],
@@ -157,7 +157,7 @@ describe('change-based selection', () => {
   it('MapMaker code runs the editor flows and client unit tests only', () => {
     const s = sel('packages/client/src/editor/palette.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(expect.arrayContaining(['editor', 'editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'scenery', 'coverage', 'visual']));
+    expect(s.flows).toEqual(expect.arrayContaining(['editor', 'editorux', 'editorpanels', 'editorpieces', 'editortools', 'editorground', 'editorenv', 'editorbuild', 'scenery', 'coverage', 'visual']));
     expect(s.flows).not.toContain('online');
     expect(s.flows.some((f) => MAP_FLOWS.includes(f))).toBe(false);
     expect(s.unit).toEqual(['client']);
@@ -166,7 +166,7 @@ describe('change-based selection', () => {
 
   it('server code runs the online flows and server unit tests', () => {
     const s = sel('packages/server/src/lobby.ts');
-    expect(s.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(s.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
     expect(s.unit).toEqual(['host', 'server']);
   });
 
@@ -261,14 +261,14 @@ describe('change-based selection', () => {
     it('letting go of an ended match (effectScrub.ts) runs the flows that count ended matches, and those that play on after one', () => {
       const s = sel('packages/client/src/effectScrub.ts');
       expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
-      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'party']));
-      expect(s.flows.length).toBe(10);
+      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'hostfriend', 'party']));
+      expect(s.flows.length).toBe(11);
     });
   });
 
   it('combines rules: the union of flows, units widened to all by a full change', () => {
     const s = sel('packages/server/src/lobby.ts', 'packages/client/src/tools/characterViewer.ts');
-    expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
     expect(s.unit).toEqual(['client', 'host', 'server']);
     expect(sel('packages/server/src/lobby.ts', 'packages/shared/src/protocol.ts').unit).toBe('all');
   });

@@ -23,7 +23,6 @@
   "view": {
     "model": "guns/apc9.glb",
     "held": { "medium": "guns/apc9.medium.glb", "high": "guns/apc9.high.glb" },
-    "fallback": "weapons/smg.glb",
     "viewOffset": [0.2, -0.22, 0.5],
     "tracer": "#ffe9a8",
     "hold": { "style": "long", "grip": [0, 0, -0.06], "support": [0, 0.065, 0.17], "shoulder": [0, 0.07, -0.3] },

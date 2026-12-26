@@ -298,7 +298,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | 5 | Repeat | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: wallCardPanel, setPieceTools | editorwalls |
 | 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
 | 7 | Dress room in any room | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing; editor: mapActions; client: inspector, bayInspector | editorux |
-| 8 | Groups in groups, and what furnished a room (**v81**) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editortools |
+| 8 | Groups in groups, and what furnished a room (**v81**) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editorground |
 | 9 | Fit-outs: cadet room, washroom | L | fitOuts (new): in the Dorm Bay's own room, everything within 5 cm of its place today | map: dressing; editor: fitOuts (new), mapActions; content; client: inspector, setPieceTools | editorux |
 | 10 | Fit-outs with walls: hall bay, office (**v82**) | M | fitOuts: an office bay counts 20 solid blocks, and its rails are in no collision | map: schema, mapKeys, migrate, geometry, validate; editor: fitOuts, budgetCounters; content; client: inspector, entityInspector | editorux |
 

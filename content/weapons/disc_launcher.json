@@ -28,7 +28,6 @@
   },
   "view": {
     "model": "guns/ricochet_launcher.glb",
-    "fallback": "weapons/disc_launcher.glb",
     "muzzleAt": [0, 0.06, 0.425],
     "held": { "medium": "guns/ricochet_launcher.medium.glb", "high": "guns/ricochet_launcher.high.glb" },
     "viewOffset": [0.21, -0.21, 0.52],
