@@ -4325,6 +4325,8 @@ export class GameSession {
   /** Loaded: the loading screen fades into the countdown, and the pause menu may show again. */
   private endLoading(): void {
     this.loadingUp = false;
+    // From here a gun or vehicle whose file fails shows its stand-in at once.
+    this.view.models.inPlay = true;
     // The board fades with the loading screen (hud.endLoading).
     this.boardUntil = performance.now() + 350;
     this.hud.endLoading();

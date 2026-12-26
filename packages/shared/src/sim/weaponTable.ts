@@ -75,9 +75,10 @@ export const weaponByCode = (code: number): WeaponDefinition | undefined => (byC
 
 /** Models a weapon or projectile falls back to when its own fails to load (see WeaponPresentation.fallback). */
 export const MODEL_FALLBACKS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(Object.values(CORE_WEAPONS).flatMap((w) => (w.view.fallback ? [[w.view.model, w.view.fallback]] : []))),
+  // Its own stand-in if it names one, else the shape made from its grip and muzzle (the client's content/standInShapes.ts).
+  ...Object.fromEntries(Object.values(CORE_WEAPONS).flatMap((w) => (w.view.fallback || w.view.model.startsWith('guns/') ? [[w.view.model, w.view.fallback ?? `procedural/shape/${w.id}`]] : []))),
   // A held copy that fails falls back to everyone's copy of the same model (and that to the weapon's fallback).
   ...Object.fromEntries(Object.values(CORE_WEAPONS).flatMap((w) => (w.view.held ? [[w.view.held.medium, w.view.model], [w.view.held.high, w.view.model]] : []))),
   ...Object.fromEntries(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view?.fallback ? [[t.view.model, t.view.fallback]] : []))),
-  'guns/frag.glb': 'projectiles/frag.glb',
+  'guns/frag.glb': 'procedural/frag',
 };

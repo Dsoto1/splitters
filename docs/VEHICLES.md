@@ -198,7 +198,7 @@ through the wind-up and a ball of its colour grows over the gun where the arc st
 the warning sound (`trap.warn`) plays as a wind-up starts; each hit is an `arc` event with the mount's index
 (`m`), drawn in its colour and heard as a crackle a few times a second. Bots treat it as the Sentry Gun: a target
 they shoot back at (`hostileSentries`). Unit tests: `packages/shared/test/arcSentry.test.ts`; e2e: the vehicles
-flow's `arcTurretChecks`. Not placed on any official map (the owner decides where).
+flow's `arcTurretChecks` (`vehiclekinds` since 2026-12-26). Not placed on any official map (the owner decides where).
 
 ## In-house cockpits
 

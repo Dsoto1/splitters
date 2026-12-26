@@ -8,10 +8,15 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Split screen: a second player can sit down in a match you started alone, and leave it. Pause, open Match, and press A on a free controller (on the keyboard, press Add a player first). They take a bot's place, and a bot takes it back when they go.
+- Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
+- Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
+- Fixed: about two seconds into a match on a big map, the picture stood still for a moment (St. Jasper's Military Academy, Backwoods, Market Town).
 - Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.
 - MapMaker: the Barracks Centre has new choices: one open hallway on every floor instead of shut fire doors across it, cadets' rooms in place of the two upper offices, and a small lounge by the ground floor's stair. Barracks already on a map stay as they are.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
+- On a bad connection, a weapon or vehicle whose model doesn't arrive shows as a plain shape of the right size and changes to the real one as soon as it comes, in your hands too.
+- The Tank's cannon and the Speeder's guns show today's vehicles in the kill feed, not the old ones.
 - Bots under fire no longer slide into cover over a mine they know of (Gravity Inverter, Proximity Mine).
 - Fixed: a party mate who goes idle in a free-for-all keeps the friendly name, marker and scoreboard mark.
 - Fixed: an idle player, a bot playing for them, counts when the next map or the vote's maps are picked for the number of people here, and in the host's team counts; a map too small for everyone could come up.
