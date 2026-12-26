@@ -45,9 +45,9 @@ Asked for by lane B's lead, 26 Dec 2026. Each replacement was put in the officia
 | High, one player, today | 72 | 312 | 466 | 0 | 684 ms |
 | High, one player, new | 90 of 156 | 437 | **804** | **19** | 861 ms |
 | High, two players, today | 66 of 72 | 821 | 971 | 66 | 1.4 s |
-| High, two players, new | being measured | | | | about 4.3 s against 1.6 s while the match starts |
+| High, two players, new | 36 of 156 | 1,043 | **1,432** | 36 | 4.4 s, with matches running beside it; alone, while the match starts, 4.3 s against today's 1.6 s |
 
-On High one player is over the limit at the starts round (±40, 0, ±19), looking across the map: 804 at (-41, 0, 19) towards 120°. Of 764 draws there on a second look, shadows make 30 and the water's mirror 22; the rest is many different pieces and plants in one view. Today's map is over 650 with two players on High as well.
+On High one player is over the limit at the starts round (±40, 0, ±19), looking across the map: 804 at (-41, 0, 19) towards 120°. Of 764 draws there on a second look, shadows make 30 and the water's mirror 22; the rest is many different pieces and plants in one view. With two players on High both maps are over 650 in every view counted; the new one's most is 1,432, at (42, 0, -6) towards 240°.
 
 **Story.** 6 against 6 is the Team Deathmatch above. In a browser, on an empty profile: started from the Atlas, played to its own end (lost 45 : 60, nobody at the controls), card, Back to Story; and won, lost and played again with the end set by hand (the `story` flow). No error.
 
