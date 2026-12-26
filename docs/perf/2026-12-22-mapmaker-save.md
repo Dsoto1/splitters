@@ -813,6 +813,11 @@ Designer takes its tiles' paint along.
 several at once): after each the level's meshes are the same, corner for corner. `editorRedraw.test.ts` holds what a bay and a
 room may style anew, and the paint after ten such steps against a fresh view; five planted faults each turn it red.
 
+**What is left** (the browser's profile, a build that keeps its names, the second and third of three rounds, ms an edit): of the
+view's 124 for the carriageway (311 before) and 87 for a dorm bay (288), the faces clipped again are 30 and 16, the plants 13
+and 12, the level's meshes 12 and 10 (they were 56 and 213, and 154 beside them for the carriageway), the outlines of what
+stands above 11 and 5; nothing else is over 12. No single part is worth going after next.
+
 Seen on the way, older and left alone: after a room is swapped for another in one step, a mesh in a few hundred is cut up
 otherwise than a fresh view cuts it (the same material, the same area to a tenth of a square metre).
 
