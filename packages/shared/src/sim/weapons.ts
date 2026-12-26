@@ -944,7 +944,11 @@ export function chargeScale(charge: { maxTicks: number; minScale: number }, held
 
 /** A charged EMP's round after `held` ticks of charge: how far its burst reaches, and with it the orb's look (`charge.reach`). */
 export function chargedEmp(def: Pick<WeaponDefinition, 'charge' | 'projectile'>, held: number): ProjectileSpec {
-  return def.projectile!;
+  const p = def.projectile!;
+  const reach = def.charge?.reach;
+  if (!p.emp || reach === undefined) return p;
+  const f = Math.min(1, Math.max(0, held) / def.charge!.maxTicks);
+  return { ...p, visual: f >= 0.5 ? 'pulseWide' : p.visual, emp: { ...p.emp, radius: p.emp.radius + (reach - p.emp.radius) * f } };
 }
 
 export function zoneMultiplier(zone: HitZone, headshot: number = HEAD_MULTIPLIER): number {
