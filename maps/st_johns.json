@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_qfzgvkku7dmfcfks",
-      "revision": 124,
-      "contentHash": "sha256:a1eafcb3b0dcc5bcf40b635886dd70dcf2af0b34c15a97f866e21dc3e547b0eb",
+      "versionId": "v_vohl4fdxdxaybu3l",
+      "revision": 125,
+      "contentHash": "sha256:a2382f61d1686874c387323487f67fa17c2c2aa633e27fa93988afe8d014c2c3",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:17:00.678Z"
+      "releasedAt": "2026-12-26T17:17:26.330Z"
     },
     "category": "modern"
   },
@@ -17110,18 +17110,18 @@
     },
     {
       "id": "block_ib5aow97be",
-      "kind": "block",
       "position": [
         42.95,
         -0.02,
         -28.58
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.1,
         0.1,
         0.16
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": "#b9b5aa",
       "behaviour": "solid",
@@ -19905,7 +19905,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "rails": "metal"
+          "rails": "metal",
+          "front": "over_door"
         }
       }
     },
@@ -19922,7 +19923,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "pennants": "south"
+          "pennants": "south",
+          "north": "science"
         }
       }
     },
@@ -19937,6 +19939,9 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "south": "maps"
         }
       }
     },
@@ -19951,6 +19956,10 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "south": "field",
+          "north": "study"
         }
       }
     },
@@ -19965,6 +19974,9 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "south": "science"
         }
       }
     },
@@ -19981,7 +19993,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "pennants": "north"
+          "pennants": "north",
+          "south": "study"
         }
       }
     },
@@ -19996,6 +20009,9 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "north": "maps"
         }
       }
     },
@@ -20012,7 +20028,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "pennants": "south"
+          "pennants": "south",
+          "north": "music"
         }
       }
     },
@@ -20027,6 +20044,10 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "south": "study",
+          "north": "science"
         }
       }
     },
@@ -20041,6 +20062,9 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "north": "field"
         }
       }
     },
@@ -20057,7 +20081,8 @@
           "facade": "collegiate_fieldstone"
         },
         "options": {
-          "pennants": "north"
+          "pennants": "north",
+          "south": "music"
         }
       }
     },
@@ -20072,6 +20097,9 @@
       "overrides": {
         "roles": {
           "facade": "collegiate_fieldstone"
+        },
+        "options": {
+          "south": "maps"
         }
       }
     },
@@ -20106,7 +20134,8 @@
         },
         "options": {
           "upperDoor": "double",
-          "rails": "metal"
+          "rails": "metal",
+          "front": "windows"
         }
       }
     },
