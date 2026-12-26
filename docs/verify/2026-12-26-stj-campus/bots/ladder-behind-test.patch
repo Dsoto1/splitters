@@ -1,0 +1,66 @@
+From 29112096ae3bf55879fc55977a92be0f9787e54e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 08:45:33 +0000
+Subject: [PATCH] Test for a ladder taken from behind (LADDER-FROM-BEHIND);
+ fails until its mend
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ packages/shared/test/botLadderBehind.test.ts | 44 ++++++++++++++++++++
+ 1 file changed, 44 insertions(+)
+ create mode 100644 packages/shared/test/botLadderBehind.test.ts
+
+diff --git a/packages/shared/test/botLadderBehind.test.ts b/packages/shared/test/botLadderBehind.test.ts
+new file mode 100644
+index 0000000000..2902cef10a
+--- /dev/null
++++ b/packages/shared/test/botLadderBehind.test.ts
+@@ -0,0 +1,44 @@
++// LADDER-FROM-BEHIND: a bot under the ledge a ladder leads to goes out past the rungs, turns and climbs. Before, its route counted the ladder's foot as reached while it was
++// still at the rungs, and it was sent for the top before it had turned to them: it walked back in under the ledge and pushed on there, again and again.
++import { readFileSync } from 'node:fs';
++import { beforeAll, describe, expect, it } from 'vitest';
++import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
++import { Match, initNavigation } from '../src/match.ts';
++import { VantageBoard } from '../src/bots/vantage.ts';
++
++type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++/** One bot on St. Jasper's sent up the gym gallery's ladder (4 m, nothing behind its rungs) from `out` m in front of it (behind it: less than 0). Seconds until it is up. */
++function up(out: number): number {
++  const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
++  if (!r.ok) throw new Error('map');
++  const rules = rulesForMode(r.map, 'core.tdm');
++  const m = new Match(r.map, { ...rules, scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [1, 1], startingWeapons: [...rules.startingWeapons, 'core.sniper'], weaponSet: 'standard' }, 1) as Any;
++  try {
++    const bot = m.addBot('climber', CORE_BOT_PROFILES[1]!, BOT_DIFFICULTIES.normal);
++    m.step();
++    const l = m.ladders.find((o: Any) => Math.hypot(o.pos.x - 152.45, o.pos.z - 5.05) < 0.5);
++    const place = (d: number, y: number): Vec3 => m.nav.closestPoint({ x: l.pos.x + Math.sin(l.yaw) * d, y, z: l.pos.z + Math.cos(l.yaw) * d }, { x: 0.6, y: 0.6, z: 0.6 });
++    m.director.setRole(bot.slot, 'sniper');
++    m.director.planFor(bot.slot).vantage = new VantageBoard([{ kind: 'sniper', pos: place(-2.2, l.pos.y + l.height), yaw: 0, reach: 90, height: 0, score: 2 }]);
++    bot.move = { pos: place(out, l.pos.y), velY: 0, grounded: true };
++    for (let t = 0; t < TICK_RATE * 20; t++) {
++      m.step();
++      if (bot.move.pos.y > l.pos.y + l.height - 0.3) return t / TICK_RATE;
++    }
++    return Infinity;
++  } finally {
++    m.destroy();
++  }
++}
++
++describe('a ladder with nothing behind its rungs', () => {
++  it('from in front: up in a few seconds', () => {
++    expect(up(3)).toBeLessThan(5);
++  });
++  it('from behind, under the ledge it leads to: round to its front and up', () => {
++    expect(up(-1.8)).toBeLessThan(8);
++  });
++});
+-- 
+2.43.0
+
