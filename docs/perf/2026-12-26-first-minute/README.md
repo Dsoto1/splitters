@@ -27,7 +27,8 @@ and the most.
 
 - **Still materials frozen** (`meshSelection.ts` `freezeStaticMaterials`): once in a match, 2.5 to 5 s into play. Every material due is frozen in the
   same frame, and Babylon's `freeze` walks over every mesh of the scene for each. St. Jasper's each time (Low 126 to 211 ms, High 211 to
-  247), Backwoods on High each time (120 to 165), Market Town once or twice; the other two maps have few such materials.
+  247), Backwoods (High each time, 120 to 165; Low twice, 51 and 55), Market Town on High each time (57 to 88); on the other two maps it
+  never made a frame that long.
 - **Your own body made anew** (`firstPersonBody.ts` `FirstPersonBodyRig`, `cutHead`): the body you look down on is a copy without its head,
   and the copy is worked out again for every life. All but six of these frames are Skyward Yard, where the scripted player runs off a
   roof about every ten seconds; the six are Frost Basin's first body. So the table makes it look rarer than it is: **in a real match it
@@ -61,7 +62,7 @@ come in (`environmentVisuals` `batch`, up to 46 ms). A player who walks up to it
 
 1. **The still materials frozen a few at a time** (BREAK-UP-FREEZE). As many a frame as fit in about 2 ms, the rest in the next ones; or mark the
    meshes once for all of them. Gain: the longest frame of the first seconds on St. Jasper's and on Backwoods on High, 126 to 247 ms, goes
-   down by 110 to 230. Small, one file, no picture changes: a material frozen half a second later draws the same.
+   down by 86 to 230. Small, one file, no picture changes: a material frozen half a second later draws the same.
 2. **Your own body's headless copy kept from one life to the next** (OWN-BODY-KEPT), for as long as you wear the same look. Gain: 24 to 58 ms of a
    frame of 51 to 111, at every respawn. First an ordinary death and respawn is measured, to see that it is what this says.
 
