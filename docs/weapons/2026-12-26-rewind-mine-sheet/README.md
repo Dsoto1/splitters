@@ -14,7 +14,7 @@
 Once armed, the two gold rims glow steadily (never brighter than the Proximity Mine's red light) and a dark foot slides
 out under them, for pale ground by day. Both mines in the same spot, one player's quarter of a four-way screen (640 × 360),
 noon, dusk and night, grass and gravel, 4 m and 8 m. Sheet 7 enlarges the spot (each pixel shown larger); sheet 8 is the
-quarter view as it is. Sheets 1 to 6 show the mine before this change.
+quarter view as it is. Sheets 1 to 6 were taken again with this look (04:35 UTC, 72d892e15).
 
 How much each stands out from the bare ground (sum of colour differences / strongest pixels):
 
