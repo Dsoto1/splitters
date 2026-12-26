@@ -33,14 +33,19 @@ export function bedExits(nav: NavWorld, physics: PhysicsWorld, liquids: readonly
   const beds = new Set([...deep].filter((i) => !toMain[i]).map((i) => comps.of[i]!));
   if (!beds.size) return [];
   const collider = physics.createPlayerCollider();
-  const walk = (from: Vec3, yaw: number): Vec3 | null => {
+  // Walked straight along `yaw`, or steering for `to` until it is there.
+  const walk = (from: Vec3, yaw: number, to?: Vec3): Vec3 | null => {
     let s: MoveState = { pos: { x: from.x, y: from.y + 0.1, z: from.z }, velY: 0, grounded: true };
     let last = s.pos;
     for (let t = 1; t <= TICK_RATE * BANK_SECONDS; t++) {
-      s = stepMovement(physics, collider, s, { ...emptyInput(t), yaw, forward: 1 }, 1, TICK_DT, 1, { liquids, gravity });
+      s = stepMovement(physics, collider, s, { ...emptyInput(t), yaw: to ? Math.atan2(to.x - s.pos.x, to.z - s.pos.z) : yaw, forward: 1 }, 1, TICK_DT, 1, { liquids, gravity });
       if (t % TICK_RATE === 0) {
         if (hypot(s.pos.x - last.x, s.pos.z - last.z) < BANK_STEP) return null;
         last = s.pos;
+      }
+      if (to) {
+        if (hypot(s.pos.x - to.x, s.pos.z - to.z) < 0.5) return { ...s.pos };
+        continue;
       }
       if (!s.grounded || t % 6) continue;
       const at = nav.nearestPoly(s.pos, { x: 0.3, y: 0.6, z: 0.3 });
@@ -75,8 +80,9 @@ export function bedExits(nav: NavWorld, physics: PhysicsWorld, liquids: readonly
         if (near(out.map((l) => l.start), start, BANK_SPACING * 0.75) || near(failed, start, BANK_SPACING / 4)) continue;
         // (Not out of lava: nobody walks on its bed.)
         if (deadly?.(start)) continue;
+        // (A body that slid along the bank got out far off to one side: only if one that steers for that place gets there too.)
         const end = walk(start, Math.atan2(ox, oz));
-        if (end) out.push({ start, end });
+        if (end && walk(start, 0, end)) out.push({ start, end });
         else failed.push(start);
       }
     }
