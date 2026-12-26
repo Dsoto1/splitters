@@ -24,10 +24,13 @@ import { StandardMaterial as StdMat } from '@babylonjs/core/Materials/standardMa
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Rendering/depthRendererSceneComponent';
 import { reduceFlashing } from './reduceFlashing.ts';
-import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type PhysicsWorld, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
+import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainCuts, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type PhysicsWorld, type TerrainData, type Vec3, type WaterEntity, worldBoxBounds, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
 import { shoreDistances } from './shoreDistance.ts';
+import { copiesOf } from './sideCopies.ts';
+import { wetGround, type Rect, type WetGround } from './wetGround.ts';
+import { perfOn } from './perfSwitches.ts';
 import { drawnWorld, viewSpan, WaterSight, type SightWorld, type WaterSheet } from './waterSight.ts';
 
 /**
@@ -284,6 +287,31 @@ export interface LiquidSurface {
   material: ShaderMaterial;
 }
 
+/** A body of water drawn with the scene depth: how far round it the depth matters (m), whether it is a sheet the ground may stand over, and where it is wet (wetOf). */
+interface WaterBody {
+  mesh: Mesh;
+  below: number;
+  above: number;
+  side: number;
+  sheet?: WaterSheet;
+  sight?: WaterSight;
+  sea?: boolean;
+  /** Its bounds as `wet` was worked out for them, for how many frames they have been the same, and which working-out it was. */
+  at?: string;
+  still?: number;
+  wet?: WetGround | null;
+  made?: number;
+}
+
+/** Frames a water's surface lies still before it is worked out where it is wet. */
+const STILL_FRAMES = 30;
+
+/** Whether the box reaches one of the waters: its own box, and where that is known, a place that is wet or beside one. */
+function reaches(zones: readonly { min: Vector3; max: Vector3; wet: WetGround | null }[], x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): boolean {
+  for (const z of zones) if (x1 >= z.min.x && x0 <= z.max.x && y1 >= z.min.y && y0 <= z.max.y && z1 >= z.min.z && z0 <= z.max.z && (!z.wet || z.wet.touches(x0, z0, x1, z1))) return true;
+  return false;
+}
+
 export class WaterVisuals {
   private waves: RawTexture | null = null;
   private readonly materials: ShaderMaterial[] = [];
@@ -299,7 +327,13 @@ export class WaterVisuals {
   private warming = false;
   private depth: DepthRenderer | null = null;
   /** The bodies drawn with the scene depth, how far round each the depth matters (m), and for water that shows the mirror: its surface, and whether walls hide it. */
-  private readonly bodies: { mesh: Mesh; below: number; above: number; side: number; sheet?: WaterSheet; sight?: WaterSight }[] = [];
+  private readonly bodies: WaterBody[] = [];
+  /** The depth map asks each copy (sideCopies.ts; `?perfoff=sidecopies`). */
+  private readonly askCopies = perfOn('sidecopies');
+  /** What was found of each batch's copies, and for which state of it and of the waters. */
+  private readonly inWater = new WeakMap<AbstractMesh, { version: number; round: number; yes: boolean }>();
+  /** Counts the changes of the waters as `inWater` was asked of them. */
+  private waters = 0;
   private readonly observers: Observer<unknown>[] = [];
   private readonly start = performance.now();
   readonly fx: WaterFx;
@@ -424,7 +458,7 @@ export class WaterVisuals {
       const k = this.materials.indexOf(material);
       if (k >= 0) this.materials.splice(k, 1);
     });
-    const body = { mesh, below: depth + 1, above: 2.5, side: 2 };
+    const body: WaterBody = { mesh, below: depth + 1, above: 2.5, side: 2 };
     this.bodies.push(body);
     mesh.onDisposeObservable.addOnce(() => {
       const k = this.bodies.indexOf(body);
@@ -513,7 +547,7 @@ export class WaterVisuals {
     // What the scene depth has to hold for it: from its floor (and the banks) to a wader's head over its top.
     const land = this.map?.terrain;
     const sheet: WaterSheet = { x0: 0, x1: 0, z0: 0, z1: 0, y: 0, ...(lake ? { wet: (x, z) => inLake(lake.terrain, lake.flood, x, z) } : land && { land: (x, z) => (terrainHeightAt(land, x, z) ?? -Infinity) > sheet.y }) };
-    const body = { mesh, below: h + 1, above: 2.5, side: 2, ...(this.mirrorMaterials.has(material) && { sheet, sight: new WaterSight() }) };
+    const body: WaterBody = { mesh, below: h + 1, above: 2.5, side: 2, sea: !lake, ...(this.mirrorMaterials.has(material) && { sheet, sight: new WaterSight() }) };
     this.bodies.push(body);
     mesh.onDisposeObservable.addOnce(() => {
       const k = this.bodies.indexOf(body);
@@ -791,18 +825,33 @@ export class WaterVisuals {
   private depthNearWater(depth: DepthRenderer): void {
     const map = depth.getDepthMap();
     const kept: AbstractMesh[] = [];
-    const zones: { min: Vector3; max: Vector3 }[] = [];
+    const zones: { min: Vector3; max: Vector3; wet: WetGround | null }[] = [];
     let frame = -1;
+    let print = '';
     map.getCustomRenderList = (_layer, list, length) => {
       if (!list || wholeSceneDepth(depth) || !this.bodies.length) return null;
       const f = this.scene.getFrameId();
       if (f === frame) return kept;
       frame = f;
       zones.length = 0;
+      // The lowest eye: from under a water one looks up through its surface at what stands dry, so there its whole box
+      // counts, as it does while the warm-up runs (every kind's program for this pass is built then).
+      let eye = Infinity;
+      for (const c of this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : []) eye = Math.min(eye, c.globalPosition.y);
+      const ask = this.askCopies && !this.warming;
+      let now = '';
       for (const b of this.bodies) {
         if (b.mesh.isDisposed() || !b.mesh.isEnabled()) continue;
         const bb = b.mesh.getBoundingInfo().boundingBox;
-        zones.push({ min: bb.minimumWorld.subtract(new Vector3(b.side, b.below, b.side)), max: bb.maximumWorld.add(new Vector3(b.side, b.above, b.side)) });
+        // (Worked out while the warm-up runs, behind the loading screen, though only used after it.)
+        const known = this.askCopies ? this.wetOf(b) : null;
+        const wet = ask && eye > bb.maximumWorld.y + 0.1 ? known : null;
+        zones.push({ min: bb.minimumWorld.subtract(new Vector3(b.side, b.below, b.side)), max: bb.maximumWorld.add(new Vector3(b.side, b.above, b.side)), wet });
+        now += `${b.mesh.uniqueId},${wet ? b.made : -1},${bb.minimumWorld.x},${bb.minimumWorld.y},${bb.minimumWorld.z},${bb.maximumWorld.x},${bb.maximumWorld.y},${bb.maximumWorld.z};`;
+      }
+      if (now !== print) {
+        print = now;
+        this.waters++;
       }
       kept.length = 0;
       for (let i = 0; i < length; i++) {
@@ -810,16 +859,67 @@ export class WaterVisuals {
         const bb = m.getBoundingInfo().boundingBox;
         const lo = bb.minimumWorld;
         const hi = bb.maximumWorld;
-        for (const z of zones) {
-          if (hi.x >= z.min.x && lo.x <= z.max.x && hi.y >= z.min.y && lo.y <= z.max.y && hi.z >= z.min.z && lo.z <= z.max.z) {
-            kept.push(m);
-            break;
+        if (!reaches(zones, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z)) continue;
+        const copies = ask ? copiesOf(m) : undefined;
+        if (copies) {
+          let a = this.inWater.get(m);
+          if (!a) this.inWater.set(m, (a = { version: -1, round: -1, yes: true }));
+          if (a.version !== copies.version || a.round !== this.waters) {
+            a.version = copies.version;
+            a.round = this.waters;
+            a.yes = false;
+            const c = copies.now;
+            for (let k = 0; k < c.length && !a.yes; k += 6) a.yes = reaches(zones, c[k]!, c[k + 1]!, c[k + 2]!, c[k + 3]!, c[k + 4]!, c[k + 5]!);
           }
+          if (!a.yes) continue;
         }
+        kept.push(m);
       }
       return kept;
     };
   }
+
+  /**
+   * Where `b` is really wet (wetGround.ts), or null while that isn't known: its surface moved a moment ago (it is worked out
+   * once it has lain still). Ground over the water makes a place dry, unless the ground is cut away there or a floor lies
+   * lower than the water: a room under the ground may show it.
+   */
+  private wetOf(b: WaterBody): WetGround | null {
+    const bb = b.mesh.getBoundingInfo().boundingBox;
+    const { minimumWorld: lo, maximumWorld: hi } = bb;
+    const at = `${lo.x},${lo.y},${lo.z},${hi.x},${hi.y},${hi.z}`;
+    if (b.at !== at) {
+      b.still = b.at === undefined ? STILL_FRAMES : 0;
+      b.at = at;
+      b.wet = null;
+    }
+    if (b.wet) return b.wet;
+    if (b.still! < STILL_FRAMES) {
+      b.still!++;
+      return null;
+    }
+    const positions = b.mesh.getVerticesData('position');
+    const indices = b.mesh.getIndices();
+    if (!positions || !indices) return null;
+    const world = b.mesh.getWorldMatrix();
+    const placed = new Float32Array(positions.length);
+    const p = new Vector3();
+    for (let i = 0; i < positions.length; i += 3) Vector3.TransformCoordinatesFromFloatsToRef(positions[i]!, positions[i + 1]!, positions[i + 2]!, world, p).toArray(placed, i);
+    const ground = b.sea ? this.map?.terrain : undefined;
+    const top = hi.y;
+    const open: Rect[] = [];
+    if (ground) {
+      for (const c of terrainCuts(ground)) open.push([c.min[0], c.min[2], c.max[0], c.max[2]]);
+      for (const x of this.levelBoxes ?? []) {
+        const w = worldBoxBounds(x);
+        if (w.max[1] < top && w.max[1] > lo.y - b.below) open.push([w.min[0], w.min[2], w.max[0], w.max[2]]);
+      }
+    }
+    const land = ground ? (x: number, z: number) => (terrainHeightAt(ground, x, z) ?? -Infinity) > top : undefined;
+    b.made = ++this.wets;
+    return (b.wet = wetGround(placed, indices, b.side, land, open));
+  }
+  private wets = 0;
 
   /**
    * A tileable 256² texture made once: RGB a wave normal map (a sum of waves

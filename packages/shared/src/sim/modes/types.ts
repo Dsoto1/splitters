@@ -34,6 +34,8 @@ export interface ModeHost {
   hurt?(c: Combatant, amount: number, cause: string): void;
   /** Put a player back at a spawn point, alive and freshly equipped (out of any seat). */
   respawn(c: Combatant): void;
+  /** A round inside the match begins (before anybody respawns): what an EMP had switched off runs again. */
+  newRound?(): void;
   /** Height of the floor under a point (within a few metres), or null over a drop. */
   groundBelow(p: Vec3): number | null;
   /** Whether a point is in a liquid that kills within a couple of seconds (lava; not acid, which you can wade through). */

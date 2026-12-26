@@ -103,9 +103,10 @@ describe('whether any of a water can be seen (WaterSight)', () => {
     }
   });
 
-  it('walking past the open doorway: known to be seen before any of it shows, with never a frame of it missed, at a walk and at a sprint', () => {
+  // A test for each speed and each line walked: all of them in one took 10 s on a busy machine.
+  it.each([2.2, 5.5, 8].flatMap((speed) => [9, 7, 2].map((z) => ({ speed, z }))))('walking past the open doorway at $speed m/s along z = $z: known to be seen before any of it shows, with never a frame of it missed', ({ speed, z }) => {
     const world = hall({ doorway: true });
-    for (const speed of [2.2, 5.5, 8]) for (const z of [9, 7, 2]) for (const way of [1, -1]) {
+    for (const way of [1, -1]) {
       const sight = new WaterSight();
       const from = -way * 24;
       stand(sight, world, { x: from, y: 1.7, z }, HIDDEN_AFTER + 5, along(way, 0, 0));

@@ -1,3 +1,4 @@
+import { copiesChanged, placedBox, tellCopies, tellThinCopies } from './sideCopies.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { EyesMoved, nearestDist } from './viewSeats.ts';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -173,6 +174,8 @@ interface Copy {
   seen: boolean;
   /** It joined after the start (`live`): its first level fades in. */
   late: boolean;
+  /** Its level waits for its turn after a scope went up or down (`later`). */
+  later?: boolean;
 }
 
 /** A model's fade meshes for one level: the copies fading in or out of that level, each with its `propFade`. */
@@ -216,6 +219,23 @@ const gone = (c: Copy): boolean => c.breakable && !c.root.isEnabled(false);
 
 /** Whether a copy draws at `level` in its square's mesh or its batch: it is at that level, whole, and not fading (its model's fade meshes draw it then). */
 const draws = (c: Copy, level: number): boolean => c.level === level && c.fadeFrom === -1 && !gone(c);
+
+/** The box of a level's part, in the model's space (worked out once). */
+const partBoxes = new WeakMap<VertexData, { lo: number[]; hi: number[] }>();
+function partBounds(data: VertexData): { lo: number[]; hi: number[] } {
+  let b = partBoxes.get(data);
+  if (!b) {
+    b = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+    const p = data.positions!;
+    for (let i = 0; i < p.length; i++) {
+      const a = i % 3;
+      if (p[i]! < b.lo[a]!) b.lo[a] = p[i]!;
+      if (p[i]! > b.hi[a]!) b.hi[a] = p[i]!;
+    }
+    partBoxes.set(data, b);
+  }
+  return b;
+}
 
 /** What a set of thin-instanced meshes draws from: its copies, and the buffers those drawn now are written into. */
 interface Copies {
@@ -276,6 +296,8 @@ export interface PropBatchStats {
   /** Copies fading now, and fades begun so far (`fade`). */
   fading?: number;
   fades?: number;
+  /** Squares and models whose levels wait for their turn after a scope went up or down (none: left out). */
+  waiting?: number;
 }
 
 /** Where a copy is drawn (tests and the e2e flows): its batch's meshes, how many copies they draw, whether it is one. */
@@ -293,8 +315,54 @@ export interface PropCopyState {
   fading?: boolean;
 }
 
+/**
+ * A merged mesh draws `sub` of its triangles from now on. Its one piece stays (`setIndices` makes a new one, and its
+ * material works out every shader line afresh for that: 3 of the 8 ms a scope coming up cost on St. Jasper's, High).
+ */
+function setShown(mesh: Mesh, sub: Uint32Array): void {
+  const piece = mesh.subMeshes.length === 1 ? mesh.subMeshes[0]! : null;
+  if (piece) {
+    piece.indexStart = 0;
+    piece.indexCount = sub.length;
+  }
+  mesh.setIndices(sub, mesh.getTotalVertices(), false, !!piece);
+}
+
 /** What a static model offers for batching: its merged per-material meshes with their levels (ModelLibrary.staticSources). */
 export type StaticSources = (path: string) => Promise<Mesh[] | null>;
+
+/** Milliseconds of a frame for the squares that wait after a scope went up or down. */
+const LATER_MS = 1;
+
+/** What a view shows: where it looks (length 1) and the cosine and sine of the angle to its corners. */
+export interface Sight {
+  x: number;
+  y: number;
+  z: number;
+  cos: number;
+  sin: number;
+}
+
+/** The sight of a view looking along `f` (length 1) with a vertical field of view `fov`, `aspect` times as wide as high. */
+export function sightOf(f: { x: number; y: number; z: number }, fov: number, aspect: number): Sight {
+  const a = Math.atan(Math.tan(fov / 2) * Math.hypot(1, aspect));
+  return { x: f.x, y: f.y, z: f.z, cos: Math.cos(a), sin: Math.sin(a) };
+}
+
+/** Metres round a copy's own point that count as it (a large piece reaches into the view from beside it). */
+const SIGHT_MARGIN = 6;
+/** How far outside the view a point is, from its edge, as an angle (radians; behind you the most): the order the rest follows in. */
+function besideSight(s: Sight, dx: number, dy: number, dz: number): number {
+  const along = dx * s.x + dy * s.y + dz * s.z;
+  const across = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
+  return Math.atan2(across, along) - Math.atan2(s.sin, s.cos);
+}
+function inSight(s: Sight, dx: number, dy: number, dz: number): boolean {
+  const along = dx * s.x + dy * s.y + dz * s.z;
+  const across = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
+  // (Metres outside the cone: negative inside.)
+  return across * s.cos - along * s.sin <= SIGHT_MARGIN;
+}
 
 export class PropBatches {
   private readonly models = new Map<string, Promise<Model | null>>();
@@ -479,12 +547,96 @@ export class PropBatches {
   private readonly eyesMoved = new EyesMoved();
   private readonly eyesJumped = new EyesMoved();
 
+  /**
+   * A scope went up or down (propLod.ts setPropLodZoom): the next update looks at every level again, without a step taken.
+   * `sight` (going up): what the scoped view shows changes in that update where the view snaps ('now'); the rest of the
+   * map, all of it going down, and where the view eases in ('ease') all of it from the middle of the view outwards,
+   * follows a few squares a frame (stepLater). All at once held the frame the scope comes up in on a map of 1,400 props.
+   */
+  reachChanged(how: 'now' | 'ease', sight: Sight | null = null): void {
+    if (Number.isFinite(this.lastX)) this.lastX = Infinity;
+    this.scoped = { how, sight };
+  }
+  private scoped: { how: 'now' | 'ease'; sight: Sight | null } | null = null;
+  /** Copies whose level waits for its turn after a scope went up or down, by the square or the model they are drawn with. */
+  private later: { copies: [Group, Copy][]; cell: Cell | null }[] = [];
+
+  /**
+   * The next of them, LATER_MS of a frame, one square at the least. They swap to the level they have by now: dissolving
+   * hundreds of them for 300 ms cost 3 to 5 ms a frame and 10 as it began, while the whole picture grows or shrinks.
+   */
+  private stepLater(camera: Vector3, now: number): void {
+    const start = performance.now();
+    while (this.later.length) {
+      const { copies, cell } = this.later.shift()!;
+      const groups = new Set<Group>();
+      for (const [g, c] of copies) {
+        c.later = false;
+        if (g.stale || c.level < 0) continue;
+        this.relevel(g, c, Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z), false, now);
+        groups.add(g);
+      }
+      for (const g of groups) for (const b of g.batches.values()) if (b.dirty) this.fill(b);
+      if (cell?.levels && !cell.stale) this.showLevels(cell);
+      if (performance.now() - start >= LATER_MS) return;
+    }
+  }
+
+  /** After a scope: the copies that would change, but for those in `sight` if it changes at once (`seenNow`), go into `later`, by square or model; what was still there from the last one is dropped. */
+  private putOff(camera: Vector3, sight: Sight | null, seenNow: boolean): void {
+    this.dropLater();
+    const shows = (c: Copy) => seenNow && !!sight && inSight(sight, c.x - camera.x, c.y - camera.y, c.z - camera.z);
+    const units = new Map<Cell | Group, { copies: [Group, Copy][]; cell: Cell | null; beside: number }>();
+    for (const g of this.groups.values())
+      for (const c of g.copies) {
+        if (g.stale || c.level < 0 || shows(c)) continue;
+        const d = Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
+        if (pickPropLevel(reachDistance(d), c.edges, c.level) === c.level) continue;
+        c.later = true;
+        const key = c.cell ?? g;
+        let u = units.get(key);
+        if (!u) units.set(key, (u = { copies: [], cell: c.cell ?? null, beside: Infinity }));
+        u.copies.push([g, c]);
+        // From the view's edge outwards, so a quick pan meets what has followed already; without a scope the nearest first.
+        u.beside = Math.min(u.beside, sight ? besideSight(sight, c.x - camera.x, c.y - camera.y, c.z - camera.z) : d);
+      }
+    this.later = [...units.values()].sort((a, b) => a.beside - b.beside);
+  }
+
+  private dropLater(): void {
+    for (const u of this.later) for (const [, c] of u.copies) c.later = false;
+    this.later = [];
+  }
+
+  /** Copy `c`, `d` from the eye, to the level it has there: dissolving (`fade`) or at once; its batch or square is to be made again. */
+  private relevel(g: Group, c: Copy, d: number, fade: boolean, now: number): void {
+    const level = pickPropLevel(reachDistance(d), c.edges, c.level);
+    if (level === c.level) return;
+    // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
+    // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
+    if (g.fades && fade && !gone(c)) {
+      const drawnSquare = !c.merged || (!!c.cell && !c.cell.stale && c.cell.meshes.length > 0);
+      if (c.level >= 0 ? drawnSquare : !c.merged && c.late && !c.seen) this.beginFade(g, c, c.level >= 0 ? c.level : -2, now);
+    }
+    if (!c.merged) c.seen = true;
+    if (c.merged) {
+      if (c.cell) c.cell.levels = true;
+    } else {
+      if (c.level >= 0) this.batch(g, c.level, c).dirty = true;
+      this.batch(g, level, c).dirty = true;
+    }
+    c.level = level;
+  }
+
   update(camera: Vector3, now = performance.now(), eyes?: readonly Vector3[]): void {
     if (this.fadingGroups.size) this.stepFades(now);
     this.stepBroken();
     // Split screen (`eyes`: every seat's camera): a copy's level, and a small one's shadow, by the nearest of them.
     const many = eyes && eyes.length > 1 ? eyes : null;
     let jumped: boolean;
+    const { scoped } = this;
+    this.scoped = null;
+    if (this.later.length && !scoped && !eyes) this.stepLater(camera, now);
     if (many) {
       jumped = this.eyesJumped.moved(many, JUMP);
       this.eyesJumped.take(many);
@@ -505,6 +657,10 @@ export class PropBatches {
       this.lastY = camera.y;
       this.lastZ = camera.z;
     }
+    // A jump, or a view that has just snapped to a scope: nothing to dissolve from.
+    const atOnce = jumped || !!scoped;
+    if (scoped && !many && !jumped) this.putOff(camera, scoped.sight, scoped.how === 'now');
+    else if (jumped || many) this.dropLater();
     for (const g of this.groups.values()) {
       if (g.stale) {
         // Copies joined (the props load in a burst): the group's batches are made again at their new size.
@@ -534,23 +690,8 @@ export class PropBatches {
         if (g.fades) for (const f of g.fades) this.fillFade(f, g, now);
       }
       for (const c of g.copies) {
-        const d = many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
-        const level = pickPropLevel(reachDistance(d), c.edges, c.level);
-        if (level === c.level) continue;
-        // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
-        // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
-        if (g.fades && !jumped && !gone(c)) {
-          const drawnSquare = !c.merged || (!!c.cell && !c.cell.stale && c.cell.meshes.length > 0);
-          if (c.level >= 0 ? drawnSquare : !c.merged && c.late && !c.seen) this.beginFade(g, c, c.level >= 0 ? c.level : -2, now);
-        }
-        if (!c.merged) c.seen = true;
-        if (c.merged) {
-          if (c.cell) c.cell.levels = true;
-        } else {
-          if (c.level >= 0) this.batch(g, c.level, c).dirty = true;
-          this.batch(g, level, c).dirty = true;
-        }
-        c.level = level;
+        if (c.later && c.level >= 0) continue;
+        this.relevel(g, c, many ? nearestDist(many, c.x, c.y, c.z) : Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z), !atOnce, now);
       }
       for (const b of g.batches.values()) if (b.dirty) this.fill(b);
     }
@@ -655,7 +796,19 @@ export class PropBatches {
       mesh.doNotSyncBoundingInfo = true;
       // They cast through their models' static shadow batches (shadowBatches), merged into the shadow proxies.
       mesh.metadata = { propBatch: true, propMerged: true, castsNoShadow: true };
-      cell.meshes.push({ mesh, items: items.map(({ copy, level }) => ({ copy, level })), indices: merged.indices, ranges: merged.ranges });
+      const made: MergedMesh = { mesh, items: items.map(({ copy, level }) => ({ copy, level })), indices: merged.indices, ranges: merged.ranges };
+      cell.meshes.push(made);
+      // Where each copy it draws stands (sideCopies.ts).
+      const bounds = items.map((it) => partBounds(it.part.data));
+      tellCopies(mesh, () => {
+        const out = new Float32Array(made.items.length * 6);
+        let n = 0;
+        made.items.forEach((it, i) => {
+          if (made.drawn && !made.drawn[i]) return;
+          placedBox(it.copy.matrix, 0, bounds[i]!.lo, bounds[i]!.hi, 0, out, 6 * n++);
+        });
+        return out.subarray(0, 6 * n);
+      });
     }
     this.showLevels(cell);
   }
@@ -672,7 +825,8 @@ export class PropBatches {
       m.drawn = drawn;
       const sub = shownIndices(m.indices, m.ranges, (i) => drawn[i] === 1);
       m.mesh.setEnabled(sub.length > 0);
-      if (sub.length) m.mesh.setIndices(sub, m.mesh.getTotalVertices());
+      if (sub.length) setShown(m.mesh, sub);
+      copiesChanged(m.mesh);
     }
   }
 
@@ -745,6 +899,7 @@ export class PropBatches {
     const meshes = g.model.levels[level]!.parts.map((part, pi) => {
       const mesh = this.partMesh(`${this.names}_batch_${this.seq++}_${g.model.path}_l${level}_p${pi}_${sector}`, part);
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      tellThinCopies(mesh, matrices);
       if (colors) mesh.thinInstanceSetBuffer('color', colors, 4, false);
       // Never changing (no levels of detail, nothing that breaks): merged into the shadow proxies like the instances were
       // (shadowProxy.ts). Small clutter casts through its shadow-only batch near the camera instead. Breakable copies
@@ -837,6 +992,7 @@ export class PropBatches {
     }
     for (const mesh of b.meshes) {
       mesh.setEnabled(count > 0);
+      copiesChanged(mesh);
       if (!count) continue;
       mesh.thinInstanceCount = count;
       mesh.thinInstanceBufferUpdated('matrix');
@@ -1039,6 +1195,7 @@ export class PropBatches {
     if (this.fade) {
       out.fading = [...this.fadingGroups].reduce((n, g) => n + g.fading.length, 0);
       out.fades = this.fadesBegun;
+      if (this.later.length) out.waiting = this.later.length;
     }
     if (this.cells.size) {
       out.merged = [...this.cells.values()].reduce((n, c) => n + c.copies.length, 0);

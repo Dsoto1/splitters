@@ -32,6 +32,7 @@ import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
 import { createViewCamera, poseCamera } from './cameraPose.ts';
 import { canopyHarness, createCanopy, placeCanopy, releaseCanopy, type CanopyHarness } from './canopyVisuals.ts';
 import { BackdropVisuals } from '../backdrop.ts';
+import { MIX_SIZE, MIX_SIZE_HIGH } from '../outsideGround.ts';
 import { BorderVisuals } from '../borderVisuals.ts';
 import { FoliageVisuals } from '../foliage.ts';
 import { EnvironmentVisuals } from '../environment/environmentVisuals.ts';
@@ -163,7 +164,7 @@ import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { VeilDraws } from './veilDraws.ts';
-import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
+import { PropBatches, joinsPropBatch, propLoadOrder, sightOf } from './propBatches.ts';
 import { kitOneOn } from './kitOne.ts';
 import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
@@ -215,6 +216,7 @@ import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
+import { setCreatureGlow } from '../content/creatureGlow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
 import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
@@ -234,7 +236,7 @@ import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLo
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governor, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
-import { SPLIT_REACH, setPropLodReach, splitReachOn } from './propLod.ts';
+import { SPLIT_REACH, propLodZoom, setPropLodReach, setPropLodZoom, splitReachOn } from './propLod.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2ContextLost, ktx2ContextRestored, spreadOtherKtx2, type BodyView } from '../content/characterTextures.ts';
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
@@ -2329,7 +2331,7 @@ export class GameView {
     this.eye?.dispose();
     this.eye = null;
     this.seatEyes = [];
-    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
+    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
     const backdrop = backdropVisuals.build(lookDoc, boxes);
@@ -3406,11 +3408,17 @@ export class GameView {
 
   /** A glow on its figure, and on the blended copies its materials have (seeThrough): right whichever it wears next. */
   private glowBody(a: Avatar, glow: Color3): void {
-    if (!(a.anim instanceof CharacterAnimator)) return;
+    if (!a.anim) return;
+    // (A creature's own shine, its eyes, stays under the glow; one without a gun shares its materials and takes none.)
+    const person = a.anim instanceof CharacterAnimator;
     for (const { material } of a.anim.ch.meshes) {
       if (!material || !('emissiveColor' in material)) continue;
       const own = ghostOf.get(material) ?? material;
-      for (const m of [own, ghostMaterials.get(own)]) if (m) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
+      for (const m of [own, ghostMaterials.get(own)]) {
+        if (!m) continue;
+        if (person) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
+        else setCreatureGlow(m, glow);
+      }
     }
   }
 
@@ -4160,6 +4168,13 @@ export class GameView {
     this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
     // (Split screen: as the seat that magnifies most sees them.)
     setCharacterLodZoom(split ? Math.max(...this.seats.map((seat) => seat.lodZoom)) : this.lodZoom);
+    // Props too (propLod.ts). On a shared screen they stay as the view budget has them: their reach is one for everybody.
+    const before = propLodZoom();
+    const scope = setPropLodZoom(split ? 1 : this.lodZoom);
+    if (scope) {
+      const ahead = { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
+      this.propBatches?.reachChanged(scope, propLodZoom() > before ? sightOf(ahead, this.camera.fov, this.scene.getEngine().getAspectRatio(this.camera)) : null);
+    }
     this.updateUnderwater();
     this.updateSmokeFog();
     // The world's own work once a frame, with the first seat's camera.
@@ -4258,7 +4273,7 @@ export class GameView {
   }
 
   /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
-  foamCharges(charges: number): void {
+  foamCharges(charges: number | null): void {
     if (this.viewmodel && this.viewWeapon === 'core.barrier_foam') showCharges(this.viewmodel, charges);
   }
 
@@ -6304,7 +6319,7 @@ export class GameView {
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;
     if (creature) {
-      void madeLater(() => this.creatures.create(creature, `creature_${slot}`), wanted).then((ch) => {
+      void madeLater(() => this.creatures.create(creature, `creature_${slot}`, { glows: !!spec.armed }), wanted).then((ch) => {
         if (!ch) return;
         if (!wanted()) return ch.dispose();
         ch.root.parent = root;

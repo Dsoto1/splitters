@@ -1572,10 +1572,13 @@ img:not([src]) { visibility: hidden; }
 #loading-screen .ls-goal { color: #d6deea; font: 500 14px var(--font-display); min-height: 1.2em; opacity: 0; transition: opacity 0.4s ease; }
 #hud.ls-staged #loading-screen .ls-goal { opacity: 1; }
 #loading-screen.ls-out { opacity: 0; transition: opacity 0.35s ease; }
+/* Reduce flashing (docs/LOOK.md): slow, and spread out, so a bright first view isn't one flash out of the dark (loadingScreen.ts LOADING_FADE_MS). */
+html.calm #loading-screen.ls-out { transition: opacity 0.8s ease-out; }
 /* Partway through, the Tab board joins the loading screen: the card moves up, the board comes in under it. */
 #hud.ls-staged #loading-screen { justify-content: flex-start; padding-top: 5vh; }
 #hud.ls-staged #scoreboard { z-index: 21; top: auto; bottom: 3vh; transform: translateX(-50%); max-height: 58vh; animation: ls-board-in 0.45s ease-out; }
 #hud.ls-staged #loading-screen.ls-out ~ #scoreboard { opacity: 0; transition: opacity 0.35s ease; }
+html.calm #hud.ls-staged #loading-screen.ls-out ~ #scoreboard { transition: opacity 0.8s ease-out; }
 @keyframes ls-board-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
 @media (max-height: 560px) { #loading-screen .ls-pic { width: min(200px, 32vw); } #hud.ls-staged #scoreboard { max-height: 52vh; } }
 /* Under the countdown's number: the map and mode, and the goal (it fades out with "Go!"). */
@@ -1640,7 +1643,7 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 #armor-bar { background: #3498db; }
 
 #ammo { position: absolute; right: 18px; bottom: 50px; display: flex; flex-direction: column; align-items: flex-end; padding: 6px 14px 6px 22px; background: linear-gradient(270deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-right: 3px solid var(--orange); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
-#ammo:has(#weapon-name:empty) { display: none; }
+#hud:not(.emp) #ammo:has(#weapon-name:empty) { display: none; }
 #weapon-name { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
 .ammo-line { display: flex; align-items: baseline; gap: 6px; }
 #ammo-count { font-size: 38px; font-weight: 700; line-height: 1; }
@@ -1659,6 +1662,15 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 #throwable:empty { display: none; }
 #ammo-alt { font: 600 10px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); }
 #ammo-alt:empty { display: none; }
+/* An enemy's EMP (empOut.ts): hit markers and rounds go and return with this one class, in the frame that draws the still
+   JAMMED tag in the rounds' place (the corner map's empty frame is minimap.ts's). Nothing blinks or fades, Reduce flashing or not. */
+.emp-tag { display: none; }
+#hud.emp :is(#hitmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt) { display: none; }
+#hud.emp .emp-tag { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 4px 7px; margin: 3px 0; color: #c6d4ea; font: 700 17px/1 var(--font-display); letter-spacing: 0.08em; }
+.emp-sign, .emp-sign svg { display: block; width: 18px; height: 18px; }
+.emp-left { min-width: 0.7em; text-align: right; }
+.emp-bar { grid-column: 1 / -1; height: 4px; background: rgba(142, 162, 192, 0.3); }
+.emp-bar > b { display: block; height: 100%; background: #9fb6d8; }
 /* A worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): steady colours, no blink. */
 #shield-wear { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 #shield-wear[hidden] { display: none; }
@@ -3467,7 +3479,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #ammo.named { box-sizing: border-box; max-width: calc(100% - 195px); }
 #hud.hud-compact #ammo.named > #ammo-alt { white-space: normal; text-align: right; text-wrap: balance; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
-#hud.hud-compact #ammo:has(#weapon-name:empty) { display: none; }
+#hud.hud-compact:not(.emp) #ammo:has(#weapon-name:empty) { display: none; }
 #hud.hud-compact #ammo-count { font-size: 28px; }
 #hud.hud-compact #ammo-count.reloading { font-size: 17px; }
 #hud.hud-compact #ammo-reserve { font-size: 15px; }
@@ -3477,6 +3489,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
 #hud.hud-compact #weapon-bar { display: none; }
+#hud.hud-compact.emp .emp-tag { grid-column: 1 / -1; margin: 1px 0 2px; gap: 3px 6px; font-size: 14px; }
+#hud.hud-compact .emp-sign, #hud.hud-compact .emp-sign svg { width: 14px; height: 14px; }
 /* A wheel keeps clear of the strip above or below it. */
 #hud.hud-compact > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-compact > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 2 * var(--half) - 12px), 480px); }
 /* (In the lower views under the strip and its news: the wheel stands in what is left of the view.) */

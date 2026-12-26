@@ -21,7 +21,7 @@ import { buildMapGeometry, mapKillY, mapTerrainMesh, type WorldBox } from '../ma
 import { EncounterEntity as EncounterSchema, NPC_ROLES, PLAYERS_FACTION, type EncounterEntity, type Faction, type MapDocument, type NpcRole, type PickupEntity } from '../map/schema.ts';
 import { add, clamp, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
 import {
-  MOUNT_BURN_FRACTION, MOUNT_BURN_SECONDS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_WRECK, MOUNT_WRECK_FADE_SECONDS, MOUNT_WRECK_SECONDS, VEHICLE_DAMAGE_SCALE,
+  MOUNT_BURN_FRACTION, MOUNT_BURN_SECONDS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_OFF, MOUNT_FLAG_WRECK, MOUNT_WRECK_FADE_SECONDS, MOUNT_WRECK_SECONDS, VEHICLE_DAMAGE_SCALE,
   airCraftDef, BUILT_MOUNT_BASE, enterReach, FLOAT, MOUNT_DEFS, footprintGap, getMountDef, mountMass, mountToWorld, type MountDef, type SeatDef, type SeatRole, ammoRefillTicks, ammoRefilledBy, armourScale, firingSeat, sealedMount, type MountHit,
   landingDamage, lookSteer,
 } from './mounts.ts';
@@ -103,11 +103,12 @@ import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
 import { PRESS_BUTTONS, STATE_BUTTONS, BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
+import { nearestOnHull } from './emp.ts';
 import { Past, settle, type PastPlace } from './rewind.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
-import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
+import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, tippedOver, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
 import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
@@ -278,6 +279,9 @@ const WEDGE_FREED = 3;
 /** A flyer blocked with the throttle open climbs on its own for this many ticks after the last blocked one. */
 const CLIMB_ASSIST_TICKS = 30;
 
+/** The controls of a vehicle an EMP has stopped. */
+const NO_DRIVE: MountRt['drive'] = { forward: 0, right: 0 };
+
 /** A turret, sentry or vehicle in play (see mounts.ts). */
 interface MountRt {
   /** Index of its map entity (snapshots refer to it). */
@@ -385,6 +389,11 @@ interface MountRt {
   drops?: DropPlan;
   /** The tick its route's clock started (play began). */
   routeT0?: number;
+  /**
+   * Stopped by an EMP (Match.pulse) up to and with this tick: no drive (Match.stopped), its guns and an automatic one
+   * dead. The time is the mount's own, whoever gets in, out or was aboard; a respawn and a new round clear it.
+   */
+  offUntil?: number;
 }
 
 /** An arc sentry's runtime state (see Match.runArcSentry). */
@@ -637,6 +646,8 @@ export interface Combatant {
   ice?: number;
   /** Lifted by a Gravity Inverter (MoveEnv `float`): no jump or sprint until it ends (Match.lift). */
   float?: { t: number; total: number; height: number } | undefined;
+  /** An enemy's EMP has their minimap, hit markers and ammo count: the tick they come back (PrivateState.eu). It ends with the life. */
+  emp?: number;
   /** Their last 3 s, for a Rewind Mine (sim/rewind.ts): only where the match holds one (Match.rewinds). */
   past?: Past;
   /**
@@ -704,6 +715,8 @@ interface Projectile {
   in?: { handle: number; dir: Vec3 };
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
+  /** Switched off by an EMP (Match.pulse) until this tick, the one it is armed again (its `armAt`): its own time stands still till then. */
+  offUntil?: number;
   bounces?: number;
   /**
    * Sticky projectiles riding on a player: who (the person, not their slot: it never jumps to whoever takes the slot
@@ -1410,6 +1423,7 @@ export class Match {
           endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
           scoreLimitReached: () => this.scoreLimitReached(),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
+          newRound: () => this.powerBack(),
           respawn: (c) => {
             this.leaveMount(c, false);
             this.spawn(c);
@@ -1520,6 +1534,8 @@ export class Match {
       if (!m.alive) continue;
       const driverSeat = m.def.seats.findIndex((s) => s.role === 'driver');
       if (driverSeat >= 0 && m.seats[driverSeat] !== null) continue;
+      // (Stopped by an EMP: standing by order, not stuck.)
+      if (this.stopped(m)) continue;
       const d = a.driver.drive(track, this.trackVehicle(m), this.tick, this.vehiclesNear(m));
       m.drive = { forward: d.forward, right: d.right, brake: d.brake };
       const near = track.nearest(m.pos.x, m.pos.z, 100);
@@ -3412,6 +3428,10 @@ export class Match {
     // (Horde holds out the same way: the squad together against the waves.)
     const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
+    // What stands still and solid that the bots' map doesn't know of: the mounts, and the ammo boxes (walked round, but
+    // for the one a bot is going to: hullDetour).
+    const standing = this.boxes.filter((b) => b.body);
+    const hulls = standing.length ? [...(mounts ?? []), ...standing.map((b): MountView => ({ index: -100 - b.id, kind: 'sentry', pos: b.pos, yaw: b.yaw, health: 1, alive: true, enterRadius: 0, seats: [], half: AMMO_BOX_HALF }))] : mounts;
     const noises = this.noises.length ? this.noises : undefined;
     const steps = this.steps.length ? this.steps : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
@@ -3518,6 +3538,7 @@ export class Match {
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
+        ladders: this.ladders.length ? this.ladders : undefined,
         // (Switched off, for measuring: every armed mine a hazard to stop at, or only the enemy's.)
         hazards: armed.length && !(BOT_SWITCHES.minePass && avoid) ? [...hazards, ...(BOT_SWITCHES.minePass ? this.minesAgainst(c, armed) : armed)] : hazards,
         prox: armed.length && BOT_SWITCHES.minePass && avoid ? this.minesAgainst(c, armed) : undefined,
@@ -3539,7 +3560,7 @@ export class Match {
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
         mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
         // Every mount's hull, for walking round the ones standing still (BotBrain.pastHulls), even for a focused bot.
-        hulls: c.mount ? undefined : mounts,
+        hulls: c.mount ? undefined : hulls,
         deepAt: this.liquids.length ? this.deepAt : undefined,
         seat: c.mount ? this.seatView(c) : null,
         guides: this.guides,
@@ -3948,6 +3969,7 @@ export class Match {
       ...(!m.alive && m.wreckUntil > this.tick ? { wreck: true } : {}),
       ...(m.floats ? { floats: true } : {}),
       ...(m.wedged ? { wedged: true } : {}),
+      ...(m.def.vehicle && this.stopped(m) && !(m.rigid && tippedOver(m.rigid)) ? { stopped: true } : {}),
       ...(m.def.armour?.sealed ? { sealed: true } : {}),
       ...(m.def.armour && (m.def.armour.bullets ?? 1) < 0.5 ? { armoured: true } : {}),
       ...(m.def.bailHealth !== undefined ? { bailHealth: m.def.bailHealth } : {}),
@@ -4735,10 +4757,12 @@ export class Match {
         fillMagazine(held);
         if (c.reload || c.reload2) this.cancelReload(c);
       } else if (!gun && feedMagazine(held, this.combat) && !this.combat.reloads && (c.reload || c.reload2)) this.cancelReload(c);
-      const ready = c.fireCooldown === 0 && (gun ? this.turretOnAim(c) : c.raiseTicks === 0) && c.reloadTicks === 0 && !frozen && !unarmed;
+      // (A mounted gun on what an EMP has stopped is dead: no shot, no spin-up, no rest of a burst.)
+      const dead = !!gun && this.stopped(this.mounts[c.mount!.index]!);
+      const ready = !dead && c.fireCooldown === 0 && (gun ? this.turretOnAim(c) : c.raiseTicks === 0) && c.reloadTicks === 0 && !frozen && !unarmed;
       // Spin-up and charge: the trigger has to be held this long first.
       if (def.windupTicks) {
-        const able = fireDown && c.raiseTicks === 0 && c.reloadTicks === 0 && !frozen && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0);
+        const able = fireDown && !dead && c.raiseTicks === 0 && c.reloadTicks === 0 && !frozen && !held.overheated && (def.magazine === 0 || roundsReady(held) > 0);
         const was = c.windup;
         c.windup = able ? Math.min(def.windupTicks, c.windup + 1) : Math.max(0, c.windup - 2);
         // A blast of force starting to wind up: its wail, which bots in front of it hear (wailsFor).
@@ -4763,7 +4787,7 @@ export class Match {
       } else if (c.burstLeft > 0) {
         // The rest of a burst follows on its own timer.
         if (--c.burstTimer <= 0) {
-          if (!frozen && c.reloadTicks === 0 && spendRound(held)) {
+          if (!frozen && !dead && c.reloadTicks === 0 && spendRound(held)) {
             this.fire(c, primaryTrigger(def, firing), input.viewTick ?? 0);
             fired = true;
             c.burstLeft--;
@@ -6034,6 +6058,11 @@ export class Match {
         continue;
       }
       if (p.stuck) {
+        // Switched off by an EMP: nothing sets it off, and its time stands still, until it is armed again.
+        if (this.tick < (p.offUntil ?? 0)) {
+          keep.push(p);
+          continue;
+        }
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
         if (spec.float) {
@@ -6234,6 +6263,8 @@ export class Match {
     this.projectiles = keep;
     for (const p of laid) this.takeUpOldest(p);
     if (tripped.length) this.sendBack(tripped);
+    // (After the whole list, so nothing hangs on which of a burst and a mine comes first in it.)
+    for (const b of this.pulses.splice(0)) this.pulse(b.p, b.at);
     if (keep.length > RESOURCE_BUDGETS.activeProjectiles) this.capProjectiles();
   }
 
@@ -6790,8 +6821,80 @@ export class Match {
       }
       this.pendingEvents.push({ e: 'msg', text: 'Airstrike inbound!', secs: 3 });
     }
+    if (spec.emp) this.pulses.push({ p, at });
     if (spec.cover) this.deployCover(p, at, spec.cover);
     if (spec.ammoBox) this.deployBox(p, at);
+  }
+
+  /** EMP bursts of this tick's projectiles, done once all of them have moved (stepProjectiles). */
+  private readonly pulses: { p: Projectile; at: Vec3 }[] = [];
+
+  /**
+   * An EMP bursts at `at` (sim/emp.ts). In its reach and in its sight, on whichever side: vehicles and turrets stop,
+   * planted mines switch off and then arm again for their full time. Bodies take its damage by the usual rules, and an
+   * enemy loses their display, somebody shut in a sealed vehicle with it too (nothing else reaches them). It is no
+   * blast: `splash` isn't used, so vehicles, cover, breakables and barrels are unhurt. Each time is set anew, never added to.
+   */
+  private pulse(p: Projectile, at: Vec3): void {
+    const e = p.spec.emp!;
+    const by = this.firedBy(p);
+    const ticks = (seconds: number) => Math.round(seconds * TICK_RATE);
+    const caught = new Set<MountRt>();
+    for (const m of this.mounts) {
+      // (The transport plane carries everybody's start: not touched.)
+      if (!m.alive || m.route || !this.empReaches(m, at, e.radius)) continue;
+      caught.add(m);
+      m.offUntil = this.tick + ticks(m.def.kind === 'vehicle' ? e.vehicle : e.turret);
+      // An arc turret's wind-up or lock is lost.
+      if (m.arc) {
+        m.arc.target = null;
+        m.arc.charge = m.arc.lockTicks = 0;
+      }
+    }
+    const mines: number[] = [];
+    for (const o of this.projectiles) {
+      if (!o.stuck || o.popped || o.stuckTo !== undefined || !o.spec.mine || distance(at, o.pos) > e.radius) continue;
+      // (Seen at the mine, or just over it: a bump in the ground hides nothing.)
+      if (!this.physics.lineOfSight(at, o.pos) && !this.physics.lineOfSight(at, { x: o.pos.x, y: o.pos.y + 0.3, z: o.pos.z })) continue;
+      o.offUntil = o.armAt = this.tick + ticks(e.mine) + ticks(o.spec.mine.armSeconds);
+      mines.push(o.id);
+    }
+    const hit: Combatant[] = [];
+    for (const c of this.actors()) {
+      if (!c.alive) continue;
+      const m = c.mount ? this.mounts[c.mount.index] : undefined;
+      // Shut in, they are caught with their vehicle; else where they are, their own vehicle hiding nobody.
+      if (this.sheltered(c) ? caught.has(m!) : distance(at, chest(c.move.pos)) <= e.radius && this.physics.lineOfSight(at, chest(c.move.pos), m?.body)) hit.push(c);
+    }
+    this.pendingEvents.push({ e: 'emp', s: this.shotSlot(p), p: tuple(at), r: e.radius, m: [...caught].map((m) => m.index), n: mines });
+    for (const c of hit) {
+      // (Spawn protection keeps the display as it keeps their health; asked first, as the damage may end more than that.)
+      const jams = this.hostile(by, c) && !this.shielded(c);
+      this.damage(c, c === by ? e.damage * p.spec.selfDamageScale : e.damage, by, p.weapon, false, this.blastOnShield(c, at), at);
+      if (jams && c.alive) c.emp = this.tick + ticks(e.display);
+    }
+  }
+
+  /** Whether an EMP at `at` reaches a mount (as near as a blast counts it: splash) and sees it: its middle or its nearest side, itself in nobody's way. */
+  private empReaches(m: MountRt, at: Vec3, radius: number): boolean {
+    const mid = { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z };
+    if (distance(at, mid) - Math.min(m.def.half[0], m.def.half[2]) > radius) return false;
+    return this.physics.lineOfSight(at, mid, m.body) || this.physics.lineOfSight(at, nearestOnHull(at, mid, m.yaw, m.def.half), m.body);
+  }
+
+  /** Whether an EMP keeps this mount off in this tick. */
+  private stopped(m: MountRt): boolean {
+    return m.offUntil !== undefined && this.tick <= m.offUntil;
+  }
+
+  /** What EMPs had off runs again, mines armed, and every display is whole: a round is over, or a new one begins. */
+  private powerBack(): void {
+    for (const m of this.mounts) m.offUntil = undefined;
+    for (const p of this.projectiles) {
+      if (this.tick < (p.offUntil ?? 0)) p.armAt = this.tick;
+      p.offUntil = undefined;
+    }
+    for (const c of this.actors()) c.emp = undefined;
   }
 
   /**
@@ -7803,6 +7906,7 @@ export class Match {
     m.burning = false;
     m.wreckUntil = 0;
     m.restSince = undefined;
+    m.offUntil = undefined;
     m.pos = { ...m.home.pos };
     m.yaw = m.aimYaw = m.home.yaw;
     m.aimPitch = 0;
@@ -8109,7 +8213,9 @@ export class Match {
     if (m.rigid) return this.driveRigid(m, ticks);
     const dt = TICK_DT * ticks;
     const v = m.def.vehicle!;
-    const { forward, right, brake } = m.drive;
+    // Stopped by an EMP: as with nobody at the wheel, whoever sits there (a track's own driver too).
+    const off = this.stopped(m);
+    const { forward, right, brake, lift } = off ? NO_DRIVE : m.drive;
     const speedBefore = m.speed;
     const mass = v.mass ?? 1;
     const grounded = !m.airborne || !!v.hover || !!v.fly;
@@ -8122,10 +8228,10 @@ export class Match {
     let rate = (target === 0 ? v.accel * (v.hover ? 0.35 : 0.8) : braking ? v.accel * 1.8 : v.accel) * dt;
     if (!grounded) rate = 0;
     if (brake && grounded) rate = Math.max(rate, v.accel * 1.2 * dt);
-    const piloted = m.def.seats.some((s, i) => s.role === 'driver' && m.seats[i] !== null);
+    const piloted = !off && m.def.seats.some((s, i) => s.role === 'driver' && m.seats[i] !== null);
     // Nobody at the wheel (and no track driver): it brakes to a stop (`idleBrake`), its slide with it. Before, an empty
     // hovercraft glided on at accel × 0.35 (a Hauler bailed out of at 12.7 m/s went ~35 m, into a door it then blocked).
-    const idle = !piloted && !m.ambient && grounded ? (v.idleBrake ?? DEFAULT_IDLE_BRAKE) * dt : 0;
+    const idle = !piloted && (off || !m.ambient) && grounded ? (v.idleBrake ?? DEFAULT_IDLE_BRAKE) * dt : 0;
     if (idle) {
       rate = Math.max(rate, idle);
       const slide = Math.abs(m.slide);
@@ -8153,7 +8259,7 @@ export class Match {
       // Driven into something it can't pass (a wreck's hull, a wall, a prop too tall to ride over), a flyer climbs on
       // its own until it clears it (climbAssist): it lifts over instead of wedging (a bot pilot never climbs). Past
       // it, it settles back down to the height it was flying at (assistFrom), unless the pilot climbs or dives.
-      const asked = m.drive.lift ?? 0;
+      const asked = lift ?? 0;
       if (asked) m.assistFrom = null;
       else if (m.climbAssist > 0) m.assistFrom ??= m.pos.y;
       else if (m.assistFrom !== null && m.pos.y <= m.assistFrom + 0.05) m.assistFrom = null;
@@ -8278,7 +8384,9 @@ export class Match {
       m.push = { x: 0, z: 0 };
       s.rest = 0;
     }
-    const piloted = m.def.seats.some((seat, i) => seat.role === 'driver' && m.seats[i] !== null) || !!m.ambient;
+    // Stopped by an EMP: as with nobody at the wheel, but still a step for each of the driver's inputs (their prediction's).
+    const off = this.stopped(m);
+    const piloted = !off && (m.def.seats.some((seat, i) => seat.role === 'driver' && m.seats[i] !== null) || !!m.ambient);
     const road = roadHandling(this.road, m.pos, false);
     const world = this.physics.chassisWorld(m.chassisProbe ?? null, m.body, m.chassisBody);
     const before = { ...m.pos };
@@ -8290,7 +8398,8 @@ export class Match {
     const queue = m.driveQueue ?? [];
     m.driveQueue = [];
     const driven = m.def.seats.some((seat, i) => seat.role === 'driver' && m.seats[i] !== null);
-    const run = (drive: MountRt['drive']) => {
+    const run = (asked: MountRt['drive']) => {
+      const drive = off ? NO_DRIVE : asked;
       const r = stepRigid(s, t, world, { forward: drive.forward, right: drive.right, brake: !!drive.brake, piloted, grip: road.grip, speed: road.speed }, TICK_DT);
       landing = Math.max(landing, r.landing);
       blocked = Math.max(blocked, r.blocked);
@@ -8399,6 +8508,12 @@ export class Match {
   /** Sentries turn toward the nearest enemy they can see and fire while lined up. */
   private runSentry(m: MountRt): void {
     const spec = m.def.sentry!;
+    // Stopped by an EMP: it looks at nobody. (What cools goes on cooling.)
+    if (this.stopped(m)) {
+      if (m.cooldown > 0) m.cooldown--;
+      if (m.arc && m.arc.vent > 0) m.arc.vent--;
+      return;
+    }
     if (spec.arc) return this.runArcSentry(m);
     const muzzle = { x: m.pos.x, y: m.pos.y + m.def.half[1] * 2 + 0.2, z: m.pos.z };
     let target: Combatant | null = null;
@@ -8539,7 +8654,7 @@ export class Match {
 
   /** Mounts for snapshots (see MountSnapshot). */
   mountSnapshots(): MountSnapshot[] {
-    return this.mounts.map((m) => [m.index, r3(m.pos.x), r3(m.pos.y), r3(m.pos.z), r3(m.yaw), r3(m.aimYaw), r3(m.aimPitch), Math.ceil((Math.max(0, m.health) / m.def.health) * 100), (m.alive ? MOUNT_FLAG_ALIVE : 0) | (this.tick < m.wreckUntil ? MOUNT_FLAG_WRECK : 0) | (m.burning ? MOUNT_FLAG_BURNING : 0) | (m.alive && m.arc ? arcFlags(m) : 0), ...m.seats.map((s) => s ?? -1), ...(m.def.resupply ? [m.supply] : [])]);
+    return this.mounts.map((m) => [m.index, r3(m.pos.x), r3(m.pos.y), r3(m.pos.z), r3(m.yaw), r3(m.aimYaw), r3(m.aimPitch), Math.ceil((Math.max(0, m.health) / m.def.health) * 100), (m.alive ? MOUNT_FLAG_ALIVE : 0) | (m.alive && this.tick < (m.offUntil ?? 0) ? MOUNT_FLAG_OFF : 0) | (this.tick < m.wreckUntil ? MOUNT_FLAG_WRECK : 0) | (m.burning ? MOUNT_FLAG_BURNING : 0) | (m.alive && m.arc ? arcFlags(m) : 0), ...m.seats.map((s) => s ?? -1), ...(m.def.resupply ? [m.supply] : [])]);
   }
 
   // ---------------------------------------------------------------- hazards and status effects
@@ -9420,6 +9535,7 @@ export class Match {
     c.ice = undefined;
     c.float = undefined;
     c.past?.clear();
+    c.emp = undefined;
     c.frost = c.reel = undefined;
     c.freezeImmuneUntil = 0;
     c.impact = newImpact();
@@ -9742,6 +9858,7 @@ export class Match {
     this.projectiles = [];
     this.bullets = [];
     this.zones = [];
+    this.powerBack();
     if (this.teams && !outcome) {
       // Team Deathmatch: the highest team score wins; a tie at the top is a draw (logic can still name a player, whose
       // team wins; a mode can name the team: Breakthrough's attack, or the better of its two rounds).
@@ -10112,6 +10229,7 @@ export class Match {
     for (const b of [...this.ices]) this.removeIce(b, false);
     this.uavUntil.clear();
     this.jamUntil.clear();
+    this.powerBack();
     // A new match: every per-match team credit and team switch state goes together (HU01: none of it may carry over).
     this.teamPoints.clear();
     this.teamMoves.clear();
@@ -10707,6 +10825,8 @@ export class Match {
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
+      ...(c.alive && this.tick < (c.emp ?? 0) ? { eu: c.emp } : {}),
+      ...(c.mount && this.tick < (this.mounts[c.mount.index]?.offUntil ?? 0) ? { eo: this.mounts[c.mount.index]!.offUntil } : {}),
       ...(this.respawnKeyIn(c) ? { rw: Math.ceil(this.respawnKeyIn(c) / TICK_RATE) } : {}),
       ...(c.streak ? { ks: c.streak } : {}),
       ...((this.uavUntil.get(this.uavSide(c)) ?? 0) > this.tick ? { uv: Math.ceil((this.uavUntil.get(this.uavSide(c))! - this.tick) / TICK_RATE) } : {}),
@@ -10943,7 +11063,7 @@ export { BOT_NAMES };
 /** Keeps a match at a target player count by adding or removing Player Bots around the humans. */
 export class BotFiller {
   /** Random bots' base profiles, dealt per side (profile.ts ProfileDealer: every team the same mix). */
-  private readonly dealer = new ProfileDealer();
+  private readonly dealer: ProfileDealer;
   /** The host's bot set (sim/botSet.ts): its bots come first, in order; null: every bot random. */
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
@@ -10962,6 +11082,7 @@ export class BotFiller {
      */
     private readonly opts: { takeBack?: boolean; botSet?: BotSet | null } = {},
   ) {
+    this.dealer = new ProfileDealer(match.seed);
     this.chosen = botSetInUse(opts.botSet);
     this.set = this.chosen ? opts.botSet! : mapBotSet(match.map);
   }
@@ -11017,6 +11138,20 @@ export class BotFiller {
     return i === undefined ? undefined : this.match.teams?.[i]?.id;
   }
 
+  /**
+   * The set's bot `index` by its place among its own side's bots (among those without a side: by the round they come in),
+   * which deals its character: both sides get the same mix whatever their size and the list's order (SIDE-MIX, 2026-12-26:
+   * by the place in the whole list, sides taking turns gave one all the Berserkers and the other all the Marksmen).
+   */
+  private placeOnSide(index: number): number {
+    const sides = this.match.teams?.length;
+    if (!sides) return index;
+    const entries = this.set!.entries;
+    const side = this.teamAt(entries[index]!.team);
+    const before = entries.slice(0, index).filter((e) => this.teamAt(e.team) === side).length;
+    return side === undefined ? Math.floor(before / sides) : before;
+  }
+
   /** The set's bots not in the match now, in order. */
   private waiting(): { entry: BotEntry; index: number }[] {
     const set = this.set;
@@ -11061,7 +11196,7 @@ export class BotFiller {
       return !!this.match.addBot((look) => this.nameFor(look), this.nextProfile(this.match.nextBotTeam()), this.difficulty, true);
     }
     const e = p.entry;
-    const profile = CORE_BOT_PROFILES[p.index % CORE_BOT_PROFILES.length]!;
+    const profile = CORE_BOT_PROFILES[this.placeOnSide(p.index) % CORE_BOT_PROFILES.length]!;
     const botSet = { index: p.index, ...(e.skill ? { skill: e.skill } : {}), ...(e.style ? { style: e.style } : {}), ...(e.squad ? { squad: e.squad } : {}) };
     return !!this.match.addBot(e.name, profile, this.difficulty, true, { ...(p.team ? { team: p.team } : {}), ...(e.look ? { look: e.look } : {}), botSet });
   }

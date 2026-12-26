@@ -9,6 +9,7 @@ import { applyCrosshair, applyHitmarker } from './crosshair.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
+import { EmpOut } from './empOut.ts';
 import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
 import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
 import type { EndReason } from './careerTally.ts';
@@ -32,7 +33,7 @@ import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
-import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
+import { loadingFadeMs, setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 import { awardTag, awardWho } from './awardWho.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -129,6 +130,19 @@ export class Hud {
   private readonly target = this.$('target');
   private targetTimer?: number;
   readonly minimap = new Minimap(this.$<HTMLCanvasElement>('minimap'));
+  /** An enemy's EMP has this player's minimap, hit markers and ammo count (empOut.ts). */
+  readonly emp = new EmpOut(this.root, () => this.$('ammo'), () => this.clearHit());
+  /** Each frame, before the maps and the rounds are drawn: all three go, and come back, in one. */
+  empFrame(now: number): void {
+    this.emp.frame(now);
+    this.minimap.out = this.emp.out;
+    // (Its empty frame now, whatever else this frame draws.)
+    if (this.emp.out) this.minimap.update(0, 0, 0, []);
+  }
+  private clearHit(): void {
+    clearTimeout(this.hitTimer);
+    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield', 'kill');
+  }
   /** The two sides in Team Deathmatch; null in other modes. */
   private teams: readonly Faction[] | null = null;
   /** Objective modes: team scores (captures, hill seconds, rounds) in team order, replacing kill totals. */
@@ -198,6 +212,8 @@ export class Hud {
 
   hide(): void {
     this.root.classList.remove('only-loading', 'ls-staged');
+    this.emp.told(undefined, 0, 0);
+    this.empFrame(0);
     this.root.hidden = true;
     this.countdownInfo.hidden = true;
   }
@@ -1339,13 +1355,15 @@ export class Hud {
 
   /** The loading screen fades out (into the countdown); the board goes with it. */
   endLoading(): void {
-    if (this.loading.hidden) return;
+    if (this.loading.hidden || this.loading.classList.contains('ls-out')) return;
     this.loading.classList.add('ls-out');
     window.setTimeout(() => {
+      // (Up again meanwhile, for another match: showLoadingScreen took the class off. It stays.)
+      if (!this.loading.classList.contains('ls-out')) return;
       this.loading.hidden = true;
       this.loading.classList.remove('ls-out');
       this.root.classList.remove('ls-staged');
-    }, 350);
+    }, loadingFadeMs());
   }
 
   /** The line under the countdown's big number: the map and mode, and the goal in a few words. */
@@ -1522,6 +1540,7 @@ export class Hud {
    * when armor soaked it, a ring when a spawn-protected target's shield took it. `true` / `false` are head / body (older callers).
    */
   hit(kind: 'body' | 'head' | 'armor' | 'shield' | boolean = 'body'): void {
+    if (this.emp.out) return;
     const k = kind === true ? 'head' : kind === false ? 'body' : kind;
     // A kill marker still showing wins over the hit that caused it.
     if (this.hitmarker.classList.contains('kill')) return;
@@ -1555,6 +1574,7 @@ export class Hud {
 
   /** Kill confirmation: a sharp X that punches in, bigger and brighter with each kill in a row (`multi`, from 1). */
   killConfirm(multi: number): void {
+    if (this.emp.out) return;
     this.hitmarker.classList.remove('on', 'head', 'armor', 'shield', 'kill');
     void this.hitmarker.offsetWidth;
     this.hitmarker.dataset.multi = String(Math.min(4, Math.max(1, multi)));
