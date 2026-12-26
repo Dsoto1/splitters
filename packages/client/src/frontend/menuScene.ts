@@ -351,12 +351,14 @@ export class MenuScene {
     body.meshes.push(...held);
   }
 
-  /** Empty hands: what the hero holds is put away, and what is still on its way to them is dropped. */
+  /** Empty hands: what the hero holds is put away (off the body's list too, or one more gun stayed in memory with every visit), and what is still on its way to them is dropped. */
   private disarm(): void {
     this.asked++;
-    const anim = this.body?.anim;
-    anim?.hold(null);
-    if (anim instanceof CharacterAnimator) anim.holdShield(null, null);
+    const { body } = this;
+    if (!body) return;
+    body.anim.hold(null);
+    if (body.anim instanceof CharacterAnimator) body.anim.holdShield(null, null);
+    body.meshes.splice(0, Infinity, ...body.meshes.filter((m) => !m.isDisposed()));
   }
 
   /** A pick that failed to load ends its loading bar too. */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { STAGE_BACK, STAGE_EYE, stageLens, type Stand } from '../src/frontend/menuScene.ts';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { MenuScene, STAGE_BACK, STAGE_EYE, stageLens, type Stand } from '../src/frontend/menuScene.ts';
 
 // Where the live figure stands on the stage of Characters (frontend/design/stage.ts says it, menuScene.ts aims the camera so).
 
@@ -38,4 +40,18 @@ describe("the stage's lens (menuScene.ts)", () => {
     const deep = Math.abs(at(0, 0.6).y - at(0, -0.6).y);
     expect(deep / wide).toBeCloseTo(0.157, 1);
   });
+});
+
+it('whoever comes onto the stage keeps nothing of the gun they put away, however often', () => {
+  const menu = new MenuScene(new NullEngine());
+  const meshes = [CreateBox('body', {}, menu.scene)];
+  const anim = { hold: (w: unknown) => void (w ?? meshes.at(-1)!.dispose()), update() {}, dispose() {} };
+  Object.assign(menu, { body: { look: 'core.flamingo', anim, meshes }, arm: () => Promise.resolve() });
+  for (const visit of [1, 2, 3]) {
+    meshes.push(CreateBox(`gun ${visit}`, {}, menu.scene));
+    menu.setShot('stage', () => null);
+    expect(meshes.map((m) => m.name)).toEqual(['body']);
+    menu.setShot('home');
+  }
+  menu.dispose();
 });
