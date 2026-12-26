@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the teacher's desks stand across the corner, with room behind them and to the board.
 - MapMaker: the corridor between an academy hall's cadet rooms takes a colour with one click on its wall, both sides at once.
 - MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
+- Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
 - MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).
