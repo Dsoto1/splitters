@@ -1,0 +1,230 @@
+From 31817170ac26c9624a62fc54b821b78ebcaf1c65 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 08:30:12 +0000
+Subject: [PATCH] Bots: creeping on purpose isn't being stuck; back to a post
+ by the route (BOT-CRAWL-STUCK)
+
+A sniper crawls back to its post at 0.57 m/s, and under 0.6 m in a second was "stuck" for everyone: its route was
+thrown away every second, and after three it gave the post up for two minutes. Lying down or crouched, stuck is now
+under a quarter of the pace it means to go; on its feet 0.6 m as before. More than 4 m off the post it holds, or with
+no straight walk to it, it goes back by its route on its feet (before: straight at it, along whatever wall stood there).
+
+12 maps, two seeds each, five minutes: posts given up for being stuck 36 -> 12, by a creeping bot 24 -> 0; kills the same.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ packages/shared/src/bots/brain.ts          |  25 +++-
+ packages/shared/test/botCreepStuck.test.ts | 136 +++++++++++++++++++++
+ 2 files changed, 157 insertions(+), 4 deletions(-)
+ create mode 100644 packages/shared/test/botCreepStuck.test.ts
+
+diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
+index 16f75bd4d7..8fad8c09db 100644
+--- a/packages/shared/src/bots/brain.ts
++++ b/packages/shared/src/bots/brain.ts
+@@ -473,6 +473,15 @@ const CONCEAL_SPOT = 4;
+ const CONCEAL_TRACK = 9;
+ const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
+ const STUCK_WINDOW_TICKS = TICK_RATE;
++/** Moved less than this (m) over that window while going somewhere: stuck. */
++const STUCK_M = 0.6;
++/**
++ * Lying down or crouched it goes slower than that on purpose (a sniper crawls back to its post at 0.57 m/s): stuck only
++ * under this share of the pace it means to go (the rest is room for a slope, or a wall it brushes along).
++ */
++const STUCK_LOW_SHARE = 0.25;
++/** Further than this (m) off the post it holds (a fight, a grenade), it walks back by its route; nearer it creeps straight back. */
++const POST_CREEP_M = 4;
+ /** How long a place where a bot jammed again and again is closed to it (s), and how wide when nothing it knows of stands there (m). */
+ const JAM_SHUT = 30;
+ const JAM_R = 1.1;
+@@ -2569,6 +2578,12 @@ export class BotBrain {
+         return { moveYaw, stance: 0, moveScale: 1 };
+       }
+     }
++    // Well off the spot it holds, or with something between them (a wall it fought round): on its feet, by its route.
++    // (Straight back on its belly it pushed along the wall, or crawled for a minute.)
++    if (d > POST_CREEP_M || (d > 1.2 && !view.nav.walkable(me, spot.pos))) {
++      const moveYaw = this.followPathTo(view, spot.pos, false);
++      if (moveYaw !== null) return { moveYaw, stance: 0, moveScale: 1 };
++    }
+     const sweepWide = p.kind === 'sniper' ? 0.35 : 0.7;
+     // (A shot at it from anywhere, and for a camper a remembered enemy within the spot's view: watched instead
+     // (memory.ts). A sniper otherwise keeps to its lane: looking off it at old sightings cost its scoped kills.)
+@@ -4275,7 +4290,7 @@ export class BotBrain {
+     // foot, a hop is what gets you on or off it.)
+     // (Strafing on the spot in a fight isn't being stuck: its runs reverse when something stops them, updateStrafe; a
+     // stuck recovery there only threw away its cover and route. Going somewhere, or backing off, is judged.)
+-    if ((this.checkStuck(view, this.meantToMove && (moveYaw !== null || backOff)) && (!me.climbing || me.grounded)) || this.jumpNext) {
++    if ((this.checkStuck(view, this.meantToMove && (moveYaw !== null || backOff), STANCES[stance].speed * PLAYER.runSpeed * Math.min(1, hypot(forward, right))) && (!me.climbing || me.grounded)) || this.jumpNext) {
+       buttons |= BUTTON_JUMP;
+       this.jumpNext = false;
+     }
+@@ -8705,8 +8720,8 @@ export class BotBrain {
+     return splash <= 0 || horizontalDistance(view.self.pos, at) > splash + PLAYER.radius + POP_SPLASH_MARGIN;
+   }
+ 
+-  /** Detect lack of progress while trying to move; repath and hop when stuck. */
+-  private checkStuck(view: BotWorldView, moving: boolean): boolean {
++  /** Detect lack of progress while trying to move at `pace` (m/s, in its stance); repath and hop when stuck. */
++  private checkStuck(view: BotWorldView, moving: boolean, pace: number): boolean {
+     const pos = view.self.pos;
+     if (!moving) {
+       this.stuckCheck = null;
+@@ -8718,7 +8733,9 @@ export class BotBrain {
+       return false;
+     }
+     if (view.tick - this.stuckCheck.tick < STUCK_WINDOW_TICKS) return false;
+-    const progressed = horizontalDistance(pos, this.stuckCheck.pos) > 0.6 || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
++    const low = (view.self.stance ?? 0) > 0;
++    const enough = low ? Math.min(STUCK_M, Math.max(UNWEDGE_STILL_M, (pace * STUCK_LOW_SHARE * STUCK_WINDOW_TICKS) / TICK_RATE)) : STUCK_M;
++    const progressed = horizontalDistance(pos, this.stuckCheck.pos) > enough || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
+     // Not slowed but held: it pushed for the whole window and moved next to nothing.
+     const held = horizontalDistance(pos, this.stuckCheck.pos) < UNWEDGE_STILL_M && Math.abs(pos.y - this.stuckCheck.pos.y) < UNWEDGE_STILL_M;
+     this.frozenWindows = held ? this.frozenWindows + 1 : 0;
+diff --git a/packages/shared/test/botCreepStuck.test.ts b/packages/shared/test/botCreepStuck.test.ts
+new file mode 100644
+index 0000000000..d89c97c8e3
+--- /dev/null
++++ b/packages/shared/test/botCreepStuck.test.ts
+@@ -0,0 +1,136 @@
++// BOT-CRAWL-STUCK: a bot that lies down or creeps on purpose isn't stuck for being slow. Before, "stuck" was under 0.6 m in a second for everyone, and a sniper crawls back
++// to its post at 0.57 m/s: every second counted, its route was thrown away, and after three it gave the post up for two minutes.
++// And back to a post it holds it goes by its route where a wall stands between them, or from far off (before: straight at it).
++import { readFileSync } from 'node:fs';
++import { beforeAll, describe, expect, it } from 'vitest';
++import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, PLAYER, TICK_RATE, initPhysics, loadMap, rulesForMode, type Stance, type Vec3 } from '../src/index.ts';
++import { BotBrain, Match, initNavigation } from '../src/match.ts';
++
++type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
++
++beforeAll(async () => {
++  await initPhysics();
++  await initNavigation();
++});
++
++/**
++ * A sniper with its scope on Bunker Cross, nobody to fight, sent back to a post it holds: from 3 m off over open, level
++ * ground ('open'), from round a wall ('wall') or from 12 m off ('far'). `pinned`: something holds it where it lies. How
++ * often it called itself stuck, whether it still has the post, how far from it it ended and whether it tried to back off.
++ */
++function backToPost(seconds: number, where: 'open' | 'wall' | 'far', pinned = false): { stuck: number; kept: boolean; off: number; prone: number; backedOff: boolean } {
++  const r = loadMap(readFileSync(new URL('../../../maps/bunker_cross.json', import.meta.url), 'utf8'));
++  if (!r.ok) throw new Error('map');
++  const m = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 1) as Any;
++  try {
++    for (let i = 0; i < 12; i++) m.addBot(`bot${i}`, CORE_BOT_PROFILES[i % 4]!, BOT_DIFFICULTIES.normal, false, { look: 'core.dale' });
++    m.step();
++    const board = m.director.vantage;
++    while (!board.ready('sniper', 1)) board.step();
++    // A post with a place like that to one side of it.
++    const dist = where === 'far' ? 12 : 3;
++    let from: Vec3 | null = null;
++    let at = -1;
++    board.spots.forEach((s: Any, i: number) => {
++      if (from || s.kind !== 'sniper' || s.parkour) return;
++      for (let k = 0; k < 8 && !from; k++) {
++        const u = { x: Math.sin((k * Math.PI) / 4), z: Math.cos((k * Math.PI) / 4) };
++        const floor = (d: number) => m.physics.raycastWorld({ x: s.pos.x + u.x * d, y: s.pos.y + 1, z: s.pos.z + u.z * d }, { x: 0, y: -1, z: 0 }, 3);
++        const flat = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].every((d) => Math.abs((floor(d) ?? 9) - (floor(0) ?? 0)) < 0.03);
++        const p = { x: s.pos.x + u.x * dist, y: s.pos.y, z: s.pos.z + u.z * dist };
++        if (where !== 'open') {
++          const near = m.nav.closestPoint(p);
++          const way = near && Math.hypot(near.x - p.x, near.z - p.z) < 0.2 && Math.abs(near.y - p.y) < 0.3 ? m.nav.findPath(near, s.pos) : null;
++          let long = 0;
++          way?.forEach((c: Vec3, n: number) => n && (long += Math.hypot(c.x - way[n - 1].x, c.z - way[n - 1].z)));
++          if (long > 0 && long < 20 && (where === 'far' || !m.nav.walkable(near, s.pos))) [from, at] = [near, i];
++          continue;
++        }
++        const clear = [0.3, 0.7, 1.4].every((h) => m.physics.lineOfSight({ x: p.x + u.x * 0.6, y: p.y + h, z: p.z + u.z * 0.6 }, { x: s.pos.x - u.x * 0.6, y: s.pos.y + h, z: s.pos.z - u.z * 0.6 }));
++        if (flat && clear) [from, at] = [p, i];
++      }
++    });
++    expect(at, 'a post with open ground beside it').toBeGreaterThanOrEqual(0);
++    const bots = m.combatants().filter((c: Any) => c.bot);
++    const c = bots[0];
++    for (const o of bots.slice(1)) m.remove(o.slot);
++    const b = c.bot as BotBrain & Any;
++    const start = from!;
++    b.heldDef = () => ({ kind: 'hitscan', botRange: [0, 120], magazine: 5, range: 200, view: { zoomFov: 0.4 } });
++    Object.assign(c.move.pos, start);
++    board.claim(at, c.slot, m.tick + TICK_RATE * 60, c.faction);
++    b.post = { board, spot: at, kind: 'sniper', arrived: m.tick, hold: TICK_RATE * 60, until: m.tick + TICK_RATE * 60, quiet: TICK_RATE * 60, most: TICK_RATE * 90, seen: m.tick, shots: 0, moving: false };
++    const n0 = b.stuckCount;
++    let prone = 0;
++    let backedOff = false;
++    for (let i = 0; i < seconds * TICK_RATE; i++) {
++      m.step();
++      if (c.move.stance === 2) prone++;
++      if (b.unwedge) backedOff = true;
++      if (pinned) Object.assign(c.move.pos, { x: start.x, z: start.z });
++    }
++    const spot = board.spots[at].pos;
++    return { stuck: b.stuckCount - n0, kept: b.post?.spot === at, off: Math.hypot(c.move.pos.x - spot.x, c.move.pos.z - spot.z), prone: prone / (seconds * TICK_RATE), backedOff };
++  } finally {
++    m.destroy();
++  }
++}
++
++describe('a bot that creeps on purpose', () => {
++  it('a sniper crawls 3 m back to its post, never calls itself stuck, and keeps the post', () => {
++    const r = backToPost(7, 'open');
++    expect(r.prone, 'it lay down').toBeGreaterThan(0.8);
++    expect(r.stuck).toBe(0);
++    expect(r.kept).toBe(true);
++    expect(r.off).toBeLessThan(0.8);
++  });
++
++  for (const [where, words] of [['wall', 'with a wall between them'], ['far', 'from 12 m off']] as const) {
++    it(`${words}, it walks back by its route and lies down there`, () => {
++      const r = backToPost(9, where);
++      expect(r.kept).toBe(true);
++      expect(r.stuck).toBe(0);
++      expect(r.off).toBeLessThan(0.8);
++      expect(r.prone).toBeGreaterThan(0.2);
++    });
++  }
++
++  it('one really held where it lies is still found: it backs off, or gives the post up', () => {
++    const r = backToPost(7, 'open', true);
++    expect(r.stuck).toBeGreaterThanOrEqual(3);
++    expect(r.backedOff || !r.kept).toBe(true);
++  });
++});
++
++describe('how slow is stuck', () => {
++  /** Whether a bot moving at `speed` (m/s) in `stance`, its keys pushed by `push`, calls itself stuck after a second. */
++  function called(speed: number, stance: Stance, push: number): boolean {
++    const b = new BotBrain(3, CORE_BOT_PROFILES[1]!, BOT_DIFFICULTIES.normal, 42) as Any;
++    let stuck = false;
++    for (let i = 0; i <= TICK_RATE; i++) {
++      const pos = { x: (speed * i) / TICK_RATE, y: 0, z: 0 };
++      stuck ||= b.checkStuck({ tick: 600 + i, self: { slot: 3, pos, alive: true, stance }, nav: { goneVersion: 0 }, physics: {}, others: [], inventory: [], pickups: [] }, true, STANCES[stance].speed * PLAYER.runSpeed * push);
++    }
++    return stuck;
++  }
++
++  it('on its feet: under 0.6 m in a second, as before, at whatever pace', () => {
++    for (const push of [1, 0.5, 0.2]) {
++      expect(called(0.58, 0, push), `push ${push}`).toBe(true);
++      expect(called(0.62, 0, push), `push ${push}`).toBe(false);
++    }
++  });
++
++  it('lying down or crouched: under a quarter of the pace it means to go, and never more than 0.6 m', () => {
++    // Lying, at half pace: 0.57 m/s.
++    expect(called(0.55, 2, 0.5)).toBe(false);
++    expect(called(0.2, 2, 0.5)).toBe(false);
++    expect(called(0.1, 2, 0.5)).toBe(true);
++    // Crouched, at half pace: 1.25 m/s; at full pace 2.5, a quarter of which is over 0.6.
++    expect(called(0.4, 1, 0.5)).toBe(false);
++    expect(called(0.25, 1, 0.5)).toBe(true);
++    expect(called(0.58, 1, 1)).toBe(true);
++    expect(called(0.64, 1, 1)).toBe(false);
++    for (const s of [0, 1, 2] as const) expect(called(0, s, 0.5), `held, stance ${s}`).toBe(true);
++  });
++});
+-- 
+2.43.0
+
