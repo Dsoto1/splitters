@@ -28,3 +28,10 @@ How much each stands out from the bare ground (sum of colour differences / stron
 | gravel, noon, 8 m | 1110 / 46 | 319 / 27 | 711 / 35 |
 
 Noon on pale gravel at 8 m is the one place it still measures under the Proximity Mine, whose body is all black.
+
+## 9: the four sounds
+
+`9-sounds.ogg`, 6 s, one after the other with a second of silence after each: armed (`rewind.tick`), sent back
+(`rewind.snap`), no place free (`rewind.fail`), shot (`rewind.break`). Made by the game's own code (`audio/synth.ts`,
+first variant) at each sound's gain from content/sounds.json, as heard right beside you; without distance, room echo and the
+player's volume setting.
