@@ -11,7 +11,7 @@
 import { PAD } from './inputMode.ts';
 import { currentAccount } from './account.ts';
 import { cachedProfile, saveProfile } from './profile.ts';
-import { updateLineupSeat } from './couchSeats.ts';
+import { updateLineupSeat, type CouchSeat } from './couchSeats.ts';
 import { shoulderPrefs, type ShoulderPrefs } from './game/shoulder.ts';
 
 /** A guest's sight choices (Loadout on their card; shared net/profile.ts GUEST_SIGHTS), in the card's order: none first, each gun's own. */
@@ -197,6 +197,17 @@ export function loadGuests(account: string | null): GuestRecord[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Who sits down on controller `pad` in a running match: the guest who sat here last (the newest saved), as their card on
+ * the couch screen has them; nobody saved: a plain Player 2, who isn't kept.
+ */
+export function newcomer(pad: number, saved: readonly GuestRecord[]): CouchSeat {
+  const g = saved[0];
+  if (!g) return { pad };
+  const { id, name, look, cls, controls, sight, picks } = g;
+  return { pad, guest: id, name, ...(look ? { look } : {}), ...(cls ? { cls } : {}), ...(controls ? { controls: { ...controls } } : {}), ...(sight ? { sight } : {}), ...(picks ? { picks: { ...picks } } : {}) };
 }
 
 export function saveGuests(account: string | null, list: readonly GuestRecord[]): void {
