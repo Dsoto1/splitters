@@ -15205,6 +15205,23 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await sim(page, (m) => void (m.projectiles = m.projectiles.filter((p) => !p.spec.rewind)));
   await frames(20);
   check(laid && rewound.trails > 0 && rewound.none > 0 && rewound.pop > 0, `Rewind Mines: one lay there, one sent somebody back, one found no place, one was shot (${JSON.stringify({ laid, ...rewound })})`);
+  // 9. The EMP: its burst on the ground, the ring at a muzzle and a halo, as the match and the frame start them.
+  // (Its gun is outside the loadout, so its model isn't among those the match readies: the ring is tried on the gun in hand.)
+  const pulsed = await page.evaluate(([x, y, z]) => {
+    const v = window.__cs.view;
+    const b = v.empFx.counts.bursts;
+    v.empBurst({ x, y: y + 1, z }, 3, [], []);
+    v.empFx.times.hit('warm', 3, performance.now());
+    window.__empWarm = v.scene.onBeforeRenderObservable.add(() => {
+      const now = performance.now();
+      v.empFx.halo('warm', { x, y: y + 1.4, z }, 0.4, now);
+      if (v.viewmodel) v.empFx.muzzle(v.viewmodel, { x: 0, y: 0.05, z: 0.4 }, (now % 1000) / 1000, now, 1);
+    });
+    return v.empFx.counts.bursts - b;
+  }, [lies[0], aim.eye.y - 1.6, lies[2]]);
+  await frames(45);
+  const empHalos = await page.evaluate(() => (window.__cs.view.scene.onBeforeRenderObservable.remove(window.__empWarm), window.__cs.view.empFx.counts.halos));
+  check(pulsed === 1 && empHalos > 0, `the EMP: one burst, a halo and the ring at a muzzle (${pulsed}, ${empHalos})`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
@@ -18393,6 +18410,20 @@ async function arsenalFlow(browser) {
   }, null, T(10000));
   const foamGone = await page.waitForFunction(`(${foamCells})() === 0`, null, { timeout: T(8000) }).then(() => true, () => false);
   check(foamStands && foamDrawn && foamGone, `the Barrier Foam Cannon's wall is drawn as foam where it lands and gone once shot to pieces (${foamStands}, ${foamDrawn}, ${foamGone})`);
+  // The EMP: the trigger held, its ring shuts at the muzzle; let go full, its orb is drawn flying and its burst where it ends.
+  const emp0 = await page.evaluate(() => {
+    window.__orbSeen = false;
+    window.__cs.view.scene.onBeforeRenderObservable.add(() => (window.__orbSeen ||= [...window.__cs.view.projectiles.values()].some((p) => p.node.getChildMeshes().some((x) => /^pulseCore/.test(x.name)))));
+    window.__give('core.emp');
+    window.__cs.input.pitch = -0.2;
+    window.__autoInput = { buttons: 2 };
+    return window.__cs.view.empFx.counts.bursts;
+  });
+  const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const empBurst = await page.waitForFunction((n) => window.__cs.view.empFx.counts.bursts > n, emp0, { timeout: T(12000) }).then(() => true, () => false);
+  const empOrb = await page.evaluate(() => window.__orbSeen);
+  check(empFull && empOrb && empBurst, `the EMP charges, its orb is drawn flying and its burst where it ends (${empFull}, ${empOrb}, ${empBurst})`);
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
@@ -21963,7 +21994,8 @@ const FLASHING_PARTS = {
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
   // (Alone in a flow of its own since 2026-12-25: every flow with one view was over four minutes on CI.)
-  flashing14: { day: ['rewind'] },
+  // (The EMP at night with it, a scene of its own: 2026-12-26.)
+  flashing14: { night: ['emp'], day: ['rewind'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
@@ -21988,6 +22020,8 @@ const FLASHING_PARTS = {
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
   flashingSplit5: { splitNight: ['nailsplit', 'mountsplit', 'rewindsplit'] },
+  // (A flow of its own: flashingSplit5 has three already.)
+  flashingSplit7: { splitNight: ['empsplit'] },
   // (The second player sitting down in a running match, and leaving: a real map on High, couchFlickerScene.)
   flashingSplit6: { couch: ['couchjoin', 'couchleave', 'couchjoin2'] },
 };
@@ -23144,6 +23178,39 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       const b = window.__rewindsBefore;
       return { back: c.back - b.back, none: c.none - b.none, pop: c.pop - b.pop, trails: c.trails - b.trails, tints: window.__tints };
     });
+  /**
+   * An EMP's pulses for a moment (`emp`, `empsplit`; the match's own rule, Match.pulse): one at `at`, `r` metres wide, as
+   * if you had fired it. `jam`: the players (0 you, 1 the second) an enemy's would have caught lose their displays for a second.
+   */
+  const pulseEmp = (at, r, jam = []) =>
+    sim(page, (m, me, [at, r, jam, second]) => {
+      const def = [...me.weapons.values()].find((w) => w.def.id === 'core.emp').def;
+      const spec = { ...def.projectile, emp: { ...def.projectile.emp, radius: r } };
+      m.pulse({ owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.emp' }, { x: at[0], y: at[1], z: at[2] });
+      for (const i of jam) (i ? m.slots[second] : me).emp = m.tick + 60;
+    }, [at, r, jam, second]);
+  const beforeEmp = (lie) => async () => {
+    await sim(page, (m, me, [lie, spec]) => {
+      m.projectiles = m.projectiles.filter((p) => !p.spec.rewind);
+      for (const p of lie) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x: p[0], y: 0.06, z: p[2] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity });
+      for (const c of m.combatants()) for (const w of c.weapons.values()) if (w.def.id === 'core.emp') w.mag = 3;
+    }, [lie, REWIND_SPEC]);
+    await page.evaluate(() => ((window.__empBefore = { ...window.__cs.view.empFx.counts }), (window.__empTop = { charge: 0, orbs: 0, halos: 0, jammed: [] })));
+  };
+  /** One frame, and what of an EMP showed in it: the fullest ring at your muzzle, orbs flying, halos, whose display was out. */
+  const stepEmp = () =>
+    page.evaluate((ms) => {
+      const thrown = window.__frameClock.step(ms);
+      const { view, local, hud } = window.__cs;
+      const top = window.__empTop;
+      top.charge = Math.max(top.charge, local.windNow ?? 0);
+      top.orbs = Math.max(top.orbs, [...view.projectiles.values()].filter((p) => p.node.getChildMeshes().some((x) => /^pulseCore/.test(x.name))).length);
+      top.halos = Math.max(top.halos, view.empFx.halosShown);
+      [hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)].forEach((h, i) => (top.jammed[i] = !!top.jammed[i] || h.emp.out));
+      return thrown;
+    }, frameMs);
+  const seenEmp = () => page.evaluate(() => ({ ...window.__empTop, charge: +window.__empTop.charge.toFixed(2), bursts: window.__cs.view.empFx.counts.bursts - window.__empBefore.bursts }));
+  const endEmp = () => sim(page, (m) => ((m.projectiles = m.projectiles.filter((p) => !p.spec.rewind && !p.spec.emp)), m.powerBack()));
   const endRewind = () =>
     sim(page, (m) => {
       delete m.rewind;
@@ -23522,6 +23589,51 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: mountFlashes,
       sees: (_on, s) => atBarrel(s),
+    },
+    {
+      // The EMP Pulse Disruptor (game/empFx.ts; group 2, 2026-12-26), by night, where its lit lines stand out most: a full
+      // charge building at your own muzzle and let go, and bursts as fast as the gun fires, 2.5 m and 1.5 m off, one round
+      // you; halos over the Heavy MG Turret and the mines they catch; your own display out for a second in the middle.
+      name: 'emp',
+      label: 'an EMP charged at your own muzzle and fired in a dark room, three bursts 0.67 s apart round and before you, halos over a turret and two mines, your display out for a second',
+      weapon: 'core.emp',
+      me: [0, 0, 27.5],
+      look: aim([0, 0, 27.5], [-0.3, 0.9, 23.6]),
+      bots: [],
+      before: beforeEmp([[1.1, 0, 25], [-1.6, 0, 25.2]]),
+      fire: true,
+      at: {
+        4: () => pulseEmp([0.2, 1, 25], 3),
+        14: () => pulseEmp([0.2, 1, 25.9], 6, [0]),
+        // (Your own, let go full: it flies into the turret and bursts there.)
+        34: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      },
+      stepAt: stepEmp,
+      seen: seenEmp,
+      sees: (_on, s) => s.bursts === 3 && s.charge > 0.95 && s.orbs > 0 && s.halos === 3 && s.jammed[0],
+      after: endEmp,
+    },
+    {
+      // Split screen: both players charge and fire at once in the dark, bursts between them, each one's display out in turn.
+      name: 'empsplit',
+      label: 'two players at night, 3 m apart, each charging an EMP and firing it, two bursts between them, their displays out in turn',
+      weapon: 'core.emp',
+      me: [-1.5, 0, 8],
+      look: aim([-1.5, 0, 8], [0, 0.8, 13]),
+      two: [1.5, 0, 8],
+      look2: aim([1.5, 0, 8], [0, 0.8, 13]),
+      bots: [],
+      before: beforeEmp([[-0.7, 0, 11], [0.7, 0, 11]]),
+      fire: true,
+      at: {
+        4: () => pulseEmp([0, 1, 10.5], 3, [0]),
+        14: () => pulseEmp([0, 1, 11.2], 6, [1]),
+        34: () => page.evaluate(() => (window.__autoInput = window.__autoInput1 = { buttons: 0 })),
+      },
+      stepAt: stepEmp,
+      seen: seenEmp,
+      sees: (_on, s) => s.bursts === 4 && s.charge > 0.95 && s.orbs > 0 && s.halos === 2 && s.jammed[0] && s.jammed[1],
+      after: endEmp,
     },
     {
       // Split screen: both players sent back by Rewind Mines in turn, twice each in two seconds (one mine where the first
