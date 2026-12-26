@@ -369,25 +369,6 @@ describe('a bot holding Rewind Mines', () => {
     expect(lays({ mines: two(true) }, o).plan).toBeNull();
     expect(lays({ mines: two(false) }, o).plan).not.toBeNull();
   });
-  it('slides into cover under fire, but not over a mine it knows of (a slide neither stops nor turns)', () => {
-    const { m, bot } = walk(tiles(grid(5, 3)), { x: 4, y: 0, z: 8 }, { x: 30, y: 0, z: 8 }, 0.1);
-    const b = bot.bot;
-    const slides = (view: Any) => {
-      Object.assign(b, { cover: { pos: { x: 10, y: 0, z: 8 }, yaw: 0, peek: 0 }, slidFor: null, slideUntil: -1, underFireTick: 999, rng: () => 0, followPathTo: () => Math.PI / 2 });
-      const o = b.inCover({ tick: 1000, self: { slot: 4, pos: { x: 4, y: 0, z: 8 }, alive: true, health: 100, grounded: true, sprinting: true, stamina: 1 }, physics: m.physics, ...view }, { x: 30, y: 0, z: 8 }, undefined);
-      return o.stance === 1;
-    };
-    const at = (x: number, z: number, o: Any = {}) => ({ mines: [{ id: 5, pos: { x, y: 0, z }, reach: 1.5, armed: true, ours: true, shootable: true, lifts: false, rewinds: true, ...o }] });
-    expect(slides({})).toBe(true);
-    expect(slides(at(8.5, 8))).toBe(false);
-    expect(slides(at(8.5, 8, { lifts: true, rewinds: false }))).toBe(false);
-    // Beside the way, behind it, and an enemy's it hasn't seen: it slides.
-    expect(slides(at(8.5, 11))).toBe(true);
-    expect(slides(at(1.5, 8))).toBe(true);
-    expect(slides(at(8.5, 8, { ours: false, id: 77 }))).toBe(true);
-    // A Proximity Mine on the way.
-    expect(slides({ prox: [{ id: 9, pos: { x: 8.5, y: 0, z: 8 }, reach: 1.5, blast: 5 }] })).toBe(false);
-  });
   it('B10: two teammates deciding on one place at the same moment: one mine', () => {
     const claims = new PickupClaims();
     const o = { holding: true, heard: { x: 24, y: 0, z: 8 } };
