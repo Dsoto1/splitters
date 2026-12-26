@@ -580,7 +580,8 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   Pack picks that pack's look. A placed piece keeps its look.
 - **Selecting:** a click on any part of a placed piece selects the whole placement (its footprint outlined). It
   moves (drag, arrows, Shift+PgUp/PgDn), turns (R), mirrors (M), duplicates (Ctrl+D) and deletes (Del) as one, each one
-  undo step. The **inspector** shows the piece and its family, its **Look**, **Mirror**, X / Y / Level and turn, its
+  undo step. The **inspector** shows the piece and its family, its **Look**, **Mirror**, X / Y / Level and turn (and a
+  **Height** in metres for a piece without a tile, a porch or a bandstand: it rises whole), its
   **ports**, and the **overrides**: a role's material (Stone, Trim, Floor, Paving, Roof, Wood, Metal; the facade, the
   doors' style, the glass) for this placement only, and its **parts**, each with a tick: untick one to leave it out.
 - **Looks of your own (painting Phase 5, format v47).** The inspector's **Look** is grouped: the map theme's, **This

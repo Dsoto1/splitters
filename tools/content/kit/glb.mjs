@@ -5,7 +5,8 @@
 // batched copies pick their level by distance.
 //
 // The detail picture reads the second set of texture coordinates (TEXCOORD_1), box-projected in metres along the
-// axis each face looks most (surfaces.mjs does the same for the Kenney props), stored as whole millimetres.
+// axis each face looks most (surfaces.mjs does the same for the Kenney props), stored as whole millimetres. Corners a
+// generator marked bare (geom.mjs) all read the picture's even spot instead: no grain runs over glass.
 //
 // A weathered family (`wear`: the kit's shared weathering material, kit/weathering.mjs) adds its picture to the
 // material's extras ({ wear: { map, tile, macro } }) and, on each level that has them (`mesh.wear`), its rust and
@@ -51,6 +52,7 @@ export async function writeKitModel(name, levels, surface, wear = null) {
     const P = new Float32Array(m.P.length);
     const N = new Int8Array(m.N.length);
     const UV = new Int16Array((m.P.length / 3) * 2);
+    const isBare = (v) => !!surface.even && (m.bare ?? []).some(([from, to]) => v >= from && v < to);
     for (let v = 0; v < m.P.length; v += 3) {
       const x = m.P[v];
       const y = m.P[v + 1];
@@ -64,7 +66,7 @@ export async function writeKitModel(name, levels, surface, wear = null) {
       N[v + 2] = Math.round(n[2] * 127);
       const k = (v / 3) * 2;
       // (A set's pieces bring their own, read where each piece stood by itself: kit/set.mjs.)
-      const [u, w] = m.detail ? [m.detail[k], m.detail[k + 1]] : detailCoords(x, y, z, n);
+      const [u, w] = isBare(v / 3) ? [surface.even[0], -surface.even[1]] : m.detail ? [m.detail[k], m.detail[k + 1]] : detailCoords(x, y, z, n);
       UV[k] = Math.max(-32767, Math.min(32767, Math.round(u / UV_UNIT)));
       UV[k + 1] = Math.max(-32767, Math.min(32767, Math.round(-w / UV_UNIT)));
     }

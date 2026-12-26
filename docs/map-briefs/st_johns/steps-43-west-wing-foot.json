@@ -1,0 +1,7 @@
+{
+ "$comment": "St. Jasper's step 43 (SEED=236): Harlan Pryce's low west wing, the front corner by the arches: one stone foot, 62 cm high, from the hall's buttress to the arch's post, over the end of the hall's red foot band and the wing's own pale foot, which stood side by side like two loose stubs (WING-STUBS; the campus session's list, docs/verify/2026-12-26-stj-campus/west-wing-foot.md on claude/cool-allen-ckicpb).",
+ "steps": [
+  {"op": "place", "what": "Harlan Pryce's low west wing, the front corner by the arches: one stone foot, 62 cm high, from the hall's buttress to the arch's post, over the red band's end and the wing's own pale foot", "pick": "scenario:block:solid", "x": -140.14, "z": -67.875, "pos": [-140.14, -0.5, -67.875], "facing": 0, "fields": {"Width": 0.56, "Thickness": 1.12, "Depth": 0.29}, "rowSelects": {"Material": "core.stone_trim"}},
+  {"op": "paint", "what": "in the post's stone", "find": {"kind": "block", "near": [-140.14, -67.875], "r": 0.01}, "surface": "solids", "scope": "surface", "material": "core.stone_trim", "tint": "#d8d3c6"}
+ ]
+}

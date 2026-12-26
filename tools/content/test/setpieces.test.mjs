@@ -48,6 +48,17 @@ describe('set-piece generator (tools/content/setpieces.mjs)', () => {
     expect(p).toMatch(/carriageway\.json: unknown field "extra"/);
   });
 
+  it('lists the pieces pictured from behind beside the definitions, which never carry it (maps have definitions too)', () => {
+    const c = clone(content);
+    piece(c, 'setpiece.carriageway_1').pictured = 'back';
+    const { problems, out } = sp.build(c, ROOT, { skipDeep: true });
+    expect(problems).toEqual([]);
+    expect(out.pieces.filter((p) => 'pictured' in p.def)).toEqual([]);
+    expect(sp.render(out)).toMatch(/SET_PIECES_FROM_BEHIND: readonly string\[\] = \[[^\]]*'setpiece\.carriageway_1'/);
+    piece(c, 'setpiece.carriageway_1').pictured = 'side';
+    expect(sp.build(c, ROOT, { skipDeep: true }).problems).toEqual([expect.stringMatching(/carriageway_1\): pictured is "back"/)]);
+  });
+
   it('checks the pieces with the game: schema, references, footprint, ports, markers, mirror, and every expansion', { timeout: 120_000 }, () => {
     const c = clone(content);
     const one = piece(c, 'setpiece.carriageway_1');

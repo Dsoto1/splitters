@@ -25,7 +25,7 @@ import { BOT_HINT_KINDS, LIGHT_AREAS, LIGHT_FIXTURES, type BotHintKind, type Liq
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
-import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
+import { bedsOn, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { newLake } from '../map/lakes.ts';
@@ -48,7 +48,7 @@ import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
-import { groundCommand, seatCommand, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+import { groundCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
@@ -209,8 +209,7 @@ export class MapActions {
   /** The ground as shown (paths laid in, kept under every floor): what the pointer meets (EditorApp.groundShownFor). */
   shownGround(view = this.viewDoc()): TerrainData | null {
     if (!this.doc.terrain) return null;
-    const doc = { ...view, terrain: this.doc.terrain };
-    return terrainUnderFloors(withPathsLaid(doc, mapGroundBores(doc).cuts), buildMapGeometry(view, this.catalog), this.catalog);
+    return terrainUnderFloors(withPathsLaid(view, mapGroundBores(view).cuts), buildMapGeometry(view, this.catalog), this.catalog);
   }
 
   /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above; `all`: Show all levels. */
@@ -234,7 +233,7 @@ export class MapActions {
     const drop = propDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), ground, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ);
     if (drop) {
       const p = drop.position;
-      if (drop.on === 'ground' && this.doc.terrain) p[1] = settledPropY(this.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+      if (drop.on === 'ground') p[1] = bedsOn(view, this.catalog)({ model, position: p, yaw, scale }) ?? p[1];
       return p;
     }
     return [snapXZ(x), this.level * this.doc.classicStructure.levelHeight, snapXZ(z)];
@@ -1174,8 +1173,8 @@ export class MapActions {
         return `${id}: ${Object.keys(dress).join(', ')}`;
       }
       case 'seat': {
-        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
-        const id = this.buildingOf(target(), 'seat');
+        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest" (a building).
+        const id = this.seatedOf(target());
         const at = (s.at as string | undefined) ?? 'free';
         if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
         if (s.y !== undefined && (at !== 'free' || typeof s.y !== 'number' || !Number.isFinite(s.y))) throw new Error('`y` is a height in metres, and goes with "free" only');
@@ -1196,7 +1195,12 @@ export class MapActions {
     }
   }
 
-  /** A building's placement: the card's Placing and Ground are a building's only (a shipped piece's tiles stay on their level, so a lift would tear it). */
+  /** What a height can be set for: a building, or a piece without a tile (blocks, props and lights all rise together). */
+  private seatedOf(id: string): string {
+    return standsAtAnyHeight(this.placeLib.pieces.get(this.placement(id).piece)) ? id : this.buildingOf(id, 'seat');
+  }
+
+  /** A building's placement: the card's Ground is a building's only, and a piece with tiles has no height of its own (they stay on their level, so a lift would tear it). */
   private buildingOf(id: string, op: string): string {
     if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
     return id;

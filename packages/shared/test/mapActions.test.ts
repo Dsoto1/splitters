@@ -341,6 +341,21 @@ describe('MapActions', () => {
       expect(height()).toBe(own);
     });
 
+    it('`seat` gives a piece without a tile a height too, and says why it can\'t snap one or lift one with rooms', () => {
+      const m = onGround();
+      const put = (piece: string, x: number) => {
+        m.step({ op: 'piece', piece, x, y: 3, z: 0 });
+        return { piece, at: [x, 3, 0] as const };
+      };
+      const porch = put('setpiece.porch', 3);
+      const bay = put('setpiece.dorm_bay', 6);
+      expect(m.step({ op: 'seat', find: porch, at: 'free', y: -1.1 })).toContain('free at -1.1 m');
+      const before = JSON.stringify(m.doc);
+      expect(() => m.step({ op: 'seat', find: { piece: 'setpiece.porch', at: [3, 3, -1] }, at: 'average' })).toThrow('Only a building snaps to the ground: give it a height');
+      expect(() => m.step({ op: 'seat', find: bay, at: 'free', y: 1 })).toThrow('Not a building');
+      expect(JSON.stringify(m.doc)).toBe(before);
+    });
+
     for (const c of inLists('building-card-refused.json').cases) {
       it(`refused, the map untouched: ${c.name}`, () => {
         const m = built();

@@ -85,11 +85,11 @@ describe('Style Pack 14 Urban & Civilian', () => {
     }
     expect(made.map((id) => coreMaterials.get(id)!.pattern)).toEqual(['parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
     // They were appended to the library together, so MapMaker's palette order is unchanged before them; what came
-    // later (ART01's Rippled Sand, Red Clay and River Silt, then ART02's Jade Stepped Band and Lapis Fan Tile) is
-    // appended after them.
+    // later (ART01's Rippled Sand, Red Clay and River Silt, then ART02's Jade Stepped Band and Lapis Fan Tile, then the
+    // Rappelling Tower's Worn Red Boards) is appended after them.
     const at = CORE_MATERIALS.findIndex((m) => m.id === made[0]);
     expect(CORE_MATERIALS.slice(at, at + 4).map((m) => m.id)).toEqual(made);
-    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand', 'core.red_clay', 'core.river_silt', 'core.jade_band', 'core.lapis_fan']);
+    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand', 'core.red_clay', 'core.river_silt', 'core.jade_band', 'core.lapis_fan', 'core.worn_red_boards']);
     // What a round does to them: asphalt as the game's other asphalt, paving as stone, brick, plaster.
     expect(made.map((id) => surfaceMaterial(id))).toEqual([surfaceMaterial('core.pbr_asphalt'), 'stone', 'brick', 'drywall']);
   });

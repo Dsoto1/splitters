@@ -1026,7 +1026,8 @@ barrels and boxes first; fences and walls, then containers, come next.
 - **Outputs:** `packages/client/public/kit/<type>.<name>.<variant>.glb`: one material (the family's surface: roughness,
   metalness and material extras `{ surface, tile, uv, detail }` that `client/content/propSurfaces.ts` turns into the
   shared detail map, as for the Kenney props), vertex colours for everything else, box-projected detail coordinates in
-  TEXCOORD_1 (whole millimetres), lighter levels as nodes with glTF extras `{ lod, distance }` (ModelLibrary and the prop
+  TEXCOORD_1 (whole millimetres; glass and the like in a wooden piece all read one spot without grain: the generator
+  draws it inside `bare(m, …)` and the surface names the spot, `even` in content/surfaces.json), lighter levels as nodes with glTF extras `{ lod, distance }` (ModelLibrary and the prop
   batches read them; one material keeps every level one mesh). `content/kitprops.lock.json` (sha, bytes, triangles per
   level, bounds, generator and asset versions) and `packages/shared/src/content/kitProps.generated.ts` (`KIT_PROPS`:
   each family as a PropDefinition; `KIT_FAMILIES`: surface, level distances, each variant's file; `KIT_ALIASES`).
@@ -1201,7 +1202,10 @@ farthest only the ground. Flat-shaded triangles cost about 90 bytes each in a GL
 1,500 triangles: the stones are kept large. Families: `kit.monument.cairn` (a 5.5 m cairn on a dressed plinth with a
 pointed-arched niche on its +z face; collides as the plinth and three steps), `kit.monument.island_bed` (an oval kerbed
 bed 6 × 9 m with a fieldstone wall 0.4 m high, mulch and flower clumps; three stepped boxes, a step up),
-`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.wall.fieldstone` (4 m) and
+`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.monument.headstones` (three
+weathered headstones in a row, 4.2 m, one prop for three graves: `tools/content/kit/graves.mjs`, five outlines, three
+looks, plain cut lines and no words; everybody walks between them. On a slope let it into the lawn by its lower end, or
+turn the row along the hill), `kit.monument.obelisk` (3.2 m on two steps, in the same weathered stone), `kit.wall.fieldstone` (4 m) and
 `kit.wall.fieldstone_short` (2 m; variants fieldstone and limestone), `kit.wall.pier` and `kit.wall.pier_lamp` (a
 gate pier with a blank bronze plaque; the lamp's globe in an iron cage is paint: stand a light by it),
 `kit.lamp.post_banner` (a black lamp post with a lantern and a banner of plain colours and a chevron on an arm reaching
@@ -1608,7 +1612,12 @@ floor): `box` [x0, y0, z0, x1, y1, z1] (with `yaw`), `flight` (steps of 0.25 m: 
 barrel vault in tilted strips: `axis`, `span`, `along`, `spring`, `crown`), `block` (a model's collision, centred on the
 footprint). `kind` says what paints it: `solid` (default; the theme's solids slot), `wall`,
 `floor`, `trim` (drawn, never collides) or `prop` (collides, invisible: a model is drawn); `surface` gives every box
-a part builds (a box, a flight's steps) a library material of its own. Edge values are metres or `half`, `-half`, `half-0.75`, `-half+0.75`, `height`,
+a part builds (a box, a flight's steps) a library material of its own. `"paint": "solids"` on a plain `trim` box
+draws it in the tile's paint for solids instead of its trim's: a skin in one side of an inner wall gives that side a
+paint of its own, and the wall behind keeps its material for shots and bodies (Two Small Rooms' side to the hall: one
+click in MapMaker paints a hall and leaves the rooms behind it white). Such a skin lies level with the wall, 0.05 mm
+before it, so that no edge shows where a plain wall goes on, and its end reaches 2 cm into a slab: a box wholly inside
+another isn't drawn. Edge values are metres or `half`, `-half`, `half-0.75`, `-half+0.75`, `height`,
 `height*2`, `height-0.15`, `height*2-0.2`, `min(3.5,height)`.
 
 #### How to add a tile or an edge style
@@ -1659,7 +1668,7 @@ MapMaker read them (`map/setPieceLibrary.ts`, through `loadMap`): the menu's fir
 
 | File | Holds |
 |---|---|
-| `content/setpieces/<family>.json` | `family` (the file's name) and `pieces`: `id` (`setpiece.<name>`), `displayName`, `category` (MapMaker's Set pieces tab group), `blurb`, `packs` (the role packs it suits), `footprint` (`cells` [dx, dy] and `levels` [dz min, dz max]: what it claims on the grid), `mirror` (`free`, or `none` for a piece with a tile that isn't its own mirror image), `roles` (its own value for a role no pack gives), `ports` (`side`, `cell`, `level`, `kind` `door` or `opening`: where it meets what is built round it, facing out of the footprint), `parts`, `markers` (`doorPair`, `spot`: notes for logic and MapMaker, inert in play), `notes` |
+| `content/setpieces/<family>.json` | `family` (the file's name) and `pieces`: `id` (`setpiece.<name>`), `displayName`, `category` (MapMaker's Set pieces tab group), `blurb`, `packs` (the role packs it suits), `footprint` (`cells` [dx, dy] and `levels` [dz min, dz max]: what it claims on the grid), `mirror` (`free`, or `none` for a piece with a tile that isn't its own mirror image), `pictured` (`back`: the side one knows it by lies at +z, away from where the palette pictures look from, so its card shows it turned half round; the palette's only, not in the definition), `roles` (its own value for a role no pack gives), `ports` (`side`, `cell`, `level`, `kind` `door` or `opening`: where it meets what is built round it, facing out of the footprint), `parts`, `markers` (`doorPair`, `spot`: notes for logic and MapMaker, inert in play), `notes` |
 | `content/setpieces/aliases.json` `tiles` | Retired tiles: `tile` (a catalog tile kept loadable, out of MapMaker's palette), `piece` (the set piece that replaces it: it must cover exactly the tile's cells and levels unturned), `since`, `notes`. Generated into `SET_PIECE_TILE_ALIASES`; a map that places the tile plays the piece in its place (`map/setPieceAliases.ts`) and MapMaker's tile inspector offers Replace all. An entry is never removed. |
 | `content/styles/<id>.json` | `order` (its place in the list: the first style that lists a theme is the theme's), `building` (optional, look only: `posts`, the post look a Build-tool building in this style takes), `id`, `displayName`, `stylePack` (the Style Pack it goes with), `themes` (maps in these themes take it when a placement names no pack; a theme has one pack at most), `roles`: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library material and optional tint), `facade` (a room facade), `door` (a door style), `glass` (`breakable`, `reinforced` or `none`) |
 
