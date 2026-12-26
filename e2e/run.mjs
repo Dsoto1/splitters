@@ -18351,8 +18351,12 @@ async function arsenalFlow(browser) {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
   // A Rewind Mine thrown (throwable 15): it lands and is drawn with its dial and its hand, open once armed.
+  // (Not before the hand is free of the Inverter: where the page draws quickly the one press came inside that half second
+  // and nothing was thrown, 2026-12-26. And no bot sets it off while it is looked at: one walks by two metres from it.)
+  await simWait(page, (m, me) => me.throwCooldown === 0, null, T(8000));
   await sim(page, (m, me) => (me.throwable = { kind: 'rewind', count: 2 }));
   await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
+  await simWait(page, (m) => m.projectiles.some((p) => p.spec.rewind && p.stuck && (p.armAt = Infinity)), null, T(8000));
   const rewind = await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^rewind_\d+_hand$/.test(n.name) && n.isEnabled()), null, { timeout: T(12000) }).then(() => true, () => false);
   check(rewind, 'a Rewind Mine thrown is drawn where it lands, its hand going once it has armed');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
