@@ -54,6 +54,7 @@ import {
   playerCap,
   presetPatch,
   rulesFromSetup,
+  sameProgress,
   setVariant,
   DEFAULT_FIRETEAM_SIZE,
   fireteamMode,
@@ -160,7 +161,7 @@ import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
-import type { MapMeta } from '../mapIndex.ts';
+import { MAP_INDEX, type MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
@@ -180,7 +181,7 @@ import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, againSetup, countedPlay, followedSkill, loadQuickPrefs, matchSize, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSize, quickSkill, quickSkillNote, saveQuickPrefs, sizeLine, steadyNext, type QuickMode, type QuickSize } from './quickPlay.ts';
-import type { StoryScreenOptions } from './storyScreen.ts';
+import type { AtlasKept, AtlasPage, MissionMap, Skill } from './design/atlas.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, resetStory, syncStoryProgress } from '../campaign/storyProgress.ts';
@@ -495,12 +496,6 @@ let armoryMod: typeof import('./design/armoryPage.ts') | null = null;
 const warmArmory = () => import('./design/armoryPage.ts').then((m) => (armoryMod = m));
 /** The two of them are one place: from either, Back leads to where it was opened from. */
 const inCollection = (s: ScreenId): boolean => s === 'characters' || s === 'armory';
-function storyPage(o: StoryScreenOptions): HTMLElement {
-  if (storyMod) return storyMod.storyScreen(o);
-  const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
-  void warmStory().then((m) => page.isConnected && page.replaceWith(m.storyScreen(o)), () => page.isConnected && page.lastElementChild?.replaceWith(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })));
-  return page;
-}
 function controlsList(): HTMLElement {
   if (controlsMod) return controlsMod.controlsPage();
   // (Filled in place, shown or not: Options builds every tab's rows at once and shows one.)
@@ -585,7 +580,7 @@ export class FrontEnd {
   /** The Armory's search, its Favourites only and the weapon shown last (this visit): the page writes them too. */
   private readonly armoryKept = { query: '', favsOnly: false, shown: '' };
   /** Character Select or the Armory while it's up (design/, a chunk each: it takes its keys and buttons first). */
-  private collection: CollectionPage | ArmoryPage | null = null;
+  private collection: CollectionPage | ArmoryPage | AtlasPage | null = null;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** The footer's fullscreen hint label shown now, and whether the page listener for it is on. */
   private fsLabel: HTMLElement | null = null;
@@ -783,7 +778,7 @@ export class FrontEnd {
     this.footer.dataset.screen = screen;
     this.scene.setLook(this.previewed ?? this.look);
     this.scene.setShot(screen === 'home' ? 'home' : 'side');
-    this.scene.cover(screen === 'play');
+    this.scene.cover(screen === 'play' || screen === 'story');
     this.collection?.leave();
     this.collection = null;
     this.scene.setLoadBar(null);
@@ -803,8 +798,8 @@ export class FrontEnd {
    * (inputMode.ts); each hint that stands for an action is a button doing it.
    */
   private hints(screen: ScreenId): HTMLElement[] {
-    // (Match Setup, Characters and the Armory have a footer of their own: design/matchSetup.ts, design/collectionFrame.ts.)
-    if (screen === 'play' || inCollection(screen)) return [];
+    // (Match Setup, Characters, the Armory and Story have a footer of their own: design/matchSetup.ts, design/collectionFrame.ts, design/atlas.ts.)
+    if (screen === 'play' || screen === 'story' || inCollection(screen)) return [];
     const back = () => hintButton('hint-back', glyphs('Esc', 'B', 'b'), 'Back', `Back to ${this.backTarget()} (Esc, controller B)`, () => this.back());
     // (The tab keys and Filter maps' key read the bindings: Options → Controls → Menus.)
     const prev = keyFor('menuPrev');
@@ -871,11 +866,7 @@ export class FrontEnd {
   /** Back one level: every screen is one step from the main menu, and the Collection from where it was opened. */
   private back(): void {
     if (inCollection(this.screen)) this.go(this.charFrom);
-    // Story: a sector's detail goes back to the database first.
-    else if (this.screen === 'story' && this.storyOpen) {
-      this.storyOpen = null;
-      this.go('story');
-    } else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
+    else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
     else if (this.screen !== 'home') this.go('home');
   }
 
@@ -1231,10 +1222,7 @@ export class FrontEnd {
     );
   }
 
-  // ---------------------------------------------------------------- Story: the Operations Database
-
-  /** The sector (or discovered convergence) open in the database, or null: the list. */
-  private storyOpen: string | null = null;
+  // ---------------------------------------------------------------- Story: the Rift Atlas
 
   /** Why this map can't be hosted yet (a Story map not won), or null; a player's own and community maps never are. */
   private hostLock(m: ArcadeMap): string | null {
@@ -1256,21 +1244,23 @@ export class FrontEnd {
     return u ? unlockHint(u, this.mapName, myUnlockProgress()) : null;
   }
 
-  /** Story's list of sectors; `owner`: that sector's page, its next mission's button in focus (back from a match). */
+  /** Story, where one was last; `owner`: on that sector's page, its next mission's button in focus (back from a match). */
   private openStory(owner: string | null = null): void {
-    this.storyOpen = owner;
+    // (Where one was on its page stays for the visit; after a match it opens on what comes next there.)
+    if (owner) Object.assign(this.storyKept, { place: owner, mission: null, list: false });
     this.go('story');
     const focus = () => {
-      const id = owner && this.storyOpen === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
+      const id = owner && this.storyKept.place === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
       if (id) this.body.querySelector<HTMLButtonElement>(`#${CSS.escape(id)}`)?.focus({ preventScroll: false });
     };
-    // (Its page's code may still be on its way: storyPage draws it in a moment later.)
+    // (Its page's code may still be on its way: story() draws it in a moment later.)
     if (owner) void warmStory().then(focus, () => undefined);
-    // Signed in: the account's progress joins this device's, then the database redraws.
+    // Signed in: the account's progress joins this device's; where that changes anything, the page is drawn again.
+    const had = myStoryProgress();
     void syncStoryProgress().then(() => {
-      if (this.root.hidden || this.screen !== 'story') return;
-      // (The button in focus keeps it.)
-      const at = owner && this.body.contains(document.activeElement) ? document.activeElement!.id : '';
+      if (this.root.hidden || this.screen !== 'story' || sameProgress(had, myStoryProgress())) return;
+      // (What is in focus keeps it.)
+      const at = this.body.contains(document.activeElement) ? document.activeElement!.id : '';
       this.go('story');
       const same = at ? document.getElementById(at) : null;
       if (same) same.focus({ preventScroll: true });
@@ -1278,32 +1268,44 @@ export class FrontEnd {
     });
   }
 
+  /** Where one was on Story's page, what one picked there, for as long as the menu is open. */
+  private readonly storyKept: AtlasKept = { place: null, mission: null, list: false, skill: null };
+
+  /** Story (design/atlas.ts lays it out): the Rift Atlas and LIST VIEW. Here: the maps, the player's progress, how a mission starts. */
   private story(): HTMLElement {
-    const entry = (k: string) => this.maps.find((m) => m.key === k);
-    return storyPage({
-      head: this.head('Operations <em>Database</em>'),
+    if (!storyMod) return this.pageWaits('Story', 'Rift Atlas', 'story', { home: () => this.go('home'), back: { label: 'Home', tip: 'Back to the main menu (Esc)', go: () => this.back() }, player: this.player() }, warmStory());
+    const quick = loadQuickPrefs();
+    this.collection = storyMod.atlas({
+      home: () => this.go('home'),
+      player: this.player(),
       data: CAMPAIGN,
       progress: myStoryProgress(),
-      open: this.storyOpen,
-      mapName: (k) => entry(k)?.metadata.name ?? k,
-      mapPicture: (k) => {
-        const e = entry(k);
-        if (!e) return null;
-        const t = mapThumbs(e, isBuiltInEntry(e));
-        requestAnimationFrame(t.draw);
-        return t.pic;
-      },
-      lookName: (id) => this.lookName(id),
-      select: (id) => {
-        this.storyOpen = id;
-        this.go('story');
-      },
-      launch: (owner, map) => void this.launchStory(owner, map),
+      kept: this.storyKept,
+      map: (key) => this.missionMap(key),
+      someone: (id) => ({ name: this.lookName(id), picture: this.portraits.get(id) }),
+      most: deviceMaxPlayers(),
+      skill: { now: quickSkill(quick), why: quickSkillNote(quick) },
+      launch: (owner, map, skill) => this.launchStory(owner, map, skill),
     });
+    return this.collection.root;
   }
 
-  /** A Story stage: a bot match on its map (Easy bots for a new player's first matches, then normal) (its mode and size from the campaign data, else Quick Play's), started like Match Setup's Start. */
-  private async launchStory(owner: string, key: string): Promise<void> {
+  /** A map as its mission shows it, before it has loaded. */
+  private missionMap(key: string): MissionMap | null {
+    const m = this.maps.find((x) => x.key === key);
+    if (!m) return null;
+    return {
+      name: m.metadata.name,
+      modes: m.modes,
+      picture: pictureSource(m, isBuiltInEntry(m)),
+      // (By day where the index says nothing: mapIndex.ts.)
+      hour: ((i) => (i && 'hour' in i ? i.hour : 12))(MAP_INDEX.find((x) => x.key === key)),
+      recommended: (mode) => (m.map ? mapPlayerCaps(m.map, mode).recommended : m.recommended?.[mode]) ?? m.metadata.recommendedPlayers.max,
+    };
+  }
+
+  /** A Story stage: a bot match on its map (its mode and size from the campaign data, else Quick Play's) against bots as good as its page says, started like Match Setup's Start. */
+  private async launchStory(owner: string, key: string, skill: Skill): Promise<void> {
     const entry = this.maps.find((m) => m.key === key);
     if (!entry) return this.setStatus('That map is not here.');
     const sector = CAMPAIGN.sectors.find((x) => x.id === owner);
@@ -1319,11 +1321,9 @@ export class FrontEnd {
     // The map's own mode and size (campaign/storyMatch.ts), scaled to this device.
     const setup = storyStageSetup(stage, sector?.expedition.crew ?? 10, map, entry.key, entry.modes, deviceMaxPlayers());
     const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers()).max);
-    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13), and a
-    // Story stage counts as one of them (quickPlay.ts, `countedPlay`).
-    const prefs = loadQuickPrefs();
-    const skill = quickSkill(prefs);
-    saveQuickPrefs(countedPlay(prefs));
+    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13; until they
+    // pick a difficulty on Story's page), and a Story stage counts as one of them (quickPlay.ts, `countedPlay`).
+    saveQuickPrefs(countedPlay(loadQuickPrefs()));
     (window as unknown as { __story: unknown }).__story = { owner, map: entry.key, mode: setup.mode, fill, teams: rules.teamSizes ?? null, skill };
     this.hooks.playLocal(map, rules, fill, skill, false, null, false, { owner, map: entry.key });
   }
@@ -3386,7 +3386,7 @@ export class FrontEnd {
    */
   private characters(): HTMLElement {
     const frame = this.collectionHead();
-    if (!collectionMod || !weaponTableNow()) return this.collectionWaits('Characters', 'characters', frame, Promise.all([warmCollection(), loadWeaponTable()]));
+    if (!collectionMod || !weaponTableNow()) return this.pageWaits('Collection', 'Characters', 'characters', frame, Promise.all([warmCollection(), loadWeaponTable()]));
     const story = myStoryProgress();
     this.collection = collectionMod.collection({
       ...frame,
@@ -3421,7 +3421,7 @@ export class FrontEnd {
    */
   private weaponry(): HTMLElement {
     const frame = this.collectionHead();
-    if (!armoryMod || !weaponTableNow()) return this.collectionWaits('Armory', 'armory', frame, Promise.all([warmArmory(), loadWeaponTable()]));
+    if (!armoryMod || !weaponTableNow()) return this.pageWaits('Collection', 'Armory', 'armory', frame, Promise.all([warmArmory(), loadWeaponTable()]));
     const shown = this.armoryShow;
     const gunsmith = this.armoryGunsmith;
     this.armoryShow = null;
@@ -3454,10 +3454,10 @@ export class FrontEnd {
     return { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
   }
 
-  /** One of its tabs while its chunk or the weapon table is on its way (or neither came): then the page itself. */
-  private collectionWaits(tab: string, screen: ScreenId, frame: HeaderOptions, ready: Promise<unknown>): HTMLElement {
+  /** A page of the design while its chunk (or the weapon table) is on its way, or didn't come: then the page itself. */
+  private pageWaits(over: string, name: string, screen: ScreenId, frame: HeaderOptions, ready: Promise<unknown>): HTMLElement {
     const say = el('p', { class: 'd-note', role: 'status', textContent: 'Loading…' });
-    const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title(tab), say))));
+    const page = el('div', { class: `screen ${screen === 'story' ? 'story' : 'collection'} tt-design` }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker(over), title(name), say))));
     void ready.then(
       () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
       () => (say.textContent = 'This screen did not load: check your connection and try again.'),
@@ -4537,7 +4537,7 @@ export class FrontEnd {
       // F: the Filter maps window (never while typing: a text box's keys returned above; nor with a window open).
       e.preventDefault();
       this.openMapFilter();
-    } else if ((this.screen === 'play' || this.screen === 'options' || inCollection(this.screen)) && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && (inCollection(this.screen) || !(e.target instanceof HTMLSelectElement)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'story' || inCollection(this.screen)) && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && (inCollection(this.screen) || !(e.target instanceof HTMLSelectElement)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // The menus' tab keys (Q / E by default; Options → Controls → Menus).
       this.cycle(isMenuKey('menuNext', e.code) ? 1 : -1);
     }
