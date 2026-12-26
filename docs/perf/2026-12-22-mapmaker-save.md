@@ -775,3 +775,44 @@ middle of the other six (least to most). It was run twice:
 **The machine:** 4 cores and 15 GB, drawing in software (SwiftShader), so a graphics card will give other times. Nothing
 else was at work: 85 to 98% idle just before each build's turn, the one-minute load 1.1 to 2.5, this measurement's own
 work in it.
+
+## 11. A set piece with rooms put in or taken out (26 December, MM-EDIT-DRAWN)
+
+The gate moves a set piece; nobody had looked at one that comes or goes. On St. Jasper's that took 0.5 to 1.1 s until it was
+drawn, by what was in it: 0.45 to 0.5 for a tower without a room, 0.7 to 0.9 for a dorm bay, 1.0 to 1.1 for the carriageway.
+
+**What it was made of.** Eight pieces, each out and in again, the whole twice; from the command to the picture finished (a
+fence behind it). Middle values of the sixteen edits, ms, Chromium with software drawing, 1280 × 720, nothing else running:
+
+| | Before, twice | With the change, twice |
+|---|---|---|
+| The command | 12, 8 | 9, 10 |
+| The editor's work (`EditorApp.refresh`) | 380, 361 | 208, 157 |
+| of it `EditorView.setMap` | 349, 320 | 176, 116 |
+| Giving the picture out | 31, 33 | 32, 30 |
+| The card drawing it | 358, 346 | 358, 352 |
+| **Until it is drawn** | **780, 765** | **603, 564** |
+| The carriageway, out and in: the editor's work | 525, 576; 567, 660 | 257, 307; 250, 333 |
+| The carriageway, out and in: until it is drawn | 1,014, 988; 1,012, 1,095 | 675, 722; 641, 752 |
+
+A picture of the map with no edit at all costs this card 309 to 372 ms, so more than half of what is left is software drawing.
+
+**The cause.** The level's meshes are patched where an edit changed a face, unless the map is styled otherwise: then every
+face's style and sum are worked out again (`MapStyler.infoOf`, 150 to 170 ms here). What the map was styled by was one text
+with every tile's paint in it, a comma for a tile without any. A tile more or less is another text, so whatever has a room in
+it styled the whole map anew: 116 of the library's 128 set pieces, 101 of the 122 on St. Jasper's, and every room placed or
+erased by hand. A moved piece keeps its tiles, which is why the gate never showed it.
+
+**The change** (`editorView.ts` alone). A box is only ever kept with the tile it came from (`facesUpdate.ts` pairs by source),
+so a tile that comes or goes styles nothing but itself. What counts is a tile that stays and is painted otherwise: the view
+remembers each tile's paint by its ID and styles the map anew when one of those changed. The map put aside for the Structure
+Designer takes its tiles' paint along.
+
+**The same picture.** Old code beside new on 929 random edits of St. Jasper's, Riot Junction, Maple Court and Grand Marquee
+(rooms painted, erased and swapped for others in their place, set pieces out, in and in another style, levels, undo and redo,
+several at once): after each the level's meshes are the same, corner for corner. `editorRedraw.test.ts` holds what a bay and a
+room may style anew, and the paint after ten such steps against a fresh view; five planted faults each turn it red.
+
+Seen on the way, older and left alone: after a room is swapped for another in one step, a mesh in a few hundred is cut up
+otherwise than a fresh view cuts it (the same material, the same area to a tenth of a square metre).
+

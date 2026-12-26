@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker answers sooner on big maps when you place, delete or undo a set piece with rooms in it, or a single room: its own work for that is about half of what it was.
 - MapMaker: Mirror sets a building that stands half a cell off the grid where its mirror image belongs; before, it landed 8 m beside it.
 - MapMaker: a building that stands half a cell off the grid turns together with the props and buildings picked with it; before, they came out metres apart.
 - Your match history keeps the "·" in a map's name.
