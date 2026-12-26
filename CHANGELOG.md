@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
 - Fixed: about two seconds into a match on a big map, the picture stood still for a moment (St. Jasper's Military Academy, Backwoods, Market Town).
 - Fixed: the open land outside a map no longer shows rows of light and dark patches where it is snow, dirt, moss or stone (Whiteout Station, Sandgate, Cinder Foundry, Flavius Rule).
+- Fixed: a fighter in a creature's skin (the imp, the puglin …) now shows Overdrive's gold, other power-ups' colours and the spawn shield's blue on the body, as people do.
 - Fixed: with the trial graphics (`?renderer=webgpu`) the whole picture was lost for a moment whenever a prop changed between its near and far look.
 - **New grenade: the Rewind Mine** (for now only as a pickup you place in MapMaker): whoever steps on it, you too, goes back to where they were 3 seconds ago, with the health they had then; shoot it to break it.
 - Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.
