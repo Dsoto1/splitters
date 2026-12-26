@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_tu4bwq4qhxcjxhtz",
-      "revision": 143,
-      "contentHash": "sha256:8c10cc8c33ddf717f513ba2905886aa90f321d87f232b264f4ba9a3b4431b3a0",
+      "versionId": "v_d6lolun6fy32qcyt",
+      "revision": 144,
+      "contentHash": "sha256:0b9ec44129a3337e494c9ad3a7b7c7de7348d7b8ff1855c3a63ce5b008ff31bc",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:59:23.520Z"
+      "releasedAt": "2026-12-26T17:59:46.330Z"
     },
     "category": "modern"
   },
@@ -25375,12 +25375,12 @@
     },
     {
       "id": "prop_s5vadr6tfj",
-      "kind": "prop",
       "position": [
         159,
         0.23,
         3
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 2.094,
       "scale": 0.5,
@@ -25389,12 +25389,12 @@
     },
     {
       "id": "prop_n3aivk8que",
-      "kind": "prop",
       "position": [
         161,
         0.23,
         3
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.309,
       "scale": 0.56,
@@ -25403,12 +25403,12 @@
     },
     {
       "id": "prop_peenqtxb9y",
-      "kind": "prop",
       "position": [
         160,
         0.23,
         2.75
       ],
+      "kind": "prop",
       "model": "env.grass.clump",
       "yaw": 1.047,
       "scale": 1.15,
@@ -25417,12 +25417,12 @@
     },
     {
       "id": "prop_k75qvl4rke",
-      "kind": "prop",
       "position": [
         161.75,
         0.23,
         2.75
       ],
+      "kind": "prop",
       "model": "env.grass.clump",
       "yaw": -2.618,
       "scale": 1.05,
@@ -26443,7 +26443,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "brick",
       "lay": true
     },
     {
@@ -26542,7 +26542,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "dirt",
       "lay": true
     },
     {
@@ -26614,7 +26614,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "cobble",
       "lay": true
     },
     {
@@ -26661,7 +26661,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "dirt",
       "lay": true
     },
     {
@@ -26698,7 +26698,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "dirt",
       "lay": true
     },
     {
@@ -26745,7 +26745,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "dirt",
       "lay": true
     },
     {
@@ -26792,7 +26792,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "dirt",
       "lay": true
     },
     {
@@ -26834,7 +26834,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "cobble",
       "lay": true
     },
     {
@@ -26881,7 +26881,7 @@
         "road"
       ],
       "width": 5,
-      "style": "concrete",
+      "style": "dirt",
       "lay": true
     },
     {
@@ -27755,7 +27755,7 @@
         "road"
       ],
       "width": 4,
-      "style": "concrete",
+      "style": "brick",
       "lay": true
     },
     {
