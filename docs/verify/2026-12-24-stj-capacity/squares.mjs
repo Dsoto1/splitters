@@ -10,7 +10,7 @@
 // NAMES=1 counts each place once, as it is, and keeps the draws of every mesh by pass and name in <out.json> (kit-draws.mjs reads them).
 // WHO=1 names what else differs between two readings of a place (things that move come and go by themselves).
 // SHOTS=<folder> takes pictures instead: at each place as it is, with wide squares, and as it is again (what differs by itself), the wind held. LOOKS=now takes only the
-// first of the three: enough, and three times as quick, where only the map is to be seen.
+// first of the three: enough, and three times as quick, where only the map is to be seen. LOST=1 then loses the graphics context, waits for it to come back and takes every place again.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -252,6 +252,25 @@ for (const arg of maps) {
         await page.screenshot({ path: `${process.env.SHOTS}/${id}-${quality}-${v.name.replace(/[^a-z0-9]+/gi, '_')}-${n}.png`, timeout: 180000 });
         console.log(`${id}, ${quality}, ${v.name}, ${n}: ${r.draws} draws, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
       }
+    }
+    if (process.env.LOST) { // the graphics context lost and given back, as after a driver's reset, then every place once more
+      const lost = await page.evaluate(async () => {
+        const view = window.__cs.view, e = view.scene.getEngine(), ext = e._gl.getExtension('WEBGL_lose_context'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        ext.loseContext();
+        await wait(1500);
+        const gone = e._gl.isContextLost();
+        ext.restoreContext();
+        for (let i = 0; i < 600 && (e._gl.isContextLost() || !view.scene.isReady() || view.contextState().restoring); i++) await wait(500);
+        return { gone, back: !e._gl.isContextLost(), ...view.contextState() };
+      });
+      console.log(`${id}, ${quality}: context lost and given back ${JSON.stringify(lost)}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+      for (const v of views) {
+        await page.evaluate(look, v);
+        const r = await read(2);
+        await page.screenshot({ path: `${process.env.SHOTS}/${id}-${quality}-${v.name.replace(/[^a-z0-9]+/gi, '_')}-lost.png`, timeout: 180000 });
+        console.log(`${id}, ${quality}, ${v.name}, after the loss: ${r.draws} draws`);
+      }
+      if (errors.length) console.log(`${id}, ${quality}: page errors ${errors.slice(0, 5).join('; ')}`);
     }
     await browser.close();
     continue;
