@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BoxesByPlace,
+  OVER_BED,
   applyCommand,
   builtInSetPieces,
   expandSetPieces,
@@ -73,6 +74,29 @@ describe('moving a prop sideways', () => {
     expect(at(up, 'crate')[1]).toBe(settledPropY(up.terrain!, up.entities[0] as PropEntity));
     expect(at(up, 'crate')[1]).toBeCloseTo(at(d, 'crate')[1] + 1.2, 2);
     expect(at(move(up, things('crate'), metres(-12, -3)), 'crate')).toEqual(at(d, 'crate'));
+  });
+
+  it('a floor level with the ground, or a few centimetres over it, carries as well', () => {
+    for (const top of [-0.15, -0.13, -0.1]) {
+      const d = yard(prop('desk', [-20, top, 0]), prop('cone', [-30, -0.18, 0]), block('slab', [-20, top - 0.5, 0], { size: [8, 0.5, 8] }));
+      expect(at(move(d, things('desk'), metres(1.5, -1)), 'desk')).toEqual([-18.5, top, -1]);
+      expect(at(move(d, things('desk'), { set: { id: 'desk', axis: 0, value: -21 } }), 'desk')).toEqual([-21, top, 0]);
+      // In from the lawn it stands on it, out again it is bedded.
+      const inside = move(d, things('cone'), metres(9, 1));
+      expect(at(inside, 'cone')).toEqual([-21, top, 1]);
+      expect(at(move(inside, things('cone'), metres(-9, 0)), 'cone')).toEqual([-30, -0.18, 1]);
+      expect(settlePropsCommand(d)).toMatchObject({ after: [] });
+    }
+  });
+
+  it('Settle lays what hovers over a floor near the ground onto it, not into it', () => {
+    // [the floor's top, how far over it, where to]: a rug a centimetre over its floor stays, and so does what is higher up.
+    for (const [top, over, y] of [[-0.14, 0.14, -0.14], [-0.1, 0.1, -0.1], [-0.14, 0.01, -0.13], [-0.1, 0.04, -0.06], [0.2, 0.14, 0.34]] as const) {
+      const d = yard(prop('desk', [-20, top + over, 0]), block('slab', [-20, top - 0.5, 0], { size: [8, 0.5, 8] }));
+      const after = applyCommand(d, settlePropsCommand(d));
+      expect(at(after, 'desk')).toEqual([-20, expect.closeTo(y, 9), 0]);
+      expect(settlePropsCommand(after)).toMatchObject({ after: [] });
+    }
   });
 
   it('up the slope onto a slab it stands on the slab', () => {
@@ -163,6 +187,12 @@ it('the lookup by place finds what a look at every box finds', () => {
   const off = points.filter(([x, y, z]) => supportUnder(places.at(x, z), x, z, y, '') !== supportUnder(boxes, x, z, y, ''));
   expect(points.length).toBeGreaterThan(1000);
   expect(off).toEqual([]);
+  // And round a point: every (unturned) box that comes nearer to it than `r`.
+  const near = (r: number) => ([x, , z]: [number, number, number]) => {
+    const found = new Set(places.round(x, z, r));
+    return boxes.filter((b) => b.kind !== 'barrier' && Math.hypot(Math.max(b.min[0] - x, x - b.max[0], 0), Math.max(b.min[2] - z, z - b.max[2], 0)) < r && !b.yaw && !found.has(b));
+  };
+  for (const r of [0.5, 9]) expect(points.slice(0, 200).flatMap(near(r))).toEqual([]);
 });
 
 it('no prop standing on a floor of our maps changes height when it is moved a centimetre', () => {
@@ -176,7 +206,7 @@ it('no prop standing on a floor of our maps changes height when it is moved a ce
       if (bed === null || Math.abs(e.position[1] - bed) > 0.2) return false;
       const top = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
       // (Not by the edge of what carries it: a centimetre further it may stand on something else.)
-      return top > bed + 0.05 && top >= e.position[1] - 0.02 && supportUnder(boxes, e.position[0] + 0.01, e.position[2], e.position[1], e.id) === top;
+      return top > bed + OVER_BED && top >= e.position[1] - 0.02 && supportUnder(boxes, e.position[0] + 0.01, e.position[2], e.position[1], e.id) === top;
     });
     carried += near.length;
     const moved = move(doc, things(...near.map((e) => e.id)), metres(0.01, 0));
