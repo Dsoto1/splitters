@@ -65,6 +65,7 @@ On this map joined with its drawing round 7, 64 players at night, somebody stand
 - **On Low:** all 24 looked at, right.
 - **On High:** 15 of them, right: the red wall without a flicker at its edges, stairs, waiting landing and deck, the course from the south and from above, the three dorm floors, the west wing's corner. The tower's side showed one light point, a single pixel where two of its boards touch.
 - **The pieces that came with it:** the oak doors' glass close up on Medium and High, the stair landings in ten places on High and Low: right.
+- **The props' grain (GRAIN-RIPPLE), before and now, close up on High and Medium:** an army crate, a guard post's stone, a sofa, a bookcase, a carton, a concrete barrier, a fridge and a potted plant. The fine even lines are gone, clearest on the stone, the painted crate and the sofa; colour and wear are the same. A ninth view missed its prop (a dome's cap).
 
 ## Seen, and left as it is
 
