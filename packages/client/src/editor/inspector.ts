@@ -247,7 +247,7 @@ export class Inspector {
     if (doc.terrain && entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'prop')) {
       const settle = button('Settle on ground', () => this.app.edits.settleProps(entities));
       settle.id = 'ed-settle';
-      settle.title = 'Bed the selected props into the terrain under them (no floating corners on slopes)';
+      settle.title = 'Set the selected props down on what is under them: the ground (no floating corners on slopes), a floor, a block or another prop';
       el.append(settle);
     }
     // Fit ground to this / Settle onto the ground (groundFitPanel.ts).
