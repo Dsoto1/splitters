@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_3zlzihem4d34ycal",
-      "revision": 151,
-      "contentHash": "sha256:dc1fae484aebabfecde2b57ff380c61693b1da7f1e6660842dfee2c08a3cf9ce",
+      "versionId": "v_lpv3osky3kbb4bhf",
+      "revision": 153,
+      "contentHash": "sha256:fee73bcfab57019965cd87b047aee0e1fca1bea67ac0d6eba57cdf9110fcb91c",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T18:01:40.936Z"
+      "releasedAt": "2026-12-26T18:02:06.318Z"
     },
     "category": "modern"
   },
@@ -503,8 +503,8 @@
         2
       ],
       "yaw": 0.03491,
-      "material": "core.cobble",
-      "tint": "#d9d5cb",
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -657,8 +657,8 @@
         2
       ],
       "yaw": 0.03491,
-      "material": "core.cobble",
-      "tint": "#d9d5cb",
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -1692,9 +1692,9 @@
     {
       "id": "prop_2833",
       "position": [
-        106.13,
-        1.55,
-        -71.2
+        132.91,
+        2.27,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1706,9 +1706,9 @@
     {
       "id": "prop_2834",
       "position": [
-        108.927,
-        1.72,
-        -71.2
+        134.73,
+        2.13,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1720,9 +1720,9 @@
     {
       "id": "prop_2835",
       "position": [
-        111.725,
-        1.99,
-        -71.2
+        136.55,
+        1.87,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1734,23 +1734,9 @@
     {
       "id": "prop_2836",
       "position": [
-        114.523,
-        2.13,
-        -71.2
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2837",
-      "position": [
-        117.32,
-        2.13,
-        -71.2
+        138.37,
+        1.63,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1762,9 +1748,9 @@
     {
       "id": "prop_2838",
       "position": [
-        120.118,
-        2.11,
-        -71.2
+        142.91,
+        1.14,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1776,9 +1762,9 @@
     {
       "id": "prop_2839",
       "position": [
-        122.916,
-        2.1,
-        -71.2
+        144.73,
+        0.98,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1790,9 +1776,9 @@
     {
       "id": "prop_2840",
       "position": [
-        125.713,
-        2.08,
-        -71.2
+        146.55,
+        0.82,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1804,9 +1790,9 @@
     {
       "id": "prop_2841",
       "position": [
-        128.511,
-        2.05,
-        -71.2
+        148.37,
+        0.62,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1818,9 +1804,9 @@
     {
       "id": "prop_2842",
       "position": [
-        131.309,
-        1.98,
-        -71.2
+        150.19,
+        0.38,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1832,9 +1818,9 @@
     {
       "id": "prop_2843",
       "position": [
-        134.107,
-        1.7,
-        -71.2
+        152.01,
+        0.11,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1846,9 +1832,9 @@
     {
       "id": "prop_2844",
       "position": [
-        136.904,
-        1.28,
-        -71.2
+        153.83,
+        -0.18,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1860,9 +1846,9 @@
     {
       "id": "prop_2845",
       "position": [
-        139.702,
-        0.88,
-        -71.2
+        155.65,
+        -0.51,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1874,9 +1860,9 @@
     {
       "id": "prop_2846",
       "position": [
-        142.5,
-        1.1,
-        -68.225
+        157.47,
+        -0.85,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1888,9 +1874,9 @@
     {
       "id": "prop_2847",
       "position": [
-        145.297,
-        0.84,
-        -68.225
+        159.29,
+        -1.25,
+        -67.7
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
@@ -1902,13 +1888,13 @@
     {
       "id": "prop_2848",
       "position": [
-        148.095,
-        0.55,
-        -68.225
+        160.165,
+        -1.27,
+        -66.755
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
-      "yaw": 0,
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -1916,13 +1902,13 @@
     {
       "id": "prop_2849",
       "position": [
-        150.893,
-        0.17,
-        -68.225
+        160.165,
+        -0.92,
+        -64.935
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
-      "yaw": 0,
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -1930,13 +1916,13 @@
     {
       "id": "prop_2850",
       "position": [
-        153.691,
-        -0.26,
-        -68.225
+        160.165,
+        -0.59,
+        -63.115
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
-      "yaw": 0,
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -1944,13 +1930,13 @@
     {
       "id": "prop_2851",
       "position": [
-        156.488,
-        -0.75,
-        -68.225
+        160.165,
+        -0.28,
+        -61.295
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
-      "yaw": 0,
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -1958,69 +1944,13 @@
     {
       "id": "prop_2852",
       "position": [
-        159.286,
-        -1.36,
-        -68.225
+        160.165,
+        -0.03,
+        -59.475
       ],
       "kind": "prop",
       "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2853",
-      "position": [
-        162.084,
-        -2.09,
-        -68.225
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2854",
-      "position": [
-        164.881,
-        -2.92,
-        -68.225
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2855",
-      "position": [
-        167.679,
-        -3.77,
-        -68.225
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_2856",
-      "position": [
-        170.883,
-        -6.96,
-        -85.616
-      ],
-      "kind": "prop",
-      "model": "kit.fence.iron",
-      "yaw": -0.01786,
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -8312,13 +8242,13 @@
       "id": "block_1sbay1agd8",
       "position": [
         99.84,
-        8.753,
-        -64.204
+        8.606,
+        -64.16
       ],
       "kind": "block",
       "size": [
         0.36,
-        0.54,
+        0.7,
         10.466
       ],
       "yaw": 0,
@@ -8335,13 +8265,13 @@
       "id": "block_u76kbudnox",
       "position": [
         99.84,
-        8.753,
-        -55.796
+        8.606,
+        -55.84
       ],
       "kind": "block",
       "size": [
         0.36,
-        0.54,
+        0.7,
         10.466
       ],
       "yaw": 0,
@@ -8358,13 +8288,13 @@
       "id": "block_bb60gg5s8h",
       "position": [
         132.16,
-        8.753,
-        -64.204
+        8.606,
+        -64.16
       ],
       "kind": "block",
       "size": [
         0.36,
-        0.54,
+        0.7,
         10.466
       ],
       "yaw": 0,
@@ -8381,13 +8311,13 @@
       "id": "block_rkmfzlz8b9",
       "position": [
         132.16,
-        8.753,
-        -55.796
+        8.606,
+        -55.84
       ],
       "kind": "block",
       "size": [
         0.36,
-        0.54,
+        0.7,
         10.466
       ],
       "yaw": 0,
@@ -8770,7 +8700,7 @@
       "kind": "prop",
       "model": "kit.window.stained",
       "yaw": 1.571,
-      "scale": 0.76,
+      "scale": 0.73,
       "solid": true,
       "tint": null
     },
@@ -8784,7 +8714,7 @@
       "kind": "prop",
       "model": "kit.window.stained",
       "yaw": 1.571,
-      "scale": 0.76,
+      "scale": 0.73,
       "solid": true,
       "tint": null
     },
@@ -9013,230 +8943,6 @@
       "model": "prop.mv_bell",
       "yaw": 0,
       "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_8tgmc7jx5j",
-      "position": [
-        140.701,
-        1.8,
-        -58.335
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -3.107,
-      "scale": 0.72,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_c2r4zc7b8x",
-      "position": [
-        140.701,
-        1.74,
-        -63.541
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": 3.089,
-      "scale": 0.62,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_zz56jxreob",
-      "position": [
-        145.928,
-        1.38,
-        -63.541
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -3.072,
-      "scale": 0.68,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_tfdr7yqz3q",
-      "position": [
-        151.154,
-        1.19,
-        -58.335
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": 3.124,
-      "scale": 0.72,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_my7rx3shyp",
-      "position": [
-        156.381,
-        0.66,
-        -58.335
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -3.089,
-      "scale": 0.62,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_amu7mlztyo",
-      "position": [
-        161.607,
-        -0.13,
-        -58.335
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": 3.072,
-      "scale": 0.68,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_8396v3h1ld",
-      "position": [
-        166.834,
-        -1.11,
-        -58.335
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -3.124,
-      "scale": 0.72,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_csot99hsp0",
-      "position": [
-        180.054,
-        -1.39,
-        -47.925
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.606,
-      "scale": 0.62,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ukjornur10",
-      "position": [
-        180.054,
-        -1.3,
-        -37.515
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.536,
-      "scale": 0.68,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_u5ya95nyip",
-      "position": [
-        180.054,
-        -1.65,
-        -27.105
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.623,
-      "scale": 0.72,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_odni8s2w30",
-      "position": [
-        185.28,
-        -1.45,
-        -37.515
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.501,
-      "scale": 0.62,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_8ru7upbvte",
-      "position": [
-        185.28,
-        -1.83,
-        -27.105
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.588,
-      "scale": 0.68,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_9tvhlpovhw",
-      "position": [
-        190.507,
-        -2.64,
-        -47.925
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.518,
-      "scale": 0.72,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_1proh6hozh",
-      "position": [
-        190.507,
-        -2.19,
-        -27.105
-      ],
-      "kind": "prop",
-      "model": "prop.ge_headstone_tall",
-      "yaw": -1.641,
-      "scale": 0.62,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_h7uwlkj3oo",
-      "position": [
-        140.086,
-        1.66,
-        -54.432
-      ],
-      "kind": "prop",
-      "model": "prop.ge_angel_statue",
-      "yaw": 1.571,
-      "scale": 0.9,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_v2p864a2id",
-      "position": [
-        187.74,
-        -1.61,
-        -37.515
-      ],
-      "kind": "prop",
-      "model": "prop.ge_angel_statue",
-      "yaw": -1.571,
-      "scale": 0.9,
       "solid": true,
       "tint": null
     },
@@ -26965,6 +26671,384 @@
       "scale": 0.9,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prop_v3ene1q1hl",
+      "position": [
+        138.2,
+        1.88,
+        -61.3
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9kafas7pig",
+      "position": [
+        144.6,
+        1.48,
+        -61
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 3.107,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_ie7arujqny",
+      "position": [
+        150.7,
+        1.06,
+        -60.2
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": -3.124,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_97n8ur02p6",
+      "position": [
+        135.2,
+        2.11,
+        -56.3
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 3.124,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_8o5jyj27ki",
+      "position": [
+        145.4,
+        1.35,
+        -56
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": -3.107,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pndze3mail",
+      "position": [
+        151.6,
+        1,
+        -55.2
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_nf5661t0hp",
+      "position": [
+        157.6,
+        0.55,
+        -55
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.676,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_smd2mvlmlb",
+      "position": [
+        190.2,
+        -1.98,
+        -42.4
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.588,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6i2q2t2sm6",
+      "position": [
+        184.9,
+        -1.48,
+        -43
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.536,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_5wl0t12b2v",
+      "position": [
+        179.9,
+        -1.17,
+        -42.2
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.606,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_d50z9f821e",
+      "position": [
+        190.6,
+        -1.9,
+        -33
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_fk7r8h6m72",
+      "position": [
+        184.8,
+        -1.57,
+        -32.6
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.518,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_b0fv0a9837",
+      "position": [
+        179.6,
+        -1.41,
+        -33.6
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 1.588,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3je6giltby",
+      "position": [
+        187.2,
+        -2.19,
+        -48.4
+      ],
+      "kind": "prop",
+      "model": "kit.monument.headstones",
+      "yaw": 2.496,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_kiaf3n1obq",
+      "position": [
+        140.09,
+        1.66,
+        -54.43
+      ],
+      "kind": "prop",
+      "model": "kit.monument.obelisk",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_d6bim4zcrm",
+      "position": [
+        187.74,
+        -1.61,
+        -37.52
+      ],
+      "kind": "prop",
+      "model": "kit.monument.obelisk",
+      "yaw": -1.571,
+      "scale": 0.9,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_97l747mq09",
+      "kind": "prop",
+      "position": [
+        196,
+        1.35,
+        79.151
+      ],
+      "model": "kit.fence.iron",
+      "yaw": 1.571,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zmbh19ynwk",
+      "kind": "prop",
+      "position": [
+        196,
+        1.35,
+        81.517
+      ],
+      "model": "kit.fence.iron",
+      "yaw": 1.571,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5b7i9huath",
+      "kind": "prop",
+      "position": [
+        196,
+        1.35,
+        83.883
+      ],
+      "model": "kit.fence.iron",
+      "yaw": 1.571,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wkm8qc8y0o",
+      "kind": "prop",
+      "position": [
+        196,
+        1.35,
+        86.249
+      ],
+      "model": "kit.fence.iron",
+      "yaw": 1.571,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_9umn3sqyik",
+      "kind": "block",
+      "position": [
+        195.8,
+        1.3,
+        93.95
+      ],
+      "yaw": 0,
+      "size": [
+        0.5,
+        1.3,
+        9.1
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_009mxpxz10",
+      "kind": "block",
+      "position": [
+        195.8,
+        1.3,
+        71.45
+      ],
+      "yaw": 0,
+      "size": [
+        0.5,
+        1.3,
+        9.1
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_lus2fqh2br",
+      "kind": "block",
+      "position": [
+        195.8,
+        2.6,
+        94
+      ],
+      "yaw": 0,
+      "size": [
+        0.66,
+        0.14,
+        9.3
+      ],
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_qhcun8vfrn",
+      "kind": "block",
+      "position": [
+        195.8,
+        2.6,
+        71.4
+      ],
+      "yaw": 0,
+      "size": [
+        0.66,
+        0.14,
+        9.3
+      ],
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
