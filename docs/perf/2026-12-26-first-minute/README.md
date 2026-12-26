@@ -124,3 +124,6 @@ renderer's queue; 12 frames, 10 of them on main).
 - The 772 ms on Backwoods is one shader built in play, 55 s in, and the time is the software compiler's. The round built one in play too, once in 12 minutes: Frost Basin High, 53 s
   in, 69 ms. Neither was named.
 - The loading screen goes as soon as before: 8 to 29 s here, the round 1.5 s sooner to 1.3 s later, no direction in it.
+- **Those two shaders, two tries each to name them** (05:52 UTC, main 2e59452cc's code, same seeds, a hook on every shader made after the screen): neither came back, and none other was
+  built. Left there. What the first recordings still say: on both maps it was built in the very frame in which a character was made in play and a gun copied beside it
+  (`characters.ts` `build`, `models.ts` `instantiate`), so it hangs on who joins or changes then, not on the map. Whoever meets it again looks there first.
