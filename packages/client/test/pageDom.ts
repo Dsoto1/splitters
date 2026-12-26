@@ -149,6 +149,7 @@ export function pageDom(): void {
   vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
   vi.stubGlobal('removeEventListener', win.removeEventListener.bind(win));
   vi.stubGlobal('innerHeight', 900);
+  vi.stubGlobal('getComputedStyle', () => ({ scrollPaddingBottom: 'auto' }));
   vi.stubGlobal('requestAnimationFrame', none);
   vi.stubGlobal('matchMedia', () => media);
   vi.stubGlobal('cancelAnimationFrame', none);

@@ -13207,6 +13207,22 @@ async function mobileMenus(browser) {
       check(found.under < 80 && found.stage === !upright && rests && back.shown === wanted && back.inView && !back.typing, `${label}: what the search finds stands right under it, and a tap on it shows them on the stage (${JSON.stringify({ found, rests, back, wanted })})`);
       await page.fill('#char-search', '');
       await page.tap('#char-find');
+      if (upright) {
+        // The list runs on under the window's edge, where the slim bar stands: whoever is tapped there comes whole over it.
+        const low = await page.evaluate(() => {
+          const x = innerWidth / 2;
+          const end = Math.min(document.querySelector('.char-grid').getBoundingClientRect().bottom, document.getElementById('char-bar').getBoundingClientRect().top || innerHeight);
+          const at = (y) => document.elementFromPoint(x, y)?.closest('.char-tile')?.dataset.look;
+          const y = [4, 8, 12, 16, 20].map((up) => end - up).find((y) => at(y));
+          return { x, y, look: at(y) };
+        });
+        await page.touchscreen.tap(low.x, low.y);
+        const over = () => page.evaluate((look) => {
+          const [t, bar] = [`.char-tile[data-look="${look}"]`, '#char-bar'].map((q) => document.querySelector(q).getBoundingClientRect());
+          return window.__front.scene.look === look && bar.height > 0 && t.top >= document.querySelector('.char-grid').getBoundingClientRect().top - 1 && t.bottom <= bar.top;
+        }, low.look);
+        check(await until(over, T(5000)), `${label}: a portrait tapped where the list runs on under the slim bar comes whole over it (${JSON.stringify(low)})`);
+      }
       check(await wide(), `${label}: Character Select doesn't spill sideways`);
       await page.screenshot({ path: `${ARTIFACTS}/mobile-chars-${w}x${h}.png` });
       check(errors.length === 0, `${label}: menus without page errors (${errors.join('; ')})`);

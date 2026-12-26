@@ -5,7 +5,7 @@ import type { CollectionOptions, CollectionPage } from '../src/frontend/design/c
 import type { Lock } from '../src/frontend/design/characterCard.ts';
 import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
 import { PAD } from '../src/inputMode.ts';
-import { body, El, page, pageDom, win } from './pageDom.ts';
+import { body, El, media, page, pageDom, win } from './pageDom.ts';
 
 /**
  * Characters' page beyond its looks (design/collection.ts, characterList.ts, characterCard.ts, stage.ts): showing someone never makes them yours, whatever is
@@ -158,6 +158,7 @@ describe('showing someone and playing as them', () => {
     tile(QUARTZ).dispatch('dblclick');
     expect(asked.equip).toHaveBeenCalledTimes(1);
     press(tile(QUARTZ));
+    press(tile(QUARTZ));
     tile(QUARTZ).dispatch('dblclick');
     expect(asked.equip).toHaveBeenLastCalledWith(QUARTZ);
     press(tile(RIO), 'key');
@@ -292,6 +293,45 @@ describe('who is shown', () => {
     for (const f of frames.splice(0)) f();
     vi.stubGlobal('requestAnimationFrame', none);
     expect(turned(2, 650, 320)).toBe(0);
+  });
+
+  it('on a phone the list shows down to the slim bar: who is pressed comes whole over it, and so does yours as the page opens', () => {
+    // The list begins 500 down in a window of 900 and runs on under its edge, where the page keeps 64 free for the bar (collection.css): 336 of it show, two rows.
+    const phone = (more: Partial<CollectionOptions> = {}, high = 900, free = '64px', listed = 480): El => {
+      vi.stubGlobal('innerHeight', high);
+      vi.stubGlobal('getComputedStyle', () => ({ scrollPaddingBottom: free }));
+      const frames: (() => void)[] = [];
+      vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+      open(more);
+      const list = one('.char-grid');
+      Object.assign(list, { scrollTop: 0, clientHeight: listed, spot: { ...list.spot, top: 500, height: listed } });
+      for (const f of frames.splice(0)) f();
+      return list;
+    };
+    Object.assign(media, { matches: true }); // (Reduced motion: it is there at once.)
+    const list = phone();
+    expect(list.scrollTop).toBe(0);
+    press(tile('core.elder'));
+    expect(list.scrollTop).toBe(0);
+    press(tile(RIO));
+    expect(tile(RIO).offsetTop).toBe(320);
+    expect(list.scrollTop).toBe(320 + 148 + 4 - 336);
+    // Two quick taps on one place, the list moving in between: the second shows whoever stands there now, and nobody plays as them.
+    press(tile(QUARTZ));
+    tile(QUARTZ).dispatch('dblclick');
+    expect(asked.equip).not.toHaveBeenCalled();
+    // Yours, in the third row and in the fifth; in a window with no room for a row at all, from the list's top on.
+    expect(phone({ yours: RIO }).scrollTop).toBe(320 + 148 + 4 - 336);
+    expect(phone({ yours: JUNO }).scrollTop).toBe(640 + 148 + 4 - 336);
+    expect(phone({ yours: JUNO }, 560).scrollTop).toBe(640 - 4);
+    // Where the whole list shows, a click never moves it: a mouse may click twice on a portrait that is half cut.
+    const desk = phone({}, 900, 'auto', 300);
+    press(tile(RIO));
+    expect(desk.scrollTop).toBe(0);
+    Object.assign(media, { matches: false });
+    vi.stubGlobal('innerHeight', 900);
+    vi.stubGlobal('getComputedStyle', () => ({ scrollPaddingBottom: 'auto' }));
+    vi.stubGlobal('requestAnimationFrame', none);
   });
 
   it('the sheet behind the "i" stands where the words do, whole in a narrow window and clear of a notch', () => {

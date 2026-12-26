@@ -119,6 +119,8 @@ export function characterList(o: CharacterListOptions): CharacterList {
   const box = el('div', { class: 'char-grid' });
   const tiles = new Map<string, Tile>();
   let shown = '';
+  /** Who was shown when the last click came. */
+  let before = '';
   let gone = false;
 
   const makeTile = ({ id: look, name }: { id: string; name: string }): Tile => {
@@ -145,9 +147,13 @@ export function characterList(o: CharacterListOptions): CharacterList {
     tile.addEventListener('click', (e) => {
       // (An iPhone leaves the focus in the search, and its keyboard over the page.)
       if (document.activeElement === search) search.blur();
+      before = tileOf(shown);
       o.press(look, e.detail === 0);
+      // (On a phone's page: whole over the slim bar that comes with them.)
+      if (room() < box.clientHeight) reveal(t, glideTo);
     });
-    tile.addEventListener('dblclick', () => o.press(look, true));
+    // (Both on the same portrait: never on whoever the list has moved under the finger in between.)
+    tile.addEventListener('dblclick', () => before === look && o.press(look, true));
     tile.addEventListener('pointerenter', () => soon(tile));
     tile.addEventListener('pointerleave', () => clearTimeout(resting));
     tile.addEventListener('focus', () => {
@@ -361,13 +367,15 @@ export function characterList(o: CharacterListOptions): CharacterList {
     for (const t of tiles.values()) if (t !== stop && t.box.tabIndex === 0) t.box.tabIndex = -1;
     if (stop) stop.box.tabIndex = 0;
   };
-  /** The list as far as it takes to have a portrait whole (up to a section's first row: with its heading). */
-  const reveal = (t: Tile) => {
+  /** How far down the list shows. (On a phone's page it runs on under the window's edge and the slim bar, whose place the page keeps free: its `scroll-padding`, collection.css.) */
+  const room = () => Math.min(box.clientHeight, innerHeight - (parseFloat(getComputedStyle(o.host()).scrollPaddingBottom) || 0) - box.getBoundingClientRect().top);
+  /** The list as far as it takes to have a portrait whole (up to a section's first row: with its heading), at once or as told. */
+  const reveal = (t: Tile, go = (top: number): unknown => (box.scrollTop = top)) => {
     const top = t.box.offsetTop;
     const bottom = top + t.box.offsetHeight;
     const s = sections.find((x) => x.tiles.includes(t))!;
-    if (top - EDGE + 1 < box.scrollTop) box.scrollTop = top - EDGE - (top <= s.rows.offsetTop + 1 ? s.head.offsetHeight : 0);
-    else if (bottom + EDGE - 1 > box.scrollTop + box.clientHeight) box.scrollTop = bottom + EDGE - box.clientHeight;
+    if (top - EDGE + 1 < box.scrollTop) go(top - EDGE - (top <= s.rows.offsetTop + 1 ? s.head.offsetHeight : 0));
+    else if (bottom + EDGE - 1 > box.scrollTop + room()) go(Math.min(top - EDGE, bottom + EDGE - room()));
   };
   const focus = (t: Tile) => {
     t.box.focus({ preventScroll: true });
@@ -475,7 +483,10 @@ export function characterList(o: CharacterListOptions): CharacterList {
     // a section longer than the list, so far down that they are in it.
     const t = tiles.get(tileOf(shown));
     const s = t && !t.box.hidden ? sections.find((x) => x.tiles.includes(t)) : undefined;
-    if (t && s && t.box.offsetTop + t.box.offsetHeight > box.clientHeight) box.scrollTop = Math.max(s.rows.offsetTop - EDGE, t.box.offsetTop + t.box.offsetHeight + EDGE - box.clientHeight);
+    if (t && s && t.box.offsetTop + t.box.offsetHeight > room()) {
+      box.scrollTop = s.rows.offsetTop - EDGE;
+      reveal(t);
+    }
     put = box.scrollTop;
     void pictures();
   });

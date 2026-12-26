@@ -270,6 +270,8 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
 
 /* ---- The compact page (menuDesign.css): one column that scrolls as a whole: tabs, stage, portraits (four rows, the others scroll in their place, and at the list's end the page scrolls on), who is shown. */
 @media (max-width: 679.98px) {
+  /* (The slim bar's place, and the ring's of whatever is in focus over it: characterList.ts goes by it too.) */
+  #menu .collection.tt-design { scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   #menu .tt-design .c-main { --c-n: 3; --c-gap: 6.6px; --c-row: 6.8px; --c-list: calc(100vw - 26.6px); --s: calc(100vw / 390 * 0.62); --c-wide: calc(100vw - 28px - 46px); display: block; padding: 21.6px 13.3px 0; }
   #menu .tt-design .c-top { height: 67.4px; }
   #menu .tt-design .c-top .d-kicker { top: 0; }
