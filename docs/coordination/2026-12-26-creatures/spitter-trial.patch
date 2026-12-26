@@ -1,0 +1,309 @@
+diff --git a/packages/shared/test/creatureBodies.test.ts b/packages/shared/test/creatureBodies.test.ts
+new file mode 100644
+index 000000000..6de82b6ac
+--- /dev/null
++++ b/packages/shared/test/creatureBodies.test.ts
+@@ -0,0 +1,31 @@
++import { describe, expect, it } from 'vitest';
++import { WebIO } from '@gltf-transform/core';
++import { MEASURED_HITBOXES } from '../src/index.ts';
++// @ts-expect-error plain module
++import { spitter } from '../../../tools/content/creatures/spitter.mjs';
++
++/** Bodies built in code (tools/content/creatures): the file is what the game's creature loader and the hit shapes expect. */
++describe('the Cyclops built in code', () => {
++  it('stands inside the hit shape it is given, thin enough, every point held', async () => {
++    const [{ bytes }, again] = [await spitter(), await spitter()];
++    expect(Buffer.compare(Buffer.from(bytes), Buffer.from(again.bytes))).toBe(0);
++    const root = (await new WebIO().readBinary(bytes)).getRoot();
++    expect(root.listAnimations().map((a) => a.getName())).toEqual(['idle']);
++    const box = MEASURED_HITBOXES['creature:cyclops']!, lo = [9, 9, 9], hi = [-9, -9, -9];
++    let tris = 0;
++    for (const p of root.listMeshes().flatMap((m) => m.listPrimitives())) {
++      tris += p.getIndices()!.getCount() / 3;
++      const at = p.getAttribute('POSITION')!, w = p.getAttribute('WEIGHTS_0')!, n = p.getAttribute('NORMAL')!;
++      for (let i = 0; i < at.getCount(); i++) {
++        at.getElement(i, []).forEach((v, a) => ((lo[a] = Math.min(lo[a]!, v)), (hi[a] = Math.max(hi[a]!, v))));
++        expect(w.getElement(i, []).reduce((s, v) => s + v, 0)).toBeCloseTo(1, 5);
++        expect(Math.hypot(...n.getElement(i, []))).toBeCloseTo(1, 3);
++      }
++    }
++    expect(tris).toBeLessThanOrEqual(2084);
++    expect(hi[1]! - lo[1]!).toBeGreaterThan(box.rest - 0.1);
++    expect(hi[1]! - lo[1]!).toBeLessThanOrEqual(box.rest + 0.01);
++    expect(hi[0]! - lo[0]!).toBeGreaterThan(box.wide! - 0.1);
++    expect(hi[0]! - lo[0]!).toBeLessThanOrEqual(box.wide! + 0.01);
++  });
++});
+diff --git a/tools/content/creatures/body.mjs b/tools/content/creatures/body.mjs
+new file mode 100644
+index 000000000..46b577c78
+--- /dev/null
++++ b/tools/content/creatures/body.mjs
+@@ -0,0 +1,138 @@
++// Creature bodies in code: solids given as a distance field (negative inside), melted into one smooth surface, meshed
++// (surface nets), thinned (meshoptimizer) and hung on joints, with clips written as functions of time. No source model.
++
++import { Document, NodeIO } from '@gltf-transform/core';
++import { MeshoptSimplifier } from 'meshoptimizer';
++
++// ---- solids: a point, their place and size; metres
++/** An egg with half-sizes `r` (a close measure of the distance, exact at the surface). */
++export function ball(p, c, r) {
++  const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2];
++  const k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]);
++  return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
++}
++/** A limb from `a` to `b`, `ra` thick at one end and `rb` at the other. */
++export function capsule(p, a, b, ra, rb) {
++  const d = b.map((v, i) => v - a[i]), q = p.map((v, i) => v - a[i]);
++  const t = Math.min(1, Math.max(0, (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)));
++  return Math.hypot(...q.map((v, i) => v - d[i] * t)) - (ra + (rb - ra) * t);
++}
++/** Two solids run together over `k`. */
++export function melt(a, b, k) {
++  const h = Math.max(0, k - Math.abs(a - b)) / k;
++  return Math.min(a, b) - h * h * k * 0.25;
++}
++/** The second taken out of the first, its rim rounded over `k`. */
++export const scoop = (a, b, k) => -melt(-a, b, k);
++
++const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
++
++/** The surface of `field` as a closed mesh with outward normals: { P, N, I }. */
++export async function solidMesh(field, { lo, hi, cell, triangles, error }) {
++  const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), at = (i, j, k) => i + n[0] * (j + n[1] * k);
++  const D = new Float32Array(n[0] * n[1] * n[2]);
++  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) D[at(i, j, k)] = field([lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell]);
++  const P = [], I = [], cellAt = new Int32Array(D.length).fill(-1);
++  for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {
++    let c = 0, x = 0, y = 0, z = 0;
++    const v = (a, b, e) => D[at(i + a, j + b, k + e)];
++    const edge = (a, b) => { const da = v(...a), db = v(...b); if (da < 0 === db < 0) return; const t = da / (da - db); x += a[0] + (b[0] - a[0]) * t; y += a[1] + (b[1] - a[1]) * t; z += a[2] + (b[2] - a[2]) * t; c++; };
++    for (const u of [0, 1]) for (const w of [0, 1]) { edge([0, u, w], [1, u, w]); edge([u, 0, w], [u, 1, w]); edge([u, w, 0], [u, w, 1]); }
++    if (!c) continue;
++    cellAt[at(i, j, k)] = P.length / 3;
++    P.push(lo[0] + (i + x / c) * cell, lo[1] + (j + y / c) * cell, lo[2] + (k + z / c) * cell);
++  }
++  for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
++    const inside = D[at(i, j, k)] < 0;
++    const face = (other, a, b, c, d) => { if (inside === other < 0) return; if (inside) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c); };
++    const C = (a, b, c) => cellAt[at(i - a, j - b, k - c)];
++    face(D[at(i + 1, j, k)], C(0, 1, 1), C(0, 0, 1), C(0, 0, 0), C(0, 1, 0));
++    face(D[at(i, j + 1, k)], C(1, 0, 1), C(1, 0, 0), C(0, 0, 0), C(0, 0, 1));
++    face(D[at(i, j, k + 1)], C(1, 1, 0), C(0, 1, 0), C(0, 0, 0), C(1, 0, 0));
++  }
++  await MeshoptSimplifier.ready;
++  const scale = MeshoptSimplifier.getScale(new Float32Array(P), 3);
++  const [thin] = MeshoptSimplifier.simplify(new Uint32Array(I), new Float32Array(P), 3, triangles * 3, error / scale, []);
++  const seen = new Map(), Q = [], N = [], J = [], h = cell * 0.5;
++  for (const v of thin) {
++    if (!seen.has(v)) {
++      seen.set(v, Q.length / 3);
++      const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
++      const grad = () => [0, 1, 2].map((a) => { const u = [...p], w = [...p]; u[a] += h; w[a] -= h; return (field(u) - field(w)) / (2 * h); });
++      // Onto the true surface, then its own normal.
++      for (let s = 0; s < 3; s++) { const g = grad(), l = g[0] ** 2 + g[1] ** 2 + g[2] ** 2 || 1, d = Math.max(-cell / 2, Math.min(cell / 2, field(p))); for (let a = 0; a < 3; a++) p[a] -= (g[a] * d) / l; }
++      Q.push(...p); N.push(...unit(grad()));
++    }
++    J.push(seen.get(v));
++  }
++  return { P: Q, N, I: J };
++}
++
++/** An eye looking ahead (+z) and `down` radians: `rings` [angle from the front, colour inside, colour outside, width]. */
++export function eyeball(c, r, seg, rings, down = 0) {
++  const P = [], N = [], C = [], I = [], cd = Math.cos(down), sd = Math.sin(down);
++  const ring = ([a, , , wide], colour) => {
++    const o = P.length / 3;
++    for (let i = 0; i <= seg; i++) {
++      const b = (i / seg) * 2 * Math.PI, x = Math.sin(a) * Math.cos(b) * wide, y = Math.sin(a) * Math.sin(b), z = Math.cos(a) < 0 ? Math.cos(a) : Math.sqrt(Math.max(0, 1 - x * x - y * y));
++      const n = [x, y * cd - z * sd, y * sd + z * cd];
++      N.push(...n); C.push(...colour); P.push(...n.map((v, k) => c[k] + v * r));
++    }
++    return o;
++  };
++  for (let j = 0; j < rings.length - 1; j++) {
++    const o = ring(rings[j], rings[j][2]), u = ring(rings[j + 1], rings[j + 1][1]);
++    for (let i = 0; i < seg; i++) { if (j) I.push(o + i, u + i, o + i + 1); I.push(o + i + 1, u + i, u + i + 1); }
++  }
++  return { P, N, C, I };
++}
++
++/** Euler turns (x, then y, then z) as a quaternion, mirrored into the file's space (x flipped). */
++function quat([x, y, z]) {
++  const [cx, sx, cy, sy, cz, sz] = [x, y, z].flatMap((a) => [Math.cos(a / 2), Math.sin(a / 2)]);
++  const q = [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz];
++  return [q[0], -q[1], -q[2], q[3]];
++}
++
++/** Write a skinned body with its clips; vertex colours are linear. Returns { bytes, report }. */
++export async function writeBody(name, { joints, parts, clips }) {
++  const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene('scene');
++  const acc = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
++  const nodes = joints.map((j) => { const up = j.parent < 0 ? [0, 0, 0] : joints[j.parent].at; return doc.createNode(j.name).setTranslation([-(j.at[0] - up[0]), j.at[1] - up[1], j.at[2] - up[2]]); });
++  joints.forEach((j, i) => j.parent >= 0 && nodes[j.parent].addChild(nodes[i]));
++  const bind = new Float32Array(joints.flatMap((j) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, j.at[0], -j.at[1], -j.at[2], 1]));
++  const skin = doc.createSkin(name).setInverseBindMatrices(acc('MAT4', bind)).setSkeleton(nodes[0]);
++  for (const n of nodes) skin.addJoint(n);
++  const mesh = doc.createMesh(name);
++  let tris = 0;
++  for (const part of parts) {
++    const count = part.P.length / 3, C = new Uint16Array(count * 4), J = new Uint8Array(count * 4), W = new Uint8Array(count * 4);
++    for (let v = 0; v < count; v++) {
++      const p = part.P.slice(v * 3, v * 3 + 3), n = part.N.slice(v * 3, v * 3 + 3);
++      (part.colours ? part.colours.slice(v * 3, v * 3 + 3) : part.colour(p, n)).forEach((c, a) => (C[v * 4 + a] = Math.round(Math.min(1, Math.max(0, c)) * 65535)));
++      C[v * 4 + 3] = 65535;
++      const w = part.weights(p), sum = w.reduce((s, [, k]) => s + k, 0);
++      let left = 255;
++      w.forEach(([j, k], a) => { const b = a === w.length - 1 ? left : Math.min(left, Math.round((k / sum) * 255)); left -= b; J[v * 4 + a] = b ? j : 0; W[v * 4 + a] = b; });
++    }
++    const flip = (A) => new Float32Array(A.map((v, i) => (i % 3 ? v : -v)));
++    const I = new Uint16Array(part.I.length);
++    for (let t = 0; t < I.length; t += 3) { I[t] = part.I[t]; I[t + 1] = part.I[t + 2]; I[t + 2] = part.I[t + 1]; }
++    const m = part.material, mat = doc.createMaterial(m.name).setRoughnessFactor(m.roughness).setMetallicFactor(0).setEmissiveFactor(m.glow ?? [0, 0, 0]);
++    mesh.addPrimitive(doc.createPrimitive().setMaterial(mat).setIndices(acc('SCALAR', I)).setAttribute('POSITION', acc('VEC3', flip(part.P))).setAttribute('NORMAL', acc('VEC3', flip(part.N)))
++      .setAttribute('COLOR_0', acc('VEC4', C).setNormalized(true)).setAttribute('JOINTS_0', acc('VEC4', J)).setAttribute('WEIGHTS_0', acc('VEC4', W).setNormalized(true)));
++    tris += I.length / 3;
++  }
++  scene.addChild(doc.createNode(`${name}_armature`).addChild(nodes[0]).addChild(doc.createNode(name).setMesh(mesh).setSkin(skin)));
++  for (const clip of clips) {
++    const frames = Math.round(clip.length * clip.fps), times = Array.from({ length: frames + 1 }, (_, i) => i / clip.fps), anim = doc.createAnimation(clip.name), input = acc('SCALAR', new Float32Array(times));
++    for (const [joint, move] of Object.entries(clip.joints)) for (const [path, type, f] of [['rotation', 'VEC4', move.turn && ((t) => quat(move.turn(t)))], ['scale', 'VEC3', move.size]]) {
++      if (!f) continue;
++      const s = doc.createAnimationSampler().setInput(input).setOutput(acc(type, new Float32Array(times.flatMap(f)))).setInterpolation('LINEAR');
++      anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(nodes[joints.findIndex((j) => j.name === joint)]).setTargetPath(path).setSampler(s));
++    }
++  }
++  const all = parts.flatMap((p) => p.P), span = [0, 1, 2].map((a) => { const v = all.filter((_, i) => i % 3 === a); return [Math.min(...v), Math.max(...v)].map((x) => +x.toFixed(2)); });
++  const bytes = await new NodeIO().writeBinary(doc);
++  return { bytes, report: `${name}: ${tris} triangles, ${bytes.length} bytes, x ${span[0]}, y ${span[1]}, z ${span[2]}` };
++}
+diff --git a/tools/content/creatures/spitter.mjs b/tools/content/creatures/spitter.mjs
+new file mode 100644
+index 000000000..c31c5cfb4
+--- /dev/null
++++ b/tools/content/creatures/spitter.mjs
+@@ -0,0 +1,122 @@
++// The Cyclops, built in code (a trial: nothing in the game reads this file yet). A floating one-eyed spitter: a smooth
++// body melted together out of simple solids (body.mjs' distance field), an eye, a goo sac under the mouth, two frills
++// and a tail with four tendrils, on a chain of joints with an idle clip of its own.
++//
++//   node tools/content/creatures/spitter.mjs <out.glb>
++//
++// It stays inside today's measured hit shape (hitboxes.generated.ts, `creature:cyclops`): as tall, as wide, the eye
++// where the head's ball is. Walking, attacks, hits and death are the game's own movement of the whole body
++// (creatureAnimator.ts, `alien`), as for the one it would replace. Lengths in metres, y up from the lowest point, +z ahead.
++
++import { writeFileSync } from 'node:fs';
++import { ball, capsule, eyeball, melt, scoop, solidMesh, writeBody } from './body.mjs';
++
++const EYE = { at: [0, 1.6, 0.3], r: 0.235 };
++/** Tail tendrils: where they leave the body, where they end. */
++const TENDRILS = [
++  [[0.17, 0.62, 0.08], [0.3, 0.2, 0.16]],
++  [[-0.17, 0.62, 0.08], [-0.3, 0.2, 0.16]],
++  [[0.15, 0.6, -0.12], [0.24, 0.12, -0.26]],
++  [[-0.15, 0.6, -0.12], [-0.24, 0.12, -0.26]],
++];
++
++const field = (p) => {
++  const q = [Math.abs(p[0]), p[1], p[2]];
++  let d = ball(p, [0, 1.38, -0.04], [0.45, 0.5, 0.42]);
++  d = melt(d, ball(p, [0, 0.95, -0.06], [0.31, 0.36, 0.3]), 0.16);
++  // The brow, low in the middle and up at the ends (a scowl), and the cheeks the eye sits between.
++  d = melt(d, capsule(q, [0, 1.76, 0.36], [0.3, 1.8, 0.04], 0.095, 0.06), 0.13);
++  d = melt(d, ball(q, [0.24, 1.36, 0.24], [0.15, 0.14, 0.15]), 0.1);
++  // A crest of three knobs down the back.
++  d = melt(d, ball(p, [0, 1.83, -0.2], [0.08, 0.18, 0.19]), 0.08);
++  d = melt(d, ball(p, [0, 1.52, -0.42], [0.07, 0.14, 0.13]), 0.07);
++  d = melt(d, ball(p, [0, 1.17, -0.38], [0.06, 0.12, 0.11]), 0.07);
++  // Frills: three swept spines at each side, webbed together.
++  d = melt(d, capsule(q, [0.34, 1.5, -0.1], [0.63, 1.72, -0.34], 0.085, 0.02), 0.07);
++  d = melt(d, capsule(q, [0.34, 1.36, -0.12], [0.62, 1.36, -0.42], 0.075, 0.02), 0.09);
++  d = melt(d, capsule(q, [0.3, 1.2, -0.12], [0.5, 1.02, -0.4], 0.07, 0.02), 0.09);
++  // The goo sac under the mouth, and the lips.
++  d = melt(d, ball(p, [0, 1.02, 0.24], [0.22, 0.2, 0.17]), 0.05);
++  d = melt(d, capsule(p, [0, 1.27, 0.3], [0, 1.27, 0.46], 0.13, 0.1), 0.06);
++  d = scoop(d, capsule(p, [0, 1.27, 0.4], [0, 1.27, 0.6], 0.045, 0.075), 0.03);
++  // The tail, curling forward, and its tendrils.
++  d = melt(d, capsule(p, [0, 0.8, -0.08], [0, 0.42, -0.12], 0.22, 0.12), 0.1);
++  d = melt(d, capsule(p, [0, 0.42, -0.12], [0, 0.05, 0.03], 0.12, 0.035), 0.05);
++  for (const [a, b] of TENDRILS) d = melt(d, capsule(p, a, b, 0.055, 0.02), 0.05);
++  // The socket the eye sits in.
++  return scoop(d, ball(p, EYE.at, [EYE.r, EYE.r, EYE.r]), 0.03);
++};
++
++const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
++const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
++const SKIN = [0.05, 0.17, 0.42], BACK = [0.02, 0.055, 0.17], BELLY = [0.3, 0.5, 0.6], GOO = [0.72, 0.05, 0.4], MOUTH = [0.09, 0.02, 0.05], TIP = [0.1, 0.45, 0.6];
++/** Skin by where it is: dark back, pale front, the sac the colour of the goo it spits, dark lips, bright frill edges. */
++function colour([x, y, z], n) {
++  let c = mix(SKIN, BACK, step(0.1, -0.35, z + 0.25 * n[2]));
++  c = mix(c, BELLY, 0.75 * step(0.1, 0.34, z) * step(1.5, 1.2, y) * step(0.5, 0.8, y));
++  c = mix(c, GOO, step(0.24, 0.15, Math.hypot(x, (y - 1.02) * 1.05, (z - 0.27) * 1.0)));
++  c = mix(c, TIP, 0.85 * step(0.46, 0.6, Math.abs(x)) + 0.85 * step(0.4, 0.08, y));
++  return mix(c, MOUTH, step(0.1, 0.05, Math.hypot(x, y - 1.27)) * step(0.36, 0.42, z));
++}
++/**
++ * The eye, ring by ring from the middle of the pupil: how far round from its front (radians), the ring's colour on the
++ * inner and the outer side (an edge between two colours is a real edge, not a smear), and how narrow it is (the slit).
++ */
++const PUPIL = [0.004, 0.004, 0.006], GOLD = [0.95, 0.5, 0.03], RUST = [0.5, 0.13, 0.01], RIM = [0.04, 0.015, 0.01], WHITE = [0.78, 0.74, 0.6], RED = [0.55, 0.2, 0.12];
++const EYE_RINGS = [[0, PUPIL, PUPIL, 0.4], [0.42, PUPIL, GOLD, 0.4], [0.62, RUST, RIM, 1], [0.7, RIM, WHITE, 1], [1.15, WHITE, WHITE, 1], [1.7, RED, RED, 1], [2.3, RED, RED, 1]];
++
++/** Joints: name, parent, where, and who holds what (the chain by height, the sac and frills by nearness). */
++const JOINTS = [
++  { name: 'Root', parent: -1, at: [0, 0, 0] },
++  { name: 'Spine_1', parent: 0, at: [0, 1.0, -0.05] },
++  { name: 'Spine_2', parent: 1, at: [0, 1.4, -0.05] },
++  { name: 'Tail_1', parent: 1, at: [0, 0.75, -0.08] },
++  { name: 'Tail_2', parent: 3, at: [0, 0.45, -0.12] },
++  { name: 'Tail_3', parent: 4, at: [0, 0.24, -0.05] },
++  { name: 'Eye', parent: 2, at: EYE.at },
++  { name: 'Sac', parent: 1, at: [0, 1.05, 0.2] },
++  { name: 'Frill_l', parent: 2, at: [0.36, 1.38, -0.1] },
++  { name: 'Frill_r', parent: 2, at: [-0.36, 1.38, -0.1] },
++];
++const CHAIN = [[5, 0.15], [4, 0.38], [3, 0.62], [1, 0.95], [2, 1.4]];
++function weights([x, y, z]) {
++  const w = new Map();
++  let i = 0;
++  while (i < CHAIN.length - 2 && y > CHAIN[i + 1][1]) i++;
++  const t = step(CHAIN[i][1], CHAIN[i + 1][1], y);
++  w.set(CHAIN[i][0], 1 - t).set(CHAIN[i + 1][0], t);
++  const take = (j, k) => { if (k <= 0.01) return; for (const [a, v] of w) w.set(a, v * (1 - k)); w.set(j, k); };
++  take(7, step(0.24, 0.1, Math.hypot(x, y - 1.02, z - 0.27)));
++  take(x > 0 ? 8 : 9, step(0.4, 0.55, Math.abs(x)));
++  return [...w].sort((a, b) => b[1] - a[1]).slice(0, 4);
++}
++
++/** Idle, 4 s and round again: the tail swings after the body, the sac fills and empties, the frills beat, the eye looks about. */
++const T = 4, wave = (k, phase = 0) => (t) => Math.sin((t / T) * 2 * Math.PI * k + phase);
++const turn = (x, y, z) => (t) => [x(t), y(t), z(t)], still = () => 0, times = (f, k) => (t) => f(t) * k;
++const look = (t) => (t < 0.9 ? 0 : t < 1.1 ? (t - 0.9) / 0.2 : t < 1.9 ? 1 : t < 2.15 ? 1 - (2 * (t - 1.9)) / 0.25 : t < 3 ? -1 : t < 3.2 ? -1 + (t - 3) / 0.2 : 0);
++const IDLE = { name: 'idle', length: T, fps: 10, joints: {
++  Spine_1: { turn: turn(times(wave(1), 0.05), still, times(wave(1, 0.8), 0.04)) },
++  Spine_2: { turn: turn(times(wave(1, -0.6), 0.05), still, still) },
++  Tail_1: { turn: turn(times(wave(1, -1), 0.16), still, times(wave(1, 0.2), 0.14)) },
++  Tail_2: { turn: turn(times(wave(1, -1.8), 0.24), still, times(wave(1, -0.6), 0.2)) },
++  Tail_3: { turn: turn(times(wave(1, -2.6), 0.34), still, times(wave(1, -1.4), 0.26)) },
++  Eye: { turn: turn(still, times(look, 0.3), still) },
++  Sac: { size: (t) => { const k = 1 + 0.09 * wave(2)(t); return [k, k, k]; } },
++  Frill_l: { turn: turn(still, times(wave(2), 0.3), times(wave(2, 0.7), 0.16)) },
++  Frill_r: { turn: turn(still, times(wave(2), -0.3), times(wave(2, 0.7), -0.16)) },
++} };
++
++export async function spitter() {
++  const body = await solidMesh(field, { lo: [-0.75, -0.02, -0.66], hi: [0.75, 2.08, 0.66], cell: 0.03, triangles: 1720, error: 0.02 });
++  const eye = eyeball(EYE.at, EYE.r * 0.985, 22, EYE_RINGS, 0.16);
++  return writeBody('spitter', {
++    joints: JOINTS,
++    parts: [
++      { ...body, material: { name: 'spitter_skin', roughness: 0.55 }, colour, weights },
++      { ...eye, material: { name: 'spitter_eye', roughness: 0.12, glow: [0.05, 0.03, 0.005] }, colours: eye.C, weights: () => [[6, 1]] },
++    ],
++    clips: [IDLE],
++  });
++}
++if (process.argv[2]) { const r = await spitter(); writeFileSync(process.argv[2], r.bytes); console.log(r.report); }
