@@ -94,6 +94,9 @@
 #menu .tt-design .h-acts .d-go { height: max(var(--d-hit), calc(var(--u) * 46)); font-size: calc(var(--u) * 23); }
 #menu .tt-design .h-note > .d-icon { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 6); margin: 0; }
 
+/* The menu's own line (style.css, #menu-status) stands there too, not over the list. */
+@media (min-width: 680px) { #menu:has(> .screens > .home.tt-design) > #menu-status { left: 34vw; max-width: min(460px, 36vw); } }
+
 /* ---- the footer: where one plays, the version, the news, your data */
 #menu .tt-design .h-version { margin-left: calc(var(--u) * 18); font: inherit; text-transform: none; color: #8fa0b8; }
 #menu .tt-design .h-links { display: flex; align-items: center; gap: calc(var(--u) * 22); margin: calc(var(--d-low) * 1.2) 0 0 calc(var(--u) * 26); }
@@ -174,7 +177,7 @@
   #menu .tt-design .h-main { overflow: hidden auto; scrollbar-width: none; }
   #menu .tt-design .h-in { min-height: 100%; height: auto; padding: 9px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); }
   #menu .tt-design .h-logo { width: 192px; margin-left: 3px; }
-  #menu .tt-design .h-motto { margin: 5px 0 0 2px; font-size: 11px; letter-spacing: 0.045em; }
+  #menu .tt-design .h-motto { margin: 5px 0 0 2px; font-size: max(var(--d-min), 11px); letter-spacing: 0.045em; }
   #menu .tt-design .h-nav { flex-flow: row wrap; width: 356px; margin-top: 8px; }
   #menu .tt-design .h-go { --h-lean: 9px; width: 300px; height: 46px; margin: 0 56px 4px 0; padding: 0 22px 0 14px; }
   #menu .tt-design .h-go > span { margin: -2px 0 0 13px; }
@@ -194,12 +197,12 @@
   #menu .tt-design .h-more { padding: 0 8px; gap: 0 16px; }
   #menu .tt-design .h-quick > .d-note { grid-column: 1 / -1; padding: 3px 8px 0; font-size: 12px; }
   #menu .tt-design .h-star { left: 392px; bottom: 12px; height: 40px; padding: 4px 0 0 12px; box-shadow: inset 3px 0 0 var(--d-cyan); }
-  #menu .tt-design .h-star small { font-size: 11px; letter-spacing: 0.03em; }
+  #menu .tt-design .h-star small { font-size: max(var(--d-min), 11px); letter-spacing: 0.03em; }
   #menu .tt-design .h-star b { margin-top: 3px; font-size: 18px; }
-  #menu .tt-design.picking .h-star { display: none; }
+  #menu .tt-design.picking :is(.h-star, .h-note) { display: none; }
   #menu .tt-design .h-card { right: max(14px, env(safe-area-inset-right)); bottom: 12px; width: 232px; height: 144px; }
   #menu .tt-design .h-card > .h-shot { height: 90px; }
-  #menu .tt-design .h-tag { left: 12px; top: 33px; height: 20px; padding: 0 8px; gap: 7px; font-size: 11px; }
+  #menu .tt-design .h-tag { left: 12px; top: 33px; height: 20px; padding: 0 8px; gap: 7px; font-size: max(var(--d-min), 11px); }
   #menu .tt-design .h-tag svg { width: 11px; height: 11px; }
   #menu .tt-design .h-map { left: 12px; right: 10px; top: 56px; font-size: 28px; }
   #menu .tt-design .h-start { left: 12px; right: 13px; top: 99px; }
