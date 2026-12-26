@@ -79,6 +79,10 @@ With both, all five lie under 650 by 23 to 53 draws; two runs of the same start 
 The mirror's word: it is 36 to 40 draws at 2911, 2912, 2918 and 2935, and with the fix it stops there after 37 or 38 pictures of standing still, in every run that noted it. None of these four
 keeps the water in view. At 2934 it isn't drawn at all, fix or no fix.
 
+**Counted again on the true round.** The build behind this table, and behind Backwoods' times above, had the round's page but the shared code of play-round-7 (with the joined
+paths): a wrong link in my scratch copy, found on 26 December. On a build of exactly b031d34057 with this change, "both" gives 618 and 622 at 2911, 620 and 624 at 2912, 615 and 619 at 2918
+and 616 (one run) at 2934; "neither" gives 696, 698 and 693 at the first three. So the finding stands, by 26 to 35 draws. Backwoods' times weren't taken again; both sides had the same mixture.
+
 What this table is, and isn't:
 
 - **It counts somebody who has stood there for 40 to 60 pictures.** Whoever has just appeared still pays for the mirror over the first 37 or so, well under a second on a
