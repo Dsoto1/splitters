@@ -1,0 +1,55 @@
+{
+ "$comment": "DRAFT, NOT APPLIED, waits for the owner's yes: four starts and a small health pickup that hang 0.8 to 1.2 m over the lawn come straight down onto it; x and z stay. Made for main's map de9c985e4a38. SEED=155, which nothing uses: no step makes anything new. See starts-draft.md.",
+ "steps": [
+  {
+   "op": "move",
+   "id": "spawn_2913",
+   "what": "A Tide start north of the gym's front, 0.89 m down",
+   "to": [
+    null,
+    0.24,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2911",
+   "what": "A Tide start by the pool's east side, 0.8 m down",
+   "to": [
+    null,
+    0.27,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2914",
+   "what": "A Tide start beside the pool's new street door, 1.01 m down",
+   "to": [
+    null,
+    0.13,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2925",
+   "what": "A start at (-37.7, -33.2), 1.19 m down",
+   "to": [
+    null,
+    0.06,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "pickup_2893",
+   "what": "The small health pickup east of the pool, 0.81 m down",
+   "to": [
+    null,
+    0.17,
+    null
+   ]
+  }
+ ]
+}

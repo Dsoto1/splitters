@@ -1,0 +1,14 @@
+{
+ "$comment": "DROPPED: 2903 into the bedroom across, for the map with the open hall; no gain beyond chance, and it would arrive with its back to the door. Kept for the record; see starts-draft.md.",
+ "steps": [
+  {
+   "op": "move",
+   "id": "spawn_2903",
+   "to": [
+    -94,
+    0,
+    -72.5
+   ]
+  }
+ ]
+}

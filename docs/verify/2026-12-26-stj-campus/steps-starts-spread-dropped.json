@@ -1,0 +1,41 @@
+{
+ "$comment": "DROPPED: four of the east side's five close starts spread by 3.6 to 6.7 m; it gained nothing in the matches. Kept for the record; see starts-draft.md.",
+ "steps": [
+  {
+   "op": "move",
+   "id": "spawn_2935",
+   "to": [
+    193.64,
+    -0.21,
+    -3.37
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2910",
+   "to": [
+    182.41,
+    -2.3,
+    -20.73
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2911",
+   "to": [
+    187.17,
+    0.21,
+    6.87
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2918",
+   "to": [
+    194.73,
+    -3.19,
+    -22.37
+   ]
+  }
+ ]
+}
