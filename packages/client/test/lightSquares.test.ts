@@ -15,7 +15,7 @@ import '@babylonjs/core/Meshes/meshLODLevel';
 import type { PropEntity } from '@tiletrigger/shared';
 import type { EnvModel } from '../src/environment/envModels.ts';
 import { PropBatches } from '../src/game/propBatches.ts';
-import { LIGHT_COPIES, LIGHT_TRIANGLES, LIGHT_TRIANGLES_LOW, isLight } from '../src/lightSquares.ts';
+import { LIGHT_COPIES, LIGHT_SQUARES, LIGHT_TRIANGLES, LIGHT_TRIANGLES_LOW, isLight, squaresOf } from '../src/lightSquares.ts';
 
 vi.mock('../src/environment/envModels.ts', async (real) => ({
   ...(await real<typeof import('../src/environment/envModels.ts')>()),
@@ -38,12 +38,14 @@ function scene(): Scene {
   return new Scene(engine);
 }
 
-it('light: few triangles in all, and few copies; on Low fewer; none with the switch off', () => {
-  expect(isLight(LIGHT_TRIANGLES, 4, LIGHT_TRIANGLES)).toBe(true);
-  expect(isLight(LIGHT_TRIANGLES + 1, 4, LIGHT_TRIANGLES)).toBe(false);
-  expect(isLight(10, LIGHT_COPIES + 1, LIGHT_TRIANGLES)).toBe(false);
-  expect(isLight(LIGHT_TRIANGLES, 4, LIGHT_TRIANGLES_LOW)).toBe(false);
-  expect(isLight(1, 1, 0)).toBe(false);
+it('light: few triangles in all, few copies, in three squares or more; on Low fewer; none with the switch off', () => {
+  expect(isLight(LIGHT_TRIANGLES, 4, 4, LIGHT_TRIANGLES)).toBe(true);
+  expect(isLight(LIGHT_TRIANGLES + 1, 4, 4, LIGHT_TRIANGLES)).toBe(false);
+  expect(isLight(10, LIGHT_COPIES + 1, 4, LIGHT_TRIANGLES)).toBe(false);
+  expect(isLight(LIGHT_TRIANGLES, 4, 4, LIGHT_TRIANGLES_LOW)).toBe(false);
+  expect(isLight(10, 4, LIGHT_SQUARES - 1, LIGHT_TRIANGLES)).toBe(false);
+  expect(isLight(1, 1, 4, 0)).toBe(false);
+  expect([squaresOf([1, 1, 2], String), squaresOf([1, 2, 3, 4, 5], String)]).toEqual([2, LIGHT_SQUARES]);
 });
 
 describe('props merged by material', () => {

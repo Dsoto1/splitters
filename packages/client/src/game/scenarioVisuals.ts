@@ -416,13 +416,24 @@ export class ScenarioVisuals {
     // A material there is little of is one mesh, not one a square (lightSquares.ts). Its shadow is cut by squares all the
     // same: the shadow proxies sort by triangle (shadowProxy.ts).
     const limit = lightLimit(loadGraphicsQuality());
-    const much = new Map<number, number>();
-    for (const m of meshes) if (!m.isDisposed()) much.set(m.material?.uniqueId ?? -1, (much.get(m.material?.uniqueId ?? -1) ?? 0) + m.getTotalIndices() / 3);
+    const much = new Map<number, { triangles: number; squares: Set<string> }>();
+    const squareOf = (m: Mesh): string => {
+      const c = m.computeWorldMatrix(true).getTranslation();
+      return `${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`;
+    };
+    for (const m of meshes) {
+      if (m.isDisposed()) continue;
+      const id = m.material?.uniqueId ?? -1;
+      let e = much.get(id);
+      if (!e) much.set(id, (e = { triangles: 0, squares: new Set() }));
+      e.triangles += m.getTotalIndices() / 3;
+      e.squares.add(squareOf(m));
+    }
     for (const m of meshes) {
       if (m.isDisposed() || m.skeleton || m.morphTargetManager || m.hasInstances || m.hasThinInstances || m.billboardMode !== Mesh.BILLBOARDMODE_NONE || !m.getTotalVertices()) continue;
-      const c = m.computeWorldMatrix(true).getTranslation();
-      const whole = isLight(much.get(m.material?.uniqueId ?? -1)!, 0, limit);
-      const key = `${m.material?.uniqueId ?? -1}|${whole ? 'whole' : `${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`}`;
+      const e = much.get(m.material?.uniqueId ?? -1)!;
+      const whole = isLight(e.triangles, 0, e.squares.size, limit);
+      const key = `${m.material?.uniqueId ?? -1}|${whole ? 'whole' : squareOf(m)}`;
       let list = groups.get(key);
       if (!list) groups.set(key, (list = []));
       list.push(m);

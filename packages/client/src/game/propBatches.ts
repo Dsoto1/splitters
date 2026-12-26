@@ -766,7 +766,7 @@ export class PropBatches {
   /** Which materials are light, before squares are made: over every copy drawn whole, each part at its heaviest level. */
   private weigh(): void {
     if (!this.whole?.stale) return;
-    const all = new Map<string, { triangles: number; copies: number }>();
+    const all = new Map<string, { triangles: number; copies: number; squares: Set<string> }>();
     for (const k of this.whole.copies) {
       const mine = new Map<string, number>();
       for (const lv of k.group.model.levels) {
@@ -779,13 +779,13 @@ export class PropBatches {
       }
       for (const [key, n] of mine) {
         const t = all.get(key);
-        if (t) (t.triangles += n), t.copies++;
-        else all.set(key, { triangles: n, copies: 1 });
+        if (t) (t.triangles += n), t.copies++, t.squares.add(k.cell!.key);
+        else all.set(key, { triangles: n, copies: 1, squares: new Set([k.cell!.key]) });
       }
     }
     let turned = false;
     for (const [key, t] of all) {
-      const light = isLight(t.triangles, t.copies, this.lightLimit);
+      const light = isLight(t.triangles, t.copies, t.squares.size, this.lightLimit);
       if (this.light.get(key) === light) continue;
       turned ||= this.light.has(key);
       this.light.set(key, light);

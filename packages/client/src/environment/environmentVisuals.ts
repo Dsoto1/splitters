@@ -9,7 +9,7 @@ import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
 import { perfOn } from '../game/perfSwitches.ts';
-import { isLight, lightLimit } from '../lightSquares.ts';
+import { LIGHT_SQUARES, isLight, lightLimit, squaresOf } from '../lightSquares.ts';
 import { copiesChanged, tellThinCopies, WIND_PAD } from '../game/sideCopies.ts';
 import { spanOf, squareIn, type Span } from '../squares.ts';
 import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
@@ -398,6 +398,15 @@ export class EnvironmentVisuals {
     }
   }
 
+  /** Whether a kind's copies lie in squares enough to be drawn whole at a level (lightSquares.ts), asked once for each. */
+  private spread(kind: string, level: number, copies: readonly Copy[], size: number, span: Span | null): boolean {
+    const key = `${kind}|${level}`;
+    let yes = this.spreads.get(key);
+    if (yes === undefined) this.spreads.set(key, (yes = squaresOf(copies, (o) => squareIn(o.x, o.z, size, span)) >= LIGHT_SQUARES));
+    return yes;
+  }
+  private readonly spreads = new Map<string, boolean>();
+
   /** Batches a copy joined or left this update. */
   private readonly changed: Batch[] = [];
 
@@ -422,7 +431,8 @@ export class EnvironmentVisuals {
     const far = level >= Math.max(2, (model?.levels.length ?? 0) - 1);
     const casts = !far && this.shadowSets !== true && this.shadows && this.tier !== ENV_TIERS.low;
     const all = set ? set.groups.reduce((n, o) => n + o.copies.length, 0) : g.copies.length;
-    const whole = !casts && isLight(all * (model?.triangles[level] ?? Infinity), all, this.light);
+    const triangles = all * (model?.triangles[level] ?? Infinity);
+    const whole = !casts && isLight(triangles, all, Infinity, this.light) && this.spread(set?.key ?? g.file, level, set ? set.groups.flatMap((o) => o.copies) : g.copies, size, span);
     const sector = whole ? 'whole' : squareIn(c.x, c.z, size, span);
     const key = `${set ? set.key : g.file}|${level}|${sector}`;
     let b = this.batches.get(key);
@@ -485,6 +495,7 @@ export class EnvironmentVisuals {
   private clearBatches(): void {
     for (const b of this.batches.values()) for (const m of b.meshes) m.dispose();
     this.batches.clear();
+    this.spreads.clear();
     for (const m of this.shadowMeshes) m.dispose();
     this.shadowMeshes = [];
     this.changed.length = 0;
