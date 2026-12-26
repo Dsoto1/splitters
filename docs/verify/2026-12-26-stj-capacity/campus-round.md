@@ -29,7 +29,7 @@ Two things lie above that:
 - **Start-up.** The start counted first after loading is dearer for a while: 2935 stood at 658 before it fell to 648 and 621, 2911 at 677 to 681 before 649 and 639. The pool's mirror (36 draws) goes only after
   38 pictures out of sight, as before.
 - **Single pictures of 850 to 900.** The sun's shadow of everything that stands still is kept, and drawn afresh when something comes to rest or moves off, and for safety every 240 pictures. One such picture among the five
-  counted made 2935 read 685 in a repeat, and very likely 2911 read 692 on 60681937a. This is older than the round. How often, why and at what cost is being measured on main by itself.
+  counted made 2935 read 685 in a repeat, and very likely 2911 read 692 on 60681937a. This is older than the round. How often, why and at what cost: [its own page](kept-shadow.md).
 
 ## By day, nobody there
 
