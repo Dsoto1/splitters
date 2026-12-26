@@ -42,7 +42,7 @@ const places = (m: Mesh): string => {
   return sum.toFixed(2);
 };
 
-async function forest(options?: { shadowSets?: boolean | 'first' }) {
+async function forest(options?: { shadowSets?: boolean | 'first' | 'front' }) {
   if (!town.ok) throw new Error('market_town did not load');
   const map: MapDocument = town.map;
   const engine = new NullEngine();
@@ -107,6 +107,23 @@ describe("the shadows of a map's forest border", () => {
     for (const x of [f, was]) cross(x);
     expect(f.state('further')).toEqual(was.state('further'));
     expect(f.of('further').some((m) => isStaticCaster(m))).toBe(false);
+  });
+
+  it("with `seatborder` a second player's map takes the front row alone, from batches that never change, and the first view's map what it took", async () => {
+    const [f, was] = [await forest({ shadowSets: 'front' }), await forest({ shadowSets: 'first' })];
+    for (const x of [f, was]) x.walk(-45, -70);
+    // The first view: the same batches, the same trees.
+    expect(f.state('first')).toEqual(was.state('first'));
+    const before = f.state('further');
+    const copies = (view: 'first' | 'further', level: string, mask: number) => f.of(view).filter((m) => m.name.includes(`_${level}_p0_`) && (m.metadata as { shadowLayers?: number }).shadowLayers === mask).reduce((n, m) => n + m.thinInstanceCount, 0);
+    // The second: the front row in full near by and light far off, nothing of the trees behind it.
+    expect(copies('further', 'l0f', NEAR_CASCADES)).toBeGreaterThanOrEqual(copies('first', 'l0f', NEAR_CASCADES));
+    expect(copies('further', 'l2f', FAR_CASCADES)).toBe(copies('first', 'l2f', FAR_CASCADES));
+    expect(copies('first', 'l2', ALL_CASCADES)).toBeGreaterThan(500);
+    expect(copies('further', 'l2', ALL_CASCADES)).toBe(0);
+    for (const m of f.of('further')) expect(isStaticCaster(m), m.name).toBe(true);
+    cross(f);
+    expect(f.state('further')).toEqual(before);
   });
 
   it('go with the border', async () => {

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Two players on one screen on High: the second player's view draws the shadows of the forest round a map from its front row of trees only, which takes a large load off the graphics card on wooded maps.
 - On High, maps with water or a low sun give the graphics card less to draw: trees, plants and props far from the water or out of the sun's line no longer count for the water's depth and the sun's shafts.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
