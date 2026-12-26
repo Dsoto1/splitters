@@ -1,15 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 import { isMenuMode, isUnlistedMap } from '@tiletrigger/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
 import type { PublishedEntry } from '../src/publishedMaps.ts';
+import { mainFunction, mainPiece } from './mainPiece.ts';
 import { pageDom } from './pageDom.ts';
 
 /**
  * A version the owner publishes in an official map's place takes that map's card over, whatever tier the built-in map is
  * marked with: with a second card for the same place, Match Setup shows both and Story takes whichever comes first.
- * What is tested is main.ts `applyPublished` as it stands there: main.ts starts the page, so no test can import it.
+ * What is tested is main.ts `applyPublished` as it stands there (mainPiece.ts).
  */
 
 pageDom();
@@ -18,10 +17,8 @@ let applyPublished: (maps: ArcadeMap[], published: ReadonlyMap<string, Published
 beforeAll(async () => {
   menu = await import('../src/frontend/frontEnd.ts');
   const { suggestedBots } = await import('../src/frontend/quickPlay.ts');
-  const own = /^function applyPublished\([\s\S]*?^}$/m.exec(readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'))?.[0];
-  if (!own) throw new Error('applyPublished is not in main.ts any more: import it from where it is now');
   // What it uses of main.ts's own is as small as it can be here; the rest is the real thing.
-  const uses = {
+  applyPublished = mainPiece('applyPublished', mainFunction('applyPublished'), {
     ownEntry: menu.ownEntry,
     isMenuMode,
     isUnlistedMap,
@@ -31,8 +28,7 @@ beforeAll(async () => {
     blurbOf: (description: string) => description.split('. ')[0] ?? '',
     byName: (a: ArcadeMap, b: ArcadeMap) => a.metadata.name.localeCompare(b.metadata.name),
     isOfflineMap: (key: string) => key === 'canyon' || key === 'sandgate',
-  };
-  applyPublished = (new Function(...Object.keys(uses), `${stripTypeScriptTypes(own)}\nreturn applyPublished;`) as (...a: unknown[]) => typeof applyPublished)(...Object.values(uses));
+  });
 }, 60000);
 
 const card = (key: string, group?: string): ArcadeMap =>
