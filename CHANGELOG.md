@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A door, gate or parked vehicle that comes to rest or moves off costs less: on High the shadow map is drawn again only for the part of the view it stands in, one part a frame, not all of it at once.
 - No more small dark ticks where two walls meet at an outside corner: the skirting board and the board under the ceiling end inside the wall round the corner instead of poking through it.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
 - Bots: one that fights on its way to a flag, a hill or a site keeps to that way instead of zigzagging between it and its enemy.

@@ -280,6 +280,10 @@ export class Atmosphere {
             counted = frame;
             this.casterCount = 0;
           }
+          const layer = csm ? ((csm as unknown as { _currentLayer?: number })._currentLayer ?? 0) : 0;
+          // A cascade that starts from its kept depth has this one in it already (a door at rest there that a further
+          // cascade hasn't taken in yet, or whose copies move elsewhere: stillCasters.ts).
+          if (first && cache && !cache.drawsStatic(layer) && cache.isStatic(m, layer)) return false;
           // Instanced meshes always draw (their copies' visibility is kept per pass). A thin-instanced batch is one mesh
           // whose bounds cover its copies (the environment's and the props' batches by square), so it is tested as any
           // other caster: each cascade draws only the batches in its square, not all of them three times.
@@ -289,7 +293,6 @@ export class Atmosphere {
             if (first) this.casterCount++;
             return true;
           }
-          const layer = csm ? ((csm as unknown as { _currentLayer?: number })._currentLayer ?? 0) : 0;
           // A static shadow set drawn only into some cascades (the trees' full detail near, their light level far:
           // shadowCasters.ts). Medium's one map is cascade 0.
           if (!castsInLayer((m.metadata as { shadowLayers?: number } | null)?.shadowLayers, layer)) return false;
@@ -323,7 +326,7 @@ export class Atmosphere {
           // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
           // `seatdepth`: a further seat's map keeps nothing from frame to frame, so its still casters are asked too, with
           // the reach of their own height over the lowest ground.
-          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m) : isStaticCaster(m)) : false;
+          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m, first ? layer : undefined) : isStaticCaster(m)) : false;
           if (csm && layer > 0 && this.casterDepthTest && (!still || (!first && seatDepth))) {
             if (view.frame !== frame) {
               view.frame = frame;
