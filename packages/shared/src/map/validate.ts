@@ -537,7 +537,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
     issues.push({
       severity: 'warning',
       code: 'prop.floating',
-      message: `${floating.length} prop${floating.length > 1 ? 's float' : ' floats'} above the ground (worst: ${worst.id}, ${worst.gap} m); MapMaker's "Settle on ground" beds them in`,
+      message: `${floating.length} prop${floating.length > 1 ? 's float' : ' floats'} above the ground (worst: ${worst.id}, ${worst.gap} m); MapMaker's "Settle all props on ground" beds them in`,
       targetId: worst.id,
     });
   }

@@ -2,6 +2,10 @@ import { GROUND_FIT_BLEND_RANGE, convertTileCommand, convertibleTile } from '@ti
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small } from './editorDom.ts';
 
+/** The two ways down, by how much is picked: each prop onto what is under it, or all of it as it stands onto the ground (TWO-SETTLES). */
+export const settleNames = (picked: number): { props: string; all: string } =>
+  picked > 1 ? { props: "Settle each prop on what's under it", all: 'Settle as one onto the ground' } : { props: "Settle on what's under it", all: 'Settle onto the ground' };
+
 /**
  * The inspector's Ground section for a selection on a map with terrain (groundFit.ts): Fit ground to this (the
  * ground raised or lowered to meet the build and eased into the ground about), Settle onto the ground (the build
@@ -13,7 +17,7 @@ export function groundFitSection(app: EditorApp): HTMLElement {
   const fit = button('Fit ground to this', () => app.edits.fitGround());
   fit.id = 'ed-fit-ground';
   fit.title = 'Raise or lower the ground under and round this to meet its base, eased into the ground about (the ground changes; this stays). A floor slab with walls on it gets the ground flush with its top; a lone platform stands on it. Props on the moved ground are re-bedded. One undo step';
-  const settle = button('Settle onto the ground', () => app.edits.settleOnGround());
+  const settle = button(settleNames(app.selCount()).all, () => app.edits.settleOnGround());
   settle.id = 'ed-settle-ground';
   settle.title = 'Move this down or up onto the ground under it (this moves; the ground stays): blocks and props until nothing hangs, tiles and set pieces by whole levels. One undo step';
   const buttons = document.createElement('div');

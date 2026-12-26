@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: with several things picked, the two settle buttons say which is which: "Settle each prop on what's under it" and "Settle as one onto the ground"; the first is in the right-click menu too.
 - MapMaker: a slider grabbed right after typing a value follows the pointer at once; before, it stopped moving and took a second try.
 - MapMaker: the check names a ladder that hangs too high over the floor for anyone to walk onto it, with a button that sets its foot down; its top stays.
 - A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
