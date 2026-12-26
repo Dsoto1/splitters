@@ -17,7 +17,10 @@ import {
   expandSetPieces,
   explodeSetPieceCommand,
   invertCommand,
+  mirrorPoint,
+  mirrorSetPiece,
   mirrorSetPieceCommand,
+  placePoint,
   moveCommand,
   moveSetPieceCommand,
   placeSetPieceCommand,
@@ -157,6 +160,20 @@ describe('set pieces: commands and undo', () => {
         // Alone, a structure stays where it stands.
         const alone = applyCommand(doc, ok(rotateCommand(doc, { tiles: [], entities: [], setPieces: ['hut_1'] }))).setPieces![0]!;
         expect([at(alone), alone.rotation]).toEqual([at(doc.setPieces![0]!), 1]);
+      }
+    }
+  });
+
+  it('a structure half a cell off the grid lands where its mirror image stands, over either line and through a point', () => {
+    const def = library.pieces.get('setpiece.bus_shelter')!;
+    for (const bay of [undefined, [0, 0], [1, 0], [0, 1], [1, 1]] as ([number, number] | undefined)[]) {
+      for (const across of ['eastWest', 'northSouth', 'point'] as const) {
+        for (const rotation of [0, 1, 2, 3] as const) {
+          const p: SetPiecePlacement = { id: 'hut_1', piece: def.id, x: 2, y: -1, z: 0, rotation, mirror: false, ...(bay ? { bay } : {}) };
+          const m = { across, at: [4, 8] as [number, number] };
+          const image = ok(mirrorSetPiece(p, m, 8, library.pieces) as SetPiecePlacement | { error: string });
+          for (const at of [[0, 0, 0], [2.5, 1, -1.25]] as [number, number, number][]) expect(placePoint(image, def, at), `${bay} ${across} ${rotation}`).toEqual(mirrorPoint(placePoint(p, def, at), m));
+        }
       }
     }
   });

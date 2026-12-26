@@ -231,12 +231,14 @@ export function mirrorSetPiece(p: SetPiecePlacement, m: MirrorPlane, cellSize: n
   const def = pieces.get(p.piece);
   if (!def) return { error: `unknown set piece ${p.piece}` };
   const [x2, z2] = doubled(m, cellSize);
-  if (m.across === 'point') return pieceHalfTurn(p, x2, z2);
+  // (v60) Half a cell east or north of its cell becomes half a cell west or south: the cell before it, and half on.
+  const offGrid = (q: SetPiecePlacement): SetPiecePlacement => (p.bay ? { ...q, x: q.x - (flipsX(m) ? p.bay[0] : 0), y: q.y - (flipsZ(m) ? p.bay[1] : 0) } : q);
+  if (m.across === 'point') return offGrid(pieceHalfTurn(p, x2, z2));
   const problem = def.mirror === 'none' ? 'it says it has no mirror image' : setPieceMirrorProblem(def, catalog);
   if (problem) return { error: `the ${def.displayName} set piece can't be mirrored across a line (${problem}): mirror through a point instead` };
   const wp = mirrorWidth(def);
-  if (m.across === 'eastWest') return pieceEastWest(p, wp, x2);
-  return pieceHalfTurn(pieceEastWest(p, wp, 0), 0, z2);
+  if (m.across === 'eastWest') return offGrid(pieceEastWest(p, wp, x2));
+  return offGrid(pieceHalfTurn(pieceEastWest(p, wp, 0), 0, z2));
 }
 
 /** The map's first two teams swapped (anything else as it is): the team of a mirrored copy. */
