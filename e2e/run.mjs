@@ -21883,11 +21883,12 @@ function stillDiff(a, b, rects, tol = 10) {
 
 const flashingFlow = (part) => async (browser) => {
   const only = askedMoments(part, process.env.E2E_FLASH_MOMENTS);
-  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch, cover } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { only, seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { only, seats: 2 });
   if (quadNight) await flashingScene(browser, null, quadNight, { only, seats: 4 });
   if (couch) await couchFlickerScene(browser, couch, { only });
+  if (cover) await loadingFadeScene(browser, cover, { only });
   if (night) await flashingScene(browser, null, night, { only });
   if (day) await flashingScene(browser, FLASHING_DAY, day, { only });
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { only, noUbo: true });
@@ -21982,7 +21983,8 @@ const FLASHING_PARTS = {
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
   // (Alone in a flow of its own since 2026-12-25: every flow with one view was over four minutes on CI.)
-  flashing14: { day: ['rewind'] },
+  // (`loadfade`: the loading screen's fade into the view of a white wall in the sun, the whole page as seen, loadingFadeScene.)
+  flashing14: { day: ['rewind'], cover: ['loadfade'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
@@ -24384,6 +24386,104 @@ async function couchFlickerScene(browser, names, { only = null } = {}) {
     check(r.pass, `${label}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
   }
   check(thrown.length === 0 && errors.length === 0, `sitting down and leaving on High: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
+  await ctx.close();
+}
+
+/**
+ * The flicker check for the loading screen's fade into the first view (docs/LOOK.md, "Reduce flashing"): out of near
+ * black into a bright room it was one flash of the whole screen. The page's clock stops as the fade begins; then
+ * the page is stepped, and its fades with it, a frame at a time, and the whole page as seen is kept (the loading screen
+ * lies over the canvas). Reduce flashing on: held to the lines for one brightening as well as the flicker limits.
+ */
+async function loadingFadeScene(browser, names, { only = null } = {}) {
+  const [name] = names;
+  if (only && !only.includes(name)) return;
+  const FPS = 30;
+  const [W, H] = [160, 90];
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(installFrameClock);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  // A white floor and a white wall in the sun, 5 m in front of the one start and filling its view.
+  const made = await page.evaluate(() => {
+    const ed = window.__editor;
+    const spawn = ed.doc.entities.find((e) => e.kind === 'spawn');
+    if (!spawn) return { ok: false };
+    const [x, y, z] = spawn.position;
+    const block = (id, at, size) => ({ id, kind: 'block', position: at, size, yaw: 0, material: null, tint: '#ffffff', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    const [ox, oz] = [x, z - 40];
+    const entities = [block('fade_floor', [ox, y, oz], [16, 0.1, 40]), block('fade_wall', [ox - 5, y, oz], [0.4, 14, 40])];
+    const ok = ed.run('Loading fade scene', { kind: 'batch', commands: [{ kind: 'addEntities', entities }, { kind: 'updateEntities', before: [spawn], after: [{ ...spawn, position: [ox, y + 0.1, oz], yaw: -Math.PI / 2 }] }] });
+    return { ok, walls: ed.doc.entities.filter((e) => e.id.startsWith('fade_')).length, spawn: ed.doc.entities.find((e) => e.id === spawn.id)?.position };
+  });
+  check(made.ok && made.walls === 2, `${name}: MapMaker makes a white wall in the sun before the start (${JSON.stringify(made)})`);
+  await page.evaluate(() => {
+    const el = document.getElementById('loading-screen');
+    new MutationObserver(() => {
+      if (window.__fades || !el.classList.contains('ls-out') || el.hidden) return;
+      window.__frameClock.freeze();
+      void getComputedStyle(el).opacity;
+      window.__fades = document.getAnimations().filter((a) => a.transitionProperty === 'opacity' && (a.effect.target === el || a.effect.target.id === 'scoreboard'));
+      for (const a of window.__fades) {
+        a.pause();
+        a.currentTime = 0;
+      }
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  await page.keyboard.press('F5');
+  // (Asked from here: a wait in the page would stand still with its clock.)
+  let began = false;
+  for (const end = Date.now() + T(60000); !began && Date.now() < end; await new Promise((r) => setTimeout(r, 100))) began = await page.evaluate(() => window.__fades?.length > 0);
+  check(began, `${name}: the loading screen fades out as the match starts`);
+  if (!began) return void (await ctx.close());
+  const { PNG } = await import('pngjs');
+  const frames = [];
+  const seen = [];
+  const thrown = [];
+  // (Five frames before it begins, then two seconds: the fade, and the view with it gone.)
+  for (let i = 0; i < 65; i++) {
+    const t = Math.max(0, i - 5) * (1000 / FPS);
+    const at = await page.evaluate(([t, ms]) => {
+      for (const a of window.__fades) a.currentTime = Math.min(t, a.effect.getTiming().duration - 0.01);
+      // (Looking up a little, so the wall fills the view.)
+      window.__cs.input.pitch = 0.3;
+      const bad = window.__frameClock.step(ms);
+      const el = document.getElementById('loading-screen');
+      return { bad, over: el.hidden ? 0 : Number(getComputedStyle(el).opacity), calm: document.documentElement.classList.contains('calm') };
+    }, [t, i < 5 ? 0.01 : 1000 / FPS]);
+    thrown.push(...at.bad);
+    seen.push(at);
+    const png = PNG.sync.read(await page.screenshot({ timeout: T(60000) }));
+    const px = Buffer.alloc(W * H * 4);
+    const k = png.width / W;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) {
+      let sum = 0;
+      for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) sum += png.data[((y * k + b) * png.width + x * k + a) * 4 + c];
+      px[(y * W + x) * 4 + c] = Math.round(sum / k / k);
+    }
+    frames.push({ px, w: W, h: H });
+  }
+  const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+  const r = analyseFrames(stats, FPS);
+  const byView = oneChangeByView(stats, FPS);
+  const strip = await frameStrip(frames, 2, 8);
+  if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}.png`, strip);
+  console.log(whiteLine(name, 1, true, byView.views[0], byView));
+  const [dark, bright] = [r.meanL[0], r.meanL.at(-1)];
+  check(seen[0].calm && seen[0].over === 1 && seen.at(-1).over === 0 && dark < 0.1 && bright > 0.35, `${name}: played from the dark screen into a bright view with Reduce flashing on (brightness ${dark.toFixed(2)} to ${bright.toFixed(2)}; it covered ${seen.filter((s) => s.over > 0.02).length - 5} frames of the fade)`);
+  // The lines alone don't hold the fade to its length here: the HUD keeps a fifth of a small window dark (0.35 s, as with
+  // the setting off, came to 0.21 of line B's 0.25). So the rule itself: spread out, whatever it opens on.
+  const most = Math.max(...r.meanL.map((v, i) => (r.meanL[Math.min(r.meanL.length - 1, i + Math.ceil(FPS / 4))] - v) / (bright - dark)));
+  check(most < 0.6, `${name}: no quarter second of the fade holds 60 % of the brightening (${(100 * most).toFixed(0)} %)`);
+  const faults = whiteFaults(name, byView);
+  check(faults.length === 0, `${name}: no single white-out or wide fade${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+  check(r.pass, `${name}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
+  check(thrown.length === 0 && errors.length === 0, `${name}: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }
 
