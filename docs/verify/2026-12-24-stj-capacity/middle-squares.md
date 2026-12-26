@@ -89,7 +89,9 @@ What this table is, and isn't:
   quick machine. Counted after two to five pictures, with both changes, 2911 had 655 and 687 draws and 2912 had 656 and 695; the other three had 602 to 647.
 - The gate itself, read and not tried, stands about that briefly too, so it may not see the mirror's saving.
 - The player was made invulnerable (a dead player's picture is the killer's). A count is the mean of four or five pictures.
-- 2935 was counted in runs of its own: counted last, the match had by then given the player a new life facing the other way. Its "neither" and "squares alo## Every public map (26 December)
+- 2935 was counted in runs of its own: counted last, the match had by then given the player a new life facing the other way. Its "neither" and "squares alone" are one run each.
+
+## Every public map (26 December)
 
 86 maps on Low and High, main 2e59452cc, one build with the switch off and on, about 15 to 65 places a map (28 of them on Low on drawing round 7, which draws the same). Left out of the numbers: what lies or moves there by chance (dropped
 guns, pickups, marks of fights, moving trains). Four of the campaign's maps were left unopened.
@@ -129,12 +131,10 @@ The last column is worked out, not measured: 0.033 ms a draw and 1.22 ms a milli
 
 "Which" is the share of the map's triangles by kind; level 1 is the nearest look of a plant, level 4 the flat stand-in.
 
-**The Spillway and Backwoods on Low: keep the new squares for the third level too.** Backwoods saves 59 draws a picture for 22,000 triangles, The Spillway 33 for 14,000: about 1.9 and 1.1 ms a picture by the phone's cost. Of all their places one is
+**The Spillway and Backwoods on Low: keep the new squares for the third level too.** Backwoods saves 59 draws a picture for 22,000 triangles, The Spillway 33 for 14,000 (and there the third level is only 1 of the 7 %): about 1.9 and 1.1 ms a picture by the phone's cost. Of all their places one is
 dearer, The Spillway's first bed, by 0.1 ms. The old grid there would cost more than it saves, unless a phone turns out to be much weaker at triangles than the owner's.
 
 `middle-maps.py` makes these numbers from the raw counts of `squares.mjs`.
-
-ne" are one run each.
 
 ## Not looked at yet
 
