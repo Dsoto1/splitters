@@ -107,7 +107,7 @@ export class BorderVisuals {
     private readonly styler: MapStyler,
     private readonly models?: ModelLibrary,
     /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. */
-    private readonly options: { shadowSets?: boolean | 'first' | 'front' } = {},
+    private readonly options: { shadowSets?: boolean | 'first' | 'every' } = {},
   ) {}
 
   /** (Re)build for this map, a forest on the land outside as the backdrop drew it (build that first); cheap to call again when nothing changed. */

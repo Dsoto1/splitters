@@ -33,8 +33,8 @@ import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envS
  * `shadowSets: 'first'` (a map's forest border on High): each copy behind the front row casts from its lightest casting
  * level, and all of them into the first view's map only, which has the cache; split screen's further views, which have none and draw every caster every frame,
  * take the drawn batches as before (shadowCasters.ts byView).
- * `shadowSets: 'front'`: the same, but the further views take the front row's static batches alone, and nothing of the trees
- * behind it (docs/perf/2026-12-26-seat-border).
+ * `shadowSets: 'every'`: the further views take the same static batches as the first; what stands behind the front row only into
+ * their far cascade unless the sun is low (metadata `behindRow`, shadowCasters.ts rowCasts; docs/perf/2026-12-26-seat-border).
  *
  * Gameplay rule: no graphics tier removes a `cover` or `blocking` species. They are never culled by distance (the
  * farthest level is a two-card stand-in, then fog); tiers only move where levels change. Ground cover (grass) is
@@ -130,7 +130,7 @@ export class EnvironmentVisuals {
   private tier: EnvTier;
   private visible = true;
   private readonly sector: number;
-  private readonly shadowSets: boolean | 'first' | 'front';
+  private readonly shadowSets: boolean | 'first' | 'every';
   /** False: no copy casts a shadow at any level (the backdrop's rocks). */
   private readonly shadows: boolean;
   /** The ground the placements cover, for their squares (null: the world's grid, `?perfoff=middlesquares`). */
@@ -147,7 +147,7 @@ export class EnvironmentVisuals {
   constructor(
     private readonly scene: Scene,
     quality: string,
-    options: { sector?: number; shadowSets?: boolean | 'first' | 'front'; shadows?: boolean } = {},
+    options: { sector?: number; shadowSets?: boolean | 'first' | 'every'; shadows?: boolean } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
     this.materials = new EnvMaterials(scene, this.tier);
@@ -204,7 +204,7 @@ export class EnvironmentVisuals {
       const m = this.loaded.get(g.file)!;
       const species = g.file.slice(4, -4);
       const small = SMALL_ENV_CATEGORIES.has(getEnvSpecies(`env.${speciesOfFile(g.file)}`)?.category ?? '');
-      const sets: ReturnType<typeof borderShadowSets> = this.shadowSets === 'first' || this.shadowSets === 'front' ? borderShadowSets(m.levels, small) : envShadowSets(m.levels, small);
+      const sets: ReturnType<typeof borderShadowSets> = this.shadowSets === 'first' || this.shadowSets === 'every' ? borderShadowSets(m.levels, small) : envShadowSets(m.levels, small);
       for (const set of sets) {
         const shared = g.shared[set.level];
         if (shared) {
@@ -213,12 +213,12 @@ export class EnvironmentVisuals {
         }
         const every = shared ? shared.set.groups.flatMap((o) => o.copies) : g.copies;
         const all = set.front === undefined ? every : every.filter((c) => c.front === set.front);
-        if (this.shadowSets !== 'front') this.castSet(g, species, set, all, this.shadowSets === 'first' ? 'first' : undefined);
-        // Further views: the front row alone, from the first view's batches where they hold nothing else.
-        else if (set.front) this.castSet(g, species, set, all);
+        if (this.shadowSets !== 'every') this.castSet(g, species, set, all, this.shadowSets === 'first' ? 'first' : undefined);
+        else if (set.front !== undefined) this.castSet(g, species, set, all);
+        // The undergrowth: in a further view that of the front row alone.
         else {
           this.castSet(g, species, set, all, 'first');
-          if (set.front === undefined) this.castSet(g, species, set, all.filter((c) => c.front), 'further');
+          this.castSet(g, species, set, all.filter((c) => c.front), 'further');
         }
       }
     }
@@ -241,7 +241,7 @@ export class EnvironmentVisuals {
         mesh.layerMask = 0;
         mesh.isVisible = this.visible;
         mesh.setEnabled(true);
-        mesh.metadata = { envShadow: true, shadowLayers: set.mask, staticCaster: true, ...(view ? { shadowView: view } : {}) };
+        mesh.metadata = { envShadow: true, shadowLayers: set.mask, staticCaster: true, ...(view ? { shadowView: view } : {}), ...(this.shadowSets === 'every' && set.front === false ? { behindRow: true } : {}) };
         this.shadowMeshes.push(mesh);
       });
     }
@@ -451,7 +451,7 @@ export class EnvironmentVisuals {
       // Light levels and the stand-in cast no shadow (a far shadow is a smudge; near levels cast). With the static
       // shadow sets none of the drawn batches casts: the sets do.
       // (Set outright: the template's own metadata says it casts nothing, and a clone takes it.)
-      mesh.metadata = far || this.shadowSets === true || this.shadowSets === 'front' || !this.shadows ? { castsNoShadow: true } : this.shadowSets === 'first' ? { shadowView: 'further' } : null;
+      mesh.metadata = far || this.shadowSets === true || this.shadowSets === 'every' || !this.shadows ? { castsNoShadow: true } : this.shadowSets === 'first' ? { shadowView: 'further' } : null;
       return mesh;
     });
     b = { level, copies, meshes, buffer, looks, set, dirty: false };

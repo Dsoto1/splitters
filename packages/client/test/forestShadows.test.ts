@@ -11,7 +11,7 @@ import type { EnvModel } from '../src/environment/envModels.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import type { ModelLibrary } from '../src/content/models.ts';
 import { isStaticCaster } from '../src/game/shadowCache.ts';
-import { ALL_CASCADES, FAR_CASCADES, NEAR_CASCADES } from '../src/game/shadowCasters.ts';
+import { ALL_CASCADES, FAR_CASCADES, NEAR_CASCADES, rowCasts } from '../src/game/shadowCasters.ts';
 
 // FOREST-SHADOWS: the forest round a map cast its shadows with the batches it is drawn in, which change as the camera
 // walks (a tree goes from one level of detail to the next), so the static shadow cache refused them and every one was
@@ -42,7 +42,7 @@ const places = (m: Mesh): string => {
   return sum.toFixed(2);
 };
 
-async function forest(options?: { shadowSets?: boolean | 'first' | 'front' }) {
+async function forest(options?: { shadowSets?: boolean | 'first' | 'every' }) {
   if (!town.ok) throw new Error('market_town did not load');
   const map: MapDocument = town.map;
   const engine = new NullEngine();
@@ -109,21 +109,31 @@ describe("the shadows of a map's forest border", () => {
     expect(f.of('further').some((m) => isStaticCaster(m))).toBe(false);
   });
 
-  it("with `seatborder` a second player's map takes the front row alone, from batches that never change, and the first view's map what it took", async () => {
-    const [f, was] = [await forest({ shadowSets: 'front' }), await forest({ shadowSets: 'first' })];
+  it("with `seatborder` a second player's map takes the first view's batches, which never change, and the first view's map what it took", async () => {
+    const [f, was] = [await forest({ shadowSets: 'every' }), await forest({ shadowSets: 'first' })];
     for (const x of [f, was]) x.walk(-45, -70);
-    // The first view: the same batches, the same trees.
     expect(f.state('first')).toEqual(was.state('first'));
     const before = f.state('further');
     const copies = (view: 'first' | 'further', level: string, mask: number) => f.of(view).filter((m) => m.name.includes(`_${level}_p0_`) && (m.metadata as { shadowLayers?: number }).shadowLayers === mask).reduce((n, m) => n + m.thinInstanceCount, 0);
-    // The second: the front row in full near by and light far off, nothing of the trees behind it.
-    expect(copies('further', 'l0f', NEAR_CASCADES)).toBeGreaterThanOrEqual(copies('first', 'l0f', NEAR_CASCADES));
     expect(copies('further', 'l2f', FAR_CASCADES)).toBe(copies('first', 'l2f', FAR_CASCADES));
-    expect(copies('first', 'l2', ALL_CASCADES)).toBeGreaterThan(500);
-    expect(copies('further', 'l2', ALL_CASCADES)).toBe(0);
+    expect(copies('further', 'l2', ALL_CASCADES)).toBe(copies('first', 'l2', ALL_CASCADES));
+    expect(copies('further', 'l2', ALL_CASCADES)).toBeGreaterThan(500);
+    // The undergrowth: the front row's alone.
+    expect(copies('further', 'l0', NEAR_CASCADES)).toBe(0);
     for (const m of f.of('further')) expect(isStaticCaster(m), m.name).toBe(true);
+    // What stands behind the front row says so, and nothing else does.
+    for (const m of f.of('further')) expect(!!(m.metadata as { behindRow?: boolean }).behindRow, m.name).toBe(/_l2_/.test(m.name));
     cross(f);
     expect(f.state('further')).toEqual(before);
+  });
+
+  it('the trees behind the front row cast into a further view only far off while the sun is high, and everywhere when it is low', () => {
+    const high = -Math.sin((35 * Math.PI) / 180);
+    const low = -Math.sin((20 * Math.PI) / 180);
+    const behind = { behindRow: true };
+    expect([0, 1, 2].map((l) => rowCasts(behind, l, high))).toEqual([false, false, true]);
+    expect([0, 1, 2].map((l) => rowCasts(behind, l, low))).toEqual([true, true, true]);
+    for (const m of [null, { shadowLayers: 3 }]) expect([0, 1, 2].map((l) => rowCasts(m, l, high))).toEqual([true, true, true]);
   });
 
   it('go with the border', async () => {

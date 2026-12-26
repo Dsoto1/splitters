@@ -102,6 +102,21 @@ export function byView<T extends { metadata: unknown }>(all: T[], further: T[]):
   return marked ? further : all;
 }
 
+/**
+ * How high the sun stands (radians) from where on the trees behind a border's front row cast into a further view's far cascade
+ * alone (docs/perf/2026-12-26-seat-border): lower, their shade reaches deep into the map and lies on walls beside you.
+ */
+export const ROW_SUN = (28 * Math.PI) / 180;
+
+/**
+ * Whether a caster draws into cascade `layer` of a further view's map, by the row it stands in (metadata `behindRow`: a tree
+ * behind the border's front row). `lightY`: the height of the light's direction (unit; down is negative).
+ */
+export function rowCasts(metadata: unknown, layer: number, lightY: number): boolean {
+  if (!(metadata as { behindRow?: boolean } | null)?.behindRow) return true;
+  return layer >= 2 || -lightY < Math.sin(ROW_SUN);
+}
+
 /** The shadow sets' squares (m): the near set's are small (the near cascades are), the far set's wide (fewer draws). */
 export function envShadowSector(mask: number): number {
   return mask === FAR_CASCADES ? 256 : 64;

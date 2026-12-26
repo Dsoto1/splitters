@@ -107,7 +107,8 @@
  * The forest round a map (docs/perf/2026-12-22-forest-shadows) adds `forestshadows`: on High the first view's map takes its
  * trees as they are drawn, as the further views' do, instead of light static ones the still-shadow cache keeps (borderVisuals.ts).
  * In split screen the forest round a map (docs/perf/2026-12-26-seat-border) adds `seatborder`: the further views' maps take its trees
- * as they are drawn, all of them, instead of the front row's static ones alone (environment/environmentVisuals.ts).
+ * as they are drawn, into every cascade, instead of the first view's static ones, those behind the front row only far off while the
+ * sun is high (environment/environmentVisuals.ts, shadowCasters.ts rowCasts).
  * While a match loads each mesh is asked for the shader play draws it with (docs/perf/2026-12-25-shaders-late): `askdrawn`,
  * off, for the one it would have as it stands, as Babylon asks, and a second one for a material's large meshes
  * (askedAsDrawn.ts, ../indexSize.ts).
