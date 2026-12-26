@@ -2,10 +2,45 @@
 
 **Short:** six ways tried. The engine's own hexagon laying looks best but is far too dear here: a frame takes three to six times as
 long on Low where much land is in view. **Mixing the picture once while the map loads, into one that repeats every 16 m
-instead of 4 m, takes away nearly all of the rows for 4 to 7 % of a frame.** I would build that one, for the land outside only.
+instead of 4 m, takes away nearly all of the rows for 4 to 7 % of a frame.** At half that size it does the same (the second trial, just below): I would build that one, for the land outside only.
 It shows on more maps than two, so the owner should see the pictures first.
 
 ![As it is, the hexagons, mixed once: Whiteout Station from 12 m, Flavius Rule from 12 m, Whiteout Station from 2 m](pair.jpg)
+
+## Second trial, 05:10 UTC: level the picture itself? (the lead's idea)
+
+**Levelling alone is not enough. Mixed once at 1024 is: this is now what I would build**, in place of the 2048 above.
+Levelled: the picture divided by its own blurred copy, so its broad light and dark go; blurred over 1 m and over 0.5 m.
+
+![From 12 m: today, levelled 1 m, levelled 0.5 m, mixed at 1024, levelled then mixed](lead-12m.jpg)
+![From 2 m, the same five](lead-2m.jpg)
+![Close: today, levelled 0.5 m, mixed at 1024, levelled then mixed](lead-close.jpg)
+
+| Rows (0 none, 1 exact) | today | levelled 1 m | levelled 0.5 m | **mixed 1024** | levelled, mixed |
+|---|---|---|---|---|---|
+| Whiteout Station 12 m / 2 m | 0.39 / 0.83 | 0.31 / 0.80 | 0.26 / 0.79 | **0.24 / 0.24** | 0.21 / 0.23 |
+| Flavius Rule 12 m / 2 m | 0.68 / 0.71 | 0.64 / 0.68 | 0.59 / 0.64 | **0.47 / 0.35** | 0.39 / 0.29 |
+
+On Sandgate and Cinder Foundry the measure says nothing (0.17 to 0.21 for all, today too): their rows run away from the eye. There I go by the pictures.
+
+| A frame, Low, ms (12 m / 2 m) | today | levelled 0.5 m | **mixed 1024** | levelled, mixed |
+|---|---|---|---|---|
+| Whiteout Station | 352 / 342 | 353 / 347 | **361 / 354** | 363 / 355 |
+| Flavius Rule | 199 / 219 | 199 / 225 | **211 / 237** | 211 / 235 |
+| Sandgate | 195 / 207 | 195 / 209 | **209 / 219** | 209 / 219 |
+| Cinder Foundry | 209 / 232 | 209 / 235 | **215 / 235** | 216 / 236 |
+
+- **Levelled:** the rows get weaker, but on snow, Sandgate and Cinder Foundry the grain itself still lines up every 4 m. On Flavius Rule most of the rows go,
+  and so do the reddish patches: the land turns flat and plain, beside the map's own ground, which keeps them.
+- **Mixed at 1024:** no rows I can see on Whiteout Station, Sandgate and Cinder Foundry; on Flavius Rule soft streaks stay. Patches, stones and colour
+  stay (1 to 3 of 255 darker). A frame takes 1 to 8 % longer.
+- **Levelled, then mixed:** calmest, but plain on Flavius Rule in the same way.
+- **The seam:** at 2 m on Flavius Rule the nearest strip is the map's own ground, which reaches past the border; it stays as today. Mixed runs on
+  from it without a line; levelled, one sees where the patches end.
+- **Loading:** 0.14 s for both mixed pictures on this machine (levelling 0.08 to 0.1 s more), without fetching them and handing them to the card.
+- **Memory, worked out:** 5.6 MB for each of the two with its smaller copies, 11 MB together; today 2.8 MB together.
+
+Only the land outside changed, in all eight frames. Six turns each, the median, test mode, the real clock. Not looked at: High, night, other sides, the two untried grounds (moss, and the dirt and snow maps not named), a phone.
 
 ## What it is
 
