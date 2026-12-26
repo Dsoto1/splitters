@@ -263,7 +263,7 @@ export class SelectionEdits {
 
   settleProps(ids?: readonly string[]): void {
     const cmd = settlePropsCommand(this.app.doc, ids, this.app.viewDoc);
-    if (cmd.kind === 'updateEntities' && cmd.after.length === 0) return this.app.toast('Already on the ground');
+    if (cmd.kind === 'updateEntities' && cmd.after.length === 0) return this.app.toast(ids ? 'Nothing to settle: it stands on something already' : 'Already on the ground');
     if (this.app.run('Settle props', cmd)) this.app.toast(`Settled ${plural(cmd.kind === 'updateEntities' ? cmd.after.length : 0, 'prop')}`);
   }
 }
