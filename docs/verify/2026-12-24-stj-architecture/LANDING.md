@@ -36,7 +36,7 @@ Seven of the ten places of [the second walk](WALK-2.md). Before and after: **[Hi
 
 | File | On the map it does this |
 |---|---|
-| `steps-places.json` | **1** the cobbled loop leads past Harlan Pryce's east door to the corner of Tamarack Street · **2** a flagstone slab before three doors · **3** Lantern Hall's north porch in the hall's own stone · **4** the walk from Harlan Pryce's front door on over the lawn, between four maples · **6** the empty base by the flagpole under the chapel's cannon · **9** three spruces and a maple for the four jungle trees |
+| `steps-places.json` | **1** the cobbled loop leads past Harlan Pryce's east door to the corner of Tamarack Street · **2** a slab of the walls' rough stone before three doors · **3** Lantern Hall's north porch in the hall's own stone · **4** the walk from Harlan Pryce's front door on over the lawn, between four maples · **6** the empty base by the flagpole under the chapel's cannon · **9** three spruces and a maple for the four jungle trees |
 | `steps-places-planting.json` | **7, first half:** the five low walls at the streets' ends in the halls' rough stone. And a buggy 1.5 m aside ([below](#two-vehicle-routes)) |
 | `steps-places-field-walls.json` | **7, second half:** the drill field's four walls in the same stone |
 
