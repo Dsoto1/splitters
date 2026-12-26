@@ -58,7 +58,13 @@ On this map joined with its drawing round 7, 64 players at night, somebody stand
 - A single picture reaches about 900 while the sun's kept shadow is made afresh. That is older than this round and has its own entry (SHADOW-AFRESH).
 - The owner's phone, worked out from the counts and not measured: 20.4 ms a picture in the middle of 34 places, 25.0 at the worst; today 20.4 and 24.9.
 
-GROUNDPICTURES
+## Pictures
+
+24 views in a running match, the clock held at 15:00: the three hallways, the lounge, the new rooms, the top landing and the stair's arch; the field from the flagpole and from above, the course from both ends, a hurdle; the tower from four sides, its door, stairs, waiting landing, deck and edge; the west wing's corner.
+
+- **On Low:** all 24 looked at, right.
+- **On High:** taken once the machine was free of the round's own check, and looked at before it lands.
+- **The pieces that came with it:** the oak doors' glass close up on Medium and High, the stair landings in ten places on High and Low: right.
 
 ## Seen, and left as it is
 
