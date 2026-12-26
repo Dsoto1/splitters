@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { CORE_LOOKS, getLook } from '@tiletrigger/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CollectionOptions, CollectionPage } from '../src/frontend/design/collection.ts';
@@ -291,6 +292,32 @@ describe('who is shown', () => {
     for (const f of frames.splice(0)) f();
     vi.stubGlobal('requestAnimationFrame', none);
     expect(turned(2, 650, 320)).toBe(0);
+  });
+
+  it('the sheet behind the "i" stands where the words do, whole in a narrow window and clear of a notch', () => {
+    // (Every dialog has a least width from the editor's style sheet: told less, it would run out of the window by the rest.)
+    const least = /^dialog \{[^}]*min-width: min\((\d+)px, (\d+)vw\)/m.exec(readFileSync(new URL('../src/editor/editor.css', import.meta.url), 'utf8'))!;
+    for (const [wide, notch, words, at] of [
+      [1600, 0, { left: 783, width: 435 }, 783],
+      [1000, 0, { left: 500, width: 260 }, 500],
+      [800, 0, { left: 414, width: 240 }, 366],
+      [780, 0, { left: 388, width: 236 }, 346],
+      [844, 47, { left: 414, width: 236 }, 377],
+      [390, 0, { left: 14, width: 362 }, 14],
+      [320, 0, { left: 14, width: 292 }, 14],
+    ] as const) {
+      vi.stubGlobal('innerWidth', wide);
+      one('#char-info').spot = { ...words, top: 205, height: 150 };
+      press(one('#char-more'));
+      const { left, width } = (one('#char-about') as unknown as { style: Record<string, string> }).style;
+      const told = Number.parseFloat(width!);
+      const sum = left!.replaceAll('100vw', String(wide)).replaceAll('env(safe-area-inset-right)', String(notch)).replaceAll('px', '').replace(/\b(max|min)\(/g, 'Math.$1(');
+      expect((new Function(`return ${sum}`) as () => number)(), `${wide} wide`).toBe(at);
+      expect(told, `${wide} wide`).toBeGreaterThanOrEqual(Math.max(words.width, Math.min(Number(least[1]), (wide * Number(least[2])) / 100)));
+      expect(at + told, `${wide} wide`).toBeLessThanOrEqual(wide - Math.max(14, notch));
+      press(one('#char-about-close'));
+    }
+    vi.stubGlobal('innerWidth', 1600);
   });
 
   it('a row of variants wider than its place fades at the end where more of them are, and has the one shown in view', () => {

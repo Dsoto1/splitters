@@ -150,13 +150,13 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
 
   // ---- the sheet behind the "i"
   let sheet: HTMLDialogElement | null = null;
-  /** Where these words stand, as wide, down to the window's edge at most. */
+  /** Where these words stand, as wide (420 px where there is room: no window here is narrower, editor.css), inside the window and clear of a notch at its right, down to its lower edge at most. */
   const place = () => {
     if (!sheet) return;
     const r = box.getBoundingClientRect();
-    const width = Math.min(innerWidth - 24, Math.max(r.width, 320));
+    const width = Math.max(r.width, Math.min(420, innerWidth - 28));
     const top = Math.max(8, Math.min(r.top, innerHeight * 0.18));
-    sheet.style.left = `${Math.max(12, Math.min(r.left, innerWidth - width - 12))}px`;
+    sheet.style.left = `max(14px, min(${r.left}px, 100vw - ${width}px - max(14px, env(safe-area-inset-right))))`;
     sheet.style.top = `${top}px`;
     sheet.style.width = `${width}px`;
     sheet.style.maxHeight = `${innerHeight - top - 8}px`;
