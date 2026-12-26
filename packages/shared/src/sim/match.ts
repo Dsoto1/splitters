@@ -2692,7 +2692,7 @@ export class Match {
   private readonly botMoves = new Map<number, string>();
   /** When each player last asked to switch (tick). */
   private readonly teamAsked = new Map<number, number>();
-  /** Counts team switches that took effect: hosts send everyone the roster again when it changes. */
+  /** Counts team switches that took effect, and idle players back by asking for something (`asking`): hosts send everyone the roster again when it changes. */
   teamMoved = 0;
   /** Teams are locked for the rest of this match (updateTeamLock); a new match opens them again. */
   private teamLock = false;
@@ -2751,7 +2751,7 @@ export class Match {
    * play, was made).
    */
   switchTeam(slot: number, to?: number): boolean {
-    const c = this.slots[slot];
+    const c = this.asking(slot);
     const teams = this.teams;
     if (!c || c.kind !== 'human' || c.away || !teams || !c.faction || this.zombies) return false;
     const tell = (text: string) => this.pendingEvents.push({ e: 'msg', text, secs: 3, s: slot });
@@ -2938,7 +2938,7 @@ export class Match {
 
   /** A player leaves play to watch: their body goes (as if they left), their slot and score wait for them. False if not a player in the match. */
   spectate(slot: number): boolean {
-    const c = this.slots[slot];
+    const c = this.asking(slot);
     if (!c || c.kind !== 'human') return false;
     const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), match: this.matchNo, ...(this.teams && c.faction ? { team: c.faction } : {}) };
     const out = this.satOut();
@@ -3071,6 +3071,16 @@ export class Match {
     this.refreshRoles();
     this.squadsDirty = true;
     return c;
+  }
+
+  /**
+   * Whoever asks for something (to spectate, to switch team) is there: idle until now, a bot playing for them (AWAY), they
+   * have their place again first, and everyone's roster says so (teamMoved). Before, the menu's button did nothing and said
+   * nothing until they had moved. One whose link dropped asks for nothing.
+   */
+  private asking(slot: number): Combatant | null {
+    if (this.slots[slot]?.away?.why === 'afk' && this.comeBack(slot)) this.teamMoved++;
+    return this.slots[slot] ?? null;
   }
 
   /** An away player is back: their body is theirs again, where the bot left it. */
