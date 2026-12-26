@@ -59,6 +59,8 @@ const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
 const MAX_EARLY_MESSAGES = 64;
 /** Offline, the post-match card waits this long (s) for a choice before the match moves on by itself (P5). */
 const HOLD_BETWEEN_SECONDS = 600;
+/** How long past its pause a match waits for a page that hasn't read its end yet (MatchHost.waitForPage). */
+export const PAGE_ANSWER_SECONDS = 60;
 
 export interface LocalMatchOptions {
   name: string;
@@ -443,7 +445,9 @@ export class MatchHost {
       const w0 = now;
       for (; now >= next && n < most; n++) {
         const s = performance.now();
+        if (this.unheard) this.waitForPage(match, this.unheard);
         const stepped = match.step();
+        if (this.pageAnswers) for (const ev of stepped) if (ev.e === 'round_end' || ev.e === 'round_start') this.unheard = ev.e === 'round_end' ? { until: match.tick + match.rules.intermissionTicks + PAGE_ANSWER_SECONDS * TICK_RATE, late: false } : null;
         // A match that ends with nowhere else to go ("Next map" logic): everyone sees where the rotation goes next.
         if (this.upNext) for (const ev of stepped) if (ev.e === 'round_end' && !ev.next) ev.up = { ...this.upNext };
         events.push(...stepped);
@@ -605,7 +609,8 @@ export class MatchHost {
     if (this.match && c) this.match.queueInputs(c.slot, inputs);
   }
 
-  ready(): void {
+  ready(answers = false): void {
+    this.pageAnswers = answers;
     if (!this.match || !this.me) return;
     this.pageLoaded = true;
     this.match.ready(this.me.slot);
@@ -779,8 +784,33 @@ export class MatchHost {
   /** Between matches, offline: the intermission waits (up to HOLD_BETWEEN_SECONDS) for the post-match card's choice. */
   holdBetween(): void {
     const { match } = this;
+    this.unheard = null;
     if (!match || this.stopped || match.intermissionEnds === null) return;
     match.holdIntermission(match.tick + HOLD_BETWEEN_SECONDS * TICK_RATE);
+  }
+
+  /** The page says what it wants after each match's end (its `ready` says so): holdBetween, openVote or heardEnd. */
+  private pageAnswers = false;
+  /** A match's end the page hasn't answered yet: the tick the match goes on without it, and whether it is past its pause. */
+  private unheard: { until: number; late: boolean } | null = null;
+
+  /**
+   * Offline, a page far behind its match (a slow machine, a full map) reads the end only after the pause is over: the
+   * next round had begun, and with it the results page was gone before it showed (RESULTS-SLOW). So the pause goes on,
+   * a tick at a time, until the page has answered; a page in step answers at once and nothing changes. Never with
+   * friends in the match, who aren't behind.
+   */
+  private waitForPage(match: MatchT, end: { until: number; late: boolean }): void {
+    if (this.remotes.size || match.intermissionEnds === null || match.tick >= end.until || match.intermissionEnds > match.tick + 1) return;
+    end.late = true;
+    match.holdIntermission(match.tick + 2);
+  }
+
+  /** The page has read the match's end and wants no wait: a pause already over is had again, for its scoreboard. */
+  heardEnd(): void {
+    const { match, unheard } = this;
+    this.unheard = null;
+    if (match && !this.stopped && unheard?.late) match.holdIntermission(match.tick + match.rules.intermissionTicks);
   }
 
   /**
@@ -790,6 +820,7 @@ export class MatchHost {
   openVote(options: VoteOption[]): void {
     const { match, me } = this;
     if (!match || !me || this.stopped || this.vote || match.intermissionEnds === null || options.length < 2) return;
+    this.unheard = null;
     this.vote = new MapVote(options.slice(0, 4), match.tick + VOTE_SECONDS * TICK_RATE, me.slot);
     match.holdIntermission(match.tick + MapVote.ticks() + TICK_RATE);
     this.voteToAll();
@@ -1402,6 +1433,8 @@ export type ToSimHost =
   | { k: 'voteopen'; options: VoteOption[] }
   /** Between matches, offline: hold the intermission while the post-match card waits for the player's choice (P5). */
   | { k: 'hold' }
+  /** The page has read the match's end and asks for neither that nor a vote (MatchHost.heardEnd). */
+  | { k: 'heardend' }
   | { k: 'vote'; i: number }
   | { k: 'drop'; reason: string }
   | { k: 'notice'; text: string; guestsOnly?: boolean }
@@ -1537,7 +1570,7 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'seatoff':
       return host.seatLeave(m.i);
     case 'ready':
-      return host.ready();
+      return host.ready(true);
     case 'spectate':
       return host.spectate(m.on, m.seat);
     case 'team':
@@ -1558,6 +1591,8 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
       return host.openVote(m.options);
     case 'hold':
       return host.holdBetween();
+    case 'heardend':
+      return host.heardEnd();
     case 'vote':
       return host.voteLocal(m.i);
     case 'drop':

@@ -617,7 +617,8 @@ export function rectSize(r: BayRect): string {
 
 /**
  * The buildings a new set of bays on a level joins: each with a bay on that level next to one of them or under one of
- * them (overlapped), or straight above or below, in the map's order (the first is the one the others merge into).
+ * them (overlapped), or straight above or below, in the map's order (the first is the one the others merge into). A
+ * structure's copy edited in place (`inPlace`) comes first of all: the others go into the structure being edited.
  */
 export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set(), inPlace?: string, structures = false): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
   const out: { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] = [];
@@ -646,6 +647,8 @@ export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [numb
     }
     if (touches) out.push({ b, overlaps, onTop: !beside });
   }
+  const edited = out.findIndex((j) => j.b.placement.id === inPlace);
+  if (edited > 0) out.unshift(...out.splice(edited, 1));
   return out;
 }
 

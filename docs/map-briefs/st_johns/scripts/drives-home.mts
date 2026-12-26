@@ -1,0 +1,14 @@
+// drives-home.mts <map>: a bot at the wheel of each of the map's vehicles, from where it stands, to 14 places (every flag and hill, then the pickups farthest from each other), 30 s each: how many arrive (within 13 m)
+import { readFileSync } from 'node:fs';
+const S: any = await import('../../../../packages/shared/src/index.ts'); const M: any = await import('../../../../packages/shared/src/match.ts'); await S.initPhysics(); await M.initNavigation();
+const file = process.argv[2]!, map = S.loadMap(readFileSync(file, 'utf8')).map; const pick = (k: string) => map.entities.filter((e: any) => e.kind === k).map((e: any) => ({ id: e.id, x: e.position[0], y: e.position[1], z: e.position[2] })).sort((a: any, b: any) => (a.id < b.id ? -1 : 1));
+const goals: any[] = [...pick('flag'), ...pick('hill')].slice(0, 14); const pool = pick('pickup').filter((p: any) => p.y < 3 && p.y > -2.5); while (goals.length < 14 && pool.length) { let best = -1, far = -1; pool.forEach((p: any, i: number) => { const d = Math.min(...goals.map((g) => Math.hypot(g.x - p.x, g.z - p.z))); if (d > far) { far = d; best = i; } }); goals.push(pool.splice(best, 1)[0]); }
+let ok = 0, n = 0, never = 0; const rows: string[] = []; const ids = map.entities.filter((e: any) => e.kind === 'mount' && !/turret/.test(e.mount ?? e.model ?? e.type ?? e.def ?? '')).map((e: any) => e.id);
+const count = new M.Match(map, { ...S.rulesForMode(map, 'core.tdm') }, 1); count.step(); const N = count.mounts.length;
+for (let v = 0; v < N; v++) { if (!count.mounts[v].def.vehicle) continue; const r: string[] = []; for (const g of goals) {
+  const match = new M.Match(map, { ...S.rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, warmupSeconds: 0, respawnDelayTicks: 100000 }, 1);
+  const bot = match.addBot('bot', { ...S.CORE_BOT_PROFILES[3], exploration: 0, itemGreed: 0, tags: [] }, S.BOT_DIFFICULTIES.normal); match.step(); const m = match.mounts[v]; const s = { x: m.pos.x, z: m.pos.z };
+  bot.move = { pos: { x: m.pos.x + Math.cos(m.yaw) * (m.def.half[0] + 0.7), y: m.pos.y, z: m.pos.z - Math.sin(m.yaw) * (m.def.half[0] + 0.7) }, velY: 0, grounded: true }; bot.bot?.onSpawn(0); n++;
+  if (!match.enterMount(bot)) { r.push('x'); continue; } let done = false, moved = 0; for (let k = 0; k < 30 * S.TICK_RATE; k++) { bot.bot.roamGoal = { x: g.x, y: g.y, z: g.z }; match.step(); moved = Math.max(moved, Math.hypot(m.pos.x - s.x, m.pos.z - s.z)); if (Math.hypot(m.pos.x - g.x, m.pos.z - g.z) < 13) { done = true; break; } if (k > 8 * S.TICK_RATE && moved < 1) break; }
+  if (done) ok++; else if (moved < 1) never++; r.push(done ? '1' : moved < 1 ? '-' : '0'); match.dispose?.(); } rows.push(`  ${count.mounts[v].def.id} ${v}: ${r.join(' ')}`); }
+console.log(file.split('/').pop(), `${ok} of ${n} arrive within 30 s, ${never} never start`); console.log('  goals:', goals.map((g) => g.id.replace(/^[a-z]+_/, '')).join(' ')); console.log(rows.join('\n')); process.exit(0);

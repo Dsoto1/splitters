@@ -160,7 +160,7 @@ carrying only its entry hook (about 0.4 kB gzip); to make room, Options → Cont
 place until it is there): with limbs and the Armory on main, 798.7 kB gzip / 2791.5 kB raw. The owner raised the budget
 to 810 / 2835 the same day.
 
-**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
+**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there; since December 2026 the chunk is the Rift Atlas, `design/atlas.ts` with its sheet), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
 
 **The weapon table** (2026-12-01, owner's pick to make room for new guns and unlocks): at 2833.0 of 2835 kB the
 weapon table (`content/weapons.generated.ts`, ~53 kB raw minified, and growing with every gun) rode in the menu's

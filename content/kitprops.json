@@ -54,6 +54,7 @@
     "maxBytesByKind": {
       "container": 320000,
       "set": 200000,
+      "stainedglass": 280000,
       "tenniscourt": 320000
     },
     "triangles": {
