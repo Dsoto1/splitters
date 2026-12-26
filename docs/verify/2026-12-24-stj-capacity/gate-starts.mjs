@@ -71,7 +71,7 @@ const rows = {};
 try {
   for (const dist of dists) {
     const json = `${out}.tmp.json`;
-    const r = spawnSync(process.execPath, [copy, 'st_johns'], { cwd: tree, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, PERF_JSON: json, PERF_DIST: dist, PERF_GRAPHICS: process.env.QUALITY ?? 'high', PERF_BOTS: '64', PERF_SCENARIOS: list.map((_, i) => `start${i}`).join(','), PERF_SECONDS: '2', PERF_SIZE: '480x270', PERF_MIN_FRAMES: '4', PERF_STALL_S: '900', PERF_PREWARM_WAIT_S: '900', PERF_BREAKDOWN: '1' } });
+    const r = spawnSync(process.execPath, [copy, 'st_johns'], { cwd: tree, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, PERF_JSON: json, PERF_DIST: dist, ...(process.env.KEPT ? { PERF_SIM: 'main' } : {}), PERF_GRAPHICS: process.env.QUALITY ?? 'high', PERF_BOTS: '64', PERF_SCENARIOS: list.map((_, i) => `start${i}`).join(','), PERF_SECONDS: '2', PERF_SIZE: '480x270', PERF_MIN_FRAMES: '4', PERF_STALL_S: '900', PERF_PREWARM_WAIT_S: '900', PERF_BREAKDOWN: '1' } });
     writeFileSync(`${out}.${basename(dist)}.log`, r.stdout + r.stderr);
     const row = JSON.parse(readFileSync(json, 'utf8'))[0];
     renameSync(json, `${out}.${basename(dist)}.json`);
