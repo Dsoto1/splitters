@@ -43,7 +43,7 @@
 
 /* ---- the portraits */
 #menu .tt-design .char-grid {
-  position: relative; z-index: 1; flex: 1; min-height: 0; box-sizing: border-box; width: calc(var(--c-list) + 8px); margin: calc(var(--u) * 21.2 - 4px) -4px -4px; padding: 4px;
+  position: relative; z-index: 1; flex: 1; min-height: 0; box-sizing: border-box; width: calc(var(--c-list) + 8px); margin: calc(var(--u) * 20.55 - 4px) -4px -4px; padding: 4px;
   overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border: 0; border-radius: 0; background: none;
 }
 #menu .tt-design .char-grid::-webkit-scrollbar { display: none; }
@@ -73,13 +73,13 @@
 #menu .tt-design .char-tile:hover:not(.previewing) { --c-frame: #2f87a8; }
 #menu .tt-design .char-tile.previewing { --c-line: max(2px, calc(var(--u) * 3)); }
 #menu .tt-design .char-tile.previewing::after { box-shadow: inset 0 0 0 var(--c-line) var(--d-cyan); background: none; clip-path: none; }
-#menu .tt-design .c-name { position: absolute; left: calc(var(--t) * 5); right: calc(var(--t) * 5); bottom: calc(var(--t) * 10.6); font: 700 max(var(--d-min), calc(var(--t) * 20.1)) / 1 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; text-wrap: balance; text-shadow: 0 0 calc(var(--t) * 6) rgb(3 9 22 / 0.8); }
-#menu .tt-design .char-tile.previewing .c-name { bottom: calc(var(--t) * 13.3); color: var(--d-cyan); }
+#menu .tt-design .c-name { position: absolute; left: calc(var(--t) * 5); right: calc(var(--t) * 5); bottom: calc(var(--t) * 9.95); font: 700 max(var(--d-min), calc(var(--t) * 20.1)) / 1 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; text-wrap: balance; text-shadow: 0 0 calc(var(--t) * 6) rgb(3 9 22 / 0.8); }
+#menu .tt-design .char-tile.previewing .c-name { bottom: calc(var(--t) * 12.65); color: var(--d-cyan); }
 /* Its corner: cyan with a tick, whose look you have; dark with a padlock, still locked (how it opens is said where EQUIP stands, and read out). */
 #menu .tt-design .char-tile :is(.chosen-badge, .lock-badge) { position: absolute; inset: 0 0 auto auto; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--t) * 37.8); height: calc(var(--t) * 30); margin: 1px 1px 0 0; padding: 0; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%); }
 #menu .tt-design .char-tile.previewing :is(.chosen-badge, .lock-badge) { margin: var(--c-line) var(--c-line) 0 0; }
 #menu .tt-design .char-tile .chosen-badge { font-size: 0; background: var(--d-cyan); }
-#menu .tt-design .chosen-badge::after { content: ''; position: absolute; left: 50%; top: 50%; translate: -50% calc(-50% - var(--t) * 5); width: calc(var(--t) * 17.3); height: calc(var(--t) * 8.6); box-sizing: border-box; border: solid var(--d-navy); border-width: 0 0 max(1.2px, calc(var(--t) * 2)) max(1.2px, calc(var(--t) * 2)); transform: rotate(-48deg); }
+#menu .tt-design .chosen-badge::after { content: ''; position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--t) * 0.9) calc(-50% - var(--t) * 2.8); width: calc(var(--t) * 17.3); height: calc(var(--t) * 8.6); box-sizing: border-box; border: solid var(--d-navy); border-width: 0 0 max(1.2px, calc(var(--t) * 2)) max(1.2px, calc(var(--t) * 2)); transform: rotate(-48deg); }
 #menu .tt-design .char-tile .lock-badge { background: rgb(4 15 30 / 0.92); color: #d6deee; }
 #menu .tt-design .char-tile .lock-badge .padlock { width: calc(var(--t) * 15); height: calc(var(--t) * 15); margin-left: calc(var(--t) * 4); }
 #menu .tt-design .char-tile .lock-badge .lock-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -94,7 +94,7 @@
 /* A place kept for someone the story brings. */
 #menu .tt-design .char-unknown { background: #0d1625; box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c-cut)), calc(100% - var(--c-cut)) 100%, 0 100%); color: #93a1b8; }
 #menu .tt-design .char-unknown b { position: absolute; inset: calc(var(--t) * 28) 0 auto; font: italic 900 calc(var(--t) * 66) / 1 var(--d-cond); }
-#menu .tt-design .char-unknown span { left: 0; right: 0; bottom: calc(var(--t) * 10.6); padding: 0; font: 700 max(var(--d-min), calc(var(--t) * 20.1)) / 1 var(--d-cond); letter-spacing: 0.03em; background: none; }
+#menu .tt-design .char-unknown span { left: 0; right: 0; bottom: calc(var(--t) * 9.95); padding: 0; font: 700 max(var(--d-min), calc(var(--t) * 20.1)) / 1 var(--d-cond); letter-spacing: 0.03em; background: none; }
 
 /* ---- under them: the section in view, the star for the one shown */
 #menu .tt-design .c-foot { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 16); height: max(var(--d-hit), calc(var(--u) * 59.5)); padding-bottom: calc(var(--u) * 11.5); }
@@ -168,7 +168,7 @@
 #menu .tt-design .c-do { display: contents; }
 /* EQUIP; locked, how they open. */
 #menu .tt-design .c-acts { align-self: stretch; }
-#menu .tt-design .c-equip { --c-cut: calc(var(--u) * 13); display: inline-flex; align-items: center; gap: calc(var(--u) * 17); height: max(var(--d-hit), calc(var(--u) * 51)); margin-top: calc(var(--u) * 13.3); padding: 0 calc(var(--u) * 24.7) calc(var(--u) * 2) calc(var(--u) * 23); font: italic 900 calc(var(--u) * 25.4) / 1 var(--d-cond); letter-spacing: 0.004em; text-transform: uppercase; text-align: left; color: var(--d-navy); background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c-cut)), calc(100% - var(--c-cut)) 100%, 0 100%); }
+#menu .tt-design .c-equip { --c-cut: calc(var(--u) * 13); display: inline-flex; align-items: center; gap: calc(var(--u) * 17); height: max(var(--d-hit), calc(var(--u) * 51)); margin: calc(var(--u) * 13.3) 0 0 calc(var(--u) * 0.9); padding: 0 calc(var(--u) * 24.7) calc(var(--u) * 2) calc(var(--u) * 23); font: italic 900 calc(var(--u) * 25.4) / 1 var(--d-cond); letter-spacing: 0.004em; text-transform: uppercase; text-align: left; color: var(--d-navy); background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c-cut)), calc(100% - var(--c-cut)) 100%, 0 100%); }
 #menu .tt-design .c-equip svg { width: calc(var(--u) * 22); height: calc(var(--u) * 17); stroke-width: 1.7; }
 #menu .tt-design .c-equip:hover { background: #4be0ff; }
 #menu .tt-design .c-equip.off { gap: calc(var(--u) * 12); font: 700 max(var(--d-min), calc(var(--u) * 20)) / 1.1 var(--d-cond); letter-spacing: 0.046em; color: var(--d-amber); background: linear-gradient(#3a4659, #3a4659) 0 100% / 100% 1px no-repeat, linear-gradient(#3a4659, #3a4659) 0 0 / 100% 1px no-repeat, rgb(16 30 47 / 0.96); }
@@ -339,7 +339,7 @@ html.touch #menu .collection.tt-design :is(.d-back, .d-who) { outline-offset: -2
   #menu .tt-design .c-variants:not([hidden]) { gap: 6px; margin-top: 10px; }
   #menu .tt-design .char-variant { height: 40px; padding: 0 11px; gap: 6px; font-size: 13px; }
   #menu .tt-design .char-variant svg { width: 12px; height: 12px; }
-  #menu .tt-design .c-equip { --c-cut: 13.5px; height: 50.6px; margin-top: 14px; padding: 0 16.6px 0 16.2px; gap: 8.1px; font-size: 16.8px; letter-spacing: 0.035em; }
+  #menu .tt-design .c-equip { --c-cut: 13.5px; height: 50.6px; margin: 14px 0 0; padding: 0 16.6px 0 16.2px; gap: 8.1px; font-size: 16.8px; letter-spacing: 0.035em; }
   #menu .tt-design .c-equip svg { width: 17px; height: 14px; translate: 0 -1px; }
   #menu .tt-design .c-equip.off { gap: 9px; font-size: 14px; }
   #menu .tt-design .c-equip.off svg { width: 14px; height: 14px; translate: none; }
