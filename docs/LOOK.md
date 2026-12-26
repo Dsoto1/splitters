@@ -1294,6 +1294,11 @@ the scenes its moments need:
 | `flashingSplit3` | | lowhealth, turns, in two views |
 | `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |
 
+With the setting on, no single brightening or darkening within 0.25 s may take half of a player's own view by 0.4 of
+relative luminance or more with its bright end at 0.7 or brighter (A, a white-out), or 80 % of it by 0.25 or more (B, a
+wide fade), however rarely it comes (`WHITE_LIMITS`, `e2e/flicker.mjs`). With it off the same is only logged
+(`FLICKER-WHITE` lines).
+
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
 what moved from its first frame to its last instead.
