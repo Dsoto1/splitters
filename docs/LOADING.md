@@ -233,6 +233,13 @@ same budget. The test hooks those modules set (`__perf`, `__net`, `__poseCheckSt
 menu is (they were from the page's first script). `menuFirstLoad.test.ts` checks `main.ts` imports both only as types
 and by `import()`.
 
+**Characters' page** (2026-12-26, `wip/menu-collection`, the menu redesign's second landing): the page is a chunk of its own
+(`frontend/design/collection.ts` and `collection.css`, 11.1 and 6.5 kB gzip), fetched with the fonts half a second after the
+menu is up, and the old page's code left `frontend/frontEnd.ts`: **767.0 to 761.3 kB gzip** (2692.9 to 2675.8 kB raw; `index` 327.3
+to 321.6 kB gzip; the same main without and with it). Its pictures (`public/art/characters/`) come only as they are seen: a
+painted character's square in the grid is at most 20 kB, the painting behind the figure at most 150 kB, only the one
+looked at (and the one whose tile the pointer or the focus rests on).
+
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
 way the hub does and alternates runs between them).

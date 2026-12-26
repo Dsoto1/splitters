@@ -8,8 +8,8 @@ import { sizeWords } from '../src/frontend/design/setupTabs.ts';
 const root = new URL('../../../', import.meta.url);
 const read = (file: string) => readFileSync(new URL(`../src/frontend/design/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const sheet = read('menuDesign.css');
-/** Every sheet of the design: the shared parts' and Match Setup's, and the two that come with their page: Change Mode's, the Bots window's. */
-const sheets = { 'menuDesign.css': sheet, 'modeBrowser.css': read('modeBrowser.css'), 'botsWindow.css': read('botsWindow.css') };
+/** Every sheet of the design: the shared parts' and Match Setup's, and the three that come with their page: Change Mode's, the Bots window's, Characters'. */
+const sheets = { 'menuDesign.css': sheet, 'modeBrowser.css': read('modeBrowser.css'), 'botsWindow.css': read('botsWindow.css'), 'collection.css': read('collection.css') };
 
 /** A sheet's rules: their selector, at any depth of @media, and whether one stands inside another. */
 function rules(css: string): { selector: string; nested: boolean }[] {
@@ -40,7 +40,7 @@ function parts(list: string): string[] {
   return out.map((s) => s.trim());
 }
 
-describe("the design's sheets (frontend/design/menuDesign.css, modeBrowser.css, botsWindow.css)", () => {
+describe("the design's sheets (frontend/design/menuDesign.css, modeBrowser.css, botsWindow.css, collection.css)", () => {
   it('reads selectors at any depth', () => {
     const css = "@font-face { font-family: 'a'; } .a, .b:is(.c, .d) { color: red } @media (x) { .e { .f { top: 0 } } }";
     expect(rules(css)).toEqual([{ selector: '.a, .b:is(.c, .d)', nested: false }, { selector: '.e', nested: false }, { selector: '.f', nested: true }]);
@@ -51,6 +51,16 @@ describe("the design's sheets (frontend/design/menuDesign.css, modeBrowser.css, 
     const all = Object.values(sheets).flatMap((css) => rules(css).flatMap((r) => parts(r.selector)));
     expect(all.length).toBeGreaterThan(400);
     expect(all.filter((s) => !/#menu\b.*\.tt-design\b/.test(s))).toEqual([]);
+  });
+
+  it("shares no name of a part that only one page has: each page's own begin with its own letter, and stand in its own sheet", () => {
+    // (The names two sheets have in common are the shared parts', of menuDesign.css. A part of Characters' stage was once called as Match Setup's body is: 28 px of
+    // padding came with the name, and the figure stood that far beside its ring.)
+    const names = (css: string, letter: string) => new Set([...css.matchAll(new RegExp(`\\.(${letter}-[a-z-]+)`, 'g'))].map((m) => m[1]!));
+    expect(names(sheets['collection.css'], 'c').size).toBeGreaterThan(30);
+    for (const [file, css] of Object.entries(sheets)) if (file !== 'collection.css') expect([...names(css, 'c')], file).toEqual([]);
+    const shared = names(sheets['menuDesign.css'], 'd');
+    expect([...names(sheets['collection.css'], 'd')].filter((n) => !shared.has(n))).toEqual([]);
   });
 
   it('is flat (the build targets browsers without nested rules)', () => {

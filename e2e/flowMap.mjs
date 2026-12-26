@@ -18,7 +18,7 @@ export const MAP_FLOWS = Array.from({ length: MAP_PARTS }, (_, i) => (i ? `maps$
  */
 export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4', 'characters5'];
 /** The flicker check with two players on the page (split screen: two views, the whole screen measured). */
-export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6'];
+export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6', 'flashingSplit7'];
 /** The flicker check (docs/LOOK.md, "The flicker check"), in flows of its moments (e2e/run.mjs FLASHING_PARTS). */
 // Colour vision, a setting's match each (e2e/run.mjs COLOURVISION_PARTS; CI03).
 export const COLOURVISION_FLOWS = ['colourvision', 'colourvision2', 'colourvision3'];
@@ -131,6 +131,14 @@ const CHARACTER_UNITS = ['client', 'content', 'shared'];
 const CONTENT_LEDGERS = /^content\/(provenance|meshy\.lock)\.json$/;
 /** Whether a path is a character's own file (CHARACTER_MANIFEST, CHARACTER_BUILT). */
 export const isCharacterPath = (p) => CHARACTER_MANIFEST.test(p) || CHARACTER_BUILT.test(p);
+/**
+ * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them and the table of
+ * those. Only the Characters page shows them, so a new painting runs the flows that go through its portraits; the
+ * provenance list, which such a change always writes to as well, counts as part of it (as with a character above).
+ */
+const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/characterArt\.generated\.ts$)/;
+/** The flows that go through the Characters page (`characters` stands one figure on it, for their legs alone). */
+const CHARACTERS_PAGE_FLOWS = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson'];
 
 const FULL = Symbol('full');
 const NONE = Symbol('none');
@@ -204,6 +212,8 @@ const RULES = [
   [/^content\/owner-audio(\.lock)?\.json$/, ['offline'], ['client', 'content']],
   // The Sonniss recordings (tools/content/sonniss-audio.mjs cuts and encodes them; their licence note): the offline flow loads every sound.
   [/^content\/(sonniss\.lock\.json|licenses\/sonniss-gdc\.txt)$/, ['offline'], ['client', 'content']],
+  // The paintings of the Characters page (`pnpm content:check`, always run, holds the pictures to their lock).
+  [CHARACTER_ART, CHARACTERS_PAGE_FLOWS, ['client', 'content']],
   [/^(content|assets-src)\//, FULL, UNIT_ALL],
   // A character's built files: its models (body, first-person arms) and its portrait.
   [CHARACTER_BUILT, CHARACTER_BUILT_FLOWS, CHARACTER_UNITS],
@@ -323,7 +333,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
   [/^packages\/client\/src\/(game\/optics|game\/opticHousing|opticPrefs)\.ts$/, ['arsenal', 'offline', 'weaponsets', 'characters3', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState|foamWall|foamPucks|rewindMine)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState|foamWall|foamPucks|rewindMine|empFx)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
@@ -414,6 +424,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
   };
   // The provenance list and the Meshy lock ride with a character change (CONTENT_LEDGERS).
   const characterChange = paths.some((raw) => isCharacterPath(raw.replace(/^\.\//, '')));
+  const artChange = paths.some((raw) => CHARACTER_ART.test(raw.replace(/^\.\//, '')));
   for (const raw of paths) {
     const p = raw.replace(/^\.\//, '');
     if (!p) continue;
@@ -465,6 +476,8 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
       for (const u of CHARACTER_UNITS) unit.add(u);
       continue;
     }
+    // (A painting's own files bring its flows.)
+    if (artChange && CONTENT_LEDGERS.test(p)) continue;
     for (const [re, ids] of MAPS_OF_CODE) if (re.test(p)) ids.forEach(tourMap);
     const rule = RULES.find(([re]) => re.test(p));
     if (!rule) {

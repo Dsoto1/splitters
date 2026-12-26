@@ -3565,6 +3565,8 @@ export class GameSession {
         for (const p of msg.players) this.view.characters.preload({ look: p.look });
         break;
       case 'snapshot': {
+        // (A round over or begun: whatever an EMP had off runs again, as the host has it.)
+        if (this.phase !== msg.phase) this.view.empFx.times.clear();
         if (this.phase === 'countdown' && msg.phase === 'playing') this.hud.flashGo();
         if (msg.phase === 'countdown' && msg.timeLeft !== this.timeLeft && msg.timeLeft > 0) this.sfx.countdownBeep(false, msg.timeLeft);
         if (this.phase === 'countdown' && msg.phase === 'playing') this.sfx.countdownBeep(true);
@@ -3623,6 +3625,7 @@ export class GameSession {
         this.zones = msg.zn ?? [];
         this.mounts?.apply(msg.mt, msg.tick);
         for (const at of this.mounts?.takeCharges() ?? []) this.sfx.sentryCharge(at);
+        for (const p of this.mounts?.takePower() ?? []) this.sfx.power(p.at, p.on);
         this.mounts?.applySuspension(msg.ms);
         // A shield taken back by its planter goes without breaking (the event in this message says so).
         for (const ev of msg.ev ?? []) if (ev.e === 'plant' && !ev.on) this.covers?.taken(ev.c);
@@ -3970,6 +3973,11 @@ export class GameSession {
             // A Gravity Inverter went off (or was shot: `pop`): its ring, and the floaters' amber column.
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
             this.eventFx.add(() => this.view.floatLift(at, ev.t, (ev.n / TICK_RATE) * 1000, ev.pop === 1), at, true);
+          } else if (ev.e === 'emp') {
+            // An EMP burst: its ring, and how long what it caught is off (that it is, the snapshots say).
+            const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            const caught = ev.m.map((index) => ({ index, kind: this.mounts?.mounts.get(index)?.def.kind ?? 'sentry' }));
+            this.eventFx.add(() => this.view.empBurst(at, ev.r, caught, ev.n), at, true);
           } else if (ev.e === 'rewind') {
             // A Rewind Mine: who went back, and the way they came (or nobody could, or it was shot).
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
@@ -5891,6 +5899,7 @@ export class GameSession {
 
   private drawFrame(t0: number): void {
     this.hud.empFrame(t0);
+    this.sfx.jammed(this.hud.emp.out, !!this.local?.alive);
     if (!$('pause').hidden) {
       this.couchPads();
       this.pauseMenu.pollPad();
@@ -6226,6 +6235,7 @@ export class GameSession {
         const second = local.paired ? local.offs.get(local.held) : undefined;
         const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
         this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+        if (local.weapon?.projectile?.emp) this.view.empCharge(local.windNow ?? 0);
         if (local.weapon?.projectile?.cover) this.view.foamCharges(this.hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
       }
       // (With a second gun of the held weapon, the fire-mode key is "both guns" or "one gun".)

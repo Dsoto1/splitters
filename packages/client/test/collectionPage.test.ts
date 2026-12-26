@@ -1,0 +1,672 @@
+import { readFileSync } from 'node:fs';
+import { CORE_LOOKS, getLook } from '@tiletrigger/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CollectionOptions, CollectionPage } from '../src/frontend/design/collection.ts';
+import type { Lock } from '../src/frontend/design/characterCard.ts';
+import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
+import { PAD } from '../src/inputMode.ts';
+import { body, El, media, page, pageDom, win } from './pageDom.ts';
+
+/**
+ * Characters' page beyond its looks (design/collection.ts, characterList.ts, characterCard.ts, stage.ts): showing someone never makes them yours, whatever is
+ * pressed in a hurry; what stands there is always the one shown last; the focus stays where it was.
+ */
+
+const BALAM = 'core.aztecjaguar';
+const JUNO = 'core.crewpilot';
+const QUARTZ = 'core.crystalalien';
+const RIO = 'core.flamingo';
+const ZIGGY = 'core.chimp';
+const NINJA = 'core.chimp_ninja';
+/** Four sections, the last one with a place kept for somebody unknown. */
+const SECTIONS = [
+  { id: 'historical', label: 'Historical', looks: [BALAM, 'core.gladiator', 'core.elder'], unknown: 0 },
+  { id: 'animals', label: 'Animals', looks: [RIO, ZIGGY], unknown: 0 },
+  { id: 'space', label: 'Space', looks: [QUARTZ], unknown: 0 },
+  { id: 'chrono', label: 'Chrono Crew', looks: [JUNO], unknown: 1 },
+].map((s) => ({ ...s, looks: s.looks.map((id) => ({ id, name: getLook(id).name })) }));
+
+const none = () => undefined;
+const settled = () => new Promise((r) => setTimeout(r));
+const scene = { setLook: vi.fn(), setShot: vi.fn(), cover: vi.fn(), setLoadBar: vi.fn(), prefetch: vi.fn(), spin: vi.fn(), ready: () => Promise.resolve() };
+const asked = { looked: vi.fn(), equip: vi.fn(), armory: vi.fn(), place: vi.fn() };
+let make: typeof import('../src/frontend/design/collection.ts').collection;
+let ui: CollectionPage | null = null;
+let gone: AbortController | null = null;
+/** The paintings asked for, each there once its test says so. */
+let paintings: { src: string; there: () => void }[] = [];
+
+pageDom();
+vi.stubGlobal('innerWidth', 1600);
+const kept = new Map<string, string>();
+vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+vi.stubGlobal('Image', class {
+  src = '';
+  decode(): Promise<void> {
+    return new Promise((r) => paintings.push({ src: this.src, there: r }));
+  }
+});
+/** Who asked whether an element is in view, to be told by a test. */
+let sights: { of: El; tell: (seen: boolean) => void }[] = [];
+vi.stubGlobal('IntersectionObserver', class {
+  constructor(private readonly told: (es: { isIntersecting: boolean }[]) => void) {}
+  observe(of: El): void {
+    sights.push({ of, tell: (isIntersecting) => this.told([{ isIntersecting }]) });
+  }
+  disconnect(): void {}
+});
+/** Who asked for an element's size, to be told by a test that it is another. */
+let sizes: { of: El; tell: () => void }[] = [];
+vi.stubGlobal('ResizeObserver', class {
+  constructor(private readonly told: () => void) {}
+  observe(of: El): void {
+    sizes.push({ of, tell: this.told });
+  }
+  disconnect(): void {}
+});
+page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
+
+beforeAll(async () => {
+  await (await import('../src/weaponTableLoader.ts')).loadWeaponTable();
+  make = (await import('../src/frontend/design/collection.ts')).collection;
+}, 60000);
+afterAll(() => {
+  page.getElementById = () => null;
+});
+
+const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
+  ui?.leave();
+  gone?.abort();
+  gone = new AbortController();
+  body.replaceChildren();
+  page.activeElement = null;
+  paintings = [];
+  sights = [];
+  sizes = [];
+  const o = {
+    home: none,
+    back: { label: 'Home', tip: '', go: none },
+    player: { name: 'Player', level: 1, picture: Promise.resolve(''), open: none },
+    scene,
+    portraits: { get: (look: string) => Promise.resolve(`portrait:${look}`), still: () => Promise.resolve(null), rest: none },
+    sections: SECTIONS,
+    yours: BALAM,
+    shown: null,
+    kept: { query: '', favsOnly: false },
+    name: (id: string) => getLook(id).name,
+    lock: () => null,
+    open: () => true,
+    match: { setup: { mode: 'core.deathmatch', stats: true, sizes: true }, map: null },
+    gone: gone.signal,
+    ...asked,
+    ...more,
+  };
+  ui = make(o as unknown as CollectionOptions);
+  body.append(ui.root as unknown as El);
+  layOut();
+  return ui;
+};
+/** The page as it lies in a window of 1600 × 900: two portraits a row at the left, who is shown beside them, the tabs above, a line under them. */
+const layOut = (row = 2): void => {
+  const lie = (e: El | undefined, left: number, top: number, width: number, height: number) => e && Object.assign(e, { spot: { left, top, width, height }, offsetTop: top - 300, offsetHeight: height });
+  for (const b of all('button, input')) lie(b, -500, -500, 10, 10);
+  let top = 300;
+  for (const s of all('.char-sec')) {
+    const own = s.querySelectorAll('.char-tile');
+    own.forEach((t, i) => lie(t, 55 + (i % row) * 330, top + Math.floor(i / row) * 160, 320, 148));
+    lie(s, 55, top, 650, Math.ceil(own.length / row) * 160);
+    top += Math.ceil(own.length / row) * 160;
+  }
+  lie(one('.char-grid'), 55, 300, 650, 2000);
+  Object.assign(one('.char-grid'), { clientHeight: 2000, scrollHeight: 2000 });
+  lie(one('#char-tab-armory'), 219, 240, 100, 40);
+  lie(one('#char-eras'), 55, 2310, 100, 40);
+  lie(all('.c-acts button')[0], 783, 650, 180, 51);
+};
+const all = (s: string): El[] => body.querySelectorAll(s);
+const one = (s: string): El => {
+  const e = body.querySelector(s);
+  if (!e) throw new Error(`nothing here is ${s}`);
+  return e;
+};
+const says = (s: string): string => one(s).textContent;
+const tile = (look: string): El => all('.char-tile').find((t) => t.dataset.look === look)!;
+/** What a browser sends when something is pressed: by mouse or finger (once, or the second time in a row), by Enter or a controller's A. */
+const press = (e: El, by: 'pointer' | 'key' = 'pointer') => e.dispatch('click', { detail: by === 'key' ? 0 : 1, stopPropagation: none, preventDefault: none });
+const enter = (more: Partial<KeyboardEvent> = {}): boolean => ui!.key({ key: 'Enter', repeat: false, target: body, preventDefault: none, ...more } as unknown as KeyboardEvent);
+const lit = (): (string | undefined)[] => all('.previewing').map((t) => t.dataset.look);
+
+beforeEach(() => {
+  for (const f of [...Object.values(asked), scene.setLook, scene.prefetch, scene.spin]) f.mockClear();
+  kept.clear();
+  open();
+});
+
+describe('showing someone and playing as them', () => {
+  it('are two things: only EQUIP, a double-click or a second Enter make them yours', () => {
+    press(tile(JUNO));
+    press(tile(JUNO));
+    expect(scene.setLook.mock.calls).toEqual([[JUNO]]);
+    expect(asked.looked).toHaveBeenLastCalledWith(JUNO);
+    expect(says('#char-name')).toBe('Juno Hartwell');
+    expect(lit()).toEqual([JUNO]);
+    expect(says('.c-plate')).toBe('Preview/Chrono Crew');
+    expect(asked.equip).not.toHaveBeenCalled();
+
+    press(one('#char-choose'));
+    expect(asked.equip.mock.calls).toEqual([[JUNO]]);
+    tile(QUARTZ).dispatch('dblclick');
+    expect(asked.equip).toHaveBeenCalledTimes(1);
+    press(tile(QUARTZ));
+    press(tile(QUARTZ));
+    tile(QUARTZ).dispatch('dblclick');
+    expect(asked.equip).toHaveBeenLastCalledWith(QUARTZ);
+    press(tile(RIO), 'key');
+    expect(asked.equip).toHaveBeenCalledTimes(2);
+    press(tile(RIO), 'key');
+    expect(asked.equip).toHaveBeenLastCalledWith(RIO);
+  });
+
+  it('Enter off a button plays as the one picked here, and never by itself: not as the page opens, not held down', () => {
+    expect(enter()).toBe(false);
+    press(tile(JUNO));
+    expect(enter({ repeat: true })).toBe(true);
+    expect(enter({ target: tile(RIO) } as never)).toBe(false);
+    expect(asked.equip).not.toHaveBeenCalled();
+    expect(enter()).toBe(true);
+    expect(asked.equip.mock.calls).toEqual([[JUNO]]);
+  });
+
+  it('a hurry through everyone, and through the variants of one of them, equips nobody', () => {
+    for (const { looks } of [...SECTIONS, ...SECTIONS]) for (const l of looks) press(tile(l.id));
+    press(tile(ZIGGY));
+    for (const v of all('.char-variant')) press(one(`#${v.id}`));
+    expect(asked.equip).not.toHaveBeenCalled();
+    expect(scene.setLook.mock.calls.length).toBeGreaterThan(20);
+  });
+
+  it('somebody locked says how they open where EQUIP stands, in reach of the focus', () => {
+    const lock = (id: string): Lock | null => (id === JUNO ? { how: 'Reach level 4', why: 'Reach level 4 to unlock Juno.' } : null);
+    open({ lock });
+    press(tile(JUNO));
+    expect(says('.c-plate')).toBe('Locked/Chrono Crew');
+    expect(says('#char-choose')).toBe('Locked: Reach level 4');
+    expect(one('#char-choose').getAttribute('aria-disabled')).toBe('true');
+    expect(one('#char-choose').disabled).toBe(false);
+    expect(all('#char-choose-again')).toEqual([]);
+    // (No painting on their tile: a dark shape, cut from the portrait.)
+    expect(all('.art').map((p) => p.parentElement!.dataset.look)).toEqual([BALAM, RIO, QUARTZ]);
+    // Once open, the slim bar has the button too.
+    press(tile(RIO));
+    expect(says('#char-choose-again')).toBe('Equip Rio');
+  });
+});
+
+describe('who is shown', () => {
+  it('yours: their weapon, and the way to it in the Armory; no EQUIP', () => {
+    expect(says('.c-plate')).toBe('Equipped/Historical');
+    expect(all('.c-equip')).toEqual([]);
+    expect(says('#char-weapon')).toBe('Signature weaponSpearArmory');
+    press(one('#char-weapon'));
+    expect(asked.armory).toHaveBeenLastCalledWith('core.spear');
+    press(one('#char-tab-armory'));
+    expect(asked.armory).toHaveBeenLastCalledWith();
+  });
+
+  it('you, in the header: painted, whoever is; everyone else as they always were', async () => {
+    const header = async (yours: string) => {
+      open({ yours, player: { name: 'Player', level: 1, picture: Promise.resolve('the portrait'), open: none } });
+      await settled();
+      return (one('.d-who img') as unknown as { src: string }).src;
+    };
+    expect(await header(BALAM)).toContain(CHARACTER_ART[BALAM]!.tile);
+    expect(await header('core.elder')).toBe('the portrait');
+  });
+
+  it('a variant: its own name and words, the tile of its base lit, and the focus still on what was pressed', () => {
+    press(tile(ZIGGY));
+    expect(all('.char-variant')).toHaveLength(CORE_LOOKS.filter((l) => l.variantOf === ZIGGY).length + 1);
+    const ninja = all('.char-variant').find((v) => v.dataset.look === NINJA)!;
+    ninja.focus();
+    press(ninja);
+    expect(scene.setLook).toHaveBeenLastCalledWith(NINJA);
+    expect(says('#char-name')).toBe('Ninja Ziggy');
+    expect(says('#char-choose')).toBe('Equip Ninja Ziggy');
+    expect(says('.c-plate')).toBe('Preview/Animals');
+    expect(lit()).toEqual([ZIGGY]);
+    expect(page.activeElement).toBe(one(`#${ninja.id}`));
+    expect(page.activeElement!.dataset.look).toBe(NINJA);
+    expect(page.activeElement!.getAttribute('aria-pressed')).toBe('true');
+    // Somebody without any has none, and the focus in the list stays there.
+    tile(JUNO).focus();
+    press(tile(JUNO));
+    expect(one('.c-variants').hidden).toBe(true);
+    expect(page.activeElement).toBe(tile(JUNO));
+  });
+
+  it('in a window of another size the list stays at the one shown, or else at who stood first in it', () => {
+    const list = one('.char-grid');
+    // (As in a browser: never over its top, and not at all while it isn't laid out.)
+    let down = 0;
+    Object.defineProperty(list, 'scrollTop', { get: () => (list.clientWidth ? down : 0), set: (to: number) => list.clientWidth && (down = Math.max(0, to)) });
+    const scrolled = (to: number) => {
+      list.scrollTop = to;
+      list.dispatch('scroll');
+    };
+    const turned = (row: number, clientWidth: number, clientHeight: number) => {
+      layOut(row);
+      Object.assign(list, { clientWidth, clientHeight });
+      sizes.find((x) => x.of === list)!.tell();
+      return list.scrollTop;
+    };
+    // Two to a row, two rows in view; Balam is shown.
+    turned(2, 650, 320);
+    scrolled(320);
+    // One to a row (a narrow window): Rio, who stood first, still does (with 4 px over them for the focus ring).
+    expect(turned(1, 320, 320)).toBe(tile(RIO).offsetTop - 4);
+    expect(tile(RIO).offsetTop).toBe(480);
+    // Ziggy shown, in the second row in view: there again with two to a row, whatever stands over it now.
+    press(tile(ZIGGY));
+    scrolled(480);
+    expect(turned(2, 650, 320)).toBe(tile(ZIGGY).offsetTop - 160);
+    // The menu away for a match, and back: as it was, in a browser that forgets where a hidden list stood too.
+    for (const t of all('.char-tile')) Object.assign(t, { offsetTop: 0, offsetHeight: 0 });
+    Object.assign(list, { clientWidth: 0, clientHeight: 0 });
+    sizes.find((x) => x.of === list)!.tell();
+    down = 0;
+    expect(turned(2, 650, 320)).toBe(160);
+    // A phone turned on its side is lower: whole in view all the same.
+    expect(turned(1, 320, 200)).toBe(tile(ZIGGY).offsetTop + 148 + 4 - 200);
+    // Juno searched for, the search cleared again: the list is at its top, and stays there.
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    const searched = (words: string) => {
+      one('#char-search').value = words;
+      one('#char-search').dispatch('input');
+    };
+    searched('juno');
+    tile(JUNO).offsetTop = 4;
+    for (const f of frames.splice(0)) f();
+    searched('');
+    layOut(1);
+    Object.assign(list, { clientHeight: 200 });
+    for (const f of frames.splice(0)) f();
+    vi.stubGlobal('requestAnimationFrame', none);
+    expect(turned(2, 650, 320)).toBe(0);
+  });
+
+  it('on a phone the list shows down to the slim bar: who is pressed comes whole over it, and so does yours as the page opens', () => {
+    // The list begins 500 down in a window of 900 and runs on under its edge, where the page keeps 64 free for the bar (collection.css): 336 of it show, two rows.
+    const phone = (more: Partial<CollectionOptions> = {}, high = 900, free = '64px', listed = 480): El => {
+      vi.stubGlobal('innerHeight', high);
+      vi.stubGlobal('getComputedStyle', () => ({ scrollPaddingBottom: free }));
+      const frames: (() => void)[] = [];
+      vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+      open(more);
+      const list = one('.char-grid');
+      Object.assign(list, { scrollTop: 0, clientHeight: listed, spot: { ...list.spot, top: 500, height: listed } });
+      for (const f of frames.splice(0)) f();
+      return list;
+    };
+    Object.assign(media, { matches: true }); // (Reduced motion: it is there at once.)
+    const list = phone();
+    expect(list.scrollTop).toBe(0);
+    press(tile('core.elder'));
+    expect(list.scrollTop).toBe(0);
+    press(tile(RIO));
+    expect(tile(RIO).offsetTop).toBe(320);
+    expect(list.scrollTop).toBe(320 + 148 + 4 - 336);
+    // Two quick taps on one place, the list moving in between: the second shows whoever stands there now, and nobody plays as them.
+    press(tile(QUARTZ));
+    tile(QUARTZ).dispatch('dblclick');
+    expect(asked.equip).not.toHaveBeenCalled();
+    // Yours, in the third row and in the fifth; in a window with no room for a row at all, from the list's top on.
+    expect(phone({ yours: RIO }).scrollTop).toBe(320 + 148 + 4 - 336);
+    expect(phone({ yours: JUNO }).scrollTop).toBe(640 + 148 + 4 - 336);
+    expect(phone({ yours: JUNO }, 560).scrollTop).toBe(640 - 4);
+    // Where the whole list shows, a click never moves it: a mouse may click twice on a portrait that is half cut.
+    const desk = phone({}, 900, 'auto', 300);
+    press(tile(RIO));
+    expect(desk.scrollTop).toBe(0);
+    Object.assign(media, { matches: false });
+    vi.stubGlobal('innerHeight', 900);
+    vi.stubGlobal('getComputedStyle', () => ({ scrollPaddingBottom: 'auto' }));
+    vi.stubGlobal('requestAnimationFrame', none);
+  });
+
+  it('the sheet behind the "i" stands where the words do, whole in a narrow window and clear of a notch', () => {
+    // (Every dialog has a least width from the editor's style sheet: told less, it would run out of the window by the rest.)
+    const least = /^dialog \{[^}]*min-width: min\((\d+)px, (\d+)vw\)/m.exec(readFileSync(new URL('../src/editor/editor.css', import.meta.url), 'utf8'))!;
+    for (const [wide, notch, words, at] of [
+      [1600, 0, { left: 783, width: 435 }, 783],
+      [1000, 0, { left: 500, width: 260 }, 500],
+      [800, 0, { left: 414, width: 240 }, 366],
+      [780, 0, { left: 388, width: 236 }, 346],
+      [844, 47, { left: 414, width: 236 }, 377],
+      [390, 0, { left: 14, width: 362 }, 14],
+      [320, 0, { left: 14, width: 292 }, 14],
+    ] as const) {
+      vi.stubGlobal('innerWidth', wide);
+      one('#char-info').spot = { ...words, top: 205, height: 150 };
+      press(one('#char-more'));
+      const { left, width } = (one('#char-about') as unknown as { style: Record<string, string> }).style;
+      const told = Number.parseFloat(width!);
+      const sum = left!.replaceAll('100vw', String(wide)).replaceAll('env(safe-area-inset-right)', String(notch)).replaceAll('px', '').replace(/\b(max|min)\(/g, 'Math.$1(');
+      expect((new Function(`return ${sum}`) as () => number)(), `${wide} wide`).toBe(at);
+      expect(told, `${wide} wide`).toBeGreaterThanOrEqual(Math.max(words.width, Math.min(Number(least[1]), (wide * Number(least[2])) / 100)));
+      expect(at + told, `${wide} wide`).toBeLessThanOrEqual(wide - Math.max(14, notch));
+      press(one('#char-about-close'));
+    }
+    vi.stubGlobal('innerWidth', 1600);
+  });
+
+  it('the sheet names the key that throws a grenade, and a touch screen, which has none, leaves it out', () => {
+    press(one('#char-more'));
+    const key = one('.c-kit').querySelector('.c-keys');
+    expect(key?.textContent).toMatch(/^ \(\S+\)$/);
+    expect(readFileSync(new URL('../src/frontend/design/collection.css', import.meta.url), 'utf8')).toMatch(/^html\.touch #menu \.tt-design \.c-keys \{ display: none; \}$/m);
+    press(one('#char-about-close'));
+  });
+
+  it('a row of variants wider than its place fades at the end where more of them are, and has the one shown in view', () => {
+    press(tile(ZIGGY));
+    const row = one('.c-variants');
+    const chips = all('.char-variant');
+    const place = { top: 280, height: 50 };
+    /** As a phone on its side has it: the words end at 636, the row 27 px further on, the chips 70 px wide. */
+    const laid = () => chips.forEach((c, i) => (c.spot = { ...place, left: 403 + i * 74 - row.scrollLeft, width: 70 }));
+    const turned = () => {
+      laid();
+      win.dispatchEvent(new Event('resize'));
+      return ['before', 'after'].filter((c) => row.classList.contains(c));
+    };
+    const slid = (px: number) => {
+      row.scrollLeft = px;
+      row.dispatch('scroll');
+      return ['before', 'after'].filter((c) => row.classList.contains(c));
+    };
+    expect(turned()).toEqual([]);
+    Object.assign(row, { spot: { ...place, left: 400, width: 263 }, clientWidth: 263, scrollWidth: 30 + chips.length * 74 });
+    expect(turned()).toEqual(['after']);
+    expect(slid(200)).toEqual(['before', 'after']);
+    expect(slid(row.scrollWidth - 263)).toEqual(['before']);
+    // The one shown stands whole before the fade: the sixth from out of sight, the fourth from under the fade alone.
+    for (const [n, from] of [[5, 0], [3, 40]] as const) {
+      slid(from);
+      chips.forEach((c, i) => c.classList.toggle('on', i === n));
+      expect(turned()).toEqual(['before', 'after']);
+      expect(403 + n * 74 - row.scrollLeft + 70).toBe(636);
+    }
+    // And so does the one the Tab key or a controller has gone to: the seventh from under the fade, the second from beyond the row's left end.
+    for (const [n, from, left] of [[6, 180, 636 - 70], [1, 200, 413]] as const) {
+      slid(from);
+      laid();
+      row.dispatch('focusin', { target: chips[n] });
+      expect(403 + n * 74 - row.scrollLeft).toBe(left);
+    }
+  });
+
+  it('has the painting of the one shown last, however the paintings come in', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      const behind = () => String(one('.c-paint').style.backgroundImage ?? '');
+      for (const look of [JUNO, QUARTZ, ZIGGY, RIO]) press(tile(look));
+      expect(behind()).toBe('');
+      expect(paintings).toHaveLength(4); // (Balam's too, from the page's opening; Ziggy has none.)
+      for (const p of paintings.reverse()) {
+        p.there();
+        // (Time enough for the rest between two paintings to be over.)
+        for (const ms of [0, 1000]) {
+          await vi.advanceTimersByTimeAsync(ms);
+          expect(behind()).toBe(`url("/art/characters/${CHARACTER_ART[RIO]!.backdrop}")`);
+        }
+      }
+      // On to somebody without one: nothing of Rio stays behind them, not for a moment.
+      press(tile(ZIGGY));
+      expect(behind()).toBe('');
+      expect(one('.c-stage').classList.contains('painted')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('goes from painting to painting without a flicker, however fast: the next one 0.4 s after the last at the soonest', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      const behind = () => one('.c-paint').style.backgroundImage;
+      const came: number[] = [];
+      // (Ten changes in a second, for three; each painting is there the moment it is asked for.)
+      for (let t = 0; t < 3000; t += 10) {
+        if (t % 100 === 0) {
+          press(tile(t % 200 ? JUNO : RIO));
+          expect(behind()).toBe('');
+          paintings.at(-1)!.there();
+        }
+        const dark = !behind();
+        await vi.advanceTimersByTimeAsync(t % 100 === 0 ? 0 : 10);
+        if (dark && behind()) came.push(performance.now());
+      }
+      expect(came.length).toBeGreaterThan(3);
+      expect(Math.min(...came.slice(1).map((t, i) => t - came[i]!))).toBeGreaterThanOrEqual(400);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('comes before the portraits out of view: those wait for it, however long the list', async () => {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    try {
+      open();
+      // (A window that shows the first section and nobody else.)
+      one('.char-grid').clientHeight = 300;
+      for (const f of frames.splice(0)) f();
+      const there = () => all('.char-tile').filter((t) => (t.querySelector('img') as unknown as HTMLImageElement).src).map((t) => t.dataset.look);
+      await settled();
+      expect(there()).toEqual(SECTIONS[0]!.looks.map((l) => l.id));
+      paintings[0]!.there();
+      await settled();
+      expect(there()).toEqual(SECTIONS.flatMap((s) => s.looks.map((l) => l.id)));
+    } finally {
+      vi.stubGlobal('requestAnimationFrame', none);
+    }
+  });
+});
+
+describe('the stage', () => {
+  it('has nothing drawn while a phone shows another part of the page', async () => {
+    await settled();
+    const { tell } = sights.find((s) => s.of === one('.c-view'))!;
+    for (const seen of [true, false, true]) tell(seen);
+    // (Out of sight because the page has gone: the next page's scene is not to rest.)
+    ui!.leave();
+    tell(false);
+    expect(scene.cover.mock.calls).toEqual([[false], [true], [false]]);
+  });
+});
+
+describe('the list', () => {
+  const names = () => all('.char-tile').filter((t) => !t.closest('[hidden]')).map((t) => t.dataset.look);
+
+  it('a star keeps a favourite, and however fast it is pressed neither shows nor plays as them', () => {
+    const star = tile(JUNO).querySelector('.char-fav')!;
+    const stops = vi.fn();
+    for (const type of ['pointerdown', 'click', 'pointerdown', 'click', 'dblclick', 'click']) star.dispatch(type, { detail: 1, stopPropagation: stops, preventDefault: none });
+    expect(stops).toHaveBeenCalledTimes(6);
+    expect(JSON.parse(kept.get('tiletrigger.charFavs')!)).toEqual([JUNO]);
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+    expect(scene.setLook).not.toHaveBeenCalled();
+    // The one shown has its own under the list.
+    expect(says('#char-fav-shown')).toBe('Set favourite');
+    press(tile(JUNO));
+    expect(says('#char-fav-shown')).toBe('Favourite');
+    // (What another tab has kept meanwhile stays.)
+    kept.set('tiletrigger.charFavs', JSON.stringify([JUNO, RIO]));
+    press(one('#char-fav-shown'));
+    expect(JSON.parse(kept.get('tiletrigger.charFavs')!)).toEqual([RIO]);
+  });
+
+  it('a star is set and goes again in a browser that keeps nothing', () => {
+    const shut = () => {
+      throw new Error('no storage here');
+    };
+    const there = localStorage;
+    vi.stubGlobal('localStorage', { getItem: shut, setItem: shut });
+    try {
+      open();
+      const star = tile(JUNO).querySelector('.char-fav')!;
+      const flip = () => star.dispatch('click', { stopPropagation: none, preventDefault: none });
+      const on = [1, 2, 3].map(() => (flip(), star.getAttribute('aria-pressed')));
+      expect(on).toEqual(['true', 'false', 'true']);
+    } finally {
+      vi.stubGlobal('localStorage', there);
+    }
+  });
+
+  it('search and Favourites only leave who fits, say how many, and are still there on the way back', () => {
+    kept.set('tiletrigger.charFavs', JSON.stringify([RIO, JUNO]));
+    const words = { query: '', favsOnly: false };
+    open({ kept: words });
+    expect(says('#char-count')).toBe('7 shown');
+    expect(one('#char-search').hidden).toBe(true);
+    press(one('#char-find'));
+    expect(page.activeElement).toBe(one('#char-search'));
+    one('#char-search').value = 'NIGHT';
+    one('#char-search').dispatch('input');
+    expect(names()).toEqual([BALAM]);
+    expect(says('#char-count')).toBe('1 shown');
+    expect(one('.char-unknown').hidden).toBe(true);
+    one('#char-search').value = '';
+    one('#char-search').dispatch('input');
+    press(one('#char-favs-only'));
+    expect(names()).toEqual([RIO, JUNO]);
+    expect(words).toEqual({ query: '', favsOnly: true });
+    open({ kept: words });
+    expect(names()).toEqual([RIO, JUNO]);
+    one('#char-search').value = 'balam';
+    one('#char-search').dispatch('input');
+    expect(names()).toEqual([]);
+    expect(says('.char-empty')).toBe('No characters match "balam" among your favourites.');
+  });
+
+  it("has a phone's stage make room while one types; whoever is pressed, it is back, and the keyboard goes", () => {
+    const search = one('#char-search');
+    const finding = () => ui!.root.classList.contains('c-finding');
+    press(one('#char-find'));
+    expect([page.activeElement === search, finding()]).toEqual([true, true]);
+    search.value = 'rio';
+    search.dispatch('input');
+    press(tile(RIO));
+    expect([page.activeElement === search, finding()]).toEqual([false, false]);
+    expect(scene.setLook.mock.calls).toEqual([[RIO]]);
+    // Enter: on to what was found, nobody shown or played as by it.
+    press(one('#char-find'));
+    expect(finding()).toBe(true);
+    search.dispatch('keydown', { key: 'Enter', preventDefault: none });
+    expect(page.activeElement).toBe(tile(RIO));
+    expect(scene.setLook).toHaveBeenCalledTimes(1);
+    expect(asked.equip).not.toHaveBeenCalled();
+  });
+
+  it('shuts a search left empty, but not before a press elsewhere has gone through', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      const search = one('#char-search');
+      press(one('#char-find'));
+      const open = () => [!search.hidden, ui!.root.classList.contains('c-finding')];
+      // (Back in it at once, one goes on.)
+      search.blur();
+      vi.advanceTimersByTime(100);
+      search.focus();
+      vi.advanceTimersByTime(300);
+      expect(open()).toEqual([true, true]);
+      search.blur();
+      vi.advanceTimersByTime(100);
+      expect(open()).toEqual([true, true]);
+      vi.advanceTimersByTime(300);
+      expect(open()).toEqual([false, false]);
+      // With words in it, it stays.
+      press(one('#char-find'));
+      search.value = 'rio';
+      search.blur();
+      vi.advanceTimersByTime(300);
+      expect(search.hidden).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('goes from section to section and round, the focus on its first one; the line under it says where', () => {
+    expect(says('#char-eras')).toBe('All eras');
+    const at: (string | undefined)[] = [];
+    for (let i = 0; i < 4; i++) {
+      ui!.step(1);
+      at.push(`${says('#char-eras')}: ${page.activeElement!.dataset.look}`);
+    }
+    expect(at).toEqual([`Animals: ${RIO}`, `Space: ${QUARTZ}`, `Chrono Crew: ${JUNO}`, `Historical: ${BALAM}`]);
+    ui!.step(-1);
+    expect(says('#char-eras')).toBe('Chrono Crew');
+    // The list of them all, for a mouse or a finger.
+    press(one('#char-eras'));
+    expect(says('#char-sections .on')).toBe('Chrono Crew1');
+    press(one('#char-section-animals'));
+    expect(all('#char-sections')).toEqual([]);
+    expect(says('#char-eras')).toBe('Animals');
+    expect(page.activeElement).toBe(tile(RIO));
+    expect(scene.setLook).not.toHaveBeenCalled();
+  });
+
+  it('the Tab key stops in it once: at the one shown, then at the one last in focus', () => {
+    const stops = () => all('.char-tile').filter((t) => t.tabIndex === 0).map((t) => t.dataset.look);
+    expect(stops()).toEqual([BALAM]);
+    open({ yours: QUARTZ });
+    expect(stops()).toEqual([QUARTZ]);
+    tile(RIO).focus();
+    expect(stops()).toEqual([RIO]);
+    one('#char-search').value = 'juno';
+    one('#char-search').dispatch('input');
+    expect(stops()).toEqual([JUNO]);
+  });
+});
+
+describe('a controller', () => {
+  const at = () => page.activeElement?.dataset.look ?? page.activeElement?.id;
+  const go = (...buttons: number[]) => buttons.map((b) => (ui!.pad(b), at()));
+
+  it("walks the portraits, off a row's right end onto EQUIP and back, and over the list to the tabs", () => {
+    press(tile(JUNO));
+    layOut();
+    expect(go(PAD.a)).toEqual([JUNO]);
+    tile(BALAM).focus();
+    expect(go(PAD.right, PAD.right)).toEqual(['core.gladiator', 'char-choose']);
+    expect(go(PAD.left)).toEqual([JUNO]);
+    expect(go(PAD.up, PAD.up, PAD.up, PAD.up, PAD.up)).toEqual([QUARTZ, RIO, 'core.elder', BALAM, 'char-tab-armory']);
+    expect(asked.equip).not.toHaveBeenCalled();
+  });
+
+  it('turns them, goes from section to section, opens the list of them, stars; the page scrolls under the right stick', () => {
+    layOut();
+    go(PAD.rt, PAD.lt);
+    expect(scene.spin.mock.calls.map(([, flick]) => Math.sign(flick as number))).toEqual([1, -1]);
+    expect(go(PAD.rb, PAD.rb, PAD.lb)).toEqual([RIO, QUARTZ, RIO]);
+    go(PAD.y);
+    expect(JSON.parse(kept.get('tiletrigger.charFavs')!)).toEqual([RIO]);
+    go(PAD.x);
+    expect(one('#char-sections').open).toBe(true);
+    // (B, Start and a press on what is in focus are every screen's.)
+    expect([PAD.b, PAD.start, PAD.a].map((b) => ui!.pad(b))).toEqual([false, false, false]);
+  });
+});
+
+it('the canvas goes back over the window and the bar is given up as the page goes', async () => {
+  open();
+  // (The engine makes its canvas the first thing the Tab key stops at: not here.)
+  expect((one('.c-view') as unknown as HTMLElement).inert).toBe(true);
+  Object.assign(one('.c-view'), { clientWidth: 985, clientHeight: 750 });
+  await settled();
+  expect(asked.place).toHaveBeenLastCalledWith(one('.c-view'));
+  expect(scene.setShot).toHaveBeenLastCalledWith('stage', expect.any(Function));
+  ui!.leave();
+  expect(asked.place).toHaveBeenLastCalledWith(null);
+  asked.place.mockClear();
+  ui!.leave();
+  expect(asked.place).not.toHaveBeenCalled();
+});

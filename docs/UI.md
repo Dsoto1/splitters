@@ -89,20 +89,21 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
       the controller's keys while one was used last. e2e flow `padsetup` plays it with a stubbed gamepad.
     The featured map, the host's Change map picker and the game browser (listings on built-in maps) show the
     picture and plan the same way. See CONTENT_PIPELINE.md, Official maps.
-  - **Character Select** (from Profile → Change character, or Online → Character → Change): one portrait
-    grid that scrolls through every section in turn (Soldiers, Knights & Legends, Everyday Folk, Undead &
-    Horror, Animals, Creatures & Machines, Yours; CHARACTERS.md), each under a compact sticky header (name
-    and count). Above it a jump strip, a chip per section with Q / E at its ends: the section in view is
-    lit as you scroll, and a chip or Q / E (LB / RB) glides the grid to a section. Arrow keys and the d-pad
-    move over the portraits and on across section ends. It opens on your character's section. An info panel
-    below; drag the hero (or , / .) to turn them. A click shows a character, **Choose** (Enter / A again,
-    double-click) makes them yours; hover only highlights. Back and Choose return to where you opened it.
-    The panel fits its window: under 1,280 px across it has no second portrait and Choose stands under the name (a tablet
-    upright: the loadout along its foot); under 650 px high as well only the name, stats and Choose. A character's variant
-    looks are a row at its foot.
+  - **Characters** (the menu's entry, Match Setup's character card, Profile → Change character, or Online → Character →
+    Change; called Character Select in older notes; the owner's pictures of 2026-12-23, the second screen of the menus' new design:
+    `docs/design/MENU_REDESIGN.md`, "Characters", has every measure and says where each control went). On the left one list of
+    portraits, four across, ten on a wide screen, that scrolls through every section (CHARACTERS.md), with search, Favourites
+    only and the count over it, the section in view (it opens the list of them) and Set favourite under it. On the right
+    the one shown, live and turning (drag, `,` `.`), on a painting that stands still: five have their own, behind the
+    others stands a dim close-up. A click shows a character; **Equip** (Enter / A again, a double-click) makes them yours;
+    hover only highlights. The "i" beside the name holds stats, kit and how they play as a bot. Q / E (LB / RB) go from section
+    to section, arrows and d-pad over the portraits and off the list's edge to whatever stands there, LT / RT turn the
+    figure. It opens on your character's section; Back and Equip return to where you opened it. A phone has one page that scrolls:
+    the figure at the top, the portraits, who is shown.
   - **Online** and **Options.**
 
-  Your character stands on a lit plinth behind every screen (`menuScene.ts`).
+  Your character stands on a lit plinth behind every screen (`menuScene.ts`), but on Characters, where they stand on the
+  page's own stage, and Match Setup, whose page covers them (the scene rests there).
 - **HUD** (`src/game/hud.ts`):
   - top left: a rotating circular minimap (`minimap.ts`);
   - top centre: the scorebar (TDM team totals, or you vs the leader in Deathmatch);

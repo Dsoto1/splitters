@@ -194,6 +194,8 @@ export class ActiveSounds {
 export interface EngineMount {
   index: number;
   alive: boolean;
+  /** Switched off by an EMP: it winds down, and starts again with its power. */
+  off?: boolean;
   seats: readonly number[];
   vel: Vec3;
   shown: { pos: Vec3 };
@@ -243,7 +245,7 @@ export class EngineSounds {
     const running: { m: EngineMount; d: number }[] = [];
     let owned = 0;
     for (const m of mounts) {
-      if (!m.alive || m.def.kind !== 'vehicle' || !m.seats.some((s) => s >= 0)) continue;
+      if (!m.alive || m.off || m.def.kind !== 'vehicle' || !m.seats.some((s) => s >= 0)) continue;
       const d = own(m.index) ? -1 : earReach(m.shown.pos, ear);
       if (d < 0) owned++;
       if (d <= ENGINE_REACH) running.push({ m, d });
