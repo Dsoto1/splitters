@@ -94,6 +94,7 @@
     { "id": "core.pbr_concrete_dark", "displayName": "Dark Concrete", "category": "Stone", "surface": "concrete", "texture": "Concrete042A", "base": "#6c6964", "scale": 4, "shine": 0.08 },
     { "id": "core.pbr_plaster", "displayName": "Rough Plaster", "category": "Stone", "surface": "plaster", "texture": "Plaster001", "base": "#d8d4cc", "scale": 3, "shine": 0.08 },
     { "id": "core.pbr_plaster_white", "displayName": "White Plaster", "category": "Stone", "surface": "plaster", "texture": "PaintedPlaster017", "base": "#d2d0cb", "scale": 3, "shine": 0.08 },
+    { "id": "core.pbr_plaster_on_stone", "displayName": "White Plaster on Stone", "category": "Stone", "surface": "plaster", "ballistic": "stone", "texture": "PaintedPlaster017", "base": "#d2d0cb", "scale": 3, "shine": 0.08, "notes": { "design": "White Plaster's own picture on masonry: it stops bullets as stone does, for a landing or a wall that has to be cover." } },
     { "id": "core.pbr_rock", "displayName": "Mossy Rock", "category": "Stone", "surface": "rock", "texture": "Rock064", "base": "#76765a", "scale": 3, "shine": 0.08 },
     { "id": "core.pbr_marble_black", "displayName": "Black Marble", "category": "Stone", "surface": "stone", "texture": "Marble006", "base": "#2a2826", "scale": 3, "shine": 0.6 },
     { "id": "core.pbr_onyx", "displayName": "Onyx Swirl", "category": "Stone", "surface": "stone", "texture": "Onyx015", "base": "#bdbab6", "scale": 3, "shine": 0.5 },

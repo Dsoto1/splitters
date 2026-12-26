@@ -2551,6 +2551,37 @@
   },
   {
    "material": {
+    "id": "core.pbr_plaster_on_stone",
+    "displayName": "White Plaster on Stone",
+    "category": "Stone",
+    "pattern": "plain",
+    "base": "#d2d0cb",
+    "accent": "#d2d0cb",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "PaintedPlaster017",
+    "surface": "plaster",
+    "ballistic": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "ballistic"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "snow"
+  },
+  {
+   "material": {
     "id": "core.pbr_rock",
     "displayName": "Mossy Rock",
     "category": "Stone",
@@ -4614,6 +4645,7 @@
   "core.pbr_concrete_dark",
   "core.pbr_plaster",
   "core.pbr_plaster_white",
+  "core.pbr_plaster_on_stone",
   "core.pbr_rock",
   "core.pbr_marble_black",
   "core.pbr_onyx",

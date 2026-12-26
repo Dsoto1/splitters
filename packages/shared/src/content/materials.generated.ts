@@ -106,6 +106,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.pbr_concrete_dark', displayName: 'Dark Concrete', category: 'Stone', pattern: 'plain', base: '#6c6964', accent: '#6c6964', scale: 4, shine: 0.08, texture: 'Concrete042A', surface: 'concrete' },
   { id: 'core.pbr_plaster', displayName: 'Rough Plaster', category: 'Stone', pattern: 'plain', base: '#d8d4cc', accent: '#d8d4cc', scale: 3, shine: 0.08, texture: 'Plaster001', surface: 'plaster' },
   { id: 'core.pbr_plaster_white', displayName: 'White Plaster', category: 'Stone', pattern: 'plain', base: '#d2d0cb', accent: '#d2d0cb', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'plaster' },
+  // design: White Plaster's own picture on masonry: it stops bullets as stone does, for a landing or a wall that has to be cover.
+  { id: 'core.pbr_plaster_on_stone', displayName: 'White Plaster on Stone', category: 'Stone', pattern: 'plain', base: '#d2d0cb', accent: '#d2d0cb', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'plaster', ballistic: 'stone' },
   { id: 'core.pbr_rock', displayName: 'Mossy Rock', category: 'Stone', pattern: 'plain', base: '#76765a', accent: '#76765a', scale: 3, shine: 0.08, texture: 'Rock064', surface: 'rock' },
   { id: 'core.pbr_marble_black', displayName: 'Black Marble', category: 'Stone', pattern: 'plain', base: '#2a2826', accent: '#2a2826', scale: 3, shine: 0.6, texture: 'Marble006', surface: 'stone' },
   { id: 'core.pbr_onyx', displayName: 'Onyx Swirl', category: 'Stone', pattern: 'plain', base: '#bdbab6', accent: '#bdbab6', scale: 3, shine: 0.5, texture: 'Onyx015', surface: 'stone' },
