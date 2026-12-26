@@ -71,3 +71,7 @@ A phone, a real graphics card, the browser tests, and the other classrooms and o
 [The chapel's open middle aisle and its glass](CHAPEL.md).
 
 [The drill course and the red tower at their new place](MOVE.md).
+
+[Five rooms, the washstands, the gatehouse and Aldergrove's landing](ROOMS.md).
+
+[Two drafts for the owner: the gate to the parade field and the chapel's approach](DRAFTS.md).
