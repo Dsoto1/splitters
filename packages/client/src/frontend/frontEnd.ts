@@ -763,7 +763,8 @@ export class FrontEnd {
     this.modePage = null;
     this.body.replaceChildren(this.build(screen));
     this.footerHints.replaceChildren(...this.hints(screen));
-    this.homePage?.focus();
+    // (Made with the screen just now.)
+    (this.homePage as HomePage | null)?.focus();
   }
 
   /**
@@ -1135,7 +1136,8 @@ export class FrontEnd {
     const thumbs = mapThumbs(map, isBuiltInEntry(map));
     thumbs.pic.classList.add('h-shot');
     const name = map.metadata.name;
-    const about = [this.sizeShort(again ? this.againSize(again.mode, again.key) : mode && this.quickSizeOf(mode, map.key)), this.against(again)].filter(Boolean).join(' · ');
+    const size = again ? this.againSize(again.mode, again.key) : mode && this.quickSizeOf(mode, map.key);
+    const about = mode ? [this.sizeShort(size), this.against(again)].filter(Boolean).join(' · ') : 'Your mode, bots and rules';
     return {
       id: again ? 'home-again' : 'featured-play',
       tag: again ? 'Play again' : 'Featured map',

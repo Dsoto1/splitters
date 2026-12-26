@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HomeEntry, HomeOptions, HomePage } from '../src/frontend/design/home.ts';
+import type { HomeEntry, HomeOptions, HomePage, QuickChoice } from '../src/frontend/design/home.ts';
 import { PAD } from '../src/inputMode.ts';
 import { body, El, page, pageDom } from './pageDom.ts';
 
@@ -30,7 +30,7 @@ const open = (o: Partial<HomeOptions> = {}, picking = false): HomePage => {
     direct: { id: 'home-again', tag: 'Play again', sign: 'again', map: 'Sandgate', picture: new El('div') as unknown as HTMLElement, start: 'Start Team Deathmatch', about: '8v8 · vs bots', tip: 'Again', act: acts.direct },
     quick: {
       open: picking,
-      choices: () => [
+      choices: (): QuickChoice[] => [
         { id: 'qp-again', label: 'Play again', about: 'Team Deathmatch · Sandgate · 8v8', sign: svg(), data: { again: 'core.tdm', map: 'sandgate' }, act: acts.again },
         { id: 'qp-tdm', label: 'Team Deathmatch', about: 'Canyon · 8v8', sign: svg(), data: { mode: 'core.tdm', map: 'canyon' }, act: acts.tdm },
         { id: 'qp-ctf', label: 'Capture the Flag', about: 'No map for it here', sign: svg(), data: { mode: 'core.ctf' }, act: null },

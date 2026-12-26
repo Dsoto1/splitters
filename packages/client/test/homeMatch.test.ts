@@ -1,0 +1,79 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DirectMatch } from '../src/frontend/design/home.ts';
+import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
+import { pageDom } from './pageDom.ts';
+
+/**
+ * Home's match one press away (frontEnd.ts `directMatch`): "Label a direct start with actual mode, opponents, size and map. Use Play Again only for a valid
+ * replay." (the owner's master list on the redesign). What it says is what it starts.
+ */
+const kept = new Map<string, string>();
+const map = (key: string, name: string, modes: string[], players = 16): ArcadeMap =>
+  ({ key, metadata: { id: key, name, author: 'Tile Trigger', recommendedPlayers: { min: 2, max: players } }, modes, recommended: Object.fromEntries(modes.map((m) => [m, players])) }) as unknown as ArcadeMap;
+const MAPS = [map('canyon', 'Canyon', ['core.tdm', 'core.deathmatch']), map('sandgate', 'Sandgate', ['core.tdm', 'core.ctf', 'core.koth']), map('disc_arena', 'Disc Arena', ['core.discs'], 8)];
+const start = vi.fn();
+const go = vi.fn();
+const pick = vi.fn();
+let locked: string | null = null;
+let front: { maps: ArcadeMap[]; directMatch(): DirectMatch };
+
+beforeAll(async () => {
+  pageDom();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+  const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
+  front = Object.assign(Object.create(FrontEnd.prototype) as typeof front, { maps: MAPS, hostLock: (m: ArcadeMap) => (m.key === locked ? 'Win it in Story first' : null), startQuick: start, pickMap: pick, go });
+}, 60000);
+beforeEach(() => {
+  kept.clear();
+  locked = null;
+  front.maps = MAPS;
+  for (const f of [start, go, pick]) f.mockClear();
+});
+const played = (o: object): void => void kept.set('tiletrigger.quickPlay', JSON.stringify(o));
+
+describe('the match one press away', () => {
+  it('before anything was played: the featured map in its first quick mode, against easy bots as a new player’s first matches are', () => {
+    const m = front.directMatch();
+    expect([m.id, m.tag, m.map, m.start, m.about]).toEqual(['featured-play', 'Featured map', 'Sandgate', 'Start Team Deathmatch', '8v8 · vs easy bots']);
+    expect(m.tip).toBe('Team Deathmatch on Sandgate, 8v8 · vs easy bots');
+    m.act();
+    expect(start).toHaveBeenCalledWith('core.tdm', 'sandgate', false);
+  });
+
+  it('after a match: that one again, its mode, map and size as they were, the bots as good as they will be', () => {
+    played({ mode: 'core.deathmatch', last: 'canyon', plays: 5, size: { players: 12 } });
+    const m = front.directMatch();
+    expect([m.id, m.tag, m.map, m.start, m.about]).toEqual(['home-again', 'Play again', 'Canyon', 'Start Deathmatch', '12 players · vs bots']);
+    m.act();
+    expect(start).toHaveBeenCalledWith('core.deathmatch', 'canyon', true);
+  });
+
+  it('a setup of one’s own again: its size and its bots, or that there are none', () => {
+    const setup = { map: 'sandgate', mode: 'core.ctf', bots: 5, skill: 'hard', teams: [3, 3] };
+    played({ mode: 'core.ctf', last: 'sandgate', plays: 5, size: { players: 6, teams: [3, 3] }, setup });
+    expect(front.directMatch().about).toBe('3v3 · vs hard bots');
+    played({ mode: 'core.ctf', last: 'sandgate', plays: 5, size: { players: 6, teams: [3, 3] }, setup: { ...setup, bots: 0 } });
+    expect(front.directMatch().about).toBe('3v3 · no bots');
+  });
+
+  it('never says Play again of a match that can’t be: the map gone, without that mode now, or still locked', () => {
+    for (const [last, mode] of [['a_map_gone', 'core.tdm'], ['canyon', 'core.ctf']]) {
+      played({ mode, last, plays: 5 });
+      expect([front.directMatch().id, front.directMatch().map]).toEqual(['featured-play', 'Sandgate']);
+    }
+    played({ mode: 'core.tdm', last: 'canyon', plays: 5 });
+    expect(front.directMatch().id).toBe('home-again');
+    locked = 'canyon';
+    expect([front.directMatch().id, front.directMatch().about]).toEqual(['featured-play', '8v8 · vs bots']);
+  });
+
+  it('a map with none of the quick modes: it says so and opens Custom Match on it', () => {
+    front.maps = [MAPS[2]!];
+    const m = front.directMatch();
+    expect([m.map, m.start, m.about]).toEqual(['Disc Arena', 'Set up a match', 'Your mode, bots and rules']);
+    m.act();
+    expect(start).not.toHaveBeenCalled();
+    expect(pick).toHaveBeenCalledWith('disc_arena');
+    expect(go).toHaveBeenCalledWith('play');
+  });
+});
