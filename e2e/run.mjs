@@ -24217,6 +24217,14 @@ async function webgpuFlow() {
         .waitForFunction(() => window.__envlab.scene.meshes.filter((m) => m.name.startsWith('fadestrip_') && m.material?.isReady(m, true)).length || null, null, { timeout: T(60000) })
         .then((h) => h.jsonValue(), () => 0);
       check(fade > 0, `the grass strip's fade material is ready on WebGPU (${fade} meshes)`);
+      // Errors come back from the device a while after the call that made them (a plant with too many vertex buffers
+      // passed here unseen): a few frames more, then everything handed to the device is done, then the errors count.
+      await page.evaluate(async () => {
+        const engine = window.__envlab.scene.getEngine();
+        for (let i = 0; i < 5; i++) await new Promise((r) => window.__envlab.scene.onAfterRenderObservable.addOnce(r));
+        await engine._device.queue.onSubmittedWorkDone();
+        await new Promise((r) => setTimeout(r));
+      });
     }
     check(errors.length === 0, `no page or WebGPU errors (${errors.join('; ')})`);
   } finally {
