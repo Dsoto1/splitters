@@ -58,6 +58,28 @@ describe('profiles and roles per side (bot review 2026-12-11, fix 1)', () => {
     expect(new Set([1, 2, 3, 4, 5, 6].map(odd)).size).toBeGreaterThan(1);
   });
 
+  it('a list of its own bots, the map’s or the host’s, gives both sides the same characters too', () => {
+    const map = makeMap([{ id: 'y0', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0 as const }], [[0, 0, 4], [4, 0, 4], [0, 0, 0], [4, 0, 0]]);
+    // Sides that take turns, all of one side first, any order, and no sides named.
+    const lists: (number | undefined)[][] = [
+      [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+      [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+      [1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
+      Array.from({ length: 12 }, () => undefined),
+    ];
+    for (const teams of lists) {
+      const match = new Match(map, { ...DEFAULT_RULES['core.tdm'], teamSizes: [6, 6] }, 1);
+      const added = vi.spyOn(match, 'addBot');
+      const entries = teams.map((team, i) => ({ name: `Own ${i}`, ...(team === undefined ? {} : { team }) }));
+      new BotFiller(match, undefined, { botSet: { name: 'Own', entries, fill: 'random' } }).rebalance(12);
+      const got = added.mock.calls.map(([, profile, , , o]) => ({ side: o!.team!, id: (profile as { id: string }).id }));
+      const [a, b] = match.teams!.map((x) => got.filter((g) => g.side === x.id).map((g) => g.id).sort());
+      expect(a, String(teams)).toHaveLength(6);
+      expect(a, String(teams)).toEqual(b);
+      expect(new Set(a).size).toBe(CORE_BOT_PROFILES.length);
+    }
+  });
+
   it('the bot filler deals both sides the same, in a match of six a side', () => {
     const map = makeMap([{ id: 'y0', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0 as const }], [[0, 0, 4], [4, 0, 4], [0, 0, 0], [4, 0, 0]]);
     const led = new Set<string>();
