@@ -322,12 +322,16 @@ export class BackdropVisuals {
     if (!perfOn('outsidemix') || !looseGround(material)) return;
     const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, gone: false, land, uvs };
     this.outside = own;
-    void mixGround(this.scene, land.material as StandardMaterial, () => own.gone || this.scene.isDisposed).then((mix) => {
+    const shared = land.material as StandardMaterial;
+    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed).then((mix) => {
       if (!mix) return;
       if (own.gone || this.scene.isDisposed) return mix.dispose();
       const mat = this.styler.ownSurfaceMaterial(doc, material.id, tint, 'backdrop_land');
       mat.diffuseTexture = mix.colour;
       mat.bumpTexture = mix.bump;
+      // Solid things are drawn in the order of their materials' numbers (RenderingGroup.PainterSortCompare). This one's is taken
+      // right behind the shared one's: drawn last, the land would come over the hills and the sky already painted behind it.
+      mat.uniqueId = shared.uniqueId + 0.5;
       own.made = { mix, mat };
       this.showMix();
     });

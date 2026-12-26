@@ -1107,6 +1107,10 @@ same shifts. It then repeats four times as far apart, for one read a pixel and t
 - **When:** the scene counts as loading until it is done, so the loading screen waits. A picture that hasn't come after 15 s
   leaves the land as it was. MapMaker keeps the one mix through every stroke at the map's edge, until the ground changes.
 - **Not the map's own ground:** it keeps its picture and its material; the land outside has a material of its own (`backdrop_land`).
+  It is drawn right behind the shared one: solid things are drawn in the order their materials were made, and drawn last the land
+  came over hills and sky already painted behind it (12 % of a frame on Low).
+- **Crisp from close by:** a copy's edge is ragged and narrow. With a wide soft one two copies lay half see-through over each other
+  and a seventh of the contrast was gone.
 - `?perfoff=outsidemix`: the ground's own picture, as before.
 
 ## Foliage: light through leaves, grass that fades and bends (environment/envMaterials.ts, environment/grassBend.ts; Look pass 1)

@@ -60,6 +60,15 @@ describe('the land outside mixed from its ground picture', () => {
     expect(step(size - 1)).toBeLessThanOrEqual(Math.max(...inside));
   });
 
+  it('stays as crisp as the picture: no wide rims with two copies half see-through over each other', () => {
+    const swing = (a: Uint8Array) => {
+      const v = Array.from({ length: a.length / 4 }, (_, i) => a[i * 4]!);
+      const mean = v.reduce((s, x) => s + x, 0) / v.length;
+      return Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length);
+    };
+    expect(swing(px) / swing(src)).toBeGreaterThan(0.95);
+  });
+
   it('strews the bumps where it strews the colours', () => {
     // The same picture brighter: every texel of its mix is that much brighter too.
     const bright = src.map((v, i) => (i % 4 === 3 ? 255 : v + 20));
@@ -126,6 +135,9 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
     expect(own().diffuseTexture).not.toBe(colour);
     expect(own().bumpTexture).not.toBe(shared.bumpTexture);
     expect(own().invertNormalMapY).toBe(shared.invertNormalMapY);
+    // Drawn where the shared one was, not last: over hills and sky painted for nothing.
+    const order = [...s.materials].sort((a, b) => a.uniqueId - b.uniqueId);
+    expect(order.indexOf(own())).toBe(order.indexOf(shared) + 1);
     uv().forEach((v, i) => expect(v).toBeCloseTo(before[i]! / MIX_TILES, 4));
     expect(MIX_SIZE).toBe(1024);
   });

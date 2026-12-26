@@ -18,9 +18,9 @@ export const MIX_TILES = 4;
 export const MIX_SIZE = 1024;
 /** Shifted copies strewn over it. */
 const COPIES = MIX_TILES * MIX_TILES * 5;
-/** A copy covers whole up to this share of a tile from its middle and is gone at the second. */
-const WHOLE = 0.3;
-const GONE = 0.5;
+/** How deep a copy's edge is torn, and how wide its rim fades (shares of a tile). */
+const RAGGED = 0.2;
+const RIM = 0.05;
 
 /**
  * How far brightness swings between the picture's eighths (their standard deviation, 0 to 255) before it is mixed.
@@ -51,6 +51,35 @@ export function strewn(): { ox: number; oy: number; cx: number; cy: number }[] {
   return Array.from({ length: COPIES }, () => ({ ox: rnd(), oy: rnd(), cx: rnd() * MIX_TILES, cy: rnd() * MIX_TILES }));
 }
 
+/** A field of soft bumps from 0 to 1 over `P` x `P` texels, `cells` of them a side, the same every time. */
+function bumpy(P: number, cells: number, seed: number): (x: number, y: number) => number {
+  let s = seed;
+  const at = Float64Array.from({ length: (cells + 1) ** 2 }, () => (s = (s * 16807) % 2147483647) / 2147483647);
+  return (x, y) => {
+    const [i, j] = [Math.floor((x * cells) / P), Math.floor((y * cells) / P)];
+    const [u, v] = [(x * cells) / P - i, (y * cells) / P - j].map((f) => f * f * (3 - 2 * f)) as [number, number];
+    const row = (k: number) => at[k * (cells + 1) + i]! * (1 - u) + at[k * (cells + 1) + i + 1]! * u;
+    return row(j) * (1 - v) + row(j + 1) * v;
+  };
+}
+
+/**
+ * How much a copy covers at each of its texels, in 256ths (whole numbers, so every device mixes the same bytes): a round
+ * patch with a ragged and narrow rim. A wide soft one leaves two pictures half see-through over each other: it looks
+ * washed out from close by, a seventh of the contrast gone.
+ */
+function patch(P: number): Uint16Array {
+  const cover = new Uint16Array(P * P);
+  const [coarse, fine] = [bumpy(P, 8, 3), bumpy(P, 20, 5)];
+  for (let y = 0; y < P; y++)
+    for (let x = 0; x < P; x++) {
+      const d = Math.sqrt((x - P / 2) ** 2 + (y - P / 2) ** 2) / P;
+      const rim = 0.5 - RAGGED * (coarse(x, y) * 0.6 + fine(x, y) * 0.4);
+      cover[y * P + x] = Math.round(256 * Math.min(1, Math.max(0, (rim - d) / RIM)));
+    }
+  return cover;
+}
+
 /** A square picture (rgba) as a mix `size` wide (a power of two) in steps: the first lays the tiles, each after it strews one copy. */
 export function mixSteps(src: ArrayLike<number>, side: number, size = MIX_SIZE): { px: Uint8Array; steps: (() => void)[] } {
   const P = size / MIX_TILES;
@@ -68,13 +97,7 @@ export function mixSteps(src: ArrayLike<number>, side: number, size = MIX_SIZE):
         }
     for (let y = 0; y < size; y++) for (let i = 0; i < MIX_TILES; i++) px.set(tile.subarray((y % P) * P * 4, ((y % P) + 1) * P * 4), (y * size + i * P) * 4);
   };
-  // How much a copy covers at each of its texels, in 256ths. (Whole numbers, so every device mixes the same bytes.)
-  const cover = new Uint16Array(P * P);
-  for (let y = 0; y < P; y++)
-    for (let x = 0; x < P; x++) {
-      const d = Math.hypot(x - P / 2, y - P / 2) / P;
-      cover[y * P + x] = Math.round(256 * Math.min(1, Math.max(0, (GONE - d) / (GONE - WHOLE))));
-    }
+  const cover = patch(P);
   const strew = ({ ox, oy, cx, cy }: { ox: number; oy: number; cx: number; cy: number }) => () => {
     const [mx, my, sx, sy] = [Math.round(cx * P), Math.round(cy * P), Math.round(ox * P), Math.round(oy * P)];
     // (Both sides are powers of two: `&` brings a place back in over the edge.)
