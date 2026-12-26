@@ -59,6 +59,38 @@ Material, breakable pieces and detail levels matter less: the 162 tree draws are
 
 **Two players on High** is another matter: Architecture finds 866 to 1,032 draws a picture in the second view's shadows. Neither change mends that. Worth its own look after this.
 
+## Built 1: side passes ask each copy (`wip/side-passes` a11971175, 11:57 UTC)
+
+From `wip/draw-round-8` 86e4c255a; switch `?perfoff=sidecopies`. New `game/sideCopies.ts` (a box for each copy a batch draws, worked out again only when the batch changes) and `game/wetGround.ts` (where a water really is, worked out once behind the loading screen).
+
+**The picture is the same to the pixel**, on against off in one page with the world frozen: 17 of 18 views of six maps, St. Jasper's pool and Market Town's stream among them. In the 18th, one pixel differs by 5 of 255, and off against off differs there in the same pixel. In one Market Town view two pixels differed between two runs with it on; on against off there was nothing.
+
+| View, High, one player | Draws off | On |
+|---|---|---|
+| Primeval Park (16, 0, -112) 0° | 966 | 747 |
+| `vinefall_sanctum` (48, 0, 12) 240° | 800 | 685 |
+| `jungle_steps` (-41, 0, 19) 120° | 780 | 709 |
+| St. Jasper's (189, -7, -71) 300° | 636 | 611 |
+| `step_temple` (-8, 0, 32) 300° | 353 | 312 |
+| `step_temple` (-38, 0, -10) 60° (no water, sun out of view) | 505 | 505 |
+| Market Town (-36, 0, -66) 60° | 366 | 313 |
+
+**What asking costs: less than it saves.** A walk of 30 s round the starts, three times each way by turns, every graphics call left out so that only the page's own work is timed; ms a frame, mean and 95th percentile:
+
+| | Off | On | Draws, middle frame |
+|---|---|---|---|
+| Primeval Park | 17.5 / 23.5 | 17.0 / 22.9 | 648 to 511 |
+| `vinefall_sanctum` | 16.6 / 24.2 | 15.7 / 22.2 | 574 to 501 |
+| `jungle_steps` | 15.5 / 21.3 | 15.3 / 21.4 | 643 to 621 |
+| St. Jasper's | 11.9 / 18.9 | 11.6 / 17.7 | 288 to 277 |
+
+(The difference on `jungle_steps` is within what two walks differ by.)
+
+- **The whole list as before:** from under the water, by the lowest eye of all views; while the warm-up runs, so no shader comes later; and for whatever nobody told of: doors, bodies, pickups, a copy halfway through its fade go by their bounds.
+- **A broken or changed copy** is out or in at once. A lost graphics context makes the squares anew, and they are told of anew. WebGPU: the boxes are plain numbers; not run in a WebGPU browser.
+- **Ground cut away, or a floor lower than the water,** counts as wet: a room under the ground may show it.
+- **Tests:** `sideCopies.test.ts`, 10 tests, 7 fail without the change (a thousand random places against the slow answer for the sun, 2,400 for the shore); 219 tests in 29 files that name what changed; flows `splitwater`, `warmvariants`, `warmvariants2`, `flashing4`, `physicsfx` pass.
+
 ## How it was measured
 
 `scripts/apart.mjs` lays a map in, turns at the starts, and notes for every draw whose it is and in which pass. The estimates come from the same frame: which copies a side pass needs, and what a kind's squares would be as one. Views taken apart settle three seconds. `scripts/save.py` adds it up. Not measured: a real graphics card, Medium, frame time, two players.
