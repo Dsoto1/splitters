@@ -31,6 +31,8 @@ export interface PadChange {
   lost: number[];
   /** Seats that took a controller this frame, and its index. */
   found: { seat: number; pad: number }[];
+  /** The controller whose A sat somebody new down this frame (only while `open`); its seat is the caller's to add. */
+  joined?: number;
 }
 
 const standard = (g: PadLike | null | undefined): g is PadLike => !!g?.connected && g.mapping === 'standard';
@@ -41,6 +43,8 @@ export class PadOwners {
   private aWas = new Map<number, boolean>();
   /** Indices the browser said went since the last frame (gamepaddisconnected): gone, even if a pad is back there. */
   private dropped = new Set<number>();
+  /** A seat is to be had: the next A on a controller nobody has asks for it (the pause menu's line: couchJoin.ts). */
+  open = false;
 
   /**
    * `pads`: each seat's controller as seated (couchSeats.ts lineupPads, else seatPad.ts defaultPads); `list`: the
@@ -64,6 +68,12 @@ export class PadOwners {
   padOf(i: number): PadChoice {
     const s = this.seats[i];
     return !s || s.lost ? 'none' : s.pad;
+  }
+
+  /** The controller seat `i` took, there or not now ('none': the keyboard's seat, or no such seat). */
+  chosen(i: number): 'none' | number {
+    const pad = this.seats[i]?.pad;
+    return typeof pad === 'number' ? pad : 'none';
   }
 
   /** The seats waiting for a controller, in seat order. */
@@ -94,7 +104,11 @@ export class PadOwners {
       const a = !!g.buttons[A]?.pressed;
       if (was !== false || !a || owned.has(g.index)) continue;
       const waiting = this.seats.map((s, i) => ({ s, i })).filter(({ s }) => s.lost);
-      if (!waiting.length) break;
+      if (!waiting.length) {
+        // (One newcomer a frame, however many press.)
+        if (this.open) out.joined = g.index;
+        break;
+      }
       // The seat that had a controller of this name, if one did, else the first waiting.
       const take = waiting.find(({ s }) => s.id === g.id) ?? waiting[0]!;
       take.s.lost = false;

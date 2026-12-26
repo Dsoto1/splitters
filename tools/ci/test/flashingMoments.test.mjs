@@ -19,7 +19,7 @@ function play(part, list) {
     played.push(...names.filter((name) => !only || only.includes(name)));
   };
   const body = `${cut('const FLASHING_PARTS = {', '\n};')}\n${cut('const flashingFlow = (part) =>', '\n};')}\n${cut('function askedMoments(', '\n}')}\nreturn flashingFlow;`;
-  const flow = new Function('flashingScene', 'FLASHING_DAY', 'FLASHING_FALL', 'process', body)(scene, {}, {}, { env: list === undefined ? {} : { E2E_FLASH_MOMENTS: list } });
+  const flow = new Function('flashingScene', 'couchFlickerScene', 'FLASHING_DAY', 'FLASHING_FALL', 'process', body)(scene, (browser, names, o) => scene(browser, null, names, o), {}, {}, { env: list === undefined ? {} : { E2E_FLASH_MOMENTS: list } });
   return flow(part)(null).then(() => played);
 }
 

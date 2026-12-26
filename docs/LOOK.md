@@ -1304,6 +1304,7 @@ the scenes its moments need:
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
 | `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |
+| `flashingSplit6` | | a second player sits down in a running match, leaves, and sits down again, on High on Iron Compound (`couch`, couchFlickerScene): every frame from the press on, over the whole screen and in each half, held to the limits and to lines A and B whatever the setting; and no frame may be blank |
 
 With the setting on, no single brightening or darkening within 0.25 s may take half of a player's own view by 0.4 of
 relative luminance or more with its bright end at 0.7 or brighter (A, a white-out), or 80 % of it by 0.25 or more (B, a
