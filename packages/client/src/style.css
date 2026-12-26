@@ -1572,10 +1572,13 @@ img:not([src]) { visibility: hidden; }
 #loading-screen .ls-goal { color: #d6deea; font: 500 14px var(--font-display); min-height: 1.2em; opacity: 0; transition: opacity 0.4s ease; }
 #hud.ls-staged #loading-screen .ls-goal { opacity: 1; }
 #loading-screen.ls-out { opacity: 0; transition: opacity 0.35s ease; }
+/* Reduce flashing (docs/LOOK.md): slow, and spread out, so a bright first view isn't one flash out of the dark (loadingScreen.ts LOADING_FADE_MS). */
+html.calm #loading-screen.ls-out { transition: opacity 0.8s ease-out; }
 /* Partway through, the Tab board joins the loading screen: the card moves up, the board comes in under it. */
 #hud.ls-staged #loading-screen { justify-content: flex-start; padding-top: 5vh; }
 #hud.ls-staged #scoreboard { z-index: 21; top: auto; bottom: 3vh; transform: translateX(-50%); max-height: 58vh; animation: ls-board-in 0.45s ease-out; }
 #hud.ls-staged #loading-screen.ls-out ~ #scoreboard { opacity: 0; transition: opacity 0.35s ease; }
+html.calm #hud.ls-staged #loading-screen.ls-out ~ #scoreboard { transition: opacity 0.8s ease-out; }
 @keyframes ls-board-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
 @media (max-height: 560px) { #loading-screen .ls-pic { width: min(200px, 32vw); } #hud.ls-staged #scoreboard { max-height: 52vh; } }
 /* Under the countdown's number: the map and mode, and the goal (it fades out with "Go!"). */

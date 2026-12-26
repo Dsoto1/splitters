@@ -191,6 +191,7 @@ import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { badMapExit } from './rejoinPolicy.ts';
+import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { setTeamEmblems } from './teamSymbols.ts';
@@ -4335,7 +4336,7 @@ export class GameSession {
     // From here a gun or vehicle whose file fails shows its stand-in at once.
     this.view.models.inPlay = true;
     // The board fades with the loading screen (hud.endLoading).
-    this.boardUntil = performance.now() + 350;
+    this.boardUntil = performance.now() + loadingFadeMs();
     this.hud.endLoading();
     this.updatePause();
   }

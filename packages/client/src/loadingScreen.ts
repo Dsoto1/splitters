@@ -15,6 +15,10 @@ export interface LoadingCard {
   picture?: string | null;
 }
 
+/** How long the loading screen takes to fade into the first view (ms; style.css `.ls-out`): `calm` with Reduce flashing on. */
+export const LOADING_FADE_MS = { plain: 350, calm: 800 } as const;
+export const loadingFadeMs = (): number => LOADING_FADE_MS[document.documentElement.classList.contains('calm') ? 'calm' : 'plain'];
+
 /** Show the loading screen on its own (the rest of the HUD hidden until the match lets us in), with the map's card. */
 export function showLoadingScreen(card: LoadingCard | null, progress = 0): void {
   const hud = $('hud');

@@ -32,7 +32,7 @@ import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
-import { setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
+import { loadingFadeMs, setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 import { awardTag, awardWho } from './awardWho.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -1339,13 +1339,15 @@ export class Hud {
 
   /** The loading screen fades out (into the countdown); the board goes with it. */
   endLoading(): void {
-    if (this.loading.hidden) return;
+    if (this.loading.hidden || this.loading.classList.contains('ls-out')) return;
     this.loading.classList.add('ls-out');
     window.setTimeout(() => {
+      // (Up again meanwhile, for another match: showLoadingScreen took the class off. It stays.)
+      if (!this.loading.classList.contains('ls-out')) return;
       this.loading.hidden = true;
       this.loading.classList.remove('ls-out');
       this.root.classList.remove('ls-staged');
-    }, 350);
+    }, loadingFadeMs());
   }
 
   /** The line under the countdown's big number: the map and mode, and the goal in a few words. */
