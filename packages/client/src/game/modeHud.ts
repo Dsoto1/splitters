@@ -513,7 +513,7 @@ export class ModeHud {
         const spot = this.map.entities.find((e) => e.kind === 'flag' && e.team === t.id)?.position;
         if (spot) this.flagHomes.set(ti, [spot[0], spot[2]]);
       }
-      if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑' });
+      if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑', live: state === FLAG_CARRIED });
       if (carrier !== this.slot() && (!ours || state !== 0)) mark(`flag_${t.id}`, at, t.color, '⚑', ours ? (state === FLAG_CARRIED ? 'Stop them' : 'Return') : state === FLAG_CARRIED ? 'Escort' : 'Take');
     }
     // Overtime: what decides it if nobody captures (nobody could see it before).
