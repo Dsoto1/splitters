@@ -365,3 +365,29 @@ describe("the map's own things in a building go up onto its plinth with the floo
     expect(heights(saved)).toEqual(UP);
   });
 });
+
+/** (PLINTH-CELLAR: a house whose lower room was drawn first stands on Level −1, and its base was laid under that room.) */
+describe('a house drawn from Level −1 up has a basement like a dug one', () => {
+  const up = (doc: MapDocument): MapDocument => {
+    const rect = { x0: 2, y0: 2, x1: 5, y1: 5 };
+    const low = run(doc, roomCommand(doc, rect, -1));
+    return run(low, roomCommand(low, rect, 0));
+  };
+
+  it('no plinth under it, in the words a dug one gets', () => {
+    const plain = hall();
+    const dug = run(plain, digBasementCommand(plain, only(plain).placement.id));
+    const said = plinthCommand(dug, only(dug).placement.id, 1);
+    expect(said).toMatchObject({ error: expect.stringContaining('basement') });
+    const doc = up(blank());
+    expect(only(doc).def.building.storeys.map((s) => only(doc).placement.z + s.z)).toEqual([-1, 0]);
+    expect(plinthCommand(doc, only(doc).placement.id, 1)).toEqual(said);
+  });
+
+  it('one that stands in the open on lower ground, or half in a slope, takes it as before', () => {
+    const flat = blank();
+    const low = { ...flat, terrain: { ...flat.terrain!, heights: flat.terrain!.heights.map(() => -400) } };
+    const slope = { ...flat, terrain: { ...flat.terrain!, heights: flat.terrain!.heights.map((_, i) => ((i % flat.terrain!.cols) * flat.terrain!.spacing + flat.terrain!.origin[0] < 12 ? -400 : 0)) } };
+    for (const doc of [up(low), up(slope)]) expect(only(run(doc, plinthCommand(doc, only(doc).placement.id, 1))).def.building.plinth).toBe(1);
+  });
+});

@@ -23,6 +23,7 @@ import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
+import { terrainHeightAt } from '../map/terrain.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
@@ -485,6 +486,22 @@ export function mapThingsRaised(doc: MapDocument, risen: readonly { b: PlacedBui
 const withThings = <R extends { command: EditCommand }>(r: R | { error: string }, things: EditCommand | null): R | { error: string } => ('error' in r || !things ? r : { ...r, command: { kind: 'batch', commands: [r.command, things] } });
 
 /**
+ * Whether a building's ground storey is a room in the earth: a house drawn from Level −1 up, whose basement is its first
+ * storey. Not one on a pad of its own (Fit, Cut), nor one with a bay in the open, on lower ground or half in a slope.
+ * (The Structure Designer counts from its Ground, and refuses it itself: structureDesign.ts designRefusal.)
+ */
+function drawnFromBelow(doc: MapDocument, b: PlacedBuilding): boolean {
+  const { placement: p, def } = b;
+  const bays = def.building.storeys.find((s) => s.z === 0)?.bays;
+  if (!doc.terrain || !bays?.length || p.ground === 'fit' || p.ground === 'cut' || doc.metadata.id === DESIGN_MAP) return false;
+  const ground = structureDatum(p) - (def.building.plinth ?? 0);
+  return bays.every((k) => {
+    const [X, Y] = bayOnMap(b, ...parseBay(k));
+    return (terrainHeightAt(doc.terrain!, X * BAY - BAY / 2, Y * BAY - BAY / 2) ?? ground) > ground + STOREY / 2;
+  });
+}
+
+/**
  * (v68) A building's plinth (the building card): its ground floor raised that far over the ground on a solid base,
  * steps from every ground-storey way out down to it. Every copy rises (or comes down) by the change, so the ground
  * outside stays where it was, and so do the props and lights of its own that stand on it (`onGroundOutside`); `null` or
@@ -498,7 +515,7 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   const to = plinth ?? 0;
   if (to !== 0 && !(PLINTH_HEIGHTS as readonly number[]).includes(to)) return { error: `A plinth is ${PLINTH_HEIGHTS.join(', ')} m` };
   if (to === was) return { error: to ? 'Its plinth is that high already' : 'It has no plinth' };
-  if (to && b.def.building.storeys.some((s) => s.z < 0 && s.bays.length)) return { error: 'A building with a basement can’t stand on a plinth' };
+  if (to && (b.def.building.storeys.some((s) => s.z < 0 && s.bays.length) || drawnFromBelow(doc, b))) return { error: 'A building with a basement can’t stand on a plinth' };
   const { plinth: _old, ...rest } = b.def.building;
   void _old;
   if (rest.things) rest.things = rest.things.map((t) => (onGroundOutside(rest, t.position) ? { ...t, position: [t.position[0], Math.round((t.position[1] + was - to) * 1e6) / 1e6, t.position[2]] } : t));
