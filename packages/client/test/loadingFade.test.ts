@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Hud } from '../src/game/hud.ts';
+import { resetReduceFlashingCache, saveReduceFlashing, watchCalm } from '../src/game/reduceFlashing.ts';
 import { LOADING_FADE_MS } from '../src/loadingScreen.ts';
 
 const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -96,4 +97,22 @@ describe('the screen as it goes', () => {
     vi.advanceTimersByTime(2000);
     expect(loading.hidden).toBe(false);
   });
+});
+
+it('the page says calm from its start, and follows the setting (main.ts calls it before any screen is made)', () => {
+  const page = { on: false, toggle: (_: string, v: boolean) => void (page.on = v) };
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', { documentElement: { classList: page } });
+  resetReduceFlashingCache();
+  watchCalm();
+  expect(page.on).toBe(true);
+  saveReduceFlashing(false);
+  expect(page.on).toBe(false);
+  saveReduceFlashing(true);
+  expect(page.on).toBe(true);
+  vi.unstubAllGlobals();
+  resetReduceFlashingCache();
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  expect(main.indexOf('\nwatchCalm();')).toBeGreaterThan(0);
+  expect(main.indexOf('\nwatchCalm();')).toBeLessThan(main.indexOf('new FrontEnd('));
 });

@@ -155,7 +155,7 @@ import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
 import { TWO_LAYOUTS, TWO_LAYOUT_LABELS, loadTwoLayout, phoneTouch, saveTwoLayout, type TwoLayout } from '../game/twoLayout.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
-import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
+import { reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
 import { AIM_LABELS, AIM_MODES, CROUCH_LABELS, CROUCH_MODES, SHAKE_LABELS, SHAKE_LEVELS, combatPrefs, saveCombatPrefs, type AimMode, type CrouchMode, type ShakeLevel } from '../game/combatPrefs.ts';
@@ -577,23 +577,6 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
   b.addEventListener('click', act);
   return b;
 };
-
-/**
- * html.calm follows Reduce flashing (the glow on the map picked and Start match is dimmer: style.css), wherever it is
- * changed (Options, the pause menu). One listener for the page, made at module level (M01b): a listener made inside a
- * screen's builder shares that builder's closure context (V8 keeps one per call for all its closures), so it held the
- * first Custom match screen's map list, and the whole screen with it, for the page's life.
- */
-let calmWatched = false;
-function syncCalm(): void {
-  document.documentElement.classList.toggle('calm', reduceFlashing());
-}
-function watchCalm(): void {
-  syncCalm();
-  if (calmWatched) return;
-  calmWatched = true;
-  window.addEventListener(REDUCE_FLASHING_EVENT, syncCalm);
-}
 
 /**
  * The front end (main menu): Home, Arcade setup, Character select, Online and
@@ -2149,7 +2132,6 @@ export class FrontEnd {
    */
   private arcade(): HTMLElement {
     // (The glow on the map picked is dimmer with Reduce flashing on where today's cards stand: style.css, html.calm.)
-    watchCalm();
     const flipFavourite = (key: string) => {
       const on = !this.browse.favs.includes(key);
       this.browse.favs = on ? [...this.browse.favs, key] : this.browse.favs.filter((k) => k !== key);
