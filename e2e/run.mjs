@@ -31441,7 +31441,8 @@ async function armoryFlow(browser) {
  * weapon's words, its buttons and its tile are in reach from 2560 x 1080 down to a phone 320 px wide, the Gunsmith and the sheet with its sight and
  * attachments too (at 1024 x 768 the bottom bar lay over them, under 700 px of height the sheet's lists were gone). Enter held down on the main menu's
  * Armory goes no further than the Armory. Characters and the Armory are one place: Back leads to where it was opened from, from either. A weapon whose
- * model doesn't come leaves its own picture there and says so, never the weapon before it, and comes once asked again; so does the page itself.
+ * model doesn't come leaves its own picture there and says so, never the weapon before it, and comes once asked again; so does the page itself (after a
+ * reload, in a browser that keeps a failed import).
  */
 async function armorypageFlow(browser) {
   const pics = process.env.ARMORY_PICS;
@@ -31602,9 +31603,19 @@ async function armorypageFlow(browser) {
     await page.keyboard.press('Escape');
     const home = await page.waitForSelector('#nav-armory', { timeout: T(10000) }).then(() => true, () => false);
     await page.unroute(url);
-    await page.click('#nav-armory').catch(() => {});
-    const there = await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) }).then(() => true, () => false);
-    check(said && home && there, `the Armory's own file missing: a sentence says so, Esc leads back, and it opens once the file is there (${said}, ${home}, ${there})`);
+    const opens = async (ms) => {
+      await page.click('#nav-armory').catch(() => {});
+      return page.waitForSelector('#armory-grid .char-tile', { timeout: ms }).then(() => true, () => false);
+    };
+    // (Asked for again: Chromium 159 fetches the file anew, 141, GitHub's, keeps a failed import for as long as the page lives; there it takes a reload.
+    // docs/QUEUE.md, CHUNK-AGAIN.)
+    let there = (await opens(T(10000))) && 'at once';
+    if (!there) {
+      await page.reload();
+      await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+      there = (await opens(T(30000))) && 'after a reload';
+    }
+    check(said && home && !!there, `the Armory's own file missing: a sentence says so, Esc leads back, and it opens once the file is there (${said}, ${home}, ${there})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
