@@ -63,7 +63,7 @@ Material, breakable pieces and detail levels matter less: the 162 tree draws are
 
 From `wip/draw-round-8` 86e4c255a; switch `?perfoff=sidecopies`. New `game/sideCopies.ts` (a box for each copy a batch draws, worked out again only when the batch changes) and `game/wetGround.ts` (where a water really is, worked out once behind the loading screen).
 
-**The picture is the same to the pixel**, on against off in one page with the world frozen: 17 of 18 views of six maps, St. Jasper's pool and Market Town's stream among them. In the 18th, one pixel differs by 5 of 255, and off against off differs there in the same pixel. In one Market Town view two pixels differed between two runs with it on; on against off there was nothing.
+**The picture is the same to the pixel**, on against off in one page with the world frozen: 20 of 21 views of six maps, St. Jasper's pool and Market Town's stream among them. In the 21st, one pixel differs by 5 of 255, and off against off differs there in the same pixel. In one Market Town view two pixels differed between two runs with it on; on against off there was nothing.
 
 | View, High, one player | Draws off | On |
 |---|---|---|
