@@ -33,6 +33,7 @@ import { fillBox } from '../frontend/mapPlan.ts';
 import { DEFAULT_TILE_SNAP, TILE_SNAP_STEPS } from './dockPrefs.ts';
 import type { EditorApp } from './editorApp.ts';
 import { numberInput } from './editorDom.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { planBoxes } from './surfaceBoxes.ts';
 import {
   breadcrumbs,
@@ -395,7 +396,7 @@ export class TileViewPanel {
     // The pointer's place is text beside the plan: a pointer move changes only that, never the drawing.
     this.renderReadout();
     const dk = `${this.app.history.revision}|${this.app.selectionRev}|${this.childId ?? ''}|${this.edge ? edgeName(this.edge.target) : ''}|${this.part?.id ?? ''}|${this.prefs.frame()}|${f.level}`;
-    if (dk !== this.detailKey && !this.detail.contains(document.activeElement)) {
+    if (dk !== this.detailKey) {
       this.detailKey = dk;
       this.renderCrumbs();
       this.renderDetail();
@@ -793,6 +794,10 @@ export class TileViewPanel {
 
   /** The fields under the plan: the picked thing's X / Z / Height / Facing, a side's style and glass, or a part's note. */
   private renderDetail(): void {
+    rebuildKeepingEdit(this.detail, () => this.buildDetail());
+  }
+
+  private buildDetail(): void {
     const el = this.detail;
     el.replaceChildren();
     const f = this.focus;
