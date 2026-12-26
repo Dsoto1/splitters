@@ -81,6 +81,7 @@ function setUp(factor) {
     S.count++;
     if (S.who) S.whoWas = S.who;
   });
+  if (!view.environment) return;
   const proto = Object.getPrototypeOf(view.environment), { update, batch } = proto, one = (e, g) => e.loaded.get(g.file)?.levels.length === 1;
   proto.update = function (...a) { S.all.add(this); return update.apply(this, a); };
   proto.batch = function (g, level, c) {
@@ -119,7 +120,7 @@ function places() {
   while (picked.length < Math.min(14, spawns.length)) picked.push(spawns.reduce((best, s) => { const d = Math.min(...picked.map((q) => flat(q.p, s.p))); return d > best[0] ? [d, s] : best; }, [-1, null])[1]);
   picked.forEach((s, i) => list.push({ name: `start ${i + 1}`, eye: eye(s.p), target: [s.p[0] + Math.sin(s.yaw) * 10, s.p[1] + 1.7, s.p[2] + Math.cos(s.yaw) * 10] }));
   const e = view.environment, cells = new Map();
-  for (const g of e.groups) if (e.loaded.get(g.file).levels.length === 1) for (const c of g.copies) { const k = `${Math.floor(c.x / 16)},${Math.floor(c.z / 16)}`; cells.set(k, [...(cells.get(k) ?? []), c]); }
+  for (const g of e?.groups ?? []) if (e.loaded.get(g.file).levels.length === 1) for (const c of g.copies) { const k = `${Math.floor(c.x / 16)},${Math.floor(c.z / 16)}`; cells.set(k, [...(cells.get(k) ?? []), c]); }
   const beds = [];
   for (const cs of [...cells.values()].sort((a, c) => c.length - a.length)) {
     const p = ['x', 'y', 'z'].map((k) => cs.reduce((n, c) => n + c[k], 0) / cs.length);
@@ -155,7 +156,7 @@ for (const arg of maps) {
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${URL0}/?offline=${id}&test=1&god=1${process.env.PERFOFF ? `&perfoff=${process.env.PERFOFF}` : ''}`, { waitUntil: 'commit', timeout: 120000 }); // (PERFOFF=kitone: without a saving that has a switch)
-  const playing = await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__cs.view.environment, null, { timeout: +(process.env.WAIT ?? 400) * 1000 }).then(() => true, () => false);
+  const playing = await page.waitForFunction((names) => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (window.__cs.view.environment || (names && performance.now() - (window.__since ??= performance.now()) > 12000)), !!process.env.NAMES /* (a map with no plants at all, counted as it is) */, { timeout: +(process.env.WAIT ?? 400) * 1000 }).then(() => true, () => false);
   if (!playing) { // (a map that never comes to play here is named and left out, not the end of all the others)
     console.log(`${id}, ${quality}: NOT COUNTED, never came to play: ${await page.evaluate(() => JSON.stringify({ match: !!window.__match, phase: window.__cs?.phase?.(), things: window.__cs?.local?.inventory?.size, plants: !!window.__cs?.view?.environment, says: document.body.innerText.slice(0, 200) })).catch((e) => e.message)} ${errors.slice(0, 2).join(' | ')}`);
     process.exitCode = 1;
