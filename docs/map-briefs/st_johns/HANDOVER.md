@@ -11,6 +11,7 @@ Written 25 December 2026 by the campus session (lane B, `claude/cool-allen-ckicp
 > With them: 2,857 solid blocks of 3,000, 1,447 props of 1,500, 120 kinds of 120, 220 lights of 256, 132 draws of 136. Rows 1 to 8 of section 4 still need the owner's yes; row 9 is done with this round, without list 208 (out for good, lane B 26 December, 00:28 UTC).
 > **Nobody presses "Settle all props on ground" on this map until the campus round is on main** (LOGS-ON-LOGS and BED in docs/QUEUE.md, HUNG-FLOATS): today's button lifts some twenty furnishings off their floors. With the round it leaves them where they stand.
 > **The lists that wait give their own numbers with the round's rules as well, but the churchyard's:** one row of headstones stands 1 cm higher (`landing-own.tsv` has both numbers).
+> **All five halls laid on a copy of the round joined with lane B's gameplay round 12** (26 December, 06:31 UTC, `landing.sh` with `OWNER_YES=rehearsal`): every list its own number, at the end 2,840 solid blocks, 1,493 props (three fewer than with the study), 118 kinds, 222 lights, 130 draws; 1,888 of 1,888 ways, no trap, the map check OK. Nothing of it is on the map: it waits for the owner's yes.
 > **The halls' stair landings** show plaster on their open side with the round, a floor's edge of 10 cm on it, and stop shots as before (STAIR-STRIP). The window before the upper flight at Harlan Pryce's ends stays (STAIR-AT-WINDOW).
 
 - **The map's one writer** is this session until steps 37 to 39 are on main. Then lane B's lead writes the moment into HANDOFF, and `maps/st_johns.json`, this folder, `content/setpieces/campus.json` and `content/tiles/core.json` are lane A's.
@@ -74,7 +75,7 @@ Measured on main's map: every solid thing at walking height in the corridor's mi
 
 - **The shortest way:** one `hide` step on that piece with parts 15, 16, 25, 26, 35, 36: three blocks and three props fewer. Hiding is per copy, so the piece stays as it is for other maps. **Not tried.** It opens the corridor's sight line from one stair hall's door to the other's, about 48 m: look at cover and at bots there.
 - The walls between the corridor and the stair halls (x −132.25 and −83.75, open doorways) are the stair halls' own fronts, not mid-run.
-- **The other halls with dorm floors were not measured for this** (Aldergrove, Wexcombe, DeVarne's third floor). `whatshere.mts` along each corridor's middle finds such walls.
+- **The other halls with dorm floors have nothing across** (Aldergrove, Wexcombe, DeVarne's third floor; measured 26 December, 06:32 UTC, with all five halls laid on a copy): every solid thing within 45 cm of each corridor's middle, up to 1.8 m, stands at or behind the corridor's end walls.
 
 ### Room by room: the middle today, and what our lists do there
 
@@ -91,7 +92,7 @@ What does touch them:
 - **`patches/hall-doorway.patch`** (third set) moves one doorway in each floor's north corridor wall by 5 cm (parts 12, 22, 32). Harmless, but the same lines of `campus.json`: land the third set first.
 - **`rooms' wall`** parts 181, 187, 193 are one block a floor with four doorways: two cadet rooms, two for the office. A new wall in the middle of the office (x −108) makes two rooms of 4 m, each with its own door already. On all three floors stood such a pair of walls until December; the owner chose the wide offices over them on 24 December. That was before this feedback.
 - **`draft-hall-colours.json`** and the Athletics session's `pryce-stair-halls` work in the stair halls at both ends: decide the stair corner first.
-- **`draft-aldergrove.json` lays a study, a common room and the cadet officers' room upstairs in Aldergrove, which has dorm floors.** It was drafted before this feedback and goes against it as far as the study goes. Settle that before it lands.
+- **`draft-aldergrove.json` lays a bedroom for four cadets, a common room and the cadet officers' room upstairs in Aldergrove, which has dorm floors.** Until 26 December the first was a study; the owner asked for the dorm floors' study spaces to become furnished cadet bedrooms. The Dorm Bay has that room as a fifth look of its south side (`cadets_four`, `wip/stj-halls` 071267fc8f): two of the cadets' furniture sets without the wall between them and a sink on either side, four props, no new kind. **The piece has to be on main before `aldergrove` lands**; its own number is `da8933f03e06` now.
 
 ### The study's furniture, to be laid again in the school or library
 
@@ -109,6 +110,12 @@ The other two offices, should they go too: ground floor "orders" (184, rug 185, 
 
 ## 4. What waits, in landing order
 
+**26 December: all of it laid in a row on the combined map** of `wip/campus-pieces-3` (`eb8097f434b6`): [the table, stage by stage](../../verify/2026-12-26-stj-campus/waiting-lists.md). Every step finds its piece, no limit is passed. At the end 2,922 blocks, 1,497 props, 118 kinds, 224 lights, 131 draws. Changed for it:
+- `yard` has new numbers since MapMaker beds things on the ground as play shows it: `a21b30777290`, with the gate `58ae9c77d453`.
+- `places` needs one line more in the outdoor table (`0cce6254cc0f`, 29 changes; the page has it): step 38 laid one of its cobbles already.
+- `starts` is four starts and the pickup now (`73b7a74247a4`). After the gym with `FLAG=yes` it is three (`3d0c296c411f`), because the gym moves the fourth itself. The script looks and says which.
+- The drill course and the tower (row 9) are on that branch, steps 41 and 42; `drill` of the outdoor lists is not laid again.
+
 `landing.sh` lands each of ours in one command (`OWNER_YES="where and when" bash …/landing.sh <checkout> <name>`); it refuses without the yes. **Own number:** what the lists change; the same on any map they fit on.
 
 **Which yes is there:** the drill course and the tower (25 December, 19:03 and 19:05 UTC). **Which is missing:** the other halls, gym and pool, the outdoor lists, the churchyard. Lane B's lead has asked it as one question.
@@ -117,15 +124,15 @@ The other two offices, should they go too: ground floor "orders" (184, rug 185, 
 |---|---|---|---|---|---|
 | 1 | `devarne` | `draft-devarne-rooms` 71, `-porch` 72, `-stair-head` 73, `-after-patches` 74, `-lawn` 75 | `6451796cd780` | Harlan Pryce (on main). Gives back three kinds of prop | missing |
 | 2 | `brennock` | `draft-brennock` 51 | `0b3d193a44b2` | DeVarne (kinds) | missing |
-| 3 | `aldergrove` | `draft-aldergrove` 81 | `60d5b923aa9c` | Brennock (props); its study, see section 3 | missing |
+| 3 | `aldergrove` | `draft-aldergrove` 81 | `da8933f03e06` | Brennock (props); the Dorm Bay's bedroom for four on main (`wip/stj-halls` 071267fc8f, section 3) | missing |
 | 4 | `wexcombe` | `draft-wexcombe` 41, `draft-clock-door` 43 | `02a5df82a8dc` | nothing | missing |
 | 5 | `lantern` | `draft-lantern-hall` 42, `-timber` 44 | `af275a769285` | nothing | missing |
 | 6 | `gym` with `FLAG` and `MAPLES` yes or no | `draft-old-showers-pool-off` 123, `draft-gym-ways` 131, `-stone` 132, `-flag` 133, `-maples` 134 | today's MapMaker or the older one, both in `landing-own.tsv` | Harlan Pryce. Their page: `GYM-LANDING.md`, `wip/stj-athletics` | missing; `FLAG` (Tide's flag, six starts) is a yes of its own |
 | 7 | the outdoor lists: walks, beds, roads, post office, planting, places | Architecture's, 141 to 149, 201, 203, 204, 206 to 210 | their own script, `scripts/landing-outdoors.sh <checkout> <what>` on their branch, with its table | the buildings; `front-walks` (214) too | missing. The owner likes the mulch strip |
-| 8 | `yard` with `GATE` | `draft-churchyard` 34, `draft-north-east-gate` 228 | `01c66cba3f83`, with the gate `8a8e3e58fd46` | the third set (headstones) | missing, the gate named separately |
+| 8 | `yard` with `GATE` | `draft-churchyard` 34, `draft-north-east-gate` 228 | `a21b30777290`, with the gate `58ae9c77d453` | the third set (headstones) | missing, the gate named separately |
 | 9 | drill course and red rappelling tower, together | Architecture's (`wip/stj-architecture` eea13d2ca, `TOWER.md`): `rappel-tower.patch`, `pnpm content:rebuild`, then `steps-drill` 205, `steps-rappel-tower` 206, and `steps-rappel-start` 208 only with the owner's word; `steps-coverage-tower` 207 on the coverage map | after 205 `ac770d6ffd7c`, after 206 `be6638e6dd56`, after 208 `6d56c5df3748` (each counted from before the first) | steps 37 to 39. Checked and played on a copy: [`COURSE-AND-TOWER.md`](COURSE-AND-TOWER.md) | **given** for the two; **missing** for 208, which moves a start |
 
-Not on any landing yet, each a proposal the owner has not decided: `draft-hall-colours` (135), `draft-corridor-colours` (136, needs `corridor-paint.patch`), `draft-wexcombe-roof-stair` (151), `draft-starts-down` (155, `landing.sh … starts`, `3d0c296c411f`),
+Not on any landing yet, each a proposal the owner has not decided: `draft-hall-colours` (135), `draft-corridor-colours` (136, needs `corridor-paint.patch`), `draft-wexcombe-roof-stair` (151), `draft-starts-down` (155) with `-east` (156, `landing.sh … starts`, `73b7a74247a4`),
 `draft-lookouts` (154, last of all, needs `patches/step-hint.patch` and `placed-posts.patch`), the Athletics session's indoor lists (`INDOORS.md`, `scripts/landing-indoors.sh`), its washrooms (221 to 225), stair halls (233) and `washstand-pairs`, Architecture's `cairn-bed` (219, needs its `island-bed.patch`).
 
 **Room under the limits:** nothing in rows 1 to 9 passes one; 135 blocks, 6 props, 2 kinds, 30 lights and 5 draws are left, the tower not counted (it takes 54 blocks and one draw). Two warnings:

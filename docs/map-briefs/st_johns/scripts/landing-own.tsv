@@ -1,5 +1,5 @@
 # landing	its lists' own number	worked out on so many maps	when it is this one
-aldergrove	60d5b923aa9c	4	
+aldergrove	da8933f03e06	3	
 backdoors	ac977a1113f0	3	
 brennock	0b3d193a44b2	4
 devarne	6451796cd780	4
@@ -21,10 +21,11 @@ pryce	08649dcaf490	2
 pryce	173145e995aa	2	two ends of its walks lie 1 and 4 cm otherwise (PATH-JUNCTIONS)
 prycewalk	552fbaa402e9	2	
 prycewalk+ceilings	3fb3b3f38bc6	2	
-starts	3d0c296c411f	3	
+starts	3d0c296c411f	4	
+starts+east	73b7a74247a4	2	
 walk	ac878a090b8b	2	
 wexcombe	02a5df82a8dc	4	
 yard	01c66cba3f83	4	
-yard	a21b30777290	1	one row of headstones stands 1 cm higher, on the ground levelled beside the chapel (BED, wip/campus-pieces-3)
-yard+gate	58ae9c77d453	1	one row of headstones stands 1 cm higher, on the ground levelled beside the chapel (BED, wip/campus-pieces-3)
+yard	a21b30777290	3	one row of headstones stands 1 cm higher, on the ground as play shows it (BED)
+yard+gate	58ae9c77d453	3	one row of headstones stands 1 cm higher, on the ground as play shows it (BED)
 yard+gate	8a8e3e58fd46	4	
