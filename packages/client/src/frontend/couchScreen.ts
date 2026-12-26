@@ -502,10 +502,15 @@ export function couchPage(d: CouchDeps): CouchPage {
   const className = (id: string | undefined) => `Class: ${id ? (d.classes?.find((c) => c.id === id)?.name ?? id) : 'pick in the match'}`;
   // The guns for the per-gun sights list (the optics table loads with them).
   let guns: CouchGun[] | null = null;
-  void d.guns?.().then((g) => {
-    guns = g;
-    if (state.guests.some((x) => x.guns !== undefined)) draw();
-  }, () => (guns = []));
+  /** They did not come: the list says so, and asks once more each time it is opened (`gunsUp`: it was, as the cards were drawn last). */
+  let gunsMissing = false;
+  let gunsUp = false;
+  const gunsOpen = () => state.guests.some((x) => x.guns !== undefined);
+  const askGuns = () => {
+    gunsMissing = false;
+    void d.guns?.().then((g) => void (guns = g), () => void (gunsMissing = true)).then(() => gunsOpen() && draw());
+  };
+  askGuns();
   const p1Picks = d.p1Picks?.() ?? {};
   const ctx = (): CouchCtx => ({ looks: d.looks, p1Look: d.look, max: couchMaxHere(), filtered, classes: classIds, guns, p1Picks, ...(d.sections ? { sections: d.sections } : {}) });
   const grid = make('div', { class: 'couch-grid', id: 'couch-grid' });
@@ -685,7 +690,7 @@ export function couchPage(d: CouchDeps): CouchPage {
   const gunsPanel = (guest: CouchGuest, n: number): HTMLElement => {
     const list = make('div', { class: 'couch-guns-list', id: `couch-guns-${n}` });
     const all = guns;
-    if (!all) list.append(make('p', { class: 'couch-wait', textContent: 'Loading the guns…' }));
+    if (!all) list.append(gunsMissing ? make('p', { class: 'couch-wait', role: 'alert', textContent: 'The guns did not load. Check your connection and open this list again, or load the game anew.' }) : make('p', { class: 'couch-wait', textContent: 'Loading the guns…' }));
     let lit: HTMLElement | null = null;
     (all ?? []).forEach((gun, k) => {
       const sight = gunSight(guest, gun, p1Picks);
@@ -720,6 +725,8 @@ export function couchPage(d: CouchDeps): CouchPage {
     return b;
   };
   const draw = () => {
+    if (gunsOpen() && !gunsUp && gunsMissing) askGuns();
+    gunsUp = gunsOpen();
     const pads = standardPads();
     const free = pads.filter((p) => p !== state.p1Pad && !state.guests.some((g) => g.pad === p));
     const cards: HTMLElement[] = [];

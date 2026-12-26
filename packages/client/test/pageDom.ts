@@ -69,6 +69,9 @@ export class El extends FakeElement {
   get lastChild(): El | null {
     return (this.children.at(-1) as El | undefined) ?? null;
   }
+  get firstElementChild(): El | null {
+    return this.children.find((c): c is El => c instanceof El) ?? null;
+  }
   get lastElementChild(): El | null {
     return this.children.filter((c): c is El => c instanceof El).at(-1) ?? null;
   }
