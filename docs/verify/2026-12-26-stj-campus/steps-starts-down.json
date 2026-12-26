@@ -1,5 +1,5 @@
 {
- "$comment": "DRAFT, NOT APPLIED, waits for the owner's yes: four starts and a small health pickup that hang 0.8 to 1.2 m over the lawn come straight down onto it; x and z stay. Made for main's map de9c985e4a38. SEED=155, which nothing uses: no step makes anything new. See starts-draft.md.",
+ "$comment": "DRAFT, NOT APPLIED, waits for the owner's yes: four starts and a small health pickup that hang 0.8 to 1.2 m over the lawn come straight down onto it; x and z stay. Made for main's map de9c985e4a38. SEED=155, which nothing uses: no step makes anything new. If the new gym and pool are laid first: try this list again on that map before laying it, spawn_2914 then stands beside the new street door. See starts-draft.md.",
  "steps": [
   {
    "op": "move",
