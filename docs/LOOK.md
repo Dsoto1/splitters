@@ -1320,7 +1320,7 @@ the scenes its moments need:
 | `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
-| `flashing14` | emp (an EMP charged at your own muzzle and fired in a dark room, three bursts in two seconds round and before you, halos over a turret and two mines, your own display out for a second) | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak; and `loadfade` (`cover`, loadingFadeScene): the loading screen's fade into the view of a white wall in the sun, the whole page as seen, held to the limits and to lines A and B with the setting on |
+| `flashing14` | emp (an EMP charged at your own muzzle and fired in a dark room, three bursts in two seconds round and before you, halos over a turret and two mines, your own display out for a second) | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak; and `loadfade` (`cover`, loadingFadeScene): the loading screen's fade into the view of a white wall in the sun, the whole page as seen, held to the limits and to lines A and B with the setting on; and `pausefade` (`cover`, pauseFade): the pause menu opened and closed over the same wall, held to the same and to no frame with a third of the change beside the menu (a cut has all of it) |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
@@ -1336,6 +1336,10 @@ wide fade), however rarely it comes (`WHITE_LIMITS`, `e2e/flicker.mjs`). With it
 **The loading screen into the first view.** With the setting on it fades out in 0.8 s (0.35 s off), on a curve no quarter
 second of which holds half the change (`ease-out`; style.css `html.calm #loading-screen.ls-out`, `LOADING_FADE_MS`): in
 0.35 s, out of near black into Mercy Ward's white corridor on Low, it took 80 % of the view 0.32 brighter, over line B.
+**The pause menu.** With the setting on its dimming comes over 0.4 s and goes over 0.5 s, on a layer of its own (style.css
+`#pause-dim`; no script: it follows `#pause`). The menu is there from the first frame and the player is back in play from
+the first frame after it, HUD at full strength. Cut, as with the setting off, it changed 80 % of Mercy Ward's white
+corridor (Low) by 0.26 to 0.30 opening and 0.32 closing, over line B; now by 0.14 and 0.18.
 **Respawns and rounds that start** cut straight to the new view and need no easing: every start of the 67 public maps was
 counted against that map's dark views (2,096 starts, High and Low, 2026-12-26) and none crosses line A or B in play; Mercy
 Ward on Low comes closest, 0.24 of B's 0.25 (docs/coordination/2026-12-26-flicker-starts).

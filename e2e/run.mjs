@@ -23,7 +23,7 @@ import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
-import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteFaults, whiteLine } from './flicker.mjs';
+import { luminance, FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteFaults, whiteLine } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
@@ -22404,9 +22404,9 @@ const FLASHING_PARTS = {
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
   // (Alone in a flow of its own since 2026-12-25: every flow with one view was over four minutes on CI.)
-  // (`loadfade`: the loading screen's fade into the view of a white wall in the sun, the whole page as seen, loadingFadeScene.)
+  // (`loadfade`: the loading screen's fade into the view of a white wall in the sun, the whole page as seen, loadingFadeScene; `pausefade`: the pause menu opened and closed over it, pauseFade.)
   // (The EMP at night with it, a scene of its own: 2026-12-26.)
-  flashing14: { night: ['emp'], day: ['rewind'], cover: ['loadfade'] },
+  flashing14: { night: ['emp'], day: ['rewind'], cover: ['loadfade', 'pausefade'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
@@ -24901,8 +24901,9 @@ async function couchFlickerScene(browser, names, { only = null } = {}) {
  * lies over the canvas). Reduce flashing on: held to the lines for one brightening as well as the flicker limits.
  */
 async function loadingFadeScene(browser, names, { only = null } = {}) {
-  const [name] = names;
-  if (only && !only.includes(name)) return;
+  const wanted = names.filter((n) => !only || only.includes(n));
+  if (!wanted.length) return;
+  const name = 'loadfade';
   const FPS = 30;
   const [W, H] = [160, 90];
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
@@ -24947,22 +24948,8 @@ async function loadingFadeScene(browser, names, { only = null } = {}) {
   check(began, `${name}: the loading screen fades out as the match starts`);
   if (!began) return void (await ctx.close());
   const { PNG } = await import('pngjs');
-  const frames = [];
-  const seen = [];
-  const thrown = [];
-  // (Five frames before it begins, then two seconds: the fade, and the view with it gone.)
-  for (let i = 0; i < 65; i++) {
-    const t = Math.max(0, i - 5) * (1000 / FPS);
-    const at = await page.evaluate(([t, ms]) => {
-      for (const a of window.__fades) a.currentTime = Math.min(t, a.effect.getTiming().duration - 0.01);
-      // (Looking up a little, so the wall fills the view.)
-      window.__cs.input.pitch = 0.3;
-      const bad = window.__frameClock.step(ms);
-      const el = document.getElementById('loading-screen');
-      return { bad, over: el.hidden ? 0 : Number(getComputedStyle(el).opacity), calm: document.documentElement.classList.contains('calm') };
-    }, [t, i < 5 ? 0.01 : 1000 / FPS]);
-    thrown.push(...at.bad);
-    seen.push(at);
+  // The whole page as seen, small.
+  const seenPage = async () => {
     const png = PNG.sync.read(await page.screenshot({ timeout: T(60000) }));
     const px = Buffer.alloc(W * H * 4);
     const k = png.width / W;
@@ -24971,25 +24958,138 @@ async function loadingFadeScene(browser, names, { only = null } = {}) {
       for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) sum += png.data[((y * k + b) * png.width + x * k + a) * 4 + c];
       px[(y * W + x) * 4 + c] = Math.round(sum / k / k);
     }
-    frames.push({ px, w: W, h: H });
+    return { px, w: W, h: H };
+  };
+  if (wanted.includes(name)) {
+    const frames = [];
+    const seen = [];
+    const thrown = [];
+    // (Five frames before it begins, then two seconds: the fade, and the view with it gone.)
+    for (let i = 0; i < 65; i++) {
+      const t = Math.max(0, i - 5) * (1000 / FPS);
+      const at = await page.evaluate(([t, ms]) => {
+        for (const a of window.__fades) a.currentTime = Math.min(t, a.effect.getTiming().duration - 0.01);
+        // (Looking up a little, so the wall fills the view.)
+        window.__cs.input.pitch = 0.3;
+        const bad = window.__frameClock.step(ms);
+        const el = document.getElementById('loading-screen');
+        return { bad, over: el.hidden ? 0 : Number(getComputedStyle(el).opacity), calm: document.documentElement.classList.contains('calm') };
+      }, [t, i < 5 ? 0.01 : 1000 / FPS]);
+      thrown.push(...at.bad);
+      seen.push(at);
+      frames.push(await seenPage());
+    }
+    const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+    const r = analyseFrames(stats, FPS);
+    const byView = oneChangeByView(stats, FPS);
+    const strip = await frameStrip(frames, 2, 8);
+    if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}.png`, strip);
+    console.log(whiteLine(name, 1, true, byView.views[0], byView));
+    const [dark, bright] = [r.meanL[0], r.meanL.at(-1)];
+    check(seen[0].calm && seen[0].over === 1 && seen.at(-1).over === 0 && dark < 0.1 && bright > 0.35, `${name}: played from the dark screen into a bright view with Reduce flashing on (brightness ${dark.toFixed(2)} to ${bright.toFixed(2)}; it covered ${seen.filter((s) => s.over > 0.02).length - 5} frames of the fade)`);
+    // The lines alone don't hold the fade to its length here: the HUD keeps a fifth of a small window dark (0.35 s, as with
+    // the setting off, came to 0.21 of line B's 0.25). So the rule itself: spread out, whatever it opens on.
+    const most = Math.max(...r.meanL.map((v, i) => (r.meanL[Math.min(r.meanL.length - 1, i + Math.ceil(FPS / 4))] - v) / (bright - dark)));
+    check(most < 0.6, `${name}: no quarter second of the fade holds 60 % of the brightening (${(100 * most).toFixed(0)} %)`);
+    const faults = whiteFaults(name, byView);
+    check(faults.length === 0, `${name}: no single white-out or wide fade${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+    check(r.pass, `${name}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
+    check(thrown.length === 0 && errors.length === 0, `${name}: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
   }
-  const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
-  const r = analyseFrames(stats, FPS);
-  const byView = oneChangeByView(stats, FPS);
-  const strip = await frameStrip(frames, 2, 8);
-  if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}.png`, strip);
-  console.log(whiteLine(name, 1, true, byView.views[0], byView));
-  const [dark, bright] = [r.meanL[0], r.meanL.at(-1)];
-  check(seen[0].calm && seen[0].over === 1 && seen.at(-1).over === 0 && dark < 0.1 && bright > 0.35, `${name}: played from the dark screen into a bright view with Reduce flashing on (brightness ${dark.toFixed(2)} to ${bright.toFixed(2)}; it covered ${seen.filter((s) => s.over > 0.02).length - 5} frames of the fade)`);
-  // The lines alone don't hold the fade to its length here: the HUD keeps a fifth of a small window dark (0.35 s, as with
-  // the setting off, came to 0.21 of line B's 0.25). So the rule itself: spread out, whatever it opens on.
-  const most = Math.max(...r.meanL.map((v, i) => (r.meanL[Math.min(r.meanL.length - 1, i + Math.ceil(FPS / 4))] - v) / (bright - dark)));
-  check(most < 0.6, `${name}: no quarter second of the fade holds 60 % of the brightening (${(100 * most).toFixed(0)} %)`);
-  const faults = whiteFaults(name, byView);
-  check(faults.length === 0, `${name}: no single white-out or wide fade${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
-  check(r.pass, `${name}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
-  check(thrown.length === 0 && errors.length === 0, `${name}: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
+  if (wanted.includes('pausefade')) await pauseFade(page, { FPS, seenPage, errors });
   await ctx.close();
+}
+
+/**
+ * The pause menu over the same white wall (PAUSE-EASE, 2026-12-26): opened, closed, each a cut of nearly the whole
+ * screen before. Its dimming comes and goes over a moment with Reduce flashing on (style.css, `#pause-dim`); the menu
+ * is there, and the player back in play, from the first frame. The clock stands still; `#pause` showing or hiding
+ * stops the dimming at its start, and it is then stepped with the page.
+ */
+async function pauseFade(page, { FPS, seenPage, errors }) {
+  const name = 'pausefade';
+  const step = () => page.evaluate((ms) => {
+    window.__cs.input.pitch = 0.3;
+    return window.__frameClock.step(ms);
+  }, 1000 / FPS);
+  const thrown = [];
+  await page.evaluate(() => {
+    document.getElementById('loading-screen').hidden = true;
+    for (const a of window.__fades ?? []) a.cancel();
+    window.__dims = [];
+    new MutationObserver(() => {
+      const dim = document.getElementById('pause-dim');
+      if (dim) void getComputedStyle(dim).opacity;
+      window.__dims = dim ? dim.getAnimations() : [];
+      for (const a of window.__dims) a.pause();
+    }).observe(document.getElementById('pause'), { attributes: true, attributeFilter: ['hidden'] });
+  });
+  // In play, and the match's own start over.
+  await playWithoutMouse(page);
+  for (let i = 0; i < 20; i++) thrown.push(...(await step()));
+  let card = null;
+  for (const [way, press, shown] of [['opens', () => page.evaluate(() => window.__cs.input.setTouchEngaged(false)), true], ['closes', () => page.evaluate(() => document.getElementById('resume').click()), false]]) {
+    const frames = [];
+    for (let i = 0; i < 5; i++) {
+      thrown.push(...(await step()));
+      frames.push(await seenPage());
+    }
+    await press();
+    let there = false;
+    for (const end = Date.now() + T(20000); !there && Date.now() < end; await new Promise((r) => setTimeout(r, 50))) {
+      thrown.push(...(await step()));
+      there = await page.evaluate((shown) => document.getElementById('pause').hidden !== shown, shown);
+    }
+    let first = null;
+    if (shown) card = await page.$eval('#pause .pause-card', (el) => { const r = el.getBoundingClientRect(); return { x: r.x / innerWidth, y: r.y / innerHeight, w: r.width / innerWidth, h: r.height / innerHeight }; });
+    for (let i = 1; i <= 25; i++) {
+      const at = await page.evaluate((t) => {
+        for (const a of window.__dims) a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime - 0.01);
+        const dim = document.getElementById('pause-dim');
+        const on = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        const resume = document.getElementById('resume').getBoundingClientRect();
+        return {
+          dim: dim && getComputedStyle(dim).visibility === 'visible' ? Number(getComputedStyle(dim).opacity) : 0,
+          under: on?.id || on?.closest('#pause, #hud')?.id || '',
+          button: resume.width > 0 && document.elementFromPoint(resume.x + resume.width / 2, resume.y + resume.height / 2)?.closest('#resume') !== null,
+        };
+      }, i * (1000 / FPS));
+      first ??= at;
+      if (i === 25) await page.evaluate(() => window.__dims.forEach((a) => a.finish()));
+      thrown.push(...(await step()));
+      frames.push(await seenPage());
+    }
+    const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+    const r = analyseFrames(stats, FPS);
+    const byView = oneChangeByView(stats, FPS);
+    const strip = await frameStrip(frames, 1, 8);
+    if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}-${way}.png`, strip);
+    console.log(whiteLine(`${name} ${way}`, 1, true, byView.views[0], byView));
+    const [before, after] = [r.meanL[0], r.meanL.at(-1)];
+    check(there && Math.abs(after - before) > 0.25, `${name}: the pause menu ${way} over a bright view (brightness ${before.toFixed(2)} to ${after.toFixed(2)})`);
+    if (shown) check(first.button, `${name}: its buttons are there and take a click from the first frame (${JSON.stringify(first)})`);
+    else check(first.under === 'view', `${name}: back in play from the first frame, nothing over the view takes a click (${JSON.stringify(first)})`);
+    // The lines alone don't see today's cut in this small window (the HUD keeps a fifth of it dark, as in loadfade). So
+    // the rule itself, on the view beside the menu's card (the card is there at once): spread out over frames.
+    const beside = frames.map((f) => {
+      let [sum, n] = [0, 0];
+      for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+        if (x / f.w > card.x && x / f.w < card.x + card.w && y / f.h > card.y && y / f.h < card.y + card.h) continue;
+        const i = (y * f.w + x) * 4;
+        sum += luminance(f.px[i], f.px[i + 1], f.px[i + 2]);
+        n++;
+      }
+      return sum / n;
+    });
+    const most = Math.max(...beside.slice(1).map((v, i) => Math.abs(v - beside[i]))) / Math.abs(beside.at(-1) - beside[0]);
+    check(most < 1 / 3, `${name}: no frame holds a third of the change beside the menu (${(100 * most).toFixed(0)} %)`);
+    const faults = whiteFaults(name, byView);
+    check(faults.length === 0, `${name} ${way}: no single white-out or wide fade${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+    check(r.pass, `${name} ${way}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
+  }
+  const left = await page.evaluate(() => { const d = document.getElementById('pause-dim'); return d ? getComputedStyle(d).visibility : 'none'; });
+  check(left !== 'visible', `${name}: nothing is left over the view (${left})`);
+  check(thrown.length === 0 && errors.length === 0, `${name}: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
 }
 
 /**
