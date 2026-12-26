@@ -35,7 +35,8 @@ afterEach(() => vi.unstubAllGlobals());
 function held(programs: Table = {}) {
   const game = on('view') as unknown as HTMLCanvasElement;
   [game.width, game.height] = [320, 180];
-  const h = new HeldPicture(game, on('pause') as unknown as HTMLElement, () => programs);
+  const said: number[] = [];
+  const h = new HeldPicture(game, on('pause') as unknown as HTMLElement, () => programs, () => void said.push(h.overlay()?.opacity ?? 0));
   let t = 0;
   /** One drawn frame, 20 ms on. */
   const frame = (n = 1) => {
@@ -45,7 +46,7 @@ function held(programs: Table = {}) {
       h.after(t);
     }
   };
-  return { h, game, programs, frame, up: () => on('held-picture') };
+  return { h, game, programs, frame, said, up: () => on('held-picture') };
 }
 
 describe('the last picture held over a change of views (heldPicture.ts)', () => {
@@ -129,6 +130,27 @@ describe('the last picture held over a change of views (heldPicture.ts)', () => 
     frame();
     expect(back).toBe(true);
     expect(h.overlay()!.image).toBe(picture);
+  });
+
+  it('says once when the views are there: as the dissolve begins, at the longest wait, or called off (the menu waits for it)', () => {
+    const a = held();
+    a.h.over({ change: () => {} });
+    a.frame(3);
+    expect(a.said).toEqual([]);
+    a.frame(30);
+    expect(a.said).toEqual([1]);
+    const b = held();
+    b.h.over({ change: () => {}, done: () => false });
+    b.frame(HELD_MS / 20 - 1);
+    expect(b.said).toEqual([]);
+    b.frame(3);
+    expect(b.said).toEqual([1]);
+    const c = held();
+    c.h.over({ change: () => {}, done: () => false });
+    c.frame(3);
+    c.h.drop();
+    c.h.drop();
+    expect(c.said).toEqual([0]);
   });
 
   it('the graphics context lost: gone at once, the change itself goes on; another map or the end: all of it gone', () => {

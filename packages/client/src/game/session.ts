@@ -223,7 +223,7 @@ import { dealtPickups } from './matchPreload.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName, seatSecond, unseatSecond } from '../couchSeats.ts';
 import { couchLineOf, couchLineShown } from './couchJoin.ts';
-import { HeldPicture, type Programs } from './heldPicture.ts';
+import { type HeldChange, HeldPicture, type Programs } from './heldPicture.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
@@ -1179,7 +1179,7 @@ export class GameSession {
       opts.transport.botDebug((f) => v.update(f));
     }
     this.playerSeat.input = new InputState(opts.canvas);
-    this.held = new HeldPicture(opts.canvas, $('pause'), () => (this.view.scene.getEngine() as unknown as { _compiledEffects?: ReturnType<Programs> })._compiledEffects);
+    this.held = new HeldPicture(opts.canvas, $('pause'), () => (this.view.scene.getEngine() as unknown as { _compiledEffects?: ReturnType<Programs> })._compiledEffects, () => this.viewsReady());
     if (opts.onFoot) {
       this.thirdPerson = opts.onFoot.thirdPerson;
       this.shoulder.left = opts.onFoot.left;
@@ -1306,6 +1306,12 @@ export class GameSession {
       opts.audio.unlock();
       // (Whoever asks for play is there: the idle rule hears of it with the next input.)
       this.input.noteHand();
+      // Under a held picture the menu stays up until the views are there: nobody plays blind (viewsReady). The mouse is
+      // taken all the same, while the browser gives it for this press.
+      if (this.held.busy && !this.playAsked) {
+        this.playAsked = true;
+        this.drawPause(true);
+      }
       if (this.touch) {
         // A phone plays fullscreen (no browser bars over the controls) where it can, turned sideways.
         if (!this.input.touchEngaged && !isFullscreen() && !testMode()) void toggleFullscreen().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
@@ -3466,6 +3472,8 @@ export class GameSession {
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
         this.held.drop();
+        // (Whoever was on their way in sits down with everyone, or presses A again.)
+        this.couchJoining = false;
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
@@ -4780,6 +4788,27 @@ export class GameSession {
   /** Somebody sat down in the match and the host hasn't answered yet. */
   private couchJoining = false;
   private couchSatAt = 0;
+  /** Play was asked for (Resume, Respawn…) while the last picture is held over a change of views. */
+  private playAsked = false;
+
+  /** Change the views under the last picture; until they are there the pause menu stays (input.ts `blocked`). */
+  private changeViews(change: HeldChange): void {
+    if (this.held.over(change)) this.input.blocked = true;
+  }
+
+  /** The new views are there and the picture dissolves: whoever asked for play while it was held is in play now. */
+  private viewsReady(): void {
+    const asked = this.playAsked;
+    this.playAsked = false;
+    this.input.blocked = false;
+    if (this.closed) return;
+    // (The mouse went again, or the browser refused it so soon after an Esc.)
+    if (asked && !this.input.locked) this.takeMouse?.();
+    this.updatePause();
+    // (Listening from now, as the line says.)
+    this.couchPads();
+    this.drawPause(true);
+  }
   /** The last picture over the change of views (heldPicture.ts). */
   private readonly held: HeldPicture;
 
@@ -4806,13 +4835,14 @@ export class GameSession {
     $('pause-couch').hidden = !up;
     if (!up) return void (this.freePads = null);
     const ownPad = this.ownPad() !== 'none';
-    const { text, button } = couchLineOf({ seats: 1 + this.others.length, ownPad, asked: this.couchAsked, busy: this.couchJoining ? `${seatName(1)} is joining…` : null, by: this.pausedBy, second: seatName(1), sure: this.couchSure, refused: this.couchRefused });
+    // (Nothing to press while a change is under its picture: neither the button nor a controller's A is read then.)
+    const busy = this.couchJoining && !this.playAsked ? `${seatName(1)} is joining…` : !this.held.busy ? null : this.others.length || this.couchJoining ? 'Getting both views ready…' : 'Getting your view ready…';
+    const { text, button } = couchLineOf({ seats: 1 + this.others.length, ownPad, asked: this.couchAsked, busy, by: this.pausedBy, second: seatName(1), sure: this.couchSure, refused: this.couchRefused });
     const count = $('pause-couch-count');
     const act = $('pause-couch-act') as HTMLButtonElement;
     if (count.textContent !== text) count.textContent = text;
     if (act.textContent !== (button ?? '')) act.textContent = button ?? '';
-    // (Not while the last change of views is still under its picture: a press then would do nothing.)
-    act.hidden = button === null || this.held.busy;
+    act.hidden = button === null;
   }
 
   /** One frame of the pause menu: while its line asks for a player, A on a free controller sits them down. */
@@ -4850,7 +4880,7 @@ export class GameSession {
     this.couchAsked = false;
     this.couchJoining = true;
     // (Their place is asked for when their view can be drawn: the match goes on, and nobody is shot behind a picture.)
-    this.held.over({
+    this.changeViews({
       change: () => {
         seatSecond(own, newcomer(pad, loadGuests(currentAccount()?.sub ?? null)));
         this.sitCouch(false);
@@ -4867,7 +4897,7 @@ export class GameSession {
     this.couchSure = false;
     // (Refused while their picture is held: that change is over, and this one goes under the same picture.)
     this.held.forget();
-    this.held.over({ change: () => this.unseatCouch(tell) });
+    this.changeViews({ change: () => this.unseatCouch(tell) });
   }
 
   private unseatCouch(tell: boolean): void {
@@ -4917,9 +4947,29 @@ export class GameSession {
   }
 
   /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
+  /**
+   * Alone again after somebody left, and back in play: any controller plays player 1 as before anybody sat down, once
+   * nothing is held on it (the press or the stick that closed the menu, or that the one who left still holds, moves nobody).
+   */
+  private padBack(owners: PadOwners): boolean {
+    const first = standardPads()[0];
+    const own = owners.chosen(0);
+    if (!$('pause').hidden || (own !== 'none' && own !== first)) return false;
+    const pad = first === undefined ? null : navigator.getGamepads?.()[first];
+    if (own === 'none' && pad && (pad.buttons.some((b) => b.pressed || b.value > 0.1) || pad.axes.some((v) => Math.abs(v) > 0.25))) return false;
+    this.padOwners = null;
+    this.padsAbort?.abort();
+    this.padsAbort = null;
+    this.input.padChoice = 'first';
+    setFirstPad('first');
+    if (own === 'none') this.input.rebasePad();
+    return true;
+  }
+
   private padsFrame(now: number): void {
     const owners = this.padOwners;
     if (!owners) return;
+    if (!this.others.length && this.padBack(owners)) return;
     const change = owners.frame([...(navigator.getGamepads?.() ?? [])]);
     for (const i of change.lost) this.setSeatPad(i, owners.padOf(i));
     for (const f of change.found) {

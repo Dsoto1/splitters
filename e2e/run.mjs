@@ -28800,13 +28800,8 @@ async function splitscreen11Flow(browser) {
   }
 }
 
-/**
- * Split screen in a running match (docs/SPLIT_SCREEN.md, "Any time"; COUCH-MIDMATCH step 1): player 1 begins alone, on the
- * keyboard, asks for a player in the pause menu, and A on a controller sits player 2 down in a bot's place; player 2
- * leaves from their own pause menu, and a bot stands there. Twice in one match, to see that nothing is left behind; the second
- * time player 1 lets them go.
- */
-async function couchmidFlow(browser) {
+/** A match on a page with two controllers, player 1 alone on the keyboard: what `couchmid` and `couchheld` begin with. */
+async function couchmidPage(browser) {
   const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
   const page = await context.newPage();
   livePages.add(page);
@@ -28854,8 +28849,19 @@ async function couchmidFlow(browser) {
       };
     });
   const people = () => sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).map((c) => ({ slot: c.slot, name: c.name, look: c.look })), all: m.combatants().length, teams: (m.teams ?? []).map((t) => m.combatants().filter((c) => c.faction === t.id).length) }));
-  const seated = () => page.waitForFunction(() => window.__cs.view.seatCount === 2 && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive, null, { timeout: T(60000) }).then(() => true, () => false);
-  const alone = () => page.waitForFunction(() => window.__cs.view.seatCount === 1 && !window.__couch, null, { timeout: T(60000) }).then(() => true, () => false);
+  const seated = () => page.waitForFunction(() => window.__cs.view.seatCount === 2 && window.__couch?.seats?.[0]?.slot >= 0 && window.__couch.seats[0].seat.local?.alive && !window.__cs.input.blocked, null, { timeout: T(60000) }).then(() => true, () => false);
+  const alone = () => page.waitForFunction(() => window.__cs.view.seatCount === 1 && !window.__couch && !window.__cs.input.blocked, null, { timeout: T(60000) }).then(() => true, () => false);
+  return { context, page, errs, press, now, people, seated, alone };
+}
+
+/**
+ * Split screen in a running match (docs/SPLIT_SCREEN.md, "Any time"; COUCH-MIDMATCH step 1): player 1 begins alone, on the
+ * keyboard, asks for a player in the pause menu, and A on a controller sits player 2 down in a bot's place; player 2
+ * leaves from their own pause menu, and a bot stands there. Twice in one match, to see that nothing is left behind; the second
+ * time player 1 lets them go.
+ */
+async function couchmidFlow(browser) {
+  const { context, page, errs, press, now, people, seated, alone } = await couchmidPage(browser);
   /** Into play from the menu (the page looks at its menu when the mouse is taken: touch play takes none). */
   const back = async () => {
     await playWithoutMouse(page);
@@ -28962,6 +28968,184 @@ async function couchmidFlow(browser) {
   const kept = (await alone()) && (await now());
   check(kept && kept.first === 0 && kept.line === 'Add a player: press A on a free controller', `player 2 gone again: player 1 keeps their controller, and the line listens (${JSON.stringify(kept)})`);
   check(errs.length === 0, `sitting down and leaving in a match: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+/** `couchmidPage` with what the held picture's flows share: a program that is never done (`building`) holds it for as long as a step needs. */
+async function couchheldPage(browser) {
+  const { context, page, errs, press, now, people, seated, alone } = await couchmidPage(browser);
+  const begun = await people();
+  await noTimeLimit(page);
+  await page.evaluate(() => {
+    window.__building = false;
+    // (Ready while no picture is up: what was unfinished before the change isn't waited for.)
+    Object.assign(window.__cs.view.scene.getEngine()._compiledEffects, { 'e2e@building': { isReady: () => !(window.__building && window.__cs.heldOverlay()), _prepareEffect() {}, dispose() {} } });
+  });
+  const building = (on) => page.evaluate((on) => void (window.__building = on), on);
+  const frames = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => r())); }, n);
+  const held = () => page.waitForFunction(() => window.__cs.heldOverlay()?.opacity === 1 && window.__cs.view.seatCount, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => 0);
+  const gone = () => page.waitForFunction(() => !window.__cs.heldOverlay(), null, { timeout: T(60000) }).then(() => true, () => false);
+  const pause = async () => {
+    await page.evaluate(() => document.pointerLockElement && document.exitPointerLock());
+    return splitPause(page);
+  };
+  const act = async (times = 1) => {
+    for (let i = 0; i < times; i++) {
+      await page.waitForFunction(() => !document.getElementById('pause-couch-act').hidden, null, { timeout: T(60000) });
+      await page.click('#pause-couch-act');
+    }
+  };
+  const inPlay = () => page.waitForFunction(() => document.getElementById('pause').hidden && window.__cs.input.locked, null, { timeout: T(60000) }).then(() => true, () => false);
+  const same = async () => { const p = await people(); return p.all === begun.all && p.teams.join() === begun.teams.join() ? p.humans.length : JSON.stringify(p); };
+  // (Player 1 may have the controller they last played with: then the line listens at once.)
+  const askIf = async () => (await now()).act === 'Add a player' && act();
+  return { context, page, errs, press, now, seated, alone, building, frames, held, gone, pause, act, inPlay, same, askIf };
+}
+
+/**
+ * Split screen in a running match, the last picture held over the change of views (game/heldPicture.ts): Resume meanwhile,
+ * the window changing size, the controller of the one who left, and two quick changes of mind.
+ */
+async function couchheldFlow(browser) {
+  const { context, page, errs, press, now, seated, alone, building, frames, held, gone, pause, act, inPlay, same, askIf } = await couchheldPage(browser);
+  // Resume while the picture is up: the menu stays, says why, and goes by itself as the picture dissolves.
+  await splitPlay(page);
+  await pause();
+  await act();
+  await building(true);
+  await press(1, 0);
+  const up = await held();
+  await page.click('#resume');
+  await frames(2);
+  const asked = await now();
+  // (Again: the mouse is taken already, so the press comes as a click on the button itself.)
+  await page.evaluate(() => document.getElementById('resume').click());
+  await frames(2);
+  const twice = await now();
+  check(up === 2 && [asked, twice].every((s) => s.paused && s.line === 'Getting both views ready…' && s.act === null), `Resume while the picture is held: the menu stays and says why, pressed twice as once (${JSON.stringify([up, asked, twice])})`);
+  // The window changes size meanwhile: the picture lies over all of it.
+  await page.setViewportSize({ width: 700, height: 420 });
+  await frames(2);
+  const cover = await page.evaluate(() => { const r = document.getElementById('held-picture')?.getBoundingClientRect(); return r && [r.left, r.top, r.width, r.height, innerWidth, innerHeight]; });
+  check(cover && cover[0] === 0 && cover[1] === 0 && cover[2] === cover[4] && cover[3] === cover[5] && cover[4] === 700, `the window changes size while it is held: it covers all of it (${cover})`);
+  await building(false);
+  const plays = await inPlay();
+  check(plays && (await seated()) && (await gone()) && (await same()) === 2, `the views are there: the menu goes by itself, two play (${JSON.stringify(await now())})`);
+  await page.setViewportSize({ width: 640, height: 360 });
+
+  // Player 2 leaves; the controller that is free plays player 1 again once the menu is closed and nothing is held on it.
+  await pause();
+  await building(true);
+  await act(2);
+  await held();
+  await page.click('#resume');
+  await frames(2);
+  const leaving = await now();
+  check(leaving.paused && leaving.line === 'Getting your view ready…', `Resume while a leave's picture is held: the same (${JSON.stringify(leaving)})`);
+  await page.evaluate(() => (window.__pads[0].axes[1] = -1));
+  await building(false);
+  const left = (await inPlay()) && (await alone()) && (await gone());
+  const walk = await page.evaluate(async () => {
+    const drawn = () => new Promise((r) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => r()));
+    const at = () => ({ ...window.__cs.local.state.pos });
+    const far = (a) => Math.hypot(at().x - a.x, at().z - a.z);
+    const was = at();
+    for (let i = 0; i < 15; i++) await drawn();
+    const out = { heldStick: far(was), first: window.__cs.input.padChoice };
+    window.__pads[0].axes[1] = 0;
+    for (let i = 0; i < 3; i++) await drawn();
+    out.letGo = window.__cs.input.padChoice;
+    const from = at();
+    window.__pads[0].axes[1] = -1;
+    const t = performance.now();
+    while (far(from) < 1 && performance.now() - t < 30000) await drawn();
+    window.__pads[0].axes[1] = 0;
+    return { ...out, walked: far(from) };
+  });
+  check(left && walk.heldStick < 0.05 && walk.first === 'none' && walk.letGo === 'first' && walk.walked >= 1, `back in play alone: a stick still held moves nobody; let go, that controller plays player 1 again (${JSON.stringify(walk)})`);
+
+  // Two quick changes of mind: join, leave as soon as the button is there, join.
+  await pause();
+  await page.evaluate(() => {
+    window.__pictures = 0;
+    new MutationObserver(() => (window.__pictures = Math.max(window.__pictures, document.querySelectorAll('#held-picture').length))).observe(document.body, { childList: true });
+  });
+  await askIf();
+  await press(1, 0);
+  await act(2);
+  // (A as soon as the line asks for it.)
+  await page.waitForFunction(() => window.__cs.view.seatCount === 1 && (!document.getElementById('pause-couch-act').hidden || /press A/.test(document.getElementById('pause-couch-count').textContent)), null, { timeout: T(60000) }).catch(() => {});
+  await askIf();
+  await press(1, 0);
+  const again = (await seated()) && (await gone());
+  const settled = await now();
+  check(again && settled.views === 2 && settled.huds === 2 && settled.tags === 2 && (await same()) === 2 && (await page.evaluate(() => window.__pictures)) === 1, `join, leave at once, join: two views, one second player, never two pictures (${JSON.stringify(settled)})`);
+  check(errs.length === 0, `the held picture: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+/** The held picture as other things happen: the graphics context lost, player 1 dead or watching as player 2 sits down, the match's end. */
+async function couchheldmoreFlow(browser) {
+  const { context, page, errs, press, now, seated, alone, building, frames, held, gone, pause, act, same, askIf } = await couchheldPage(browser);
+  await splitPlay(page);
+  await pause();
+  await askIf();
+  await press(1, 0);
+  check((await seated()) && (await gone()), 'player 2 sits down');
+
+  // The graphics context goes while the picture is up: it goes at once, and the change goes through.
+  await building(true);
+  await act(2);
+  await held();
+  const lost = await page.evaluate(async () => {
+    const ext = window.__cs.view.scene.getEngine()._gl.getExtension('WEBGL_lose_context');
+    const event = new Promise((r) => window.__cs.view.scene.getEngine().getRenderingCanvas().addEventListener('webglcontextlost', () => setTimeout(r, 0), { once: true }));
+    ext.loseContext();
+    await event;
+    const out = { picture: !!document.getElementById('held-picture') };
+    ext.restoreContext();
+    return out;
+  });
+  await page.waitForFunction(() => !window.__cs.view.scene.getEngine()._contextWasLost && !window.__cs.view.contextState().restoring, null, { timeout: T(60000) }).catch(() => {});
+  await building(false);
+  await page.waitForFunction(() => window.__cs.view.seatCount === 1 && !window.__cs.input.blocked, null, { timeout: T(60000) }).catch(() => {});
+  const after = await now();
+  check(!lost.picture && after.views === 1 && after.huds === 1 && !(await page.evaluate(() => window.__cs.heldOverlay())) && (await same()) === 1, `the graphics context lost while it is held: the picture goes at once, the change goes through (${JSON.stringify([lost, after])})`);
+
+  // Player 1 is dead, then watching, as player 2 sits down.
+  await sim(page, (m, me) => { me.invulnerable = false; m.kill(me, null, 'core.rockets'); me.respawnTick = Infinity; });
+  await page.waitForFunction(() => !window.__cs.local.alive, null, { timeout: T(20000) }).catch(() => {});
+  await askIf();
+  await press(1, 0);
+  const dead = (await seated()) && (await gone());
+  check(dead && (await page.evaluate(() => !window.__cs.local.alive)) && (await same()) === 2, `player 1 is dead: player 2 sits down and stands, player 1 waits on (${JSON.stringify(await now())})`);
+  await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+  check(await page.waitForFunction(() => window.__cs.local.alive, null, { timeout: T(20000) }).then(() => true, () => false), 'player 1 is back');
+  await act(2);
+  await alone();
+  await gone();
+  await page.click('#pause-spectate');
+  await page.waitForFunction(() => window.__cs.spec(), null, { timeout: T(20000) }).catch(() => {});
+  await pause();
+  await askIf();
+  await press(1, 0);
+  const watched = (await seated()) && (await gone());
+  const watching = await now();
+  check(watched && watching.views === 2 && (await page.evaluate(() => !!window.__cs.spec())) && (await same()) === 1, `player 1 is watching: player 2 sits down and plays, player 1 watches on (${JSON.stringify(watching)})`);
+
+  // The match ends while the picture is up.
+  await building(true);
+  await act(2);
+  await held();
+  // (The next match waits: this is about the end of this one.)
+  await sim(page, (m) => { m.endMatch(); m.phaseEndTick = Infinity; });
+  await page.waitForFunction(() => window.__cs.phase() === 'intermission', null, { timeout: T(20000) }).catch(() => {});
+  await frames(2);
+  await building(false);
+  const over = await gone();
+  const end = await page.evaluate(() => ({ phase: window.__cs.phase(), views: window.__cs.view.seatCount, blocked: window.__cs.input.blocked }));
+  check(over && end.phase === 'intermission' && end.views === 1 && !end.blocked, `the match ends while it is held: the change goes through and the picture goes (${JSON.stringify(end)})`);
+  check(errs.length === 0, `the held picture: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
 }
 
@@ -35412,7 +35596,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

@@ -81,6 +81,8 @@ export class HeldPicture {
     /** The element it lies right under (the pause menu). */
     private readonly under: HTMLElement,
     private readonly programs: Programs,
+    /** The change is through (the dissolve begins), or called off with everything else. */
+    private readonly through: () => void = () => undefined,
   ) {
     game.addEventListener('webglcontextlost', this.lost);
   }
@@ -145,9 +147,10 @@ export class HeldPicture {
 
   /** Away at once, and what was asked for with it (the match ends, another map loads behind its own screen). */
   drop(): void {
-    this.next = this.now = null;
-    this.watch = null;
+    const was = this.busy;
+    this.forget();
     this.remove();
+    if (was) this.through();
   }
 
   dispose(): void {
@@ -188,6 +191,7 @@ export class HeldPicture {
     this.now = null;
     this.watch = null;
     if (this.picture) this.going = now;
+    this.through();
   }
 
   private remove(): void {
