@@ -2,7 +2,7 @@
 
 26 December 2026, 18:00 UTC, St. Jasper's helper session (lane A). Branch `wip/stj-halls-20261226`, on be8a995a0ad (main 5bca1d9e8 with Collection and lane B's round 14). Five commits, one a hall, in the owner's order (their yes: 16:44 UTC), laid by `land-parts.sh`; the map after them is commit 5588693bf.
 
-**In short: the map equals the last rehearsal in every count, every check on it is green, and the halls look like the approved sheets.** Not run yet: `pnpm prepush`. It comes once main holds Collection and lane B's round and is merged in here.
+**In short: the map equals the last rehearsal in every count, every check on it is green, and the halls look like the approved sheets.** `pnpm prepush` passed on 88e974152 (main f7a446bc8 merged in, the map unchanged): 124 test files, 2,542 tests, typecheck and content check. On main since 19:01 UTC (19f3edb41).
 
 | Hall | Steps | Its lists' own number |
 |---|---|---|
@@ -29,7 +29,7 @@
 | Bots' ways | 1,888 of 1,888; none more than 5 m longer or shorter (longest gain 2.4 m) |
 | Stairs of the five halls, small, standard and large body, walking and running, both ways | 120 of 120; least room over a way 2.25 m, the large body stands 2.12 m |
 | Starts | all three sizes can stand at all 41 and walk off; none moved |
-| Things in walls (more than 4 cm) | new: paintings 4 cm into their frames in DeVarne, and a leaf of its porch door 7 cm into the bay behind it; both looked at from near, nothing shows |
+| Things in walls (more than 4 cm) | new: only two sets of paintings 4 cm into their frames in DeVarne; looked at from near, nothing shows. (This page first named a leaf of the porch door too: it stood on the old map and is gone with the halls) |
 | Test files that read this map (35) | 898 tests green |
 | `pnpm typecheck`, `pnpm content:check` | right |
 
@@ -43,10 +43,29 @@
 - **The views stand close to the sheets' views, not on the same spot.** The science room is the one on the second floor; the sheet shows the one on the ground floor.
 - DeVarne's front, Wexcombe's east end and the clock tower's door are in the shade at 15:00 on both sides, as the approved sheets say.
 
+## Matches with bots, added at 20:00 UTC
+
+Five modes (team deathmatch, flags, hills, free for all, elimination), two seeds, three minutes each, the same on every map. Averages a match:
+
+| | Before the halls | With the halls | With [gym and grounds](GROUNDS.md) |
+|---|---|---|---|
+| Bots stuck | 26.7 | 28.9 | 20.6 |
+| Searches for a way that failed | 0 | 0.5 | 0.5 |
+| Killed at a start | 1.1 | 0.7 | 0.6 |
+| Map covered | 21.5 % | 22.1 % | 22.4 % |
+| Kills | 76.6 | 74.1 | 68.7 |
+| Bots inside a wall | 0 | 0 | 0 |
+
+Nothing is clearly worse; ten matches a map are too few for more than that.
+
+Draws in the picture from the edge starts looking in, High, 64 players, limit 650: 579 before (`spawn_2912`); 589 with the halls (`spawn_2911`); 595, 617, 597 and 605 with the grounds (`spawn_2912`, `_2911`, `_2935`, `_2918`).
+
 ## Not tried
 
-Matches with bots, a phone, a real graphics card, the browser tests, and the other classrooms and offices one by one (they were looked at with the drafts, not on this map).
+A phone, a real graphics card, the browser tests, and the other classrooms and offices one by one (they were looked at with the drafts, not on this map).
 
 ## Next to it
 
-[Where the drill course and the red tower could go](COURSE-PLACE.md): two places, with plans, pictures and first checks. Not on the map.
+[Where the drill course and the red tower could go](COURSE-PLACE.md): two places, with plans, pictures and first checks. The owner chose the first, the north road, on 26 December, 18:51 UTC.
+
+[The chapel's open middle aisle and its glass](CHAPEL.md).

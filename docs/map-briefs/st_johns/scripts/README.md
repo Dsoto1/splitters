@@ -106,6 +106,7 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `bars.mts` | the same as MapMaker's bars, with draws and size | `… bars.mts <tree> <map> …` | 5 s |
 | `kinds.mts` | how often each kind of prop stands on the map; with a pattern, where | `… kinds.mts <tree> <map> [pattern]` | 4 s |
 | `heights.mts` | does what a list sets down stand on its floor (`**` = no) | `… heights.mts <tree> <map> <list.json>` | 4 s |
+| `aisle.mts` | what the chapel's middle aisle lets people see: the line along it, who sees the start in it, how far one sees in from outdoors | `… aisle.mts <map> …` | 40 s a map |
 | `samebag.py` | what differs between two map files, whatever the order | `python3 samebag.py a.json b.json` | 1 s |
 | `phone.sh` | draws, triangles and materials of 34 views on Low at a phone's size, map beside map | build once: `cd <tree>/packages/client && node node_modules/vite/bin/vite.js build --outDir <build>`; then `phone.sh <build> <port> <out folder> today=<map> new=<map>` | build 4 min and 1.3 GB; 8 min a map |
 
