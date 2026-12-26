@@ -7,6 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: Lantern Hall has a round stone arch on its annex's west wall and dark red boards on its upper floor.
+- St. Jasper's Military Academy: Wexcombe has windows on its east end; the clock tower has a stair and a door frame in dressed stone, a duty desk at the stair's head and a bell in its belfry.
+- St. Jasper's Military Academy: Aldergrove has a bedroom for four cadets, a common room and the cadet officers' room upstairs, each behind a wide arched window, and its main door has arched leaves.
+- St. Jasper's Military Academy: Brennock has classrooms for science, history and maps, field lessons, study and music, and windows on both ends.
+- St. Jasper's Military Academy: DeVarne's offices are furnished, each for its own work (records, duty, registrar, meetings, the commandant), and its north door is a broad stone porch with one double door.
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.
