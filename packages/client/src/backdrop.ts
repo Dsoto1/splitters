@@ -1253,7 +1253,7 @@ function edgeHeight(doc: MapDocument, x: number, z: number, floor: number): numb
   return vertexY(t, c, r);
 }
 
-function skyFor(backdrop: Backdrop, doc: MapDocument): SkyDefinition {
+export function skyFor(backdrop: Backdrop, doc: MapDocument): SkyDefinition {
   const sky = SKIES.get(backdrop.sky) ?? SKIES.get('plain')!;
   if (sky.id !== 'plain') return sky;
   // The theme's flat colour.

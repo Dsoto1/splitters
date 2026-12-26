@@ -23,7 +23,7 @@ import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
-import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
+import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteLine } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
@@ -12323,15 +12323,6 @@ async function mobileFlow(browser) {
   await page.waitForFunction(() => !document.getElementById('touch-ui').hidden && document.getElementById('pause').hidden, null, { timeout: T(5000) }).catch(() => {});
   check(await page.isVisible('#touch-ui .tc-pad') && (await page.isVisible('#touch-ui .tc-fire')) && (await page.isVisible('#touch-ui .tc-wheel')), 'Resume starts touch play: pad, Fire and Weapons buttons show (no pointer lock)');
   await page.screenshot({ path: `${ARTIFACTS}/mobile-play.png` });
-  await mobileHudChecks(page, touch, 'Pixel 7');
-  // Other phones sideways: an S25+-like 832 × 384 and a short Galaxy S9+-like 658 × 320 (the same page, resized).
-  for (const [w, h, label] of [[832, 384, 'S25+ 832x384'], [658, 320, 'S9+ 658x320']]) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h], { timeout: T(5000) }).catch(() => {});
-    await mobileHudChecks(page, touch, label);
-    await page.screenshot({ path: `${ARTIFACTS}/mobile-hud-${w}x${h}.png` });
-  }
-  await page.setViewportSize({ width: phone.viewport.height, height: phone.viewport.width });
 
   // Move: push the pad forward.
   const pad = await centre('#touch-ui .tc-pad');
@@ -12453,7 +12444,40 @@ async function mobileFlow(browser) {
   check(await page.waitForFunction(() => !document.getElementById('pause').hidden && document.getElementById('touch-ui').hidden, null, { timeout: T(5000) }).then(() => true, () => false), 'the pause button opens the pause menu and hides the controls');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
+}
+
+/**
+ * A phone's HUD in a match, sideways, at three sizes (the panels, the feed, the power-ups and every button clear of one
+ * another and to be read), then the touch layout left-handed and Large. `mobile`'s until 2026-12-25 (LONG-FLOWS).
+ */
+async function mobilehudFlow(browser) {
+  const phone = devices['Pixel 7'];
+  const ctx = await browser.newContext({ ...phone, viewport: { width: phone.viewport.height, height: phone.viewport.width }, screen: { width: phone.screen.height, height: phone.screen.width } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  // (You alone on the range, as in `mobile`.)
+  await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=1`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 1 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await fight(page, true);
+  await page.waitForFunction(() => !document.getElementById('touch-ui').hidden && document.getElementById('pause').hidden, null, { timeout: T(5000) }).catch(() => {});
+  await mobileHudChecks(page, touch, 'Pixel 7');
+  // Other phones sideways: an S25+-like 832 × 384 and a short Galaxy S9+-like 658 × 320 (the same page, resized).
+  for (const [w, h, label] of [[832, 384, 'S25+ 832x384'], [658, 320, 'S9+ 658x320']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h], { timeout: T(5000) }).catch(() => {});
+    await mobileHudChecks(page, touch, label);
+    await page.screenshot({ path: `${ARTIFACTS}/mobile-hud-${w}x${h}.png` });
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
   await mobileTouchLayout(browser);
+}
+
+/** The menus on phones of several sizes, and a map's lamps on a phone: `mobile`'s until 2026-12-25 (LONG-FLOWS). */
+async function mobilemenusFlow(browser) {
   await mobileMenus(browser);
   await mobileLamps(browser);
 }
@@ -23924,8 +23948,18 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       const { frames, errors: grabErrors } = await takeFrames(page, W, H);
       clockErrors.push(...grabErrors);
       const r = analyseFrames(frames, FPS);
-      // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+      // (One brightening or darkening of a wide part of the screen, however rare: reported, not judged yet.)
+      const views = split ? await page.evaluate(([w, h]) => {
+        const all = window.__cs.view.scene.getEngine().getRenderingCanvas().getBoundingClientRect();
+        const x = (v) => Math.round(((v - all.left) / all.width) * w);
+        const y = (v) => Math.round(((v - all.top) / all.height) * h);
+        return [...document.querySelectorAll('.hud-split')].map((e) => e.getBoundingClientRect()).map((r) => [x(r.left), y(r.top), x(r.right) - x(r.left), y(r.bottom) - y(r.top)]);
+      }, [W, H]) : [];
+      const whole = oneChange(stats, FPS);
+      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, whole, split ? oneChangeByView(stats, FPS, views) : whole));
+      if (split) check(views.length === seats && views.every(([a, b, c, d]) => a >= 0 && b >= 0 && c > 0 && d > 0 && a + c <= W && b + d <= H), `${mo.name}: each player's view has its place in the frame (${JSON.stringify(views)})`);
+      // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       let activity = 0;
       // (Each frame's count of samples that moved, in the report: where in the recording the moment showed, and how much.)
       const movedPer = [];
@@ -26883,15 +26917,18 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
  * panel), R3 gives them the chase camera (their own character at the wheel, in their own view too) without touching
  * the saved choice, and the left stick drives it, predicted for them as the first player's driving is. Out again,
  * their own eyes and weapon are back. The first player stays on foot, their view their own throughout.
+ *
+ * A small page: it reads where things stand and what the HUDs say, never the picture. At 1280 x 720 a frame of the two
+ * views took 5.5 s here (2.5 s now), and the drive's 34 frames were still being drawn 230 s after they were stepped:
+ * the next button waited for them (LONG-FLOWS; 512 s before, on GitHub up to 817).
  */
 async function splitscreen6Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   // The match on the page and the page's clock ours (`stepped`): the drive below is stepped a frame at a time, so the
   // buggy stops at the same place on any runner (RECUR-SS6). The second player driving in real time, with the match in
   // its worker, is `splitdrive`.
-  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true });
-  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
-  // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
+  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
+  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes.
   await sim(page, (m) => void (m.phaseEndTick = Infinity));
   await empty();
   // Until the bots are held they fight, on a slow runner for a minute or more, and their crossfire wrecks the buggy
@@ -27005,10 +27042,27 @@ async function splitscreen6Flow(browser) {
     `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs, thrownAfter })})`,
   );
 
+  await context.close();
+}
+
+/**
+ * Split screen, each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"), on Cedar Lane's
+ * street: `splitscreen6`'s last check until LONG-FLOWS, in a match of its own. A small page: it reads how bright each
+ * half is on average.
+ */
+async function spliteyesFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
+  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
+  // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
+  await sim(page, (m) => void (m.phaseEndTick = Infinity));
+  // (The place in the open street where the second player got out of the buggy.)
+  const at = [1.7, 0.2, 3.47];
+  await put(second, at);
+
   // Each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"). From the same eye, the second
   // player's eye held at its most (a dark room's lift) and the first's off: only the bottom view is brighter, and between
   // frames the world's exposure is the first player's.
-  // The clock is stopped again and stepped, and the frame read off the canvas as it is drawn (grabStill). A
+  // The clock is stopped and stepped, and the frame read off the canvas as it is drawn (grabStill). A
   // page.screenshot waits for several more frames of the running game: with the graphics slowed tenfold it took 85 of its
   // 90 s (SS6-SHOT; it ran out on CI, run 50975105983). The read waits for the nine frames too: 80 s
   // slowed the same, and about 230 s on that CI runner by its pace up to the screenshot. So it has a limit of its own,
@@ -27028,7 +27082,7 @@ async function splitscreen6Flow(browser) {
     return Promise.race([read, late]).finally(() => clearTimeout(timer));
   };
   const eyeErrors = [];
-  await put(null, await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; }));
+  await put(null, at);
   await look(0, 0.4, -0.1);
   await look(1, 0.4, -0.1);
   const halves = async (what) => {
@@ -27062,6 +27116,7 @@ async function splitscreen6Flow(browser) {
     !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6 && eyeErrors.length === 0,
     `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between, eyeErrors })})`,
   );
+  check(errs.length === 0, `each view's eye adaptation: no page errors (${errs.join('; ')})`);
   await context.close();
 }
 
@@ -27435,7 +27490,8 @@ async function splitposereverseFlow(browser) {
  * mesh's world x, read inside the map's draw), and again with the per-view shadow pose off (the fault it guards).
  */
 async function splitposeshadowFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high' });
+  // (A small page, as splitpose's: it reads where the body stands in each cascade's map, never the picture.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high', size: { width: 640, height: 360 } });
   // (A check at each stage: on CI the load alone takes minutes at High, and a flow is ended after 900 s with no check.)
   const loaded = await page.evaluate(() => ({ views: window.__cs.view.seats.length, own: window.__cs.view.atmosphere.seatCascadeCount }));
   check(loaded.views === 2 && loaded.own === 1, `Iron Compound at High in two views, the second player with shadow cascades of their own (${JSON.stringify(loaded)})`);
@@ -28515,8 +28571,8 @@ async function compactFour(page) {
 
 /**
  * Split screen, three and four players (docs/SPLIT_SCREEN.md, sections 2 and 11, step 3; owner, 2026-12-15: "start 3
- * and 4 player split screen"): `?seats=3` and `?seats=4` with four controllers, a match on a small map, each seat
- * its own quarter, its own HUD and character, driven by its own controller.
+ * and 4 player split screen"): the couch screen with four, through to the match it starts. The match itself, each seat
+ * its own quarter, its own HUD and character, driven by its own controller: `splitfour` and `splitscreen12` (`quarters`).
  */
 async function splitscreen11Flow(browser) {
   const pics = process.env.SPLIT_PICS;
@@ -28591,6 +28647,10 @@ async function splitscreen11Flow(browser) {
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
+}
+
+/** Four players in a match, a quarter of the screen each: `splitscreen11`'s until 2026-12-25 (LONG-FLOWS). */
+async function splitfourFlow(browser) {
   await quarters(browser, 4);
 }
 
@@ -28602,7 +28662,7 @@ async function splitscreen12Flow(browser) {
 /** `n` players (three or four) in Hostage Rescue on a small map, a quarter of the screen each. */
 async function quarters(browser, n) {
   const pics = process.env.SPLIT_PICS;
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const context = await browser.newContext({ viewport: n === 4 ? { width: 640, height: 360 } : { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
   const errs = [];
@@ -28617,6 +28677,12 @@ async function quarters(browser, n) {
   await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
   await splitPlay(page);
+  if (n === 4) {
+    // (Loaded in a small window, as four views draw slowly in software; every check is at 1280 x 720, once drawn there.)
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForFunction(() => innerWidth === 1280 && window.__cs.view.scene.getEngine().getRenderWidth() === 1280, null, { timeout: T(20000) }).catch(() => {});
+    await page.evaluate(() => new Promise((r) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => r())));
+  }
   const r = await page.evaluate((n) => {
     const c = window.__couch;
     const box = (el) => {
@@ -30082,6 +30148,48 @@ async function cardAboveVote(page, w, h, who = '') {
 }
 
 /**
+ * In the page: every HUD in `huds` as it is while its player waits for their next life (their own banner up) with a bot
+ * playing for them, and a use prompt written on purpose. What overlaps, by who plays with what. Written, read and put
+ * back in one step: the game writes all of it every frame.
+ */
+function awayWhileDown(huds) {
+  const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+  const over = (p, q) => q[2] > q[0] && Math.min(p[2], q[2]) > Math.max(p[0], q[0]) && Math.min(p[3], q[3]) > Math.max(p[1], q[1]);
+  const html = document.documentElement;
+  const touch = html.classList.contains('touch');
+  const out = [];
+  for (const [i, hud] of huds.entries()) {
+    const root = hud.root;
+    const [banner, prompt] = ['#banner', '#prompt'].map((q) => root.querySelector(q));
+    const was = [banner.textContent, banner.className, hud.bannerOwn, prompt.innerHTML, hud.waitLabel];
+    for (const [by, text] of [['keys', 'A bot plays for you. Move or press a key to take over.'], ['pad', 'A bot plays for you. Move or press a button to take over.'], ['touch', 'A bot plays for you.\nTouch the screen to take over.']]) {
+      html.classList.toggle('touch', by === 'touch');
+      for (const label of ['Respawning…', 'Down: back at the next wave']) {
+        hud.waitLabel = label;
+        hud.setStatus('playing', 60, false, null);
+        hud.setAwayLine(text);
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        const line = root.querySelector('.away-line');
+        const [at, view] = [box(line), box(root)];
+        const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+        // (The banner's box is as wide as the view: its words are what counts.)
+        const words = document.createRange();
+        words.selectNodeContents(banner);
+        const others = { wait: box(words), prompt: box(prompt), crosshair: [x - 10, y - 10, x + 10, y + 10] };
+        const on = Object.keys(others).filter((k) => over(at, others[k]));
+        if (on.length || !banner.classList.contains('own') || at[2] <= at[0] || at[0] < view[0] || at[2] > view[2] || at[1] < view[1] || at[3] > view[3])
+          out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}`, by, label, on, line: at, ...others, view });
+      }
+    }
+    html.classList.toggle('touch', touch);
+    hud.setAwayLine(null);
+    [banner.textContent, banner.className, hud.bannerOwn, prompt.innerHTML, hud.waitLabel] = was;
+  }
+  return out;
+}
+
+
+/**
  * The pause after a match held for a look: `ticks` of it to go, always, until the next hold or null (let go; the vote on
  * the next map follows it, sim/mapVote.ts `closeAt`). One step of the match drops the hold before and takes this one:
  * between two calls a slow page's match went on to the next map (CI, 2026-12-24).
@@ -30101,7 +30209,8 @@ const holdPause = (page, ticks) =>
  */
 async function hudInViews(page, n) {
   const size = page.viewportSize();
-  const bad = { cam: [], alt: [], shield: [] };
+  const bad = { cam: [], alt: [], shield: [], wait: [] };
+  await page.evaluate(`window.awayWhileDown = ${awayWhileDown}`);
   for (const [w, h, cams] of [[1280, 720, true], [960, 540, false], [844, 390, true], [640, 360, false]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
@@ -30209,13 +30318,14 @@ async function hudInViews(page, n) {
         }
         return out;
       })();
-      done({ cam, alt, shield });
+      done({ cam, alt, shield, wait: awayWhileDown([window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) });
     }))), cams);
-    for (const k of ['cam', 'alt', 'shield']) bad[k].push(...seen[k]);
+    for (const k of ['cam', 'alt', 'shield', 'wait']) bad[k].push(...seen[k]);
   }
   check(bad.cam.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad.cam)})`);
   check(bad.alt.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad.alt)})`);
   check(bad.shield.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad.shield)})`);
+  check(bad.wait.length === 0, `${n} players: down and idle, the line that a bot plays for you is clear of your own wait, of a use prompt and of the crosshair in each view, by keys, controller and touch (${JSON.stringify(bad.wait)})`);
   await shieldTriggers(page, n);
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
@@ -33826,6 +33936,19 @@ async function chathostFlow(browser) {
     const away = await line();
     check(quiet && away?.text === 'A bot plays for you. Move or press a key to take over.' && !away.on.length && away.inside, `chat: an idle friend's own page says that a bot plays for them and how to take over (${quiet}, ${JSON.stringify(away)})`);
     await pic(friend, 'away-line');
+    // The same while they wait for their next life, whose line stands above: a prompt written on purpose is not on it (AWAY-LINE-PROMPT).
+    const down = await friend.evaluate(`(${awayWhileDown})([window.__cs.hud])`);
+    check(down.length === 0, `chat: down and idle, that line is clear of the wait, of a use prompt and of the crosshair, by keys, controller and touch (${JSON.stringify(down)})`);
+    // Whoever is idle can be written to: with nobody else in the match, Enter opens the box all the same (CHAT-TO-IDLE).
+    await playWithoutMouse(host);
+    await host.keyboard.press('Enter');
+    const opened = await host.waitForFunction(() => window.__cs.chatBox.open, null, { polling: 100, timeout: T(10000) }).then(() => true, () => false);
+    if (opened) {
+      await host.keyboard.type('are you there');
+      await host.keyboard.press('Enter');
+    }
+    const still = await host.evaluate((s) => window.__cs.hud.rosterOf(s)?.aw, at);
+    check(opened && still === 'Friend' && (await sees(friend, 'Hosty: are you there', T(opened ? 90000 : 0))), `chat: Enter opens the box for an idle friend, the only other person, and they get the line (${opened}, ${still}, ${await lines(friend)})`);
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
     await host.evaluate(() => {
@@ -33842,6 +33965,9 @@ async function chathostFlow(browser) {
     const cardName = await host.evaluate(() => document.getElementById('player-card')?.textContent ?? '');
     check(kick && /Friend/.test(cardName) && !/\(away\)/.test(cardName), `chat: the host sees Mute chat and Kick on a friend's card, idle as they are, with their name (${kick}, ${cardName.slice(0, 80)})`);
     await pic(host, 'kick-card');
+    // A line of theirs has their name as it is, also while the board says "(away)" (AWAY-CHAT).
+    await friend.evaluate(() => window.__cs.transport.sendChat('sent while away', false));
+    check(await sees(host, 'Friend: sent while away'), `chat: a line of an idle friend has their name without "(away)" (${await lines(host)})`);
     // Any key takes over, and the line goes as the roster says it.
     await friend.keyboard.press('j');
     const back = await friend.waitForFunction(() => window.__cs.hud.rosterOf(window.__cs.slot)?.bot === false && document.querySelector('#hud > .away-line').hidden, null, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
@@ -34970,7 +35096,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
