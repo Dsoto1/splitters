@@ -267,7 +267,7 @@ Seconds until the loading screen goes, on Low, three runs each in turns (means).
 | Fernwood Moon | faster grid | 0.46 to 0.48 | 28.5 | 25.9 | 2.6 |
 | Sandfall Colosseum | as on `wip/room-sun` | 0.4 to 0.8 | 48.8 | 48.1 | 0.7 |
 
-- The faster grid saves what it should in its own time. **The whole loading doesn't show it:** runs of one kind differ by up to 4 s, and something besides the grid costs 1 to 2 s. The shaders behind the loading screen are my guess (they took 0.4 to 1.7 s longer); I haven't taken it apart.
+- The faster grid saves what it should in its own time. **The whole loading doesn't show it:** runs of one kind differ by up to 4 s, and something besides the grid costs 1 to 2 s. The shaders behind the loading screen were my guess; **that was wrong, see section 7.**
 - St. Jasper's grid with the faster build: 0.28 s (one run).
 - On a phone with a quarter of this machine Iron Maw's grid would be about 3.5 s, by arithmetic only. If that is too long: make the grid in a worker while the map loads, or save it with the map's build.
 
@@ -277,4 +277,48 @@ The glass we lay as blocks is an opaque façade picture, not a pane.
 - **Serene City:** a canopy over a raised deck. The deck does lose its sun, and on High the canopy shades it too. The ground below the deck doesn't change with the glass.
 - **My recommendation: no rule.** Leaving glass out by its material would take up to 2.4 % of the indoors away elsewhere (Apex Ring; Express Lobby 1.7 %), and on High this glass throws a shadow.
 
-**Still open:** the owner's yes; a real phone's picture time, loading and memory; what costs the other 1 to 2 s of loading; the flows once more with the words-and-grid patch in.
+**Still open:** the owner's yes; a real phone's picture time, loading and memory. (The loading and the flows: section 7.)
+
+## 7. The loading taken apart (26 December, on 5f1a81adc)
+
+Iron Maw and Fernwood Moon, Low, off and new in turns in one browser, four pairs each, every call to the graphics card counted. Software drawing, no phone.
+
+**In short:** the plugin builds no extra program. What loading takes longer is the room calculation inside the map's build, and it is now less than half of what it was (`patches/room-sun-faster-loading.patch`, against 5f1a81adc). The picture is the same, byte for byte, on all 90 maps.
+
+### Your questions
+- **Does the plugin build extra programs beside the old ones? No.** Fernwood Moon 139 with and without, Iron Maw 129 with and without (one run in four has 130, or 141, on either side). No program is built twice. 61 and 51 of them carry the rooms' lines. The time spent waiting for them jumps between 0.7 and 2.4 s on both sides, with no direction to it.
+- **The picture's upload:** 6 to 8 ms.
+- **The first frames:** as many frames behind the loading screen (about 210 to 240) and as much time in them, both ways.
+- **Does anything wait for the picture that could go on?** Yes: the map's build stands still while it is worked out; nothing reads it before the first frame. It could go into a worker. I haven't done that: with what is left it is worth it only if the phone says so.
+
+### What it was, and is
+Milliseconds in the browser: the grid, the picture made of it, its blocks.
+
+| Map | 5f1a81adc | Sum | With the patch | Sum |
+| --- | --- | --- | --- | --- |
+| Iron Maw | 841 + 493 + 186 | 1,520 | 460 + 59 + 72 | 590 |
+| Fernwood Moon | 455 + 198 + 82 | 735 | 234 + 74 + 51 | 360 |
+
+My earlier table gave only the first of the three, so the picture and its blocks were missing from it.
+
+Seconds until the loading screen goes (means of four pairs):
+
+| Map | Build | New | Off | Longer by |
+| --- | --- | --- | --- | --- |
+| Iron Maw | 5f1a81adc | 36.6 | 34.7 | 1.9 |
+| Iron Maw | with the patch | 34.2 | 33.1 | 1.1 |
+| Fernwood Moon | 5f1a81adc | 26.1 | 25.5 | 0.7 |
+| Fernwood Moon | with the patch | 26.0 | 25.1 | 0.9 |
+
+- **The whole loading is too rough to show the gain on Fernwood Moon:** runs of one kind differ by up to 2 s in the browser. Up to where the map stands, which jitters least, the patch build is longer than off by 0.7 s (Iron Maw) and 0.4 s (Fernwood Moon), which is the calculation and little else. I can't prove that the rest of the difference is only jitter.
+- Three more pairs on Fernwood Moon with a fresh browser each, before the patch: 1.1 s longer.
+
+### What the patch does
+Most of a map is sky: the two passes that make the picture stop where each column sees the sky, and blocks with nothing in them are passed over. In the grid, a step across a corner asks first what is cheap to ask. No rule changes.
+
+### Checks on the final code
+- The same picture on all 90 maps as before the patch, the typecheck, the grid's nine tests.
+- **All ten flows you named pass** with `CI=1`: visual, flashing11, flashingSplit5, warmvariants, warmvariants2, mobile, iphone, editortools, splitlamps, sceneretention. No baseline changed.
+- **High beside the tunnel** (`pictures/53-low-tunnel-high.jpg`): the dashboard is 116 on Low today, 95 new, 101 on High; the sunlit wall on the left is dark on both the new Low and High.
+
+**Still open:** the owner's yes; a real phone's picture time, loading and memory.
