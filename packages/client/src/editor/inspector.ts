@@ -48,7 +48,7 @@ import {
   SURFACE_SLOT_LABELS,
   SURFACE_SLOTS,
   takesGround,
-  tileHasMetal,
+  tileSlots,
   updateTileCommand,
   upperFloorLevels,
   type DressDensity,
@@ -322,11 +322,9 @@ export class Inspector {
       $<HTMLSelectElement>('ed-scope').value = scope.value;
     });
     el.append(row('Apply to', scope));
-    // The roof's top only where the room has a roof (room option Ceiling).
-    const roofed = !!t.options?.ceiling && t.options.ceiling !== 'open';
-    // Metal (bars, barred gates) only where the tile has some.
-    const metal = !!t.surfaces?.metal || tileHasMetal(coreCatalog.get(t.tile), t);
-    for (const slot of SURFACE_SLOTS) if ((slot !== 'roof' || roofed || t.surfaces?.roof) && (slot !== 'metal' || metal)) el.append(this.surfaceRow(t, slot));
+    // What this tile shows paint on, no more (a platform has no walls), and what is painted already, so it can be taken off.
+    const shown = tileSlots(doc, t);
+    for (const slot of SURFACE_SLOTS) if (shown.includes(slot) || t.surfaces?.[slot]) el.append(this.surfaceRow(t, slot));
     el.append(idLine(t.id));
   }
 

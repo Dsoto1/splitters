@@ -31,6 +31,7 @@ import {
   styleKey,
   surfaceLayer,
   themeChangeImpact,
+  tileSlots,
   type MapDocument,
   type MapEntity,
   type PieceScope,
@@ -435,5 +436,37 @@ describe('groundLayerAt: the ground under Ground paint', () => {
     expect(corner).toEqual({ material: 'core.pbr_sand', base: 'core.pbr_gravel', theme: 'ground.quarry', painted: true });
     expect(groundLayerAt(t, 0.5, 0.5)).toEqual({ material: 'core.pbr_gravel', base: 'core.pbr_gravel', theme: 'ground.quarry', painted: false });
     expect(groundLayerAt(t, 1000, 0)).toBeNull();
+  });
+});
+
+// TILE-SURFACES: MapMaker's tile card offered floor, walls, pillars, underside and trim on every tile: a platform's walls,
+// a room's pillars where it has none. Paint on those is on nothing. Metal was offered by the tile's walls alone, not on a stairwell's rails.
+describe('the surfaces a tile shows (its card offers paint for these)', () => {
+  const tile = (id: string, more: Partial<TilePlacement> = {}): TilePlacement => ({ id: 'tile_one', tile: id, x: 3, y: -2, z: 1, rotation: 1, ...more });
+  const doc = makeMap([], []);
+  const of = (id: string, more: Partial<TilePlacement> = {}) => tileSlots(doc, tile(id, more)).join(' ');
+
+  it('by kind, and by its walls and room options', () => {
+    expect(of('core.platform')).toBe('floor underside');
+    expect(of('core.room')).toBe('floor walls underside trim');
+    expect(of('core.room', { edges: { '0,0,0:E': 'bars' } })).toBe('floor walls underside trim metal');
+    expect(of('core.room', { options: { ceiling: 'roof' } })).toContain('roof');
+    expect(of('core.stairwell')).toContain('metal');
+  });
+
+  it('paint on one of them changes what is drawn; on any other nothing', () => {
+    const drawn = (t: TilePlacement) => {
+      const map = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [t] } };
+      const looks = [...buildMapGeometry(map), ...buildMapDecor(map)].flatMap((b) => {
+        if (b.kind === 'barrier') return [];
+        return ([[0, 1, 0], [0, -1, 0], [1, 0, 0]] as const).map((n) => (b.surface ? 'own' : resolveSurface(map, t, faceSlot(b, [...n])).material.id));
+      });
+      return looks.join();
+    };
+    for (const id of ['core.street', 'core.room', 'core.platform', 'core.stairwell', 'jungle.overgrown_ruin']) {
+      const plain = drawn(tile(id));
+      const shown = tileSlots(doc, tile(id));
+      for (const slot of ['floor', 'walls', 'solids', 'trim', 'metal'] as const) expect([id, slot, drawn(tile(id, { surfaces: { [slot]: { material: 'core.pbr_brick_old', tint: null } } })) !== plain]).toEqual([id, slot, shown.includes(slot)]);
+    }
   });
 });

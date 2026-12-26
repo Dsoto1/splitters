@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a tile's card offers paint only for the surfaces the tile shows; before, most tiles listed walls, pillars or trim they don't have, and a stairwell's rails were missing.
 - MapMaker: publishing an older copy of an official map really puts it live; before, it said "Published" while the game went on with its newer version.
 - MapMaker: a house whose basement you drew first takes no plinth, like one with a dug basement; before, the base was laid under the basement and its doors stood in the air.
 - MapMaker: a building set on a plinth takes along what stands in it: furniture, lights, pickups and player starts go up with the floor instead of staying inside the base.
