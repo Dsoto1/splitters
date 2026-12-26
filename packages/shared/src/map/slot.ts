@@ -170,8 +170,8 @@ export function slotCheck(official: MapDocument, map: MapDocument, opts: SlotChe
   // ---- where it is listed, and its card
   if (b.m.testOnly && !a.m.testOnly) say('error', 'slot.test', 'It is marked as a test map: no list would show it');
   if (mapTier(a.m) !== mapTier(b.m)) {
-    if (mapTier(b.m) === 'experimental') say('error', 'slot.tier', 'It is marked Experimental, as every new map is: the slot would leave Quick Play, the vote for the next map and the official rotations. Set it to Core: Map card → Saves and publishing → Tier');
-    else say('suggestion', 'slot.tier', 'It is marked Core: the slot joins Quick Play and the vote for the next map');
+    if (mapTier(b.m) === 'experimental') say('error', 'slot.tier', 'It is marked Experimental, as every new map is: the slot would leave the vote for the next map and be listed under Experimental. Set it to Core: Map card → Saves and publishing → Tier');
+    else say('suggestion', 'slot.tier', 'It is marked Core: the slot joins the vote for the next map and is listed with the core maps');
   }
   if (categoryLine(a.m) !== categoryLine(b.m)) say('suggestion', 'slot.category', `Listed under ${categoryLine(b.m)} instead of ${categoryLine(a.m)}`);
   if (a.m.name !== b.m.name) say('suggestion', 'slot.name', `The name becomes "${b.m.name}" ("${a.m.name}" now; matches a player has played keep the name they were played under)`);
