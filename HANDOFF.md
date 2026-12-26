@@ -115,6 +115,10 @@ By the Architecture session, page on `wip/stj-architecture`; no map file, no sha
 Branch `wip/couch-midmatch` 0ca09ede8 (main 0a1c9dbe3 in it); no check run yet, it waits for the lead's word. Page: docs/design/2026-12-26-couch-midmatch.md; pictures: docs/design/couch-midmatch/. State (08:46 UTC 12-26): step 1 stands. On 0ca09ede8 here: types, content, all eight unit shards (13,947 tests) and the flows `couchmid`, `couchheld`, `couchheldmore`, `flashingSplit6`, `splitscreen`, `splitscreen2`, `splitscreen10`, `splitscreen12` green. No server, protocol or map format change.
 - Files: `game/session.ts` (`sitCouch`, `dropCouch`, the pause row, the held picture round `view.render()`), new `game/couchJoin.ts` and `game/heldPicture.ts`, `game/padOwners.ts`, `game/pauseMenu.ts` (`pollPad`), `couchSeats.ts`, `couchGuests.ts`, `index.html` (one row), `style.css` (one rule), `game/view.ts` (`setSeats`, `laySeats`) and `game/atmosphere.ts` (`setCameras` with `keep`, `oneViewAgain`: perf reads these), `e2e/run.mjs` and `e2e/flowMap.mjs` (new flows `couchmid`, `couchheld`, `couchheldmore`, `flashingSplit6`).
 
+## Claim (09:06 UTC 12-26, lane B's lead for the campus session): WATER-SHORTCUT, a count and a proposal
+
+Bots walk into deep water because the floor under it costs them nothing (QUEUE). Counting on five public maps with water on main f2f110fb5; then perhaps a try on `claude/cool-allen-ckicpb`. **Nothing is written in `nav/` or `sim/mapNav.ts`:** those are lane A's, and get a patch with a failing test and numbers. Before it, a short recount of STJ-ACCESS (use of St. Jasper's storeys since the open dorm halls), numbers only. The campus session looked at the campus round on main itself (18 views each on Low and High): nothing wrong.
+
 ## Claim (08:41 UTC 12-26, lane B's lead): SIDE-MIX, both sides' bots get the same characters
 
 - `wip/side-mix`: `ProfileDealer` in `bots/profile.ts`, `BotFiller`'s constructor in `sim/match.ts`, `new ProfileDealer(seed)` in ten `tools/bots` runners, `botSides`, `botParkedHull` and `botHeavyBudget` tests; no map, no hub, no format. Numbers at SIDE-MIX in QUEUE.
