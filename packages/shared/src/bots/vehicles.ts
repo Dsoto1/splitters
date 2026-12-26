@@ -99,6 +99,8 @@ export interface MountView {
   half?: readonly [number, number, number];
   /** Wedged where it stands (driven and going nowhere: the match's MountRt.wedged): nobody takes it till it is got out. */
   wedged?: boolean;
+  /** A vehicle an EMP has stopped (sim/emp.ts), the right way up: it stands by order, so who sits in it waits. */
+  stopped?: boolean;
   /** Its crew is shut in (MountArmour.sealed, the Tank): safe inside until it blows, and dead if still in when it does. */
   sealed?: boolean;
   /** Armoured (MountDef.armour taking under half of bullets' damage, the Tank): only what hurts vehicles wears it down. */
