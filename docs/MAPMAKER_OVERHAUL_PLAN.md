@@ -413,6 +413,15 @@ last, once the interface has settled.
   `client/editor/inspectorKeep.ts` `rebuildKeepingEdit`: every rebuild puts the field being typed in back (the same
   field by place and kind gets the focus, the typed value and the caret, when it still shows the value the typing
   started from). e2e `editorux` → `editorInspectorKeepChecks` (fails without the fix: the focus and value are gone).
+  Since 2026-12-26 (TAB-NEXT-FIELD) it keeps the rest too, in every panel with fields (inspector, Map settings, Sky,
+  Paths, Environment brush, Ground rules, Logic, Tile View). Saving a value builds the panel again a frame later, when
+  Tab or the pointer is already at the next field or button, and what was going on there went with the old panel: the
+  next field's focus (what was typed next went to the map: Backspace deleted the thing), a press held longer than a
+  frame (a browser sends no click for a button that is gone), an opened list. Three browser rules it goes by: a focused
+  field half typed says `change` as it is taken out of the page (silenced: "1" was saved of a "12"); a value put into a
+  field by script is never committed when the field is left (so it is typed again: `execCommand('insertText')`); a list
+  opened by script as the button goes up shuts again (50 ms later it stays). Ctrl+Z in a field with nothing typed in it
+  is the map's. e2e `editorux` → `editorTypedAcrossChecks` (ten checks, each failing without the fix).
 - **Stair feet.** `settle.ts` `terrainUnderFloors` (worked out, never stored) also brings ground a little under a
   step (a solid no taller than `PLAYER.maxStepHeight`) up to 2 cm under its base within one grid spacing; a floor's
   edge there stays 2 cm (not 5) under its top. Idempotent (a second pass changes nothing), checked on every shipped
