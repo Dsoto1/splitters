@@ -511,10 +511,13 @@ function storedNumbers(cmd: StoredCommand): number {
   return 0;
 }
 
-/** What a step changes beside the document (the name of the structure in the Structure Designer): taken back and done again with it. */
+/**
+ * What a step changes beside the document (the name of the structure in the Structure Designer): taken back and done
+ * again with it. Either may give words for what is said of it (a designer's Save undone: My structures keeps it).
+ */
 export interface StepBeside {
-  undo(): void;
-  redo(): void;
+  undo?(): string | void;
+  redo?(): string | void;
 }
 
 export interface HistoryEntry {
@@ -572,6 +575,8 @@ export class EditHistory {
    * stroke: each edit as it joins), or the document replaced (`reset`). MapMaker's budget bar counts from it.
    */
   onChange: ((change: HistoryChange) => void) | null = null;
+  /** The words of the step last taken back or done again on what it changed beside the document (StepBeside). */
+  saysBeside: string | undefined;
 
   constructor(
     private current: MapDocument,
@@ -646,6 +651,7 @@ export class EditHistory {
 
   undo(): string | undefined {
     this.endStroke();
+    this.saysBeside = undefined;
     const entry = this.undoStack.pop();
     if (!entry) return undefined;
     const back = replayStored(entry.command, this.current.terrain ?? null, false);
@@ -654,12 +660,13 @@ export class EditHistory {
     this.redoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: back.command, doc: this.current, undo: true });
-    entry.beside?.undo();
+    this.saysBeside = entry.beside?.undo?.() || undefined;
     return entry.label;
   }
 
   redo(): string | undefined {
     this.endStroke();
+    this.saysBeside = undefined;
     const entry = this.redoStack.pop();
     if (!entry) return undefined;
     const again = replayStored(entry.command, this.current.terrain ?? null, true);
@@ -667,7 +674,7 @@ export class EditHistory {
     this.undoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: again.command, doc: this.current });
-    entry.beside?.redo();
+    this.saysBeside = entry.beside?.redo?.() || undefined;
     return entry.label;
   }
 

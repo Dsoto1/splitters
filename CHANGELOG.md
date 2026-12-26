@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
+- MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.
 - MapMaker: "Settle on ground" sets a picked thing down on the floor under it on any storey, however little it hovers, with what stands on it if that is picked too; before, a chair just over an upper floor stayed in the air.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.

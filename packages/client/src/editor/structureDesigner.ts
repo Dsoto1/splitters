@@ -232,7 +232,9 @@ export class StructureDesigner {
     try {
       r = saveStructureCommand(map.doc, d, { id, displayName: name, prev: s.prev, moved: movedInFrame(s.place, d), looks, ...(s.thumb ? { thumb: s.thumb } : {}) });
       if (r.refused) return this.app.toast(`Can't save: ${r.refused}`, true);
-      map.execute(r.label, r.command);
+      // (Undo on the map takes its copies back, not your library's: said then, and Update to rev N is on its card.)
+      const rev = r.def.building.rev;
+      map.execute(r.label, r.command, { undo: () => (this.app.pieces.myPieces.get(id)?.building?.rev === rev ? `My structures keeps rev ${rev}` : undefined) });
     } catch (e) {
       return this.app.toast(`Can't save: ${(e as Error).message}`, true);
     }

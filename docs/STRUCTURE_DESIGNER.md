@@ -91,7 +91,8 @@ the mode tabs. It opens:
   (2026-12-22: they were, and what one set in them was lost).
 - **Undo.** The designer has its own undo history while it is open, with a name typed in the inspector as a step of its
   own (the name is no part of the scratch map: `EditHistory.execute`'s `beside`); **Save** is one undo step on the map
-  ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
+  ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back. My structures keeps the saved version
+  (it is every map's), and the Undo says so; Update to rev N or a Redo brings it back to the map.
 
 ## 3. Save, name and thumbnail
 

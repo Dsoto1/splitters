@@ -868,13 +868,13 @@ export class EditorApp {
   undo(): void {
     this.setPartPick(null);
     const label = this.history.undo();
-    this.toast(label ? `Undo: ${label}` : 'Nothing to undo');
+    this.toast(label ? [`Undo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to undo');
   }
 
   redo(): void {
     this.setPartPick(null);
     const label = this.history.redo();
-    this.toast(label ? `Redo: ${label}` : 'Nothing to redo');
+    this.toast(label ? [`Redo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to redo');
   }
 
   setTool(tool: Tool): void {
