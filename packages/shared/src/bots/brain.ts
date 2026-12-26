@@ -8383,7 +8383,7 @@ export class BotBrain {
     return null;
   }
 
-  /** Does a slide along `moveYaw` from here go over a mine it knows of (a Gravity Inverter, a Proximity Mine that goes off for it)? */
+  /** Does a slide along `moveYaw` from here go over a mine it knows of (a Gravity Inverter, a Rewind Mine, a Proximity Mine that goes off for it)? */
   private mineOnSlide(view: BotWorldView, moveYaw: number): boolean {
     const me = view.self.pos;
     const dx = Math.sin(moveYaw);
