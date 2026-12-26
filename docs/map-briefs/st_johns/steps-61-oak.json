@@ -1,0 +1,15 @@
+{
+ "$comment": "St. Jasper's step 61 (SEED=146), list 3 of 3 of the outdoor landing \"walks\". Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture on wip/stj-architecture). The owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {
+   "op": "move",
+   "id": "prop_2748",
+   "to": [
+    -181.4,
+    null,
+    36.2
+   ],
+   "what": "An oak grew through the stone wall by the playing fields; two metres off it"
+  }
+ ]
+}

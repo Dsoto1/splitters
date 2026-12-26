@@ -16,6 +16,17 @@ made only on a commit that passed CI on a check branch.
 - Bots in a fight no longer hang on a ladder's rungs: they climb on, up or down.
 - You breathe when your own character's eyes are out of the water: a large one drowned with its head above it, a small one breathed under it.
 - A Story map marked Experimental, as every new map from MapMaker is, keeps its card in Match Setup's Story collection and stays locked until it is won.
+- St. Jasper's Military Academy: the churchyard by the old parish church is full again, with weathered headstones and obelisks of our own, and its iron fence is one line with a gateway.
+- St. Jasper's Military Academy: the north-east gate has iron leaves, a wall on either side and pillars in the campus's rough stone.
+- St. Jasper's Military Academy: a short walk leads to every door of the six houses, the health center, the student hall and the old parish church; twelve doors had none.
+- St. Jasper's Military Academy: a cobbled walk leads past Harlan Pryce Hall's east door to the street and another over its front lawn between four maples, stone slabs lie before three doors, Lantern Hall's porch is built of the hall's own stone, and the cannon by the chapel stands on a base.
+- St. Jasper's Military Academy: the walls round the drill field are the halls' rough stone.
+- St. Jasper's Military Academy: the six houses have gardens, drives that end at them and a hedge or two, low stone walls close the streets' ends, and there is an orchard on the north-west lawn and more trees by DeVarne and the gym.
+- St. Jasper's Military Academy: the post office is a new brick building with a public hall, a counter and a sorting room.
+- St. Jasper's Military Academy: the white concrete is gone. The middle road and the loop round the cairn are brick, the houses' drives brown gravel.
+- St. Jasper's Military Academy: shrubs and tufts grow in strips of mulch along the walls of the halls, with white flowers beside the doors, and the cairn's bed has real flowers.
+- St. Jasper's Military Academy: the walks lead up to the doors they used to stop short of, and the gym's front door has a walk of its own.
+- St. Jasper's Military Academy: the gym, the locker rooms and the pool are one building now, with doors from the court through the locker rooms to the pool, and a street entrance to the pool, by steps or a ramp, under a stone portal. The gym's front is in the campus's rough stone.
 - St. Jasper's Military Academy: Lantern Hall has a round stone arch on its annex's west wall and dark red boards on its upper floor.
 - St. Jasper's Military Academy: Wexcombe has windows on its east end; the clock tower has a stair and a door frame in dressed stone, a duty desk at the stair's head and a bell in its belfry.
 - St. Jasper's Military Academy: Aldergrove has a bedroom for four cadets, a common room and the cadet officers' room upstairs, each behind a wide arched window, and its main door has arched leaves.

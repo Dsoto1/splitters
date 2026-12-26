@@ -1,0 +1,41 @@
+{
+ "$comment": "St. Jasper's step 74 (SEED=209), list 3 of 3 of the outdoor landing \"places\". Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture on wip/stj-architecture). The owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {
+   "op": "paint",
+   "id": "block_051",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "West wall, north half"
+  },
+  {
+   "op": "paint",
+   "id": "block_053",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "and south half"
+  },
+  {
+   "op": "paint",
+   "id": "block_055",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "North wall"
+  },
+  {
+   "op": "paint",
+   "id": "block_057",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "South wall"
+  }
+ ]
+}
