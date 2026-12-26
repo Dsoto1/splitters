@@ -67,4 +67,35 @@ describe('signed in: a setting changed just before a match', () => {
       vi.unstubAllGlobals();
     });
   }
+
+  // The hub takes `prefs` as a whole: a choice sent alone wipes the account's others.
+  const puts = () => vi.mocked(fetch).mock.calls.filter((c) => c[1]?.method === 'PUT').map((c) => JSON.parse(String(c[1]!.body)));
+  const turn = () => new Promise((r) => setTimeout(r, 0));
+
+  it("chosen before the account's profile has answered: waits for it and keeps the account's other settings", async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const first = new Promise<Response>((r) => (answer = r));
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, o?: RequestInit) => (o?.method === 'PUT' ? account(JSON.parse(String(o.body)).prefs) : first.then((r) => r.clone()))));
+    const { cachedProfile, loadProfile, savePref } = await import('../src/profile.ts');
+    const asked = loadProfile();
+    savePref('colourVision', 'tritan');
+    await turn();
+    expect(puts()).toEqual([]);
+    answer(account({ colourVision: 'default', captions: 'dir' }));
+    // What the page holds has the choice from the first moment it holds a profile.
+    expect((await asked)?.prefs).toEqual({ colourVision: 'tritan', captions: 'dir' });
+    await turn();
+    expect(puts()).toEqual([{ prefs: { colourVision: 'tritan', captions: 'dir' } }]);
+    expect(cachedProfile()?.prefs).toEqual({ colourVision: 'tritan', captions: 'dir' });
+    vi.unstubAllGlobals();
+  });
+
+  it("the account's profile can't be had: nothing is sent, the choice stays in this browser", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('offline'))));
+    const { savePref } = await import('../src/profile.ts');
+    savePref('colourVision', 'tritan');
+    await turn();
+    expect(puts()).toEqual([]);
+    vi.unstubAllGlobals();
+  });
 });

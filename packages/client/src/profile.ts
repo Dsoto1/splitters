@@ -10,6 +10,14 @@ import { hubApi } from './publishedMaps.ts';
  */
 const REGION_KEY = 'tiletrigger.region';
 let cache: { sub: string; profile: Profile } | null = null;
+/** The small settings chosen on this page that the account hasn't confirmed (savePref). */
+let unsaved: { sub: string; prefs: Record<string, string> } | null = null;
+
+/** Hold a profile the hub sent, the choices it hasn't confirmed laid over it: an older answer never puts one back. */
+function hold(sub: string, profile: Profile): Profile {
+  cache = { sub, profile: unsaved?.sub === sub ? { ...profile, prefs: { ...profile.prefs, ...unsaved.prefs } } : profile };
+  return cache.profile;
+}
 
 /** A profile as the hub sent it, filled in (an older hub sends no favourite class or career). */
 function readProfile(v: unknown): Profile {
@@ -60,8 +68,7 @@ export async function loadProfile(): Promise<Profile | null> {
   if (cache?.sub === who.sub) return cache.profile;
   try {
     const profile = readProfile(await (await call('profile')).json());
-    cache = { sub: who.sub, profile };
-    return profile;
+    return hold(who.sub, profile);
   } catch {
     return null;
   }
@@ -76,8 +83,7 @@ export async function refreshProfile(): Promise<Profile | null> {
   if (!who) return null;
   try {
     const profile = readProfile(await (await call('profile')).json());
-    if (currentAccount()?.sub === who.sub) cache = { sub: who.sub, profile };
-    return profile;
+    return currentAccount()?.sub === who.sub ? hold(who.sub, profile) : profile;
   } catch {
     return null;
   }
@@ -102,22 +108,31 @@ export async function saveProfile(patch: { username?: string; region?: Region; f
   const who = currentAccount();
   const res = await call('profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
   const profile = readProfile(await res.json());
-  if (who) cache = { sub: who.sub, profile };
   if (patch.region) saveLocalRegion(patch.region);
-  return profile;
+  return who ? hold(who.sub, profile) : profile;
 }
 
 /**
  * Keep one of the account's small settings (its `prefs`; Options): in the profile this page holds at once, then on the
  * account. A match that starts before the save is answered, or after it failed, has the new choice, not the account's
- * old one (game/prefSync.ts), and the next setting saved carries this one along. Signed out: nothing.
+ * old one (game/prefSync.ts), and the next setting saved carries this one along. The hub takes `prefs` as a whole, so
+ * with no profile yet it waits for one; one that can't be had: the choice stays in this browser. Signed out: nothing.
  */
 export function savePref(name: string, value: string): void {
-  if (!currentAccount()) return;
-  const had = cachedProfile();
-  const prefs = { ...had?.prefs, [name]: value };
-  if (had && cache) cache = { sub: cache.sub, profile: { ...had, prefs } };
-  void saveProfile({ prefs }).catch(() => undefined);
+  const sub = currentAccount()?.sub;
+  if (!sub) return;
+  unsaved = { sub, prefs: { ...(unsaved?.sub === sub ? unsaved.prefs : {}), [name]: value } };
+  if (cache?.sub === sub) hold(sub, cache.profile);
+  void sendPrefs(sub).catch(() => undefined);
+}
+
+async function sendPrefs(sub: string): Promise<void> {
+  const profile = await loadProfile();
+  if (!profile || currentAccount()?.sub !== sub || unsaved?.sub !== sub) return;
+  const sent = unsaved.prefs;
+  await saveProfile({ prefs: { ...profile.prefs, ...sent } });
+  // Confirmed, unless changed again meanwhile.
+  if (unsaved?.sub === sub) unsaved = { sub, prefs: Object.fromEntries(Object.entries(unsaved.prefs).filter(([k, v]) => sent[k] !== v)) };
 }
 
 /** Whether this account could take `name` ({ ok } or { ok: false, problem }). */
