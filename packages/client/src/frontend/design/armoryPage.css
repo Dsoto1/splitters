@@ -136,7 +136,7 @@
   #menu .armory.tt-design .c-bio { margin: 2px 0 0; font-size: 13px; line-height: 16px; }
   #menu .armory.tt-design .c-equip { height: max(var(--d-hit), 34px); margin-top: 7px; padding: 0 16px; font-size: 16px; white-space: nowrap; }
   #menu .armory.smithing.tt-design #armory-info { column-gap: 16px; }
-  #menu .armory.smithing.tt-design main { --a-long: 480; } /* (Clear of the turn signs beside it.) */
+  #menu .armory.smithing.tt-design main { --a-long: 480; }
   #menu .armory.smithing.tt-design .c-nameline { --c-wide: calc((50vw - 42px) * 0.46); }
   #menu .armory.smithing.tt-design .c-equip { gap: 8px; padding: 0 11px; font-size: min(16px, 1.95vw); }
   #menu .armory.tt-design .a-built .c-stat { grid-template-columns: 62px minmax(0, 1fr) 3.7em; gap: 8px; }
@@ -171,7 +171,14 @@
   #menu .armory.tt-design .a-fit { gap: 10px; font-size: 13px; }
   #menu .armory.tt-design .a-fit > :is(b, select) { font-size: 16px; } /* (Under 16 px an iPhone grows the whole page as one opens a list.) */
   #menu .armory.tt-design .a-smith { width: 100%; margin: 0; padding: 0.7px; overflow: visible; }
-  #menu .armory.smithing.tt-design main { --a-long: 560; }
+  /* (The Gunsmith's stage is lower, its turn signs in its lower corners, and it stays at the window's upper edge while the places and what goes there scroll under it: one sees what one changes. So its ground is opaque, at its edges in the page's own shade.) */
+  #menu .armory.smithing.tt-design { --a-high: min(calc(100vw * 210 / 390), 36vh, 250px); scroll-padding-top: calc(var(--a-high) + 8px); }
+  #menu .armory.smithing.tt-design main { --a-high: min(calc(100vw * 210 / 390), 36vh, 250px); --s: calc(var(--a-high) / 440); --a-long: 700; --a-turn: var(--a-foot); }
+  #menu .armory.smithing.tt-design .c-stage { position: sticky; top: 0; z-index: 2; background: linear-gradient(180deg, #0e1421, #0a1222 14% 76%, #0c111e); }
+  #menu .armory.smithing.tt-design .c-stage::before { content: ''; position: absolute; inset: auto 0 100%; height: 40px; pointer-events: none; background: linear-gradient(180deg, rgb(14 20 33 / 0), #0e1421); }
+  #menu .armory.smithing.tt-design .c-tabs { z-index: 3; }
+  #menu .armory.smithing.tt-design .spin-bar { justify-content: space-between; width: calc(100vw - 28px); }
+  #menu .armory.smithing.tt-design .spin-label { display: none; }
   #menu .armory.tt-design .gunsmith-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
   #menu .armory.tt-design .gunsmith-slot > span { font-size: 12px; }
   #menu .armory.tt-design .gunsmith-slot b { font-size: 15.5px; }

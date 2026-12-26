@@ -31,6 +31,7 @@ export class WeaponStage extends Turntable {
   private readonly loading = el('div', { class: 'a-load', ariaHidden: 'true', hidden: true }, this.bar);
   private readonly why = el('span');
   private readonly failed: HTMLElement;
+  private readonly signs: HTMLElement[];
   private readonly models: WeaponModels;
   private on: WeaponOnShow | null = null;
   private asked: WeaponDefinition | null = null;
@@ -57,6 +58,7 @@ export class WeaponStage extends Turntable {
     again.addEventListener('click', () => (this.on ? this.dress() : this.asked && this.show(this.asked)));
     this.failed = el('div', { class: 'a-failed', role: 'status', hidden: true }, this.why, again);
     this.box.append(this.loading, this.failed);
+    this.signs = [...this.box.querySelectorAll<HTMLElement>('.spin-btn')];
     const { scene } = o.scene;
     this.models = new WeaponModels(scene, () => o.scene.characters.fetcher);
     o.scene.hideHero = true;
@@ -65,11 +67,16 @@ export class WeaponStage extends Turntable {
   }
 
   protected feet(room: DOMRect): Pick<Stand, 'x' | 'y' | 'metre'> {
-    const x = room.left + room.width / 2;
-    // (Smaller where what is fitted on it, a pistol's suppressor, would end past the window's side.)
-    const side = (this.box.getBoundingClientRect().right - x) * 0.97;
-    const metre = Math.min(room.width / SHOW_SIZE, room.height / Math.max(0.1, this.on?.tall ?? 0), side / Math.max(0.1, this.on?.reach() ?? 0));
-    return { x, y: room.top + room.height / 2 + STAGE_EYE * metre, metre };
+    const [x, y] = [room.left + room.width / 2, room.top + room.height / 2];
+    const [tall, reach] = [Math.max(0.1, this.on?.tall ?? 0), Math.max(0.1, this.on?.reach() ?? 0)];
+    // (Smaller where what is fitted on it, a pistol's suppressor, would end past the window's side, or behind a turn sign beside it.)
+    const within = (side: number) => (side * 0.97) / reach;
+    let metre = Math.min(room.width / SHOW_SIZE, room.height / tall, within(this.box.getBoundingClientRect().right - x));
+    for (const r of this.signs.map((b) => b.getBoundingClientRect())) {
+      const half = (tall * metre) / 2;
+      if (r.width && r.top < y + half && r.bottom > y - half) metre = Math.min(metre, within(r.left > x ? r.left - x : x - r.right));
+    }
+    return { x, y: y + STAGE_EYE * metre, metre };
   }
 
   protected spin(radians: number, flick = 0): void {
