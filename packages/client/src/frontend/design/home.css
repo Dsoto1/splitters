@@ -27,8 +27,8 @@
 #menu .tt-design .h-in { position: relative; box-sizing: border-box; height: 100%; padding: calc(var(--u) * 50) 0 0 calc(var(--u) * 67.6); }
 #menu .tt-design .h-logo { width: calc(var(--u) * 401.1); margin: 0 0 0 calc(var(--u) * 7.4); filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 5) rgb(2 8 18 / 0.75)); }
 #menu .tt-design .h-logo svg { width: 100%; height: auto; overflow: visible; }
-#menu .tt-design .h-motto { margin: calc(var(--u) * 18) 0 0 calc(var(--u) * 3.4); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-mono); letter-spacing: 0.195em; text-transform: uppercase; white-space: nowrap; color: var(--d-amber); }
-#menu .tt-design .h-nav { display: flex; flex-direction: column; align-items: flex-start; width: calc(var(--u) * 420); margin: calc(var(--u) * 27.4) 0 0; }
+#menu .tt-design .h-motto { margin: calc(var(--u) * 22) 0 0 calc(var(--u) * 3.4); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-mono); letter-spacing: 0.195em; text-transform: uppercase; white-space: nowrap; color: var(--d-amber); }
+#menu .tt-design .h-nav { display: flex; flex-direction: column; align-items: flex-start; width: calc(var(--u) * 420); margin: calc(var(--u) * 28.6) 0 0; }
 #menu .tt-design .h-go { position: relative; isolation: isolate; display: flex; align-items: center; box-sizing: border-box; width: calc(var(--u) * 357); height: max(var(--d-hit), calc(var(--u) * 90.6)); margin-bottom: calc(var(--u) * 11.4); padding: 0 calc(var(--u) * 36.6) 0 calc(var(--u) * 29.4); text-align: left; color: var(--d-navy); }
 /* (Its ground is a part of its own: cut on the button, the ring of the focus would be cut with it.) */
 #menu .tt-design .h-go::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, calc(100% - var(--h-lean, var(--u) * 13)) 100%, 0 100%); }
@@ -103,7 +103,8 @@
 #menu .tt-design .h-links .d-link { font-size: max(var(--d-min), calc(var(--u) * 17)); text-decoration: none; color: #a9b6cc; }
 #menu .tt-design .h-links .d-link:hover { color: var(--d-cyan); }
 html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
-#menu .tt-design .h-news { width: min(calc(var(--u) * 620), calc(100vw - 28px)); }
+#menu .tt-design .h-news { width: min(max(calc(var(--u) * 620), 460px), calc(100vw - 28px)); }
+#menu .tt-design .h-news > .d-scroll { padding-right: calc(var(--u) * 28 + var(--d-hit)); } /* (On a touch screen its cross is a finger wide.) */
 
 /* ================================================================ a phone upright, a narrow window: one column, in plain pixels */
 @media (max-width: 679.98px) {

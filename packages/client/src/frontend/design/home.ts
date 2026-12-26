@@ -2,7 +2,7 @@ import { PAD } from '../../inputMode.ts';
 import { isMenuKey } from '../../game/keyBindings.ts';
 import { nextInDirection, type Dir } from '../padNav.ts';
 import { el } from '../setupControls.ts';
-import { asLink, counted, footer, heading, link, note, openWindow, playerButton, sign, signButton, type FootKey, type PlayerOptions, type Sign } from './parts.ts';
+import { asLink, counted, footer, link, note, openWindow, playerButton, sign, signButton, type FootKey, type PlayerOptions, type Sign } from './parts.ts';
 import { wordmark } from './wordmark.ts';
 import './home.css';
 
@@ -227,7 +227,7 @@ export function home(o: HomeOptions): HomePage {
   const place = el('span', { textContent: o.account().place });
   const foot = footer(el('span', {}, place, el('small', { class: 'h-version', textContent: `v${o.version}` })), keys, 'globe');
   const privacy = asLink(el('a', { href: o.privacy, target: '_blank', rel: 'noopener', textContent: 'Privacy', title: 'How the game uses your data (opens a new tab)' }));
-  const news = link('News', () => openWindow({ id: 'news-card', cls: 'h-news', label: 'News', host: root }, heading('News'), note(o.news)), { id: 'news', tip: o.news });
+  const news = link('News', () => openWindow({ id: 'news-card', cls: 'h-news', label: 'News', host: root }, el('b', { class: 'd-name', textContent: 'News' }), el('div', { class: 'd-scroll' }, note(o.news))), { id: 'news', tip: o.news });
   foot.querySelector('.d-place')!.after(el('span', { class: 'h-links' }, news, privacy));
   nav.append(...buttons);
   root.append(
