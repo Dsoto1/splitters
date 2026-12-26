@@ -217,6 +217,23 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
     expect(s.isLoading).toBe(false);
   });
 
+  it('after a lost context a picture that takes long to come back is waited for', async () => {
+    const { s, doc, styler, show, own } = open('snow', 20);
+    show(doc);
+    await done(s);
+    const src = styler.groundMaterial('core.pbr_snow').diffuseTexture!;
+    let asked = 0;
+    const slow = vi.spyOn(src, 'isReady').mockImplementation(() => asked++ > 3);
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => start + asked * 10000);
+    s.getEngine().onContextRestoredObservable.notifyObservers(s.getEngine());
+    await done(s);
+    clock.mockRestore();
+    slow.mockRestore();
+    expect(asked).toBeGreaterThan(3);
+    expect(own().name).toBe('backdrop_land');
+  });
+
   it('on High the pictures are twice as wide', async () => {
     const { s, doc, styler, own, backdrop } = open('snow', 20);
     backdrop.dispose();
