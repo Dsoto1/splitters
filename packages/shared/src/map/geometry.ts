@@ -1024,6 +1024,10 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
       boxes.push({ min: [cx - half, baseY - floorThickness, cz - half], max: [cx + half, baseY, cz + half], kind: 'floor', sourceId: id });
     }
 
+    // (The walls on this bay's sides, worked out once asked for.)
+    const standing: Partial<Record<Side, WorldBox[]>> = {};
+    const wallsAt = (s: Side): WorldBox[] =>
+      (standing[s] ??= edgeSegments(resolveEdge(cells, gx, gy, gz, s), half, levelHeight).map(([u0, u1, y0, y1, t]) => sideBox(s, cx, cz, half, u0, u1, baseY + y0, baseY + y1, 0, t, id, 'wall')));
     for (const side of SIDES) {
       const style = resolveEdge(cells, gx, gy, gz, side);
       const bw = breakAt.size ? breakAt.get(`${key}:${side}`) : undefined;
@@ -1040,7 +1044,7 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
         const bare = !facade || facade === 'none';
         // (Nor an arch's stones under its cladding: they stand on the facade's face, facadeFrames.)
         for (const p of edgeTrimBoxes(style, half, levelHeight, outer && (bare || !FACADE_WALLS.has(style) || !edgeArches(style).length), glazed ? 'without' : 'all', { frames: bare })) {
-          const b = { ...sideTrimBox(side, cx, cz, half, baseY, p, id), ...tag };
+          const b = { ...stopAtWalls(sideTrimBox(side, cx, cz, half, baseY, p, id), p, dx ? 2 : 0, () => (dx ? [...wallsAt('S'), ...wallsAt('N')] : [...wallsAt('W'), ...wallsAt('E')])), ...tag };
           boxes.push(metal && !b.surface ? { ...b, paint: metal } : b);
         }
       } else {
@@ -1553,6 +1557,24 @@ function sideTrimBox(side: Side, cx: number, cz: number, half: number, baseY: nu
   const b: WorldBox = { ...sideBox(side, cx, cz, half, p.u0, p.u1, baseY + p.y0, baseY + p.y1, p.v0, p.v1, sourceId, 'trim'), ...(p.surface ? { surface: p.surface } : {}) };
   if (!p.tilt) return b;
   return side === 'N' || side === 'S' ? { ...b, roll: p.tilt } : { ...b, pitch: p.tilt };
+}
+
+/**
+ * A board that stands on its wall's face (skirting, the one under the ceiling) runs as wide as its bay. Where the bay's next
+ * side has a wall it ends at that wall's face: on through it, its end showed in the wall's outer face, a dark tick at every
+ * outside corner (TRIM-THROUGH). Only where that wall holds the whole end. `u`: the axis the board runs along; `walls`: those
+ * of the sides round the corner.
+ */
+function stopAtWalls(b: WorldBox, p: SideTrim, u: 0 | 2, walls: () => readonly WorldBox[]): WorldBox {
+  if (p.depth === undefined || p.tilt) return b;
+  const v = u ? 0 : 2;
+  const [min, max] = [[...b.min], [...b.max]] as [WorldBox['min'], WorldBox['max']];
+  for (const w of walls()) {
+    if (w.min[1] > b.min[1] + 1e-6 || w.max[1] < b.max[1] - 1e-6 || w.min[v] > b.min[v] + 1e-6 || w.max[v] < b.max[v] - 1e-6) continue;
+    if (w.min[u] < min[u] + 1e-6 && w.max[u] > min[u] && w.max[u] < max[u]) min[u] = w.max[u];
+    if (w.max[u] > max[u] - 1e-6 && w.min[u] < max[u] && w.min[u] > min[u]) max[u] = w.min[u];
+  }
+  return { ...b, min, max };
 }
 
 function rotateLocalBox(box: LocalBox, rotation: number, cx: number, baseY: number, cz: number, sourceId: string, kind: BoxKind): WorldBox {
