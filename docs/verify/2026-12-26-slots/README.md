@@ -43,15 +43,15 @@ Asked for by lane B's lead, 26 Dec 2026. Each replacement was put in the officia
 | Low, two players, today | 72 | 336 | 398 | 0 | 258 ms |
 | Low, two players, new | 156 | 438 | 602 | 0 | 431 ms |
 | High, one player, today | 72 | 312 | 466 | 0 | 684 ms |
-| High, one player, new | 90 of 156 | 437 | **804** | **19** | 861 ms |
+| High, one player, new | 156 | 503 | **906** | **35** | 876 ms |
 | High, two players, today | 66 of 72 | 821 | 971 | 66 | 1.4 s |
 | High, two players, new | 36 of 156 | 1,043 | **1,432** | 36 | 4.4 s, with matches running beside it; alone, while the match starts, 4.3 s against today's 1.6 s |
 
-On High one player is over the limit at the starts round (±40, 0, ±19), looking across the map: 804 at (-41, 0, 19) towards 120°. Of 764 draws there on a second look, shadows make 30 and the water's mirror 22; the rest is many different pieces and plants in one view. With two players on High both maps are over 650 in every view counted; the new one's most is 1,432, at (42, 0, -6) towards 240°.
+On High one player is over the limit in 35 of 156 views, most of all at (-22, 0, -16) towards 240° (906), (-34, 0, 24) towards 120° (843) and (-41, 0, 19) towards 120° (794 to 804). Of 764 draws at the last on a second look, shadows make 30 and the water's mirror 22; the rest is many different pieces and plants in one view. With two players on High both maps are over 650 in every view counted; the new one's most is 1,432, at (42, 0, -6) towards 240°.
 
 **Story.** 6 against 6 is the Team Deathmatch above. In a browser, on an empty profile: started from the Atlas, played to its own end (lost 45 : 60, nobody at the controls), card, Back to Story; and won, lost and played again with the end set by hand (the `story` flow). No error.
 
-**Not proven:** a person playing it; a real graphics card; the 66 High views not reached; two players for a whole match.
+**Not proven:** a person playing it; a real graphics card; 120 of the 156 High views with two players; two players for a whole match.
 
 ## `vinefall_sanctum`
 
@@ -59,7 +59,46 @@ Athletics.
 
 ## `step_temple`
 
-Being measured.
+**Nothing found that stops a player.** Loads clean; Capture the Flag and Fort Wars can't be played on this file (known, not tested). For its place in the menus its tier has to be Core.
+
+| Mode (16 matches each) | Map | Players | Minutes, median | Ended by | Wins, side 1 : side 2 | Kills a player in 10 min | Killed within 3 s of starting | Bots stuck, each in 10 min |
+|---|---|---|---|---|---|---|---|---|
+| Team Deathmatch, 6 v 6 | today | 12 | 6.0 | score 16 | 7 : 9 | 14.8 | 0.2 % | 7.1 |
+| | new | 12 | 6.3 | score 16 | 12 : 4 | 15.0 | 0.3 % | 8.6 |
+| Team Deathmatch, 14 v 14 (Story) | today | 28 | 8.4 | score 16 | 4 : 12 | 17.7 | 0.1 % | 8.0 |
+| | new | 28 | 8.5 | score 16 | 9 : 7 | 16.4 | 0.2 % | 11.0 |
+| Deathmatch | today | 6 | 10.0 | score 8, time 8 | – | 16.7 | 0 | 6.1 |
+| | new | 6 | 10.0 | score 6, time 10 | – | 16.6 | 0.1 % | 7.7 |
+| King of the Hill | today | 12 | 6.9 | score 16 | 14 : 2 | 33.2 | 1.3 % | 7.3 |
+| | new | 12 | 7.1 | score 16 | 16 : 0 | 28.3 | 4.2 % | 6.8 |
+| Elimination | today | 12 | 4.5 | score 16 | 12 : 4 | 10.9 | 0.3 % | 6.5 |
+| | new | 12 | 5.8 | score 16 | 13 : 3 | 9.6 | 0 | 6.2 |
+| Roulette | today | 6 | 10.0 | score 1, time 15 | – | 14.6 | 0.1 % | 5.8 |
+| | new | 6 | 10.0 | time 16 | – | 14.7 | 0.1 % | 8.7 |
+| Zombies | today | 6 | 10.5 | over 15, runner's 20 min 1 | – | 2.3 | 0 | 5.1 |
+| | new | 6 | 11.4 | over 15, runner's 20 min 1 | – | 3.1 | 0 | 5.9 |
+
+**Sides, with more matches and the two sides swapped on a copy:**
+
+| | As placed, side 1 : side 2 | Swapped |
+|---|---|---|
+| Team Deathmatch, new | 18 : 14 (32) | 7 : 9 (16) |
+| King of the Hill, new | **28 : 4** (32) | 19 : 13 (32) |
+| King of the Hill, today | 14 : 2 (16) | 9 : 7 (16) |
+
+Team Deathmatch is level. In King of the Hill side 1 wins far more often as placed, and today's map shows the same, so the replacement brings nothing new there. Swapped it is much closer on both, so the end of the map has a part in it, and side 1 still leads, which may be chance. The cause isn't looked for. Elimination (13 : 3, today 12 : 4) wasn't swapped.
+
+**King of the Hill, starts:** killed within 5 s of starting 13.3 % on the new map, 7.8 % today (within 3 s: table). Playable; for the list.
+
+**Ways and traps.** Bots' ways: 0 traps, 0 errors on both. 17,607 places reached, all tried, none kills, **every one has a way back to a start**. 1,536 tries over the edges, no escape. (The way back wasn't run on today's map.)
+
+- **Two small rooms at (32, 0, -25) and (-32, 0, 25):** one walks in and out through an alley 1.0 m wide, but the game takes them for out of play: whoever stays 6 s is put elsewhere. A large body doesn't fit through, bots never go. Tried on copies: turning that one tile by 90, 180 or 270 degrees opens the room, with no trap; 180 puts its doorway to the open side.
+
+**Starts.** None tight, for a normal and a large body. Starts of the two sides in sight of each other: today 3 of 36 pairs (35 to 37 m), new none.
+
+**Draws and a picture's time:** being measured.
+
+**Not proven:** a person playing it, a real graphics card, Capture the Flag and Fort Wars.
 
 ## Doing it again
 
