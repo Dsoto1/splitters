@@ -9,8 +9,10 @@
 
 /** The dissolve, the same with Reduce flashing on or off: a slow, single change. */
 export const DISSOLVE_MS = 300;
-/** (Long: let go too early, a slow graphics driver still building shows the grey frames this is here for.)
- * The longest the new views are waited for before the newcomer's place is asked for, and the longest the picture is held. */
+/**
+ * The longest (ms) the new views are waited for before the newcomer's place is asked for, and the longest the picture is
+ * held. Long on purpose: let go too early, a graphics driver still building shows the grey frames this is here to hide.
+ */
 export const VIEWS_MS = 10000;
 export const HELD_MS = 20000;
 /** Frames in a row with nothing left to build before the new picture counts as whole. */

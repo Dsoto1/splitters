@@ -4955,7 +4955,6 @@ export class GameSession {
     this.padNoteAt = performance.now();
   }
 
-  /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
   /**
    * Alone again after somebody left, and back in play: any controller plays player 1 as before anybody sat down, once
    * nothing is held on it (the press or the stick that closed the menu, or that the one who left still holds, moves nobody).
@@ -4975,6 +4974,7 @@ export class GameSession {
     return true;
   }
 
+  /** One frame of the seats' controllers: one gone pauses and says so; A on a free one gives a waiting seat it. */
   private padsFrame(now: number): void {
     const owners = this.padOwners;
     if (!owners) return;
