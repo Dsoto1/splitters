@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: beside the arches of Harlan Pryce's low west wing the wall ends on one stone foot, no longer on two short ends that looked like loose stubs.
 - St. Jasper's Military Academy: an assault course along the drill field's west side, with hurdles, balancing logs, a climbing wall and a ramp, and at its end a red rappelling tower: stairs inside, a deck to look from, and a drop down the worn red wall onto pebbles.
 - MapMaker: a rappelling tower among the towers: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a bed of pebbles below; and the wall's worn red boards as a material of their own.
 - MapMaker: a set piece without rooms or stairs of its own (a porch, a bandstand, a corner tower) has a Height on its card, so it can stand on a slope or in a dip.

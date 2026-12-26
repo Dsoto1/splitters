@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_r3sxvyqqshp7mlxg",
-      "revision": 118,
-      "contentHash": "sha256:2f4eb9b4cc775f2186a55fbfc29f9e7c875f69a132465c5e97e1996577738506",
+      "versionId": "v_e63cv3dwfds2atci",
+      "revision": 119,
+      "contentHash": "sha256:21a055413091bb71771d5b54c0dc13223faad724823e6090f11d71c3543081ec",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T00:45:11.088Z"
+      "releasedAt": "2026-12-26T01:56:16.202Z"
     },
     "category": "modern"
   },
@@ -17085,6 +17085,28 @@
       "scale": 0.9,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "block_fozmvwzyda",
+      "kind": "block",
+      "position": [
+        -140.14,
+        -0.5,
+        -67.875
+      ],
+      "yaw": 0,
+      "size": [
+        0.56,
+        1.12,
+        0.29
+      ],
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
@@ -21454,10 +21476,10 @@
       "z": -1,
       "rotation": 1,
       "mirror": false,
+      "lift": 2.9,
       "seat": {
         "mode": "free"
-      },
-      "lift": 2.9
+      }
     }
   ],
   "setPieceDefs": [
