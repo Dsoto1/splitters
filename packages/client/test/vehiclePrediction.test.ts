@@ -1,7 +1,7 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_JUMP, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, SNAPSHOT_INTERVAL_TICKS, buildMapGeometry, environmentShapes, initPhysics, loadMap, mapTerrainMesh, rigidOf, yawPitchRoll, type MapDocument, type MapEntity, type PlayerInput } from '@tiletrigger/shared';
+import { BUTTON_JUMP, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, SNAPSHOT_INTERVAL_TICKS, buildMapGeometry, environmentShapes, initPhysics, loadMap, mapTerrainMesh, rigidOf, rigidWire, yawPitchRoll, type MapDocument, type MapEntity, type PlayerInput } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
 import { MountState } from '../src/game/mountState.ts';
 import { VehiclePrediction } from '../src/game/vehiclePrediction.ts';
@@ -224,6 +224,27 @@ describe('rigid vehicle prediction over a lagged link', () => {
       if (rtt >= 100) expect(r.behind.p50).toBeGreaterThan(r.err.p50 * 4);
     });
   }
+
+  it("stopped, a tick's own step takes no throttle, no steering and no brake, as the one predicted again", () => {
+    const map = course();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map), environmentShapes(map));
+    const match = new Match(map, DEFAULT_DEATHMATCH_RULES, 1);
+    match.step();
+    const ms = new MountState(map, physics);
+    ms.apply(match.mountSnapshots(), match.tick);
+    const cm = [...ms.mounts.values()].find((m) => m.def.id === 'troop_buggy')!;
+    const host = (match as unknown as { mounts: { def: { id: string }; rigid: Parameters<typeof rigidWire>[1]; chassisBody?: unknown }[] }).mounts.find((m) => m.def.id === 'troop_buggy')!;
+    const wire = rigidWire(cm.index, host.rigid, !!host.chassisBody);
+    const run = (off: boolean, input: Partial<PlayerInput>) => {
+      const p = new VehiclePrediction(cm.index, cm.def, rigidOf(cm.def)!, physics, cm.body, wire);
+      for (let i = 1; i <= 30; i++) p.step({ seq: i, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0, ...input }, off);
+      const { x, z } = p.state.pos;
+      p.dispose();
+      return [x, z];
+    };
+    expect(run(true, { forward: 1, right: 1 })).toEqual(run(true, {}));
+    expect(run(false, { forward: 1, right: 1 })).not.toEqual(run(true, {}));
+  });
 
   it.each([[0, 0], [150, 0], [150, 20]])('T1 on the driver\'s page at %i ms (%i ms jitter): an EMP stops it in full drive, 4 s later it drives on, no correction beyond what the page could not know yet', (rtt, jitter) => {
     const r = lagRun(course(), rtt, jitter, 0, 420, () => ({ forward: 1 }), undefined, 60);
