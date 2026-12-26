@@ -58,7 +58,7 @@ Real draws, counted in the browser from four places: from the flagpole 113 on Lo
 From the platform one sees 94 % of the field, the flag at the pole (66 m), the far flag (315 m), the hill at the field (71 m) and part of the chapel's front door (169 m). The other two hills are hidden.
 
 It sees **19 of the 41 starts.** The nearest is 16 m away (`spawn_2896`), the next 38, 43, 47 and 61 m. Turning the tower does not help, and the field's north end has no room for it. `steps-rappel-start.json`
-moves that nearest start 8 m north, close behind the climbing wall, where a player of the usual size is hidden to the eyes. The platform then sees 18. **I recommend it.**
+moves that nearest start 8 m north, close behind the climbing wall, where a player of the usual size is hidden to the eyes. The platform then sees 18. **I recommend it.** (**Lead, 00:28 UTC 12-26: not laid.** Measured since, the moved start's head stays in sight from two of the platform's places: docs/verify/2026-12-26-stj-campus/.)
 
 Whoever stands up there can be reached by the stairs, by the red wall and with fire from the field. The rails are open in front; the boards at the sides hide a player but do not stop rounds.
 
