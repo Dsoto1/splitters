@@ -1,0 +1,11 @@
+diff --git a/packages/client/test/pickupsDealt.test.ts b/packages/client/test/pickupsDealt.test.ts
+index dc54a8465..2b9e065f9 100644
+--- a/packages/client/test/pickupsDealt.test.ts
++++ b/packages/client/test/pickupsDealt.test.ts
+@@ -45,5 +45,5 @@ function view(m: MapDocument, rules: MatchRules) {
+   const scene = new Scene(engine);
+   const asked: string[] = [];
+-  const models = { instantiateWhole: async (path: string, name: string) => (asked.push(path), new TransformNode(name, scene)) };
++  const models = { instantiateWhole: async (path: string, name: string) => (asked.push(path), new TransformNode(name, scene)), whenRight: () => undefined };
+   const v = Object.create(GameView.prototype) as {
+     pickupsDealt: ReadonlySet<string>;
