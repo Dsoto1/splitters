@@ -88,7 +88,7 @@ async function look(isTouch) {
     const range = document.createRange();
     range.selectNodeContents(n);
     const st = getComputedStyle(p);
-    if (isTouch && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
+    if (isTouch && parseFloat(st.fontSize) > 0 && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
     const own = p.getBoundingClientRect();
     const letters = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
     const long = st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && letters.some((r) => r.right > own.right + 1);
@@ -134,7 +134,8 @@ async function look(isTouch) {
   out.scrolls = [...document.querySelectorAll('#menu, #menu *')].filter((e) => shown(e) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`} ${e.clientHeight} of ${e.scrollHeight}`);
   // Every control by itself: into view, and what a finger finds in its middle and 20 px to each side.
   for (const c of document.querySelectorAll('#menu :is(button, a[href], input, select, summary, [role=button], [tabindex="0"])')) {
-    if (!shown(c) || c.disabled) continue;
+    // (A star that only shows on a touch screen what is set: the finger's press goes to the portrait under it.)
+    if (!shown(c) || c.disabled || getComputedStyle(c).pointerEvents === 'none') continue;
     c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = c.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;

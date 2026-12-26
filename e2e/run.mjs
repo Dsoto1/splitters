@@ -11420,7 +11420,10 @@ const chooseMissed = () => {
     return wrong.length ? [`${id} ${wrong.join(', ')}`] : [];
   });
   collection.tell(scene.look);
-  const past = Math.round(words(at('#char-count')).right - box(at('.char-grid')).right);
+  // (Where it has no room its word goes, onto a second line that isn't seen: by the first one.)
+  const count = document.createRange();
+  count.selectNodeContents(at('#char-count'));
+  const past = Math.round(count.getClientRects()[0].right - box(at('.char-grid')).right);
   if (past > 2) missed.unshift(`the count ends ${past} px past the portraits`);
   return { looks: looks.length, missed };
 };

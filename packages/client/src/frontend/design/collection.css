@@ -228,6 +228,12 @@ html.touch #menu .tt-design .c-keys { display: none; }
 /* ---- A touch screen: a portrait is one thing to press, all of it. Its star is there once it is set, only to be seen: SET FAVOURITE under the list sets and drops it. */
 html.touch #menu .tt-design .char-fav { pointer-events: none; }
 html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibility: hidden; }
+/* (What a finger finds around the line under the list begins where the list ends.) */
+@media (min-width: 680px) {
+  html.touch #menu .tt-design .char-grid { margin-bottom: 0; }
+  html.touch #menu .tt-design .c-main > .c-foot { padding-bottom: 0; }
+  html.touch #menu .tt-design .c-foot > button { margin: 0; }
+}
 /* (On its side a finger's chips would fill the height: one row of them, that slides.) */
 @media (min-width: 680px) and (max-height: 559.98px) {
   #menu .tt-design .c-main { --c-bars: 45px; } /* (no footer) */
@@ -250,7 +256,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design .c-tab.on { height: 34px; margin: 5px 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
   #menu .tt-design .c-count { font-size: 12px; }
   #menu .tt-design .char-grid { margin-top: 2px; }
-  #menu .tt-design .c-foot { height: 40px; padding: 0; }
+  #menu .tt-design .c-foot { height: max(40px, var(--d-hit)); padding: 0; }
   #menu .tt-design .c-foot > button { font-size: 12px; gap: 8px; }
   #menu .tt-design .c-fav svg { width: 13px; height: 13px; }
   #menu .tt-design .c-stage { top: 0; height: 100%; }
@@ -299,7 +305,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design.c-finding :is(.c-stage, .d-low) { display: none; }
   /* A finger across turns them, up or down scrolls the page. */
   #menu .tt-design .char-spin { touch-action: pan-y; }
-  #menu .tt-design .spin-bar { left: 74.1%; top: 90.2%; gap: 1.8px; }
+  #menu .tt-design .spin-bar { left: min(74.1%, 100% - 82px); top: 90.2%; gap: 1.8px; }
   #menu .tt-design .spin-label { letter-spacing: 0.053em; }
   #menu .tt-design .spin-btn { width: 40px; }
   #menu .tt-design .spin-btn svg { width: 18px; height: 18px; }
@@ -359,4 +365,9 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design .c-tabs .d-icon { width: 40px; }
   #menu .tt-design .c-plate { gap: 11px; }
   #menu .tt-design .c-plate svg { margin-right: -3px; }
+}
+/* Under 320 px (a phone set to show everything larger). */
+@media (max-width: 319.98px) {
+  #menu .tt-design .c-foot > button { gap: 4px; letter-spacing: 0; }
+  #menu .tt-design .c-weapon { grid-template-columns: 50px minmax(0, 1fr) auto; }
 }
