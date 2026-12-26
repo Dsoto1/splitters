@@ -157,6 +157,7 @@ Bots walk into deep water because the floor under it costs them nothing (QUEUE).
 - `wip/loading-fade` off main 763c8949c. Files: client `game/hud.ts` (`endLoading`), its rule in style.css, a test, one moment in `e2e/run.mjs`/`e2e/flicker.mjs`, docs/LOOK.md ("Reduce flashing"). QUEUE, LOADING-FADE.
 
 ## Claim (13:56 UTC 12-26, lane B's lead for the split-screen session): COUCH-HUDS
+**17:11 UTC 12-26 (lane B's lead): `wip/couch-huds` fb51062d7 stands, its pictures are looked at and taken for gameplay round 15** (docs/coordination/2026-12-26-couch-huds; flows `couchhuds` and `couchhudsmore`, red on the old game, green on the branch). Still to come on it: a downed player's status lines away while the box about the death stands; the class ability's and the disc's lines for players 2 to 4, which only player 1 has today. RESULTS-SLOW and RESULTS-UNLOCK-ORDER are built on `wip/results-page` (on 5bca1d9e8), browser runs going.
 
 - `wip/couch-huds` on gameplay round 13 (bfd4cb7cb). Files: client `game/{seatPlayer,session,hud,modeHud}.ts` (lines for the second seat's status line and the seam), style.css (seam strip, results card, the split rules), their tests and couch flows. Weapons' lines for EMP step 3 in `session.ts`/`seatPlayer.ts` stay theirs. QUEUE, COUCH-HUDS.
 
