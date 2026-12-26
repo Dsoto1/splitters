@@ -5,7 +5,7 @@ import type { SurfaceSlot } from '../map/materials.ts';
 import { emptyLogic } from '../map/logic.ts';
 import { DESTRUCTIBLE_SPECS, TRAP_SPECS } from '../sim/scenarioDefs.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
-import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
+import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type PropEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { mapLooksCommand } from './mapLooks.ts';
 import { LAKE_CARD_DEPTH, newLake } from '../map/lakes.ts';
@@ -563,13 +563,19 @@ export function moveEntitiesCommand(
   return { kind: 'updateEntities', before, after };
 }
 
+/** What lies no more than this over a floor stands on it (a rug, a chair on one). */
+const STANDS_ON = 0.05;
+/** Several things picked come down from at most this height: what is higher up is meant to hang there (as in the problem list). */
+const SETTLE_REACH = 3;
+
 /**
- * Bed props into the terrain under them (the given ones, or every prop on the
- * terrain): base at the lowest ground under the footprint. Props on a floor,
- * block or another prop, or resting across two of them, stay put, and one
- * floating over such a thing comes down onto it. What hangs on a wall or from a
- * ceiling stays there, unless it is one of the given ones. `view`: the map with
- * its set pieces expanded, for their floors and the ground levelled round them.
+ * Bed props into the terrain under them: base at the lowest ground under the
+ * footprint. Without `ids` every prop on the terrain: those on a floor, block or
+ * another prop, or resting across two of them, stay put, one floating over such
+ * a thing comes down onto it, and what hangs on a wall or from a ceiling stays
+ * there. With `ids` those come down onto what is under them (settlePicked).
+ * `view`: the map with its set pieces expanded, for their floors and the ground
+ * levelled round them.
  */
 export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], view: MapDocument = doc): EditCommand {
   const before: MapEntity[] = [];
@@ -577,26 +583,60 @@ export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], vi
   if (!doc.terrain) return { kind: 'updateEntities', before, after };
   const boxes = supportBoxes(view);
   const beds = bedsOn(view);
-  const want = ids ? new Set(ids) : null;
-  const floating = new Set(floatingProps(doc, boxes, !!want, beds).map((f) => f.id));
+  if (ids) return settlePicked(doc, new Set(ids), boxes, beds);
+  const floating = new Set(floatingProps(doc, boxes, false, beds).map((f) => f.id));
   const places = new BoxesByPlace(boxes);
   for (const e of doc.entities) {
-    if (e.kind !== 'prop' || (want && !want.has(e.id))) continue;
+    if (e.kind !== 'prop') continue;
     const y = beds(e);
     if (y === null || Math.abs(y - e.position[1]) < 0.01) continue;
-    // Held up by a floor, block or another prop above the ground: it stays where it stands (a little over it, too: a rug,
-    // a chair on one).
+    // Held up by a floor, block or another prop above the ground: it stays where it stands (a little over it, too).
     const on = carriedOn(boxes, e, y);
-    if (on !== null && e.position[1] - on < 0.05) continue;
+    if (on !== null && e.position[1] - on < STANDS_ON) continue;
     // Only props near the ground (or reported floating), never ones up on a roof or a crate.
     const near = e.position[1] - y < FLOAT_TOLERANCE + 0.05 && e.position[1] - y > -1.5;
     if (!near && !floating.has(e.id)) continue;
     // Nor one that rests across two things (what floats doesn't).
     if (near && restsAcross(places, e, y)) continue;
-    // Onto what is under it: a room's floor lies over the ground.
-    const under = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
     before.push(e);
-    after.push({ ...e, position: [e.position[0], under > y + OVER_BED ? Math.round(under * 1000) / 1000 : y, e.position[2]] });
+    after.push({ ...e, position: [e.position[0], settledOn(boxes, e, y), e.position[2]] });
+  }
+  return { kind: 'updateEntities', before, after };
+}
+
+/** Where a prop comes down to: onto what is under it (a room's floor lies over the ground), else its bed `y` in the ground. */
+function settledOn(boxes: readonly WorldBox[], e: PropEntity, y: number): number {
+  const under = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
+  return under > y + OVER_BED ? Math.round(under * 1000) / 1000 : y;
+}
+
+/**
+ * Settle by hand: each picked prop comes down onto the floor, block, prop or ground under it, a little over it or a lot,
+ * hung on something or not: several from up to SETTLE_REACH, one alone from any height. What rests on something goes on
+ * resting on it: it comes down with it (a lamp with its table, a board with both its trestles), or not at all.
+ */
+function settlePicked(doc: MapDocument, ids: ReadonlySet<string>, boxes: readonly WorldBox[], beds: Beds): EditCommand {
+  const before: MapEntity[] = [];
+  const after: MapEntity[] = [];
+  const places = new BoxesByPlace(boxes);
+  // As they come down, the lowest first.
+  let now = boxes;
+  const down = new Map<string, number>();
+  const picked = doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && ids.has(e.id)).sort((a, b) => a.position[1] - b.position[1]);
+  for (const e of picked) {
+    const bed = beds(e);
+    if (bed === null) continue;
+    const y = e.position[1];
+    const under = underfoot(boxes, e, bed);
+    const stands = under.filter((b) => y - b.max[1] < STANDS_ON);
+    // (Close over a floor its own boxes lie "across" the floor itself: only what it touches counts there.)
+    const rests = stands.length ? stands : restsAcross(places, e, bed, under.length ? STANDS_ON : FLOAT_TOLERANCE);
+    const to = rests ? Math.round((y - Math.min(...rests.map((b) => down.get(b.sourceId) ?? 0))) * 1000) / 1000 : settledOn(now, e, bed);
+    if (Math.abs(y - to) < 0.01 || y - to < -1.5 || (y - to > SETTLE_REACH && picked.length > 1)) continue;
+    before.push(e);
+    after.push({ ...e, position: [e.position[0], to, e.position[2]] });
+    down.set(e.id, y - to);
+    now = now.map((b) => (b.sourceId === e.id ? { ...b, min: [b.min[0], b.min[1] + to - y, b.min[2]], max: [b.max[0], b.max[1] + to - y, b.max[2]] } : b));
   }
   return { kind: 'updateEntities', before, after };
 }

@@ -98,15 +98,20 @@ export class StructureDesigner {
     return s?.renamed ?? s?.name ?? s?.prev?.displayName ?? 'My structure';
   }
 
-  /** The inspector's Name row while designing: the structure's name from the next Save on. */
+  /** The inspector's Name row while designing: the structure's name from the next Save on. An undo step like any other. */
   rename(name: string): void {
     const s = this.session;
     const n = name.trim().slice(0, 60);
     if (!s || !n || n === this.givenName) return this.app.inspector.renderInspector();
-    s.renamed = n === s.name ? undefined : n;
-    this.syncBar();
-    this.app.inspector.renderInspector();
-    this.app.outliner.update(true);
+    const was = s.renamed ?? s.name ?? undefined;
+    const call = (to: string | undefined) => {
+      s.renamed = to === s.name ? undefined : to;
+      this.syncBar();
+      this.app.inspector.renderInspector();
+      this.app.outliner.update(true);
+    };
+    this.app.history.execute('Rename structure', { kind: 'batch', commands: [] }, { undo: () => call(was), redo: () => call(n) });
+    call(n);
   }
 
   /** Unsaved changes in the designer (Back to map asks). */
@@ -227,7 +232,9 @@ export class StructureDesigner {
     try {
       r = saveStructureCommand(map.doc, d, { id, displayName: name, prev: s.prev, moved: movedInFrame(s.place, d), looks, ...(s.thumb ? { thumb: s.thumb } : {}) });
       if (r.refused) return this.app.toast(`Can't save: ${r.refused}`, true);
-      map.execute(r.label, r.command);
+      // (Undo on the map takes its copies back, not your library's: said then, and Update to rev N is on its card.)
+      const rev = r.def.building.rev;
+      map.execute(r.label, r.command, { undo: () => (this.app.pieces.myPieces.get(id)?.building?.rev === rev ? `My structures keeps rev ${rev}` : undefined) });
     } catch (e) {
       return this.app.toast(`Can't save: ${(e as Error).message}`, true);
     }

@@ -181,7 +181,10 @@ Props no longer float on hillsides:
 - **Settle on ground** (inspector, with props selected) and **Settle all props
   on ground** (Map properties) fix older maps in one undo step. Props standing
   on floors (a set piece's too), blocks or other props stay put; one floating
-  over such a thing comes down onto it, not onto the ground below.
+  over such a thing comes down onto it, not onto the ground below. By hand a
+  picked prop comes down onto its floor from any storey, however little it is
+  over it (from 5 cm), with what stands on it if that is picked too; several
+  from up to 3 m, one alone from any height (`settlePicked`).
 - The validator warns about props floating more than 20 cm over the terrain
   (`prop.floating`), and map scripts settle props when they save. What hangs
   doesn't float (`hangsThere`): a banner, board or lamp with its back or face at
