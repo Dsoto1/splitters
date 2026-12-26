@@ -360,14 +360,23 @@ export function characterList(o: CharacterListOptions): CharacterList {
     for (const t of tiles.values()) if (t !== stop && t.box.tabIndex === 0) t.box.tabIndex = -1;
     if (stop) stop.box.tabIndex = 0;
   };
-  /** The focus onto a portrait, and the list as far as it takes to have it whole (up to a section's first row: with its heading). */
-  const focus = (t: Tile) => {
-    t.box.focus({ preventScroll: true });
+  /** The list as far as it takes to have a portrait whole (up to a section's first row: with its heading). */
+  const reveal = (t: Tile) => {
     const top = t.box.offsetTop;
     const bottom = top + t.box.offsetHeight;
     const s = sections.find((x) => x.tiles.includes(t))!;
     if (top - EDGE + 1 < box.scrollTop) box.scrollTop = top - EDGE - (top <= s.rows.offsetTop + 1 ? s.head.offsetHeight : 0);
     else if (bottom + EDGE - 1 > box.scrollTop + box.clientHeight) box.scrollTop = bottom + EDGE - box.clientHeight;
+  };
+  const focus = (t: Tile) => {
+    t.box.focus({ preventScroll: true });
+    reveal(t);
+  };
+  const inside = (t: Tile) => t.box.offsetTop >= box.scrollTop - 2 && t.box.offsetTop + t.box.offsetHeight <= box.scrollTop + box.clientHeight + 2;
+  /** The one shown, if they are in view, else the first who is. */
+  const inSight = (): Tile | undefined => {
+    const on = tiles.get(tileOf(shown));
+    return on && !on.box.hidden && inside(on) ? on : listed().find(inside);
   };
   /**
    * Left and right: the one before or after, on across the end of a row or a section. Up and down: the nearest one in the row over or
@@ -377,9 +386,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
     const all = listed();
     const from = all.findIndex((t) => t.box === document.activeElement);
     if (from < 0) {
-      const inside = (t: Tile) => t.box.offsetTop >= box.scrollTop - 2 && t.box.offsetTop + t.box.offsetHeight <= box.scrollTop + box.clientHeight + 2;
-      const on = all.find((t) => t.look === tileOf(shown));
-      const first = on && inside(on) ? on : (all.find(inside) ?? on ?? all[0]);
+      const first = inSight() ?? all.find((t) => t.look === tileOf(shown)) ?? all[0];
       if (first) focus(first);
       return !!first;
     }
@@ -396,6 +403,27 @@ export function characterList(o: CharacterListOptions): CharacterList {
     if (to) focus(to);
     return !!to;
   };
+
+  // A window of another size (a turned phone) has other rows: that portrait stays where it was in the list.
+  let width = 0;
+  let stay: { t: Tile; down: number } | undefined;
+  const keep = () => {
+    const t = box.clientWidth === width ? inSight() : undefined;
+    if (t) stay = { t, down: t.box.offsetTop - box.scrollTop };
+  };
+  box.addEventListener('scroll', keep, { passive: true });
+  const sizes = new ResizeObserver(() => {
+    if (box.clientWidth === width) return;
+    width = box.clientWidth;
+    if (stay) {
+      stop();
+      box.scrollTop = stay.t.box.offsetTop - stay.down;
+      reveal(stay.t);
+      put = box.scrollTop;
+    }
+    keep();
+  });
+  sizes.observe(box);
 
   let resting: ReturnType<typeof setTimeout> | undefined;
   const soon = (tile: HTMLElement) => {
@@ -465,6 +493,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
       if (!t) return;
       light(t);
       if (!box.contains(document.activeElement)) reach(t.box);
+      requestAnimationFrame(keep);
     },
     move,
     atRowEnd() {
@@ -479,6 +508,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
       gone = true;
       clearTimeout(resting);
       stop();
+      sizes.disconnect();
     },
   };
 }

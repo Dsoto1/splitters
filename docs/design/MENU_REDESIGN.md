@@ -425,6 +425,7 @@ While one types into the search, the stage and the slim bar make room, so that w
 | 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
 | Under 680 px wide | The phone's page, down to 320. |
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
+| Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
 | A touch screen | Everything to press at least 44 px high (the two turn signs 40 across), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
 
 **A painting for another look:** its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>` (its head says where

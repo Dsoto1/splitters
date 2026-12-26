@@ -54,6 +54,15 @@ vi.stubGlobal('IntersectionObserver', class {
   }
   disconnect(): void {}
 });
+/** Who asked for an element's size, to be told by a test that it is another. */
+let sizes: { of: El; tell: () => void }[] = [];
+vi.stubGlobal('ResizeObserver', class {
+  constructor(private readonly told: () => void) {}
+  observe(of: El): void {
+    sizes.push({ of, tell: this.told });
+  }
+  disconnect(): void {}
+});
 page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
 
 beforeAll(async () => {
@@ -72,6 +81,7 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
   page.activeElement = null;
   paintings = [];
   sights = [];
+  sizes = [];
   const o = {
     home: none,
     back: { label: 'Home', tip: '', go: none },
@@ -96,15 +106,15 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
   return ui;
 };
 /** The page as it lies in a window of 1600 × 900: two portraits a row at the left, who is shown beside them, the tabs above, a line under them. */
-const layOut = (): void => {
+const layOut = (row = 2): void => {
   const lie = (e: El | undefined, left: number, top: number, width: number, height: number) => e && Object.assign(e, { spot: { left, top, width, height }, offsetTop: top - 300, offsetHeight: height });
   for (const b of all('button, input')) lie(b, -500, -500, 10, 10);
   let top = 300;
   for (const s of all('.char-sec')) {
     const own = s.querySelectorAll('.char-tile');
-    own.forEach((t, i) => lie(t, 55 + (i % 2) * 330, top + Math.floor(i / 2) * 160, 320, 148));
-    lie(s, 55, top, 650, Math.ceil(own.length / 2) * 160);
-    top += Math.ceil(own.length / 2) * 160;
+    own.forEach((t, i) => lie(t, 55 + (i % row) * 330, top + Math.floor(i / row) * 160, 320, 148));
+    lie(s, 55, top, 650, Math.ceil(own.length / row) * 160);
+    top += Math.ceil(own.length / row) * 160;
   }
   lie(one('.char-grid'), 55, 300, 650, 2000);
   Object.assign(one('.char-grid'), { clientHeight: 2000, scrollHeight: 2000 });
@@ -230,6 +240,33 @@ describe('who is shown', () => {
     press(tile(JUNO));
     expect(one('.c-variants').hidden).toBe(true);
     expect(page.activeElement).toBe(tile(JUNO));
+  });
+
+  it('in a window of another size the list stays at the one shown, or else at who stood first in it', () => {
+    const list = one('.char-grid');
+    const scrolled = (to: number) => {
+      list.scrollTop = to;
+      list.dispatch('scroll');
+    };
+    const turned = (row: number, clientWidth: number, clientHeight: number) => {
+      layOut(row);
+      Object.assign(list, { clientWidth, clientHeight });
+      sizes.find((x) => x.of === list)!.tell();
+      return list.scrollTop;
+    };
+    // Two to a row, two rows in view; Balam is shown.
+    turned(2, 650, 320);
+    scrolled(320);
+    // One to a row (a narrow window): Rio, who stood first, still does (with 4 px over them for the focus ring).
+    expect(turned(1, 320, 320)).toBe(tile(RIO).offsetTop - 4);
+    expect(tile(RIO).offsetTop).toBe(480);
+    // Ziggy shown, in the second row in view: there again with two to a row, whatever stands over it now.
+    press(tile(ZIGGY));
+    scrolled(480);
+    expect(turned(2, 650, 320)).toBe(tile(ZIGGY).offsetTop - 160);
+    // A phone turned on its side is lower: whole in view all the same.
+    scrolled(160);
+    expect(turned(1, 320, 200)).toBe(tile(ZIGGY).offsetTop + 148 + 4 - 200);
   });
 
   it('a row of variants wider than its place fades at the end where more of them are, and has the one shown in view', () => {

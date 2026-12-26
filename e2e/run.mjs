@@ -11563,8 +11563,11 @@ async function offlineFlow(browser) {
   const charHits = async (size) => {
     await page.waitForFunction((s) => innerWidth === s.width && innerHeight === s.height, size, { timeout: T(5000) }).catch(() => {});
     return page.evaluate(() => {
-      const g = document.querySelector('.char-grid').getBoundingClientRect();
-      const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => [t, t.getBoundingClientRect()]).filter(([, r]) => r.top >= g.top && r.bottom <= g.bottom);
+      const list = document.querySelector('.char-grid');
+      // (From its top on: whole rows. A section's last one may hold fewer.)
+      list.scrollTop = 0;
+      const g = list.getBoundingClientRect();
+      const tiles = [...list.querySelectorAll('.char-tile')].map((t) => [t, t.getBoundingClientRect()]).filter(([, r]) => r.top >= g.top && r.bottom <= g.bottom);
       const missed = [];
       for (const [t, r] of tiles) for (const fx of [0.02, 0.5, 0.98]) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
@@ -11580,9 +11583,24 @@ async function offlineFlow(browser) {
   const hitBad = [];
   const overFace = [];
   const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
+  // Halfway down it, the first portrait in view: in a window of another size (F11, a turned phone) other rows, and that one in view still.
+  const halfway = () => page.evaluate(() => new Promise((done) => {
+    const g = document.querySelector('.char-grid');
+    g.scrollTop = g.scrollHeight / 2;
+    requestAnimationFrame(() => requestAnimationFrame(() => done([...g.querySelectorAll('.char-tile')].find((t) => t.getBoundingClientRect().top >= g.getBoundingClientRect().top).dataset.look)));
+  }));
+  const stays = (look) => page.waitForFunction((look) => {
+    const g = document.querySelector('.char-grid').getBoundingClientRect();
+    const t = document.querySelector(`.char-tile[data-look="${look}"]`).getBoundingClientRect();
+    return t.top >= g.top - 1 && t.bottom <= g.bottom + 1;
+  }, look, { timeout: T(3000) }).then(() => true, () => false);
+  const strayed = [];
   let hitTiles = 0;
   for (const [size, row] of [[charsSize, 4], [{ width: 768, height: 1024 }, 3], [{ width: 1080, height: 1920 }, 3], [{ width: 1920, height: 1080 }, 10], [{ width: 3440, height: 1440 }, 10]]) {
+    const at = await halfway();
     await page.setViewportSize(size);
+    await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(5000) }).catch(() => {});
+    if (!(await stays(at))) strayed.push(`${size.width}x${size.height}: ${at}`);
     const h = await charHits(size);
     hitTiles += h.tiles;
     if (h.tiles === 0 || h.missed.length || h.perRow !== row) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, ${h.perRow} to a row, missed ${h.missed.slice(0, 4).join(', ')}`);
@@ -11590,6 +11608,7 @@ async function offlineFlow(browser) {
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
+  check(strayed.length === 0, `the list of portraits keeps its place in a window of another size (${strayed.join('; ') || 'kept'})`);
   // So does EQUIP, inside its block, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: at 1,280 px
   // across and under the old panel's columns ran out of it, and its button lay under the strip that turns the model).
   const chooseBad = [];
