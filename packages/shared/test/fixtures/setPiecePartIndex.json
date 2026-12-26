@@ -1,5 +1,9 @@
 {
  "setpiece.arena_corner_gate#5": "door",
+ "setpiece.barracks_centre#115": "light",
+ "setpiece.barracks_centre#120": "prop kit.sofa.two_seat",
+ "setpiece.barracks_centre#125": "light",
+ "setpiece.barracks_centre#130": "prop kit.sofa.two_seat",
  "setpiece.cage_block#2": "tile core.room 0,1,0",
  "setpiece.carriageway_1#2": "door",
  "setpiece.chapel_great_bay#15": "block 1.48x0.35x0.7071 {\"role\":\"stone\"}",
