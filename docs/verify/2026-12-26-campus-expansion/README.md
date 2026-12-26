@@ -74,4 +74,6 @@ A phone, a real graphics card, the browser tests, and the other classrooms and o
 
 [Five rooms, the washstands, the gatehouse and Aldergrove's landing](ROOMS.md).
 
+[The gate to the parade field, and the flagpole behind it](GATE.md).
+
 [Two drafts for the owner: the gate to the parade field and the chapel's approach](DRAFTS.md).

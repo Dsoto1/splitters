@@ -1,6 +1,6 @@
 # Two drafts for the owner: a gateway to the parade field, and the chapel's approach
 
-26 December 2026, St. Jasper's helper session (lane A). **Pictures from copies: nothing of either is on the map.** Each waits for a yes of its own; the owner has both High sheets since 22:18 and 22:22 UTC. Lists: [gateway](drafts/steps-field-gateway.json), [approach](drafts/steps-chapel-approach.json). With both on top of the finished rooms: 0 bot traps, 1,888 of 1,888 ways.
+26 December 2026, St. Jasper's helper session (lane A). Pictures from copies; the owner has both High sheets since 22:18 and 22:22 UTC. **The gate is on the map since steps 84 and 85:** the owner approved it at 22:31 UTC, "Place the gate"; what was checked: [GATE.md](GATE.md). **The chapel's approach waits for a yes of its own; nothing of it is on the map.** Lists: [gateway](drafts/steps-field-gateway.json), [approach](drafts/steps-chapel-approach.json). With both on top of the finished rooms: 0 bot traps, 1,888 of 1,888 ways.
 
 | Count | With the five rooms | With the gateway | With the approach | With both | Limit |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@
 - **Near it:** the nearest start 41 m from the gate, the west flag 55 m, the nearest hill 61 m. None of them moved. All 41 starts are free, 0 bot traps; all 1,888 bots' ways are there, at most 15.5 m longer and 18.6 m shorter, those to a flag at most 4.9 m longer.
 - **Cover changes in two places:** each pier hides one player, and the bed's bushes a crouching one; at the west flag the old pole's low stone base (0.5 m high) is gone.
 - **Different from the first words:** the bushes are the campus's usual green. There is no yellow-green one.
-- **To land it:** lane A's Tall Flagpole (`b79596780`) and the iron sign must be on main first. The old pole's kind of prop goes, the new one's comes. The sign ([patch](drafts/gateway-sign.patch)) is only a draft, a look of the parabolic stone arch: from near it has 694 triangles where that piece may have 240, so it needs a budget or a piece of its own; then it is 120 of 120 kinds.
+- **To land it** (written before the yes; how it was done: [GATE.md](GATE.md))**:** lane A's Tall Flagpole (`b79596780`) and the iron sign must be on main first. The old pole's kind of prop goes, the new one's comes. The sign ([patch](drafts/gateway-sign.patch)) is only a draft, a look of the parabolic stone arch: from near it has 694 triangles where that piece may have 240, so it needs a budget or a piece of its own; then it is 120 of 120 kinds.
 - **Open:** the field walk now ends in an empty junction where the old pole stood. The cannon beside it could move there.
 
 ## 2. The chapel's approach
