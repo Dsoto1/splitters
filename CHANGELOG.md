@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The box that says who downed you goes away when you are back in play even if you went down and came back while the game was behind another tab or window (before, it could stay up for the whole next life).
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
@@ -35,6 +36,8 @@ made only on a commit that passed CI on a check branch.
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
 - The Armory has the same new look: larger, brighter pictures of every weapon, the one you pick floating in a ring over its plinth beside them, and one press goes into the range with it, to the Gunsmith, or plays its shot. Sights, attachments and stats are in reach in every window, 1024 x 768 and phones too, and a weapon whose model doesn't load says so instead of showing the one before it.
 - Gunsmith: an attachment you take off comes off the gun and out of its stats at once; before, it stayed until the next pick.
+- With Reduce flashing on, the dimming behind the pause menu comes and goes over half a second, so pausing in a bright room no longer darkens or lights the whole screen in one flash; the menu, and the fight after it, are there at once.
+- After a match against bots the results page also comes on a computer that runs far behind (before, the next round could begin without it), and what a Story mission itself unlocked comes first on it, no longer under "+N more".
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.
 - MapMaker: the right-click menu shows a key only where there is one (no empty boxes), and a thing's ID stands on its own line in the inspector.
@@ -46,6 +49,7 @@ made only on a commit that passed CI on a check branch.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
 - The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
 - New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
+- Several players on one screen: every player reads their own radar sweep, jammed minimap, power-ups, jetpack fuel, kill streak, power disc and class ability, no longer player 1 alone; a map's countdowns and objectives stand once in the middle, for everyone; the results after a match are no longer covered by the score strip, nor "Watching …" by the box about your death.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.

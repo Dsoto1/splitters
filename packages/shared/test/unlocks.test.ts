@@ -255,6 +255,12 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     // The generated: a character and a class's first gun each level (and the first match's milestone).
     expect(got.filter((u) => !placed(u) && 'level' in u.how).map((u) => [u.kind, u.how])).toEqual([['character', { level: 2 }], ['weapon', { level: 2 }], ['character', { level: 3 }], ['weapon', { level: 3 }]]);
     expect(newUnlocks(after, after)).toEqual([]);
+    // A Story win that brings much else: what the mission itself unlocked comes first (the results name the first six).
+    const mission = UNLOCKS.filter((u) => 'story' in u.how).slice(-2);
+    const won = newUnlocks(before, { ...after, story: mission.map((u) => u.id) });
+    expect(won.length).toBeGreaterThan(6);
+    expect(won.slice(0, 2).map(unlockKey)).toEqual(mission.map(unlockKey));
+    expect(won.slice(2)).toEqual(got);
     const at = (key: string) => UNLOCKS.find((u) => unlockKey(u) === key)!;
     expect(unlockHint(at('map:sushi_belt_sumo'))).toBe('Reach level 5');
     expect(unlockHint(at('map:sandfall_colosseum'), undefined, progress(addMatch(emptyCareer(), match())))).toBe('Win 5 matches (1/5)');
