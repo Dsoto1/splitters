@@ -54,7 +54,10 @@ By the Architecture session, page on `wip/stj-architecture`; no map file, no sha
 - Files: `setpiece.rappel_tower` in `content/setpieces/campus_fronts.json` with the generated tables, its place on `maps/test_coverage.json`, step lists on the session's own branch. No new kind of prop, no map format number. `maps/st_johns.json` stays the campus session's; it places course and tower in one landing.
 - BACKUP-MODELS below waits behind it.
 
-## Finding for the lead (08:08 UTC 12-26, the perf session): trees and ground plants through a scope, no code
+## Claim (08:10 UTC 12-26, the perf session, on the lead's word, taken over from Capacity): COI01-DRAWS, the busiest High view of the three replacement maps taken apart
+- Finding with an estimate first, no code before the lead has read it. Copies outside the repository from `wip/gpt-jade-empire-handoff` (never merged, never committed); ids, numbers, coordinates and our kit's piece kinds only, no picture. `propSurfaces.ts`, `levelDrawing.ts`, `levelMerge.ts` are lane A's and Capacity's: proposals only.
+
+## Ended, nothing built (lead, 08:09 UTC). Finding (08:08 UTC 12-26, the perf session): trees and ground plants through a scope, no code
 - docs/perf/2026-12-26-scope-trees (page, five sheets). Trees: the flat cards hold up to 10x, leave them. Grass ends at 60 m (High) and 30 m (Low), so far hills are bare in a scope; drawing it costs up to about twice the triangles on High and could hide prone players: proposed to leave it, a gameplay question for the lead and the owner. Nothing claimed, nothing of the perf session's running.
 
 ## Ended (on main since 05:44 UTC 12-26, 2e59452cc7). Claim (2026-12-25 19:18 UTC, lane B's lead for the Architecture session): BACKUP-MODELS, stand-ins of our own, built in code
