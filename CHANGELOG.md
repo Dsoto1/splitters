@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
 - MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).

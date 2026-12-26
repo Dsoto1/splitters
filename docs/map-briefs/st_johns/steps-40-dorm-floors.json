@@ -1,0 +1,5 @@
+{"$comment": "St. Jasper's step 40 (SEED=235): Harlan Pryce's dorm floors after the owner's playtest of 25 December 2026 (19:30 UTC): one hallway from end to end on every floor, cadets' rooms in place of the chart room and the study over the duty office, a lounge beside the ground floor's stair. Three choices of one placed piece (docs/verify/2026-12-25-dorm-floors/). It lands with the owner's word on the pictures, not before.", "steps": [
+  {"op": "option", "what": "Harlan Pryce, all three floors: nothing across the hall any more (the shut fire doors with their walls, and the duty desk behind the ground floor's)", "id": "setpiece_stvv4tctvq", "name": "hall", "value": "open"},
+  {"op": "option", "what": "Harlan Pryce, second and top floor: two furnished cadets' rooms each in place of the chart room and the study; the ground floor's duty office with the flag stays", "id": "setpiece_stvv4tctvq", "name": "offices", "value": "duty"},
+  {"op": "option", "what": "Harlan Pryce, ground floor: a lounge against the stair's side", "id": "setpiece_stvv4tctvq", "name": "landing", "value": "lounge"}
+]}
