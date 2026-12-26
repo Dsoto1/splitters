@@ -18,6 +18,7 @@ import {
   type StructureSave,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
+import type { ParkedView } from './editorView.ts';
 import { $, button, h2, small } from './editorDom.ts';
 import { saveSetPiece, setPieceLibraryHasRoom } from './storage.ts';
 import { DesignerVisuals } from './designerVisuals.ts';
@@ -34,6 +35,8 @@ interface MapView {
   /** The map's revision and whether it was saved then (Back to map keeps a clean map clean). */
   revision: number;
   clean: boolean;
+  /** What the view had worked out for the map (EditorView.park). */
+  view: ParkedView;
 }
 
 /** The structure being designed. */
@@ -141,6 +144,7 @@ export class StructureDesigner {
       camera: { x: v.camera.position.x, y: v.camera.position.y, z: v.camera.position.z, yaw: v.yaw, pitch: v.pitch },
       revision: history.revision,
       clean: !app.saving.isDirty(),
+      view: v.park(),
     };
     // The map's own copy of the structure when it has one (its copies stand in that frame), else the library's.
     const prev = def ? ((doc.setPieceDefs?.find((d) => d.id === def.id) as Built | undefined) ?? (def as Built)) : null;
@@ -307,6 +311,7 @@ export class StructureDesigner {
     m.history.revision = Math.max(m.history.revision, scratch.revision) + 1;
     m.history.onChange = m.listener;
     app.history = m.history;
+    app.view.unpark(m.view);
     m.listener?.({ reset: m.history.doc });
     // A clean map that took no Save stays clean.
     if (m.clean && !s.saves) app.saving.savedRevision = m.history.revision;
