@@ -31268,6 +31268,26 @@ const armoryUnlike = () => {
     })
     .join('; ');
 };
+/** Where the weapon on the Armory's stage is drawn over a turn sign or leaves the window ('': nowhere), by the boxes of its pieces as the camera has them. Runs in the page. */
+const armoryOver = () => {
+  const { scene } = window.__front.scene;
+  const m = scene.getTransformMatrix().m;
+  const c = scene.getEngine().getRenderingCanvas().getBoundingClientRect();
+  const [xs, ys] = [[], []];
+  for (const mesh of scene.getTransformNodeByName('armoryShow')?.getChildMeshes() ?? []) {
+    if (!mesh.isEnabled() || !mesh.isVisible || !mesh.getTotalVertices()) continue;
+    for (const v of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+      const w = v.x * m[3] + v.y * m[7] + v.z * m[11] + m[15];
+      xs.push(c.left + (((v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12]) / w + 1) / 2) * c.width);
+      ys.push(c.top + ((1 - (v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13]) / w) / 2) * c.height);
+    }
+  }
+  if (!xs.length) return 'no weapon on the stage';
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(Math.round);
+  const over = [...document.querySelectorAll('.armory .spin-btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width && r.left < right && r.right > left && r.top < bottom && r.bottom > top).length;
+  const out = left < 0 || right > innerWidth || top < 0 || bottom > innerHeight;
+  return over || out ? `the weapon (${[left, top, right, bottom].join(' ')}) ${[over ? `lies over ${over} of the turn signs` : '', out ? 'leaves the window' : ''].filter(Boolean).join(' and ')}` : '';
+};
 /** The same once everything had 20 seconds to come. */
 const armoryFitted = async (page) => {
   const until = Date.now() + T(20000);
@@ -31433,6 +31453,56 @@ async function armoryFlow(browser) {
     await snap(page, 'armory-phone-shotgun');
     await context.close();
   }
+  for (const [viewport, more] of [[{ width: 1280, height: 720 }, {}], [{ width: 390, height: 844 }, { hasTouch: true, isMobile: true }]]) {
+    // What you choose is there after a reload, and the stage shows it: who you play as, the weapon they start with, a weapon starred, a sight and an attachment.
+    const context = await browser.newContext({ viewport, ...more });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    const press = (q) => (more.hasTouch ? page.tap(q) : page.click(q));
+    const up = () => page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    /** The Armory from the main menu: the weapon with the tick, on the stage; then the rifle, its star, and in its Gunsmith what is on it. */
+    const chosen = async (pick) => {
+      await press('#nav-armory');
+      await page.waitForSelector('#armory-grid .char-tile.on', { timeout: T(30000) });
+      const mine = await page.evaluate(() => [...document.querySelectorAll('#armory-grid .char-tile.on')].map((t) => t.dataset.weapon).join());
+      const shown = await armoryShows(page, mine);
+      await press('.char-tile[data-weapon="core.rifle"]');
+      await armoryShows(page, 'core.rifle');
+      if (pick) await press('#armory-fav-shown');
+      const stars = await page.evaluate(() => [...document.querySelectorAll('#armory-grid .char-fav.on')].map((s) => s.closest('.char-tile').dataset.weapon).join());
+      await press('#armory-gunsmith');
+      const on = [];
+      for (const [place, kind] of [['sights', 'reddot'], ['muzzle', 'suppressor']]) {
+        await press(`#gunsmith .gunsmith-slot[data-slot="${place}"]`);
+        if (pick) await press(`#gunsmith .gunsmith-choice[data-choice="${kind}"]`);
+        on.push(await page.evaluate(() => document.querySelector('#gunsmith .gunsmith-choice.on')?.dataset.choice ?? null));
+      }
+      const unlike = await armoryFitted(page);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#nav-armory', { timeout: T(10000) });
+      return { mine, shown, stars, on: on.join(), unlike };
+    };
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await up();
+    const first = await page.evaluate(() => window.__front.look);
+    await press('#nav-characters');
+    await page.waitForSelector('.char-tile[data-look="core.aztecjaguar"]', { timeout: T(30000) });
+    await press('.char-tile[data-look="core.aztecjaguar"]');
+    await press('#char-choose');
+    await page.waitForSelector('#nav-armory', { timeout: T(10000) });
+    const before = await chosen(true);
+    await page.reload();
+    await up();
+    const after = await chosen(false);
+    await press('#nav-characters');
+    const who = await page.waitForFunction(() => document.querySelector('.char-tile.on')?.dataset.look === 'core.aztecjaguar' && window.__front.scene.look === 'core.aztecjaguar', null, { timeout: T(30000) }).then(() => true, () => false);
+    await snap(page, `chosen-${viewport.width}x${viewport.height}`);
+    const right = (c) => c.mine === 'core.spear' && c.shown && c.stars === 'core.rifle' && c.on === 'reddot,suppressor' && !c.unlike;
+    check(first !== 'core.aztecjaguar' && who && right(before) && right(after), `${viewport.width}x${viewport.height}: after a reload you still play as who you picked (${first} → Balam, ${who}), the Armory opens on his weapon, and the rifle has its star, its sight and its suppressor, on the stage too (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
+    await context.close();
+  }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
@@ -31488,6 +31558,9 @@ async function armorypageFlow(browser) {
     // The weapon has on it what its places say.
     const unlike = await armoryFitted(page);
     if (unlike) bad.push(`on the weapon: ${unlike}`);
+    await frames(page, 3);
+    const over = await page.evaluate(armoryOver);
+    if (over) bad.push(`in the Gunsmith ${over}`);
     const smith = await page.evaluate(armoryMissed);
     if (smith.told < 5 || smith.missed.length) bad.push(`the Gunsmith: ${smith.missed.slice(0, 4).join('; ') || `${smith.told} stats`}`);
     if (pics) await page.screenshot({ path: `${pics}/gunsmith-${width}x${height}.png` });
@@ -31502,10 +31575,34 @@ async function armorypageFlow(browser) {
     if (pics) await page.screenshot({ path: `${pics}/armory-${width}x${height}.png` });
     return bad.length ? [`${width}x${height}: ${bad.join(', ')}`] : [];
   };
+  /** A short weapon that grows: a pistol in its Gunsmith, a suppressor put on. Where it lies over a turn sign or leaves the window, by size. */
+  const grown = async (page, sizes, press) => {
+    await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.pistol"]').click());
+    await armoryShows(page, 'core.pistol');
+    await press('#armory-gunsmith');
+    await press('#gunsmith .gunsmith-slot[data-slot="muzzle"]');
+    await press('#gunsmith .gunsmith-choice[data-choice="suppressor"]');
+    const bad = [];
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height], { timeout: T(5000) }).catch(() => {});
+      await frames(page, 3);
+      const off = (await armoryFitted(page)) || (await page.evaluate(armoryOver));
+      if (off) bad.push(`${width}x${height}: ${off}`);
+      if (pics) await page.screenshot({ path: `${pics}/pistol-${width}x${height}.png` });
+    }
+    await press('#gunsmith .gunsmith-choice[data-choice=""]');
+    await press('#gunsmith-back');
+    return bad;
+  };
+  /** The main menu's mark on Armory, by the arrow keys: what Enter opens. */
+  const markArmory = async (page) => {
+    for (let i = 0; i < 12 && (await page.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-armory'; i++) await page.keyboard.press('ArrowDown');
+  };
   {
     const page = await open({ width: 1280, height: 720 });
     // Enter held down since the main menu: into the Armory, never on into the range.
-    for (let i = 0; i < 12 && (await page.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-armory'; i++) await page.keyboard.press('ArrowDown');
+    await markArmory(page);
     for (let i = 0; i < 6; i++) {
       await page.keyboard.down('Enter');
       await frames(page, 4);
@@ -31523,6 +31620,8 @@ async function armorypageFlow(browser) {
     const bad = [];
     for (const size of [[1024, 768], [1024, 600], [1280, 720], [960, 540], [800, 450], [800, 600], [1152, 648], [1600, 900], [1920, 1080], [2560, 1080]]) bad.push(...(await look(page, size, (q) => page.click(q))));
     check(bad.length === 0, `every weapon's words, buttons and tile, its sight, its attachments and the Gunsmith are in reach from 800 x 450 to 2560 x 1080, 1024 x 768 with them (${bad.join(' | ') || 'all'})`);
+    const long = await grown(page, [[800, 450], [800, 600], [1024, 768], [1600, 900]], (q) => page.click(q));
+    check(long.length === 0, `a pistol with a suppressor on stays between the turn signs (${long.join(' | ') || 'all'})`);
     // One place with Characters: whichever tab one is on, Back leads to where it was opened from.
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.evaluate(() => window.__front.go('home'));
@@ -31551,6 +31650,8 @@ async function armorypageFlow(browser) {
     const bad = [];
     for (const size of [[390, 844], [360, 640], [320, 568], [844, 390], [915, 412], [740, 360], [768, 1024], [1024, 768]]) bad.push(...(await look(page, size, (q) => page.tap(q))));
     check(bad.length === 0, `phone and tablet, both ways round: the same are in reach (${bad.join(' | ') || 'all'})`);
+    const long = await grown(page, [[390, 844], [844, 390], [768, 1024]], (q) => page.tap(q));
+    check(long.length === 0, `there too a pistol with a suppressor on stays between the turn signs (${long.join(' | ') || 'all'})`);
     await page.context().close();
   }
   {
@@ -31594,28 +31695,78 @@ async function armorypageFlow(browser) {
     check(/part fitted on it did not load/.test(word ?? '') && /muzzle/.test(without) && !then, `a part whose model doesn't come: a word (${word}), and Try again puts it on the weapon (${without} → ${then || 'as the Gunsmith says'})`);
     await page.context().close();
   }
+  // A page of the menu whose own file doesn't come says so, with a button that brings it (client menuAgain.ts). `kept`: the file fails until the game
+  // is loaded anew, as in a browser that keeps a failed import for as long as the page lives (Chromium 141, GitHub's; 159 asks for it again).
+  const without = async (part, kept, before = async () => {}) => {
+    const file = { shut: true, loads: 0 };
+    const page = await open({ width: 1280, height: 720 }, {}, async (p) => {
+      await before(p);
+      await p.route((u) => part.test(u.pathname), (route) => (file.shut ? route.abort() : route.continue()));
+    });
+    page.on('request', (r) => {
+      if (!r.isNavigationRequest()) return;
+      file.loads++;
+      if (kept) file.shut = false;
+    });
+    return { page, file };
+  };
+  const says = (page, text) => page.waitForFunction((t) => document.querySelector('.late [role="alert"]')?.textContent.includes(t) && document.activeElement?.id === 'load-again', text, { timeout: T(30000) }).then(() => true, () => false);
   {
-    // The page's own file doesn't come: it says so, Back works, and it is there the next time.
-    const url = (u) => /armoryPage[^/]*\.(js|ts)$/.test(u.pathname);
-    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(url, (route) => route.abort()));
-    await page.click('#nav-armory');
-    const said = await page.waitForFunction(() => /did not load/.test(document.querySelector('.screen.collection')?.textContent ?? ''), null, { timeout: T(30000) }).then(() => true, () => false);
+    // By keys, the connection gone at first: nothing is loaded anew while there is none.
+    const { page, file } = await without(/\/armoryPage[^/]*\.(js|ts)$/, true);
+    await markArmory(page);
+    await page.keyboard.press('Enter');
+    const said = await says(page, 'did not load');
+    await page.context().setOffline(true);
+    await page.keyboard.press('Enter');
+    const stays = (await says(page, 'Still no connection')) && file.loads === 0;
+    await page.context().setOffline(false);
+    await page.keyboard.press('Enter');
+    const there = await page.waitForSelector('#armory-grid .char-tile', { timeout: T(60000) }).then(() => true, () => false);
     await page.keyboard.press('Escape');
     const home = await page.waitForSelector('#nav-armory', { timeout: T(10000) }).then(() => true, () => false);
-    await page.unroute(url);
-    const opens = async (ms) => {
-      await page.click('#nav-armory').catch(() => {});
-      return page.waitForSelector('#armory-grid .char-tile', { timeout: ms }).then(() => true, () => false);
+    check(said && stays && there && file.loads === 1 && home, `the Armory's own file missing, in a browser that keeps it so: a sentence and a button in focus (${said}); without a connection it stays (${stays}); with one the game loads anew (${file.loads}) into the Armory (${there}), and Esc leads home (${home})`);
+    await page.context().close();
+  }
+  {
+    // Its file and its look, there when asked for again.
+    const { page, file } = await without(/\/armoryPage[^/]*\.(js|ts|css)$/, false);
+    await page.click('#nav-armory');
+    const said = await says(page, 'did not load');
+    file.shut = false;
+    await page.click('#load-again').catch(() => {});
+    const there = await page.waitForSelector('#armory-grid .char-tile', { timeout: T(60000) }).then(() => true, () => false);
+    const look = await page.evaluate(() => getComputedStyle(document.querySelector('.screen.armory main') ?? document.body).getPropertyValue('--a-long').trim());
+    check(said && there && !!look && file.loads < 2, `its file and its look missing once: Try again opens the Armory with both (${said}, ${there}, ${look || 'no look'}; ${file.loads ? 'the game loaded anew' : 'in the page'})`);
+    await page.context().close();
+  }
+  {
+    // Change Mode, over a match being set up, by a controller's A: what was set up is still there after the game is loaded anew.
+    const { page, file } = await without(/\/modeBrowser[^/]*\.(js|ts)$/, true, (p) =>
+      p.addInitScript(() => {
+        window.__pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+        navigator.getGamepads = () => [window.__pad, null, null, null];
+      }),
+    );
+    const tapA = async () => {
+      await page.evaluate(() => Object.assign(window.__pad.buttons[0], { pressed: true, value: 1 }));
+      await frames(page, 3);
+      await page.evaluate(() => Object.assign(window.__pad.buttons[0], { pressed: false, value: 0 }));
+      await frames(page, 3);
     };
-    // (Asked for again: Chromium 159 fetches the file anew, 141, GitHub's, keeps a failed import for as long as the page lives; there it takes a reload.
-    // docs/QUEUE.md, CHUNK-AGAIN.)
-    let there = (await opens(T(10000))) && 'at once';
-    if (!there) {
-      await page.reload();
-      await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-      there = (await opens(T(30000))) && 'after a reload';
-    }
-    check(said && home && !!there, `the Armory's own file missing: a sentence says so, Esc leads back, and it opens once the file is there (${said}, ${home}, ${there})`);
+    const setUp = () => page.evaluate(() => ({ online: !!document.getElementById('arcade-host')?.classList.contains('on'), search: document.getElementById('map-search')?.value ?? null }));
+    await page.evaluate(() => window.__front.go('play'));
+    await page.click('#map-find');
+    await page.fill('#map-search', 'sand');
+    await page.click('#arcade-host');
+    const before = await setUp();
+    await page.focus('#change-mode');
+    await tapA();
+    const said = await says(page, 'Change Mode did not load');
+    await tapA().catch(() => {});
+    const there = await page.waitForSelector('#mode-browser[open]', { timeout: T(60000) }).then(() => true, () => false);
+    const after = await setUp();
+    check(before.online && said && there && file.loads === 1 && after.online && after.search === 'sand', `Change Mode's file missing: a controller's A brings it (${said}, ${there}, loaded anew ${file.loads} times), Host online and the search as they were (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
