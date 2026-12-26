@@ -22465,20 +22465,22 @@ const FLASHING_DAY = {
       },
       // Power-ups on bodies by day over the white tiles (game/powerupGlow.ts; owner, 2026-11-24): a bot 2.6 m in front
       // in Overdrive (its gold glow swelling and settling under once a second, held still with the setting on), and one
-      // beside it in Phantom (a faint shimmer), coming on as the recording starts and the Phantom shown by a shot.
+      // beside it in Phantom (a faint shimmer), coming on as the recording starts and the Phantom shown by a shot. On its
+      // other side one in the imp's skin, in Overdrive too: a creature's body takes the glow by a shader of its own
+      // (content/creatureGlow.ts).
       {
         name: 'powerups',
-        label: "power-ups on bodies 2.6 m in front by day: Overdrive's gold glow and Phantom's shimmer coming on, the Phantom shown by its shot",
+        label: "power-ups on bodies 2.6 m in front by day: Overdrive's gold glow (on a person and on an imp) and Phantom's shimmer coming on, the Phantom shown by its shot",
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.4],
         look: { yaw: Math.PI, pitch: -0.12 },
-        bots: [[-24.4, 0, -21], [-23.1, 0, -21.3]],
+        bots: [[-24.4, 0, -21], [-23.1, 0, -21.3], [-25.7, 0, -21.3]],
         before: () => sim(page, (m) => m.combatants().filter((c) => c.bot).forEach((b) => (b.power.overdrive = b.power.phantom = 0))),
         at: {
           2: () =>
             sim(page, (m) => {
-              const [a, b] = m.combatants().filter((c) => c.bot);
-              if (a) a.power.overdrive = 60 * 30;
+              const [a, b, imp] = m.combatants().filter((c) => c.bot);
+              for (const c of [a, imp]) if (c) c.power.overdrive = 60 * 30;
               if (b) b.power.phantom = 60 * 30;
               // (The Phantom holds its fire: its own shots would show it before the moment's one.)
               clearInterval(self.__phantomKnife);
@@ -22490,9 +22492,9 @@ const FLASHING_DAY = {
         seen: () =>
           page.evaluate(() => {
             const av = [...window.__cs.view.avatars.values()];
-            return { gold: av.some((a) => (a.glowKey ?? '').startsWith('#ffc83a')), phantom: av.some((a) => (a.phantom ?? 0) > 0) };
+            return { gold: av.some((a) => (a.glowKey ?? '').startsWith('#ffc83a')), phantom: av.some((a) => (a.phantom ?? 0) > 0), imp: av.some((a) => a.anim?.ch?.kind === 'imp' && a.anim.ch.meshes.some((m) => (m.material?.pluginManager?.getPlugin('CreatureGlow')?.glow.r ?? 0) > 0.2)) };
           }),
-        sees: (_on, s) => s.gold && s.phantom,
+        sees: (_on, s) => s.gold && s.phantom && s.imp,
         after: () => sim(page, (m) => (clearInterval(self.__phantomKnife), m.combatants().filter((c) => c.bot).forEach((b) => (b.power.overdrive = b.power.phantom = 0)))),
       },
       // Inside a blast (owner, 2026-11-27: walls and floor vanished for a moment from inside one): a launcher's blast at
@@ -24115,6 +24117,12 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     const pairIn = await page.waitForFunction(() => window.__cs.view.pairShown() && window.__cs.view.hasPairArm(), null, { timeout: T(30000) }).then(() => true, () => false);
     check(pairIn, 'a pair of machine pistols is drawn in first person: the second gun and its arm are in');
     await pairOf(false);
+  }
+  // The `powerups` moment's third bot is an imp, whose body loads in real time.
+  if (moments.some((mo) => mo.name === 'powerups')) {
+    const slot = await sim(page, (m) => { const b = m.combatants().filter((c) => c.bot)[2]; b.look = 'npc:imp'; m.pendingEvents.push({ e: 'rl', a: 'swap', s: b.slot, l: b.look }); return b.slot; });
+    const imp = await page.waitForFunction((s) => window.__cs.view.avatars.get(s)?.anim?.ch?.kind === 'imp', slot, { timeout: T(30000) }).then(() => true, () => false);
+    check(imp, "one of the bots is drawn in the imp's skin");
   }
   // The Rewind Mine's model, which loads in real time: one lying far off until it is in.
   if (moments.some((mo) => /^rewind/.test(mo.name))) {
