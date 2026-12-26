@@ -2078,7 +2078,9 @@ read by `tools/content/props-manifest.mjs` for every tool:
 - **Its front.** A piece faces +z (`yaw` turns it there), and MapMaker's palette pictures it from there, a little from
   the left and from above. A piece that stands on maps already isn't turned any more: where its front, or what it is
   known by (a roof's boards, a stair's steps, a dish), stands at −z, `"pictured": "back"` has it pictured from that side.
-  A kit family takes the same word (`content/kitprops/<type>.json`). Look at the new pictures.
+  A kit family takes the same word (`content/kitprops/<type>.json`), and so does a tile (`content/tiles/core.json`):
+  tiles are pictured from −z, over their S side, and one with its wall there (the Side Stair) shows its back. Look at the
+  new pictures: what is built into a wall has no back (the Dorm Room Set's closets) and falls apart from there; leave it.
 - **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
   every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
   piece of our own.
@@ -2124,6 +2126,10 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
   `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
   opens, draws, plays, saves and copies it as before.
+- **Nor one of the 11 tiles drawn with a model on the list** (2026-12-25: Brownstone, Midrise, Office Block, City Street,
+  City Crossroads and Neon Megacity's six): no card, not in the tile inspector's Type list but for the tile's own, in no
+  Style Pack, refused in a step list. The same tool finds them (`model` in `content/tiles/*.json`) and writes them beside
+  the props (`LEGACY_PACK_TILES`), so a tile that gets a model of ours is offered again with nothing else to change.
 - **Known exceptions, until a piece of ours stands in the old one's place.** An old piece still gets onto a map anew by
   - 14 stock set pieces that hold some, placed whole or taken apart with "Explode to tiles": Concrete Frame, Crossroads
     Plaza, Dorm Bay End (as a washroom), Dorm Corner Bay, Dorm Entry Bay, Dorm Office Bay, Gym Front, Hall Centre,

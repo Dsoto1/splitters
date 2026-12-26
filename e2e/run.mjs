@@ -23,7 +23,7 @@ import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
-import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteLine } from './flicker.mjs';
+import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteFaults, whiteLine } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
@@ -12596,19 +12596,25 @@ function watchPage(page) {
  * Of the meshes a frame drew when `window[keep]` was taken (activeMeshes) that are still in the scene, how many the
  * next frame draws, and the names of those it doesn't (hidden, switched off or culled count as not drawn). Meshes
  * disposed since (the start's warm-up copies, drawn out of sight until a slow page finishes them: GameView.prewarm)
- * aren't the scene's to lose.
+ * aren't the scene's to lose. Nor are things of a moment (MOMENTARY), which end by themselves between the two frames:
+ * a shot's rings, puff and bits went, and the outline of a pickup a bot took (run 51881054459, three at once, twice).
  */
+const MOMENTARY = '^(gv_|lootOutline_)';
+/** The place itself, by its meshes' names: level, plants and rocks, props of the level, what lies around it, the sky. */
+const SCENERY = '^(map_|env_|sc_|backdrop_|cloud_)';
 function drawnStill(page, keep) {
-  return pageEvents(page, page.evaluate((keep) => new Promise((done) => {
+  return pageEvents(page, page.evaluate(([keep, momentary, scenery]) => new Promise((done) => {
     const scene = window.__cs.view.scene;
+    const passing = new RegExp(momentary);
+    const place = new RegExp(scenery);
     scene.onAfterActiveMeshesEvaluationObservable.addOnce(() => {
       const a = scene.getActiveMeshes();
       const now = new Set(Array.from({ length: a.length }, (_, i) => a.data[i]));
-      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed());
+      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed() && !passing.test(m.name));
       const lost = kept.filter((m) => !now.has(m)).map((m) => m.name);
-      done({ kept: kept.length, drawn: kept.length - lost.length, lost: lost.slice(0, 8) });
+      done({ kept: kept.length, drawn: kept.length - lost.length, scenery: kept.filter((m) => place.test(m.name)).length, sceneryLost: lost.filter((n) => place.test(n)).length, lost: lost.slice(0, 8) });
     });
-  }), keep));
+  }), [keep, MOMENTARY, SCENERY]));
 }
 
 /** The canvas as the player sees it: its mean brightness (0-255) and how many of its sampled pixels aren't near black (`path`: the picture kept there). */
@@ -12692,11 +12698,12 @@ async function highshadingFlow(browser) {
   const still = await drawnStill(page, '__aoBefore');
   const shotAfter = await screenStats(page);
   check(dropped === 'Unable to create texture' && !after.prePass, `the failed render target switches ambient occlusion off (${dropped}; ${JSON.stringify(after)})`);
-  // Every mesh drawn before that is still there is drawn after (but two: a pickup a bot takes meanwhile hides its
-  // outline; the level is four merged meshes), each material ready, and the picture as lit (no ambient occlusion: lighter).
+  // Every mesh drawn before that is still there is drawn after (things of a moment aside: drawnStill): the place
+  // itself whole, of the rest all but two (a bot may take a pickup meanwhile), each material ready, and the picture as
+  // lit (no ambient occlusion: lighter).
   check(
-    !!after.meshes && still.kept >= 20 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
-    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
+    !!after.meshes && still.scenery >= 10 && still.sceneryLost === 0 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
+    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after, ${still.sceneryLost} of the place's ${still.scenery} gone${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
   );
   await page.screenshot({ path: `${ARTIFACTS}/high-ao-dropped.png`, timeout: T(30000) }).catch(() => 0);
   // Any other error in a frame is shown once and the loop goes on (main.ts frame): before, the screen stopped.
@@ -20720,13 +20727,14 @@ async function editorPartBChecks(browser) {
 /**
  * `n` frames of the page. MapMaker may have drawn in none of them: a slow graphics card (software drawing on a busy
  * runner) gets one picture at a time (editor/renderGate.ts). Clicks are aimed by the last picture and colours read from
- * it, so a picture it still owes is waited for too.
+ * it, so a picture it still owes is waited for too, and one frame after it: a frame puts the labels and pins where the
+ * picture before it had their places.
  */
 function frames(page, n = 10) {
   return page.evaluate((n) => new Promise((done) => {
     let left = n;
     const owes = () => !!window.__editor?.view?.gate?.owes && !document.getElementById('editor').hidden;
-    const tick = () => (--left <= 0 && !owes() ? done() : requestAnimationFrame(tick));
+    const tick = () => requestAnimationFrame(--left <= 0 && !owes() ? done : tick);
     requestAnimationFrame(tick);
   }), n);
 }
@@ -23948,15 +23956,21 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       clockErrors.push(...grabErrors);
       const r = analyseFrames(frames, FPS);
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
-      // (One brightening or darkening of a wide part of the screen, however rare: reported, not judged yet.)
+      // (One brightening or darkening of a wide part of the screen, however rare: judged in each player's own view with the
+      // setting on, only reported with it off, which is the player's choice.)
       const views = split ? await page.evaluate(([w, h]) => {
         const all = window.__cs.view.scene.getEngine().getRenderingCanvas().getBoundingClientRect();
         const x = (v) => Math.round(((v - all.left) / all.width) * w);
         const y = (v) => Math.round(((v - all.top) / all.height) * h);
         return [...document.querySelectorAll('.hud-split')].map((e) => e.getBoundingClientRect()).map((r) => [x(r.left), y(r.top), x(r.right) - x(r.left), y(r.bottom) - y(r.top)]);
       }, [W, H]) : [];
-      const whole = oneChange(stats, FPS);
-      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, whole, split ? oneChangeByView(stats, FPS, views) : whole));
+      const byView = oneChangeByView(stats, FPS, views);
+      const whole = split ? oneChange(stats, FPS) : byView.views[0];
+      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, whole, split ? byView : whole));
+      if (on) {
+        const faults = whiteFaults(mo.name, byView);
+        check(faults.length === 0, `${mo.name}, Reduce flashing on: no single white-out or wide fade in a player's view${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+      }
       if (split) check(views.length === seats && views.every(([a, b, c, d]) => a >= 0 && b >= 0 && c > 0 && d > 0 && a + c <= W && b + d <= H), `${mo.name}: each player's view has its place in the frame (${JSON.stringify(views)})`);
       // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       let activity = 0;

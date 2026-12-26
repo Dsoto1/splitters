@@ -11,12 +11,32 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
 - Fixed: about two seconds into a match on a big map, the picture stood still for a moment (St. Jasper's Military Academy, Backwoods, Market Town).
 - Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.
+- MapMaker: the Barracks Centre has new choices: one open hallway on every floor instead of shut fire doors across it, cadets' rooms in place of the two upper offices, and a small lounge by the ground floor's stair. Barracks already on a map stay as they are.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
 - On a bad connection, a weapon or vehicle whose model doesn't arrive shows as a plain shape of the right size and changes to the real one as soon as it comes, in your hands too.
 - The Tank's cannon and the Speeder's guns show today's vehicles in the kill feed, not the old ones.
+- Bots under fire no longer slide into cover over a mine they know of (Gravity Inverter, Proximity Mine).
+- Fixed: a party mate who goes idle in a free-for-all keeps the friendly name, marker and scoreboard mark.
+- Fixed: an idle player, a bot playing for them, counts when the next map or the vote's maps are picked for the number of people here, and in the host's team counts; a map too small for everyone could come up.
+- MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).
+- Fixed: in MapMaker's palette the Side Stair shows its flights, no longer the wall behind them.
+- Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", nor a roof that rests on its walls, and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor, and things on a floor level with the lawn are no longer pressed into it.
+- Fixed: MapMaker's posts along an open side stand in one line with those at its corners, inside the building; and a straight stair or a dug basement no longer leaves "outside the footprint" in the problem list.
+- The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.
+- Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
+- Fixed: a hip roof from MapMaker's Build tool has straight edges with a board along each, no longer teeth like a saw, and is closed at the eaves. Houses already on a map get it with their next edit and keep their paint.
+- Fixed: in MapMaker, Twin windows and Twin sash windows stay whole where an inner wall meets the wall between them; they were cut to half windows without frames. Classroom windows and a Shopfront leave no room for a wall there, and the tool now says so. A building saved before is mended at its next edit.
+- Changed: MapMaker no longer offers the last building and street tiles in the older models by Kenney and Quaternius (Brownstone, Midrise, Office Block, City Street and City Crossroads, Neon Megacity's towers, shop and apartment block). Take Street and Intersection, or rooms with a facade. A map that has them opens, plays and saves as before.
+- The Neon Megacity reward shows one of its pieces, no longer a plain grey slab.
+- Fixed: in MapMaker, the boards along the ends of a gable or lean-to roof reach right down to the eaves. A small dark gap showed under each board's lower end, and at a lean-to's high wall a strip of the roof stuck out past the board. Houses already on a map look right at once.
 - St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.
 - MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.
+- Most of the thin dotted lines at the joints of curved walls, bent roads, stone arches and roof ridges are gone.
+- Half-timbered houses show the doors and windows of their ground floor, and the painted band on Egyptian walls stops at doorways.
+- Arched doors, windows and archways on stone, brick, timber and plaster fronts wear one ring of stones along the arch's curve; the trim climbed round it in steps.
+- Pines, spruces and larches in the distance keep their whole crown; between about 40 and 140 m they were a bare pole with a tuft on top.
+- Brick walks and cobbled paths have bricks and stones about as small as real ones; they were drawn twice as large.
 - St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.
 - St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.
 - St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.

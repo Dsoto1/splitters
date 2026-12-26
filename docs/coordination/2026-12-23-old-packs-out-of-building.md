@@ -83,7 +83,8 @@ Village's town wall, gate, stairs and watchtower; Jungle Ruins' cliffs).
 
 - **Neon Megacity and Orbital Station lose most**, because their streets and hulls were Kenney's: of the pieces made for the
   pack (props of its own category and its tiles) Neon keeps 14 of 29, the Station 18 of 35. The tests that asked for 25
-  ask these two for what is left, with the reason beside the number; the lists aren't padded.
+  ask these two for what is left, with the reason beside the number; the lists aren't padded. (Since 25 December Neon
+  keeps 8: its six towers and shops were an old pack's too, below.)
 - **Three blurbs** no longer promise what isn't offered: Frontier Dust's moving train, Neon Megacity's elevated skytrain,
   Urban & Civilian's traffic lights.
 - **New in a pack's list:** species of the environment (the harbour's rocks and cliff, the estate's dead tree), and pieces
@@ -132,6 +133,19 @@ says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.t
 | Its train: cab, car, tail | 3.0 × 4.0 × 5.3; 2.5 × 4.0 × 5.0 | 2 on 1 | packs: Neon Megacity |
 | High barrier (a square frame of four posts) | 2.4 × 2.2 × 2.4 | 23 on 13 | packs: Neon Megacity |
 | Power pole | 9.9 × 9.0 × 3.7 | 2 on 1 | packs: Neon Megacity, Urban & Civilian |
+
+**And the buildings and streets themselves** (25 December). Phase 0 looked at the props only: eleven tiles wear a model of
+the two as well, and MapMaker went on offering them, their cards a bare grey slab. They are out of the offer now, maps
+keep theirs. Until there are buildings of ours a city is built from rooms with a facade, our Street and our Intersection.
+
+| Tile | The old one, w × h × d (m) | On today's maps (the coverage map aside) | Missed by |
+|---|---|---|---|
+| City Street (one cell along the road, two across; the core Street is one cell wide, 8 m) | 16 across, a road with two pavements | 71 on 4 | packs: Neon Megacity, Urban & Civilian |
+| City Crossroads | 32 × 32 | 0 | packs: Neon Megacity, Urban & Civilian |
+| Brownstone, Midrise | 16.0 × 22.7 × 16.0; 16.0 × 28.6 × 13.7 | 12 on 2 | packs: Urban & Civilian |
+| Office Block | 24.0 × 33.6 × 19.2 | 4 on 1 | packs: Urban & Civilian |
+| Neon's towers: Glass, Spire, Stepped, Twin-Block | 15.2 × 31.3, 49.2, 39.4 and 47.0 × 15.2 | 5 on 2 | packs: Neon Megacity |
+| Corner Shop Block, Apartment Block | 7.4 × 9.5 × 7.4; 15.2 × 13.1 × 15.2 | 5 on 2 | packs: Neon Megacity, Urban & Civilian |
 
 ### 3. The station kit: hull and corridor first, then machines (Orbital Station; the lab and the server room)
 
