@@ -1073,6 +1073,11 @@ export class Match {
   };
   /** Out of its depth standing at `p` (bots stepping down: BotWorldView.deepAt). */
   private readonly deepAt = (p: Vec3): boolean => !!liquidAt(this.liquids, { x: p.x, y: p.y + 1, z: p.z });
+
+  /** In the play area and not out of its depth: a lake's bed is in play where a way leads up out of it, but nobody starts down there. */
+  private startable(p: Vec3): boolean {
+    return this.inPlay(p) && !(this.liquids.length > 0 && this.deepAt(p));
+  }
   /** Low-gravity (or heavy) zones: movement falls by their factor inside. */
   private readonly gravityZones: GravityZone[];
   private readonly mounts: MountRt[] = [];
@@ -1659,7 +1664,7 @@ export class Match {
         (spots ??= [
           // The map's NPC spawners (their vents, hatches and burrows), its spawn points, then open floor all over.
           ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
-          ...this.nav.places(),
+          ...this.dryPlaces(),
         ]),
       inPlay: (p) => this.inPlay(p, true),
       sees: (a, b) => this.physics.lineOfSight(a, b),
@@ -1683,6 +1688,11 @@ export class Match {
     });
   }
 
+  /** Open floor all over the map where a wave may rise: not under deep water. */
+  private dryPlaces(): readonly Vec3[] {
+    return this.liquids.length ? this.nav.places().filter((p) => !this.deepAt(p)) : this.nav.places();
+  }
+
   /**
    * Horde (sim/horde.ts): Zombies' wave director with Horde's numbers, raising armed soldiers (the NPC roles' soldiers
    * and their bot brains, the mix by wave: hordeRole) instead of zombies; a cleared wave resupplies everyone standing.
@@ -1701,7 +1711,7 @@ export class Match {
           (spots ??= [
             // The map's spawn points first (soldiers come in where a team would), then open floor all over.
             ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
-            ...this.nav.places(),
+            ...this.dryPlaces(),
           ]),
         inPlay: (p) => this.inPlay(p, true),
         sees: (a, b) => this.physics.lineOfSight(a, b),
@@ -10519,8 +10529,8 @@ export class Match {
     let mate: Combatant | null = null;
     let mateScore = -Infinity;
     for (const o of mates.slice(0, 4)) {
-      // Never beside a teammate outside the play area (behind a fence, cut off): the squad would be stranded with them.
-      if (!this.inPlay(o.move.pos)) continue;
+      // Never beside a teammate outside the play area (behind a fence, cut off): the squad would be stranded with them. Nor out of its depth.
+      if (!this.startable(o.move.pos)) continue;
       const near = enemies.map((e) => ({ e, d: distance(e.move.pos, o.move.pos) })).filter((x) => x.d < 50).sort((a, b) => a.d - b.d);
       const head = { x: o.move.pos.x, y: o.move.pos.y + 1.6, z: o.move.pos.z };
       if (near.slice(0, 3).some((x) => this.sees({ x: x.e.move.pos.x, y: x.e.move.pos.y + 1.6, z: x.e.move.pos.z }, head))) continue;
@@ -10552,8 +10562,8 @@ export class Match {
         const spot = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
         const q = this.nav.closestPoint({ x: spot.x, y: spot.y + 0.5, z: spot.z }, { x: 0.6, y: 1.2, z: 0.6 });
         if (!q || Math.abs(q.y - spot.y) >= 1) continue;
-        // In the play area: a ring can reach past a see-through fence (sight lines pass between its slats).
-        if (!this.inPlay(spot)) continue;
+        // In the play area: a ring can reach past a see-through fence (sight lines pass between its slats), or into deep water beside a jetty.
+        if (!this.startable(spot)) continue;
         if (occupants.some((o) => Math.abs(o.y - spot.y) <= 2 && horizontalDistance(o, spot) < apart)) continue;
         return spot;
       }
@@ -10755,8 +10765,8 @@ export class Match {
     };
     if (!walkable(mate.move.pos)) return null;
     // Nor beside one outside the play area (Atomic Court, 2026-11-19: one player crawled out under the fence and half
-    // the team spawned out there with him): the map's boundary, or ground that doesn't route back to the spawns.
-    if (!this.inPlay(mate.move.pos)) return null;
+    // the team spawned out there with him): the map's boundary, or ground that doesn't route back to the spawns. Nor one under water.
+    if (!this.startable(mate.move.pos)) return null;
     // Not on top of someone already there (AS-B4, 2026-12-20: two teammates respawning on one tick took the same
     // place): a place within SPAWN_TAKEN of anyone alive but the teammate is skipped; with all six taken, the first
     // that is otherwise fine and a body's width from everyone; none (SPAWN-DOUBLE): a spawn point instead.
@@ -10771,7 +10781,7 @@ export class Match {
       if (floor === null) continue;
       if (!this.physics.lineOfSight({ x: mate.move.pos.x, y: mate.move.pos.y + 1, z: mate.move.pos.z }, { x: pos.x, y: pos.y + 1, z: pos.z })) continue;
       const at = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
-      if (!walkable(at) || !this.inPlay(at)) continue;
+      if (!walkable(at) || !this.startable(at)) continue;
       if (others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < SPAWN_TAKEN)) {
         if (!others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < PLAYER.radius * 2)) fallback ??= { pos: at, yaw: mate.yaw };
         continue;

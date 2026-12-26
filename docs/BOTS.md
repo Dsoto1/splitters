@@ -165,7 +165,9 @@ A ladder in reach wins over swimming (movement.ts `stepMovement`, 2026-12-12): b
 **On the rungs (2026-12-26, LADDER-HANG).** A bot on a ladder goes on along its route wherever it looks: up when its next corner is nearer the ladder's top than
 its foot, down otherwise, or when it looks well away from the rungs (nobody climbs up like that). Its keys were turned by its look before: in a fight, or with the
 foot straight under it, they came out sideways or not at all, and it hung there (52 seconds of a three-minute match on Saltmarsh Harbor's ladder, 42 in Express
-Lobby; none now). `botLadderHang.test.ts`.
+Lobby; none now). The forward or back key is pressed just enough to climb with (the pace is the same), and the other key holds the body in the middle of the rungs
+(`rungKeys`): a key pressed fully while it looks aside slid it out of their width, and it fell the rest. With no route planned yet it goes by its goal's height.
+`botLadderHang.test.ts`.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
@@ -1926,7 +1928,8 @@ against boards with jump held can't move sideways either). `botUpForAir.test.ts`
 **Ways out of a lake** (BED-EXITS, 2026-12-26). A body walks up 50°, the navmesh ends at about 37°: where a lake's banks lie between, no route left its bed, and a
 bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body from the bed's edges straight out with the real movement as the map's links are made; where it
 reaches dry ground that routes on, and one steering for that very place gets there too (a body slides along a bank), a one-way link goes in. Nothing routes into the lake by
-it, and a map whose beds have a way out gets none. `NavWorld.escapes` never hops from ground that routes to the main area into deep water. `navBedExits.test.ts`.
+it, and a map whose beds have a way out gets none. `NavWorld.escapes` never hops from ground that routes to the main area into deep water. Such a bed counts as in play (it routes
+back), but nobody starts on it: no squadmate beside one standing there, nobody on the ring round a full spawn point, no wave (`Match.startable`, `dryPlaces`). `navBedExits.test.ts`.
 
 **Out of the water first** (ASHORE, 2026-12-26). Out of its depth in a fight, a bot makes for its order's goal, or the nearest dry place, and shoots as it goes (`wayAshore`; at a ladder out it faces the ladder and finishes the climb);
 not when that goal lies in the water itself. As it gets in it drops a route it had along dry ground (`outOfDepth`: off a jetty it swam on the spot under the next corner, over

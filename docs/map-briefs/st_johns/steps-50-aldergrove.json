@@ -1,0 +1,11 @@
+{
+ "$comment": "St. Jasper's step 50 (SEED=81), list 1 of 1 of Aldergrove's landing. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {"op": "option", "what": "Aldergrove's long front, north of the door: a bedroom for four cadets behind one arched window", "id": "setpiece_2ls5ymrezs", "name": "south", "value": "cadets_four"},
+  {"op": "option", "what": "Aldergrove's long front, over the door: a common room behind one arched window", "id": "setpiece_x6k4wkf6iv", "name": "south", "value": "common"},
+  {"op": "option", "what": "Aldergrove's long front, south of the door: the cadet officers' room behind one arched window", "id": "setpiece_4brurges11", "name": "south", "value": "officers"},
+  {"op": "place", "what": "Aldergrove's main door: two arched oak leaves, standing open against the wall", "pick": "prop:kit.door.arched_leaves", "x": 43.66, "z": 16, "pos": [43.66, 0, 16], "facing": 270, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "Aldergrove's white tower: a slim corner of the same stone, on the plinth beside the porch, in a gap of 10 cm that one could see and shoot through", "pick": "scenario:block:solid", "x": 51.95, "z": -3.45, "pos": [51.95, 0.6, -3.45], "facing": 0, "fields": {"Width": 0.1, "Thickness": 3.1, "Depth": 0.108}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}},
+  {"op": "paint", "what": "in the wall's own shade", "find": {"kind": "block", "near": [51.95, -3.45], "r": 0.04}, "surface": "solids", "scope": "surface", "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"}
+ ]
+}

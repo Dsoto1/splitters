@@ -967,6 +967,9 @@ anything.
 click **Copy my account ID**. In AWS CloudShell, run
 `infra/deploy-multiplayer.sh --owner <account ID>` (it keeps the ID in SSM,
 `/toshiro/trigger/owner-subs`, and gives the box a folder for published maps).
+**That is a whole deployment:** site and server go to the newest build of `main`
+with it. So nobody runs it without a fresh backup, made just before ("Backups"
+above), and the owner's go for that same day.
 
 **Then, any time:** open MapMaker signed in. Open… lists the official maps as
 **Official map** (not "Template"): they open as they are, with their own ID,

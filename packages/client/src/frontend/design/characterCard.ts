@@ -1,15 +1,16 @@
 import {
-  CHARACTER_BRANCHES, CHARACTER_GROUP_LABELS, CHARACTER_PROFILES, CORE_LOOKS, DEFAULT_RULES, LOOK_BIOS, NPC_ROLE_SPECS, STAT_SPECS, THROWABLE_DEFS,
-  classStats, getLook, getWeaponSet, lookBranch, lookGroup, lookStats, lookVariants, matchWeaponSet, npcLookRole, partInfo,
-  type BotProfile, type MapDocument, type MatchSetup, type StatKey,
+  CHARACTER_BRANCHES, CHARACTER_GROUP_LABELS, CHARACTER_PROFILES, CORE_LOOKS, LOOK_BIOS, NPC_ROLE_SPECS, STAT_SPECS,
+  classStats, getLook, lookBranch, lookGroup, lookStats, lookVariants, npcLookRole, partInfo,
+  type BotProfile, type StatKey,
 } from '@tiletrigger/shared';
-import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { keyFor } from '../../game/keyBindings.ts';
 import { weaponTableNow } from '../../weaponTableLoader.ts';
 import { el } from '../setupControls.ts';
 import { weaponIcon } from '../weaponIcons.ts';
-import { heading, note, openWindow, sign, signButton } from './parts.ts';
+import { aboutSheet } from './aboutSheet.ts';
+import { heading, note, sign, signButton } from './parts.ts';
 import { shortName } from './shortNames.ts';
+import { kitOf, startWeapon, type MatchNow } from './startKit.ts';
 
 /**
  * Who is shown on Characters (collection.ts), in the stage's lower left: whether they are yours, their name, who they are in a line or two,
@@ -33,8 +34,7 @@ export interface CharacterCardOptions {
   lock(look: string): Lock | null;
   /** Whether a variant can be played (each opens by itself). */
   open(look: string): boolean;
-  /** The match as it is set up now: what they would start it with, and whether its rules know stats and body sizes. */
-  match: { setup: Pick<MatchSetup, 'mode' | 'weaponSet' | 'stats' | 'sizes'>; map: MapDocument | null };
+  match: MatchNow;
   /** Another variant is to be shown. */
   look(look: string): void;
   /** Play as them (or say why not). */
@@ -63,7 +63,7 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
   let at = '';
   const plate = el('p', { class: 'c-plate' });
   const name = el('h3', { class: 'c-full', id: 'char-name', ariaLive: 'polite' });
-  const more = signButton('info', '', () => openSheet(), 'char-more');
+  const more = signButton('info', '', () => openSheet(`About ${o.name(at)}`, () => about(at, o)), 'char-more');
   const words = el('p', { class: 'c-bio' });
   const variants = el('div', { class: 'c-variants', id: 'char-variants', role: 'group', ariaLabel: 'Variants', hidden: true });
   const acts = el('div', { class: 'c-acts' });
@@ -84,11 +84,9 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
   };
   /** What they hold as a match begins: their own weapon, else the set's. */
   const weapon = (look: string): HTMLElement[] => {
-    const { weapons } = kitOf(look, o.match);
-    const own = weapons.filter((w) => w.own).at(-1);
-    const w = own ?? weapons.at(-1);
+    const w = startWeapon(look, o.match);
     if (!w) return [];
-    const label = own ? 'Signature weapon' : 'Starting weapon';
+    const label = w.own ? 'Signature weapon' : 'Starting weapon';
     const picture = weaponIcon(w.id, 'c-gun');
     const b = el('button', { type: 'button', class: 'c-weapon', id: 'char-weapon', title: `${w.name} in the Armory` }, el('span', { class: 'c-gunbox' }, ...(picture ? [picture] : [])), el('span', {}, el('small', { textContent: label }), el('b', { textContent: w.name })), el('i', {}, 'Armory', sign('on')));
     b.setAttribute('aria-label', `${label}: ${w.name}. See it in the Armory`);
@@ -151,50 +149,8 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
     return play;
   };
 
-  // ---- the sheet behind the "i"
-  let sheet: HTMLDialogElement | null = null;
-  /** Where these words stand, as wide (420 px where there is room: no window here is narrower, editor.css), inside the window and clear of a notch at its right, down to its lower edge at most. */
-  const place = () => {
-    if (!sheet) return;
-    const r = box.getBoundingClientRect();
-    const width = Math.max(r.width, Math.min(420, innerWidth - 28));
-    const top = Math.max(8, Math.min(r.top, innerHeight * 0.18));
-    sheet.style.left = `max(14px, min(${r.left}px, 100vw - ${width}px - max(14px, env(safe-area-inset-right))))`;
-    sheet.style.top = `${top}px`;
-    sheet.style.width = `${width}px`;
-    sheet.style.maxHeight = `${innerHeight - top - 8}px`;
-  };
-  const openSheet = () => {
-    // (By whether it is open now: the browser says that one shut only with the next picture it draws, a press may come before.)
-    if (sheet?.open) return;
-    sheet?.remove();
-    const body = el('div', { class: 'd-scroll' }, ...about(at, o));
-    addEventListener('resize', place, { signal: o.gone });
-    const own: HTMLDialogElement = openWindow({ id: 'char-about', cls: 'd-sheet c-about', label: `About ${o.name(at)}`, host: o.host(), closed: () => {
-      if (sheet !== own) return;
-      removeEventListener('resize', place);
-      sheet = null;
-    } }, body);
-    sheet = own;
-    place();
-    document.getElementById('char-about-close')?.focus({ preventScroll: true });
-    body.scrollTop = 0;
-  };
+  const openSheet = aboutSheet({ id: 'char-about', box, host: o.host, gone: o.gone });
   return { box, show, again: equip };
-}
-
-/** What a character starts the match with: the weapon set the setup or its map asks for (Standard: the mode's own), their own weapons in the place of the set's. */
-function kitOf(look: string, { setup, map }: CharacterCardOptions['match']): { set: string | null; weapons: { id: string; name: string; own: boolean }[]; randomGun: boolean; grenades: string[] } {
-  const { getWeapon, setThrowables, withThematic } = weaponTableNow()!;
-  const set = getWeaponSet(matchWeaponSet({ weaponSet: setup.weaponSet }, map));
-  const own = thematicLoadout(look);
-  return {
-    set: set.id === 'standard' ? null : set.name,
-    // (The last one is in their hands as they spawn.)
-    weapons: withThematic(set.spawn ?? DEFAULT_RULES[setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons, look).map((id) => ({ id, name: getWeapon(id).displayName, own: !!own?.includes(id) })),
-    randomGun: !!set.randomGun,
-    grenades: (setThrowables(set) ?? ['frag' as const]).map((k) => THROWABLE_DEFS[k].displayName),
-  };
 }
 
 const OUTFITS = { ranger: 'Ranger', peasant: 'Peasant', athlete: 'Sportswear' } as const;

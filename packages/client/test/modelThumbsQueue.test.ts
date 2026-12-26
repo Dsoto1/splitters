@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Scene } from '@babylonjs/core/scene';
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -128,6 +129,39 @@ describe('ModelThumbnails', () => {
     // The pictures look from -z.
     expect(towards('setpiece.rappel_tower', 'core.worn_red_boards')[1]).toBeLessThan(-0.5);
     expect([...picturedFromBehind]).toEqual(['setpiece.rappel_tower']);
+  });
+
+  it("the Armory's pictures: the outline fills 96 % of the width or 84 % of the height, in the middle, with the light from the camera's side", async () => {
+    const { thumbs, inner } = setup();
+    const { camera } = thumbs as unknown as { camera: FreeCamera };
+    const render = (thumbs as unknown as { renderMeshes: (m: AbstractMesh[], view: string, size: number, ms: number) => Promise<string> }).renderMeshes.bind(thumbs);
+    /** The box's edges in the picture: -1 to 1, both ways. */
+    const edges = async (width: number, height: number, depth: number) => {
+      const gun = CreateBox('gun', { width, height, depth }, inner.scene);
+      gun.position.set(0.3, 1.2, -0.4);
+      await render([gun], 'large', 1152, 0).catch(() => undefined);
+      const seen = camera.getViewMatrix(true).multiply(camera.getProjectionMatrix());
+      const at = gun.getBoundingInfo().boundingBox.vectorsWorld.map((v) => Vector3.TransformCoordinates(v, seen));
+      gun.dispose();
+      return { left: Math.min(...at.map((v) => v.x)), right: Math.max(...at.map((v) => v.x)), low: Math.min(...at.map((v) => v.y)), high: Math.max(...at.map((v) => v.y)) };
+    };
+    const long = await edges(0.06, 0.2, 0.9);
+    expect([long.left, long.right].map((v) => +v.toFixed(2))).toEqual([-0.96, 0.96]);
+    expect(long.high).toBeLessThan(0.84);
+    expect(long.high + long.low).toBeCloseTo(0, 1);
+    const tall = await edges(0.1, 0.9, 0.5);
+    expect([tall.low, tall.high].map((v) => +v.toFixed(2))).toEqual([-0.84, 0.84]);
+    expect(tall.right).toBeLessThan(0.9);
+    // The camera stands at -x of what it draws: the light goes the same way as it looks.
+    const key = inner.scene.lights.find((l) => l instanceof DirectionalLight) as DirectionalLight;
+    const looks = () => camera.getTarget().subtract(camera.position).normalize();
+    expect(looks().x).toBeGreaterThan(0.9);
+    expect(key.direction.x).toBeGreaterThan(0);
+    // A shield, far broader than it is long, is seen from its front (+z), and lit from there.
+    const shield = await edges(0.56, 0.95, 0.08);
+    expect(looks().z).toBeLessThan(-0.8);
+    expect(key.direction.z).toBeLessThan(0);
+    expect(shield.right - shield.left).toBeGreaterThan(0.35);
   });
 
   for (const order of ['body first', 'a tire after the failure'] as const) {
