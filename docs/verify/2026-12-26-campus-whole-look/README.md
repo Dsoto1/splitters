@@ -39,12 +39,12 @@ The other things a player would notice stand on today's map already, or are matt
   door (its stone stands before it), the flagpole's base and (91.8, −57.8); none looked wrong.
 - **Missing on Low:** nothing but shadows, moss on the stones and part of the grass, as meant.
 
-## Mended since, 26 December, 12:20 to 13:05 UTC
+## Mended since, 26 December, 12:20 to 13:00 UTC
 
 - **The tufts** (`steps-beds-mulch-2.json`): all six at the gym's two corners stand on the ground.
 - **The door stones** (`steps-places.json`): the old church's is left out. Wexcombe's, Brennock's and the health centre's are laid in the rough stone of the walls
   (`core.pbr_collegiate_rubble`), which the map holds already. Five stones tried; flagstone comes out nearly black on a block, concrete is as bright as before.
-  [Before and after](sheet-doors.jpg). The health centre's was not on the table, but was the same pale stone.
+  [Before and after](sheet-doors.jpg). The health centre's was not on the table, but was the same pale stone. The rough stone at the doors was looked at on High only.
 - **New numbers in `landing-outdoors.tsv`: only these two lists,** beds-mulch-2 9717b39837f9 and places c9a18ebefe5f, the same on today's map and in the whole landing. No later list
   changed its number.
 - **The whole rehearsal again** with both in (`halls rest`, on b0fe33e58, the lists from the commit before this page): every list "changes what it was checked to change", 2,921 blocks, 1,494 props,
@@ -62,7 +62,7 @@ The other things a player would notice stand on today's map already, or are matt
 
 ## The rooms left open, judged now
 
-[Sheet](sheet-indoors.jpg). The clock tower's ground, second and top floors and three of Aldergrove's bedrooms: nothing hanging, nothing in a door's way, furnished as meant.
+[Sheet](sheet-indoors.jpg). The clock tower's ground, second and third floors (not the bell loft) and three of Aldergrove's bedrooms: nothing hanging, nothing in a door's way, furnished as meant.
 **One bare spot:** Aldergrove's upper stair landing at (37…45, 33…43), some 8 by 9 m of floor and white wall with nothing in it. Not outdoors and not mine; furniture there would cost props, and six are left.
 
 ## Not proven
