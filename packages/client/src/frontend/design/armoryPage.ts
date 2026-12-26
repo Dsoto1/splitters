@@ -8,8 +8,7 @@ import { gunsmithStats, hasGunsmith, type GunsmithSlot } from '../gunsmithData.t
 import { gunsmithMove, gunsmithPicks } from '../gunsmithPanel.ts';
 import type { MenuScene } from '../menuScene.ts';
 import { el } from '../setupControls.ts';
-import { SHIPPED_WEAPON_ICONS } from '../weaponIconIndex.ts';
-import { weaponPicture } from '../weaponIcons.ts';
+import { hasPicture, showPicture } from '../weaponPictures.ts';
 import type { Lock } from './characterCard.ts';
 import { collectionFrame } from './collectionFrame.ts';
 import { heading, link, type HeaderOptions } from './parts.ts';
@@ -110,11 +109,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
       const img = el('img', { class: 'armory-icon', alt: '' });
       return { pic: el('i', { class: 'c-pic a-pic' }, img), img };
     },
-    async fill(id, { img }) {
-      img.src = await weaponPicture(id);
-      await img.decode();
-    },
-    late: (id) => !SHIPPED_WEAPON_ICONS[getWeapon(id).view.model],
+    fill: async (id, { img }) => void (await showPicture(getWeapon(id), img)),
+    late: (id) => !hasPicture(getWeapon(id)),
     kept: o.kept,
     press(id, again) {
       frame.finding(false);

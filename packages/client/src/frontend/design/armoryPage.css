@@ -9,7 +9,7 @@
 #menu .armory.tt-design main {
   --c-n: 2; --t: calc(var(--c-tile) / 323.3); --c-wide: calc(var(--u) * 751);
   --a-mid: calc(var(--s) * 446); --a-x: calc(100% - var(--a-mid)); /* the middle of all of it, from the stage's right edge */
-  --a-ring: calc(var(--s) * 216); --a-gun: calc(var(--s) * 209); --a-foot: calc(var(--s) * 383); --a-turn: calc(var(--s) * 441); /* the middles of ring, weapon, plinth and turn signs */
+  --a-ring: calc(var(--s) * 216); --a-gun: calc(var(--s) * 209); --a-foot: calc(var(--s) * 383); --a-turn: calc(var(--s) * 440.3); /* the middles of ring, weapon, plinth and turn signs */
   --a-long: 373; --a-tall: 300; /* the room the weapon is drawn in (in `--s`) */
 }
 /* (The lit tab is the second one here: the first one's word begins where the page does.) */
@@ -18,7 +18,7 @@
 /* ---- the tiles: a weapon from its side, against the upper edge */
 #menu .armory.tt-design .char-tile { aspect-ratio: 324 / 148.3; }
 #menu .armory.tt-design .char-tile .a-pic > img { inset: 0 0 auto; width: 87%; height: auto; margin: 0 auto; aspect-ratio: 128 / 56; object-fit: contain; }
-#menu .armory.tt-design .char-tile:not(.locked) .a-pic > img { filter: brightness(1.45) saturate(1.05) drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); }
+#menu .armory.tt-design .char-tile:not(.locked) .a-pic > img { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); }
 
 /* ---- the stage: a ring upright, a plinth, a still glow between them; the weapon before the ring, over the plinth. The canvas lies over them. */
 #menu .armory.tt-design .a-glow { position: absolute; left: var(--a-x); top: calc(var(--a-foot) - var(--s) * 57); width: calc(var(--s) * 740); height: calc(var(--s) * 600); translate: -50% -50%; background: radial-gradient(closest-side, rgb(23 63 101), rgb(23 63 101 / 0)); -webkit-mask: linear-gradient(180deg, #000 calc(50% + var(--s) * 30), transparent calc(50% + var(--s) * 120)); mask: linear-gradient(180deg, #000 calc(50% + var(--s) * 30), transparent calc(50% + var(--s) * 120)); }
@@ -29,9 +29,9 @@
   box-shadow: 0 calc(var(--s) * 4.7) 0 #001424, 0 calc(var(--s) * 6.2) 0 #2f5667;
 }
 #menu .armory.tt-design .a-stand { left: var(--a-x); top: var(--a-gun); bottom: auto; width: calc(var(--s) * var(--a-long)); height: calc(var(--s) * var(--a-tall)); translate: -50% -50%; }
-/* (Its still picture, until the model is there: as long as that will be. A picture's weapon takes nine tenths of its width.) */
-#menu .armory.tt-design .a-still { position: absolute; left: var(--a-x); top: var(--a-gun); width: calc(var(--s) * var(--a-long) * 1.11); aspect-ratio: 128 / 56; translate: -50% -50%; }
-#menu .armory.tt-design .a-still > img { display: block; width: 100%; height: 100%; object-fit: contain; filter: brightness(1.45) saturate(1.05); }
+/* (Its still picture, until the model is there, and as large as that will be: of the picture's width, the weapon's longest side takes `--a-of`, its height `--a-up`.) */
+#menu .armory.tt-design .a-still { position: absolute; left: var(--a-x); top: var(--a-gun); width: min(calc(var(--s) * var(--a-long) / var(--a-of)), calc(var(--s) * var(--a-tall) / var(--a-up))); aspect-ratio: 128 / 56; translate: -50% -50%; }
+#menu .armory.tt-design .a-still > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #menu .armory.tt-design .a-still > img[hidden] { display: none; }
 /* How far it is, a thin steady line on the plinth. */
 #menu .armory.tt-design .a-load { position: absolute; left: var(--a-x); top: var(--a-foot); width: calc(var(--s) * 200); height: max(3px, calc(var(--s) * 4)); translate: -50% -50%; overflow: hidden; background: rgb(190 201 221 / 0.18); }
@@ -42,14 +42,15 @@
 #menu .armory.tt-design .a-failed[hidden] { display: none; }
 /* The two turn signs in boxes, close under the plinth. */
 #menu .armory.tt-design .spin-bar { left: var(--a-x); top: var(--a-turn); gap: calc(var(--s) * 19); }
-#menu .armory.tt-design .spin-btn { width: max(40px, calc(var(--s) * 72)); height: max(40px, calc(var(--s) * 67)); border-radius: calc(var(--s) * 4); background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); }
+#menu .armory.tt-design .spin-btn { width: max(40px, calc(var(--s) * 72)); height: max(40px, calc(var(--s) * 68.4)); border-radius: calc(var(--s) * 4); background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); }
 #menu .armory.tt-design .spin-btn svg { width: max(15px, calc(var(--s) * 23)); height: max(15px, calc(var(--s) * 23)); }
 #menu .armory.tt-design .spin-label { font-size: max(var(--d-min), calc(var(--s) * 17)); color: var(--d-quiet); }
 
 /* ---- what is said of it, under the stage */
-#menu .armory.tt-design #armory-info { position: absolute; left: max(calc(50% + 50vw - var(--a-mid) - var(--s) * 360), calc(var(--u) * 79 + var(--c-list))); top: calc(var(--s) * 503); bottom: auto; display: flex; width: var(--c-wide); min-height: 0; margin: 0; }
+#menu .armory.tt-design #armory-info { position: absolute; left: max(calc(50% + 50vw - var(--a-mid) - var(--s) * 362.4), calc(var(--u) * 79 + var(--c-list))); top: calc(var(--s) * 503); bottom: auto; display: flex; width: var(--c-wide); min-height: 0; margin: 0; }
 #menu .armory.tt-design .a-plate { height: calc(var(--u) * 21); margin: calc(var(--u) * 5) 0 calc(var(--u) * -5.5); padding-left: 0; background: none; }
 #menu .armory.tt-design .a-plate > b { font: inherit; }
+#menu .armory.tt-design .c-bio { margin-top: calc(var(--u) * 6.4); letter-spacing: 0.005em; color: var(--d-quiet); }
 #menu .armory.tt-design .a-others { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 10); }
 #menu .armory.tt-design .a-quiet { height: max(var(--d-hit), 24px, calc(var(--u) * 38)); padding: 0 calc(var(--u) * 16); font: 700 max(var(--d-min), calc(var(--u) * 17.5)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); background: rgb(31 40 57); box-shadow: inset 0 0 0 1px rgb(44 53 70); }
 #menu .armory.tt-design .a-quiet:hover { color: var(--d-text); box-shadow: inset 0 0 0 1px #2f87a8; }
@@ -161,6 +162,7 @@
   #menu .armory.tt-design .char-grid { height: calc(var(--c-tile) * 148.3 / 324 * 5 + var(--c-row) * 4 + 8px); }
   #menu .armory.tt-design #armory-info { position: relative; left: auto; top: auto; width: 100%; }
   #menu .armory.tt-design .a-plate { height: 26.5px; margin: 0; }
+  #menu .armory.tt-design .c-bio { margin-top: 6px; letter-spacing: 0.02em; }
   #menu .armory.tt-design .c-equip { width: 100%; justify-content: space-between; }
   #menu .armory.tt-design .a-others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
   #menu .armory.tt-design .a-quiet { height: 44px; padding: 0 10px; font-size: 14px; }

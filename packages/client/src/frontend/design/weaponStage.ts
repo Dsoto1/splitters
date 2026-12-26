@@ -1,21 +1,21 @@
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { STAGE_EYE, type Stand } from '../menuScene.ts';
 import { el } from '../setupControls.ts';
-import { weaponPicture } from '../weaponIcons.ts';
 import { SHOW_SIZE, WeaponModels, type WeaponOnShow } from '../weaponModels.ts';
+import { showPicture } from '../weaponPictures.ts';
 import { Turntable, type TurntableOptions } from './turntable.ts';
 
 /**
  * The stage of the Armory (armoryPage.ts; how a stage goes is turntable.ts): one weapon, floating in its ring over a plinth, both of them the page's own.
  * Its middle is `.c-stand`'s, whose width is how long it is drawn (its height: how tall at most). While its model comes its still picture stands there, side
- * on as the model will, with a bar at the plinth; a model that can't be had leaves the picture and says so, and so does a part fitted on it. Never another
+ * on and as large as the model will, with a bar at the plinth; a model that can't be had leaves the picture and says so, and so does a part fitted on it. Never another
  * weapon than the one asked for.
  */
 /** What it says when that one's model didn't come, or one of what is fitted on it. */
 const NO_MODEL = 'The 3D model did not load: this is a picture of it. Check your connection.';
 const NO_PART = 'A part fitted on it did not load: it is missing here. Check your connection.';
-/** Side on with its muzzle to the left, as the pictures draw them, a little turned: one sees that it is round (radians). */
-const FACING = Math.PI / 2 - 0.12;
+/** It stands as its picture shows it, a little turned: one sees that it is round (radians). */
+const TURNED = -0.12;
 /** How fast it turns by itself in the Gunsmith (radians/s), and how it comes back to its side after it (of the way, a second). */
 const SLOW = 0.35;
 const HOME = 6;
@@ -25,7 +25,8 @@ const BAR_AFTER = 150;
 const BAR_FILE = 0.85;
 
 export class WeaponStage extends Turntable {
-  private readonly picture: HTMLImageElement;
+  private readonly still: HTMLElement;
+  private picture = el('img', { alt: '', hidden: true });
   private readonly bar = el('i');
   private readonly loading = el('div', { class: 'a-load', ariaHidden: 'true', hidden: true }, this.bar);
   private readonly why = el('span');
@@ -48,10 +49,10 @@ export class WeaponStage extends Turntable {
   private readonly frame: { remove(): void };
 
   constructor(private readonly o: TurntableOptions & { /** Which weapon stands there in full now; '': none. */ stands(id: string): void }) {
-    const picture = el('img', { alt: '', hidden: true });
-    super(o, [el('div', { class: 'a-glow' }), el('div', { class: 'a-ring' }), el('div', { class: 'a-plinth' }), el('div', { class: 'a-still' }, picture)]);
+    const still = el('div', { class: 'a-still' });
+    super(o, [el('div', { class: 'a-glow' }), el('div', { class: 'a-ring' }), el('div', { class: 'a-plinth' }), still]);
     this.room.classList.add('a-stand');
-    this.picture = picture;
+    this.still = still;
     const again = el('button', { type: 'button', class: 'a-quiet', id: 'armory-again', textContent: 'Try again' });
     again.addEventListener('click', () => (this.on ? this.dress() : this.asked && this.show(this.asked)));
     this.failed = el('div', { class: 'a-failed', role: 'status', hidden: true }, this.why, again);
@@ -85,7 +86,7 @@ export class WeaponStage extends Turntable {
       this.speed *= Math.exp(-dt * 3);
       if (Math.abs(this.speed) < 0.05) this.speed = 0;
     }
-    if (this.on) this.on.node.rotation.y = FACING + this.yaw;
+    if (this.on) this.on.node.rotation.y = this.on.facing + TURNED + this.yaw;
     else if (this.asked && this.failed.hidden) this.fill(dt);
   }
 
@@ -109,13 +110,15 @@ export class WeaponStage extends Turntable {
     this.since = performance.now();
     this.changed = false;
     this.missing('');
-    this.picture.hidden = true;
-    this.picture.alt = '';
     const current = () => token === this.token && !this.gone;
-    void weaponPicture(d.id).then((src) => {
+    // (An element of its own for each: a picture that comes late is nobody's.)
+    const picture = (this.picture = el('img', { alt: '', hidden: true }));
+    this.still.replaceChildren(picture);
+    void showPicture(d, picture).then((size) => {
       if (!current() || this.on) return;
-      this.picture.src = src;
-      this.picture.hidden = false;
+      this.still.style.setProperty('--a-of', String(size?.long ?? 0.9));
+      this.still.style.setProperty('--a-up', String(size?.tall ?? 0.01));
+      picture.hidden = false;
     }, () => undefined);
     void this.models.get(d).then((w) => {
       if (!current()) return w?.free();
@@ -126,7 +129,7 @@ export class WeaponStage extends Turntable {
       }
       this.on = w;
       w.node.position.set(0, STAGE_EYE, 0);
-      w.node.rotation.y = FACING + this.yaw;
+      w.node.rotation.y = w.facing + TURNED + this.yaw;
       w.node.setEnabled(true);
       this.picture.hidden = true;
       this.o.stands(d.id);

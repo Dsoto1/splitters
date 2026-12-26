@@ -5,6 +5,7 @@ import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ArmoryOptions, ArmoryPage } from '../src/frontend/design/armoryPage.ts';
 import type { Lock } from '../src/frontend/design/characterCard.ts';
+import { WEAPON_PICTURES } from '../src/frontend/weaponPictureIndex.ts';
 import { replaceMyOptics } from '../src/opticPrefs.ts';
 import { PAD } from '../src/inputMode.ts';
 import { body, El, media, page, pageDom } from './pageDom.ts';
@@ -56,7 +57,7 @@ vi.mock('../src/frontend/weaponModels.ts', () => ({
           dressed: 0,
           whole: true,
           async comes() {
-            there({ id: d.id, tall: 0.3, reach: () => a.reach, node: { position: { set: none }, rotation: a.node.rotation, setEnabled: (on: boolean) => (a.node.on = on) }, dress: async () => (a.dressed++, a.whole), dressed: Promise.resolve(a.whole), free: () => void a.freed++ });
+            there({ id: d.id, tall: 0.3, facing: Math.PI / 2, reach: () => a.reach, node: { position: { set: none }, rotation: a.node.rotation, setEnabled: (on: boolean) => (a.node.on = on) }, dress: async () => (a.dressed++, a.whole), dressed: Promise.resolve(a.whole), free: () => void a.freed++ });
             await settled();
           },
           async fails() {
@@ -339,7 +340,7 @@ describe('the stage', () => {
   it("has the weapon's picture until its model stands there, and says which one does", async () => {
     await settled();
     expect(stands()).toBeUndefined();
-    expect(picture()).toMatch(/weapon-icons\/.*spear/);
+    expect(picture()).toMatch(/weapon-pictures\/.*spear/);
     await models[0]!.comes();
     expect(stands()).toBe(SPEAR);
     expect(models[0]!.node.on).toBe(true);
@@ -349,7 +350,25 @@ describe('the stage', () => {
     expect(models[0]!.freed).toBe(1);
     expect(stands()).toBeUndefined();
     await settled();
+    expect(picture()).toMatch(/weapon-pictures\/.*ak47/);
+  });
+
+  it("the picture is as large as its model will be; one that doesn't come leaves its place to the small one, one that comes late to nobody", async () => {
+    await settled();
+    const [, long, tall] = WEAPON_PICTURES[getWeapon(SPEAR).view.model]!;
+    expect([one('.a-still').style['--a-of'], one('.a-still').style['--a-up']]).toEqual([String(long), String(tall)]);
+    const decode = vi.spyOn(El.prototype, 'decode').mockImplementationOnce(() => Promise.reject(new Error('404')));
+    press(tile(RIFLE));
+    await settled();
     expect(picture()).toMatch(/weapon-icons\/.*ak47/);
+    let late = () => {};
+    decode.mockImplementationOnce(() => new Promise((r) => (late = r)));
+    press(tile(SMG));
+    press(tile(REVOLVER));
+    late();
+    await settled();
+    expect(picture()).toMatch(/weapon-pictures\/.*revolver/);
+    decode.mockRestore();
   });
 
   it('never has another one than the one asked for: a model that comes late is dropped', async () => {

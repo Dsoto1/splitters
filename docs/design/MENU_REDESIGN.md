@@ -409,7 +409,7 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
   context. The painting is the page's own picture under it, so nothing but the figure can move with a drag. (The other way tried, the page over a canvas that stays, drew the
   whole window for a figure on two thirds of it.)
 - **The scene draws the figure alone** (`MenuScene.setShot('stage')`): see-through all round, no floor, empty hands, a still camera, lights of its own (measured: the
-  mean brightness of the figure lies within 8 of 255 of the drawn one's for all five). Home, the Armory and the shipped portraits keep theirs.
+  mean brightness of the figure lies within 8 of 255 of the drawn one's for all five). The Armory's weapons stand in the same two lights, each at a strength of its own; Home and the shipped portraits keep theirs.
 - **The page says where it stands.** `.c-stand` is the room of a standard body, feet to head; the scene bends its lens so that the figure stands in it, at any size of the stage.
 - **Body sizes are the game's own** (owner, 26 Dec 2026): the largest (1.18) as tall as drawn, a standard one about 85 % of that, the smallest 78 % of a standard one, all with their
   feet on the ring. One place to change it: `stage.ts`, `stand()`.
@@ -472,6 +472,11 @@ Header, tabs, list and stage box are Characters'.
 
 **The weapon stands there as the figure does:** the game's one canvas in the page's stage, the scene seen through, its longest side 0.95 m whatever it is, the stage's own two strengths
 of light. Its tile's picture stands in its place until the model is there, a bar on the plinth after 0.15 s; where it can't be had, the picture stays with a sentence and TRY AGAIN. It comes with what is fitted on it (at most 4 s are waited for that); a part that can't be had is said the same way, and TRY AGAIN asks for the part alone.
+
+**The tiles' pictures** (`public/weapon-pictures/`, 384 × 168, 90 of them, about 7 kB each; `tools/content/capture-weapon-icons.mjs --large`): the kill feed's are a third as large and were
+drawn dark. The same renderer and the same two lights, but the light comes from the camera's side; each fitted to its weapon's outline, 96 % of the width or 84 % of the height, so
+nothing is cut off; no filter on the page. A shield, far broader than long, is shown from its front, on the stage too. The list says how large each weapon is in its picture, so that the still
+picture on the stage is as large as the model that follows it. The Arc Caster is whole and so smaller than drawn (the picture cuts its top off).
 
 ### The Armory at the sizes the pictures don't show
 
@@ -538,7 +543,7 @@ beside them stay whole.
 
 ```
 pnpm build && pnpm --filter client exec vite preview --port 5399 --strictPort --host 127.0.0.1
-CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> --screens match-setup,bots,rules,presets,modes,characters,inspect,juno,rio,t-350,quartzanox
+CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> --screens match-setup,bots,rules,presets,modes,characters,inspect,juno,rio,t-350,quartzanox,armory
 ```
 
 It opens each screen with the reference's own choice at both sizes and writes the two pictures, one beside the other, one over the other at
@@ -626,6 +631,15 @@ On Characters, by choice:
 - **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
 - **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.
 - **Small lettering on phones** is 12 px here too: tabs, portraits' names, the count, the foot line, the plate, the card's words. SIGNATURE WEAPON is 17 px wider for it.
+
+**The Armory, 26 Dec 2026, 18:17 UTC** (from source; the same measure; Balam, the six weapons drawn put first): 20 of 32 labels, 76 of 95 edges. Every label the two share stands right; the other
+twelve are words the picture doesn't have. Of the edges, 14 belong to what it leaves out (the buttons, SET FAVOURITE, the "i"), four are the lower edges of tiles' pictures, 1 px by rounding, one is the
+ring's behind the plinth. By choice:
+
+- **Names are the game's own:** SPEAR, ARC CASTER, ASSAULT RIFLE, HEAVY REVOLVER and SHOTGUN for the picture's OBSIDIAN SPEAR, ARCSTORM, AK-47, WESTERN REVOLVER and VIETNAM SHOTGUN; the plate names the
+  category (MELEE & GADGETS for WEAPON), as 93 are listed for the picture's six; "and 6 more" after Balam's name, as seven looks start with the Spear.
+- **EQUIPPED stands on the weapon your character starts with**, the one Characters names. Nobody equips a weapon here; the others say PREVIEW or LOCKED.
+- **TRY IT IN THE RANGE and up to three quiet buttons** stand in the room the picture leaves empty; the "i" after the name and SET FAVOURITE in the foot line are Characters'.
 
 ## What it costs
 

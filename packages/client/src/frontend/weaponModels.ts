@@ -10,6 +10,7 @@ import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
 import { opticOf, picksFor } from '../game/optics.ts';
 import { myOpticFor } from '../opticPrefs.ts';
 import { armoryModel } from './armoryData.ts';
+import { facingOf } from './modelThumbs.ts';
 
 /** The longest side of a weapon on show (m): every weapon large, a pistol as big as a rifle. */
 export const SHOW_SIZE = 0.95;
@@ -21,8 +22,9 @@ export interface WeaponOnShow {
   id: string;
   /** What is turned and placed. */
   node: TransformNode;
-  /** How tall it stands (m). */
+  /** How tall it stands (m), and which way round it is shown (radians, as in its pictures). */
   tall: number;
+  facing: number;
   /** How far it reaches from its middle to its side (m), whichever way it is turned, with what is fitted on it now. */
   reach(): number;
   /** Its sight and its attachments as your loadout has them now: done once they are on it, false if one of them can't be had. */
@@ -127,6 +129,7 @@ export class WeaponModels {
       id: d.id,
       node,
       tall: (max.y - min.y) * k,
+      facing: facingOf(max.subtract(min)),
       reach() {
         // (What is fitted comes with its own file: measured anew once other parts are there.)
         const parts = model.getChildMeshes();

@@ -218,6 +218,8 @@ const RULES = [
   // A character's built files: its models (body, first-person arms) and its portrait.
   [CHARACTER_BUILT, CHARACTER_BUILT_FLOWS, CHARACTER_UNITS],
   [/^packages\/client\/public\/(music|voice)\//, ['offline'], ['client']],
+  // The Armory's pictures of its weapons.
+  [/^packages\/client\/public\/weapon-pictures\//, ['armory', 'armorypage', 'unlocks'], ['client']],
   [/^packages\/client\/(public|index\.html|vite\.config\.ts|package\.json|tsconfig\.json)/, FULL, ['client']],
   [/^packages\/client\/src\/(main|engine|assetUrl|renamedStorage|style)\./, FULL, ['client']],
   [/^packages\/client\/src\/game\/(session|hud|localTransport|matchHost|simWorker|input|keyBindings|prediction|interpolation|snapshotMerge|characterAnimator|freshWorld|atmosphere|framePacer|cameraPose|transport)\.ts$/, FULL, ['client']],
@@ -268,7 +270,7 @@ const RULES = [
   // The portrait renderer and the owner's framings (the Character Manager's Portrait tab draws with it; Character Select shows it).
   [/^packages\/client\/src\/frontend\/(portraits|portraitFraming\.generated)\.ts$/, ['charactermanager', ...CHARACTER_FLOWS, 'offline', 'visual'], ['client']],
   // The Armory and its Gunsmith, whose picks the pause menu draws too (characters3, sceneretention, splitscreen), with the locks (unlocks) and the range's picker of weapons.
-  [/^packages\/client\/src\/frontend\/(armoryData|gunsmithData|gunsmithPanel|weaponModels|design\/(armoryPage|weaponCard|weaponStage))\.(ts|css)$/, ['armory', 'armorypage', 'unlocks', 'testrange', 'practicerange', ...CHARACTER_FLOWS, 'offline', 'sceneretention', 'splitscreen', 'iphone'], ['client']],
+  [/^packages\/client\/src\/frontend\/(armoryData|gunsmithData|gunsmithPanel|weaponModels|weaponPictures|weaponPictureIndex|design\/(armoryPage|weaponCard|weaponStage))\.(ts|css)$/, ['armory', 'armorypage', 'unlocks', 'testrange', 'practicerange', ...CHARACTER_FLOWS, 'offline', 'sceneretention', 'splitscreen', 'iphone'], ['client']],
   [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', ...MOBILE_FLOWS, 'teams', 'teamsetup', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'armorypage', 'captions', 'firstlaunch', 'horde', 'oneplay', 'setupscreens'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.

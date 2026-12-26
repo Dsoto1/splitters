@@ -20,6 +20,9 @@ export function setWeaponIconSource(thumbs: ModelThumbnails): void {
     // The throwables' models too (the Weapon Manager's pictures of them; sound pass 2).
     models: async () => [...new Set([...Object.values((await loadWeaponTable()).CORE_WEAPONS).map((w) => w.view.model), ...THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m)])],
     render: (model: string) => thumbs.get(model, 'side'),
+    // The Armory's large ones (weaponPictures.ts): the models it lists, each drawn at three times the picture's size, for the tool to make it smaller cleanly.
+    listed: async () => [...new Set((await import('./armoryData.ts')).armorySections().flatMap((s) => s.weapons.map((d) => d.view.model)))],
+    large: (model: string) => thumbs.get(model, 'large', 3 * 384),
   };
 }
 
