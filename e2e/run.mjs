@@ -21912,7 +21912,7 @@ const FLASHING_PARTS = {
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
   flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
   // (The second player sitting down in a running match, and leaving: a real map on High, couchFlickerScene.)
-  flashingSplit6: { couch: ['couchjoin'] },
+  flashingSplit6: { couch: ['couchjoin', 'couchleave', 'couchjoin2'] },
 };
 
 /**

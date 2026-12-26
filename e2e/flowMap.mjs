@@ -267,6 +267,8 @@ const RULES = [
   [/^packages\/client\/src\/game\/lazyChunks\.ts$/, ['sceneretention', 'pingrecap', 'practicerange', 'armory'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
   [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|twoLayout|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'spliteyes', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitfour', 'couchmid', 'splitscreen12', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', ...MOBILE_FLOWS], ['client']],
+  // (A second player sits down in a running match, or leaves it.)
+  [/^packages\/client\/src\/game\/(couchJoin|heldPicture)\.ts$/, ['couchmid', 'flashingSplit6'], ['client']],
   // (The strip where the views meet, and three players' shared quarter.)
   [/^packages\/client\/src\/game\/(fourStrip|sharedMap)\.ts$/, ['splitscreen2', 'splitscreen4', 'splitscreen11', 'splitfour', 'couchmid', 'splitscreen12'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
