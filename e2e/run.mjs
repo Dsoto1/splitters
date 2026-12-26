@@ -13081,19 +13081,28 @@ async function mobileMenus(browser) {
       await page.fill('#char-search', '');
       const all = await page.evaluate(() => [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => !t.hidden).length);
       check(none.shown === 0 && none.count === '0 shown' && /No characters match/.test(none.empty) && all === tiles.length, `${label}: the search hides who doesn't match and says so, and clearing it brings everyone back (${JSON.stringify(none)}, ${all} of ${tiles.length})`);
-      // What is found stands right under the field, over a phone's keyboard (upright the stage makes room for it); whoever is tapped is shown, on their stage again.
+      // What is found stands right under the field, over a phone's keyboard (upright the stage makes room for it, and nothing is drawn on it meanwhile); whoever is tapped is shown, on their stage again.
       const wanted = tiles.at(-1);
       await page.fill('#char-search', await page.getAttribute(`.char-tile[data-look="${wanted}"]`, 'title'));
       const found = await page.evaluate(() => {
         const first = [...document.querySelectorAll('.char-grid .char-tile')].find((t) => t.offsetParent);
-        return { under: Math.round(first.getBoundingClientRect().top - document.getElementById('char-search').getBoundingClientRect().bottom), stage: document.querySelector('.c-stage').checkVisibility({ visibilityProperty: true }) };
+        return { under: Math.round(first.getBoundingClientRect().top - document.getElementById('char-search').getBoundingClientRect().bottom), stage: document.querySelector('.c-stage').checkVisibility() };
       });
+      const rests = !upright || (await page.evaluate(async () => {
+        const drawn = () => window.__front.scene.scene.getFrameId();
+        for (let last = drawn(), still = 0, end = performance.now() + 15000; performance.now() < end; last = drawn()) {
+          await new Promise((r) => requestAnimationFrame(r));
+          still = drawn() === last ? still + 1 : 0;
+          if (still === 5) return true;
+        }
+        return false;
+      }));
       await page.tap(`.char-tile[data-look="${wanted}"]`);
       const back = await page.evaluate(() => {
         const [stage, canvas] = ['.c-stage', '#view'].map((q) => document.querySelector(q).getBoundingClientRect());
         return { shown: window.__front.scene.look, inView: stage.height > 100 && stage.top >= 0 && stage.bottom <= innerHeight + 1 && Math.abs(canvas.height - stage.height) <= 1, typing: document.activeElement?.id === 'char-search' };
       });
-      check(found.under < 80 && found.stage === !upright && back.shown === wanted && back.inView && !back.typing, `${label}: what the search finds stands right under it, and a tap on it shows them on the stage (${JSON.stringify({ found, back, wanted })})`);
+      check(found.under < 80 && found.stage === !upright && rests && back.shown === wanted && back.inView && !back.typing, `${label}: what the search finds stands right under it, and a tap on it shows them on the stage (${JSON.stringify({ found, rests, back, wanted })})`);
       await page.fill('#char-search', '');
       await page.tap('#char-find');
       check(await wide(), `${label}: Character Select doesn't spill sideways`);

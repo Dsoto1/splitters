@@ -284,8 +284,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design .c-ring { left: 73.9%; top: 78.9%; width: 36.9%; }
   #menu .tt-design .c-stand { left: 73.9%; bottom: 20.3%; height: 62.6%; }
   /* While one types into the search, the stage and the slim bar make room (collection.ts, finding). */
-  #menu .tt-design.c-finding .c-stage { height: 0; margin-top: 0; visibility: hidden; }
-  #menu .tt-design.c-finding .d-low { display: none; }
+  #menu .tt-design.c-finding :is(.c-stage, .d-low) { display: none; }
   /* A finger across turns them, up or down scrolls the page. */
   #menu .tt-design .char-spin { touch-action: pan-y; }
   #menu .tt-design .spin-bar { left: 74.1%; top: 90.2%; gap: 1.8px; }
