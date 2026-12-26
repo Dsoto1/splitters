@@ -1,0 +1,172 @@
+From 08a0e636cb296208e22ec0df858b39744290c07c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 14:34:21 +0000
+Subject: [PATCH] SKI-BERTH: a craft on water goes round the dock it ran into
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ docs/BOTS.md                          |  2 +
+ packages/shared/src/bots/brain.ts     | 43 ++++++++++++++++++-
+ packages/shared/test/botBerth.test.ts | 61 +++++++++++++++++++++++++++
+ 3 files changed, 105 insertions(+), 1 deletion(-)
+ create mode 100644 packages/shared/test/botBerth.test.ts
+
+diff --git a/docs/BOTS.md b/docs/BOTS.md
+index ce61d213ff..6d28467db4 100644
+--- a/docs/BOTS.md
++++ b/docs/BOTS.md
+@@ -700,6 +700,8 @@ the causes, each fixed where it starts:
+ - **Stuck on the same spot** (a dropship parked on the route, the corner of Fernwood's landing pad): after three
+   stuck recoveries in 10 s within 4 m, the bot takes a few steps to one side (3–5 m, on a short route) before going
+   on (`planSidestep`); before, a bot sent somewhere had nothing to give up and walked into the obstacle for minutes.
++  On water a craft has no road round a dock: once it has had to back out it first takes the open way nearest the goal's for 14 m,
++  then the goal again (`roundOnWater`; before, it ran into the same place and its bot got out into the water: Norman Shores' berths).
+   Vehicles: a plan to get in that runs out leaves that vehicle alone for 30 s, and bots press E within the match's
+   whole enter radius (a big hull kept them from getting within 80 % of it).
+ - **Holding a spot looks alive** (`keepWatch`): a bot on station (a defender by its flag, an escort, a bot told to
+diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
+index 5390275963..c4cf49918b 100644
+--- a/packages/shared/src/bots/brain.ts
++++ b/packages/shared/src/bots/brain.ts
+@@ -636,6 +636,9 @@ const FIT_AHEAD = 80;
+ const MOUNTED_FIT_DRIFT = 12;
+ /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
+ const EXIT_GROUND_WAIT = 8;
++/** Round something in the way on water (roundOnWater): this far (m) on an open heading, for this long at most (s). */
++const WATER_ROUND = 14;
++const WATER_ROUND_SECONDS = 5;
+ /** A pickup a bot got stuck going for is left alone this long (s). */
+ const PICKUP_GIVE_UP_SECONDS = 90;
+ /** High ground (fix 6): a taste for it from which a bot claims its perch and holds it on arrival, and how long (s, before its aggression). */
+@@ -6206,6 +6209,7 @@ export class BotBrain {
+       this.boardFails.delete(seat.mount);
+       this.giveUps.delete(seat.mount);
+       this.drive = freshDrive();
++      this.waterRound = { tries: 0, to: null, until: 0 };
+       this.useLatch = true;
+       this.path = [];
+       this.goal = null;
+@@ -6277,7 +6281,7 @@ export class BotBrain {
+       while (this.pathIndex < this.path.length - 1 && horizontalDistance(m.pos, this.path[this.pathIndex]!) < 6) this.pathIndex++;
+       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
+       const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
+-      const aimPt = guided?.aim ?? this.path[this.pathIndex] ?? goal;
++      const aimPt = guided?.aim ?? this.roundOnWater(view, m, goal, tick) ?? this.path[this.pathIndex] ?? goal;
+       // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
+       const holding = !!this.mountedFit?.entry;
+       if (holding) {
+@@ -6409,6 +6413,43 @@ export class BotBrain {
+   }
+ 
+   private nextMountTick = 0;
++  /** At the wheel on water: the back-outs answered so far, and the point steered for to get round what was in the way. */
++  private waterRound: { tries: number; to: Vec3 | null; until: number } = { tries: 0, to: null, until: 0 };
++
++  /**
++   * On water there is no road round a dock on the way: straight for the goal, back out, and straight into it again, then
++   * out into the water. So after a back-out the way nearest the goal's that is open for WATER_ROUND m comes first (rays at
++   * the hull's middle and sides), then the goal again. Null: nothing in the way so far, or that point is reached.
++   */
++  private roundOnWater(view: BotWorldView, m: MountView, goal: Vec3, tick: number): Vec3 | null {
++    const w = this.waterRound;
++    if (!m.floats) return null;
++    if (this.drive.unstick > w.tries && tick >= this.drive.reverseUntil) {
++      w.tries = this.drive.unstick;
++      w.to = null;
++      const ahead = Math.atan2(goal.x - m.pos.x, goal.z - m.pos.z);
++      const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
++      const wide = hx + 0.3;
++      // (From outside its own hull; at its foot and near its top: a dock's deck stands on posts, with water under it.)
++      const skip = Math.hypot(hx, hz) + 0.2;
++      const open = (yaw: number) => {
++        const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
++        return [-wide, 0, wide].every((s) =>
++          [0.4, hy * 2 - 0.1].every((up) => !view.physics.raycastHit({ x: m.pos.x + dir.x * skip + dir.z * s, y: m.pos.y + up, z: m.pos.z + dir.z * skip - dir.x * s }, dir, WATER_ROUND - skip)),
++        );
++      };
++      for (let off = 30; off <= 150 && !w.to; off += 15)
++        for (const yaw of [ahead + (off * Math.PI) / 180, ahead - (off * Math.PI) / 180])
++          if (open(yaw)) {
++            w.to = { x: m.pos.x + Math.sin(yaw) * WATER_ROUND, y: m.pos.y, z: m.pos.z + Math.cos(yaw) * WATER_ROUND };
++            w.until = tick + TICK_RATE * WATER_ROUND_SECONDS;
++            break;
++          }
++    }
++    if (w.to && (tick > w.until || horizontalDistance(m.pos, w.to) < 4)) w.to = null;
++    return w.to;
++  }
++
+   /**
+    * A drive looked at and turned down (no route from the vehicle, or a long detour): the same vehicle for about the
+    * same goal isn't searched for again until `until`. (Before, a far goal up on a roof or an upper floor, fix 6, had
+diff --git a/packages/shared/test/botBerth.test.ts b/packages/shared/test/botBerth.test.ts
+new file mode 100644
+index 0000000000..d75c172d96
+--- /dev/null
++++ b/packages/shared/test/botBerth.test.ts
+@@ -0,0 +1,61 @@
++// A bot on a craft that rides on water has no road route: it heads straight for its goal. A dock on that line held it for
++// good: it backed out straight, ran into the same place, gave up and got out into the water (Norman Shores' berths,
++// docs/BOTS.md, "Vehicles").
++import { beforeAll, expect, it } from 'vitest';
++import { BOT_DIFFICULTIES, BUTTON_USE, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, FLOAT, horizontalDistance, initPhysics, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
++import { Match, initNavigation, type Combatant } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++const SURFACE = 1.5;
++
++/** A flooded yard, 56 × 40 m; the craft lies in the corner of an L-shaped dock, between it and the goal. */
++function berth(dock: boolean): MapDocument {
++  const tiles = [];
++  for (let x = 0; x < 7; x++) for (let y = 0; y < 5; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
++  const map = makeMap(tiles, [[0, 0, 0]]);
++  const block = (id: string, position: [number, number, number], size: [number, number, number]) => ({ id, kind: 'block', position, size, material: 'wood' }) as unknown as MapEntity;
++  return {
++    ...map,
++    entities: [
++      ...map.entities,
++      { id: 'lake_1', kind: 'water', position: [24, 0, 16], size: [52, SURFACE, 36], liquid: 'water' },
++      { id: 'mount_0', kind: 'mount', position: [30, SURFACE - FLOAT.draft, 16], model: 'hover_bike', yaw: -Math.PI / 2, faction: null, respawnSeconds: null, onWater: true } as MapEntity,
++      ...(dock ? [block('dock_1', [26, 0, 14], [2, SURFACE + 0.6, 10]), block('dock_2', [31, 0, 11], [11, SURFACE + 0.6, 3])] : []),
++    ],
++  };
++}
++
++/** Seconds until the bot at the wheel is within 14 m of the goal (where a driver gets out), or null: it got out before. */
++function crossing(map: MapDocument, goal: Vec3): number | null {
++  const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 }, 1);
++  match.addBot('b', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true);
++  const c = match.combatants()[0] as Combatant;
++  const m = (match as unknown as { mounts: { pos: Vec3 }[] }).mounts[0]!;
++  const think = c.bot!.think.bind(c.bot!);
++  c.bot!.think = (v) => {
++    (c.bot as unknown as { roamGoal: Vec3 }).roamGoal = { ...goal };
++    const i = think({ ...v, orderGoal: undefined } as typeof v);
++    return c.mount ? i : { ...i, forward: 0, right: 0, buttons: match.tick % 10 === 0 ? BUTTON_USE : 0 };
++  };
++  let aboard = -1;
++  let at: number | null = null;
++  for (let t = 0; t < 60 * 40; t++) {
++    if (!c.mount && aboard < 0) c.move = { pos: { x: m.pos.x + 1, y: SURFACE + 0.2, z: m.pos.z + 1.2 }, velY: 0, grounded: true };
++    match.step();
++    if (c.mount && aboard < 0) aboard = t;
++    if (aboard >= 0 && horizontalDistance(m.pos, goal) < 14) at = (t - aboard) / 60;
++    if (at !== null || (aboard >= 0 && !c.mount)) break;
++  }
++  match.destroy();
++  return at;
++}
++
++it('a craft on open water gets to its goal; one with a dock on the way gets round it', () => {
++  const goal = { x: 2, y: SURFACE, z: 12 };
++  expect(crossing(berth(false), goal)).not.toBeNull();
++  const round = crossing(berth(true), goal);
++  expect(round).not.toBeNull();
++  expect(round!).toBeLessThan(25);
++});
+-- 
+2.43.0
+

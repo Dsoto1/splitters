@@ -2,7 +2,8 @@
 
 Campus session, 26 December 2026. Answers the lead's points 2 (LAVA-FALLS) and 3 (Norman Shores). Counted on lane A's bot batch `wip/bots-small-20261225` 26843e30e,
 bot matches of five minutes with 32 bots; that batch is on main now, and nothing in the bots, the routes or the simulation has changed since. Nothing here is on a
-branch of its own: four patches in `patches/`, made on main 763c8949c, to be applied in their order with `git am`
+branch of its own: five patches in `patches/`, made on main 763c8949c, for `git am`: 1 to 3 in their order, then 5. 4 is made on 1 to 3 and has not been tried
+together with 5
 (`brain.ts` and `nav/` are lane A's).
 
 | patch | what it does | my view |
@@ -10,7 +11,8 @@ branch of its own: four patches in `patches/`, made on main 763c8949c, to be app
 | `1-deep-water` | routes go round deep water (page `water-shortcut.md`) | take it |
 | `2-lava` | in a fight a bot doesn't step into lava by itself | take it |
 | `3-up-for-air` | a bot long under water swims up | take it |
-| `4-steep-banks-trial` | routes use banks as steep as a body can walk | **not yet**: see its faults below; only together with 1 and 3 |
+| `5-ski-berth` | a craft on water goes round the dock it ran into | take it, after 1 to 3 |
+| `4-steep-banks-trial` | routes use banks as steep as a body can walk | **a choice to make**: on Norman Shores bots then swim across instead of going round the lake (below); only together with 1 and 3 |
 
 ## Point 2: deaths in lava, acid or a fall that nobody caused
 
@@ -54,9 +56,17 @@ branch of its own: four patches in `patches/`, made on main 763c8949c, to be app
 **Both of the lead's guesses are true.** The bot never swims up: nothing in its code does that. And it has no route from there: the bed joins the shore nowhere
 (857 of 857 places cut off). Of 33 stays in the water in six matches, 24 ended in drowning.
 
-**How they get in:** 20 of the 33 had been on a jet ski or boat a moment before. One match's first three minutes, ride by ride (`water/ride.mts`): 13 rides, 8 of
-them go somewhere; 5, from the berths at (48, 20) and (32, 84), never get further than 2 m from the berth, and after about 14 s the bot gets off, into the lake. Why the
-ski sticks there I have not looked into; that, and getting off onto the dock, would be the next cure.
+**How they get in:** 20 of the 33 had been on a jet ski or boat a moment before. **The berths, found and cured (`5-ski-berth`):**
+
+- A craft on water has no road route, so its bot steers straight for the goal. At the berths the dock lies on that line. The ski runs into it, backs out straight,
+  runs into the same place, and after the second time the bot gives up, waits 8 s and gets off. The smallest case is `botBerth.test.ts`: an L of dock and one
+  ski; today it never gets away.
+- **Why into the lake and not onto the dock:** the places tried for getting off are beside the hull at the hull's own height. The dock's deck is about a metre higher, so
+  it is never one of them. That is the match's rule and holds for players too; I left it alone. The map is sound: no map note needed.
+- The cure: after a back-out the bot first takes the open way nearest the goal's for 14 m, then the goal again. A craft that never had to back out goes as before.
+- Six matches, the first three minutes of each: of 58 rides 21 never got 5 m away; with the patch 1 of 71. Got off into the water: 23, and 10 with it.
+- Whole matches on Norman Shores, 1 to 3 against 1 to 3 and 5: drowned 0.5 and 0.5, kills 71 and 82 (+10 ± 12), seconds in the water 329 and 120 (−209 ± 238).
+  Saltmarsh Harbor, three matches: the same in every count.
 
 Other waters, one match each: Saltmarsh Harbor 17 drowned (14 to 30 over six matches), Primeval Park 1, Iron Tide 0 and 1; Sunken Kingdom, Iron Coast,
 Shingle Point and The Spillway none.
@@ -80,11 +90,14 @@ This is larger than the lake. A body walks up 50°. The route map leaves out eve
 lie further apart than one step (0.3 m over two cells of 0.2 m). The lake's banks are 46°. `4-steep-banks-trial` lets that filter go to 0.45 m (48°).
 
 - 147,887 routes on 67 maps: **none lost, 359 more arrive** (all Norman Shores), 3,569 get at least 5 % shorter, 246 longer. Search time 47 and 48 µs.
-- Bodies walked up to 60 of the changed routes a map, corner to corner without jumping: Frost Basin 50 arrive today, 59 after; Iron Maw 28 and 46; Step Temple 47
-  and 54; Shingle Point 54 and 60; Cinder Foundry 33 and 50; Dustwater 56 and 56 (of 56); Coldwater Gulch 57 and 53; **Iron Coast 56 and 45**.
-- **It goes against the map's idea:** on Norman Shores the way between the flags is meant to go over the bridge (`nav.test.ts` asks for over 250 m and goes red); with
-  4 it is 203 m, through the lake.
-- **Its fault, Iron Coast:** bodies slip off beside the ends of two ramps, near (154, 0, −50) and (−108, 10, −38). I have not looked for the cure.
+- Bodies walked up to 60 of the changed routes a map, corner to corner, taking the map's own climbs and drops where the route does: **no route that arrives today
+  fails after.** Iron Maw 44 arrive today and 57 after, Cinder Foundry 40 and 60, Norman Shores 53 and 60, Shingle Point 57 and 60; Iron Coast, Coldwater Gulch,
+  Frost Basin and Step Temple 60 and 60, Dustwater 56 and 56 (of 56), Saltmarsh Harbor 2 and 2 (of 2).
+- **Taken back: Iron Coast's two ramp ends are no fault.** I had reported bodies slipping off there (56 arriving today, 45 after). Those places are the walls beside
+  two stairs, and the routes climb them by the map's own climbs. My walk had no climbs in it, so it stood before the wall. Coldwater Gulch's 57 and 53 were the same.
+- **What it changes on Norman Shores:** flag to flag, bots go 495 m today, round the lake by its north shore (not over the bridge, as I first wrote). With 4 it is 200 m, 53 of them swimming. At a price of 4 to 7 for deep water
+  instead of 3 it is 243 m with 37 swum; at 10 it is 478 m with 4 swum. (I had put the way with 4 at 203 m; that is `nav.test.ts`, which builds the map without its
+  water, asks for over 250 m and goes red.) Whether bots should swim there is for the leads to say; at another price patch 1 has to be counted anew.
 - **Alone it does harm:** without 1, 43 bots a match drown on Norman Shores (three matches), as the way across the bed is then the short one.
 - My first limit, 0.5 m, broke two turning stairs on Qasr Medina (two of their steps are 0.5 m); the count of all routes showed it.
 - Test: `navSteep.test.ts`: banks of 30°, 40° and 46° have a route and a body walks them (today only 30° has one), 60° has neither.
@@ -92,7 +105,9 @@ lie further apart than one step (0.3 m over two cells of 0.2 m). The lake's bank
 ## Tests on the patches
 
 Patches 1 to 3 on main 763c8949c: 94 bot, route and all-maps test files, 644 tests pass, 3 are skipped, none fails. The other test files have not been run on them.
-With 4 on top, the route test files and three bot files: one of 59 red, `nav.test.ts` (the bridge, above).
+With 4 on top of 1 to 3, the route test files and three bot files: one of 59 red, `nav.test.ts` (the way round the lake, above).
+
+Patches 1 to 3 and 5: 110 files (the same and those on vehicles, rivers and lakes), 770 tests pass, 3 are skipped, none fails.
 
 **Lane A's three points:**
 
@@ -103,4 +118,4 @@ With 4 on top, the route test files and three bot files: one of 59 red, `nav.tes
 - **`botParkedHull` over 48 matches, same seeds, today against patches 1 to 3:** pushes against the aircraft 0.98 and 1.00 a match (+0.02 ± 0.38; 1.5 allowed),
   walking beside it 5.48 and 4.98 (−0.50 ± 1.20). By sixteens, as the test counts: 0.75, 1.38, 0.81 today; 1.00, 0.94, 1.06 with the patches.
 
-Scripts in `water/`: `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts` (point 3), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).
+Scripts in `water/`: `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts`, `rt.py`, `stick.mts` (point 3 and the berths), `walkl.mts`, `cost.mts` (patch 4), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).
