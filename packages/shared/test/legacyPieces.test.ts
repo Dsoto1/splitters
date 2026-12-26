@@ -2,7 +2,8 @@
  * A piece of the two old asset packs (Kenney and Quaternius, content/legacy-packs.json) that stands on a map is a piece
  * like any other. MapMaker offers none of them for a new placement (packages/client/test/retiredProps.test.ts), and a map
  * that has one opens, is edited, undone, saved, played and sent to a joining player as it always was: here with one of
- * each on it, and with a saved Steam Train, whose card left the palette with the three old models it is made of.
+ * each on it, props and tiles, and with a saved Steam Train, whose card left the palette with the three old models it is
+ * made of.
  *
  * Copy, paste, duplicate and a player's own set piece still put down another one of a piece that is there already. That is
  * meant, a known exception until each has a piece of ours in its place ("Explode to tiles" of the stock set pieces that
@@ -12,12 +13,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   EditHistory,
   LEGACY_PACK_PROPS,
+  LEGACY_PACK_TILES,
   NATURE_PLAYED_AS,
   TICK_RATE,
   addSetPieceDefCommand,
   applyCommand,
   buildMapGeometry,
   builtInSetPieces,
+  coreCatalog,
   copySelection,
   deleteCommand,
   duplicateCommand,
@@ -32,6 +35,7 @@ import {
   propAlias,
   serializeMap,
   setPieceFromSelection,
+  tileModels,
   transformCommand,
   type EditCommand,
   type MapDocument,
@@ -152,6 +156,45 @@ describe('a map with one of each piece of the two old packs', () => {
     const parts = expandSetPieces(again, builtInSetPieces()).map;
     const models = four.map((id) => byId(map, id).model);
     expect(props(parts).filter((e) => !all.includes(e.id)).map((e) => e.model).sort()).toEqual([...models].sort());
+  });
+});
+
+describe('a map with one of each tile drawn with a model of theirs', () => {
+  /** Each in a row of its own, 6 cells apart (the largest is 4 × 4), as the palette put it down. */
+  const text = serializeMap(read(makeMap(LEGACY_PACK_TILES.map((tile, i) => ({ id: `old_${i}`, tile, x: (i % 4) * 6, y: Math.floor(i / 4) * 6, z: 0, rotation: 0 as const })), [[-8, 0, -8]]), { forEditing: true, openWithErrors: true }));
+  const tiles = (m: MapDocument) => m.classicStructure.tiles;
+  const every = (m: MapDocument) => ({ tiles: tiles(m).map((t) => t.id), entities: [] });
+
+  it('opens and saves to the same bytes; played and joined, the same models over the same boxes', () => {
+    const map = open(text);
+    expect(tiles(map).map((t) => t.tile)).toEqual([...LEGACY_PACK_TILES]);
+    expect(serializeMap(map)).toBe(text);
+    const host = read(text);
+    const page = joined(host);
+    expect(tiles(host)).toEqual(tiles(map));
+    expect(tileModels(host).map((m) => m.file)).toEqual(LEGACY_PACK_TILES.map((id) => coreCatalog.get(id)!.model!.file));
+    expect(tileModels(page)).toEqual(tileModels(host));
+    expect(buildMapGeometry(page)).toEqual(buildMapGeometry(host));
+  });
+
+  it('can be moved, turned, duplicated, copied and pasted, deleted, and undone', () => {
+    const h = new EditHistory(open(text));
+    h.execute('Move', ok(transformCommand(h.doc, every(h.doc), { by: { cells: [1, 0, 0] } })));
+    expect(tiles(h.doc).map((t) => t.x)).toEqual(tiles(open(text)).map((t) => t.x + 1));
+    h.execute('Turn', ok(transformCommand(h.doc, { tiles: ['old_0'], entities: [] }, { turn: Math.PI / 2 })));
+    expect(tiles(h.doc)[0]!.rotation).not.toBe(0);
+    const saved = serializeMap(h.doc);
+    expect(tiles(open(saved))).toEqual(tiles(h.doc));
+    h.undo();
+    h.undo();
+    expect(serializeMap(h.doc)).toBe(text);
+
+    const map = h.doc;
+    const clip = ok(copySelection(map, every(map)));
+    const pasted = ok(pasteCommand(map, clip, [clip.anchor[0] + 40, clip.anchor[1]], clip.anchor[2]));
+    const doc = open(serializeMap(applyCommand(map, pasted.command)));
+    expect(tiles(doc).map((t) => t.tile).sort()).toEqual([...LEGACY_PACK_TILES, ...LEGACY_PACK_TILES].sort());
+    expect(tiles(applyCommand(map, deleteCommand(map, every(map))))).toEqual([]);
   });
 });
 

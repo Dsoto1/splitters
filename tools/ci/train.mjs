@@ -68,6 +68,7 @@ import { applyHolds, carriedHold, describeHold, heldCommits, holdOn, readHolds }
 import { fetchForHubRule, hubCheck, hubLanding, hubOnMainSince, readHubGos } from './hubRule.mjs';
 import { LockError, describeLock, freeLock, readLock, takeLock } from './landingLock.mjs';
 import { DROPPED_PREFIX, droppedKeys, redTrainStep, runFailures, trainBranches, trainNotes } from './redTrain.mjs';
+import { repoSlug } from './repoSlug.mjs';
 
 // TRAIN_ROOT: another clone (the tests' scratch repositories).
 const ROOT = process.env.TRAIN_ROOT || fileURLToPath(new URL('../../', import.meta.url));
@@ -157,12 +158,6 @@ function readRun(slug, run) {
   } catch {
     return run;
   }
-}
-
-/** owner/repo from a GitHub remote URL (https or ssh). */
-export function repoSlug(url) {
-  const m = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url.trim());
-  return m ? `${m[1]}/${m[2]}` : null;
 }
 
 // `branch` · sha · run, the run as a number (`44224399843`, `run 44224399843`) or as a link to it

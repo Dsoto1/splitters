@@ -1,0 +1,6 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: takes away the two pairs of stalls (2 things and 6 thin partitions) that draft-old-showers-pool.json put into the pool's locker rooms. One step, to run before steps-ways.json of the Athletics session, whose locker wing brings its own stalls; only if the first list is on the map by then. SEED=123.",
+ "steps": [
+  {"op": "delete", "what": "The pool's locker rooms: the stalls that stood in for the old showers", "ids": ["prop_zo1s0otdkb", "block_z4fcyhg13h", "block_6fdjapoahq", "block_fb8xt79snt", "prop_8dusirlqpm", "block_83tdlu8tr0", "block_qxl4e929r4", "block_hkwkxyi34u"]}
+ ]
+}

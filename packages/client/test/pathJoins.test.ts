@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { newMapDocument, newTerrain, pathGeometry, pathJoins, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
+import { PATH_LOOKS, coreMaterials, newMapDocument, newTerrain, pathGeometry, pathJoins, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { buildPathMeshes, mergePathMeshes, movePathMeshes } from '../src/pathMeshes.ts';
 import { buildRoadMeshes } from '../src/roadMeshes.ts';
@@ -252,5 +252,32 @@ describe('a race road that others open into', () => {
     const [own, theirs] = [corners(/^r_edge_l/)[0]!, corners(/^p_street_edge/)];
     expect(theirs).toHaveLength(2);
     for (const line of theirs) expect(line.filter((a) => own.some((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 1e-4))).toHaveLength(2);
+  });
+});
+
+describe('how large a paving is drawn', () => {
+  /** The metres one repeat of its texture covers, across it and along it, measured on the ribbon. */
+  const repeat = (m: Mesh): number[] => {
+    const [at, uv] = [m.getVerticesData('position')!, m.getVerticesData('uv')!];
+    const far = (k: number) => Array.from({ length: at.length / 3 }, (_, i) => i).reduce((best, i) => (uv[i * 2 + k]! > uv[best * 2 + k]! ? i : best), 0);
+    const [u, v, o] = [far(0), far(1), Array.from({ length: at.length / 3 }, (_, i) => i).find((i) => !uv[i * 2] && !uv[i * 2 + 1])!];
+    return [Math.abs(at[u * 3 + 2]! - at[o * 3 + 2]!) / uv[u * 2]!, Math.abs(at[v * 3]! - at[o * 3]!) / uv[v * 2 + 1]!].map((x) => Math.round(x * 1e4) / 1e4);
+  };
+  const straight = (style: MapPath['style']) => path('one', [[-40, 0], [40, 0]], style, 6);
+
+  it('a brick or a sett underfoot is about as small as a real one, half as large as on a wall; every other paving as on a floor', () => {
+    for (const style of Object.keys(PATH_LOOKS) as MapPath['style'][]) {
+      const metres = coreMaterials.get(PATH_LOOKS[style].surface)!.scale * (style === 'brick' || style === 'cobble' ? 0.5 : 1);
+      expect(repeat(build(doc([straight(style)]))[0]!), style).toEqual([metres, metres]);
+    }
+  });
+
+  it('on a race road as on a walk', () => {
+    const scene = () => new Scene(new NullEngine());
+    for (const style of ['brick', 'cobble', 'concrete'] as const) {
+      const d = doc([{ ...straight(style), uses: ['race', 'road'] }]);
+      const road = buildRoadMeshes(scene(), d, new MapStyler(scene()), 'r', { arches: false }).find((m) => m.name === 'r_surface')!;
+      expect(repeat(road), style).toEqual(repeat(build(doc([straight(style)]))[0]!));
+    }
   });
 });

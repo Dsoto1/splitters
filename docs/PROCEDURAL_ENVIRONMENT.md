@@ -194,8 +194,15 @@ Alpine look, a jungle set, then the polish). docs/CONTENT_PIPELINE.md, "Environm
   column counted them).
 - **Left for later:** ground-material transitions (MapMaker's painted ground already blends its borders softly; a
   noisier, less straight edge would change every shipped map's ground, so it waits for the owner); a consistency pass
-  over the older species' colours and levels of detail (the same reason: shipped maps); far-level tuning of the Spruce
-  and Tall Pine (their lighter levels read heavy; changing them changes St. Jasper's).
+  over the older species' colours and levels of detail (the same reason: shipped maps); the Spruce's and Tall
+  Pine's second level (it reads heavy; changing it changes St. Jasper's).
+- **The far models' crowns (PINE-TOPS, 2026-12-25):** the third level of the Tall Pine, Spruce, Larch and Cypress
+  (70 to 140 m on High, 56 to 112 m on Medium, 42 to 84 m on Low) had no needles on branches shorter than about 1.25 m,
+  so every forest round a map stood there as bare poles with a tuft on top. Now every live branch has needles (the
+  Cypress every second one, `every` in the recipe, for its 300 triangles), smaller than before, so the tree covers as
+  much of the picture as at its second level (0.98 to 1.03 of it) and is as wide at every height. 190 triangles
+  instead of 138, 286 instead of 174, 176 instead of 134, 228 instead of 68. Nearer levels and the far pictures are
+  unchanged.
 
 **The nature swap (2026-11-18; owner: "start removing quaternius nature for our procedurally generated ones"):**
 MapMaker's Environment pane (Nature), **Swap natural props for ours**: every bought or downloaded natural prop on the
