@@ -8,7 +8,8 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. Jasper's step 9, photos 11 and 21): a tall pointed window 2.2 x 6 m in a stone surround, two lights under a round eye, filled with small panes of our own colours between dark leading; drawn on both faces of the wall it is set in (depth 0.58: a 0.5 m wall and a hair each side), the wall solid behind it. Steady colours, nothing glows. Collides as nothing. Variants: blue (deep blues with flecks of gold, red and green), amber (golds and reds)."
+        "1": "First version (St. Jasper's step 9, photos 11 and 21): a tall pointed window 2.2 x 6 m in a stone surround, two lights under a round eye, filled with small panes of our own colours between dark leading; drawn on both faces of the wall it is set in (depth 0.58: a 0.5 m wall and a hair each side), the wall solid behind it. Steady colours, nothing glows. Collides as nothing. Variants: blue (deep blues with flecks of gold, red and green), amber (golds and reds).",
+        "2": "Look `shields` (St. Jasper's chapel, owner 2026-12-26: six narrow panels with shields under the gallery, three on each side of the entrance): three narrow pointed lights side by side on one sill, 2.1 m wide and 2.3 m high, each with a border of red and blue pieces, pale diamond panes and a shield: our own crest, a gold star on blue, four plain fields. Drawn on both faces of its wall with the pieces in the same places, so the same window turned round is its mirror image: two of them stand either side of a door with the crest next to it."
       },
       "size": [
         2.2,
@@ -61,6 +62,33 @@
             "fleck": "#27509e,#3d7a46",
             "lead": "#26282c",
             "stone": "#d6d0c2"
+          }
+        },
+        {
+          "index": 2,
+          "name": "shields",
+          "seed": 32003,
+          "look": {
+            "stone": "#d6d0c2",
+            "lead": "#1c1a1b",
+            "quarry": "#efe3b8,#f5edd0,#e2cf98,#dfe4c6",
+            "border": "#b02a2c,#2450b0",
+            "gold": "#e0ab3c",
+            "silver": "#ece8da",
+            "purple": "#5a34a0",
+            "blue": "#2450b0",
+            "ruby": "#b02a2c"
+          },
+          "set": {
+            "shape": "shields",
+            "shields": [
+              "crest",
+              "star",
+              "quarters"
+            ],
+            "half": 0.265,
+            "pitch": 0.7,
+            "height": 2.3
           }
         }
       ]
@@ -362,7 +390,8 @@
       "pictured": "back",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (a great chapel's front, over its porch): a tall window of pieced glass with a softly pointed head, 7.2 m wide and 7 m high at the wall's face, four lights between dark mullions, with its own stonework: a smooth splay through a wall 0.8 m thick and a band of dressed stones 0.75 m wide round it, a keystone at the top, inside and out. No wall block cuts an opening this wide: the wall is built round it in steps, which the band covers. From outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box as wide as the opening: it stops players and shots."
+        "1": "First version (a great chapel's front, over its porch): a tall window of pieced glass with a softly pointed head, 7.2 m wide and 7 m high at the wall's face, four lights between dark mullions, with its own stonework: a smooth splay through a wall 0.8 m thick and a band of dressed stones 0.75 m wide round it, a keystone at the top, inside and out. No wall block cuts an opening this wide: the wall is built round it in steps, which the band covers. From outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box as wide as the opening: it stops players and shots.",
+        "2": "Look `figured` (St. Jasper's chapel, owner 2026-12-26: more detail in the tall window over the entrance): from inside, each of the four lights closes in a pointed arch of its own and holds a border of coloured pieces round pale diamond panes, a round picture (a star, a lantern) and a shield (our own crest, four plain fields); over them an eye with eight petals round a star, a smaller round picture either side of it, the rest of the head in blue panes, dark tracery bars over it all. From outside it is the first look, piece for piece."
       },
       "size": [
         8.7,
@@ -421,6 +450,76 @@
             "lead": "#1c1a1b",
             "stone": "#cfc5b0",
             "bar": "#33261f"
+          }
+        },
+        {
+          "index": 1,
+          "name": "figured",
+          "seed": 42103,
+          "look": {
+            "glass": "#f2b84b,#ffd978,#c8322c,#e58a3a,#3f9e58,#2f5fd0,#7b56c4,#9fd0ee",
+            "matrix": "#a99d86",
+            "lead": "#1c1a1b",
+            "stone": "#cfc5b0",
+            "bar": "#33261f",
+            "quarry": "#efe3b8,#f5edd0,#e2cf98,#dfe4c6",
+            "border": "#b02a2c,#2450b0",
+            "head": "#2347a0,#2f62c4,#1c3784,#4a7fd0",
+            "gold": "#e0ab3c",
+            "silver": "#ece8da",
+            "purple": "#5a34a0",
+            "blue": "#2450b0",
+            "ruby": "#b02a2c"
+          },
+          "set": {
+            "figures": {
+              "outside": 42102,
+              "springs": [
+                2.6,
+                3.4,
+                3.4,
+                2.6
+              ],
+              "rounds": [
+                "star",
+                "lantern",
+                "lantern",
+                "star"
+              ],
+              "shields": [
+                "quarters",
+                "crest",
+                "crest",
+                "quarters"
+              ],
+              "at": [
+                [
+                  0.98,
+                  2.42
+                ],
+                [
+                  1.1,
+                  2.95
+                ],
+                [
+                  1.1,
+                  2.95
+                ],
+                [
+                  0.98,
+                  2.42
+                ]
+              ],
+              "eye": [
+                5.28,
+                0.92
+              ],
+              "side": [
+                1.85,
+                4.65,
+                0.46
+              ]
+            }
           }
         }
       ]

@@ -12,10 +12,11 @@
 // cups as blocks); level 2 is a few boxes or one plate.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
+import { Mesh, bar, bare, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
+import { clockFaceMesh } from './school.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -66,6 +67,31 @@ function inside(pts, x, y) {
     if ((bx - ax) * (y - ay) - (by - ay) * (x - ax) < -1e-9) return false;
   }
   return true;
+}
+
+/**
+ * A polygon seen whole from its first corner ([[x, y], …], either way round) in the plane z, facing `dir`:
+ * wallPoly with its corners shared, so a window full of panes stays within its file's bytes.
+ */
+function wallFan(m, pts, z, dir, colour) {
+  let area = 0;
+  pts.forEach(([x, y], i) => (area += x * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * y));
+  const id = pts.map(([x, y]) => m.vertex([x, y, z], [0, 0, dir], [0, 0], colour));
+  for (let i = 1; i + 1 < id.length; i++) {
+    if (area * dir > 0) m.tri(id[0], id[i], id[i + 1]);
+    else m.tri(id[0], id[i + 1], id[i]);
+  }
+}
+
+/**
+ * A light under a pointed (equilateral) arch: `half` metres either side of cx, from y up to `spring`, the head's two arcs
+ * of `seg` pieces struck from the springings; `off` metres smaller all round. [[x, y], …], counter-clockwise from the
+ * lower left corner.
+ */
+function pointedLight(cx, half, y, spring, seg, off = 0) {
+  const [r, a] = [2 * half - off, half - off];
+  const lift = Math.acos(half / r);
+  return [[cx - a, y + off], [cx + a, y + off], ...arcPts(cx - half, spring, r, 0, lift, seg), ...arcPts(cx + half, spring, r, Math.PI - lift, Math.PI, seg).slice(1)];
 }
 
 // ---------------------------------------------------------------- pews
@@ -158,6 +184,7 @@ export function stainedGlassMesh(seed, size, g, look, level) {
   if (g.shape === 'great') return greatWindowMesh(seed, size, g, look, level);
   if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
   if (g.shape === 'rose_arch') return archedRoseMesh(seed, size, g, look, level);
+  if (g.shape === 'shields') return shieldLightsMesh(seed, size, g, look, level);
   const [w, hs, d] = size;
   // The shape stops a little under the size's top (its surround stands proud of the outline).
   const h = g.shape === 'rose' ? hs : hs - 0.08;
@@ -512,6 +539,9 @@ function archedRoseMesh(seed, size, g, look, level) {
  * band of dressed stones round it on both faces, `band` wide, a keystone at the top. The wall itself may then stand in
  * steps round the head: the band covers every step whose corners lie between the opening's edge and the band's.
  *
+ * `figures`: from inside, glass with pictures in it instead of the pieced one (figuredGlass); the outside is that of the
+ * look whose seed is `figures.outside`, piece for piece.
+ *
  * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height).
  */
 function greatWindowMesh(seed, size, g, look, level) {
@@ -519,7 +549,7 @@ function greatWindowMesh(seed, size, g, look, level) {
   const d = g.depth ?? size[2];
   const [w, h, spring] = g.light ?? [sw, sh, sh - sw / 2];
   const m = new Mesh();
-  const r = rng(seed);
+  const r = rng(g.figures?.outside ?? seed);
   const jewel = (look.glass ?? '#f2b84b,#ffd978,#c8322c,#3f9e58,#2f5fd0,#7b56c4').split(',').map((c) => hex(c.trim()));
   const matrix = hex(look.matrix ?? '#b3a78f');
   const lead = hex(look.lead ?? '#1c1a1b');
@@ -577,20 +607,247 @@ function greatWindowMesh(seed, size, g, look, level) {
     const tone = 0.75 + r.next() * 0.4;
     const piece = (gap) => clipConvex([[x0 + gap, a0 + gap], [x1 - gap, a0 + gap], [x1 - gap, a1 - gap], [x0 + gap, a1 - gap]], inner);
     const [out, within] = [piece(gapOut), piece(gapIn)];
-    if (out.length > 2) wallPoly(m, out, zg + 0.004, 1, mix3(scale3(c, 0.12), hex('#1d2026'), 0.6));
-    if (within.length > 2) wallPoly(m, within, -zg - 0.004, -1, scale3(c, tone));
+    // (Shared corners where the inside needs the file's room: the same triangles.)
+    if (out.length > 2) (g.figures ? wallFan : wallPoly)(m, out, zg + 0.004, 1, mix3(scale3(c, 0.12), hex('#1d2026'), 0.6));
+    if (within.length > 2 && !g.figures) wallPoly(m, within, -zg - 0.004, -1, scale3(c, tone));
   }
   if (g.ring) greatWindowRing(m, r, { ...g.ring, point: pt, spring, frame: X, zf }, stone, level);
-  // The mullions, right through.
+  // The mullions, right through (`figures`: outside only, the inside has its own under pointed tracery).
   for (let k = 1; k < n; k++) {
     const x = -ix + k * (lw + mull) - mull / 2;
     const top = spring + Math.sqrt(Math.max(0, R * R - (Math.abs(x) + pt) * (Math.abs(x) + pt)));
-    box(m, [x - mull / 2, y0, -zg - 0.07], [x + mull / 2, top, zg + 0.07], bar_, ['ny', 'py']);
+    box(m, [x - mull / 2, y0, g.figures ? 0 : -zg - 0.07], [x + mull / 2, top, zg + 0.07], bar_, ['ny', 'py']);
   }
+  if (g.figures) figuredGlass(m, seed, { ...g.figures, inner, n, lw, mull, ix, y0, zg }, look, level);
   const [cw, ch] = g.solid ?? [w, h];
   if (level === 0) m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02]];
   return m;
 }
+
+/** Hex colours in a list ('#aabbcc,#ddeeff'), linear. */
+const hexes = (list) => list.split(',').map((c) => hex(c.trim()));
+
+/** A five-pointed star of glass centred (cx, cy), outer radius R, in the plane z facing `dir`; its corners shared. */
+function glassStar(m, cx, cy, R, z, dir, colour) {
+  const at = (x, y) => m.vertex([x, y, z], [0, 0, dir], [0, 0], colour);
+  const mid = at(cx, cy);
+  const ring = [];
+  star(cx, cy, R, (_, a) => ring.push(at(a[0], a[1])));
+  ring.forEach((a, i) => (dir > 0 ? m.tri(mid, a, ring[(i + 1) % ring.length]) : m.tri(mid, ring[(i + 1) % ring.length], a)));
+}
+
+/**
+ * A shield in leaded glass, `W` across and `H` high, its middle at (cx, cy), facing `dir`. `Z(k)`: the plane of layer k
+ * (0 the leading round it, up to 4). `kind`: 'crest' (our own: purple with two gold stars over a gold chevron, silver
+ * below with an open book), 'star' (a gold star on blue), 'quarters' (four plain fields of two colours). Plain shapes and
+ * our own crest only: no real school's arms, no writing.
+ */
+function glassShield(m, kind, cx, cy, W, H, Z, dir, look, level) {
+  const [gold, silver, purple, blue, ruby] = [look.gold ?? '#e0ab3c', look.silver ?? '#ece8da', look.purple ?? '#5a34a0', look.blue ?? '#2450b0', look.ruby ?? '#b02a2c'].map(hex);
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const foot = cy - H * 0.53;
+  const k = level === 0 ? 5 : 2;
+  const shape = (s, up) => shieldOutline(W * s, H * s, k).map(([x, y]) => [cx + x, foot + y + H * up]).reverse();
+  const field = shape(0.8, 0.12);
+  if (level === 0) wallFan(m, shape(1, 0), Z(0), dir, lead);
+  wallFan(m, shape(0.93, 0.04), Z(1), dir, gold);
+  const put = (pts, layer, c) => {
+    const cut = clipConvex(pts, field);
+    if (cut.length > 2) wallFan(m, cut, Z(layer), dir, c);
+  };
+  const [X, y0, y1] = [W * 0.4, foot + H * 0.12, foot + H * 0.92];
+  if (kind === 'quarters') {
+    const [g, ym] = [level === 0 ? 0.008 : 0, foot + H * 0.55];
+    wallFan(m, field, Z(2), dir, level === 0 ? lead : ruby);
+    for (const s of [-1, 1]) for (const up of [0, 1]) {
+      const [a, b] = s < 0 ? [cx - X, cx - g] : [cx + g, cx + X];
+      const [lo, hi] = up ? [ym + g, y1] : [y0, ym - g];
+      put([[a, lo], [b, lo], [b, hi], [a, hi]], 3, (s > 0) === !!up ? ruby : silver);
+    }
+    return;
+  }
+  if (kind === 'star') {
+    wallFan(m, field, Z(2), dir, blue);
+    glassStar(m, cx, foot + H * 0.58, W * 0.27, Z(3), dir, gold);
+    return;
+  }
+  // Our crest (crestMesh's own places).
+  wallFan(m, field, Z(2), dir, silver);
+  const [peak, low, cw] = [foot + H * 0.64, foot + H * 0.42, H * 0.08];
+  for (const s of [-1, 1]) {
+    const side = (pts) => (s > 0 ? pts : pts.map(([x, y]) => [2 * cx - x, y]).reverse());
+    put(side([[cx, peak + cw], [cx + X, low + cw], [cx + X, y1], [cx, y1]]), 3, purple);
+    put(side([[cx, peak], [cx + X, low], [cx + X, low + cw], [cx, peak + cw]]), 3, gold);
+    if (level === 0) {
+      glassStar(m, cx + s * X * 0.52, foot + H * 0.79, H * 0.07, Z(4), dir, gold);
+      wallFan(m, side([[cx + 0.004, foot + H * 0.27], [cx + X * 0.42, foot + H * 0.3], [cx + X * 0.42, foot + H * 0.44], [cx + 0.004, foot + H * 0.41]]), Z(3), dir, purple);
+    }
+  }
+}
+
+/** A round picture in leaded glass: a ring of pieces round a ground with a `kind` in it ('star', or 'lantern', our own). `Z(k)`: layer k's plane, 0 to 4. */
+function glassRound(m, kind, cx, cy, R, Z, dir, look, level) {
+  const [gold, ruby, blue, pale] = [look.gold ?? '#e0ab3c', look.ruby ?? '#b02a2c', look.blue ?? '#2450b0', look.silver ?? '#ece8da'].map(hex);
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const n = level === 0 ? 12 : 6;
+  const circle = (r) => arcPts(cx, cy, r, 0, TAU, n).slice(0, n);
+  wallFan(m, circle(R), Z(0), dir, level === 0 ? lead : gold);
+  const r0 = R * 0.74;
+  if (level === 0) for (let i = 0; i < n; i++) {
+    const [a, b] = [((i + 0.06) / n) * TAU, ((i + 0.94) / n) * TAU];
+    const P = (r, t) => [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+    wallFan(m, [P(r0 + 0.012, a), P(R - 0.012, a), P(R - 0.012, b), P(r0 + 0.012, b)], Z(1), dir, i % 2 ? gold : ruby);
+  }
+  wallFan(m, circle(r0 - 0.008), Z(1), dir, kind === 'star' ? blue : scale3(ruby, 0.8));
+  if (kind === 'star') return void glassStar(m, cx, cy, R * 0.55, Z(2), dir, gold);
+  // A lantern: a peaked roof with a ring on it, a pale pane in a gold frame, a foot.
+  const [a, h] = [R * 0.27, R * 0.36];
+  wallFan(m, [[cx - a, cy - h], [cx + a, cy - h], [cx + a * 1.2, cy + h * 0.5], [cx - a * 1.2, cy + h * 0.5]], Z(2), dir, gold);
+  wallFan(m, [[cx - a * 1.5, cy + h * 0.6], [cx + a * 1.5, cy + h * 0.6], [cx, cy + h * 1.35]], Z(2), dir, gold);
+  if (level > 0) return;
+  wallFan(m, [[cx - a * 1.3, cy - h * 1.25], [cx + a * 1.3, cy - h * 1.25], [cx + a * 1.3, cy - h * 1.08], [cx - a * 1.3, cy - h * 1.08]], Z(2), dir, gold);
+  for (const s of [-1, 1]) wallFan(m, (s > 0 ? [[0.1, -0.82], [0.72, -0.82], [0.9, 0.34], [0.1, 0.34]] : [[-0.72, -0.82], [-0.1, -0.82], [-0.1, 0.34], [-0.9, 0.34]]).map(([u, v]) => [cx + a * u, cy + h * v]), Z(3), dir, pale);
+}
+
+/** Diamond panes `w` by `h` over the convex region `by`, each a little smaller than its place (the leading between); those `skip(corners)` says are behind a picture are left out. */
+function diamondPanes(m, by, [w, h], gap, z, dir, colour, skip) {
+  const [xs, ys] = [by.map((p) => p[0]), by.map((p) => p[1])];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const cx = (x0 + x1) / 2;
+  const [a, b] = [w / 2 - gap, h / 2 - (gap * h) / w];
+  const across = Math.ceil((x1 - x0) / w) + 1;
+  for (let j = 0, y = y0; y < y1 + h / 2; j++, y += h / 2) for (let i = -across; i <= across; i++) {
+    const x = cx + (i + (j % 2) / 2) * w;
+    const pane = [[x - a, y], [x, y - b], [x + a, y], [x, y + b]];
+    const c = colour();
+    if (skip?.(pane)) continue;
+    const cut = clipConvex(pane, by);
+    if (cut.length > 2) wallFan(m, cut, z, dir, c);
+  }
+}
+
+/** A flat bar `w` wide along the polyline `pts` ([[x, y], …], counter-clockwise) standing from the plane z0 out to z1 (its face), with the side it turns inwards. */
+function tracery(m, pts, w, z0, z1, colour, level) {
+  const dir = Math.sign(z1 - z0);
+  wallBand(m, pts, w, z1, dir, colour);
+  if (level > 0) return;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [[ax, ay], [bx, by]] = [pts[i], pts[i + 1]];
+    const L = Math.hypot(bx - ax, by - ay) || 1;
+    const [nx, ny] = [-(by - ay) / L, (bx - ax) / L];
+    const [ox, oy] = [(nx * w) / 2, (ny * w) / 2];
+    quadN(m, [ax + ox, ay + oy, z0], [bx + ox, by + oy, z0], [bx + ox, by + oy, z1], [ax + ox, ay + oy, z1], [nx, ny, 0], scale3(colour, 0.8));
+  }
+}
+
+/** Whether a pane (its corners) lies wholly behind a round picture of radius R, or behind a shield (glassShield's places). */
+const behind = (cx, cy, R) => (pane) => pane.every(([x, y]) => Math.hypot(x - cx, y - cy) < R);
+const behindShield = (cx, cy, W, H) => (pane) => pane.every(([x, y]) => Math.abs(x - cx) < W * 0.42 && y > cy - H * 0.2 && y < cy + H * 0.4);
+
+/**
+ * One pointed light of leaded glass (`l`: cx, half, y, spring), facing `dir`: dark leading, a border `b` wide of pieces
+ * in two colours by turns up both sides and round the arch (gold at the lower corners, `foot` pieces along the foot), a
+ * pale line inside it, then pale diamond panes (`cell`), but for those `skip` says lie behind a picture; from afar one
+ * pale field. `Z(k)`: layer k's plane, 0 to 3. `r`: the window's own stream of tones.
+ */
+function leadedLight(m, r, l, { seg, gap, b, line, piece, foot, cell }, Z, dir, { lead, gold, edge, pale }, skip, level) {
+  const { cx, half, y, spring } = l;
+  const light = (off) => pointedLight(cx, half, y, spring, seg, off);
+  const tone = (c) => scale3(c, 0.9 + r.next() * 0.2);
+  wallFan(m, light(0), Z(0), dir, lead);
+  const pieces = Math.max(1, Math.round((spring - y - b) / (level === 0 ? piece : piece * 3)));
+  const step = (spring - y - b) / pieces;
+  const [out, within] = [light(gap), light(b - gap)];
+  for (const s of [-1, 1]) {
+    const [xa, xb] = [cx + s * (half - gap), cx + s * (half - b + gap)];
+    const strip = (ya, yb, c) => wallFan(m, [[xa, ya], [xb, ya], [xb, yb], [xa, yb]], Z(1), dir, c);
+    if (level === 0) strip(y + gap, y + b - gap, gold);
+    for (let i = 0; i < pieces; i++) strip(y + (level > 0 && !i ? 0 : b + i * step) + gap, y + b + (i + 1) * step - gap, tone(edge[i % edge.length]));
+    for (let i = 0; i < seg; i++) {
+      const [p, q] = s > 0 ? [2 + i, 3 + i] : [2 + seg + i, 3 + seg + i];
+      const t = level === 0 ? 0.05 : 0;
+      const mix = (u, v, f) => [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f];
+      wallFan(m, [mix(out[p], out[q], t), mix(out[p], out[q], 1 - t), mix(within[p], within[q], 1 - t), mix(within[p], within[q], t)], Z(1), dir, tone(edge[(pieces + (s > 0 ? i : seg - 1 - i)) % edge.length]));
+    }
+  }
+  const n = level === 0 ? foot : 1;
+  const w = (2 * (half - b)) / n;
+  for (let i = 0; i < n; i++) wallFan(m, [[cx - half + b + i * w + gap, y + gap], [cx - half + b + (i + 1) * w - gap, y + gap], [cx - half + b + (i + 1) * w - gap, y + b - gap], [cx - half + b + i * w + gap, y + b - gap]], Z(1), dir, tone(edge[(i + 1) % edge.length]));
+  if (level > 0) return wallFan(m, light(b), Z(2), dir, scale3(pale[0], 0.9));
+  wallFan(m, light(b + gap / 2), Z(1), dir, scale3(pale[1 % pale.length], 0.95));
+  wallFan(m, light(b + line), Z(2), dir, lead);
+  diamondPanes(m, light(b + line + gap), cell, gap, Z(3), dir, () => scale3(pale[Math.floor(r.next() * pale.length)], 0.85 + r.next() * 0.25), skip);
+}
+
+/**
+ * Pictures in glass for the inside of the Great Window (`figures`; St. Jasper's chapel, owner 2026-12-26: more detail in
+ * the tall window over the entrance). Each light closes in a pointed arch of its own (`springs`: where each starts) and
+ * holds a border of coloured pieces round pale diamond panes, a round picture and a shield (`rounds`, `shields`, `at`:
+ * the heights of their middles); over the lights an eye with eight petals (`eye`: height and radius) and a smaller round
+ * picture either side of it (`side`: [x, height, radius]), the rest of the head in blue panes; dark tracery bars over it
+ * all. Seen from inside only (−z). Steady colours, lit as the wall is.
+ */
+function figuredGlass(m, seed, { springs, rounds, shields, at, eye, side, pane, inner, n, lw, mull, ix, y0, zg }, look, level) {
+  // (More than 110 m away it is only ever seen from outside.)
+  if (level >= 2) return;
+  const r = rng(seed);
+  const dir = -1;
+  const Z = (k) => -zg - 0.004 - 0.003 * k;
+  const over = (k) => (i) => Z(k + i);
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const dark = hex(look.bar ?? '#33261f');
+  const [pale, edge, sky] = [hexes(look.quarry ?? '#efe3b8,#f5edd0,#e2cf98,#dfe4c6'), hexes(look.border ?? '#b02a2c,#2450b0'), hexes(look.head ?? '#2347a0,#2f62c4,#1c3784,#4a7fd0')];
+  const gold = hex(look.gold ?? '#e0ab3c');
+  const pick = (list) => () => scale3(list[Math.floor(r.next() * list.length)], 0.85 + r.next() * 0.25);
+  const seg = level === 0 ? 5 : 2;
+  const gap = level === 0 ? 0.011 : 0;
+  const lights = Array.from({ length: n }, (_, k) => ({ cx: -ix + k * (lw + mull) + lw / 2, half: lw / 2, spring: springs[k] }));
+  const light = (l, off = 0) => pointedLight(l.cx, l.half, y0, l.spring, seg, off);
+  // The head, over the lights: blue panes, but none that would lie behind a light or a round picture.
+  const eyes = [[0, eye[0], eye[1]], ...[-1, 1].map((s) => [s * side[0], side[1], side[2]])];
+  const head = clipConvex([[-ix, Math.min(...springs)], [ix, Math.min(...springs)], [ix, 99], [-ix, 99]], inner);
+  const cell = pane ?? [0.35, 0.46];
+  if (level > 0) wallFan(m, head, Z(0), dir, sky[0]);
+  else diamondPanes(m, head, cell.map((v) => v * 1.2), gap, Z(0), dir, pick(sky), (pane) => lights.some((l) => pane.every(([x, y]) => inside(light(l), x, y))) || eyes.some((e) => behind(...e)(pane)));
+  lights.forEach((l, k) => {
+    const [pr, ps] = at[k];
+    const [R, W, H] = [0.42, 0.74, 0.9];
+    leadedLight(m, r, { ...l, y: y0 }, { seg, gap, b: 0.13, line: 0.035, piece: 0.36, foot: 4, cell }, over(1), dir, { lead, gold, edge, pale }, (pane) => behind(l.cx, pr, R)(pane) || behindShield(l.cx, ps, W, H)(pane), level);
+    glassRound(m, rounds[k], l.cx, pr, R, over(5), dir, look, level);
+    glassShield(m, shields[k], l.cx, ps, W, H, over(5), dir, look, level);
+  });
+  // The eye: eight petals round a star; the two smaller rounds beside it.
+  {
+    const [, cy, R] = eyes[0];
+    const c = level === 0 ? 20 : 12;
+    const circle = (rr) => arcPts(0, cy, rr, 0, TAU, c).slice(0, c);
+    wallFan(m, circle(R), Z(1), dir, lead);
+    if (level === 0) for (let i = 0; i < 16; i++) {
+      const P = (rr, t) => [rr * Math.cos((t / 16) * TAU), cy + rr * Math.sin((t / 16) * TAU)];
+      wallFan(m, [P(R * 0.86 + gap, i + 0.05), P(R - gap, i + 0.05), P(R - gap, i + 0.95), P(R * 0.86 + gap, i + 0.95)], Z(2), dir, i % 2 ? gold : edge[0]);
+    }
+    for (let i = 0; i < 8; i++) {
+      const t = ((i + 0.5) / 8) * TAU;
+      const P = (rr, dt) => [rr * Math.cos(t + dt), cy + rr * Math.sin(t + dt)];
+      wallFan(m, level === 0 ? [P(R * 0.38, 0), P(R * 0.62, -0.3), P(R * 0.8, -0.24), P(R * 0.84, 0), P(R * 0.8, 0.24), P(R * 0.62, 0.3)] : [P(R * 0.38, 0), P(R * 0.68, -0.3), P(R * 0.84, 0), P(R * 0.68, 0.3)], Z(2), dir, scale3(i % 2 ? sky[1] : edge[0], 0.9 + r.next() * 0.2));
+    }
+    wallFan(m, arcPts(0, cy, R * 0.36, 0, TAU, 10).slice(0, 10), Z(3), dir, sky[2]);
+    glassStar(m, 0, cy, R * 0.3, Z(4), dir, gold);
+  }
+  for (const [x, y, R] of eyes.slice(1)) glassRound(m, 'star', x, y, R, over(1), dir, look, level);
+  // The bars over it all: the mullions up to where the arches spring and to the eye, the arches, the rings.
+  const [zb, zt] = [-zg, -zg - 0.07];
+  for (let k = 1; k < n; k++) {
+    const x = -ix + k * (lw + mull) - mull / 2;
+    box(m, [x - mull / 2, y0, zt], [x + mull / 2, 2 * k === n ? eye[0] - eye[1] : Math.max(springs[k - 1], springs[k]), zb], dark, ['ny', 'py', 'pz']);
+  }
+  for (const l of lights) tracery(m, pointedLight(l.cx, l.half, y0, l.spring, seg, -mull / 2).slice(2), mull * 0.9, zb, zt + 0.006, dark, level);
+  for (const [x, y, R] of eyes) {
+    const c = level === 0 ? (R > 0.7 ? 20 : 14) : 8;
+    tracery(m, arcPts(x, y, R, 0, TAU, c), mull * 0.9, zb, zt + 0.012, dark, level);
+  }
+}
+
 
 /** The Great Window's own stonework (`ring`): the splay from both faces of the wall in to the frame, and a band of dressed stones round the opening on each face. */
 function greatWindowRing(m, r, { open, wall, band, proud, point, spring, frame, zf }, stone, level) {
@@ -666,6 +923,66 @@ function clipConvex(pts, by) {
   return out;
 }
 // <<< great window
+
+// >>> shield lights
+/**
+ * Narrow lights side by side with a shield in each (`shape: "shields"`, St. Jasper's chapel, owner 2026-12-26: six
+ * narrow panels under the gallery, three on each side of the entrance). `shields`: what each holds, left to right from
+ * the front (glassShield). Every light is `half` metres either side of its middle, `pitch` apart, `height` to the tip of
+ * its stone, under a pointed arch, on one sill: a border of coloured pieces, pale diamond panes, the shield in the
+ * middle of them. Like the other windows here it is drawn on both faces of the wall it is set in, the wall solid behind
+ * it; its pieces stand in the same places on both, as a real window's do, so turned round it is its own mirror image.
+ * Steady colours, lit as the wall is. Collides as nothing.
+ */
+function shieldLightsMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const [half, pitch, H] = [g.half ?? 0.265, g.pitch ?? 0.7, g.height ?? 2.3];
+  const n = g.shields.length;
+  const rim = pitch / 2 - half;
+  const y = 0.07 + rim;
+  // The tip of the stone's arch over its springing: its arcs are the light's, `rim` further out.
+  const spring = H - Math.sqrt((2 * half + rim) ** 2 - half * half);
+  const seg = [5, 3, 1][level];
+  const stone = hex(look.stone ?? '#d6d0c2');
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const gold = hex(look.gold ?? '#e0ab3c');
+  const [pale, edge] = [hexes(look.quarry ?? '#efe3b8,#f5edd0,#e2cf98,#dfe4c6'), hexes(look.border ?? '#b02a2c,#2450b0')];
+  const [face, wall] = [size[2] / 2, size[2] / 2 - 0.03];
+  const X = (n * pitch) / 2;
+  for (const dir of [1, -1]) {
+    // The same stream for both faces: the same pieces, seen from the other side.
+    const r = rng(seed);
+    const Z = (k) => dir * (wall + 0.006 + 0.002 * k);
+    for (let i = 0; i < n; i++) {
+      const cx = (i - (n - 1) / 2) * pitch;
+      const inner = pointedLight(cx, half, y, spring, seg);
+      const outer = pointedLight(cx, half, y, spring, seg, -rim);
+      for (let j = 0; j < inner.length; j++) {
+        const k = (j + 1) % inner.length;
+        const [a, b, A, B] = [inner[j], inner[k], outer[j], outer[k]];
+        quadN(m, [...A, dir * face], [...B, dir * face], [...b, dir * face], [...a, dir * face], [0, 0, dir], scale3(stone, 0.94 + 0.12 * ((j * 7 + i * 3) % 5) / 4));
+        if (level > 0) continue;
+        const mid = [cx - (a[0] + b[0]) / 2, y + H * 0.4 - (a[1] + b[1]) / 2];
+        quadN(m, [...a, dir * face], [...b, dir * face], [...b, Z(0)], [...a, Z(0)], [...mid, 0], scale3(stone, 0.78));
+        // The stone's own outer edge, back to the wall (none between two lights).
+        if (j > 1 || (j === 1 && i === n - 1)) if (!(j === inner.length - 1 && i > 0)) quadN(m, [...A, dir * face], [...B, dir * face], [...B, dir * wall], [...A, dir * wall], [-mid[0], -mid[1], 0], scale3(stone, 0.85));
+      }
+      const cy = y + (spring - y) * 0.58;
+      const [W, S] = [half * 1.36, half * 1.7];
+      if (level === 2) {
+        wallFan(m, inner, Z(0), dir, mix3(pale[0], edge[0], 0.35));
+        wallFan(m, shieldOutline(W, S, 2).map(([a, b]) => [cx + a, cy - S / 2 + b]), Z(4), dir, hex(look.purple ?? '#5a34a0'));
+        continue;
+      }
+      leadedLight(m, r, { cx, half, y, spring }, { seg, gap: level === 0 ? 0.006 : 0, b: 0.07, line: 0.018, piece: 0.21, foot: 2, cell: [0.165, 0.225] }, Z, dir, { lead, gold, edge, pale }, behindShield(cx, cy, W, S), level);
+      glassShield(m, g.shields[i], cx, cy, W, S, (k) => Z(4 + k), dir, look, level);
+    }
+    // One sill under them all.
+    box(m, dir > 0 ? [-X, 0, wall] : [-X, 0, -face], dir > 0 ? [X, 0.07, face] : [X, 0.07, -wall], scale3(stone, 0.9), dir > 0 ? ['nz'] : ['pz']);
+  }
+  return m;
+}
+// <<< shield lights
 
 /** A flat ring in the plane z round (cx, cy), radii r0 to r1, facing `dir` along z. */
 function annulus2(m, cx, cy, z, r0, r1, seg, dir, colour) {
@@ -1115,6 +1432,7 @@ export function honoursMesh(seed, size, g, look, level) {
  */
 export function vaultBayMesh(seed, size, g, look, level) {
   if (g.shape === 'truss') return trussBayMesh(seed, size, g, look, level);
+  if (g.shape === 'gallery') return galleryFrontMesh(seed, size, g, look, level);
   const [w, h, d] = size;
   const m = new Mesh();
   const boards = hex(look.boards ?? '#c9a77a');
@@ -1321,6 +1639,78 @@ function trussBayMesh(seed, size, g, look, level) {
   return m;
 }
 // <<< truss bay
+
+// >>> gallery front
+/**
+ * The front of a gallery across the same nave (`shape: "gallery"`; St. Jasper's chapel, owner 2026-12-26: a dark wooden
+ * rail of pointed arches with a round clock in the middle): a casing round a parapet a metre high. The foot is the
+ * gallery's floor. Towards the nave (+z): a moulding along the foot, a row of `bays` pointed arches cut `deep` metres
+ * into the wood, a broad cap; the two middle bays make room for the clock (the school's own clock face, no numerals or
+ * name). Towards the gallery (−z): plain boards. The parapet it hides stands `deep` + 5 cm behind the front, 0.12 m
+ * thick. The cap's top is at `top`, as near the parapet's as it can be: what looks like cover is cover. Nothing moves.
+ * Collides as nothing (the parapet does).
+ */
+function galleryFrontMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const [wood, hollow, trim, inside_] = [look.wood ?? '#5a3a25', look.hollow ?? '#23160f', look.trim ?? '#6b4630', look.inside ?? '#4a3020'].map(hex);
+  const X = size[0] / 2;
+  const front = size[2] / 2;
+  const deep = g.deep ?? 0.09;
+  const top = g.top ?? 1.1;
+  const cap = top - 0.1;
+  const bays = g.bays ?? 36;
+  const p = (2 * X) / bays;
+  const zf = front - 0.05;
+  const zr = zf - deep;
+  const zi = zr - 0.19;
+  const [foot, sill] = [0.08, 0.16];
+  // The mouldings along the foot and the top (a hair behind the clock's own front).
+  const zm = front - 0.012;
+  box(m, [-X, 0, zr], [X, foot, zm], trim, ['nx', 'px', 'nz']);
+  box(m, [-X, cap, zi - 0.03], [X, top, zm], trim, level === 0 ? ['nx', 'px', 'ny'] : ['nx', 'px', 'ny', 'nz']);
+  quadN(m, [-X, cap, zf], [X, cap, zf], [X, cap, zm], [-X, cap, zm], [0, -1, 0], scale3(trim, 0.7));
+  // The boards towards the gallery.
+  quadN(m, [-X, 0, zi], [X, 0, zi], [X, cap, zi], [-X, cap, zi], [0, 0, -1], inside_);
+  const half = p * 0.415;
+  const spring = cap - 0.07 - half * Math.sqrt(3);
+  const gap = [bays / 2 - 1, bays / 2];
+  if (level === 0) {
+    const r = rng(seed);
+    for (let i = 1; i < bays / 2; i++) quadN(m, [-X + i * 2 * p - 0.03, 0, zi - 0.006], [-X + i * 2 * p + 0.03, 0, zi - 0.006], [-X + i * 2 * p + 0.03, cap, zi - 0.006], [-X + i * 2 * p - 0.03, cap, zi - 0.006], [0, 0, -1], scale3(inside_, 0.8));
+    quadN(m, [-X, foot, zf], [X, foot, zf], [X, sill, zf], [-X, sill, zf], [0, 0, 1], wood);
+    quadN(m, [-X, sill, zr], [X, sill, zr], [X, cap, zr], [-X, cap, zr], [0, 0, 1], hollow);
+    for (let i = 0; i < bays; i++) {
+      const cx = -X + (i + 0.5) * p;
+      const c = scale3(wood, 0.92 + r.next() * 0.16);
+      if (gap.includes(i)) {
+        quadN(m, [cx - p / 2, sill, zf], [cx + p / 2, sill, zf], [cx + p / 2, cap, zf], [cx - p / 2, cap, zf], [0, 0, 1], wood);
+        continue;
+      }
+      const light = pointedLight(cx, half, sill, spring, 3);
+      // The post between two arches, the wood over the arch in two halves, the arch's own edge.
+      for (const s of [-1, 1]) {
+        const [xo, xi] = [cx + (s * p) / 2, cx + s * half];
+        quadN(m, [xo, sill, zf], [xi, sill, zf], [xi, spring, zf], [xo, spring, zf], [0, 0, 1], c);
+        const arc = s > 0 ? light.slice(2, 6) : light.slice(5).reverse();
+        wallFan(m, [[xo, cap], [xo, spring], ...arc, [cx, cap]], zf, 1, c);
+        quadN(m, [xi, sill, zf], [xi, spring, zf], [xi, spring, zr], [xi, sill, zr], [-s, 0, 0], scale3(c, 0.62));
+        for (let k = 0; k < 3; k++) quadN(m, [...arc[k], zf], [...arc[k + 1], zf], [...arc[k + 1], zr], [...arc[k], zr], [cx - arc[k][0], -0.4, 0], scale3(c, 0.55));
+      }
+    }
+  } else {
+    quadN(m, [-X, foot, zf], [X, foot, zf], [X, cap, zf], [-X, cap, zf], [0, 0, 1], wood);
+    if (level === 1) for (let i = 0; i < bays; i++) if (!gap.includes(i)) wallFan(m, pointedLight(-X + (i + 0.5) * p, half, sill, spring, 1), zf + 0.005, 1, hollow);
+    if (level === 2) quadN(m, [-X, sill, zf + 0.005], [X, sill, zf + 0.005], [X, cap - 0.1, zf + 0.005], [-X, cap - 0.1, zf + 0.005], [0, 0, 1], mix3(wood, hollow, 0.6));
+  }
+  // The clock on the rail's middle: the tower's face (its hands are made for 2.6 m) at a smaller scale, no wood grain on it.
+  const R = g.clock ?? 0.53;
+  const k = R / 1.3;
+  const clock = clockFaceMesh(seed, [2.6, 2.6, 0.06 / k], { ring: 0.18, marks: [0.22, 0.07], time: g.time ?? [10, 10] }, { dial: look.dial ?? '#efe8d4', ring: look.ring ?? '#a8823a', marks: look.hands ?? '#1d1e20', hands: look.hands ?? '#1d1e20', grime: 0.1 }, level);
+  clock.P = clock.P.map((v) => v * k);
+  bare(m, () => shift(m, clock, 0, 0.54 - R, front - 0.03));
+  return m;
+}
+// <<< gallery front
 
 // >>> arched leaves
 /**

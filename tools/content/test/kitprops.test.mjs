@@ -258,6 +258,56 @@ describe('kit-prop generator', () => {
     expect([...COPLANAR_KNOWN].filter((id) => !now.has(id)), 'fixed: take these off COPLANAR_KNOWN').toEqual([]);
   }, 60000);
 
+  // St. Jasper's chapel (owner, 2026-12-26: a middle aisle under the gallery, more detail in its glass, "keep the current exterior").
+  describe("the chapel's glass and the front of its gallery", () => {
+    const made = (id, name, level) => {
+      const f = families.find((x) => x.id === id);
+      const v = f.variants.find((x) => x.name === name);
+      return KINDS[f.generator.kind](v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level);
+    };
+    /** A mesh's triangles that face along `axis` z (`dir`) as words: corners in order of place, and the colour. `flip`: their mirror image through the wall (z). */
+    const facing = (m, dir, flip = 1) => {
+      const out = [];
+      for (let t = 0; t < m.I.length; t += 3) {
+        const i = [m.I[t], m.I[t + 1], m.I[t + 2]];
+        if (m.N[i[0] * 3 + 2] * dir < 0.5) continue;
+        out.push(`${i.map((k) => [m.P[k * 3], m.P[k * 3 + 1], m.P[k * 3 + 2] * flip].map((x) => (Math.round(x * 1e4) / 1e4 || 0).toFixed(4)).join(',')).sort().join(' ')} ${[0, 1, 2].map((c) => m.C[i[0] * 3 + c].toFixed(3)).join(',')}`);
+      }
+      return out.sort();
+    };
+
+    it('the figured great window is from outside the pieced one, piece for piece, at every level', () => {
+      for (const level of [0, 1, 2]) {
+        const [pieced, figured] = ['stone', 'figured'].map((name) => facing(made('kit.window.great_front', name, level), 1));
+        expect(pieced.length, `level ${level}`).toBeGreaterThan(20);
+        expect(figured, `level ${level}`).toEqual(pieced);
+      }
+      expect(facing(made('kit.window.great_front', 'figured', 0), -1)).not.toEqual(facing(made('kit.window.great_front', 'stone', 0), -1));
+    });
+
+    it('the shield lights show the same pieces on both faces of their wall: turned round, a window is its own mirror image', () => {
+      for (const level of [0, 1, 2]) {
+        // (Corner by corner: a four-sided piece may be split along its other diagonal on the back.)
+        const m = made('kit.window.stained', 'shields', level);
+        const corners = (dir, flip) => [...new Set(facing(m, dir, flip).flatMap((t) => t.split(' ').slice(0, 3).map((p) => `${p} ${t.split(' ')[3]}`)))].sort();
+        expect(corners(1, 1).length, `level ${level}`).toBeGreaterThan(20);
+        expect(corners(-1, -1), `level ${level}`).toEqual(corners(1, 1));
+      }
+    });
+
+    it("the gallery's front covers its parapet and no more: at most 10 cm over it (what looks like cover is cover), 15 cm before it, the nave's whole width", () => {
+      // Its parapet: 1 m high, its face 0.15 m behind the front (setpiece.chapel_great_bay, Open middle aisle).
+      for (const level of [0, 1, 2]) {
+        const [lo, hi] = made('kit.roof.truss_bay', 'gallery_front', level).bounds();
+        expect(hi[1], `level ${level}`).toBeLessThanOrEqual(1.1 + 1e-6);
+        expect(lo[1]).toBeGreaterThanOrEqual(0);
+        expect([lo[0], hi[0]].map((x) => +x.toFixed(3))).toEqual([-11.7, 11.7]);
+        expect(hi[2]).toBeLessThanOrEqual(4 + 1e-6);
+        expect(lo[2]).toBeLessThan(3.73);
+      }
+    });
+  });
+
   it('the tennis court\'s fence is mesh at every level, never a wall: far off one still sees the court through it', () => {
     const f = families.find((x) => x.id === 'kit.fence.tennis_court');
     f.lods.forEach((_, level) => {
