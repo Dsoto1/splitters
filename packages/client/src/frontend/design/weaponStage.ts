@@ -1,0 +1,153 @@
+import type { WeaponDefinition } from '@tiletrigger/shared';
+import { STAGE_EYE, type Stand } from '../menuScene.ts';
+import { el } from '../setupControls.ts';
+import { weaponPicture } from '../weaponIcons.ts';
+import { SHOW_SIZE, WeaponModels, type WeaponOnShow } from '../weaponModels.ts';
+import { Turntable, type TurntableOptions } from './turntable.ts';
+
+/**
+ * The stage of the Armory (armoryPage.ts; how a stage goes is turntable.ts): one weapon, floating in its ring over a plinth, both of them the page's own.
+ * Its middle is `.c-stand`'s, whose width is how long it is drawn (its height: how tall at most). While its model comes its still picture stands there, side
+ * on as the model will, with a bar at the plinth; a model that can't be had leaves the picture and says so. Never another weapon than the one asked for.
+ */
+/** Side on with its muzzle to the left, as the pictures draw them, a little turned: one sees that it is round (radians). */
+const FACING = Math.PI / 2 - 0.12;
+/** How fast it turns by itself in the Gunsmith (radians/s). */
+const SLOW = 0.35;
+/** The bar shows once a weapon has been on its way this long (ms): one that is here already shows none. */
+const BAR_AFTER = 150;
+/** How far the bar is once the file is in: the rest is building it. */
+const BAR_FILE = 0.85;
+
+export class WeaponStage extends Turntable {
+  private readonly picture: HTMLImageElement;
+  private readonly bar = el('i');
+  private readonly loading = el('div', { class: 'a-load', ariaHidden: 'true', hidden: true }, this.bar);
+  private readonly failed: HTMLElement;
+  private readonly models: WeaponModels;
+  private on: WeaponOnShow | null = null;
+  private asked: WeaponDefinition | null = null;
+  /** Counts what was asked for: a model that comes for an earlier asking is dropped. */
+  private token = 0;
+  private since = 0;
+  private yaw = 0;
+  private speed = 0;
+  /** Its way to the front of the bar. */
+  private filled = 0;
+  private alone = false;
+  private readonly frame: { remove(): void };
+
+  constructor(private readonly o: TurntableOptions & { /** Which weapon stands there in full now; '': none. */ stands(id: string): void }) {
+    const picture = el('img', { alt: '', hidden: true });
+    super(o, [el('div', { class: 'a-glow' }), el('div', { class: 'a-ring' }), el('div', { class: 'a-plinth' }), el('div', { class: 'a-still' }, picture)]);
+    this.room.classList.add('a-stand');
+    this.picture = picture;
+    const again = el('button', { type: 'button', class: 'a-quiet', id: 'armory-again', textContent: 'Try again' });
+    again.addEventListener('click', () => this.asked && this.show(this.asked));
+    this.failed = el('div', { class: 'a-failed', role: 'status', hidden: true }, el('span', { textContent: 'The 3D model did not load: this is a picture of it. Check your connection.' }), again);
+    this.box.append(this.loading, this.failed);
+    const { scene } = o.scene;
+    this.models = new WeaponModels(scene, () => o.scene.characters.fetcher);
+    o.scene.hideHero = true;
+    const turns = scene.onBeforeRenderObservable.add(() => this.step(Math.min(0.05, scene.getEngine().getDeltaTime() / 1000)));
+    this.frame = { remove: () => void scene.onBeforeRenderObservable.remove(turns) };
+  }
+
+  protected feet(room: DOMRect): Pick<Stand, 'x' | 'y' | 'metre'> {
+    const metre = Math.min(room.width / SHOW_SIZE, room.height / Math.max(0.1, this.on?.tall ?? 0));
+    return { x: room.left + room.width / 2, y: room.top + room.height / 2 + STAGE_EYE * metre, metre };
+  }
+
+  protected spin(radians: number, flick = 0): void {
+    this.yaw += radians;
+    this.speed = flick;
+  }
+
+  private step(dt: number): void {
+    if (this.alone && !this.held && this.speed === 0) this.yaw += SLOW * dt;
+    if (this.speed !== 0) {
+      this.yaw += this.speed * dt;
+      this.speed *= Math.exp(-dt * 3);
+      if (Math.abs(this.speed) < 0.05) this.speed = 0;
+    }
+    if (this.on) this.on.node.rotation.y = FACING + this.yaw;
+    else if (this.asked && this.failed.hidden) this.fill(dt);
+  }
+
+  /** The bar goes with the file, then slowly on while the weapon is built: never back, no pulse (docs/LOOK.md, "Reduce flashing"). */
+  private fill(dt: number): void {
+    if (performance.now() - this.since < BAR_AFTER) return;
+    const file = this.models.progress(this.asked!) ?? 1;
+    const goal = file < 1 ? file * BAR_FILE : 0.97;
+    this.filled += Math.max(0, goal - this.filled) * (1 - Math.exp(-dt * (file < 1 ? 10 : 1.2)));
+    this.bar.style.transform = `scaleX(${this.filled.toFixed(3)})`;
+    this.loading.hidden = false;
+  }
+
+  /** This one from now on: the one before goes at once. */
+  show(d: WeaponDefinition): void {
+    const token = ++this.token;
+    this.asked = d;
+    this.clear();
+    this.yaw = this.speed = this.filled = 0;
+    this.since = performance.now();
+    this.failed.hidden = true;
+    this.picture.hidden = true;
+    this.picture.alt = '';
+    const current = () => token === this.token && !this.gone;
+    void weaponPicture(d.id).then((src) => {
+      if (!current() || this.on) return;
+      this.picture.src = src;
+      this.picture.hidden = false;
+    }, () => undefined);
+    void this.models.get(d).then((w) => {
+      if (!current()) return w?.free();
+      this.loading.hidden = true;
+      this.failed.hidden = !!w;
+      if (!w) return void (this.picture.alt = d.displayName);
+      this.on = w;
+      w.node.position.set(0, STAGE_EYE, 0);
+      w.node.rotation.y = FACING + this.yaw;
+      w.node.setEnabled(true);
+      this.picture.hidden = true;
+      this.o.stands(d.id);
+    });
+  }
+
+  /** Its sight and attachments anew. */
+  dress(): void {
+    void this.on?.dress().catch(() => undefined);
+  }
+
+  soon(d: WeaponDefinition, near: readonly WeaponDefinition[]): void {
+    if (d.id !== this.asked?.id) this.models.soon(d, near);
+  }
+
+  /** In the Gunsmith it turns slowly by itself, but where less motion is asked for. */
+  turnAlone(on: boolean): void {
+    this.alone = on && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  private clear(): void {
+    this.on?.free();
+    this.on = null;
+    this.loading.hidden = true;
+    this.o.stands('');
+  }
+
+  /** The whole menu is away, for a match: nothing of the weapon stays in memory. Back from it, it comes again. */
+  protected override away(on: boolean): void {
+    if (!on) return void (this.asked && !this.on && this.show(this.asked));
+    this.token++;
+    this.clear();
+  }
+
+  override leave(): void {
+    if (this.gone) return;
+    this.token++;
+    this.clear();
+    this.frame.remove();
+    this.o.scene.hideHero = false;
+    super.leave();
+  }
+}
