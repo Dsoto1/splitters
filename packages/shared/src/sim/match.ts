@@ -947,6 +947,11 @@ const MINE_HIT_RADIUS = 0.25;
 const MINE_HIT_LIFT = 0.1;
 /** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
 const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
+/** Whether someone with their feet at `feet` is within a lying mine's trigger: a Gravity Inverter's to step on, a Proximity Mine's round the chest. */
+const standsOn = (p: Pick<Projectile, 'pos' | 'spec'>, feet: Vec3): boolean => {
+  const r = p.spec.mine?.triggerRadius ?? 0;
+  return p.spec.float ? onMine(feet, p.pos, r) : distance(chest(feet), p.pos) <= r;
+};
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
 /** The worn shield's health left in whole percent (0..99; the snapshot's `sw`), or null while whole or without one. */
@@ -5986,10 +5991,9 @@ export class Match {
       if (p.stuck) {
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
-        const trigger = spec.mine?.triggerRadius ?? 0;
         if (spec.float) {
           // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
-          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && onMine(c.move.pos, p.pos, trigger)) : [];
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && standsOn(p, c.move.pos)) : [];
           if (on.length) {
             this.lift(p, on);
             continue;
@@ -5998,7 +6002,7 @@ export class Match {
           continue;
         }
         // (Its side's: the one who laid it, gone or on another team since, is no exception: BT04-P.)
-        const near = armed && this.actors().some((c) => c.alive && c !== by && this.hostile(by, c) && distance(chest(c.move.pos), p.pos) <= trigger);
+        const near = armed && this.actors().some((c) => c.alive && c !== by && this.hostile(by, c) && standsOn(p, c.move.pos));
         if (near || --p.ticksLeft <= 0) {
           this.explode(p, p.pos);
           continue;
@@ -6621,6 +6625,15 @@ export class Match {
   /** Those of `armed` that go off for `c`: not its own, nor its side's (a mine stays with the side it was laid for). */
   private minesAgainst(c: Combatant, armed: ArmedMine[]): ArmedMine[] {
     return armed.filter((m) => m.by !== c && this.hostile(m.by, c));
+  }
+
+  /**
+   * Which places are on an armed mine for `c` (SpawnChoice.mined), by the rule that sets it off (stepProjectiles): a
+   * Gravity Inverter for anyone, a Proximity Mine for whoever its side fights. Undefined with none about.
+   */
+  private minedFor(c: Combatant): ((feet: Vec3) => boolean) | undefined {
+    const live = this.projectiles.filter((p) => p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && this.tick >= (p.armAt ?? 0) && (p.spec.float || (this.firedBy(p) !== c && this.hostile(this.firedBy(p), c))));
+    return live.length ? (feet) => live.some((p) => standsOn(p, feet)) : undefined;
   }
 
   /** Gravity Inverters planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
@@ -9300,7 +9313,8 @@ export class Match {
     // Made-up spawn points on a side: the ones nearer the side's base are preferred (they are on its own third anyway).
     const home = own.length && own.some((sp) => sp.generated) && base ? this.sideHome(base) : null;
     const partyAt = party?.size ? [...party].filter((o) => (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : [];
-    const choice: SpawnChoice = { tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng };
+    const mined = this.minedFor(c);
+    const choice: SpawnChoice = { tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, ...(mined ? { mined } : {}), sees: (a, b) => this.sees(a, b), rng: this.rng };
     const pick = pickSpawn(choice);
     let best: SpawnSpot | undefined = candidates[pick];
     // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it; with no room
