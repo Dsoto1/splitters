@@ -361,6 +361,8 @@ class App {
   }
   private set mode(m: Mode) {
     this.modeNow = m;
+    // (The menu goes: the canvas out of it first.)
+    if (m !== 'menu') this.placeCanvas(null);
     // Crash reports (crashReport.ts) say where the break happened; the session adds the map and mode.
     crashContext.screen = m;
     musicScene = MUSIC_SCENES[m];
@@ -405,7 +407,8 @@ class App {
       this.engine = created.engine;
       // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
       // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
-      this.displayScale = watchDisplayScale(this.engine, { scale: loadRenderScale });
+      // (In the stage of Characters, a third of a phone's window, Performance draws as finely as Auto: that is no more pixels than the window's 75%, and the figure isn't coarse before its painting.)
+      this.displayScale = watchDisplayScale(this.engine, { scale: () => (loadRenderScale() === 'performance' && this.canvas && this.canvas.parentElement !== document.body ? 'auto' : loadRenderScale()) });
       this.kind = created.kind;
       this.canvas = created.canvas;
       watchGlContext(created.canvas);
@@ -433,6 +436,7 @@ class App {
         playPractice: (weapon) => ((this.storyRun = null), void this.playRange('practice_range', weapon)),
         mapEditKind: (key) => this.mapEditKind(key),
         editMap: (key) => void this.editMap(key),
+        placeCanvas: (host) => this.placeCanvas(host),
       }, this.menuScene, this.portraits, audio, params);
       this.engine.runRenderLoop(() => this.frame());
     })().catch((e: unknown) => {
@@ -441,6 +445,21 @@ class App {
       throw e;
     });
     return this.ready;
+  }
+
+  /**
+   * The canvas's one move (frontend/design/stage.ts): into the stage of the menu's Characters, and back over the whole window (null).
+   * Its new size empties it, so the menu is drawn on it at once, not at the next frame. Asked again for the same place: only its size is taken anew.
+   */
+  private placeCanvas(host: HTMLElement | null): void {
+    if (!this.canvas || (!host && this.canvas.parentElement === document.body)) return;
+    if (host && this.canvas.parentElement !== host) host.append(this.canvas);
+    else if (!host) document.body.insertBefore(this.canvas, $('hud'));
+    this.displayScale?.apply();
+    if (this.mode !== 'menu') return;
+    this.engine.beginFrame();
+    this.menuScene?.frame(0);
+    this.engine.endFrame();
   }
 
   /** The render scale's owner (displayScale.ts): the pixels drawn per CSS pixel, kept through resizes and pixel-ratio changes. */

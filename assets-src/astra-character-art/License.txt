@@ -1,0 +1,12 @@
+Tile Trigger character paintings
+
+Five paintings of the game's own characters, for the Characters page: Balam Nightclaw, Juno Hartwell, Rio Flyguy,
+T-350 and Quartzanox. Astra (GPT) made them for the owner with OpenAI image generation: Balam's sunset sets the style,
+the other four were made from pictures of the characters' own models (front and three-quarter view) and that painting.
+The owner chose these five on 2026-12-23.
+
+They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each. The
+paintings themselves (1672 x 941 PNG) are in the repository's history only, at commit
+266e8541860514ef26d56ae08dc5eadcc38b3431 of the branch wip/gpt-engine-audit, in docs/audits/gpt/menu-reference/portraits/
+(git fetch origin 266e8541860514ef26d56ae08dc5eadcc38b3431); content/character-art.json has the sha256 of each.

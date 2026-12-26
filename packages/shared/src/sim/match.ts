@@ -152,7 +152,7 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, chargeScale, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, chargeScale, chargedEmp, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { FROST_SOLID_TICKS, FROZEN_HELD_BUTTONS, FREEZE_IMMUNE_CHILL_CAP, freezeImmune, immuneAfter, tallyFrostHit, type FrostTally } from './frost.ts';
 import { HARPOON_HEAVY_SIZE, HARPOON_PULL_MAX_TICKS, HARPOON_PULL_SPEED, reelLength, reelProgress, reelVelocity, type Reel } from './reel.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
@@ -11723,6 +11723,7 @@ function chargedTrigger(def: WeaponDefinition, firing: Firing, held: number): Tr
   const t = primaryTrigger(def, firing);
   t.damage = def.damage * chargeScale(def.charge!, held);
   t.charged = Math.min(1, held / def.charge!.maxTicks);
+  if (def.projectile?.emp) t.projectile = chargedEmp(def, held);
   return t;
 }
 

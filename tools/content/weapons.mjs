@@ -68,7 +68,7 @@ export function schemas(root = ROOT, families = []) {
     'cluster?': obj({ count: int, speed: num, spec: lazy(() => projectile) }),
     'walker?': obj({ speed: num }), 'retrievable?': bool, 'heal?': num,
     'airstrike?': obj({ count: int, spacing: num, height: num, bomb: lazy(() => projectile) }),
-    'cover?': obj({ half: vec3, health: num, 'each?': num }), 'ammoBox?': bool, 'disc?': obj({ push: num, lift: num, 'split?': bool }),
+    'cover?': obj({ half: vec3, health: num, 'each?': num }), 'emp?': obj({ radius: num, vehicle: num, turret: num, mine: num, display: num, damage: num }), 'ammoBox?': bool, 'disc?': obj({ push: num, lift: num, 'split?': bool }),
   });
   const kick = { pitch: arr(num, 1), yaw: arr(num), variance: num, delay: int, settle: num, rate: num, visual: num };
   const accuracy = { base: num, move: num, air: num, perShot: num, tight: int, max: num, recovery: num, ads: num, adsTicks: int };
@@ -105,7 +105,7 @@ export function schemas(root = ROOT, families = []) {
     reloadTicks: int, raiseTicks: int, 'projectile?': projectile, 'ammo?': en(list('AMMO_TYPES')), 'heal?': num, 'guard?': obj({ block: num, arc: num, size: tup(2), 'health?': num, 'blast?': num }), 'offhand?': bool, 'withShield?': bool,
     'deploy?': obj({ boxes: arr(obj({ half: vec3, at: tup(2) }), 1), health: num, model: str }),
     'grapple?': obj({ speed: num }), 'alt?': alt, 'burst?': obj({ count: int, intervalTicks: int }), 'windupTicks?': int,
-    'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'charge?': obj({ maxTicks: int, minScale: num }), 'cone?': obj({ range: num, angle: num, push: num, lift: num }), 'recharge?': obj({ every: num }), 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
+    'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'charge?': obj({ maxTicks: int, minScale: num, 'reach?': num }), 'cone?': obj({ range: num, angle: num, push: num, lift: num }), 'recharge?': obj({ every: num }), 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
     'chain?': obj({ jumps: int, range: num, falloff: num }), 'status?': status, 'knockback?': num, 'stoppingPower?': num, 'vehicleDamage?': num,
     'headshot?': num, 'legshot?': num, 'armshot?': num, 'recoil?': obj({ bloom: num, maxBloom: num, recover: num }),
     'ballistic?': nullable(partial(ballistic)), 'accuracy?': partial(accuracy), 'kick?': partial(kick), 'reload?': reload,

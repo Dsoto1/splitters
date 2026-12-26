@@ -1785,6 +1785,23 @@ count what it stores (a placement is one entry, at most 1024).
     automatic picture; **Clear** goes back to it. There is no way to pick an image file: players can't
     upload assets.
 
+### Painted characters (the Characters page)
+
+Five characters have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"): Balam, Juno, Rio,
+T-350 and Quartzanox. Astra (GPT) made them for the owner with OpenAI image generation; the owner chose them on
+2026-12-23. The paintings themselves never ship and lie in no folder here, only in the repository's history
+(the branch `wip/gpt-engine-audit`, commit 266e854186).
+
+- `content/character-art.json`: each painting's sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
+  background: position x and y, and width, in %.
+- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most
+  150 kB) and a square tile (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and
+  `content/character-art.lock.json`. Its header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
+  runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
+  `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+- `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from
+  another painting or crop, or one over its size.
+
 ### Palette pictures (MapMaker)
 
 MapMaker's palette shows a picture of every shipped tile, prop and vehicle/turret (about 1,600

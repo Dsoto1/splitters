@@ -13,9 +13,14 @@ made only on a commit that passed CI on a check branch.
 - Bots no longer step back into lava in a fight.
 - Bots in a fight no longer hang on a ladder's rungs: they climb on, up or down.
 - You breathe when your own character's eyes are out of the water: a large one drowned with its head above it, a small one breathed under it.
+- The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
+- Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.
 - MapMaker: type a value and go on: after Tab or a click on the next field you can type at once in every panel (before, the field lost the focus, what you typed was dropped, and Backspace deleted the thing); a button or a list pressed right after typing works at the first try; a number is never saved half typed; Ctrl+Z takes your last edit back though a field has the focus.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
+- A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
+- The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
+- New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.

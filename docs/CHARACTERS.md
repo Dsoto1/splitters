@@ -236,24 +236,24 @@ copied into characters.generated.ts); an NPC skin gets it from
 `NPC_LOOK_GROUPS` in sim/npc.ts (creatures and the zombie → Horrors & Creatures,
 the Dummy (trooper) → Soldiers & Spies as Agency, the other soldier roles as Army). `lookGroup(id)` reads any of
 them. The screen is one
-grid that scrolls through the sections in that order (each group with anyone
-in it, its characters by name), each under a
-compact header with its count. The jump strip above lights the section in
-view; a chip, or Q / E (LB / RB), scrolls to a section. Arrow keys and the
+list that scrolls through the sections in that order (each group with anyone
+in it, its characters by name), from the second one on under a
+thin heading with its count. The line under it names the section in
+view and opens the list of them; Q / E (LB / RB) go to the next. Arrow keys and the
 d-pad cross from one section into the next.
 
 Picking: a click (tap, Enter, controller A) on a portrait **shows** that
-character (the big model, bio, loadout); hovering only highlights it, so the
-mouse is free to drag the model round. Only **Choose** (the button, Enter / A
+character (the live figure, name, text; stats and loadout behind the "i"); hovering only highlights it, so the
+mouse is free to drag the figure round. Only **Equip** (the button, Enter / A
 again, or a double-click on the portrait) makes them yours; Back (Esc / B)
-leaves your character as it was. Your current one wears a **Chosen** badge.
-Character Select opens from Profile (the main menu's Profile entry → **Change
-character**) or Online; Back and Choose return there.
+leaves your character as it was. Your current one wears a cyan corner with a tick.
+The page opens from the menu's Characters, Match Setup's character card, Profile (**Change
+character**) or Online; Back and Equip return there. Its design: docs/design/MENU_REDESIGN.md, "Characters".
 
 **Loading a pick** (owner, 2026-11-27: "sometimes it takes awhile to load"). A character's file (a Meshy body is about
 2 MB with its KTX2 maps) downloads the first time it is shown. Resting on a portrait (the pointer, or keyboard /
-controller focus) for 120 ms fetches its files, then its row neighbours' at low priority (`frontend/frontEnd.ts`
-`prefetchSoon`, `MenuScene.prefetch`); `content/fileFetcher.ts` runs at most two prefetches, starts a neighbour only
+controller focus) for 120 ms fetches its files, then its row neighbours' at low priority (`design/characterList.ts`
+`soon`, `MenuScene.prefetch`); `content/fileFetcher.ts` runs at most two prefetches, starts a neighbour only
 when nothing more urgent is waiting, drops prefetches no longer wanted, and holds every prefetch back while a pick's
 own files download (one download per file, shared by the prefetch and the pick; untaken bytes kept up to 24 MB). The
 character shown stays until the new one is built, its shaders compiled while hidden, and fades in; a pick still
@@ -2570,8 +2570,8 @@ ten looks, one per era: Aviator (the base), Egyptian, Aztec, Roman, Cowboy, Ninj
 Cyber Commando and Scrapper. Each look is its own manifest and model:
 - the base names its own label (`variant`); every other look names the base (`variantOf: "core.chimp"`) and its label,
   and keeps the base's group, collection, tier and body (the checker holds this);
-- Character Select shows one tile (the base's); its details panel has the **variant picker**, a button per look: a
-  click shows that look, Choose takes it, and the tile wears Chosen for any of them (`lookVariants` in looks.ts);
+- Character Select shows one tile (the base's); under the name and text stands the **variant picker**, a button per look: a
+  click shows that look, Equip takes it, and the tile wears its tick for any of them (`lookVariants` in looks.ts);
 - a variant is never an automatic pick (random, bots' rotation, Roulette: `pickableLooks`), but any list of the
   roster (the bot manager, MapMaker's Figures) can name one;
 - **locks:** each look is its own unlock through `characterUnlocked` (shared campaign/unlocks.ts), so with

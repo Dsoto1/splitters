@@ -16,7 +16,7 @@
 //   over        two labels, two controls, or a label and somebody else's control, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
-//   start       whether the main button (Start Match; on Change Mode, MATCH SETUP) is in view without scrolling
+//   start       whether the main button (Start Match; on Change Mode, MATCH SETUP; on Characters, EQUIP) is in view without scrolling
 // (What isn't drawn doesn't count: a line below its box's edge, the letters that the dots at a line's end stand for, a − or +
 // that a drawn sign stands for. A bar that keeps its place at the window's edge lies over what scrolls under it, as it should.)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -88,7 +88,7 @@ async function look(isTouch) {
     const range = document.createRange();
     range.selectNodeContents(n);
     const st = getComputedStyle(p);
-    if (isTouch && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
+    if (isTouch && parseFloat(st.fontSize) > 0 && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
     const own = p.getBoundingClientRect();
     const letters = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
     const long = st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && letters.some((r) => r.right > own.right + 1);
@@ -128,13 +128,14 @@ async function look(isTouch) {
     if (c.contains(a.p) || a.in !== box || a.over !== over || (c.id && a.p.closest('label')?.htmlFor === c.id) || a.p.closest('label')?.contains(c)) continue;
     if (Math.min(a.r, r.right) - Math.max(a.l, r.left) > 0.5 && Math.min(a.b, r.bottom) - Math.max(a.t, r.top) > 2 && !c.closest('button')?.contains(a.p)) out.over.push(`${name(a.p)} on ${name(c)}`);
   }
-  const start = document.getElementById('mode-take') ?? document.getElementById('arcade-start') ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
+  const start = ['mode-take', 'arcade-start', 'char-choose'].map((id) => document.getElementById(id)).find(Boolean) ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
   const s = start?.getBoundingClientRect();
   out.start = !s ? 'none here' : s.top >= 0 && s.bottom <= innerHeight + 1 ? 'in view' : `below (${Math.round(s.top)} of ${innerHeight})`;
   out.scrolls = [...document.querySelectorAll('#menu, #menu *')].filter((e) => shown(e) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`} ${e.clientHeight} of ${e.scrollHeight}`);
   // Every control by itself: into view, and what a finger finds in its middle and 20 px to each side.
   for (const c of document.querySelectorAll('#menu :is(button, a[href], input, select, summary, [role=button], [tabindex="0"])')) {
-    if (!shown(c) || c.disabled) continue;
+    // (A star that only shows on a touch screen what is set: the finger's press goes to the portrait under it.)
+    if (!shown(c) || c.disabled || getComputedStyle(c).pointerEvents === 'none') continue;
     c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = c.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
@@ -185,7 +186,7 @@ if (seats > 1) for (const s of Object.values(SCREENS)) s.query = `${s.query ?? '
 const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
 const map = args.includes('--map') ? args[args.indexOf('--map') + 1] : null;
 const modes = args.includes('--modes') ? (flag('--modes', '')[0] === 'all' ? MODES : flag('--modes', '')) : [null];
-for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
+for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).filter((s) => !SCREENS[s].same).join())) {
   const v = sizeOf(size);
   const { context, page, errors } = await openScreen(browser, base, screen, v, mode, map);
   if (seats > 1 && screen === 'match-setup') {

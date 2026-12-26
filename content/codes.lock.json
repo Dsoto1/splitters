@@ -101,7 +101,8 @@
     "core.stormvolt": 98,
     "core.lumen": 99,
     "core.repulsion": 100,
-    "core.barrier_foam": 101
+    "core.barrier_foam": 101,
+    "core.emp": 102
   },
   "throwables": {
     "frag": 0,
