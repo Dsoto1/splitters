@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - The Armory has the same new look: larger, brighter pictures of every weapon, the one you pick floating in a ring over its plinth beside them, and one press goes into the range with it, to the Gunsmith, or plays its shot. Sights, attachments and stats are in reach in every window, 1024 x 768 and phones too, and a weapon whose model doesn't load says so instead of showing the one before it.
 - Gunsmith: an attachment you take off comes off the gun and out of its stats at once; before, it stayed until the next pick.
 - Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
+- A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
 - The kill feed's small pictures show every weapon whole (17 were cut off at the top and bottom), and shields from their front.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.
