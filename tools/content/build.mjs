@@ -552,6 +552,7 @@ function checkLocked(lockPath, dir, packFor, budgets, modifications, prepare) {
     ship({
       file: f.file,
       sha256: f.sha256,
+      ...(f.sourceSha256 ? { sourceSha256: f.sourceSha256 } : {}),
       ...(f.triangles !== undefined ? { triangles: f.triangles } : {}),
       bytes: f.bytes,
       source: f.asset ? `${pack.id ?? 'ambientcg'}:${f.asset}` : `${f.source}/${f.src}`,
@@ -660,6 +661,17 @@ const gearCount = checkLocked(
   'node tools/content/prepare-gear.mjs --downloads <dir>',
 );
 console.log(`checked ${gearCount} gear models`);
+// The painted characters (tools/content/character-art.mjs): a backdrop and a tile of each painting. The paintings themselves never ship.
+const artManifest = JSON.parse(readFileSync(join(ROOT, 'content/character-art.json'), 'utf8'));
+const artCount = checkLocked(
+  'content/character-art.lock.json',
+  'art/characters',
+  () => artManifest.pack,
+  { maxBytes: artManifest.pictures.backdrop.maxBytes, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
+  (f) => [...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
+  "node tools/content/character-art.mjs <the paintings' folder>",
+);
+console.log(`checked ${artCount} pictures of painted characters`);
 // The procedural environment (tools/content/environment.mjs): generated in code from seeds, owned; its files locked.
 const envManifest = JSON.parse(readFileSync(join(ROOT, 'content/environment.json'), 'utf8'));
 const envCount = checkLocked('content/environment.lock.json', 'env', () => envManifest.pack, { maxBytes: envManifest.budgets.maxBytes }, (f) => (f.file.endsWith('.glb') ? ['generated in code from its seed (tools/content/environment.mjs): levels of detail and a two-card stand-in for the distance'] : ['drawn in code from seeded noise (tools/content/env/textures.mjs)']), 'node tools/content/environment.mjs');
@@ -798,7 +810,7 @@ else {
 // The data tables (weapons, vehicles, NPC roles, pickups, weapon sets, materials, surface types, tiles, set pieces, the old packs'
 // props) and the measured hit shapes (hitboxes): their content checks, and the generated files and codes lock up to date.
 // prop-openings: no prop's collision fills an opening it doesn't say why it fills (docs/CONTENT_PIPELINE.md, "Prop collision").
-for (const gen of ['legacy-packs', 'weapons', 'vehicles', 'npcs', 'pickups', 'weapon-sets', 'roulette', 'match-play', 'materials', 'surface-types', 'tiles', 'setpieces', 'hitboxes', 'environment', 'kitprops', 'prop-contacts', 'sight-fit', 'optics', 'attachments', 'prop-openings', 'map-cards']) {
+for (const gen of ['legacy-packs', 'weapons', 'vehicles', 'npcs', 'pickups', 'weapon-sets', 'roulette', 'match-play', 'materials', 'surface-types', 'tiles', 'setpieces', 'hitboxes', 'environment', 'kitprops', 'prop-contacts', 'sight-fit', 'optics', 'attachments', 'prop-openings', 'map-cards', 'character-art']) {
   if (!check || filesOnly) break;
   try {
     execFileSync(process.execPath, [join(ROOT, `tools/content/${gen}.mjs`), '--check'], { cwd: ROOT, stdio: 'inherit' });

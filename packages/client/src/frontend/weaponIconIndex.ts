@@ -31,6 +31,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/disc_crossbow.glb': 'guns_disc_crossbow.webp?v=3725eb97e2',
   'guns/dragon_pistol.glb': 'guns_dragon_pistol.webp?v=58e32088b3',
   'guns/dynamite.glb': 'guns_dynamite.webp?v=e4e2b75de9',
+  'guns/emp.glb': 'guns_emp.webp?v=6d6e6cbe37',
   'guns/flare_pistol.glb': 'guns_flare_pistol.webp?v=9c67189502',
   'guns/flechette_launcher.glb': 'guns_flechette_launcher.webp?v=42da3415c7',
   'guns/flintlock_pistol.glb': 'guns_flintlock_pistol.webp?v=0800e1660d',

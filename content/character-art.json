@@ -1,0 +1,45 @@
+{
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the painting's own file.",
+  "pack": {
+    "id": "astra-character-art",
+    "title": "Tile Trigger character paintings",
+    "creator": "Astra (GPT), for the owner, with OpenAI image generation (chosen by the owner, 2026-12-23)",
+    "url": "https://github.com/Dsoto1/splitters/tree/266e8541860514ef26d56ae08dc5eadcc38b3431/docs/audits/gpt/menu-reference/portraits",
+    "license": "Owned",
+    "licenseFile": "assets-src/astra-character-art/License.txt",
+    "retrieved": "2026-12-23"
+  },
+  "pictures": {
+    "backdrop": { "width": 1672, "maxBytes": 150000 },
+    "tile": { "width": 256, "maxBytes": 20000 }
+  },
+  "looks": {
+    "core.aztecjaguar": {
+      "sha256": "97c3d3e7b3f597027cc0b48dc4643822be038b3e8223b6ddca1b352dbdbf27ef",
+      "grid": [64, 17, 335],
+      "backdrop": [75.5, 26, 242],
+      "phone": [77, 20, 230]
+    },
+    "core.crewpilot": {
+      "sha256": "46448da8538f0433af775e8c83b01b890eb5a7870e9e14b8d0c640082bdd55b9",
+      "grid": [71.13, 0, 314],
+      "backdrop": [89.44, 8.63, 215]
+    },
+    "core.crystalalien": {
+      "sha256": "50724228250b6afb7df375f26d43bd8a91a986a29d298b7e7bfa0ad5de9f279c",
+      "grid": [63.62, 15.82, 308],
+      "backdrop": [86.02, 30.27, 188]
+    },
+    "core.flamingo": {
+      "sha256": "07e5d3c6078b3d853945b57a4f710fc5cb40b5b9329b6225e7d039c8a589b7e6",
+      "grid": [70.88, 0, 308],
+      "backdrop": [94.42, 2.91, 194],
+      "low": true
+    },
+    "core.t350": {
+      "sha256": "1e8b38c14d47f02fe924240c27b7a3c41e191983c98945e332a37c207d7346b9",
+      "grid": [68.2, 9.18, 331],
+      "backdrop": [90.35, 17.54, 198]
+    }
+  }
+}

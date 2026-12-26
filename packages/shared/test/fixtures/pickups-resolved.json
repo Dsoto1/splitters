@@ -1914,6 +1914,21 @@
   },
   {
    "item": {
+    "id": "core.weapon_emp",
+    "displayName": "EMP Pulse Disruptor",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.emp"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8,
+    "rolls": false
+   },
+   "category": "special",
+   "found": true
+  },
+  {
+   "item": {
     "id": "core.inverter_mines",
     "displayName": "Gravity Inverters",
     "effect": {

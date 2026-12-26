@@ -62,7 +62,7 @@ beforeAll(async () => {
     body,
     footer: { dataset: {} },
     footerHints: new El('div'),
-    scene: { setLook: none, setShot: none, setLoadBar: none },
+    scene: { setLook: none, setShot: none, cover: none, setLoadBar: none },
     starting: { leave: none },
     screenGone: new AbortController(),
     followSkill: none,

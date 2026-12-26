@@ -167,6 +167,7 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.lumen', 30, 0.8),
   weapon('core.repulsion', 30, 0.8),
   weapon('core.barrier_foam', 30, 0.8, false),
+  weapon('core.emp', 30, 0.8, false),
   { id: 'core.inverter_mines', displayName: 'Gravity Inverters', effect: { kind: 'throwable', throwable: 'inverter', count: 2 }, respawnSeconds: 30, botValue: 0.45 },
   { id: 'core.rewind_mines', displayName: 'Rewind Mines', effect: { kind: 'throwable', throwable: 'rewind', count: 2 }, respawnSeconds: 30, botValue: 0.45, rolls: false },
 ];

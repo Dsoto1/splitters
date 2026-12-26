@@ -3,7 +3,7 @@
 //   node tools/dev/menuCompare.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes desktop,phone]
 //
 // It opens the menu with the reference's own choice (Sandgate, Team Deathmatch, 8v8, 15 normal bots, Balam, level 4; its nine maps
-// moved to the front of our longer list), at 1024 × 576
+// moved to the front of our longer list, and so its twelve portraits), at 1024 × 576
 // and on a touch page 390 wide with the whole page's height, both at one pixel a pixel, fonts and pictures in, motion held still. Then:
 //   ref/, ours/            the two pictures (the reference comes out of git, from the pinned commit: it is never changed)
 //   side/, overlay/        one beside the other; one over the other at half strength
@@ -16,10 +16,23 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 
 export const REFERENCE = { commit: '4de52f8576f886eff2e7957eafb15eb7bc080bf5', dir: 'docs/audits/gpt/menu-reference' };
+/** The painted characters' own pictures came a commit later, in the same place. */
+const PAINTED = '266e8541860514ef26d56ae08dc5eadcc38b3431';
 const SIZES = {
   desktop: { width: 1024, height: 576 },
   phone: { width: 390, height: 844, touch: true },
 };
+/** In the page: whoever Characters shows stands there, their painting behind them. */
+function onStage() {
+  const { look, body, fading, heroT } = window.__front.scene;
+  return body?.look === look && !fading && heroT > 0.4 && /url/.test(document.querySelector('.c-paint').style.backgroundImage);
+}
+const CHARACTERS = { open: ['#nav-characters'], ready: '.char-grid:not([aria-busy])', there: onStage };
+/** That page with one of the painted characters picked to be looked at. */
+const painted = (look, files) => ({
+  ...CHARACTERS, same: 'characters', commit: PAINTED, open: [...CHARACTERS.open, `.char-tile[data-look="${look}"]`], first: ['aztecjaguar', 't350', 'crewpilot', 'flamingo', 'crystalalien', 'eagleclan', 'cyberlion', 'gladiator', 'elephantwarrior', 'chimp', 'fennec', 'astronaut'],
+  ...Object.fromEntries(Object.entries(files).map(([size, f]) => [size, `portraits/${f}`])),
+});
 /** The screens: the picture's name for each size, and how to get there from the main menu. */
 export const SCREENS = {
   'match-setup': { desktop: 'match-setup.jpg', phone: 'match-setup-mobile.jpg', open: ['#nav-play'] },
@@ -28,15 +41,26 @@ export const SCREENS = {
   presets: { desktop: 'presets.jpg', open: ['#nav-play', '#setup-tab-presets'] },
   // (With the unlocks on, as the reference has them: level 4, so Fort Wars and Disc Arena are still locked.)
   modes: { desktop: 'modes.jpg', phone: 'modes-mobile.jpg', open: ['#nav-play', '#change-mode'], ready: '.mode-browser', query: '&unlocks=1' },
+  // (`there`: waited for as well, the live figure on its stage with its painting behind it.)
+  characters: { ...CHARACTERS, desktop: 'characters.jpg', phone: 'characters-mobile.jpg' },
+  // The same page (`same`: menuSizes.mjs leaves these out) with the figure turned about a quarter, and with the other painted characters shown, Balam still yours.
+  inspect: { ...CHARACTERS, same: 'characters', desktop: 'inspect.jpg', phone: 'inspect-mobile.jpg', turn: 1.5 },
+  juno: painted('core.crewpilot', { desktop: 'selector-juno.jpg' }),
+  rio: painted('core.flamingo', { desktop: 'selector-rio.jpg', phone: 'selector-rio-mobile.jpg' }),
+  't-350': painted('core.t350', { desktop: 'selector-t-350.jpg' }),
+  quartzanox: painted('core.crystalalien', { desktop: 'selector-quartzanox.jpg' }),
 };
 /** What the reference shows: the same match, the same player. */
 const STATE = {
   'cs.arcade': { map: 'sandgate', mode: 'core.tdm', bots: 15, skill: 'normal', scoreLimit: 120, minutes: 15, teams: [8, 8], scoreAuto: true, timeAuto: true },
+  'tiletrigger.charFavs': ['core.crewpilot'],
   'tiletrigger.career': { matches: 0, wins: 0, kills: 120, deaths: 0, shots: 0, hits: 0, headshots: 0, bestStreak: 0, seconds: 0, weaponKills: {}, points: 1700, modes: {}, weaponRounds: {}, history: [] },
 };
 const QUERY = '?test=1&look=core.aztecjaguar&name=Player%201';
 /** The nine maps the reference's cards show. Our list is the real one (more maps, featured ones first), so only here they come first. */
 const CARDS = ['sandgate', 'neon_spire', 'cinder_foundry', 'halcyon_station', 'runway_nine', 'iron_coast', 'primeval_park', 'mercy_ward', 'crossroads'];
+/** The same for the twelve portraits it shows on Characters (`first`: another twelve). */
+const PORTRAITS = ['aztecjaguar', 'anubis', 'crewpilot', 'chimp', 'astronaut', 'eagleclan', 'cyberlion', 'gladiator', 'elephantwarrior', 'flamingo', 'fennec', 'crystalalien'];
 /** How far a label may stand from the reference's and still be found, and what the report calls right. */
 const REACH = 14;
 const RIGHT = 1.25;
@@ -252,6 +276,7 @@ export async function openScreen(browser, base, screen, v, mode = null, map = nu
     await page.evaluate((s) => (s === '#nav-play' && location.search.includes('seats=') ? window.__front.go('play') : document.querySelector(s).click()), step);
   }
   await page.waitForSelector(SCREENS[screen].ready ?? '.setup-body', { timeout: 30000 });
+  if (SCREENS[screen].there) await page.waitForFunction(SCREENS[screen].there, null, { timeout: 60000 });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
   await settle(page);
   return { context, page, errors };
@@ -260,14 +285,19 @@ export async function openScreen(browser, base, screen, v, mode = null, map = nu
 async function capture(browser, base, screen, size, file) {
   const v = SIZES[size];
   const { context, page, errors } = await openScreen(browser, base, screen, v);
-  await page.evaluate((keys) => {
+  await page.evaluate(([keys, looks, turn]) => {
     const list = document.getElementById('map-cards');
     list?.prepend(...keys.map((k) => list.querySelector(`[data-map="${k}"]`)).filter(Boolean));
-  }, CARDS);
+    const portraits = document.querySelector('.char-sec-tiles');
+    portraits?.prepend(...looks.map((l) => document.querySelector(`.char-tile[data-look="core.${l}"]`)).filter(Boolean));
+    // (And the list at its top, where it says "All eras".)
+    if (portraits) for (const b of ['char-eras', 'char-section-all']) document.getElementById(b).click();
+    if (turn) window.__front.scene.spin(turn);
+  }, [CARDS, SCREENS[screen].first ?? PORTRAITS, SCREENS[screen].turn ?? 0]);
   await settle(page);
   if (v.touch) {
-    // The whole page: as tall as what scrolls in it.
-    const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#menu, #menu .screen, #menu .screen *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight / 3).map((e) => e.scrollHeight - e.clientHeight)));
+    // The whole page: as tall as what scrolls in it (Characters' list goes on scrolling in its place, as in the picture).
+    const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#menu, #menu .screen, #menu .screen :not(.char-grid)')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight / 3).map((e) => e.scrollHeight - e.clientHeight)));
     if (more) await page.setViewportSize({ width: v.width, height: v.height + Math.min(3000, more) });
     await settle(page);
   }
@@ -336,7 +366,7 @@ async function main() {
     const name = `${screen}-${size}`;
     let jpg;
     try {
-      jpg = execFileSync('git', ['show', `${REFERENCE.commit}:${REFERENCE.dir}/${picture}`], { maxBuffer: 1 << 26 });
+      jpg = execFileSync('git', ['show', `${SCREENS[screen].commit ?? REFERENCE.commit}:${REFERENCE.dir}/${picture}`], { maxBuffer: 1 << 26 });
     } catch {
       throw new Error(`The reference commit isn't here: git fetch origin wip/gpt-engine-audit`);
     }

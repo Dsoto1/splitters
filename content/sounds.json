@@ -1433,6 +1433,59 @@
       "label": "Freeze: synthesised",
       "variants": 3
     },
+    "fire.emp": {
+      "label": "EMP: a low, round whum (synthesised)",
+      "synth": "empshot",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.hum": {
+      "label": "EMP: the charge humming (synthesised)",
+      "synth": "emphum",
+      "gain": 0.3,
+      "range": "mid",
+      "variants": 1
+    },
+    "emp.burst": {
+      "label": "EMP: the pulse, a soft thump and then quiet (synthesised)",
+      "synth": "empburst",
+      "gain": 0.75,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.down": {
+      "label": "EMP: power leaving, a falling tone cut short (synthesised)",
+      "synth": "empdown",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.up": {
+      "label": "EMP: power back, a rising tone (synthesised)",
+      "synth": "empup",
+      "gain": 0.42,
+      "range": "mid",
+      "jitter": 0.04,
+      "variants": 2
+    },
+    "emp.jam": {
+      "label": "EMP: your own display jammed, a thin whine (synthesised)",
+      "synth": "empjam",
+      "gain": 0.07,
+      "range": "near",
+      "variants": 1
+    },
+    "emp.back": {
+      "label": "EMP: your own display back, one soft chime (synthesised)",
+      "synth": "empback",
+      "gain": 0.35,
+      "range": "near",
+      "variants": 1
+    },
     "fire.foam": {
       "label": "Barrier Foam: hollow wet thoomp (synthesised)",
       "synth": "foamshot",
@@ -1508,6 +1561,21 @@
           "start": 12.35,
           "length": 1.15,
           "fade": 0.12
+        }
+      ]
+    },
+    "pickup.emp": {
+      "label": "EMP Pulse Disruptor: picked up (ammunition_elements_13, SoundMorph)",
+      "gain": 0.97,
+      "range": "mid",
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/SoundMorph - Future Weapons 2/Future Weapons 2 - Source - ammunition_elements_13.wav",
+          "start": 0.52,
+          "length": 0.7,
+          "fade": 0.15,
+          "level": -2
         }
       ]
     },
