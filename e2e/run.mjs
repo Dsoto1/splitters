@@ -11336,23 +11336,41 @@ async function smallWindowHudChecks(page) {
 }
 
 /**
- * Character Select: the characters whose EQUIP (yours: the way to their weapon) a click doesn't reach, or whose words run out of their block,
- * out of the window or over the header (everyone's words in turn, the one shown put back). Runs in the page.
+ * Character Select, everyone's words in turn (the one shown put back): who has an EQUIP (yours: the way to their weapon) that a click doesn't reach, or
+ * words that run out of their block or the window, or lie over the header, over a sign that turns the figure, or on one another (the weapon's line and
+ * ARMORY, the variants and the button under them). Runs in the page.
  */
 const chooseMissed = () => {
   const { collection, scene } = window.__front;
-  const info = document.getElementById('char-info');
-  const name = document.getElementById('char-name');
-  const looks = [...document.querySelectorAll('.char-grid .char-tile[data-look]')].map((t) => t.dataset.look);
-  const missed = looks.filter((id) => {
-    collection.tell(id);
-    const b = document.getElementById('char-choose') ?? document.getElementById('char-weapon');
-    // (A phone's page scrolls to them.)
+  const at = (q) => document.querySelector(q);
+  const box = (e) => e.getBoundingClientRect();
+  /** Where an element's words are: they may run out of it. */
+  const words = (e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    return r.getBoundingClientRect();
+  };
+  const takes = (b, ...spots) => {
+    // (A phone's page scrolls to it.)
     b.scrollIntoView({ block: 'nearest' });
-    const r = b.getBoundingClientRect();
-    const p = info.getBoundingClientRect();
-    const head = document.querySelector('.collection .d-head').getBoundingClientRect();
-    return p.right > innerWidth || p.top < head.bottom || Math.max(r.right, name.getBoundingClientRect().right) > p.right + 1 || r.bottom > p.bottom + 1 || ![0.1, 0.5, 0.9].every((f) => b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
+    const r = box(b);
+    return spots.every(([x, y]) => b.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)));
+  };
+  const looks = [...document.querySelectorAll('.char-grid .char-tile[data-look]')].map((t) => t.dataset.look);
+  const missed = looks.flatMap((id) => {
+    collection.tell(id);
+    const wrong = [];
+    if (![...document.querySelectorAll('.collection .spin-btn')].every((b) => takes(b, [0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]))) wrong.push('on a turn sign');
+    const b = at('#char-choose') ?? at('#char-weapon');
+    if (!takes(b, [0.1, 0.5], [0.5, 0.5], [0.9, 0.5])) wrong.push('its button covered');
+    const [r, p] = [box(b), box(at('#char-info'))];
+    if (p.right > innerWidth || Math.max(r.right, box(at('#char-name')).right) > p.right + 1 || r.bottom > p.bottom + 1) wrong.push('out of its block');
+    if (p.top < box(at('.collection .d-head')).bottom) wrong.push('on the header');
+    const chips = at('#char-variants');
+    if (!chips.hidden && r.top - Math.max(...[...chips.children].map((c) => box(c).bottom)) < 5) wrong.push('the variants on the button');
+    const armory = b.id === 'char-weapon' && box(b.lastElementChild);
+    if (armory && ['small', 'b'].some((q) => words(b.querySelector(q)).right > armory.left - 4)) wrong.push('the weapon on ARMORY');
+    return wrong.length ? [`${id} ${wrong.join(', ')}`] : [];
   });
   collection.tell(scene.look);
   return { looks: looks.length, missed };
@@ -11528,25 +11546,31 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed };
+      // (The five paintings' faces begin at 15 to 19% of the picture from its left.)
+      const art = document.querySelector('.c-art').getBoundingClientRect();
+      const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
+      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
     });
   };
   const charsSize = page.viewportSize();
   const hitBad = [];
+  const overFace = [];
   let hitTiles = 0;
   for (const [size, row] of [[charsSize, 4], [{ width: 768, height: 1024 }, 3], [{ width: 1920, height: 1080 }, 10], [{ width: 3440, height: 1440 }, 10]]) {
     await page.setViewportSize(size);
     const h = await charHits(size);
     hitTiles += h.tiles;
     if (h.tiles === 0 || h.missed.length || h.perRow !== row) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, ${h.perRow} to a row, missed ${h.missed.slice(0, 4).join(', ')}`);
+    if (h.over > 18) overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
+  check(overFace.length === 0, `the portraits leave the painted face clear at every size (${overFace.join('; ') || 'clear'})`);
   // So does EQUIP, inside its block, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: at 1,280 px
   // across and under the old panel's columns ran out of it, and its button lay under the strip that turns the model).
   const chooseBad = [];
   let chooseLooks = 0;
-  for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450]]) {
+  for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450], [768, 1024], [1920, 950], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     await charHits({ width, height });
     const c = await page.evaluate(chooseMissed);
@@ -11554,7 +11578,7 @@ async function offlineFlow(browser) {
     if (c.looks === 0 || c.missed.length) chooseBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
   }
   await page.setViewportSize(charsSize);
-  check(chooseBad.length === 0, `EQUIP takes its click inside its block for every character, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
+  check(chooseBad.length === 0, `EQUIP takes its click inside its block for every character, their words on nothing else, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
   await page.waitForFunction(() => [...document.querySelectorAll('.char-grid .c-pic > img')].every((i) => i.naturalWidth > 0), null, { timeout: T(30000) }).catch(() => {});
   const pictures = await page.$$eval('.char-grid .char-tile', (ts) => ts.map((t) => ({ look: t.dataset.look, img: t.querySelector('.c-pic > img') })).map(({ look, img }) => ({ look, there: img.naturalWidth > 0, live: /^(data|blob):/.test(img.src) })));
@@ -13010,12 +13034,13 @@ async function mobileMenus(browser) {
       const laid = await page.evaluate(() => {
         const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
         const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => t.getBoundingClientRect());
-        const small = [...document.querySelectorAll('.collection button, .collection .char-fav')].filter((b) => b.checkVisibility()).filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 39.5; }).map((b) => b.id || b.className);
-        return { stage: box('.c-stage'), view: box('#view'), list: box('.char-grid'), who: box('#char-info'), tile: Math.round(tiles[0].height), row: tiles.filter((r) => Math.abs(r.top - tiles[0].top) < 1).length, small: [...new Set(small)] };
+        const small = [...document.querySelectorAll('.collection button')].filter((b) => b.checkVisibility()).filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 39.5; }).map((b) => b.id || b.className);
+        const stars = [...document.querySelectorAll('.collection .char-fav')].filter((s) => s.checkVisibility({ visibilityProperty: true })).length;
+        return { stage: box('.c-stage'), view: box('#view'), list: box('.char-grid'), who: box('#char-info'), tile: Math.round(tiles[0].height), row: tiles.filter((r) => Math.abs(r.top - tiles[0].top) < 1).length, small: [...new Set(small)], stars };
       });
       const { stage, view, list, who, tile, row, small } = laid;
       const placed = upright ? row === 3 && stage.b <= list.t + 6 && list.b - list.t >= tile * 4 && list.b <= who.t : row === 4 && list.b - list.t >= tile * 1.6 && list.b <= h && list.r <= who.l && who.b <= h;
-      check(placed && JSON.stringify(view) === JSON.stringify(stage) && small.length === 0, `${label}: Character Select has the live figure on its stage, the portraits ${upright ? 'under it, three to a row' : 'beside it, four to a row'}, who is shown ${upright ? 'under them' : 'beside them'}, nothing under 40 px to press (${JSON.stringify(laid)})`);
+      check(placed && JSON.stringify(view) === JSON.stringify(stage) && small.length === 0 && laid.stars === 0, `${label}: Character Select has the live figure on its stage, the portraits ${upright ? 'under it, three to a row' : 'beside it, four to a row'}, who is shown ${upright ? 'under them' : 'beside them'}, nothing under 40 px to press, no star on a portrait before one is set (${JSON.stringify(laid)})`);
       const tiles = await page.$$eval('.char-grid .char-tile[data-look]', (ts) => ts.map((t) => t.dataset.look));
       // (The last one of the first row, over the stage's edge on a phone on its side: the tap is the portrait's, not the turning's.)
       const last1 = tiles[row - 1];
@@ -13037,11 +13062,17 @@ async function mobileMenus(browser) {
       await page.tap('#char-about-close');
       const shut = await page.waitForFunction(() => !document.getElementById('char-about'), null, { timeout: T(5000) }).then(() => true, () => false);
       check(about.inside && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
-      // Favourites: the star keeps one; Favourites only shows just it. Search: no match says so.
-      await page.tap(`.char-tile[data-look="${tiles[4]}"] .char-fav`);
+      // Favourites: SET FAVORITE under the list keeps the one shown, whose portrait wears a star from then on (a tap on it is the portrait's); Favourites only shows just it. Search: no match says so.
+      await page.tap('#char-fav-shown');
+      const starred = await page.evaluate((l) => {
+        const star = document.querySelector(`.char-tile[data-look="${l}"] .char-fav`);
+        star.scrollIntoView({ block: 'nearest' });
+        const r = star.getBoundingClientRect();
+        return { set: star.classList.contains('on') && star.checkVisibility({ visibilityProperty: true }), tap: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.char-fav, .char-tile')?.className };
+      }, last1);
       await page.tap('#char-favs-only');
       const favs = await page.evaluate(() => [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => t.offsetParent).map((t) => t.dataset.look));
-      check(favs.length === 1 && favs[0] === tiles[4] && (await page.evaluate(() => window.__front.scene.look)) === last1, `${label}: a portrait's star keeps a favourite and shows nobody, and Favourites only lists just it (${favs.join(', ')})`);
+      check(starred.set && /char-tile/.test(starred.tap ?? '') && favs.join() === last1, `${label}: SET FAVORITE stars the one shown, a tap on the star is their portrait's, and Favourites only lists just them (${JSON.stringify(starred)}, ${favs.join(', ')})`);
       await page.tap('#char-favs-only');
       await page.tap('#char-find');
       await page.fill('#char-search', 'zzzz');
@@ -30697,7 +30728,7 @@ async function unlocksFlow(browser) {
   await hand.tap('#nav-characters');
   await hand.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6 && window.__front.collection, null, { timeout: T(30000) });
   const handBad = [];
-  for (const [width, height] of [[390, 844], [768, 1024], [1024, 768]]) {
+  for (const [width, height] of [[390, 844], [844, 390], [768, 1024], [1024, 768]]) {
     await hand.setViewportSize({ width, height });
     await hand.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const c = await hand.evaluate(chooseMissed);

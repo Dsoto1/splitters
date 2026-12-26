@@ -191,6 +191,16 @@ describe('who is shown', () => {
     expect(asked.armory).toHaveBeenLastCalledWith();
   });
 
+  it('you, in the header: painted, whoever is; everyone else as they always were', async () => {
+    const header = async (yours: string) => {
+      open({ yours, player: { name: 'Player', level: 1, picture: Promise.resolve('the portrait'), open: none } });
+      await settled();
+      return (one('.d-who img') as unknown as { src: string }).src;
+    };
+    expect(await header(BALAM)).toContain(CHARACTER_ART[BALAM]!.tile);
+    expect(await header('core.elder')).toBe('the portrait');
+  });
+
   it('a variant: its own name and words, the tile of its base lit, and the focus still on what was pressed', () => {
     press(tile(ZIGGY));
     expect(all('.char-variant')).toHaveLength(CORE_LOOKS.filter((l) => l.variantOf === ZIGGY).length + 1);
@@ -266,8 +276,27 @@ describe('the list', () => {
     expect(says('#char-fav-shown')).toBe('Set favorite');
     press(tile(JUNO));
     expect(says('#char-fav-shown')).toBe('Favorite');
+    // (What another tab has kept meanwhile stays.)
+    kept.set('tiletrigger.charFavs', JSON.stringify([JUNO, RIO]));
     press(one('#char-fav-shown'));
-    expect(JSON.parse(kept.get('tiletrigger.charFavs')!)).toEqual([]);
+    expect(JSON.parse(kept.get('tiletrigger.charFavs')!)).toEqual([RIO]);
+  });
+
+  it('a star is set and goes again in a browser that keeps nothing', () => {
+    const shut = () => {
+      throw new Error('no storage here');
+    };
+    const there = localStorage;
+    vi.stubGlobal('localStorage', { getItem: shut, setItem: shut });
+    try {
+      open();
+      const star = tile(JUNO).querySelector('.char-fav')!;
+      const flip = () => star.dispatch('click', { stopPropagation: none, preventDefault: none });
+      const on = [1, 2, 3].map(() => (flip(), star.getAttribute('aria-pressed')));
+      expect(on).toEqual(['true', 'false', 'true']);
+    } finally {
+      vi.stubGlobal('localStorage', there);
+    }
   });
 
   it('search and Favourites only leave who fits, say how many, and are still there on the way back', () => {

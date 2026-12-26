@@ -7,5 +7,6 @@ The owner chose these five on 2026-12-23.
 
 They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
 the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each. The
-paintings themselves (1672 x 941 PNG) are in the repository's history only, at commit 266e854186
-(refs/keep/menu-portraits, docs/audits/gpt/menu-reference/portraits/); content/character-art.json has the sha256 of each.
+paintings themselves (1672 x 941 PNG) are in the repository's history only, at commit
+266e8541860514ef26d56ae08dc5eadcc38b3431 of the branch wip/gpt-engine-audit, in docs/audits/gpt/menu-reference/portraits/
+(git fetch origin 266e8541860514ef26d56ae08dc5eadcc38b3431); content/character-art.json has the sha256 of each.

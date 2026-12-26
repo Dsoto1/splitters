@@ -77,16 +77,14 @@ function favourites(): string[] {
     return [];
   }
 }
-/** Keep or drop one; whether it is kept now. */
-function flipFavourite(look: string): boolean {
-  const all = favourites();
-  const on = !all.includes(look);
+/** Keep one there, or drop it. */
+function keepFavourite(look: string, on: boolean): void {
+  const others = favourites().filter((x) => x !== look);
   try {
-    localStorage.setItem(FAVOURITES_KEY, JSON.stringify(on ? [...all, look] : all.filter((x) => x !== look)));
+    localStorage.setItem(FAVOURITES_KEY, JSON.stringify(on ? [...others, look] : others));
   } catch {
     // Storage unavailable: for this visit only.
   }
-  return on;
 }
 
 /** The tile a look stands under: its own, or (a variant) its base's. */
@@ -184,7 +182,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
   const light = (t: Tile) => {
     const on = favs.has(t.look);
     lightStar(t.star, on);
-    t.star.title = on ? 'Favourite: tap to drop' : 'Keep as a favourite';
+    t.star.title = on ? 'A favourite (press to drop)' : 'Keep as a favourite';
     if (t.look !== tileOf(shown)) return;
     lightStar(starShown, on);
     starShown.lastElementChild!.textContent = on ? 'Favorite' : 'Set favorite';
@@ -193,8 +191,10 @@ export function characterList(o: CharacterListOptions): CharacterList {
   const flip = (look: string) => {
     const t = tiles.get(look);
     if (!t) return;
-    if (flipFavourite(look)) favs.add(look);
-    else favs.delete(look);
+    // (By what the page shows, not by what is stored: with no storage a star still goes again.)
+    const on = !favs.delete(look);
+    if (on) favs.add(look);
+    keepFavourite(look, on);
     light(t);
     if (o.kept.favsOnly) filter();
   };

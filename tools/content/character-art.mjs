@@ -10,9 +10,9 @@
 //         content/character-art.lock.json                          what was made from what; content:build puts it on the provenance ledger
 //         packages/client/src/frontend/design/characterArt.generated.ts   the files (with a hash, as portraitIndex.ts has them) and where they show
 //
-// The paintings never ship and are in no folder here, only in the repository's history:
-//   git fetch origin refs/keep/menu-portraits
-//   git archive 266e854186 docs/audits/gpt/menu-reference/portraits | tar x -C <a folder> --strip-components 5
+// The paintings never ship and are in no folder here, only in the repository's history (the branch wip/gpt-engine-audit):
+//   git fetch origin 266e8541860514ef26d56ae08dc5eadcc38b3431
+//   for l in aztecjaguar crewpilot flamingo t350 crystalalien; do git show 266e854186:docs/audits/gpt/menu-reference/portraits/core.$l.png > <a folder>/core.$l.png; done
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

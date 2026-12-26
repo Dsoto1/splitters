@@ -8,7 +8,7 @@ import { characterCard, type Lock } from './characterCard.ts';
 import { CHARACTER_ART } from './characterArt.generated.ts';
 import { characterList, tileOf, type CharacterSection } from './characterList.ts';
 import { footer, header, kicker, lowBar, title, type HeaderOptions } from './parts.ts';
-import { Stage } from './stage.ts';
+import { Stage, artUrl } from './stage.ts';
 import './collection.css';
 
 /**
@@ -131,10 +131,13 @@ export function collection(o: CollectionOptions): CollectionPage {
     list.foot,
     card.box,
   );
+  // (Someone painted is painted in the header too: the square the list shows them with.)
+  const painted = CHARACTER_ART[o.yours];
+  const you = painted ? { ...o.player, picture: Promise.resolve(artUrl(painted.tile)) } : o.player;
   const root = el(
     'div',
     { class: 'screen collection tt-design' },
-    el('div', { class: 'd-page' }, header(o), main, footer(el('span', { textContent: 'Player profile' }), [['← →', '✛', 'Character'], [', .', 'LT RT', 'Turn'], ['ESC', 'B', 'Back']], 'star')),
+    el('div', { class: 'd-page' }, header({ ...o, player: you }), main, footer(el('span', { textContent: 'Player profile' }), [['← →', '✛', 'Character'], [', .', 'LT RT', 'Turn'], ['ESC', 'B', 'Back']], 'star')),
     bar.el,
     loading,
   );
