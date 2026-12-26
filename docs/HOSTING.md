@@ -967,6 +967,9 @@ anything.
 click **Copy my account ID**. In AWS CloudShell, run
 `infra/deploy-multiplayer.sh --owner <account ID>` (it keeps the ID in SSM,
 `/toshiro/trigger/owner-subs`, and gives the box a folder for published maps).
+**That is a whole deployment:** site and server go to the newest build of `main`
+with it. So nobody runs it without a fresh backup, made just before ("Backups"
+above), and the owner's go for that same day.
 
 **Then, any time:** open MapMaker signed in. Open… lists the official maps as
 **Official map** (not "Template"): they open as they are, with their own ID,
@@ -1031,6 +1034,7 @@ remix, or anew): it goes out **under the official map's ID**, its slot, so
 everything that goes by the ID stays with it: favourites, Story's wins and
 unlocks, the rotations and playlists, links, the card's place in the list.
 Publishing it as a new map would add a second map beside the old one.
+The first trilogy's three maps, click by click with pictures: docs/PUBLISH_TRILOGY.md.
 
 1. MapMaker, signed in: **File → Import file…**, the exported file (or **Open…**,
    your map), then **File → Publish…**.

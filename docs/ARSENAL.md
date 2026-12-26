@@ -932,53 +932,60 @@ together).
 ## Gunsmith (2026-11-29)
 
 Owner's lead, 2026-11-29: "attachments, sights and (later) camo on one screen per gun, with the gun turning live." The
-Armory's **⚙ Gunsmith** button (G; on a gun with a sight choice or an attachment slot) turns the Armory into the
-Gunsmith for the gun shown (frontend/armory.ts's Gunsmith mode, its data in frontend/gunsmithData.ts):
+Armory's **Gunsmith** button (G; on a gun with a sight choice or an attachment slot) turns the Armory into the
+Gunsmith for the gun shown (a mode of `frontend/design/armoryPage.ts`; its picks `frontend/gunsmithPanel.ts`, which the
+pause menu's Loadout… draws too; its data `frontend/gunsmithData.ts`):
 
-- **Slots** across the top: Sights (its optic choices), then each attachment slot the gun has (content/attachments.json:
+- **Slots** in the list's place: Sights (its optic choices), then each attachment slot the gun has (content/attachments.json:
   Muzzle, Underbarrel, Side rail, Magazine), then **Camo, coming later**. A slot shows its pick; picking it lists its
-  choices with what each changes ("less climb", "more rounds, slower reload"). A pick goes on the gun on the plinth at
-  once. At most `perGun` attachments (3), as in the Armory.
-- **The gun** turns slowly by itself (drag or , . still turn it) and is drawn larger than in the Armory, by its own
-  height, so the attachments read.
-- **Stats** with your picks against the gun as it comes (armoryData.ts `armoryStats(def, mods)`: the magazine and reload
-  as fitted, the aim time and falloff as modded; a new **Stability** bar, each shot's climb): green ▲ better, amber ▼
-  worse, the white mark the gun's own; **On it** lists the sight and attachments.
+  choices with what each changes ("less climb", "more rounds, slower reload"). A pick goes on the gun on the stage at
+  once, and off it again. At most `perGun` attachments (3), as in the Armory.
+- **The gun** turns slowly by itself, but not where less motion is asked for (drag or , . still turn it), and is drawn
+  larger than in the Armory, so the attachments read.
+- **Stats** beside its name, with your picks against the gun as it comes (armoryData.ts `armoryStats(def, mods)`: the
+  magazine and reload as fitted, the aim time and falloff as modded; a **Stability** bar, each shot's climb): green
+  better, amber worse, the white mark the gun's own; over them how many attachments are on it, and which.
 - What you pick is your loadout's (opticPrefs.ts, the same picks as the Armory's selects and the Profile), so everyone
   sees it on your gun; nothing new is stored or sent.
-- Esc (controller B) or ◀ Armory goes back to the grid; arrows or the d-pad move over the slots (left, right; LB, RB)
-  and their choices (up, down). On a phone the page takes the left and the gun stays in view on the right; the stats
-  are the desktop's.
+- Esc (controller B) or ← Armory goes back to the list, one step a press; arrows or the d-pad move over the slots (left,
+  right; LB, RB) and their choices (up, down), and on down to Try it.
 
-## Armory (2026-11-27)
+## Armory (2026-11-27; its page anew 2026-12-26)
 
 The main menu's **Armory** (owner, 2026-11-27: "a weapons page like Character Select") lists every weapon a player can
-hold and shows one at a time in the menu scene. Client `frontend/armory.ts` (the page), `frontend/armoryData.ts` (what
-it lists and the numbers), `frontend/armory.css`: their own chunk, loaded when the page opens. The menu's first JS
-carries only the entry hook in `frontEnd.ts` (the screen id, the nav entry, handing it keys and controller buttons) and
-`MenuScene`'s `hideHero` / `setShot('armory')`: about 0.4 kB gzipped.
+hold and shows one at a time, live. Since December 2026 it is the Collection's other tab, in the design's looks
+(docs/design/MENU_REDESIGN.md, "The Armory"): `frontend/design/armoryPage.ts` (the page and its Gunsmith), `weaponStage.ts`
+and `frontend/weaponModels.ts` (the weapon on its stage), `weaponCard.ts` (what is said of it), `armoryPage.css`, in a chunk
+of their own fetched soon after the menu is up; `frontend/armoryData.ts` (what it lists and the numbers). Frame, list and
+turntable are the ones Characters has (`collectionFrame.ts`, `pickList.ts`, `turntable.ts`); `frontEnd.ts` keeps what is
+locked, whose look you have, and the way into the range.
 
 - **What's listed** (`inArmory`): weapons in a hand (slot > 0: no mounted guns or vehicles' guns), not hidden (the
   Weapon Manager's hide), with a pickup category or swung (melee and tools); a mode-only weapon with neither (the arena
   disc) is left out. Sections are the weapon wheel's eight categories (`game/wheelCategories.ts`, the same rule), each
   by name.
-- **The layout is the old Character Select's** (its classes and phone layouts in style.css, kept there for this page and the
-  pickers; armory.css only for the tiles' weapon pictures, the sights and the phone sheet's order): the jump strip (a chip, or Q / E, LB / RB, scrolls to a
-  category; it lights the one in view), search, Favourites only (the star on a tile, `tiletrigger.armoryFavs` in this
-  browser; controller Y stars the one shown), the arrow keys or d-pad over the tiles, and on a phone the details sheet
-  (down: the name and Try it; up: Try it and Fire sound first, then the stats and sights).
-- **The weapon on show**: its held high copy where it has one (`view.held.high`, else the shared model, then its
-  fallbacks), framed by projection into the free space beside the panels (the turn zone) whatever the window's shape,
-  side-on with the muzzle to the right, the optic it carries built on it (`attachOptic`). Every hero is hidden meanwhile
-  (`MenuScene.hideHero`: the heroes stand under one `menuStage` node). Drag (or the turn buttons, `,` `.`) turns it; a
-  flick keeps it turning. Its file comes through Character Select's `FileFetcher`: resting on a tile fetches it (`soon`)
-  and its neighbours (`later`); a pick takes the bytes. Leaving frees it.
-- **The panel**: name, role (by family, else from its category and data: `armoryRole`), its description
-  (`notes.description`, edited in the Weapon Manager) and range note (`notes.range`), tags, and
+- **It opens** on the weapon asked for (Characters' card, back from the range), else the one shown last this visit, at
+  first the one you start a match with, which wears the tick and says EQUIPPED (`startKit.ts`: what Characters' card names).
+- **The list**: the word under it names the category in view and opens the list of them (Q / E, LB / RB step through),
+  search by name, Favourites only (the star on a tile, `tiletrigger.armoryFavs` in this browser; controller Y stars the
+  one shown), arrow keys or d-pad over the tiles. A click shows a weapon; Enter or A once more on the one picked, or a
+  double-click, goes into the range with it; a key held down never does.
+- **The weapon on show**: its own model, the held high copy where it has one (`view.held.high`, else the shared one), side
+  on with the muzzle to the left, the sight and attachments you carry on it, 0.95 m long whatever it is. Until it is there
+  its still picture stands in its place, with a bar at the plinth once that takes longer than 0.15 s; if it can't be had
+  the picture stays, a sentence says so, and Try again asks anew. What is fitted on it comes with it (it waits at most 4 s
+  for that); a part that can't be had is said the same way. Never another weapon than the one asked for: no stand-in,
+  and the one before goes at once. Drag, the turn signs, `,` `.` or LT / RT turn it; a flick keeps it turning. Its file
+  comes through Character Select's `FileFetcher`: resting on a tile fetches it (`soon`) and its neighbours (`later`).
+  One is in memory at a time; leaving the page, or a match, frees it.
+- **What is said**: whether you have it and its category, name, whose signature weapon it is, or its role (by family, else
+  from its category and data: `armoryRole`). Behind the "i" the rest: its description (`notes.description`, edited in the
+  Weapon Manager) and range note (`notes.range`), tags, and
   stat bars from the weapon tuning page's numbers (`tools/weaponTuningData.ts` weaponStats, on `arsenalMax`'s scale):
   damage, fire rate, range (where its falloff ends), handling (sights up), mobility, magazine, reload; longer is better
-  on every bar. **Sights**: its own, or a choice of those content/optics.json allows, kept for your loadout (the same
-  setting as Profile → Favourite loadout → Optics). **▶ Fire sound** plays its fire sound (controller X).
+  on every bar. **Sight and attachments**: its own, or a choice of those content/optics.json and content/attachments.json
+  allow, kept for your loadout (the same setting as Profile → Favourite loadout → Optics). **Fire sound** plays its shot
+  (controller X). A locked weapon says how it opens where Try it stands, in reach of the focus.
 - **Try it in the range** (the button, Enter or controller A on the one shown): the Practice range alone, as Quick
   Play's link opens it, with the weapon in hand now and at every spawn (`playRange('practice_range', weapon)`, host
   option `hand`, shared `Match.holdOnSpawn`). Its pause menu's "Back to the Armory" comes back here, on the weapon you

@@ -32,7 +32,7 @@ export class El extends FakeElement {
   removeAttribute(k: string): void {
     this.attrs.delete(k);
   }
-  /** A list of selectors, each of tags, classes, ids and attributes, inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
+  /** A list of selectors, each of tags, classes, ids and attributes (with a value or without, or `:not()` them), inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
   querySelectorAll(s: string): El[] {
     const ways = s.split(',').map((w) => w.trim().split(/\s+/));
     // (Not the bare text among the children: that is no element.)
@@ -42,14 +42,19 @@ export class El extends FakeElement {
     return this.querySelectorAll(s)[0] ?? null;
   }
   private at(way: string[]): boolean {
-    const own = way.at(-1)!.match(/[.#]?[\w-]+|\[[\w-]+\]/g) ?? [''];
+    const [last, nots] = [way.at(-1)!.replace(/:not\([^)]*\)/g, ''), way.at(-1)!.matchAll(/:not\(([^)]*)\)/g)];
+    if ([...nots].some((n) => this.at([n[1]!]))) return false;
+    const own = last.match(/[.#]?[\w-]+|\[[\w-]+(="[^"]*")?\]/g) ?? [''];
     if (!own.every((p) => (p[0] === '.' ? this.classList.contains(p.slice(1)) : p[0] === '#' ? this.id === p.slice(1) : p[0] === '[' ? this.has(p.slice(1, -1)) : this.tagName === p))) return false;
     if (way.length === 1) return true;
     for (let up = this.parentElement; up; up = up.parentElement) if (up.at(way.slice(0, -1))) return true;
     return false;
   }
   private has(attribute: string): boolean {
-    return this.hasAttribute(attribute) || (this as unknown as Record<string, unknown>)[attribute] === true;
+    const [name, value] = attribute.replaceAll('"', '').split('=') as [string, string?];
+    const kept = name.startsWith('data-') ? this.dataset[name.slice(5).replace(/-(\w)/g, (_, c: string) => c.toUpperCase())] : (this.getAttribute(name) ?? undefined);
+    if (value !== undefined) return kept === value;
+    return kept !== undefined || (this as unknown as Record<string, unknown>)[name] === true;
   }
   closest(s: string): El | null {
     for (let e: El | null = this; e; e = e.parentElement) if (e.at([s])) return e;
@@ -94,6 +99,10 @@ export class El extends FakeElement {
   prepend(e: El): void {
     e.parent = this;
     this.children.unshift(e);
+  }
+  insertBefore(e: El, next: El): void {
+    e.parent = this;
+    this.children.splice(this.children.indexOf(next), 0, e);
   }
   remove(): void {
     if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);

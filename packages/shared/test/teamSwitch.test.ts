@@ -63,6 +63,26 @@ describe('switch team during a match', () => {
     expect(match.combatants().filter((c) => c.kind === 'human').map((c) => c.faction).sort()).toEqual([to, to]);
   });
 
+  it('takes the ask of a player gone idle, a bot playing for them: their place is theirs again, and everyone is told', () => {
+    const { match, filler, joined: [, ana], teams } = tdm(4, ['Host', 'Ana']);
+    const to = teams.find((t) => t !== ana!.faction)!;
+    filler.hold(ana!.slot, 'afk', null, 4);
+    const told = match.teamMoved;
+    expect(match.switchTeam(ana!.slot)).toBe(true);
+    expect(ana).toMatchObject({ kind: 'human', name: 'Ana' });
+    expect(ana!.away).toBeUndefined();
+    // (The hosts send the roster again when this moves, or everyone would go on reading "Ana (away)".)
+    expect(match.teamMoved).toBe(told + 1);
+    expect(match.privateState(ana!.slot)!.tm).toBe(teams.indexOf(to));
+    down(match, ana!);
+    run(match, 2);
+    expect(ana!.faction).toBe(to);
+    // One whose link dropped asks for nothing.
+    filler.hold(ana!.slot, 'dropped', 'ana', 4);
+    expect(match.switchTeam(ana!.slot)).toBe(false);
+    expect(ana).toMatchObject({ kind: 'bot', away: { why: 'dropped' } });
+  });
+
   it('refuses when it would leave the teams uneven and no bot can move the other way', () => {
     const { match, joined } = tdm(4, ['A', 'B', 'C', 'D']);
     expect(match.combatants().filter((c) => c.kind === 'bot')).toHaveLength(0);

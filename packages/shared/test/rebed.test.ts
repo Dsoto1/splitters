@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { REBED_TOLERANCE, buildMapGeometry, loadMap, newMapDocument, newTerrain, rebedProps, rebedShift, settledPropY, supportUnder, type MapDocument, type MapEntity } from '../src/index.ts';
+import { REBED_TOLERANCE, buildMapGeometry, builtInSetPieces, expandSetPieces, loadMap, newMapDocument, newTerrain, rebedProps, rebedShift, settledPropY, supportUnder, type MapDocument, type MapEntity } from '../src/index.ts';
 
 type Prop = Extract<MapEntity, { kind: 'prop' }>;
 const prop = (id: string, x: number, y: number, z: number, model = 'prop.bush_large'): Prop => ({ id, kind: 'prop', model, position: [x, y, z], yaw: 0, scale: 1, solid: false, tint: null });
@@ -36,14 +36,16 @@ describe('props stay bedded on the ground as played', () => {
     const r = loadMap(JSON.stringify(raw));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
+    // (The ground MapMaker beds on: the file's, with the structures' own ground worked in.)
+    const made = expandSetPieces(raw, builtInSetPieces()).map.terrain!;
     const played = new Map(r.map.entities.map((e) => [e.id, e]));
     const boxes = buildMapGeometry(r.map);
     let checked = 0;
     let moved = 0;
     const off: string[] = [];
     for (const e of raw.entities) {
-      if (e.kind !== 'prop' || !raw.terrain) continue;
-      const bed = settledPropY(raw.terrain, e);
+      if (e.kind !== 'prop') continue;
+      const bed = settledPropY(made, e);
       if (bed === null || Math.abs(e.position[1] - bed) > 0.01) continue;
       if (supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id) > e.position[1] - 0.2) continue;
       const p = played.get(e.id) as Prop;

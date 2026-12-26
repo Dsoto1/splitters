@@ -155,7 +155,7 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
-import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, playerButton, title, type PlayerOptions } from './design/parts.ts';
+import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, playerButton, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
@@ -167,7 +167,8 @@ import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import type { MenuScene } from './menuScene.ts';
-import type { ArmoryPage } from './armory.ts';
+import type { ArmoryPage } from './design/armoryPage.ts';
+import type { Lock } from './design/characterCard.ts';
 import { weaponIcon } from './weaponIcons.ts';
 import { autoReloadOn, damageNumbersOn, noticedCueOn, saveAutoReload, saveDamageNumbers, saveNoticedCue, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
@@ -353,8 +354,10 @@ export const PICK_GROUP = 'Community Pick';
  * take maps with no group).
  */
 export const EXPERIMENTAL_GROUP = 'Experimental';
-/** One of our own maps (it has a built-in card picture), core or experimental. */
+/** One of our own maps (it has a built-in card picture; a Story map has its place and its lock), core or experimental. */
 const isBuiltInEntry = (m: ArcadeMap): boolean => !m.group || m.group === EXPERIMENTAL_GROUP;
+/** Our own map with this key, whatever its tier: never a player's own or a community map that carries the same one. */
+export const ownEntry = (maps: readonly ArcadeMap[], key: string): ArcadeMap | undefined => maps.find((m) => m.key === key && isBuiltInEntry(m));
 
 export interface ArcadeMap {
   key: string;
@@ -489,6 +492,11 @@ const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
 /** Characters (design/collection.ts) likewise: first of the three, as it is the one most likely opened next. */
 let collectionMod: typeof import('./design/collection.ts') | null = null;
 const warmCollection = () => import('./design/collection.ts').then((m) => (collectionMod = m));
+/** The Armory (design/armoryPage.ts), the Collection's other tab, right after it. */
+let armoryMod: typeof import('./design/armoryPage.ts') | null = null;
+const warmArmory = () => import('./design/armoryPage.ts').then((m) => (armoryMod = m));
+/** The two of them are one place: from either, Back leads to where it was opened from. */
+const inCollection = (s: ScreenId): boolean => s === 'characters' || s === 'armory';
 function storyPage(o: StoryScreenOptions): HTMLElement {
   if (storyMod) return storyMod.storyScreen(o);
   const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
@@ -570,16 +578,16 @@ export class FrontEnd {
   }
   server: string;
   look: string;
-  /** Where Character Select was opened from: Back and Choose return there. */
+  /** Where the Collection (Character Select, the Armory) was opened from: Back and Choose return there. */
   private charFrom: ScreenId = 'home';
   /** The character shown on Character Select (clicked, not yet chosen): `look` changes only when it's confirmed. */
   private previewed: string | null = null;
   /** Character Select's search (this visit) and its Favourites only: the page writes them. */
   private readonly charKept = { query: '', favsOnly: false };
-  /** The Armory while it's up (armory.ts, its own chunk: it takes its keys and buttons first). */
-  private armory: ArmoryPage | null = null;
-  /** Character Select while it's up (design/collection.ts, its own chunk: it takes its keys and buttons first too). */
-  private collection: CollectionPage | null = null;
+  /** The Armory's search, its Favourites only and the weapon shown last (this visit): the page writes them too. */
+  private readonly armoryKept = { query: '', favsOnly: false, shown: '' };
+  /** Character Select or the Armory while it's up (design/, a chunk each: it takes its keys and buttons first). */
+  private collection: CollectionPage | ArmoryPage | null = null;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** The footer's fullscreen hint label shown now, and whether the page listener for it is on. */
   private fsLabel: HTMLElement | null = null;
@@ -673,7 +681,7 @@ export class FrontEnd {
     });
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
-    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmControls).then(warmStory).catch(() => undefined), 500);
+    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmArmory).then(warmControls).then(warmStory).catch(() => undefined), 500);
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -754,30 +762,14 @@ export class FrontEnd {
 
   /** Profile's Loadout… (P3): the Armory opens in its Gunsmith, on the weapon it shows. Taken once. */
   private armoryGunsmith = false;
-  private takeArmoryGunsmith(): boolean {
-    const g = this.armoryGunsmith;
-    this.armoryGunsmith = false;
-    return g;
-  }
-
-  private takeArmoryShow(): string | undefined {
-    const id = this.armoryShow ?? undefined;
-    this.armoryShow = null;
-    return id;
-  }
-
   private go(screen: ScreenId): void {
     clearInterval(this.browserTimer);
-    this.armory?.leave();
-    this.armory = null;
     if (this.screen === 'characters' && screen !== 'characters') this.scene.resetSpin();
     // The character shown stays while you switch Character Select's tabs; leaving (or coming back) shows your own.
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
-    // Back (and Choose) on Character Select return to the screen that opened it; its search starts empty.
-    if (screen === 'characters' && this.screen !== 'characters') {
-      this.charFrom = this.screen;
-      this.charKept.query = '';
-    }
+    // Back (and Choose) in the Collection return to the screen that opened it; Character Select's search starts empty.
+    if (inCollection(screen) && !inCollection(this.screen)) this.charFrom = this.screen;
+    if (screen === 'characters' && this.screen !== 'characters') this.charKept.query = '';
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
     if (screen !== 'play') {
@@ -813,8 +805,8 @@ export class FrontEnd {
    * (inputMode.ts); each hint that stands for an action is a button doing it.
    */
   private hints(screen: ScreenId): HTMLElement[] {
-    // (Match Setup and Characters have a footer of their own: design/matchSetup.ts, design/collection.ts.)
-    if (screen === 'play' || screen === 'characters') return [];
+    // (Match Setup, Characters and the Armory have a footer of their own: design/matchSetup.ts, design/collectionFrame.ts.)
+    if (screen === 'play' || inCollection(screen)) return [];
     const back = () => hintButton('hint-back', glyphs('Esc', 'B', 'b'), 'Back', `Back to ${this.backTarget()} (Esc, controller B)`, () => this.back());
     // (The tab keys and Filter maps' key read the bindings: Options → Controls → Menus.)
     const prev = keyFor('menuPrev');
@@ -838,10 +830,6 @@ export class FrontEnd {
         break;
       case 'couch':
         acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
-        break;
-      case 'armory':
-        moves.push(cycle('Category'));
-        acts = [main('Try it', 'Try the weapon shown in the Practice range (Enter, controller A on the one shown)', () => this.armory?.tryIt())];
         break;
       case 'profile':
         acts = [hintButton('hint-change', glyphs('C', 'Y', 'y'), 'Change character', 'Open Character Select (C, controller Y)', () => this.go('characters'))];
@@ -867,9 +855,9 @@ export class FrontEnd {
     return groups;
   }
 
-  /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened Character Select. */
+  /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened the Collection. */
   private backTarget(): string {
-    const to = this.screen === 'characters' ? this.charFrom : 'home';
+    const to = inCollection(this.screen) ? this.charFrom : 'home';
     const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
     return names[to];
   }
@@ -882,9 +870,9 @@ export class FrontEnd {
     return el('div', { class: 'screen-head' }, back, el('h2', { innerHTML: title }), ...extra);
   }
 
-  /** Back one level: every screen is one step from the main menu, and Character Select from where it was opened. */
+  /** Back one level: every screen is one step from the main menu, and the Collection from where it was opened. */
   private back(): void {
-    if (this.screen === 'characters') this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
+    if (inCollection(this.screen)) this.go(this.charFrom);
     // Story: a sector's detail goes back to the database first.
     else if (this.screen === 'story' && this.storyOpen) {
       this.storyOpen = null;
@@ -893,7 +881,7 @@ export class FrontEnd {
     else if (this.screen !== 'home') this.go('home');
   }
 
-  /** Q / E (LB / RB): the next or previous mode, Character Select section or Options section. */
+  /** Q / E (LB / RB): the next or previous mode, section of characters or weapons, or Options section. */
   private cycle(dir: 1 | -1): void {
     if (this.screen === 'play') {
       const m = this.currentMap();
@@ -906,7 +894,6 @@ export class FrontEnd {
     } else if (this.screen === 'home') {
       if (!this.quickOpen) this.stepNavGroup(dir);
     } else {
-      this.armory?.cycle(dir);
       this.collection?.step(dir);
     }
   }
@@ -1064,7 +1051,7 @@ export class FrontEnd {
     if (!menuPadOk(pad, this.menuPadOwner()) || this.modePage?.pad(button)) return;
     // The couch screen: Player 1's Menu goes on.
     if (this.screen === 'couch' && !document.querySelector('dialog[open]') && button === PAD.start) return this.couchUp?.go();
-    if (this.root.hidden || (!document.querySelector('dialog[open]') && (this.armory?.pad(button) || this.collection?.pad(button)))) return;
+    if (this.root.hidden || (!document.querySelector('dialog[open]') && this.collection?.pad(button))) return;
     // A window over the menu (the Bots window): B closes what's on top, A presses, the d-pad moves inside it.
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
     if (this.screen === 'play' && !document.getElementById('bm-pick-wrap') && !document.getElementById('bot-manager') && !document.querySelector('dialog[open]') && this.padPlay(button)) return;
@@ -1134,14 +1121,8 @@ export class FrontEnd {
         return this.options();
       case 'profile':
         return this.profile();
-      case 'armory': {
-        // Test my loadout (owner, 2026-11-24; on Profile until 2026-11-28): the Training Range alone with your class and optics; Back there comes here again.
-        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', }, 'Try my loadout', el('span', { class: 'armory-test-tail', textContent: ' in the range' }));
-        test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
-        const page = el('div', { class: 'screen characters armory' }, this.head('<span class="title-lead">Weapon </span><em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow(), gunsmith: this.takeArmoryGunsmith() })));
-        return page;
-      }
+      case 'armory':
+        return this.weaponry();
     }
   }
 
@@ -1259,7 +1240,7 @@ export class FrontEnd {
 
   /** Why this map can't be hosted yet (a Story map not won), or null; a player's own and community maps never are. */
   private hostLock(m: ArcadeMap): string | null {
-    return m.group ? null : (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key));
+    return isBuiltInEntry(m) ? (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key)) : null;
   }
 
   /** A map's name by its key (a prize bubble's hint names its map). */
@@ -2212,7 +2193,7 @@ export class FrontEnd {
           badge,
           note: !m.group && FEATURED_MAPS.includes(m.key) ? 'Featured' : undefined,
           // A Story map not won, or one still to unlock (net/unlocks.ts): how it opens, on the tile itself.
-          lock: lock ? { why: lock, how: (m.group ? null : this.lockHint('map', m.key)) ?? 'Win it in Story' } : null,
+          lock: lock ? { why: lock, how: (isBuiltInEntry(m) ? this.lockHint('map', m.key) : null) ?? 'Win it in Story' } : null,
           favourite: { on: favs.has(m.key), flip: () => flipFavourite(m.key) },
           pick: (t) => pick(m, t),
         });
@@ -2228,11 +2209,11 @@ export class FrontEnd {
           this.browse.kind === 'story' &&
           mod.drawStoryRows(cards, {
             card: (key, note) => {
-              const m = listed.find((x) => x.key === key && !x.group);
+              const m = ownEntry(listed, key);
               return m ? tileFor(m, note?.startsWith('Locked') ? undefined : note) : null;
             },
             pickConvergence: (c) => {
-              const first = listed.find((x) => x.key === c.maps[0] && !x.group);
+              const first = ownEntry(listed, c.maps[0]!);
               if (!first) return;
               pick(first, null);
               drawCards();
@@ -3406,17 +3387,8 @@ export class FrontEnd {
    * their painting, and who they are. Here: who is listed, whose look you have, what is still locked and what a pick does.
    */
   private characters(): HTMLElement {
-    const from: Partial<Record<ScreenId, string>> = { play: 'Match setup', profile: 'Profile', online: 'Online' };
-    const frame = { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
-    if (!collectionMod || !weaponTableNow()) {
-      const say = el('p', { class: 'd-note', textContent: 'Loading…' });
-      const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title('Characters'), say))));
-      void Promise.all([warmCollection(), loadWeaponTable()]).then(
-        () => page.isConnected && this.screen === 'characters' && page.replaceWith(this.characters()),
-        () => (say.textContent = 'This screen did not load: check your connection and try again.'),
-      );
-      return page;
-    }
+    const frame = this.collectionHead();
+    if (!collectionMod || !weaponTableNow()) return this.collectionWaits('Characters', 'characters', frame, Promise.all([warmCollection(), loadWeaponTable()]));
     const story = myStoryProgress();
     this.collection = collectionMod.collection({
       ...frame,
@@ -3430,13 +3402,10 @@ export class FrontEnd {
       kept: this.charKept,
       name: (id) => this.lookName(id),
       // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
-      lock: (id) => {
-        const how = this.lockHint('character', id);
-        return how ? { how, why: this.unlockLock('character', id)! } : null;
-      },
+      lock: (id) => this.lockOn('character', id),
       // (A variant is its own unlock, shared campaign/unlocks.ts, off for now behind CHARACTER_LOCKS_ON: all are open.)
       open: (id) => characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), story)),
-      match: { setup: this.setup, map: this.currentMap().map ?? null },
+      match: this.matchNow(),
       looked: (id) => (this.previewed = id),
       equip: (id) => this.select(id),
       armory: (weapon) => {
@@ -3448,13 +3417,74 @@ export class FrontEnd {
     return this.collection.root;
   }
 
+  /**
+   * The Armory (design/armoryPage.ts lays it out): every weapon there is, the one shown live in its ring, its Gunsmith. Here: which one was asked for,
+   * whose look you have, what is still locked, and the way into the range.
+   */
+  private weaponry(): HTMLElement {
+    const frame = this.collectionHead();
+    if (!armoryMod || !weaponTableNow()) return this.collectionWaits('Armory', 'armory', frame, Promise.all([warmArmory(), loadWeaponTable()]));
+    const shown = this.armoryShow;
+    const gunsmith = this.armoryGunsmith;
+    this.armoryShow = null;
+    this.armoryGunsmith = false;
+    this.collection = armoryMod.armoryPage({
+      ...frame,
+      scene: this.scene,
+      audio: this.audio,
+      place: (host) => this.hooks.placeCanvas?.(host),
+      yours: this.look,
+      crew: [{ id: this.look, name: this.lookName(this.look) }, ...this.roster().filter((l) => l.id !== this.look)],
+      shown,
+      gunsmith,
+      kept: this.armoryKept,
+      lock: (id) => this.lockOn('weapon', id),
+      match: this.matchNow(),
+      play: (id) => this.hooks.playPractice(id),
+      // Try my loadout (owner, 2026-11-24): the Training Range alone with your class and optics; Back there comes here again.
+      loadout: () => this.hooks.playRange(),
+      say: (text) => this.setStatus(text),
+      characters: () => this.go('characters'),
+      gone: this.screenGone.signal,
+    });
+    return this.collection.root;
+  }
+
+  /** The Collection's header: the way back to where it was opened from, who plays. */
+  private collectionHead(): HeaderOptions {
+    const from: Partial<Record<ScreenId, string>> = { play: 'Match setup', profile: 'Profile', online: 'Online' };
+    return { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
+  }
+
+  /** One of its tabs while its chunk or the weapon table is on its way (or neither came): then the page itself. */
+  private collectionWaits(tab: string, screen: ScreenId, frame: HeaderOptions, ready: Promise<unknown>): HTMLElement {
+    const say = el('p', { class: 'd-note', role: 'status', textContent: 'Loading…' });
+    const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title(tab), say))));
+    void ready.then(
+      () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
+      () => (say.textContent = 'This screen did not load: check your connection and try again.'),
+    );
+    return page;
+  }
+
+  /** The match as it is set up now: what one starts it with is said of characters and of weapons. */
+  private matchNow() {
+    return { setup: this.setup, map: this.currentMap().map ?? null };
+  }
+
+  /** What still locks this for you: how it opens in a few words, and in a sentence. */
+  private lockOn(kind: UnlockKind, id: string): Lock | null {
+    const how = this.lockHint(kind, id);
+    return how ? { how, why: this.unlockLock(kind, id)! } : null;
+  }
+
   /** Choose: they're yours, and you're back where Character Select was opened from (Profile shows them). */
   private select(id: string): void {
     // Character locks (shared campaign/unlocks.ts): off for now behind CHARACTER_LOCKS_ON, so this never refuses yet.
     if (!characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), myStoryProgress()))) return this.setStatus(`${this.lookName(id)} is locked: unlock them in Story or by playing.`);
     if (id !== this.look && this.unlockLock('character', id)) return this.setStatus(this.unlockLock('character', id)!);
     this.useLook(id);
-    this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
+    this.go(this.charFrom);
   }
 
   // ---------------------------------------------------------------- online & options
@@ -3745,7 +3775,7 @@ export class FrontEnd {
     const weapons = el('button', { type: 'button', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Try my loadout in the range', textContent: 'Weapons' });
     weapons.addEventListener('click', () => this.go('armory'));
     const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: try one in the range, or your whole loadout.' }));
-    const loadout = el('section', { class: 'prof-sec', id: 'profile-loadout' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
+    const loadout = el('section', { class: 'prof-sec' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
     // Sights and attachments live in the Armory (the player's menus P3, 2026-12-10): Loadout… opens its Gunsmith. A
     // section of its own: under the emblem on a wide screen, after the loadout everywhere else (style.css: `order`).
     const toSmith = el('button', { type: 'button', id: 'profile-loadout', title: 'The Armory\'s Gunsmith: the sights and attachments on each gun', textContent: 'Loadout…' });
@@ -4459,7 +4489,7 @@ export class FrontEnd {
   private onKey(e: KeyboardEvent): void {
     if (this.root.hidden || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return;
     // A window open over the menu (Filter maps) takes the keys: Escape closes it, not the screen under it.
-    if (document.querySelector('dialog[open]') || this.armory?.key(e) || this.collection?.key(e)) return;
+    if (document.querySelector('dialog[open]') || this.collection?.key(e)) return;
     if (e.key === 'Escape') {
       // One level per press, and never a press the browser used (leaving fullscreen, a held Esc repeating).
       if (browserTookEscape(e)) return;
@@ -4509,7 +4539,7 @@ export class FrontEnd {
       // F: the Filter maps window (never while typing: a text box's keys returned above; nor with a window open).
       e.preventDefault();
       this.openMapFilter();
-    } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'characters') && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !(this.screen !== 'characters' && e.target instanceof HTMLSelectElement) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if ((this.screen === 'play' || this.screen === 'options' || inCollection(this.screen)) && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && (inCollection(this.screen) || !(e.target instanceof HTMLSelectElement)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // The menus' tab keys (Q / E by default; Options → Controls → Menus).
       this.cycle(isMenuKey('menuNext', e.code) ? 1 : -1);
     }

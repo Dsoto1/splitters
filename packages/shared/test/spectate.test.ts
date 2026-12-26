@@ -56,6 +56,28 @@ describe('spectating by choice', () => {
     expect(filler.rejoin(slot, 4)).toBeNull();
   });
 
+  it('is there for a player gone idle too, whose place a bot keeps: whoever presses the button is there', () => {
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }, 3);
+    const filler = new BotFiller(match);
+    filler.join('Host', undefined, 4);
+    const ana = filler.join('Ana', undefined, 4)!;
+    run(match, 30);
+    ana.kills = 3;
+    const slot = ana.slot;
+    filler.hold(slot, 'afk', null, 4);
+    expect(match.roster().find((p) => p.slot === slot)).toMatchObject({ bot: true, aw: 'Ana' });
+    // Refused, the menu's button did nothing and said nothing (a hosted match, CI run 51863049065: idle for 90 s, then Spectate).
+    expect(filler.spectate(slot, 4)).toBe(true);
+    expect(match.slots[slot]).toBeNull();
+    expect(match.roster().find((p) => p.slot === slot)).toMatchObject({ name: 'Ana', sp: 1, bot: false });
+    expect(match.combatants().filter((c) => c.away)).toEqual([]);
+    expect(filler.rejoin(slot, 4)).toMatchObject({ slot, kind: 'human', name: 'Ana', kills: 3 });
+    // One whose link dropped asks for nothing: the place waits for them as it did.
+    filler.hold(slot, 'dropped', 'ana', 4);
+    expect(filler.spectate(slot, 4)).toBe(false);
+    expect(match.slots[slot]).toMatchObject({ kind: 'bot', away: { name: 'Ana', why: 'dropped' } });
+  });
+
   it('a spectator who leaves frees the slot', () => {
     const match = new Match(yard(), DEFAULT_DEATHMATCH_RULES, 4);
     const filler = new BotFiller(match);

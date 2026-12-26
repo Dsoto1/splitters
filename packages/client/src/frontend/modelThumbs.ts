@@ -17,8 +17,11 @@ import { loadMapContent } from '../mapContentLoader.ts';
 
 const SIZE = 96;
 
-/** How to frame a thumbnail: three-quarter from the front (props) or from behind (`back`), or a side-on strip (weapons, barrel to the right). */
-export type ThumbView = 'three-quarter' | 'back' | 'side';
+/**
+ * How to frame a thumbnail: three-quarter from the front (props) or from behind (`back`), or a side-on strip (weapons, their muzzle to the left):
+ * `side`, small, for the kill feed; `large`, for the Armory's tiles and its stage.
+ */
+export type ThumbView = 'three-quarter' | 'back' | 'side' | 'large';
 export type AnyThumbView = ThumbView | 'tile' | 'piece';
 /**
  * How the camera is fitted: round the sphere about the meshes' bounding box (`box`: every picture but the ones below),
@@ -26,7 +29,12 @@ export type AnyThumbView = ThumbView | 'tile' | 'piece';
  * stands in it, the dome kit's panels, drum quarters, trims and cap, which is thin and far from square in its box).
  */
 export type ThumbFit = 'box' | 'mesh';
-const VIEWS: Record<AnyThumbView, { dir: [number, number, number]; width: number; height: number; front?: true }> = {
+type Triple = [number, number, number];
+/**
+ * `front`: the light comes from that side too. `lit`: where the two lights shine instead, for a weapon seen from its side. `fill`: fitted on the outline, at
+ * most this much of the width and the height.
+ */
+const VIEWS: Record<AnyThumbView, { dir: Triple; width: number; height: number; front?: true; lit?: [Triple, Triple]; fill?: [number, number] }> = {
   // A model from its front: ours face +z (content/props.ts), and what hangs on a wall has no back. `front`: the light
   // comes from that side too.
   'three-quarter': { dir: [-0.75, 0.6, 1], width: SIZE, height: SIZE, front: true },
@@ -37,7 +45,27 @@ const VIEWS: Record<AnyThumbView, { dir: [number, number, number]; width: number
   // Set pieces (several cells and storeys): a little less steep, so their fronts read too.
   piece: { dir: [0.7, 1.15, -1], width: SIZE, height: SIZE },
   side: { dir: [-1, 0.12, 0], width: 128, height: 56 },
+  // The same two lights, but over this camera's shoulder: the others' are laid for one at -z, and leave a weapon's side in the dark.
+  large: { dir: [-1, 0.12, 0], width: 384, height: 168, lit: [[-0.4, 1, -0.2], [0.6, -0.8, 0.5]], fill: [0.96, 0.84] },
 };
+
+/**
+ * Which way round a weapon is shown, in its pictures and on the Armory's stage: from its side, the muzzle to the left; but one far broader than it is long, a
+ * shield, from its front and a little turned. Radians about its upright; `box`: how large it is.
+ */
+export const facingOf = (box: { x: number; z: number }): number => (box.x > box.z * 2.5 ? 0.45 : Math.PI / 2);
+
+/** A direction turned about the upright. */
+const turned = (v: { x: number; y: number; z: number }, by: number): Vector3 => new Vector3(v.x * Math.cos(by) + v.z * Math.sin(by), v.y, v.z * Math.cos(by) - v.x * Math.sin(by));
+
+/**
+ * How far a side strip's camera stands from the middle of what it draws: its length fills the strip's width, but what is about as tall as it is long
+ * (a cube) stays in its height. `box`: how large that is, `x` towards the camera and `z` along the strip; `aspect`: the strip's.
+ */
+export function sideDistance(box: { x: number; y: number; z: number }, aspect: number): number {
+  const across = (Math.max(0.2, Math.hypot(box.x, box.y, box.z) / 2) / (Math.tan(0.3) * aspect)) * 1.05;
+  return Math.max(across, ((box.y / 2) * 1.1) / Math.tan(0.3) + box.x / 2);
+}
 
 /** A model placed in a map thumbnail (a set piece's props): its file, where it stands, its facing and scale. */
 export interface ThumbModel {
@@ -80,7 +108,7 @@ export class ModelThumbnails {
     this.models = new ModelLibrary(this.scene);
   }
 
-  /** A thumbnail (PNG data URL) of a model file; cached. `size` (square views) is in pixels. */
+  /** A thumbnail (PNG data URL) of a model file; cached. `size`: its width in pixels (`side` has its own). */
   get(path: string, view: ThumbView = 'three-quarter', size = SIZE, fit: ThumbFit = 'box'): Promise<string> {
     const key = `${view}:${size}:${fit === 'box' ? '' : `${fit}:`}${path}`;
     let p = this.cache.get(key);
@@ -242,12 +270,9 @@ export class ModelThumbnails {
   }
 
   private async renderMeshes(meshes: AbstractMesh[], view: AnyThumbView, size: number, readyMs = 8000, fit: ThumbFit = 'box', from?: readonly [number, number, number]): Promise<string> {
-    // `from`: the camera's direction from what it looks at (a structure's saved thumbnail angle), else the view's.
-    const d = from ?? VIEWS[view].dir;
-    const side = VIEWS[view].front && !from ? -1 : 1;
-    for (const { light, direction: at } of this.lights) light.direction = new Vector3(at.x * side, at.y, at.z * side);
-    const W = view === 'side' ? VIEWS.side.width : size;
-    const H = view === 'side' ? VIEWS.side.height : size;
+    const { width, height, dir: own, front, lit, fill } = VIEWS[view];
+    const W = view === 'side' ? width : size;
+    const H = Math.round((W * height) / width);
     const aspect = W / H;
     this.camera.freezeProjectionMatrix(offscreenProjection(this.scene.getEngine(), 0.6, aspect, 0.02, 200));
     {
@@ -261,20 +286,22 @@ export class ModelThumbnails {
       }
       if (!meshes.length) throw new Error('nothing to draw');
       const centre = min.add(max).scale(0.5);
-      const radius = Math.max(0.2, max.subtract(min).length() / 2);
-      const dir = new Vector3(d[0], d[1], d[2]).normalize();
-      // Long, thin models (side view) fill the width: frame by the horizontal half-angle.
-      const half = view === 'side' ? Math.atan(Math.tan(0.3) * aspect) : 0.3;
-      const tight = fit === 'mesh' ? fitOutline(meshes, dir, Math.tan(0.3) * aspect, Math.tan(0.3)) : null;
+      const ext = max.subtract(min);
+      // `from`: the camera's direction from what it looks at (a structure's saved thumbnail angle), else the view's; a strip's is its weapon's.
+      const facing = view === 'side' || view === 'large' ? facingOf(ext) : null;
+      const [sin, cos] = [Math.sin(facing ?? 0), Math.cos(facing ?? 0)];
+      const dir = Vector3.FromArray(from ?? (facing === null ? own : [-sin, own[1], cos])).normalize();
+      const behind = (front && !from) || (facing !== null && facing < 1);
+      this.lights.forEach(({ light, direction: at }, i) => (light.direction = lit ? turned(Vector3.FromArray(lit[i]!), Math.PI / 2 - (facing ?? 0)) : turned(at, behind ? Math.PI : 0)));
+      const [wide, high] = fill ?? [1, 1];
+      const tight = fill || fit === 'mesh' ? fitOutline(meshes, dir, Math.tan(0.3) * aspect * wide, Math.tan(0.3) * high) : null;
       if (tight) {
-        this.camera.position.copyFrom(tight.target.add(dir.scale(tight.distance * 1.08)));
+        this.camera.position.copyFrom(tight.target.add(dir.scale(tight.distance * (fill ? 1 : 1.08))));
         this.camera.setTarget(tight.target);
       } else {
-        // A side strip is wide and short: a model about as tall as it is long (a cube) would fill the width and lose its
-        // top and bottom, so the camera also backs off far enough for the box's height (plus its depth toward the camera).
-        const ext = max.subtract(min);
-        const tallFit = view === 'side' ? ((ext.y / 2) * 1.1) / Math.tan(0.3) + Math.max(ext.x, ext.z) / 2 : 0;
-        this.camera.position.copyFrom(centre.add(dir.scale(Math.max((radius / Math.tan(half)) * 1.05, tallFit))));
+        const strip = { x: ext.x * sin + ext.z * cos, y: ext.y, z: ext.z * sin + ext.x * cos };
+        const away = view === 'side' ? sideDistance(strip, aspect) : (Math.max(0.2, ext.length() / 2) / Math.tan(0.3)) * 1.05;
+        this.camera.position.copyFrom(centre.add(dir.scale(away)));
         this.camera.setTarget(centre);
       }
       const deadline = performance.now() + readyMs;

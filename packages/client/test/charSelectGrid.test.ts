@@ -4,8 +4,7 @@
  * grid is 10 to a row; narrower windows and phones keep their auto-filled counts. The browser checks the drawn rows
  * (pictures at 1920 × 1080, 2560 × 1080 and a phone in the fix batch's HANDOFF note); this pins the rule itself.
  *
- * Characters has its own page and sheet since December 2026 (frontend/design/collection.css, the second part below); the old rules are the Armory's now, which
- * keeps the page it had.
+ * Characters and the Armory have pages and sheets of their own since December 2026 (frontend/design/collection.css, armoryPage.css: the parts below).
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -40,16 +39,14 @@ describe('Character Select: 10 to a row on a wide screen', () => {
 
   // Fix batch 2026-12-02 (owner: "unable to select 10th character in a row and half of 9th tile"): the drag-to-turn
   // zone over the model was placed for the 900 px panel and lay over the wide panel's right columns. The panel's
-  // strip, grid and info and both turn zones (Character Select's and the Armory's) read one width, --char-w.
+  // strip, grid and info and the turn zone read one width, --char-w.
   it('keeps the turn zone right of the panel at every width', () => {
-    const armory = readFileSync(fileURLToPath(new URL('../src/frontend/armory.css', import.meta.url)), 'utf8');
     for (const part of ['.char-jump {', '.char-grid {', '.char-info { flex: none;']) {
       const rule = css.slice(css.indexOf(part), css.indexOf('}', css.indexOf(part)));
       expect(rule, part).toContain('width: var(--char-w');
     }
     const spin = css.slice(css.indexOf('.char-spin { position: fixed;'), css.indexOf('}', css.indexOf('.char-spin { position: fixed;')));
     expect(spin).toMatch(/left: calc\(var\(--char-w[^)]*\)\) \+ 64px\)/);
-    expect(armory).toMatch(/\.armory \.armory-spin \{ left: calc\(var\(--char-w[^)]*\)\) \+ 64px\); \}/);
     // Nothing sets the panel's width but --char-w (a width set on its own would leave the zone behind).
     expect(css).not.toMatch(/\.char-grid, \.char-jump, \.char-info \{ width:/);
   });
@@ -57,6 +54,18 @@ describe('Character Select: 10 to a row on a wide screen', () => {
   it('leaves narrower windows and phones on their auto-filled counts', () => {
     expect(css).toContain('.char-sec-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }');
     expect(css).toContain('.char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }');
+  });
+});
+
+describe('the Armory, in the same design (design/armoryPage.css)', () => {
+  const sheet = readFileSync(fileURLToPath(new URL('../src/frontend/design/armoryPage.css', import.meta.url)), 'utf8');
+
+  it("has two weapons to a row as the picture has them, and five where the characters stand ten to a row", () => {
+    const at = sheet.indexOf('@media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px)');
+    expect(at).toBeGreaterThan(0);
+    const row = (rules: string) => Number(/ main \{[^}]*--c-n: (\d+);/.exec(rules)![1]);
+    expect(row(sheet.slice(0, at))).toBe(2);
+    expect(row(sheet.slice(at, sheet.indexOf('\n}\n', at)))).toBe(5);
   });
 });
 
