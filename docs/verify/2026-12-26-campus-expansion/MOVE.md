@@ -2,7 +2,7 @@
 
 26 December 2026, St. Jasper's helper session (lane A). Step 79 (SEED=238) on `wip/stj-rooms-20261226`, on top of [the chapel](CHAPEL.md). The owner chose the place at 18:51 UTC: the tower by the north-west junction, the course along the field side of the north road ([the two places](COURSE-PLACE.md)).
 
-**In short: the same tower and the same 41 pieces at the same distances, turned a quarter; the old site is what it was before steps 41 and 42. All three sizes get over, up, down and through. No start moved.** One thing gets worse, for bots only: at the wheel they lose a short cut over that lawn ([below](#vehicles)).
+**In short: the same tower and the same 41 pieces at the same distances, turned a quarter; the old site is what it was before steps 41 and 42. All three sizes get over, up, down and through. No start moved.** One thing gets worse, for bots only: at the wheel they no longer set off from the north road to the south-west ([below](#vehicles)).
 
 | Count | Before the move | After it | Limit |
 |---|---|---|---|
@@ -43,8 +43,30 @@ Bots at the wheel of the buggy, the hauler and the speeder, eight drives round t
 | Hauler | 7 of 8 | 7 of 8 |
 | Speeder | 8 of 8 | 7 of 8 |
 
-- **The roads are free.** The lost drive goes from the north road to the south-west: before, the bot cut across the open lawn. Now its way leads through the course's gap, close by an oak, too narrow for a car, and it doesn't set off. The other way round it drives as before. A player drives round by the road as before.
+- **The roads are free.** The lost drive goes from the north road to the south-west; the next part looks at it closely. A player drives round by the road as before.
 - From where the five vehicles stand to 14 places on the map, 30 seconds each: 21 of 70 before, 19 after. The two lost ones go to the grenades, whose own place changed back; every other goal is as before.
+
+### The lost drive, looked at closely
+
+Checked again at 21:33 UTC with four seeds each; all four seeds gave the same. **It corrects this page,** which said the bot used to cut across the lawn: it drove round by the junction, on the road.
+
+| Between the north road (−75, 88.8) and the south-west (−193.5, 58) | Before | After |
+|---|---|---|
+| **To the south-west:** buggy | round by the junction, 133 m, 9.1 s | doesn't set off, gets out after 1 s at (−77.9, 89.1) |
+| speeder | round by the junction, 131 m, 6.6 s | doesn't set off, gets out after 1 s at (−77.9, 89.2) |
+| hauler | doesn't set off, gets out after 1 s at (−77.6, 89.0) | the same |
+| **Back:** buggy | over the lawn at x −93, 155 m, 22.4 s | the same way, 129 m, 14.4 s |
+| speeder | over the lawn at x −90, 113 m, 5.8 s | the same |
+| hauler | over the lawn at x −91, 115 m, 10.5 s | the same way, 116 m, 11.8 s |
+
+**Why:** before a bot drives, it checks whether its vehicle fits along the walkers' shortest way, 80 m ahead. If not, it gets out. It looks for no other way, though once it drives it follows the road where one leads its way.
+
+| The walkers' way to the south-west | Its corners | Narrowest place | The check |
+|---|---|---|---|
+| Before, 123 m | (−75, 88.8), (−103, 74.6), (−193.5, 58) | 7.76 m at (−96, 78.2), the oak at (−98.3, 82.5) to the maple at (−94.5, 75.3) | buggy and speeder fit; the hauler (6.8 m long) no longer from (−100.9, 75.7) on, at the bend beside the maple at (−103, 75.8) |
+| After, 124 m | (−75, 88.8), (−130.6, 81.8), (−162.2, 65.4), (−193.5, 58) | **3.18 m at (−130.8, 81.7), the oak at (−131.6, 82.7) to the course's log wall at (−129.7, 79.8)** | none fits, from (−129, 82) on: the nose reaches that spot |
+
+**Two ways are wide enough for all three vehicles, on both maps:** round by the junction (149 m, at least 12.7 m free) and through the middle of the course's gap (139 m, at least 13.8 m free). So the place needs no change; the bots' check looks at a way the vehicle doesn't take. Script: `crossing.mts`.
 
 ## Matches with bots
 
