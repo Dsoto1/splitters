@@ -62,6 +62,8 @@
 #menu .tt-design .t-links .d-link { gap: calc(var(--u) * 14); font-size: max(var(--d-min), calc(var(--u) * 21)); letter-spacing: 0.082em; color: var(--d-text); text-shadow: var(--t-halo); }
 #menu .tt-design .t-links .d-link:hover { color: var(--d-cyan); }
 #menu .tt-design .t-links .d-link svg { width: calc(var(--u) * 19.5); height: calc(var(--u) * 19.5); stroke-width: 1.7; color: var(--d-cyan); }
+/* (The footer's sign, a stone of many short lines: drawn as heavy as in the picture.) */
+#menu .tt-design.story .d-place svg { stroke-width: 2.3; }
 #menu .tt-design #story-back svg { width: calc(var(--u) * 22.7); height: calc(var(--u) * 22.7); }
 
 /* ---- the chosen mission */
@@ -132,11 +134,11 @@
 /* ---- Two narrow columns (an upright tablet) or a window higher than wide: the map fills the page, the mission lies along its foot, what one does at the right. */
 @media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
   #menu .tt-design .t-top { width: calc(100% - var(--u) * 115); }
-  /* (Dark behind the title, which runs further here, and behind the two links over the panel: words stand clear on a white map too.) */
+  /* (Dark along the top, for the title, and from under the two links down: their words stand clear on a white map too.) */
   #menu .tt-design .t-scene::after {
     background:
-      radial-gradient(ellipse calc(var(--u) * 760) calc(var(--u) * 330) at calc(var(--u) * 190) calc(var(--u) * 130), rgb(4 12 22 / 0.86), rgb(4 12 22 / 0.76) 62%, transparent),
-      linear-gradient(180deg, transparent 50%, rgb(4 12 22 / 0.76) 65%);
+      linear-gradient(180deg, rgb(4 12 22 / 0.8), rgb(4 12 22 / 0.76) calc(var(--u) * 220), transparent calc(var(--u) * 480)),
+      linear-gradient(0deg, rgb(4 12 22 / 0.78) calc(var(--u) * 580), transparent calc(var(--u) * 820));
   }
   #menu .tt-design .t-route { --t-from: calc(100vw * 0.15); --t-far: calc(100vw * 0.66); --t-up: calc(100vw * 0.1); --t-base: 50%; top: calc(var(--u) * 240); bottom: calc(var(--u) * 560); }
   #menu .tt-design .t-links { bottom: calc(var(--u) * 500); height: auto; }
