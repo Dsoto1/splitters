@@ -2,7 +2,7 @@
 
 Core-feel session, 26 December 2026. Main 3a606c4e2, the files of `wip/gpt-jade-empire-handoff` 00bf181e1, laid into their slots in memory only. No map file was changed. Ids, numbers and coordinates only: the maps are private.
 
-**Nothing stops a player on any of the three, and nothing I saw stands against publishing them.** Five things are worth mending: three in the map files (six fields on four ladders, two on two ziplines), two in the game's own code.
+**Nothing stops a player on any of the three, and nothing I saw stands against publishing them.** Three things are worth changing in the map files (six fields on four ladders, two on two ziplines) and three in the game's own code.
 
 ## What to change in the map files
 
@@ -16,19 +16,22 @@ Core-feel session, 26 December 2026. Main 3a606c4e2, the files of `wip/gpt-jade-
 
 1. **STEP-HOP: leaning on a wall at the foot of a stair makes the body hop.** Where a wall stands about a body's width from a lowest tread, the body steps up by 0.18 m, finds no footing, falls back and steps up again, several times a second. The camera's step ease only takes rises that stay on the ground, so the view jumps with it.
    - Worst place: `step_temple` (±27.6, 0.1, ±15 to ±18), up to 14 hops in 2 s. At one spot there it goes on while standing still.
-   - How often: `step_temple` 37 of 12,409 leans in 8 places; `vinefall_sanctum` 81 of 26,089 in 27 places, the most hops at (±11.6, 2.3, ∓11). Standard body. `jungle_steps` is not counted yet.
+   - How often: `step_temple` 37 of 12,409 leans in 8 places; `vinefall_sanctum` 81 of 26,089 in 27 places, the most hops at (±11.6, 2.3, ∓11). Standard body. `jungle_steps` 22 of 11,323 in 9.
    - It is the same with the wedge fix of 25 December taken out, so that fix didn't cause it.
-2. **LADDER-FOOT-HIGH**, already on the list: how far under its foot a ladder takes a body.
+2. **TOWER-BRACES: two boards, 7 m wide and 5 m tall, stand where a tower should have slim diagonal braces.** They hide the stair inside the tile `jungle.watch_tower`. One walks and shoots through them but can't see through them, and in the shade they are pure black: from (45.4, 1.8, -43.3) on `vinefall_sanctum` the whole screen is black one way, on Low and High.
+   - Cause: `packTilesJungle.ts:553` gives the brace a box from y 1.0 to 6.0 and tilts it. `packTilesSnow.ts:212` (`snow.watchtower`) has the same line.
+   - Where: four on `vinefall_sanctum`, today's map as well as the new one, and one on `verdant_ziggurat`. No public map uses the snow one.
+   - Cure, not built or tried: make the box as thin as a beam, about 0.2 m, before it is tilted.
+3. **LADDER-FOOT-HIGH**, its own page: [2026-12-26-ladder-foot](../2026-12-26-ladder-foot/README.md).
 
-## The dark places
+## The views
 
-Seen on Low, four ways round at 45 to 50 places a map. High follows.
+Low: 45 to 50 places a map, four ways round each. High: 14 to 16 places, with Low's dark places first.
 
-- `vinefall_sanctum`: dark surfaces in the shade at the four corners, about (±42, ±42), are black without any detail. Right up against one, at (45.4, 1.8, -43.3), the whole screen is black one way.
-- `step_temple`: large black faces at (-2.2, 4.0, 43.7) and (-22.3, 0.0, 2.4).
-- `jungle_steps`: undersides over (23.6, 1.3, 7.0) and (18.1, -0.1, 2.1).
-- No glare: at most 0.7 % of a view is near white.
-- Nowhere did I see through or under the ground or a wall.
+- **Nowhere did I see through or under the ground or a wall**, on either level.
+- **No glare** on either level: at most 0.7 % of a view is near white.
+- **Black surfaces:** the tower's boards above; roof beams and undersides in the shade on all three maps, which is a matter of looks; and at (-2.2, 4.0, 43.7) on `step_temple` a large face that the map itself paints almost black (`#111823`). That one is the map's to change, if the owner minds it.
+- HIGHJUNGLE
 
 ## What is right
 
@@ -42,5 +45,6 @@ Seen on Low, four ways round at 45 to 50 places a map. High follows.
 ## What this did not test
 
 - Crouching and lying down in narrow places, doors in play, and other players in the way.
+- The dark tint of beams: whether a lighter one would be better is not judged here.
 - A real graphics card: the views are drawn in software.
 - The camera's jolts are read from the feet's movement and the camera's rule, not filmed.
