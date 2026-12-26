@@ -1,0 +1,79 @@
+/*
+ * The character page's stage, a trial (stage.ts; docs/design/2026-12-24-collection-brief.md, step 1). Every rule stands under `#menu` and `.staged`,
+ * a class only that page has, and only with `?stage=`: neither Character Select as it is nor the Armory's page is touched.
+ *
+ * Measured from the owner's pictures (1024 × 576 of a 1600 × 900 page), over all five paintings: the stage is 985 × 750 at (615, 85); the feathering
+ * and the dusk behind the painting's right side are their own, solved for (the ground is met within 3 of 255). `--s` is one unit of that page.
+ */
+#menu .screen.characters.staged {
+  --s: min(100vw / 1600, 100vh / 900, 1.6px);
+  isolation: isolate;
+  background: linear-gradient(#0b0f1a, #0b0f1a) 0 0 / 100% calc(var(--s) * 84) no-repeat, radial-gradient(ellipse at 46% -40%, #26354f 0, #0b0f1a 78%);
+}
+#menu .staged .d-stage { position: absolute; z-index: -1; top: calc(var(--s) * 85); right: 0; width: calc(var(--s) * 985); height: calc(var(--s) * 750); }
+
+/* ---- painting and ground: the painting is see-through towards its left, its lower and its right side; what shows there is the page, and a dusk of its own. */
+#menu .staged .d-dusk {
+  position: absolute; inset: 0 0 calc(var(--s) * -20);
+  background: radial-gradient(32.8% 42% at 79.8% 40.2%, rgb(100 87 51 / 0.93), rgb(100 87 51 / 0.49) 50%, transparent), linear-gradient(180deg, #051122 58%, #0a1a2a 66%, #0b1726);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 24%); mask: linear-gradient(90deg, transparent, #000 24%);
+}
+#menu .staged .d-art { position: absolute; inset: 0; -webkit-mask: linear-gradient(90deg, transparent, #000 24%, #000 51%, rgb(0 0 0 / 0.21) 90.6%, rgb(0 0 0 / 0.19)); mask: linear-gradient(90deg, transparent, #000 24%, #000 51%, rgb(0 0 0 / 0.21) 90.6%, rgb(0 0 0 / 0.19)); }
+#menu .staged .d-paint {
+  position: absolute; inset: 0; background: 75.5% 26% / 242% no-repeat;
+  -webkit-mask: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.72) 50.8%, rgb(0 0 0 / 0.555) 59%, rgb(0 0 0 / 0.29) 67.5%, rgb(0 0 0 / 0.085) 74.1%, rgb(0 0 0 / 0.03) 84%, transparent 95%);
+  mask: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.72) 50.8%, rgb(0 0 0 / 0.555) 59%, rgb(0 0 0 / 0.29) 67.5%, rgb(0 0 0 / 0.085) 74.1%, rgb(0 0 0 / 0.03) 84%, transparent 95%);
+}
+
+/* ---- where the figure stands: the ring with the soft shadow in it, and the room of a standard body, 1.8 m (the biggest, 1.18 of it, reaches the feathers' height in the pictures). */
+#menu .staged .d-ring { position: absolute; left: 76.2%; top: 82.9%; width: 32.4%; height: 6.7%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(5 15 27 / 0.95) 38%, rgb(12 32 46 / 0.9) 54%, rgb(24 52 65 / 0.9) 73%, rgb(9 35 49 / 0.7) 88%, rgb(9 35 49 / 0)); }
+#menu .staged .d-ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border-bottom: max(1px, calc(var(--s) * 2)) solid #76a4b5; -webkit-mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); }
+#menu .staged .d-body { position: absolute; left: 76.2%; bottom: 18.4%; width: 0; height: 63.5%; }
+
+/* ---- the canvas. `move`: it lies in the stage, over the ring. `under`: over the page, as large as the window; the page under it takes the pointer. */
+#menu .staged .d-view { position: absolute; inset: 0; }
+#menu .staged .d-view #view { width: 100%; height: 100%; pointer-events: none; }
+body:has(#menu:not([hidden]) .staged-under) #view { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+/* The painting is there before the figure. */
+#menu .staged .d-wait .d-view, body:has(#menu:not([hidden]) .staged-under .d-wait) #view { visibility: hidden; }
+
+/* ---- turning it: the whole stage takes the drag (the grid lies over its left side), the words and the two signs stand under the ring */
+#menu .staged .char-spin { position: absolute; inset: 0; display: block; }
+#menu .staged .spin-bar { position: absolute; left: 76.2%; top: 92.4%; translate: -50% -50%; display: flex; align-items: center; gap: calc(var(--s) * 24); padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; }
+#menu .staged .spin-label { font: 700 max(12px, calc(var(--s) * 18)) / 1 var(--d-cond); letter-spacing: 0.085em; text-transform: uppercase; white-space: nowrap; color: var(--d-text); }
+#menu .staged .spin-btn { display: grid; place-items: center; width: 42px; height: 42px; color: var(--d-cyan); }
+#menu .staged .spin-btn svg { width: max(15px, calc(var(--s) * 24)); height: max(15px, calc(var(--s) * 24)); stroke-linecap: round; stroke-linejoin: round; }
+#menu .staged .spin-btn:last-child svg { transform: scaleX(-1); }
+
+/* ---- today's list beside it: as wide as the pictures' (four a row), so that the painted face is clear; its panel in the columns a narrow window has. */
+@media (min-width: 900px) and (min-height: 520.02px) {
+  #menu .screen.characters.staged { --char-w: max(calc(var(--s) * 660), 560px); }
+  #menu .staged .char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  #menu .staged .char-info { grid-template-columns: minmax(0, 1fr) fit-content(210px) fit-content(168px); gap: 10px 18px; }
+  #menu .staged .char-info > img { display: none; }
+  #menu .staged .char-info > .who { grid-area: 1 / 1; }
+  #menu .staged .char-info > .char-actions { grid-area: 2 / 1; }
+  #menu .staged .char-info > .char-stats { grid-area: 1 / 2 / span 2; }
+  #menu .staged .char-info > .loadout { grid-area: 1 / 3 / span 2; }
+  #menu .staged .char-info h3 { font-size: 22px; }
+}
+
+/* ---- a phone upright: the stage across the page, above the list, and the page scrolls. The list keeps a height (four rows) and its own scrolling, for now. */
+@media (max-width: 760px) and (orientation: portrait) {
+  #menu .screen.characters.staged { overflow-x: hidden; overflow-y: auto; background: radial-gradient(ellipse at 46% -40%, #26354f 0, #0b0f1a 78%); }
+  #menu .staged .screen-head { order: -1; }
+  #menu .staged .d-stage { position: relative; z-index: 0; flex: none; top: 0; width: auto; height: calc(100vw * 317 / 390); margin: 10px -12px 0; }
+  #menu .staged .d-dusk { inset: 0; background: radial-gradient(38% 42% at 77% 40.2%, rgb(100 87 51 / 0.9), rgb(100 87 51 / 0.45) 50%, transparent), linear-gradient(180deg, #051122 58%, #0a1a2a 66%, #0b1423); -webkit-mask: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); mask: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); }
+  #menu .staged .d-art { -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.84), #000 18%, #000 38%, rgb(0 0 0 / 0.21) 68%, rgb(0 0 0 / 0.19)); mask: linear-gradient(90deg, rgb(0 0 0 / 0.84), #000 18%, #000 38%, rgb(0 0 0 / 0.21) 68%, rgb(0 0 0 / 0.19)); }
+  #menu .staged .d-paint {
+    background-position: 77% 20%; background-size: 230%;
+    -webkit-mask: linear-gradient(180deg, transparent, #000 10%, #000 43%, rgb(0 0 0 / 0.75) 53%, rgb(0 0 0 / 0.57) 65%, rgb(0 0 0 / 0.41) 73%, rgb(0 0 0 / 0.23) 83%, transparent 95%);
+    mask: linear-gradient(180deg, transparent, #000 10%, #000 43%, rgb(0 0 0 / 0.75) 53%, rgb(0 0 0 / 0.57) 65%, rgb(0 0 0 / 0.41) 73%, rgb(0 0 0 / 0.23) 83%, transparent 95%);
+  }
+  #menu .staged .d-ring { left: 73.9%; top: 78.9%; width: 36.9%; }
+  #menu .staged .d-body { left: 73.9%; bottom: 19.9%; }
+  /* A finger across turns them, up or down scrolls the page. */
+  #menu .staged .char-spin { display: block; touch-action: pan-y; }
+  #menu .staged .spin-bar { left: 73.9%; top: 90.2%; gap: 8px; }
+  #menu .staged .char-grid { flex: none; height: 448px; }
+}

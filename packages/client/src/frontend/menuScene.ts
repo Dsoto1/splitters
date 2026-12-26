@@ -35,6 +35,30 @@ const HERO_YAW_SELECT = 0.85;
 const BAR_AFTER = 150;
 /** The bar's share for the download; building the body fills the rest, slowly, never going back. */
 const BAR_DOWNLOAD = 0.85;
+/** How wide the scene's own shots open (radians, top to bottom). */
+const FOV = 0.72;
+/** What stands behind the hero in them: deep navy. */
+const BACKDROP = new Color4(0.043, 0.059, 0.102, 1);
+
+/** Where a body stands on the character page's stage (design/stage.ts): its feet and the length of a metre there, in the page's pixels from the canvas's upper left corner, and the canvas's size. */
+export interface Stand {
+  x: number;
+  y: number;
+  metre: number;
+  width: number;
+  height: number;
+}
+/** That page's camera: straight before the body, so far off and so high (metres). It sees the floor at 9 degrees, as the pictures draw the ring. */
+const STAGE_BACK = 4.4;
+const STAGE_EYE = 0.7;
+
+/**
+ * The stage's lens: how wide it opens, and how far the picture is moved (in clip space), so that the feet come to `x`, `y` and a metre there
+ * takes `metre` pixels. The picture is moved, the camera isn't turned: the body is seen straight on wherever in the canvas it stands.
+ */
+export function stageLens(s: Stand): { fov: number; x: number; y: number } {
+  return { fov: 2 * Math.atan(s.height / (2 * s.metre * STAGE_BACK)), x: (2 * s.x) / s.width - 1, y: 1 - (2 * (s.y - STAGE_EYE * s.metre)) / s.height };
+}
 
 /**
  * The live backdrop behind the main menu: your own character, rifle in hand,
@@ -68,17 +92,24 @@ export class MenuScene {
   /** The Armory (armory.ts) shows a weapon on the plinth: the heroes (the one shown and any fading out) are hidden meanwhile. */
   hideHero = false;
   private readonly stage: TransformNode;
+  /** The floor and the plinth: the scene's own shots have them, the character page's stage (a picture of the page's) doesn't. */
+  private readonly floor: AbstractMesh[];
+  /** The stage's shot: where the body stands in the canvas, asked for each frame; null: one of the scene's own shots. */
+  private stand: (() => Stand | null) | null = null;
+  private readonly lens = new Matrix();
+  private readonly vignette: number;
 
   constructor(engine: AbstractEngine) {
     this.scene = new Scene(engine);
-    this.scene.clearColor = new Color4(0.043, 0.059, 0.102, 1);
+    this.scene.clearColor = BACKDROP;
     applyToneMapping(this.scene);
+    this.vignette = this.scene.imageProcessingConfiguration.vignetteWeight;
     this.scene.fogMode = Scene.FOGMODE_EXP2;
     this.scene.fogDensity = 0.035;
     this.scene.fogColor = new Color3(0.07, 0.1, 0.17);
     this.camera = new FreeCamera('menuCam', new Vector3(-1.2, 1.35, 4.2), this.scene);
     this.camera.minZ = 0.05;
-    this.camera.fov = 0.72;
+    this.camera.fov = FOV;
     this.camera.inputs.clear();
 
     const hemi = new HemisphericLight('menuHemi', new Vector3(0, 1, 0.3), this.scene);
@@ -119,6 +150,7 @@ export class MenuScene {
     gm.diffuseColor = Color3.FromHexString('#121827');
     gm.specularColor = Color3.Black();
     ground.material = gm;
+    this.floor = [plinth, ground];
     // (The dark monoliths and their cyan and orange light strips that stood in the haze are gone, front-end polish 5,
     // 2026-12-10: behind every menu screen they read as black slabs and stray lines, and showed through see-through
     // panels. The haze, the floor's falloff and the plinth's glow give the depth.)
@@ -334,11 +366,47 @@ export class MenuScene {
     if (this.heroRoot && !this.heroRoot.isDisposed()) this.heroRoot.rotation.y = this.baseYaw;
   }
 
-  /** Where the hero stands on screen: beside the home menu, or pushed right of a wide panel. */
-  setShot(shot: 'home' | 'side' | 'armory'): void {
+  /**
+   * Where the hero stands on screen: beside the home menu, or pushed right of a wide panel; or ('stage') where `stand` says, alone on a
+   * see-through canvas: the character page's painting, ring and shadow stand behind it.
+   */
+  setShot(shot: 'home' | 'side' | 'armory' | 'stage', stand: (() => Stand | null) | null = null): void {
+    this.setStage(shot === 'stage' ? stand : null);
+    if (shot === 'stage') {
+      this.baseYaw = this.baseGoal = HERO_YAW_SELECT;
+      return;
+    }
     // Looking down -Z, screen right is world -X: a positive target x puts the hero right of centre (the Armory: closer, at a weapon's height).
     this.goal = shot === 'home' ? { x: 0.2, tx: 0.55, y: 1.3, ty: 1.02, z: 3.3 } : shot === 'side' ? { x: 1.5, tx: 1.85, y: 1.15, ty: 0.95, z: 4.4 } : { x: 0.7, tx: 0.95, y: 1.3, ty: 1.12, z: 2.4 };
     this.baseGoal = shot === 'home' ? HERO_YAW : HERO_YAW_SELECT;
+  }
+
+  /** On and off the stage: nothing of the scene but the body, no darker corners (they are the canvas's, not the page's), its own lens; then all as it was. */
+  private setStage(stand: (() => Stand | null) | null): void {
+    const was = !!this.stand;
+    this.stand = stand;
+    if (was === !!stand) return;
+    this.scene.clearColor = stand ? new Color4(0, 0, 0, 0) : BACKDROP;
+    this.scene.imageProcessingConfiguration.vignetteWeight = stand ? 0 : this.vignette;
+    for (const m of this.floor) m.setEnabled(!stand);
+    if (stand) return;
+    this.camera.unfreezeProjectionMatrix();
+    this.camera.fov = FOV;
+    this.camera.getProjectionMatrix(true);
+  }
+
+  /** The stage's shot, still (a drifting camera would slide the feet over the page's ring). */
+  private aim(): void {
+    const s = this.stand?.();
+    // (The page isn't laid out just now, under a match's loading screen: the last aim stays.)
+    if (!s || !(s.metre > 0) || !(s.width > 0) || !(s.height > 0)) return;
+    const { fov, x, y } = stageLens(s);
+    this.camera.position.set(0, STAGE_EYE, STAGE_BACK);
+    this.camera.setTarget(new Vector3(0, STAGE_EYE, 0));
+    this.camera.unfreezeProjectionMatrix();
+    this.camera.fov = fov;
+    this.camera.getProjectionMatrix(true).multiplyToRef(Matrix.Translation(x, y, 0), this.lens);
+    this.camera.freezeProjectionMatrix(this.lens);
   }
 
   frame(dt: number): void {
@@ -347,10 +415,13 @@ export class MenuScene {
     const k = 1 - Math.exp(-dt * 4);
     for (const key of ['x', 'tx', 'y', 'ty', 'z'] as const) f[key] += (this.goal[key] - f[key]) * k;
     this.baseYaw += (this.baseGoal - this.baseYaw) * k;
-    // Slow drift around the current framing.
-    const sway = Math.sin(this.t * 0.25);
-    this.camera.position.set(f.x + sway * 0.15, f.y + Math.sin(this.t * 0.17) * 0.04, f.z);
-    this.camera.setTarget(new Vector3(f.tx + sway * 0.08, f.ty, 0));
+    if (this.stand) this.aim();
+    else {
+      // Slow drift around the current framing.
+      const sway = Math.sin(this.t * 0.25);
+      this.camera.position.set(f.x + sway * 0.15, f.y + Math.sin(this.t * 0.17) * 0.04, f.z);
+      this.camera.setTarget(new Vector3(f.tx + sway * 0.08, f.ty, 0));
+    }
     this.state.pitch = 0.06 + Math.sin(this.t * 0.6) * 0.03;
     if (this.yawSpeed !== 0) {
       this.yaw += this.yawSpeed * dt;

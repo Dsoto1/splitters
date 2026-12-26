@@ -170,6 +170,7 @@ import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
+import { Stage, stageWay } from './design/stage.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
@@ -415,6 +416,8 @@ export interface FrontEndHooks {
   /** P5: what MapMaker can do with a map (ours: a copy of your own; yours: itself; else nothing), and opening it there. */
   mapEditKind?(key: string): 'copy' | 'edit' | null;
   editMap?(key: string): void;
+  /** The 3D canvas into a place on the page (the character page's stage: design/stage.ts), and back over the window (null). */
+  placeCanvas?(host: HTMLElement | null): void;
 }
 
 /** The main menu's groups (FrontEnd.navItems). */
@@ -659,6 +662,8 @@ export class FrontEnd {
   private charSheet = false;
   /** The Armory while it's up (armory.ts, its own chunk: it takes its keys and buttons first). */
   private armory: ArmoryPage | null = null;
+  /** Character Select's stage, a trial behind `?stage=` (design/stage.ts); null without it. */
+  private stage: Stage | null = null;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** The footer's fullscreen hint label shown now, and whether the page listener for it is on. */
   private fsLabel: HTMLElement | null = null;
@@ -873,6 +878,8 @@ export class FrontEnd {
     this.footer.dataset.screen = screen;
     this.scene.setLook(this.previewed ?? this.look);
     this.scene.setShot(screen === 'home' ? 'home' : 'side');
+    this.stage?.leave();
+    this.stage = null;
     this.scene.setLoadBar(null);
     clearTimeout(this.prefetchTimer);
     // The listeners the old screen put on the page (document, window) go with it (M01b).
@@ -3672,7 +3679,10 @@ export class FrontEnd {
     const bar = el('div', { class: 'char-loadbar', id: 'char-loadbar' }, el('i'));
     bar.setAttribute('aria-hidden', 'true');
     this.scene.setLoadBar(bar);
-    return el('div', { class: 'screen characters' }, this.head('Character <em>Select</em>'), jump, grid, info, this.spinZone(), bar);
+    const page = el('div', { class: 'screen characters' }, this.head('Character <em>Select</em>'), jump, grid, info, this.spinZone(), bar);
+    const way = stageWay();
+    if (way) this.stage = new Stage(way, page, this.scene, (host) => this.hooks.placeCanvas?.(host), selected);
+    return page;
   }
 
   private prefetchTimer = 0;
@@ -3925,10 +3935,13 @@ export class FrontEnd {
 
   private preview(id: string): void {
     this.previewed = id;
-    // A phone: the details come up with the character shown (a tap on the one already up lets the sheet stay).
-    this.charSheet = true;
-    this.body.querySelector('.char-info')?.classList.add('sheet-open');
+    // A phone: the details come up with the character shown (a tap on the one already up lets the sheet stay). Not over the stage, which shows them.
+    if (!this.stage) {
+      this.charSheet = true;
+      this.body.querySelector('.char-info')?.classList.add('sheet-open');
+    }
     this.scene.setLook(id);
+    this.stage?.show(id);
     const tile = lookVariants(CORE_LOOKS, id)[0]?.id ?? id;
     for (const t of this.body.querySelectorAll<HTMLElement>('.char-tile[data-look]')) t.classList.toggle('previewing', t.dataset.look === tile);
     const info = this.body.querySelector('.char-info');
