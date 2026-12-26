@@ -24,6 +24,9 @@ a cheap score:
 - used in the last 3 s: up to −20, fading (enough to break ties, not to send anyone nearer an enemy);
 - fresh deaths: each player an enemy downed within 12 m in the last 10 s costs up to 18 (less with distance and
   age; at most twice that however many fell there): whoever killed them may still be watching;
+- an armed mine that would go off under whoever starts there (anybody's Gravity Inverter; a Proximity Mine of a side
+  they fight): −35, once however many cover it, as much as one enemy who sees the place. Never a ban: with every point
+  covered the choice is what it would be without mines (`spawnMines.test.ts`);
 - team modes on shared spawns: +6 for each living teammate out of a fight (not hurt for 4 s) within 25 m, up to
   three; and each side keeps its end of the map (`SpawnSides`: a running average of where each
   side spawned): up to ±8 for being nearer your own side's end than an enemy side's, so the sides don't swap ends
