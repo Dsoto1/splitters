@@ -136,6 +136,10 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
     await done(s);
     expect(own()).toBe(styler.groundMaterial('core.pbr_grass'));
     expect(read.mock.calls.map((c) => c[1])).toEqual([6]);
+    // (Not again with every stroke in MapMaker.)
+    show(edgeUp(doc, 300));
+    await done(s);
+    expect(read).toHaveBeenCalledTimes(1);
     expect(unevenness(patchySmall(8, UNEVEN - 1))).toBeLessThan(UNEVEN);
     expect(unevenness(patchySmall(8, 20))).toBeGreaterThan(UNEVEN);
   });
