@@ -25,7 +25,7 @@
 /* ---- the name, the motto, the list */
 #menu .tt-design .h-main { min-height: 0; min-width: 0; }
 #menu .tt-design .h-in { position: relative; box-sizing: border-box; height: 100%; padding: calc(var(--u) * 50) 0 0 calc(var(--u) * 67.6); }
-#menu .tt-design .h-logo { width: calc(var(--u) * 401.1); margin-left: calc(var(--u) * 7.4); filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 5) rgb(2 8 18 / 0.75)); }
+#menu .tt-design .h-logo { width: calc(var(--u) * 401.1); margin: 0 0 0 calc(var(--u) * 7.4); filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 5) rgb(2 8 18 / 0.75)); }
 #menu .tt-design .h-logo svg { width: 100%; height: auto; overflow: visible; }
 #menu .tt-design .h-motto { margin: calc(var(--u) * 18) 0 0 calc(var(--u) * 3.4); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-mono); letter-spacing: 0.195em; text-transform: uppercase; white-space: nowrap; color: var(--d-amber); }
 #menu .tt-design .h-nav { display: flex; flex-direction: column; align-items: flex-start; width: calc(var(--u) * 420); margin: calc(var(--u) * 27.4) 0 0; }
@@ -102,6 +102,7 @@
 #menu .tt-design .h-links { display: flex; align-items: center; gap: calc(var(--u) * 22); margin: calc(var(--d-low) * 1.2) 0 0 calc(var(--u) * 26); }
 #menu .tt-design .h-links .d-link { font-size: max(var(--d-min), calc(var(--u) * 17)); text-decoration: none; color: #a9b6cc; }
 #menu .tt-design .h-links .d-link:hover { color: var(--d-cyan); }
+html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
 #menu .tt-design .h-news { width: min(calc(var(--u) * 620), calc(100vw - 28px)); }
 
 /* ================================================================ a phone upright, a narrow window: one column, in plain pixels */
@@ -115,7 +116,7 @@
   }
   #menu .tt-design .h-head { background: #07111d; border-bottom-color: #1e2a3a; }
   #menu .tt-design .h-corner { gap: 12px; }
-  #menu .tt-design .h-corner .d-icon { width: 32px; height: 32px; }
+  #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
   #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
   #menu .tt-design .h-in { height: auto; padding: 154px 15px 17px; }
   #menu .tt-design .h-logo { width: 232.6px; margin-left: 3px; filter: drop-shadow(0 2px 4px rgb(2 8 18 / 0.8)); }
@@ -172,13 +173,13 @@
   }
   #menu .tt-design .h-head { background: #07111d; border-bottom-color: #1e2a3a; }
   #menu .tt-design .h-corner { gap: 12px; }
-  #menu .tt-design .h-corner .d-icon { width: 32px; height: 32px; }
+  #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
   #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
   #menu .tt-design .h-main { overflow: hidden auto; scrollbar-width: none; }
-  #menu .tt-design .h-in { min-height: 100%; height: auto; padding: 9px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); }
+  #menu .tt-design .h-in { min-height: 100%; height: auto; padding: 14px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); }
   #menu .tt-design .h-logo { width: 192px; margin-left: 3px; }
-  #menu .tt-design .h-motto { margin: 5px 0 0 2px; font-size: max(var(--d-min), 11px); letter-spacing: 0.045em; }
-  #menu .tt-design .h-nav { flex-flow: row wrap; width: 356px; margin-top: 8px; }
+  #menu .tt-design .h-motto { margin: 7px 0 0 2px; font-size: max(var(--d-min), 11px); letter-spacing: 0.045em; }
+  #menu .tt-design .h-nav { flex-flow: row wrap; width: 356px; margin-top: 11px; }
   #menu .tt-design .h-go { --h-lean: 9px; width: 300px; height: 46px; margin: 0 56px 4px 0; padding: 0 22px 0 14px; }
   #menu .tt-design .h-go > span { margin: -2px 0 0 13px; }
   #menu .tt-design .h-go b { font-size: 22px; }
@@ -186,6 +187,7 @@
   #menu .tt-design .h-go > svg { width: 17px; height: 15px; }
   #menu .tt-design .h-go > svg:first-child { width: 15px; height: 17px; }
   #menu .tt-design .h-entry, #menu .tt-design .h-entry.more { width: 170px; height: 44px; margin: 0 8px 0 0; padding: 0 8px; gap: 11px; }
+  #menu .tt-design .h-entry.play + .more { margin-top: 0; }
   #menu .tt-design .h-entry b { font-size: 17px; letter-spacing: 0.035em; }
   #menu .tt-design .h-entry svg { width: 17px; height: 17px; }
   #menu .tt-design .h-entry.on { box-shadow: inset 3px 0 0 var(--d-cyan); }
@@ -218,13 +220,14 @@
 
 /* ================================================================ a window too narrow for the painting's name between the list and the match: over the match */
 @media (min-width: 680px) and (max-width: 939.98px) and (min-height: 560px) {
-  #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 295); width: calc(var(--u) * 368.7); }
+  #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
 }
 /* A tablet upright: everything larger, the painting's figure in the middle. */
 @media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
-  #menu .tt-design.home { --u: max(0.64px, min(100vw / 1180, 100vh / 1400)); }
+  #menu .tt-design :is(.h-main, .h-page > .h-art) { --u: max(0.64px, min(100vw / 1000, 100vh / 1300)); }
   #menu .tt-design .h-page { --x: 0px; }
+  #menu .tt-design .h-page > .h-art { inset: 0; }
   #menu .tt-design .h-art img { object-position: 63% 0; }
-  #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 295); width: calc(var(--u) * 368.7); }
+  #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
   #menu .tt-design .h-note { left: calc(var(--u) * 67.6); }
 }

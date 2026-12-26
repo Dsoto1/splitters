@@ -26,7 +26,7 @@ const open = (o: Partial<HomeOptions> = {}, picking = false): HomePage => {
     player: () => ({ name, level: 4, picture: Promise.resolve('me.webp'), open: acts.profile }),
     account: () => account,
     options: acts.options,
-    signIn: null,
+    signIn: () => null,
     direct: { id: 'home-again', tag: 'Play again', sign: 'again', map: 'Sandgate', picture: new El('div') as unknown as HTMLElement, start: 'Start Team Deathmatch', about: '8v8 · vs bots', tip: 'Again', act: acts.direct },
     quick: {
       open: picking,
@@ -100,6 +100,15 @@ describe('where to go', () => {
     again.focus();
     expect(at()).toBe('nav-mapmaker');
     expect(lit()).toEqual(['nav-mapmaker']);
+  });
+
+  it('the mouse over an entry takes the focus along with the light, so Enter opens the one lit; not from the player or the match', () => {
+    open().focus();
+    $('#nav-online').dispatch('mouseenter');
+    expect([lit(), at()]).toEqual([['nav-online'], 'nav-online']);
+    $('#profile-badge').focus();
+    $('#nav-story').dispatch('mouseenter');
+    expect([lit(), at()]).toEqual([['nav-story'], 'profile-badge']);
   });
 
   it('split screen comes and goes with a controller: gone while it is the one lit, the next one is', () => {
@@ -254,6 +263,17 @@ describe('who plays, the match one press away, what is said once', () => {
     expect($('.h-nav')).toBe(list);
   });
 
+  it('an account found while the page is up: Sign in goes, and whoever stood on the player still does', () => {
+    let known = false;
+    const p = open({ signIn: () => (known ? null : acts.signIn) });
+    expect($('#sign-in')).toBeTruthy();
+    $('#profile-badge').focus();
+    known = true;
+    p.again();
+    expect($('#sign-in')).toBeNull();
+    expect(page.activeElement === $('#profile-badge')).toBe(true);
+  });
+
   it('Sign in only while there is somewhere to; the news in a window; the page on your data in a tab of its own', () => {
     open();
     expect($('#sign-in')).toBeNull();
@@ -261,7 +281,7 @@ describe('who plays, the match one press away, what is said once', () => {
     expect(words($('#news-card'))).toContain('What is new.');
     const privacy = $('.h-links').querySelector('a')! as unknown as { href: string; target: string };
     expect([privacy.href, privacy.target]).toEqual(['/privacy/', '_blank']);
-    open({ signIn: acts.signIn });
+    open({ signIn: () => acts.signIn });
     $('#sign-in').click();
     expect(acts.signIn).toHaveBeenCalledTimes(1);
   });
@@ -294,7 +314,7 @@ describe('who plays, the match one press away, what is said once', () => {
 
   it('no id twice, with the choices open, a note, the news', () => {
     const doubled = () => body.all().flatMap((e) => (e instanceof El && e.id ? [e.id] : [])).filter((id, i, ids) => ids.indexOf(id) !== i);
-    open({ note: { label: 'New here?', text: 'New here? A short tutorial.', offer: { start: acts.tutorial, later: acts.later }, close: acts.closed }, signIn: acts.signIn });
+    open({ note: { label: 'New here?', text: 'New here? A short tutorial.', offer: { start: acts.tutorial, later: acts.later }, close: acts.closed }, signIn: () => acts.signIn });
     expect(doubled()).toEqual([]);
     $('#nav-go').click();
     shown!.quick(true);

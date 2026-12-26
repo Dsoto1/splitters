@@ -70,8 +70,8 @@ export interface HomeOptions {
   /** Their account: in a word, where one plays ("Playing locally") and whether it still wants something from them. */
   account(): { text: string; place: string; wants: boolean };
   options(): void;
-  /** None: signed in, or there is nowhere to sign in to. */
-  signIn: (() => void) | null;
+  /** What signs them in; none: they are, or there is nowhere to sign in to. */
+  signIn(): (() => void) | null;
   direct: DirectMatch;
   quick: { open: boolean; choices(): readonly QuickChoice[]; note: string; /** The one in focus as they open. */ first(): string; tutorial(): void; practice(): void; turn(open: boolean): void };
   /** The game's version, what is new in it, and where its page on your data is. */
@@ -119,7 +119,11 @@ export function home(o: HomeOptions): HomePage {
     const b = i
       ? el('button', { type: 'button', id: x.id, class: `h-entry ${x.group}`, title: x.tip }, sign(x.sign), el('b', { textContent: x.label }))
       : el('button', { type: 'button', id: x.id, class: 'h-go', title: x.tip }, sign(x.sign), el('span', {}, el('b', { textContent: x.label }), el('small', { textContent: 'Pick a mode against bots' })), sign('go'), sign('close'));
-    b.addEventListener('mouseenter', () => light(i));
+    // (The mouse takes the focus along with the light, so Enter opens what is lit; not out of a window, nor from the player's or the match's.)
+    b.addEventListener('mouseenter', () => {
+      light(i);
+      if (nav.contains(document.activeElement)) b.focus({ preventScroll: true });
+    });
     b.addEventListener('focus', () => light(i));
     b.addEventListener('click', () => {
       light(i);
@@ -180,7 +184,8 @@ export function home(o: HomeOptions): HomePage {
     who.title = `${who.title} (${account.text}). Controller Y`;
     who.setAttribute('aria-label', who.title);
     if (account.wants) who.querySelector('small')!.replaceWith(el('small', { class: 'h-wants', textContent: account.text }));
-    const signin = o.signIn ? [link('Sign in', o.signIn, { id: 'sign-in' })] : [];
+    const enter = o.signIn();
+    const signin = enter ? [link('Sign in', enter, { id: 'sign-in' })] : [];
     if (signin[0]) signin[0].dataset.tip = 'Optional: a ToshiroPlay account (Google) gets you a username. Playing never needs one.';
     return el('div', { class: 'h-corner' }, ...signin, signButton('cog', 'Options (O, controller Menu)', () => o.options(), 'nav-options'), who);
   };
@@ -251,7 +256,10 @@ export function home(o: HomeOptions): HomePage {
   if (o.note) root.classList.add('first-visit');
   const again = () => {
     buttons.forEach((b, i) => (b.hidden = !offered(i)));
-    root.querySelector('.h-corner')!.replaceWith(corner());
+    const was = root.querySelector('.h-corner')!;
+    const had = was.contains(document.activeElement) ? document.activeElement!.id : '';
+    was.replaceWith(corner());
+    if (had) (root.querySelector<HTMLElement>(`#${had}`) ?? buttons[kept.at])?.focus({ preventScroll: true });
     place.textContent = o.account().place;
     if (!offered(kept.at)) goTo(kept.at + 1, 1);
   };

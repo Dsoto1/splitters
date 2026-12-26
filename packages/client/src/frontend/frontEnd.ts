@@ -550,7 +550,6 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
  */
 export class FrontEnd {
   private screen: ScreenId = 'home';
-  /** The main menu's highlighted item: Play to start with (one tap into a match: playNow). */
   /** The main menu's entry that is lit, kept while the page is. */
   private readonly homeKept = { at: 0 };
   /** The main menu while it is up (design/home.ts). */
@@ -1202,7 +1201,7 @@ export class FrontEnd {
         return { text: text.replace(/^✓ /, ''), place: cls === 'guest' ? 'Playing locally' : 'Signed in', wants: cls === 'pick' };
       },
       options: () => this.go('options'),
-      signIn: !currentAccount() && signInAvailable() ? () => void signIn() : null,
+      signIn: () => (!currentAccount() && signInAvailable() ? () => void signIn() : null),
       direct: this.directMatch(),
       quick: {
         open: this.quickOpen,
@@ -1571,7 +1570,7 @@ export class FrontEnd {
       {
         id: 'qp-pick',
         label: 'Pick map and rules',
-        about: 'Any map, mode, bots and rules: Custom Match',
+        about: 'Any map, mode, bots and rules',
         sign: sign('sliders'),
         act: () => {
           this.quickOpen = false;
