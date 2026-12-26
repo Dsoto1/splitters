@@ -30286,13 +30286,14 @@ async function couchHuds(browser, n, looks) {
         // (What stays up while they are down.)
         const others = ['#four-strip', '#four-lines', '#vitals', '#ammo', '.seat-tag'].flatMap((q) => [q.startsWith('#four') ? document.querySelector(q) : h.querySelector(q)]).map((e) => [e?.id || e?.className, rect(e)]);
         const hit = (x, y) => !!x && !!y && x[0] < y[2] - 1 && y[0] < x[2] - 1 && x[1] < y[3] - 1 && y[1] < x[3] - 1;
-        return { recap: !!b, watching: !!a, on: [hit(a, b) && 'the one on the other', ...others.flatMap(([k, o]) => [hit(a, o) && `watching on ${k}`, hit(b, o) && `the box on ${k}`])].filter(Boolean), inside: [a, b].every((x) => !x || (x[1] >= v[1] && x[3] <= v[3] && x[0] >= v[0] && x[2] <= v[2])) };
+        return { recap: !!b, watching: !!a, lines: getComputedStyle(h.querySelector('#powerups')).visibility, on: [hit(a, b) && 'the one on the other', ...others.flatMap(([k, o]) => [hit(a, o) && `watching on ${k}`, hit(b, o) && `the box on ${k}`])].filter(Boolean), inside: [a, b].every((x) => !x || (x[1] >= v[1] && x[3] <= v[3] && x[0] >= v[0] && x[2] <= v[2])) };
       });
       window.__downed = () => { document.querySelectorAll('#hud').forEach((h, i) => { h.querySelector('#death-recap')?.remove(); (i ? window.__couch.seats[i - 1].seat.hud : window.__cs.hud).setSpectating(null); }); };
       return out;
     });
     if (pics) await page.screenshot({ path: `${pics}/couchhuds-${n}-${w}${layout === 'side' ? '-side' : ''}-down.png` });
-    await page.evaluate(() => window.__downed());
+    const back = await page.evaluate(() => { window.__downed(); return [...document.querySelectorAll('#hud #powerups')].map((e) => getComputedStyle(e).visibility); });
+    check(down.every((d) => d.lines === 'hidden') && back.length === n && back.every((v) => v === 'visible'), `${name}: what runs out for a player stands back while they are down, and is there again after (${JSON.stringify({ down: down.map((d) => d.lines), back })})`);
     check(down.length === n && down.every((d) => d.watching && d.recap === h > 520 && d.on.length === 0 && d.inside), `${name}: whom you watch and the box about your death stand apart, clear of the strip (${JSON.stringify(down)})`);
   }
 

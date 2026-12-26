@@ -3540,6 +3540,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 @media (max-height: 600px) {
   #hud.hud-compact #powerups { bottom: calc(var(--corner) + 42px); font-size: 12px; line-height: 14px; gap: 0; }
 }
+/* (Down, or watching: the box about your death and the one about whom you watch reach over here, and nothing of these runs for
+   someone out of play.) */
+#hud.hud-compact:has(> :is(#death-recap, #spectating):not([hidden])) #powerups { visibility: hidden; }
 /* Health, about half as wide: the portrait and HP as readable as before, armour and stamina thin lines. */
 #hud.hud-compact #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 12px 4px 4px; }
 #hud.hud-compact #hud-portrait { width: 38px; height: 38px; }
