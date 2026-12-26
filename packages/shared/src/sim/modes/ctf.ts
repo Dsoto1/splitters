@@ -1,6 +1,6 @@
 import { horizontalDistance, type Vec3 } from '../../math.ts';
 import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type FlagAction, type ModeSnapshot, type RoundWinWhy } from '../../protocol.ts';
-import { CTF_SPAWN_CLEAR, TICK_RATE } from '../constants.ts';
+import { CTF_SPAWN_CLEAR, FLAG_TOUCH_RADIUS, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { REWIND_TICKS } from '../rewind.ts';
 import { CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfBotTookFlag, type SquadOf, type SquadRole } from './ctfBots.ts';
@@ -9,8 +9,7 @@ import type { SideBrief } from '../../bots/teamBrain.ts';
 import type { SpawnSpot } from '../spawns.ts';
 import type { BotGoal, BotTripSpec, ModeHost, ModeLogic } from './types.ts';
 
-/** Touching a flag: within this many metres of it (horizontally), and close in height. */
-export const FLAG_TOUCH_RADIUS = 1.3;
+export { FLAG_TOUCH_RADIUS };
 /** Capturing: the carrier within this many metres of their own flag base. */
 export const FLAG_CAPTURE_RADIUS = 1.8;
 /** Flag carriers move this much slower. */
