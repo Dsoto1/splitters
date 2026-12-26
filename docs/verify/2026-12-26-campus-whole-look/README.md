@@ -2,7 +2,7 @@
 
 26 December 2026. A copy only: nothing is placed, `maps/st_johns.json` is as it was.
 
-**Nothing found stops a landing.** One fault comes with the lists: two grass tufts stand on the gym's roof. It is my own list, and the patch lies beside this page.
+**Nothing found stops a landing.** One fault comes with the lists: two grass tufts stand on the gym's roof. It was my own list, and it is mended (below).
 The other things a player would notice stand on today's map already, or are matters of taste.
 
 ## How it was looked at
@@ -17,11 +17,11 @@ The other things a player would notice stand on today's map already, or are matt
 
 | | Place (x, z) | What | Which list | How bad | Smallest cure |
 |---|---|---|---|---|---|
-| 1 | (109.5, 28.25) and (150.5, 28.25), 9.33 m up | two grass tufts on the gym's parapet | beds, `steps-beds-mulch-2.json` | clear once seen, from the roof or an upper window; not from the ground nearby | both 0.6 to 1.4 m north: [tufts.patch](tufts.patch) |
-| 2 | (7.9, −93.4) and (8, −80) | a lamp post in the middle of the gatehouse's arch as seen from the street; and grass on both sides of its paved passage, no walk to it | today's map | the weakest view on the front street | the lamp (`prop_2778`) 4 m west; later one short walk on each side, a step of its own |
-| 3 | (24, −64) | a spruce whose branches hang over the cobbled walk and hide the clock tower's court door from the north | today's map (`prop_xksviyerzx`) | in the way of the eye, not of the feet | 3 to 4 m off the walk |
+| 1 | (109.5, 28.25) and (150.5, 28.25), 9.33 m up | two grass tufts on the gym's parapet | beds, `steps-beds-mulch-2.json` | clear once seen, from the roof or an upper window; not from the ground nearby | both 0.6 to 1.4 m north: **done** |
+| 2 | (7.9, −93.4) and (8, −80) | a lamp post in the middle of the gatehouse's arch as seen from the street; and grass on both sides of its paved passage, no walk to it | today's map | the weakest view on the front street | the lamp (`prop_2778`) 4 m west, one short walk on each side: **drafted** |
+| 3 | (24, −64) | a spruce whose branches hang over the cobbled walk and hide the clock tower's court door from the north | today's map (`prop_xksviyerzx`) | in the way of the eye, not of the feet | 3.5 m off the walk: **drafted** |
 | 4 | (68.5, −10) | a pickup stands on the brick drive between the gate piers east of the cairn | today's map (`pickup_2891`); the brick makes it plainer | small | 2 to 3 m aside, onto the grass, once somebody has looked at the drivers' ways |
-| 5 | (98.6, −60) church, (−45.5, −72) Brennock's west door, (77.6, −88) Wexcombe's south-east door | door stones of pale trim: very bright in the sun; the church's lies half across its cobbled walk, a step of up to 16 cm | places | taste | a duller stone; the church's could go, its walk reaches the door |
+| 5 | (98.6, −60) church, (−45.5, −72) Brennock's west door, (77.6, −88) Wexcombe's south-east door | door stones of pale trim: very bright in the sun; the church's lies half across its cobbled walk, a step of up to 16 cm | places | taste | the church's goes, the others in a duller stone: **done** |
 | 6 | (−64, −98…−136) | the gravel drive looks streaked at a flat angle from the crossing; near by it is good gravel | roads | small | none now |
 | 7 | (160, −58.6) | the churchyard's iron fence ends at a post on the east side, with open grass beyond | today's map; yard only set two of its panels to the ground | small | none, or panels when there is room for them (six props are left) |
 | 8 | (−130, −85) to (0, −85) and others | mulch strips very orange in the noon sun, on Low more than on High | beds | taste; the owner has said they like the strip | none |
@@ -39,14 +39,33 @@ The other things a player would notice stand on today's map already, or are matt
   door (its stone stands before it), the flagpole's base and (91.8, −57.8); none looked wrong.
 - **Missing on Low:** nothing but shadows, moss on the stones and part of the grass, as meant.
 
-## The patch
+## Mended since, 26 December, 12:20 to 13:05 UTC
 
-`git apply --unidiff-zero docs/verify/2026-12-26-campus-whole-look/tufts.patch` moves the two tufts and gives the list its new number (f61c9c35fb81 → 9717b39837f9, 23 changes as
-before). Tried through `landing-outdoors.sh <checkout> beds` on the copy as it stands after "walks": it goes on, and all six tufts at the gym's two corners stand on the ground.
-I have not run the whole rehearsal again with it. It isn't applied on this branch, because the landing reads the lists from here: the lead says when.
+- **The tufts** (`steps-beds-mulch-2.json`): all six at the gym's two corners stand on the ground.
+- **The door stones** (`steps-places.json`): the old church's is left out. Wexcombe's, Brennock's and the health centre's are laid in the rough stone of the walls
+  (`core.pbr_collegiate_rubble`), which the map holds already. Five stones tried; flagstone comes out nearly black on a block, concrete is as bright as before.
+  [Before and after](sheet-doors.jpg). The health centre's was not on the table, but was the same pale stone.
+- **New numbers in `landing-outdoors.tsv`: only these two lists,** beds-mulch-2 9717b39837f9 and places c9a18ebefe5f, the same on today's map and in the whole landing. No later list
+  changed its number.
+- **The whole rehearsal again** with both in (`halls rest`, on b0fe33e58, the lists from the commit before this page): every list "changes what it was checked to change", 2,921 blocks, 1,494 props,
+  118 kinds, 224 lights, 131 draws, 0 traps. The bots' 1,888 ways as before to the centimetre against the rehearsal with the flagstone. In lane A's `land-parts.sh` the commit line for this part
+  still says "slabs at four doors"; it is three.
+
+## The gatehouse, a small list for after the landing
+
+`steps-gatehouse.json` in `docs/verify/2026-12-24-stj-architecture/` (SEED=218), four steps: lamp 4 m west, spruce 3.5 m off the walk, a 3 m cobbled walk from the street's edge to the passage
+(10.7 m) and one from the passage to the court's walk (9.5 m). No prop, block, kind or light more, draws 131 as before, 0 traps. [Before and after](sheet-gatehouse.jpg).
+
+- **Bots' ways:** 1,888 of 1,888, none lost; ways to the flags the same to 5 cm; over all, 9 get more than 5 m shorter (at most 15.9) and one 7.2 m longer. Vehicles' ways were not counted.
+- **Flaws:** the passage's paving stands 13 to 17 cm over the end of either walk. That gutter is on today's map in the grass (10 to 14 cm), because the ground dips under the piece's edge; the walk makes it plainer.
+  From the south-west, along the street, the lamp now stands before the arch instead.
+
+## The rooms left open, judged now
+
+[Sheet](sheet-indoors.jpg). The clock tower's ground, second and top floors and three of Aldergrove's bedrooms: nothing hanging, nothing in a door's way, furnished as meant.
+**One bare spot:** Aldergrove's upper stair landing at (37…45, 33…43), some 8 by 9 m of floor and white wall with nothing in it. Not outdoors and not mine; furniture there would cost props, and six are left.
 
 ## Not proven
 
 - No movement, no game played, no other hour than noon, no real graphics card.
-- Indoors only the first look past the doors of the five halls, the gym and the pool. My standpoints in the clock tower and in an Aldergrove dormitory were bad ones (a wall, a cupboard);
-  those rooms are not judged here.
+- Indoors only the first look past the doors of the halls, the gym and the pool, and the rooms above.
