@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: a cobbled walk runs from the street through the gatehouse to the court.
 - St. Jasper's Military Academy: the drill course and the red tower stand by the north road now, the course along the field side of the road and the tower by the junction; the field's west side is open lawn with its three oaks again.
 - St. Jasper's Military Academy: the chapel has a straight middle aisle from the front doors under the gallery to the altar, a dark wooden gallery rail with pointed arches and a clock, and new stained glass over and beside the way in.
 - MapMaker: the Great Chapel Bay's gallery end can have an open middle aisle (Under the gallery): a round-headed way in line with the front doors, three shield windows on either side of it and a dark wooden gallery rail of pointed arches with a clock; the Great Chapel Front's great window can be figured glass inside, its outside the same.

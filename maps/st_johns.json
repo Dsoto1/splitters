@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_a6ikliteu6m2hwos",
-      "revision": 155,
-      "contentHash": "sha256:9487bb21f25251bebec86b4d773fca86ef63d485809d6092ea70cc24f84de3ac",
+      "versionId": "v_dxrmao3ckvri5kwv",
+      "revision": 156,
+      "contentHash": "sha256:d3132146e5bb0c072613e6208d186da6d6b688842d4e6434c1a1d1d168bff1ac",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T20:52:14.427Z"
+      "releasedAt": "2026-12-26T21:25:11.341Z"
     },
     "category": "modern"
   },
@@ -1552,9 +1552,9 @@
     {
       "id": "prop_2778",
       "position": [
-        7.853,
+        3.85,
         -0.39,
-        -93.371
+        -93.37
       ],
       "kind": "prop",
       "model": "prop.lantern_post",
@@ -6224,9 +6224,9 @@
     {
       "id": "prop_xksviyerzx",
       "position": [
-        24,
-        0.07,
-        -64
+        23.5,
+        -0.14,
+        -60.5
       ],
       "kind": "prop",
       "model": "env.conifer.spruce",
@@ -29857,6 +29857,60 @@
       "width": 2.4,
       "style": "cobble",
       "lay": true
+    },
+    {
+      "id": "path_axou5t7ljg",
+      "points": [
+        [
+          8,
+          -0.57,
+          -94.8
+        ],
+        [
+          8,
+          -0.03,
+          -90
+        ],
+        [
+          8,
+          -0.14,
+          -84.1
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 3,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_c9haok6hg9",
+      "points": [
+        [
+          8,
+          -0.17,
+          -75.9
+        ],
+        [
+          8,
+          0.06,
+          -71
+        ],
+        [
+          8,
+          -0.02,
+          -66.4
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 3,
+      "style": "cobble",
+      "lay": true
     }
   ],
   "backdrop": {
@@ -32220,10 +32274,10 @@
       "z": -1,
       "rotation": 1,
       "mirror": false,
+      "lift": 2.5,
       "seat": {
         "mode": "free"
-      },
-      "lift": 2.5
+      }
     },
     {
       "id": "setpiece_hfjecl363l",
