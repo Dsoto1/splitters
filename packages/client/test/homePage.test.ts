@@ -128,7 +128,7 @@ describe('where to go', () => {
     expect(at()).toBe('nav-story');
   });
 
-  it('Enter opens the one lit from anywhere on the page, once: held down it does nothing more; on another button it is that button’s', () => {
+  it('Enter opens the one lit from anywhere on the page, once: held down it does nothing more; on another button or a link it is that one’s', () => {
     const p = open();
     press(p, 'ArrowDown');
     page.activeElement = body;
@@ -140,6 +140,9 @@ describe('where to go', () => {
     page.activeElement = $('#home-again');
     expect(press(p, 'Enter')).toEqual({ took: false, kept: false });
     expect(press(p, 'Enter', { repeat: true })).toEqual({ took: true, kept: true });
+    page.activeElement = $('.h-links').querySelector('a');
+    expect(press(p, 'Enter')).toEqual({ took: false, kept: false });
+    expect(acts.play).toHaveBeenCalledTimes(1);
   });
 
   it('P is the Collection, O the options; with Ctrl they are the browser’s', () => {
@@ -281,8 +284,11 @@ describe('who plays, the match one press away, what is said once', () => {
     open({ note: { label: 'Set up for this device', text: 'Set up for a phone.', options, close: acts.closed } });
     $('#setup-note-options').click();
     expect(options).toHaveBeenCalledTimes(1);
+    $('#setup-note-close').focus();
     $('#setup-note-close').click();
     expect(acts.closed).toHaveBeenCalledTimes(1);
     expect($('#setup-note')).toBeNull();
+    // (It was closed from the keyboard: the keys go on in the list.)
+    expect((page.activeElement as El).id).toBe('nav-go');
   });
 });

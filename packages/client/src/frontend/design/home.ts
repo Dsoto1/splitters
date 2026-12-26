@@ -198,9 +198,11 @@ export function home(o: HomeOptions): HomePage {
 
   const noteOf = (n: HomeNote): HTMLElement => {
     const gone = () => {
+      const had = box.contains(document.activeElement);
       box.remove();
       root.classList.remove('first-visit');
       n.close();
+      if (had) page.focus();
     };
     const box = el('section', { class: 'h-note', id: 'setup-note', role: 'region', ariaLabel: n.label }, el('p', {}, ...counted(n.text)));
     const acts = el('div', { class: 'h-acts' });
@@ -284,10 +286,10 @@ export function home(o: HomeOptions): HomePage {
         if (e.key.startsWith('Arrow')) stepChoice(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1);
         else if (e.key !== 'Enter' || !e.repeat) return false;
       } else if (dir) goTo(kept.at + dir, dir);
-      // (Enter on another button, the player's or the match's, presses that one; the one held since the page before does nothing.)
-      else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      // (Enter on another button or a link, the player's, the match's, Privacy, is that one's; the one held since the page before does nothing.)
+      else if (e.key === 'Enter' && (e.repeat || !/^(a|button)$/i.test((e.target as HTMLElement | null)?.tagName ?? ''))) {
         if (!e.repeat) o.entries[kept.at]!.act();
-      } else if (e.key === 'Enter' && e.repeat) void 0;
+      }
       else if (e.key.toLowerCase() === 'p') o.entries.find((x) => x.id === 'nav-characters')?.act();
       else if (e.key.toLowerCase() === 'o') o.options();
       else if (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) page.step(isMenuKey('menuNext', e.code) ? 1 : -1);
