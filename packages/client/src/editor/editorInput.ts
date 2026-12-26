@@ -131,7 +131,7 @@ export class EditorInput {
       b.type = 'button';
       b.setAttribute('role', 'menuitem');
       b.disabled = !enabled;
-      b.innerHTML = `<span>${escapeHtml(label)}</span><kbd>${escapeHtml(keys)}</kbd>`;
+      b.innerHTML = `<span>${escapeHtml(label)}</span>${keys && `<kbd>${escapeHtml(keys)}</kbd>`}`;
       b.addEventListener('click', () => {
         close();
         run();

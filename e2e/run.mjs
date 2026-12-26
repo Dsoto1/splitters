@@ -1608,6 +1608,11 @@ async function editoruxFlow(browser) {
   }, [oldPiece.id, LEGACY_PROPS]);
   await shot('old-piece');
   check(oldCard.drawn && /Oak Barrel/.test(oldCard.title ?? '') && oldCard.model === 'Oak Barrel' && oldCard.models > 500 && oldCard.old.join() === 'prop.dungeon_barrel' && oldCard.ours && oldCard.newOld.length === 0, `a piece of the old packs on a map: its card names it, its Model list holds it and no other of theirs, Replace all offers ours and none of theirs (${JSON.stringify(oldCard)})`);
+  const idLine = await page.$$eval('#ed-inspector > small', (all) => {
+    const id = all.findLast((s) => s.textContent.startsWith('ID '));
+    return { says: id?.textContent, under: id && Math.round(id.getBoundingClientRect().top - id.previousElementSibling.getBoundingClientRect().bottom) };
+  });
+  check(idLine.says === `ID ${oldPiece.id}` && idLine.under >= 0, `its ID stands on a line of its own (${JSON.stringify(idLine)})`);
   const oldOnes = () => page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop' && e.model === 'prop.dungeon_barrel').map((e) => ({ x: e.position[0], yaw: e.yaw })));
   // (The palette's card in hand before has the arrows until something else is picked.)
   await page.evaluate(() => document.activeElement?.blur());
@@ -2055,6 +2060,8 @@ async function editoruxFlow(browser) {
     await page.mouse.click(slabPx.x, slabPx.y, { button: 'right' });
     const menu = await page.waitForSelector('#ed-ctx', { timeout: T(5000) }).then(() => page.$$eval('#ed-ctx button', (bs) => bs.map((b) => b.textContent)), () => []);
     check(menu.some((t) => /Fit ground to this/.test(t)) && menu.some((t) => /Settle onto the ground/.test(t)), `the selection menu has Fit ground to this and Settle onto the ground (${menu.length} items)`);
+    const keys = await page.$$eval('#ed-ctx kbd', (ks) => ks.map((k) => k.textContent));
+    check(keys.length > 4 && keys.every(Boolean), `the menu shows a key only where there is one (${keys.join(' ')})`);
     const levelMeshes = () => page.evaluate(() => window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('edmap_') && !m.name.startsWith('edmap_terrain') && !m.isDisposed()).map((m) => m.uniqueId));
     const meshesBefore = await levelMeshes();
     rev = await revision();

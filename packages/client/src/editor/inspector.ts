@@ -69,7 +69,7 @@ import {
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
-import { $, button, fillWhenOpened, h2, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
+import { $, button, fillWhenOpened, h2, idLine, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
@@ -327,7 +327,7 @@ export class Inspector {
     // Metal (bars, barred gates) only where the tile has some.
     const metal = !!t.surfaces?.metal || tileHasMetal(coreCatalog.get(t.tile), t);
     for (const slot of SURFACE_SLOTS) if ((slot !== 'roof' || roofed || t.surfaces?.roof) && (slot !== 'metal' || metal)) el.append(this.surfaceRow(t, slot));
-    el.append(small(`ID ${t.id}`));
+    el.append(idLine(t.id));
   }
 
   /**
