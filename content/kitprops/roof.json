@@ -667,7 +667,8 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing."
+        "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing.",
+        "2": "Look `gallery_front` (St. Jasper's chapel, owner 2026-12-26: a dark wooden gallery rail with pointed arches and a round clock on it): the front of a gallery across the same nave, 23.4 m wide and 1.1 m high: a casing round a parapet a metre high. A moulding along the foot, 34 pointed arches cut 9 cm into the wood, a broad cap, a round clock 1.06 m across in the middle; plain boards towards the gallery. The foot is the gallery's floor. Collides as nothing: the parapet inside it does."
       },
       "size": [
         23.4,
@@ -705,6 +706,31 @@
             "boards": "#5b3f29",
             "beam": "#35241a",
             "stone": "#b8ad98"
+          }
+        },
+        {
+          "index": 1,
+          "name": "gallery_front",
+          "seed": 35102,
+          "look": {
+            "wood": "#5a3a25",
+            "hollow": "#23160f",
+            "trim": "#6b4630",
+            "inside": "#4a3020",
+            "dial": "#efe8d4",
+            "ring": "#a8823a",
+            "hands": "#1d1e20"
+          },
+          "set": {
+            "shape": "gallery",
+            "bays": 36,
+            "deep": 0.09,
+            "top": 1.1,
+            "clock": 0.53,
+            "time": [
+              10,
+              10
+            ]
           }
         }
       ]
