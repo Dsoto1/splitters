@@ -8,3 +8,23 @@
 4. **Four players**: lying 4 m from player 1 at dusk, small and dark on grass; somebody sent back.
 5. **The flag** dropped at the mine: the ring and the lines in player 1's view alone.
 6. **In the hands, thrown, landed, the pickup.** (Thrown shows the plain disc: its model was still on its way in, the clock being stepped faster than files load.)
+
+## 7 and 8: as easy to find as a Proximity Mine (04:10 UTC)
+
+Once armed, the two gold rims glow steadily (never brighter than the Proximity Mine's red light) and a dark foot slides
+out under them, for pale ground by day. Both mines in the same spot, one player's quarter of a four-way screen (640 × 360),
+noon, dusk and night, grass and gravel, 4 m and 8 m. Sheet 7 enlarges the spot (each pixel shown larger); sheet 8 is the
+quarter view as it is. Sheets 1 to 6 show the mine before this change.
+
+How much each stands out from the bare ground (sum of colour differences / strongest pixels):
+
+| | Proximity Mine | Rewind Mine before | now |
+|---|---|---|---|
+| grass, dusk, 4 m | 914 / 66 | 3468 / 43 | 4333 / 59 |
+| grass, dusk, 8 m | 293 / 38 | 479 / 30 | 1358 / 60 |
+| gravel, dusk, 8 m | 296 / 32 | 292 / 26 | 878 / 57 |
+| gravel, night, 8 m | 188 / 24 | 226 / 19 | 725 / 48 |
+| grass, noon, 8 m | 894 / 42 | 692 / 43 | 897 / 45 |
+| gravel, noon, 8 m | 1110 / 46 | 319 / 27 | 711 / 35 |
+
+Noon on pale gravel at 8 m is the one place it still measures under the Proximity Mine, whose body is all black.
