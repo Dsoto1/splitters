@@ -177,6 +177,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.tactile_paving', displayName: 'Tactile Paving', category: 'Tile', pattern: 'tactile', base: '#d6a416', accent: '#5e4c26', scale: 0.8, shine: 0.1, surface: 'concrete', ballistic: 'stone' },
   // design: One storey (4 m) a repeat, the paint across the middle of it. Abstract shapes only (a cloud, a bolt, a wave, a zigzag scribble, dots, a ring, runs of paint): no letters, words, logos or real marks. Base: the brick; accent: the mortar.
   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
+  // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
+  { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
   { id: 'core.damaged_plaster', displayName: 'Damaged Plaster', category: 'Stone', pattern: 'spalled_plaster', base: '#d9d2c0', accent: '#94503c', scale: 4, shine: 0.05, surface: 'plaster' },
   // section: ART01 Natural Terrain

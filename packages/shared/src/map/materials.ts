@@ -131,6 +131,8 @@ export const PATTERN_IDS = [
   'graffiti',
   /** Style Pack 14: painted plaster fallen away in patches to the brick behind (the accent). */
   'spalled_plaster',
+  /** Painted level boards worn through to the wood (the accent) in ragged lanes running down (512 px over 8 m). */
+  'worn_boards',
   /** ART01 Natural Terrain: wind-rippled sand, asymmetric ripples with wandering crests (128 px over 3 m). */
   'ripples',
   /** ART01 Natural Terrain: dry red clay, a mottle paler and darker than the base, drying cracks in patches (128 px, laid over 6 m). */
