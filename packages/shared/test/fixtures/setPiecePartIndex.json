@@ -32,6 +32,7 @@
  "setpiece.chapel_great_rear_roof#6": "block 0.6364x0.3x1.46 {\"role\":\"trim\"}",
  "setpiece.chapel_great_rear_roof#7": "block 0.86x0.3x0.8202 {\"role\":\"trim\"}",
  "setpiece.chapel_great_rear_roof#9": "block 0.495x0.3x1.36 {\"role\":\"trim\"}",
+ "setpiece.clock_tower_forward#0": "tile gothic.clock_tower_forward 0,0,0",
  "setpiece.crossroads_plaza#10": "prop prop.yard_lamp",
  "setpiece.crossroads_plaza#15": "prop kit.seat.bench",
  "setpiece.crossroads_plaza#16": "prop prop.yard_lamp",
@@ -57,6 +58,9 @@
  "setpiece.dorm_entry_bay#38": "prop prop.hm_houseplant_tall",
  "setpiece.gym_front#118": "prop prop.hm_toilet",
  "setpiece.gym_front#119": "prop prop.hm_toilet",
+ "setpiece.library_end_bay_2#39": "tile core.hall_end_round_stair 0,0,0",
+ "setpiece.library_faceted_end#105": "tile core.hall_bay_2_porch 0,0,0",
+ "setpiece.library_faceted_end#108": "tile core.hall_end_round_door 0,1,0",
  "setpiece.loading_dock#12": "prop prop.pallet",
  "setpiece.loading_dock#13": "prop kit.crate.wood_long",
  "setpiece.loading_dock#14": "prop kit.crate.cargo_stack",
@@ -71,5 +75,7 @@
  "setpiece.pool_locker_wing#26": "prop prop.hm_toilet",
  "setpiece.pool_locker_wing#35": "prop prop.hm_shower",
  "setpiece.pool_locker_wing#36": "prop prop.hm_shower",
- "setpiece.pool_locker_wing#37": "prop prop.hm_toilet"
+ "setpiece.pool_locker_wing#37": "prop prop.hm_toilet",
+ "setpiece.stair_end_bay_roof#18": "prop kit.door.oak_open",
+ "setpiece.stair_end_bay_roof#31": "block 8x0.2x8 core.pbr_plaster_white"
 }
