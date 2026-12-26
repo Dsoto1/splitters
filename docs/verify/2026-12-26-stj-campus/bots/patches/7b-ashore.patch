@@ -1,0 +1,216 @@
+From f685133ad8cbd4e7a35a14d6a56040047ed37000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 15:54:02 +0000
+Subject: [PATCH 3/3] ASHORE: a bot out of its depth gets out of the water
+ first, shooting as it goes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ docs/BOTS.md                           |  5 ++
+ packages/shared/src/bots/brain.ts      | 61 ++++++++++++++++++++++
+ packages/shared/test/botAshore.test.ts | 71 ++++++++++++++++++++++++++
+ 3 files changed, 137 insertions(+)
+ create mode 100644 packages/shared/test/botAshore.test.ts
+
+diff --git a/docs/BOTS.md b/docs/BOTS.md
+index cfc30b915a..30deeedd25 100644
+--- a/docs/BOTS.md
++++ b/docs/BOTS.md
+@@ -1918,6 +1918,11 @@ bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body fr
+ reaches dry ground that routes on, and one steering for that very place gets there too (a body slides along a bank), a one-way link goes in. Nothing routes into the lake by
+ it, and a map whose beds have a way out gets none. `NavWorld.escapes` never hops from ground that routes to the main area into deep water. `navBedExits.test.ts`.
+ 
++**Out of the water first** (ASHORE, 2026-12-26). Out of its depth in a fight, a bot makes for its order's goal, or the nearest dry place, and shoots as it goes (`wayAshore`; at a ladder out it faces the ladder and finishes the climb);
++not when that goal lies in the water itself. As it gets in it drops a route it had along dry ground (`outOfDepth`: off a jetty it swam on the spot under the next corner, over
++its head). On its way up a steep bank it finishes the climb before it plans again (`onBankLeg`, as on a ladder: a route planned halfway up began at the bank's foot, and it went
++down and up again). `botAshore.test.ts`.
++
+ ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
+ The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
+ then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the
+diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
+index 59a274faf1..e9e646582d 100644
+--- a/packages/shared/src/bots/brain.ts
++++ b/packages/shared/src/bots/brain.ts
+@@ -1385,6 +1385,10 @@ export class BotBrain {
+   private jumpNext = false;
+   /** The tick its head went under water, or -1 (upForAir). */
+   private underSince = -1;
++  /** Out of its depth on foot last tick (outOfDepth). */
++  private afloat = false;
++  /** The dry place it makes for while it fights out of its depth (wayAshore; null: none), and until when. */
++  private ashore: { to: Vec3 | null; until: number } | null = null;
+   private lastPos: Vec3 | null = null;
+   /** The tick of the previous think (big matches skip some ticks for bots with nobody to fight). */
+   private lastThinkTick = 0;
+@@ -3298,11 +3302,24 @@ export class BotBrain {
+       wantFire = true;
+     };
+ 
++    const ashore = this.outOfDepth(view) && this.state === 'engage' ? this.wayAshore(view) : null;
+     switch (this.state) {
+       case 'engage':
+       case 'cover':
+       case 'retreat': {
+         const t = target;
++        // Out of its depth: out of the water first, shooting as it goes, rather than fighting on the spot in it.
++        if (ashore) {
++          moveYaw = this.followPathTo(view, ashore, false);
++          if (moveYaw !== null) {
++            // (At a ladder it faces that: aiming at them it stood at its foot and never climbed.)
++            if (t && !this.onLadderLeg()) aimAtTarget(t);
++            else this.turnToward(moveYaw, 0);
++            lookDone = true;
++            break;
++          }
++          this.ashore = { to: null, until: tick + TICK_RATE * 5 };
++        }
+         if (!t) {
+           const threat = this.lastKnown?.pos ?? this.threatFrom;
+           if (this.state === 'retreat' && !this.cover && this.retreatGoal) {
+@@ -7484,6 +7501,13 @@ export class BotBrain {
+     return steep(i > 0 ? this.path[i - 1] : undefined, c) || steep(c, this.path[i + 1]);
+   }
+ 
++  /** On its way up a bank out of deep water too steep for the navmesh (nav/bedExits.ts): the route's leg from under water to dry ground. */
++  private onBankLeg(view: BotWorldView): boolean {
++    const a = this.pathIndex > 0 ? this.path[this.pathIndex - 1] : undefined;
++    const b = this.path[this.pathIndex];
++    return !!view.deepAt && !!a && !!b && b.y - a.y > 1 && b.y - a.y > horizontalDistance(a, b) * 0.5 && view.deepAt(a) && !view.deepAt(b);
++  }
++
+   // ------------------------------------------------------------------ navigation
+ 
+   /** Follow a navmesh path to `goal`; returns the world yaw to move along, or null when there is nowhere to go. */
+@@ -7611,6 +7635,9 @@ export class BotBrain {
+       replan = false;
+       this.ladderHolds++;
+     }
++    // Up a lake's steep bank likewise: planned halfway up, off the navmesh, a route began at the bank's foot, and the bot
++    // went down and up again with every new goal.
++    if (replan && !exhausted && !navChanged && this.onBankLeg(view)) replan = false;
+     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
+     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
+     if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH && !this.shutInFor(view, goal)) {
+@@ -8030,6 +8057,40 @@ export class BotBrain {
+     return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
+   }
+ 
++  /**
++   * Out of its depth, on foot. As it gets in, a route it had along dry ground is dropped, to be planned again from here:
++   * off a jetty it swam on the spot under the next corner over its head.
++   */
++  private outOfDepth(view: BotWorldView): boolean {
++    const me = view.self;
++    const was = this.afloat;
++    // (On the rungs of a ladder out of it, still: it finishes the climb before it fights on.)
++    this.afloat = !me.riding && (me.climbing ? !!this.ashore?.to : !!view.deepAt?.(me.pos));
++    if (!this.afloat) this.ashore = null;
++    else if (!was && this.path.length && !this.path.slice(Math.max(0, this.pathIndex - 1), this.pathIndex + 1).some((p) => view.deepAt!(p))) {
++      this.path = [];
++      this.goal = null;
++      this.lastPathTick = -Infinity;
++    }
++    return this.afloat;
++  }
++
++  /** Where a bot fighting out of its depth makes for: its order's goal, else the nearest dry place; null when that goal lies in the water itself, or no route leads out. */
++  private wayAshore(view: BotWorldView): Vec3 | null {
++    const goal = view.orderGoal?.pos;
++    if (goal && view.deepAt!(goal)) return null;
++    if (this.ashore && (view.tick < this.ashore.until || view.self.climbing)) return this.ashore.to;
++    const me = view.self.pos;
++    let to = goal && view.nav.reachable(me, goal) ? { ...goal } : null;
++    if (!to) {
++      const dry = view.nav.mainPlaces().filter((p) => horizontalDistance(p, me) < 60 && !view.deepAt!(p));
++      dry.sort((a, b) => horizontalDistance(a, me) - horizontalDistance(b, me));
++      to = dry.find((p) => view.nav.reachable(me, p)) ?? null;
++    }
++    this.ashore = { to, until: view.tick + TICK_RATE * 5 };
++    return to;
++  }
++
+   /** Long under water: up for air, as a player holds jump, on its way still; until its head is out. (It drowned on the bed: nothing told it to swim up.) */
+   private upForAir(view: BotWorldView): boolean {
+     const me = view.self;
+diff --git a/packages/shared/test/botAshore.test.ts b/packages/shared/test/botAshore.test.ts
+new file mode 100644
+index 0000000000..771b38fd82
+--- /dev/null
++++ b/packages/shared/test/botAshore.test.ts
+@@ -0,0 +1,71 @@
++// A bot out of its depth with a way out: out of the water first (docs/BOTS.md, "Deep water"). On Norman Shores bots fought on the spot in the lake
++// until they were shot, and one that fell off the jetty swam on the spot under its route's next corner, 4 m over its head.
++import { beforeAll, expect, it } from 'vitest';
++import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, horizontalDistance, initPhysics, newTerrain, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
++import { Match, initNavigation, type Combatant } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++/** A lake 3 m deep and 24 m wide with 45° banks (`ladder`: upright ones, and a ladder at the east side); `jetty`: a deck from the east shore over its middle. */
++function lake(jetty: boolean, ladder = false): MapDocument {
++  const terrain = newTerrain(96, 1);
++  const [x0, z0] = terrain.origin;
++  for (let i = 0; i < terrain.heights.length; i++) {
++    const x = x0 + (i % terrain.cols) * terrain.spacing;
++    const z = z0 + Math.floor(i / terrain.cols) * terrain.spacing;
++    terrain.heights[i] = Math.round(100 * Math.max(-3, Math.min(0, (Math.max(Math.abs(x), Math.abs(z)) - 15) * (ladder ? 6 : 1))));
++  }
++  const map = makeMap([], [[-40, 0, 0], [40, 0, 0]]);
++  const water = { id: 'lake_1', kind: 'water', position: [0, -3, 0], size: [36, 2.7, 36], liquid: 'water' } as MapEntity;
++  const deck = { id: 'deck_1', kind: 'block', position: [9, -0.2, 0], size: [22, 0.3, 4], material: 'wood' } as unknown as MapEntity;
++  const quay = { id: 'quay_1', kind: 'block', position: [14.5, -3, 0], size: [3, 3, 6], material: 'concrete' } as unknown as MapEntity;
++  const rungs = { id: 'ladder_1', kind: 'ladder', position: [12.9, -3, 0], yaw: -Math.PI / 2, height: 3 } as unknown as MapEntity;
++  return { ...map, terrain, entities: [...map.entities, water, ...(jetty ? [deck] : []), ...(ladder ? [quay, rungs] : [])] };
++}
++
++const dry = (c: Combatant) => c.move.grounded && c.move.pos.y > -0.4;
++
++it.each([['a steep bank', false], ['a ladder', true]] as const)('gets out of the water by %s in a fight, rather than fighting on in it', (_, ladder) => {
++  const match = new Match(lake(false, ladder), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 }, 1);
++  match.addBot('b', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true);
++  match.addBot('foe', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true);
++  const [b, foe] = match.combatants() as [Combatant, Combatant];
++  const idle = foe.bot!.think.bind(foe.bot!);
++  foe.bot!.think = (v) => ({ ...idle(v), forward: 0, right: 0, buttons: 0 });
++  b.move = { pos: { x: 6, y: -2.9, z: 0 }, velY: 0, grounded: false };
++  let out = -1;
++  for (let t = 0; t < 60 * 25 && out < 0; t++) {
++    foe.move = { pos: ladder ? { x: 8, y: 0, z: 20 } : { x: 24, y: 0, z: 0 }, velY: 0, grounded: true };
++    foe.health = b.health = 100;
++    match.step();
++    if (dry(b)) out = t / 60;
++  }
++  match.destroy();
++  expect(out).toBeGreaterThan(0);
++});
++
++it('plans its way anew when it falls off a jetty', () => {
++  const match = new Match(lake(true), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 }, 1);
++  match.addBot('b', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true);
++  const b = match.combatants()[0] as Combatant;
++  const goal: Vec3 = { x: 0, y: 0.1, z: 0 };
++  const think = b.bot!.think.bind(b.bot!);
++  b.bot!.think = (v) => think({ ...v, orderGoal: { pos: goal, radius: 1.5 } } as typeof v);
++  b.move = { pos: { x: 24, y: 0, z: 0 }, velY: 0, grounded: true };
++  let fell = -1;
++  let back = -1;
++  for (let t = 0; t < 60 * 60 && back < 0; t++) {
++    b.health = 100;
++    match.step();
++    if (fell < 0 && b.move.pos.x < 8) {
++      fell = t;
++      b.move = { pos: { x: b.move.pos.x, y: -2.5, z: 0 }, velY: 0, grounded: false };
++    } else if (fell >= 0 && dry(b) && horizontalDistance(b.move.pos, goal) < 2) back = (t - fell) / 60;
++  }
++  match.destroy();
++  expect(fell).toBeGreaterThan(0);
++  expect(back).toBeGreaterThan(0);
++  // (12 s; 17 with the route it had along the jetty.)
++  expect(back).toBeLessThan(15);
++});
+-- 
+2.43.0
+

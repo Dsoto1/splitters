@@ -4,7 +4,7 @@ D={(r['label'],r['id'],r['seed']):r for r in R};labs=list(dict.fromkeys(r['label
 K=[('stuck',lambda r:r['stuck']),('of them wet',lambda r:r['stuckWet']),('wet secs',lambda r:r['wetSecs']),('drowned',lambda r:r['drowned']),('kills',lambda r:r['kills']-r['drowned']),('stays',lambda r:len(r['stays']))]
 for id in dict.fromkeys(r['id'] for r in R):
   for k,g in K:
-    row=f'{id[:10]:10} {k:12}'
+    row=f'{id[-18:]:18} {k:12}'
     for l in sorted(labs):
       S=[s for s in range(1,41) if (l,id,s) in D]
       if not S: continue

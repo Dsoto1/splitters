@@ -1,0 +1,59 @@
+From c5d09f70109f1e289f19045fe8f0843f176d3361 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 15:54:01 +0000
+Subject: [PATCH 2/3] NO-HOP-IN: a bot never hops off the shore into deep water
+ to reach a goal
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ docs/BOTS.md                             | 2 +-
+ packages/shared/src/nav/index.ts         | 3 ++-
+ packages/shared/test/navBedExits.test.ts | 6 ++++++
+ 3 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/docs/BOTS.md b/docs/BOTS.md
+index 6cff18fc47..cfc30b915a 100644
+--- a/docs/BOTS.md
++++ b/docs/BOTS.md
+@@ -1916,7 +1916,7 @@ Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`)
+ **Ways out of a lake** (BED-EXITS, 2026-12-26). A body walks up 50°, the navmesh ends at about 37°: where a lake's banks lie between, no route left its bed, and a
+ bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body from the bed's edges straight out with the real movement as the map's links are made; where it
+ reaches dry ground that routes on, and one steering for that very place gets there too (a body slides along a bank), a one-way link goes in. Nothing routes into the lake by
+-it, and a map whose beds have a way out gets none. `navBedExits.test.ts`.
++it, and a map whose beds have a way out gets none. `NavWorld.escapes` never hops from ground that routes to the main area into deep water. `navBedExits.test.ts`.
+ 
+ ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
+ The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
+diff --git a/packages/shared/src/nav/index.ts b/packages/shared/src/nav/index.ts
+index 82aeff63e5..f50a9d7597 100644
+--- a/packages/shared/src/nav/index.ts
++++ b/packages/shared/src/nav/index.ts
+@@ -1898,7 +1898,8 @@ export class NavWorld {
+       if (toGoal[i]) return NO_ESCAPE;
+       safe = toMain[i] === 1;
+     }
+-    const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || toMain[poly] === 1);
++    // (Nor from such ground into deep water: a lake with ways out up its banks routes back too, bedExits.ts.)
++    const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || (toMain[poly] === 1 && !this.deepPolys().has(poly)));
+     const goalComp = this.routesNow().comp[goalIdx]!;
+     const spot = `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`;
+     const key = `${on ? s.nearestRef : spot}>${goalComp}${kind ? `:${kind}` : ''}`;
+diff --git a/packages/shared/test/navBedExits.test.ts b/packages/shared/test/navBedExits.test.ts
+index adbfe64f18..2cd0b2b998 100644
+--- a/packages/shared/test/navBedExits.test.ts
++++ b/packages/shared/test/navBedExits.test.ts
+@@ -41,4 +41,10 @@ describe('a lake with steep banks', () => {
+     expect(ways(lake(45, null))).toEqual({ out: false, into: false });
+     expect(ways(lake(45, 'lava'))).toEqual({ out: false, into: false });
+   });
++  it('is no place to hop into from the shore, though it leads back out now', () => {
++    const { nav, physics } = mapNavigation(lake(45, 'water'));
++    expect(nav.escapes({ x: 15.8, y: 0, z: 0 }, { x: 3, y: -3, z: 2 }, () => true)).toEqual([]);
++    physics.free();
++    nav.destroy();
++  });
+ });
+-- 
+2.43.0
+
