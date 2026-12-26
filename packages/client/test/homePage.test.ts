@@ -291,4 +291,18 @@ describe('who plays, the match one press away, what is said once', () => {
     // (It was closed from the keyboard: the keys go on in the list.)
     expect((page.activeElement as El).id).toBe('nav-go');
   });
+
+  it('no id twice, with the choices open, a note, the news', () => {
+    const doubled = () => body.all().flatMap((e) => (e instanceof El && e.id ? [e.id] : [])).filter((id, i, ids) => ids.indexOf(id) !== i);
+    open({ note: { label: 'New here?', text: 'New here? A short tutorial.', offer: { start: acts.tutorial, later: acts.later }, close: acts.closed }, signIn: acts.signIn });
+    expect(doubled()).toEqual([]);
+    $('#nav-go').click();
+    shown!.quick(true);
+    expect($('#quick-play')).toBeTruthy();
+    expect(doubled()).toEqual([]);
+    $('#news').click();
+    expect(doubled()).toEqual([]);
+    shown!.again();
+    expect(doubled()).toEqual([]);
+  });
 });
