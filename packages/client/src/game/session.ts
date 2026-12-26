@@ -3738,6 +3738,9 @@ export class GameSession {
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
           if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
+          // (Back in play: the box about your death goes here too. Down and back between two pictures, the page behind another
+          // tab, the loop below never saw you out of play, and the box stayed up for the whole new life.)
+          if (ev.e === 'spawn' && ev.s === this.slot) this.hideRecap();
           // Random characters: this life's look (the roster has the one they had when it was sent).
           if (ev.e === 'spawn' && this.rouletteHud) {
             // Roulette: this life's roll (a tiny body is drawn and predicted smaller), and the cards it is dealt next,

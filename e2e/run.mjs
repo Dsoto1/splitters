@@ -30168,13 +30168,16 @@ async function couchHuds(browser, n, looks) {
   await sim(page, (m, me) => {
     const foe = m.combatants().find((c) => c.kind !== 'human' && m.hostile(c, me));
     m.kill(me, foe ?? null, 'core.rifle');
-    me.respawnTick = m.tick + 30;
+    // (Down until the box has been seen.)
+    me.respawnTick = m.tick + 60 * 600;
     // (And nobody of the squad after that: the mission would end with its last life.)
     globalThis.__up = setInterval(() => { for (const c of m.combatants()) if (c.alive) c.health = c.maxHealth; }, 5);
   });
   const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: T(20000) }).then(() => true, () => false);
-  const styled = await until(() => window.__cs.local.alive && !!document.getElementById('death-recap'));
-  check(styled, `${who} players: player 1 has been down and is back (${styled})`);
+  const boxed = await until(() => !!document.querySelector('#death-recap:not([hidden])'));
+  await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+  const back = await until(() => window.__cs.local.alive && !!document.getElementById('death-recap')?.hidden);
+  check(boxed && back, `${who} players: player 1 has been down, with the box about it, and is back without it (${boxed}, ${back})`);
   const slots = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
 
   // Each player's own five, in their own view alone: only the second's run, and then the radar sweep, which is the side's.
@@ -32929,6 +32932,19 @@ async function pingrecapFlow(browser) {
     await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
     const gone = await page.waitForFunction(() => window.__cs.local.alive && document.getElementById('death-recap')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
     check(gone, `${label}: back in play, the recap goes`);
+    // Down and back between two pictures, as with the page behind another tab: it doesn't stay over the new life either.
+    await page.evaluate(() => void (window.__recap = null));
+    await sim(page, (m, me) => {
+      const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+      me.shieldUntil = 0;
+      me.armor = 0;
+      m.damage(me, 500, f, 'core.rifle', true);
+      me.respawnTick = m.tick + 1;
+    });
+    const told = await page.waitForFunction(() => !!window.__recap && window.__cs.local.alive, null, { timeout: T(20000) }).then(() => true, () => false);
+    await frames(page, 4);
+    const stays = await page.evaluate(() => !document.getElementById('death-recap').hidden);
+    check(told && !stays, `${label}: down and back between two pictures, the recap doesn't stay (${told}, ${stays})`);
     if (!tap) {
       // The match's last hit is the one that downs you: your death and the end come in one step (Zombies alone: always).
       await sim(page, (m, me) => {
