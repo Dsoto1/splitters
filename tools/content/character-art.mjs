@@ -1,0 +1,176 @@
+// The painted characters of the Characters page (docs/design/MENU_REDESIGN.md): from each painting named in
+// content/character-art.json one backdrop for the stage and one square tile for the grid, cut and sized as it says.
+//
+//   node tools/content/character-art.mjs <folder>   make the pictures from the paintings in it (<look>.png)
+//   node tools/content/character-art.mjs            write the page's table again (from the manifest and the lock)
+//   node tools/content/character-art.mjs --check    fail when a look, a crop, a picture or the table isn't right (content:check)
+//
+// Writes  packages/client/public/art/characters/<look>.webp        the whole painting, behind the live figure
+//         packages/client/public/art/characters/<look>.tile.webp   its square in the grid
+//         content/character-art.lock.json                          what was made from what; content:build puts it on the provenance ledger
+//         packages/client/src/frontend/design/characterArt.generated.ts   the files (with a hash, as portraitIndex.ts has them) and where they show
+//
+// The paintings never ship and are in no folder here, only in the repository's history:
+//   git fetch origin refs/keep/menu-portraits
+//   git archive 266e854186 docs/audits/gpt/menu-reference/portraits | tar x -C <a folder> --strip-components 5
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { isPlayable, isQueued, readManifests } from './character-manifests.mjs';
+import { readLock, writeLock } from './lockfile.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const MANIFEST = join(ROOT, 'content/character-art.json');
+const LOCK = join(ROOT, 'content/character-art.lock.json');
+const TABLE = join(ROOT, 'packages/client/src/frontend/design/characterArt.generated.ts');
+const PUBLIC = join(ROOT, 'packages/client/public');
+const DIR = 'art/characters';
+/** The boxes the crops are made for (width by height). */
+export const BOXES = { grid: [1, 1], backdrop: [985, 750], phone: [390, 317] };
+/** The best quality a picture gets (the shipped portraits have it too), and the least it may come to within its bytes. */
+const QUALITY = { most: 84, least: 50 };
+
+const sha = (data) => createHash('sha256').update(data).digest('hex');
+export const fileOf = (look, kind) => `${DIR}/${look}${kind === 'tile' ? '.tile' : ''}.webp`;
+
+/** What a box shows of a painting (px of the painting): CSS's `x% y% / width%`, the height following the picture's own shape. */
+export function cropOf([x, y, width], [boxW, boxH], paintW, paintH) {
+  const scale = (boxW * width) / 100 / paintW; // px of the box per px of the painting
+  const w = boxW / scale;
+  const h = boxH / scale;
+  // (x + 0: a −0 from a position of 0 % reads as 0.)
+  return { left: ((paintW - w) * x) / 100 + 0, top: ((paintH - h) * y) / 100 + 0, width: w, height: h };
+}
+
+/** The best quality (whole steps) whose picture stays within `maxBytes`. */
+async function encode(picture, maxBytes) {
+  let best = null;
+  let [low, high] = [QUALITY.least, QUALITY.most];
+  // (The best first: most tiles have room for it.)
+  for (let quality = high; low <= high; quality = Math.floor((low + high + 1) / 2)) {
+    const data = await picture.clone().webp({ quality, smartSubsample: true }).toBuffer();
+    if (data.length <= maxBytes) {
+      best = { data, quality };
+      low = quality + 1;
+    } else high = quality - 1;
+  }
+  return best;
+}
+
+/** What is wrong with the manifest, the lock and the crops (nothing: an empty list). */
+export function artProblems(manifest, lock, characters) {
+  const out = [];
+  const have = new Map(lock.files.map((f) => [f.file, f]));
+  for (const [look, art] of Object.entries(manifest.looks)) {
+    const at = `content/character-art.json: ${look}`;
+    if (!characters.some((m) => m.look === look && !isQueued(m) && isPlayable(m))) out.push(`${at}: no character in play has this look`);
+    for (const kind of ['backdrop', 'tile']) {
+      const f = have.get(fileOf(look, kind));
+      const crop = kind === 'tile' ? art.grid : undefined;
+      if (!f || f.sourceSha256 !== art.sha256 || JSON.stringify(f.crop) !== JSON.stringify(crop) || f.width !== manifest.pictures[kind].width) {
+        out.push(`${at}: its ${kind} isn't made from this painting and crop (run node tools/content/character-art.mjs <the paintings' folder>)`);
+        continue;
+      }
+      if (kind === 'tile') continue;
+      // Every box is filled by the painting: no edge of it shows.
+      for (const [name, box] of Object.entries(BOXES)) {
+        const c = cropOf(art[name] ?? art.backdrop, box, f.width, f.height);
+        if (c.left < 0 || c.top < 0 || c.left + c.width > f.width + 0.01 || c.top + c.height > f.height + 0.01) out.push(`${at}: \`${name}\` reaches past the painting's edge`);
+      }
+    }
+  }
+  for (const f of have.keys()) if (!Object.keys(manifest.looks).some((look) => f === fileOf(look, 'backdrop') || f === fileOf(look, 'tile'))) out.push(`${f}: in content/character-art.lock.json but not in content/character-art.json`);
+  return out;
+}
+
+/** The page's table. */
+export function renderTable(manifest, lock) {
+  const css = ([x, y, w]) => `${x}% ${y}% / ${w}%`;
+  const name = (look, kind) => {
+    const f = lock.files.find((g) => g.file === fileOf(look, kind));
+    return `${f?.file.slice(DIR.length + 1)}?v=${f?.sha256.slice(0, 10)}`;
+  };
+  const lines = Object.keys(manifest.looks)
+    .sort()
+    .map((look) => {
+      const art = manifest.looks[look];
+      return `  '${look}': { tile: '${name(look, 'tile')}', backdrop: '${name(look, 'backdrop')}', at: '${css(art.backdrop)}', phone: '${css(art.phone ?? art.backdrop)}' },`;
+    });
+  return `// Generated by tools/content/character-art.mjs from content/character-art.json. Do not edit by hand.
+
+/**
+ * A painted character: its square for the grid's tile, the painting for the stage behind the live figure, and what the
+ * stage shows of it (a CSS background's position and size; \`phone\`: on an upright phone).
+ */
+export interface CharacterArt {
+  tile: string;
+  backdrop: string;
+  at: string;
+  phone: string;
+}
+
+/** By look, the files under public/${DIR}/, with a hash of each (so a new picture is fetched, not a cached old one). */
+export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
+${lines.join('\n')}
+};
+`;
+}
+
+/** Make a painting's two pictures; the lock's lines for them. */
+async function make(look, art, manifest, folder, title) {
+  const src = `${look}.png`;
+  const data = readFileSync(join(folder, src));
+  if (sha(data) !== art.sha256) throw new Error(`${join(folder, src)} isn't the painting the owner chose (its sha256 is another: content/character-art.json)`);
+  const painting = sharp(data).removeAlpha();
+  const { width: W, height: H } = await painting.metadata();
+  const files = [];
+  for (const kind of ['backdrop', 'tile']) {
+    const { width, maxBytes } = manifest.pictures[kind];
+    let picture = painting.clone();
+    if (kind === 'tile') {
+      const c = cropOf(art.grid, BOXES.grid, W, H);
+      const size = Math.round(c.width);
+      picture = picture.extract({ left: Math.min(W - size, Math.round(c.left)), top: Math.min(H - size, Math.round(c.top)), width: size, height: size });
+    }
+    if (W > width || kind === 'tile') picture = picture.resize({ width });
+    const best = await encode(picture, maxBytes);
+    if (!best) throw new Error(`${look}: its ${kind} doesn't fit ${maxBytes} bytes at quality ${QUALITY.least}`);
+    const size = await sharp(best.data).metadata();
+    writeFileSync(join(PUBLIC, fileOf(look, kind)), best.data);
+    console.log(`${fileOf(look, kind)}: ${size.width} × ${size.height}, ${(best.data.length / 1000).toFixed(1)} kB (quality ${best.quality})`);
+    files.push({ file: fileOf(look, kind), source: manifest.pack.id, src, title, sourceSha256: art.sha256, ...(kind === 'tile' ? { budget: 'tile', crop: art.grid } : {}), width: size.width, height: size.height, quality: best.quality, bytes: best.data.length, sha256: sha(best.data).slice(0, 16) });
+  }
+  return files;
+}
+
+async function main() {
+  const check = process.argv.includes('--check');
+  const folder = process.argv.slice(2).find((a) => !a.startsWith('--'));
+  const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+  const characters = readManifests();
+  let lock = existsSync(LOCK) ? readLock(LOCK) : { files: [] };
+  if (folder && !check) {
+    sharp.concurrency(1);
+    mkdirSync(join(PUBLIC, DIR), { recursive: true });
+    const files = [];
+    for (const [look, art] of Object.entries(manifest.looks)) files.push(...(await make(look, art, manifest, folder, characters.find((m) => m.look === look)?.name ?? look)));
+    lock = { $comment: 'Generated by tools/content/character-art.mjs. Do not edit by hand.', files };
+    writeLock(LOCK, lock);
+    // (A look taken off the list takes its pictures along.)
+    for (const f of readdirSync(join(PUBLIC, DIR))) if (!files.some((g) => g.file === `${DIR}/${f}`)) rmSync(join(PUBLIC, DIR, f));
+  }
+  const problems = artProblems(manifest, lock, characters);
+  const text = renderTable(manifest, lock);
+  const stale = !existsSync(TABLE) || readFileSync(TABLE, 'utf8') !== text;
+  if (check && stale) problems.push('packages/client/src/frontend/design/characterArt.generated.ts is out of date (run node tools/content/character-art.mjs)');
+  if (problems.length) {
+    for (const p of problems) console.error(`ERROR ${p}`);
+    process.exit(1);
+  }
+  if (stale) writeFileSync(TABLE, text);
+  console.log(`character art OK: ${Object.keys(manifest.looks).length} painted characters${stale && !check ? "; wrote the page's table" : ''}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
