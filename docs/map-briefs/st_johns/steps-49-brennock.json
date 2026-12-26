@@ -1,0 +1,20 @@
+{
+ "$comment": "St. Jasper's step 49 (SEED=51), list 1 of 1 of Brennock's landing. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {"op": "option", "id": "setpiece_a3c0dpzi2u", "name": "front", "value": "windows", "what": "Brennock, east end, beside the skyway: windows on every floor by the stair and at the top over the lobby; the skyway's double door stays"},
+  {"op": "option", "id": "setpiece_w2p496421w", "name": "front", "value": "over_door", "what": "Brennock, west end: the two windows over the lobby's door; the square corner tower stands flat against the stair's side"},
+  {"op": "option", "what": "Brennock, floor 0: a science room", "find": {"piece": "setpiece.classroom_bay", "at": [-4, -10, 0]}, "name": "north", "value": "science"},
+  {"op": "option", "what": "Brennock, floor 0: history and maps", "find": {"piece": "setpiece.classroom_bay", "at": [-3, -10, 0]}, "name": "south", "value": "maps"},
+  {"op": "option", "what": "Brennock, floor 0: field lessons", "find": {"piece": "setpiece.classroom_bay", "at": [-1, -10, 0]}, "name": "south", "value": "field"},
+  {"op": "option", "what": "Brennock, floor 0: a study hall", "find": {"piece": "setpiece.classroom_bay", "at": [-1, -10, 0]}, "name": "north", "value": "study"},
+  {"op": "option", "what": "Brennock, floor 1: a science room", "find": {"piece": "setpiece.classroom_bay", "at": [-4, -10, 1]}, "name": "south", "value": "science"},
+  {"op": "option", "what": "Brennock, floor 1: a study hall", "find": {"piece": "setpiece.classroom_bay", "at": [-3, -10, 1]}, "name": "south", "value": "study"},
+  {"op": "option", "what": "Brennock, floor 1: history and maps", "find": {"piece": "setpiece.classroom_bay", "at": [-2, -10, 1]}, "name": "north", "value": "maps"},
+  {"op": "option", "what": "Brennock, floor 1: the music room", "find": {"piece": "setpiece.classroom_bay", "at": [-1, -10, 1]}, "name": "north", "value": "music"},
+  {"op": "option", "what": "Brennock, floor 2: a study hall", "find": {"piece": "setpiece.classroom_bay", "at": [-4, -10, 2]}, "name": "south", "value": "study"},
+  {"op": "option", "what": "Brennock, floor 2: a science room", "find": {"piece": "setpiece.classroom_bay", "at": [-4, -10, 2]}, "name": "north", "value": "science"},
+  {"op": "option", "what": "Brennock, floor 2: field lessons", "find": {"piece": "setpiece.classroom_bay", "at": [-3, -10, 2]}, "name": "north", "value": "field"},
+  {"op": "option", "what": "Brennock, floor 2: the music room", "find": {"piece": "setpiece.classroom_bay", "at": [-2, -10, 2]}, "name": "south", "value": "music"},
+  {"op": "option", "what": "Brennock, floor 2: history and maps", "find": {"piece": "setpiece.classroom_bay", "at": [-1, -10, 2]}, "name": "south", "value": "maps"}
+ ]
+}

@@ -120,7 +120,7 @@ import {
   type WorldBox
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { $, button, h2, numberInput, row, small, text } from './editorDom.ts';
+import { $, button, h2, idLine, numberInput, row, small, text } from './editorDom.ts';
 import { PIECE_PART_KINDS, ROLE_LABELS, rolesUsed } from './editorParts.ts';
 import { definitionEditRows } from './setPieceDefEdit.ts';
 import { type PieceOutline } from './editorView.ts';
@@ -1489,7 +1489,7 @@ export class SetPieceTools {
       const acts = document.createElement('div');
       acts.className = 'buttons';
       acts.append(saveAs);
-      el.append(acts, small(`ID ${p.id} · ${def.id}`));
+      el.append(acts, idLine(`${p.id} · ${def.id}`));
       return;
     }
     el.append(partsHead, small('Untick a part to leave it out of this piece only. Explode to tiles to edit the parts one by one.'));
@@ -1526,7 +1526,7 @@ export class SetPieceTools {
     saveAs.title = 'Save a copy of it (with its style and overrides) in your set pieces';
     acts.append(explode, saveAs);
     el.append(acts);
-    el.append(small(`ID ${p.id} · ${def.id}`));
+    el.append(idLine(`${p.id} · ${def.id}`));
   }
 
   /**

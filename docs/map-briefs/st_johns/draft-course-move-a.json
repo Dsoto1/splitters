@@ -1,0 +1,901 @@
+{
+ "$comment": "DRAFT (SEED=238), not to be laid: which of the two places is the owner's to say. The drill course and the red tower of steps 41 and 42 to place A, along the north road, the tower by the north-west junction; the old site as it was before those steps. After the grounds. docs/verify/2026-12-26-campus-expansion/COURSE-PLACE.md",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The drill course and the red tower move from the field's west sideline to the grass between the field and the north road: the same pieces, turned by a quarter as one, the tower by the road junction. First the field gets back what stood there before steps 41 and 42"
+  },
+  {
+   "op": "move",
+   "what": "an oak back to its place on the field",
+   "id": "prop_2745",
+   "to": [
+    -167.862,
+    -1.12,
+    -33.027
+   ]
+  },
+  {
+   "op": "move",
+   "what": "an oak back to its place on the field",
+   "id": "prop_2746",
+   "to": [
+    -154.889,
+    -1.12,
+    -13.177
+   ]
+  },
+  {
+   "op": "move",
+   "what": "an oak back to its place on the field",
+   "id": "prop_2747",
+   "to": [
+    -159.637,
+    -1.12,
+    10.563
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the grenades back to their old place",
+   "id": "pickup_2885",
+   "to": [
+    -176.037,
+    -1.09,
+    -38.102
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Level ground for the tower with the first half of the course, and for the second half; the footpath passes between them"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -185,
+    67.5
+   ],
+   "to": [
+    -172.5,
+    75
+   ],
+   "y": -1.5,
+   "blend": 3,
+   "snap": false
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -177.5,
+    75
+   ],
+   "to": [
+    -145,
+    82.5
+   ],
+   "y": -1.5,
+   "blend": 3,
+   "snap": false
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -132.5,
+    75
+   ],
+   "to": [
+    -100,
+    82.5
+   ],
+   "y": -1.05,
+   "blend": 3,
+   "snap": false
+  },
+  {
+   "op": "note",
+   "text": "The tower: red wall and pebbles to the campus, its back to the boundary, its door to the course"
+  },
+  {
+   "op": "spmove",
+   "id": "setpiece_x66jv8o8q8",
+   "to": [
+    -23,
+    9,
+    null
+   ]
+  },
+  {
+   "op": "seat",
+   "id": "setpiece_x66jv8o8q8",
+   "at": "free",
+   "y": -1.51
+  },
+  {
+   "op": "note",
+   "text": "The course, west to east, in its own order and at its own distances"
+  },
+  {
+   "op": "move",
+   "id": "block_j6ssory4no",
+   "to": [
+    -160,
+    -1.75,
+    78.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_9siquzz4yy",
+   "to": [
+    -116.69,
+    -1.3,
+    78.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_j2ka8bmffq",
+   "to": [
+    -170.2,
+    -1.46,
+    79.85
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_47ihvu03g3",
+   "to": [
+    -170.19,
+    -1.46,
+    77.59
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_z7943qyi4q",
+   "to": [
+    -170.2,
+    -0.94,
+    79.85
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_ehzoejzk59",
+   "to": [
+    -170.19,
+    -0.94,
+    77.59
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_jcwcpibkfc",
+   "to": [
+    -166.1,
+    -1.5,
+    78.7
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_oo0a6s2we8",
+   "to": [
+    -162.25,
+    -1.5,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_5rrtzfl5fl",
+   "to": [
+    -160.35,
+    -1.5,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_0929b2tghe",
+   "to": [
+    -161.3,
+    -1.2,
+    80.2
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_2reaizp6li",
+   "to": [
+    -159.05,
+    -1.5,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_t9rqghah8u",
+   "to": [
+    -157.15,
+    -1.5,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_2ydwq0oo0r",
+   "to": [
+    -158.1,
+    -1.2,
+    80.2
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_rfx3bdd729",
+   "to": [
+    -153.3,
+    -1.6,
+    78.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_h88wbt0ify",
+   "to": [
+    -153.3,
+    -1.8,
+    80.85
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_68ck5s3lq2",
+   "to": [
+    -153.3,
+    -1.8,
+    76.55
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_segbquoezy",
+   "to": [
+    -147.7,
+    -1.46,
+    79.82
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_lq6tm6r512",
+   "to": [
+    -147.7,
+    -1.46,
+    77.57
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_93orndurvx",
+   "to": [
+    -147.7,
+    -0.94,
+    79.82
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_bz2o8bmovx",
+   "to": [
+    -147.7,
+    -0.94,
+    77.57
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_kuihz724yc",
+   "to": [
+    -129.7,
+    -1.01,
+    79.83
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_ocwqr8j2b0",
+   "to": [
+    -129.7,
+    -1.01,
+    77.57
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_oy49hy30wb",
+   "to": [
+    -129.7,
+    -0.49,
+    79.83
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_9yetwkwqnf",
+   "to": [
+    -129.7,
+    -0.49,
+    77.57
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_5r7z7i5179",
+   "to": [
+    -124.48,
+    -0.334,
+    78.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_lu3rinsb0w",
+   "to": [
+    -122.9,
+    -0.334,
+    78.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_fs8p3q71q6",
+   "to": [
+    -118.25,
+    -1.05,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_tzb0o4sb0f",
+   "to": [
+    -116.35,
+    -1.05,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_gll7ph5456",
+   "to": [
+    -117.3,
+    -0.75,
+    80.2
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_rn0ofudn8o",
+   "to": [
+    -115.05,
+    -1.05,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_t4d0m3rji7",
+   "to": [
+    -113.15,
+    -1.05,
+    80.2
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_iil5xdwlmt",
+   "to": [
+    -114.1,
+    -0.75,
+    80.2
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_xml7brx8sl",
+   "to": [
+    -109.09,
+    -1.01,
+    79.83
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_v892wmc6oe",
+   "to": [
+    -109.09,
+    -1.01,
+    77.57
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_aav3v7maas",
+   "to": [
+    -109.09,
+    -0.49,
+    79.83
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_8w4wco4gmd",
+   "to": [
+    -109.09,
+    -0.49,
+    77.57
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_2nvdv3sbwt",
+   "to": [
+    -109.09,
+    0.02,
+    79.83
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_56mirhiopl",
+   "to": [
+    -109.09,
+    0.02,
+    77.57
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "block_gu5qra6hja",
+   "to": [
+    -109.1,
+    -1.35,
+    81.3
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_c9m8ancn2r",
+   "to": [
+    -109.1,
+    -1.35,
+    76.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_rkgt9hy9f6",
+   "to": [
+    -104.29,
+    -1.05,
+    78.7
+   ],
+   "facing": 180
+  },
+  {
+   "op": "note",
+   "text": "Their heights last: moving a thing beds it on the ground, and the upper logs lie on the lower ones"
+  },
+  {
+   "op": "move",
+   "id": "block_j6ssory4no",
+   "to": [
+    null,
+    -1.75,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_9siquzz4yy",
+   "to": [
+    null,
+    -1.3,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_j2ka8bmffq",
+   "to": [
+    null,
+    -1.46,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_47ihvu03g3",
+   "to": [
+    null,
+    -1.46,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_z7943qyi4q",
+   "to": [
+    null,
+    -0.94,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_ehzoejzk59",
+   "to": [
+    null,
+    -0.94,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_jcwcpibkfc",
+   "to": [
+    null,
+    -1.5,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_oo0a6s2we8",
+   "to": [
+    null,
+    -1.5,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_5rrtzfl5fl",
+   "to": [
+    null,
+    -1.5,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_0929b2tghe",
+   "to": [
+    null,
+    -1.2,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2reaizp6li",
+   "to": [
+    null,
+    -1.5,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_t9rqghah8u",
+   "to": [
+    null,
+    -1.5,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2ydwq0oo0r",
+   "to": [
+    null,
+    -1.2,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_rfx3bdd729",
+   "to": [
+    null,
+    -1.6,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_h88wbt0ify",
+   "to": [
+    null,
+    -1.8,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_68ck5s3lq2",
+   "to": [
+    null,
+    -1.8,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_segbquoezy",
+   "to": [
+    null,
+    -1.46,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_lq6tm6r512",
+   "to": [
+    null,
+    -1.46,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_93orndurvx",
+   "to": [
+    null,
+    -0.94,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_bz2o8bmovx",
+   "to": [
+    null,
+    -0.94,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_kuihz724yc",
+   "to": [
+    null,
+    -1.01,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_ocwqr8j2b0",
+   "to": [
+    null,
+    -1.01,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_oy49hy30wb",
+   "to": [
+    null,
+    -0.49,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_9yetwkwqnf",
+   "to": [
+    null,
+    -0.49,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_5r7z7i5179",
+   "to": [
+    null,
+    -0.334,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_lu3rinsb0w",
+   "to": [
+    null,
+    -0.334,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_fs8p3q71q6",
+   "to": [
+    null,
+    -1.05,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_tzb0o4sb0f",
+   "to": [
+    null,
+    -1.05,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_gll7ph5456",
+   "to": [
+    null,
+    -0.75,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_rn0ofudn8o",
+   "to": [
+    null,
+    -1.05,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_t4d0m3rji7",
+   "to": [
+    null,
+    -1.05,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_iil5xdwlmt",
+   "to": [
+    null,
+    -0.75,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_xml7brx8sl",
+   "to": [
+    null,
+    -1.01,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_v892wmc6oe",
+   "to": [
+    null,
+    -1.01,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_aav3v7maas",
+   "to": [
+    null,
+    -0.49,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_8w4wco4gmd",
+   "to": [
+    null,
+    -0.49,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_2nvdv3sbwt",
+   "to": [
+    null,
+    0.02,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_56mirhiopl",
+   "to": [
+    null,
+    0.02,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_gu5qra6hja",
+   "to": [
+    null,
+    -1.35,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "block_c9m8ancn2r",
+   "to": [
+    null,
+    -1.35,
+    null
+   ]
+  },
+  {
+   "op": "move",
+   "id": "prop_rkgt9hy9f6",
+   "to": [
+    null,
+    -1.05,
+    null
+   ]
+  }
+ ]
+}

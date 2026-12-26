@@ -71,6 +71,11 @@ picture camera). An `hour` before noon works since 25 December, 15:36 UTC; befor
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in
 `buildMapGeometry`, these scripts add it.
 
+| `starts.mts` | can a body of each size stand at every fixed start and walk off | `… starts.mts <map>…` | 20 s a map |
+| `over.mts` | the drill course: over every obstacle on eleven lines, off the tower's deck, along the footpath through the gap | `OBST=… DROP=… PATHX=… … over.mts <map> <size>` (head of the script) | 15 s |
+| `sight.mts` | which of the fixed starts a player on the tower's deck sees (leaves hide nobody) | `… sight.mts <map>=<x,y,z of the deck> …` | 10 s a map |
+| `course-move.mjs` | writes the step list that moves course and tower as one, turned by quarters, from the maps before step 41 and after step 42 | `node course-move.mjs <before> <after> <list out> ['{"turn":90,…}']` | 1 s |
+
 ## 3. Ways and the bots' floor
 
 | Script | What it answers | How | Time |

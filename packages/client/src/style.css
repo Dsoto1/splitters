@@ -127,6 +127,9 @@ button.cta:hover { background: #ffc46e; }
 .screen-head { display: flex; align-items: center; gap: 18px; }
 .screen-head h2 { margin: 0; font: italic 700 34px var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
 .screen-head h2 em { color: var(--cyan); font-style: italic; }
+/* A part of the menu that did not come (frontend/menuAgain.ts): the sentence, its button under it. */
+.late { display: grid; justify-items: start; gap: 14px; margin: 14px 0; }
+.late > p { margin: 0; }
 /* The menu's own line (frontEnd.ts setStatus): a panel over the page, Match Setup's sheet included; a tap closes it. */
 #menu-status { position: absolute; z-index: 41; left: 44px; bottom: 56px; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); min-height: 1.2em; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; color: var(--error); font-weight: 600; line-height: 1.3; cursor: pointer; }
 #menu-status::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }

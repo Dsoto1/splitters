@@ -155,6 +155,8 @@ export const page = {
   querySelector: () => null,
   body,
   activeElement: null as El | null,
+  /** (Style sheets that fail are listened for on it: game/styleRetry.ts.) */
+  addEventListener: () => undefined,
 };
 
 /** In a browser's place, before the menu's own code is loaded. */

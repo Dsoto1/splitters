@@ -101,7 +101,7 @@ import { PORTAL_LOOKS } from '../game/fixtureFx.ts';
 import { keyFor } from '../game/keyBindings.ts';
 import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
-import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
+import { button, fillWhenOpened, h2, idLine, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
 import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
@@ -918,6 +918,6 @@ export class EntityInspector {
       // Only where a rule can start from this piece (it fires an event, or rules act on it): never a button that does nothing.
       if (ruleStarter(e, entityLabel(doc, e), isBreakableProp(e, !!doc.metadata.destruction))) el.append(button('+ Add rule for this', () => this.app.logic.addRuleFor(e)));
     }
-    el.append(small(`ID ${e.id}`));
+    el.append(idLine(e.id));
   }
 }
