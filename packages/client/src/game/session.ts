@@ -206,7 +206,7 @@ import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape,
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
-import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
+import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
@@ -2061,6 +2061,9 @@ export class GameSession {
       this.pausedBy = this.pauseAsk && (performance.now() - this.pauseAsk.at < 1500 || this.frameNo - this.pauseAsk.frame <= 2) ? this.pauseAsk.seat : 0;
       this.pauseAsk = null;
       this.couchAsked = this.couchSure = false;
+      // (Alone, the first controller is the one that plays them: a press on another was somebody else's.)
+      const first = standardPads()[0];
+      this.menuPad = first !== undefined && hintMode() === 'pad' && lastPadIndex() === first ? first : 'none';
       this.couchRefused = null;
       this.freePads = null;
       this.showPauser();
@@ -4788,11 +4791,14 @@ export class GameSession {
     return couchLineShown({ local: o.transport instanceof LocalTransport, special: !!(o.range || o.exitOnF5 || o.tutorial || o.story), playing: this.phase !== 'intermission' && !this.loadingUp, offered: splitScreenOffered(isTouchDevice(), standardPads().length), seats: 1 + this.others.length });
   }
 
-  /** Player 1's own controller as somebody sits down: the one they kept, else the one they last played with. */
+  /**
+   * Player 1's own controller as somebody sits down: the one they kept, else what they opened the menu with (menuPad: read
+   * then, for the newcomer's first press makes theirs the last one used).
+   */
   private ownPad(): 'none' | number {
-    if (this.padOwners) return this.padOwners.chosen(0);
-    return this.input.padActive ? (standardPads()[0] ?? 'none') : 'none';
+    return this.padOwners ? this.padOwners.chosen(0) : this.menuPad;
   }
+  private menuPad: 'none' | number = 'none';
 
   /** The line on the pause menu's Match tab, and while it asks for a player, one look at the free controllers. */
   private drawCouchLine(): void {

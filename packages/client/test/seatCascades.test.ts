@@ -61,6 +61,23 @@ describe('split screen at High: each seat its own cascades', () => {
     expect(sun.getShadowGenerator()).toBe(main);
   });
 
+  it('a player leaves in the middle of a match: one view keeps two views\' anti-aliasing until the next map', () => {
+    const { first, second, atmosphere } = high();
+    const p = (atmosphere as unknown as { pipeline: { samples: number; fxaaEnabled: boolean } }).pipeline;
+    const own = [p.samples, p.fxaaEnabled];
+    atmosphere.setCameras([first, second]);
+    const split = [p.samples, p.fxaaEnabled];
+    expect(split).toEqual([1, true]);
+    expect(own).not.toEqual(split);
+    atmosphere.setCameras([first], true);
+    expect([p.samples, p.fxaaEnabled]).toEqual(split);
+    // (Told twice as the views are laid out again: still kept.)
+    atmosphere.setCameras([first], true);
+    expect([p.samples, p.fxaaEnabled]).toEqual(split);
+    atmosphere.oneViewAgain();
+    expect([p.samples, p.fxaaEnabled]).toEqual(own);
+  });
+
   it("the seat's map draws the first map's casters (sorted once a frame by the nearest seat), never a list of its own", () => {
     const { scene, first, second, sun, atmosphere } = high();
     // As the view lays two seats out: both cameras drawn, the atmosphere told.

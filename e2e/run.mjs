@@ -28925,6 +28925,42 @@ async function couchmidFlow(browser) {
     check(after.humans.length === 1 && after.humans[0].slot === slot && after.all === begun.all && after.teams.join() === begun.teams.join(), `${round}: a bot has the place, player 1 keeps theirs (${JSON.stringify(after)})`);
     check(one.first === 'none', `${round}: the controller that is free now doesn't play player 1 (${one.first})`);
   }
+  // The host says no: the screen is player 1's alone again, and the line says why.
+  await page.evaluate(() => {
+    const t = window.__cs.transport;
+    // (A local match always has room for two, so its answer is given here: the message a full match sends.)
+    t.addSeat = (i) => {
+      delete t.addSeat;
+      t.onMessage({ t: 'seat', i, slot: null, reason: 'The match is full' });
+    };
+  });
+  await page.click('#pause-couch-act');
+  await press(1, 0);
+  const said = await page.waitForFunction(() => /The match is full/.test(document.getElementById('pause-couch-count').textContent) && window.__cs.view.seatCount === 1 && !window.__cs.heldOverlay(), null, { timeout: T(60000) }).then(() => true, () => false);
+  const refused = await now();
+  check(said && refused.huds === 1 && !refused.split && refused.act === 'Add a player', `refused by the host: one view again, and the line says why (${JSON.stringify(refused)})`);
+
+  // Player 1 on a controller of their own, a match begun anew: the menu is theirs, and the line listens at once.
+  await page.reload();
+  await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(90000) });
+  await holdBots(page);
+  await press(0, 12);
+  await back();
+  await splitPause(page);
+  const listens = await now();
+  check(listens.line === 'Add a player: press A on a free controller' && listens.act === null, `player 1 on a controller: the line listens at once (${JSON.stringify(listens)})`);
+  await press(0, 13);
+  const theirs = await now();
+  check(theirs.views === 1 && theirs.paused, `their own controller moves in the menu and sits nobody down (${JSON.stringify(theirs)})`);
+  await press(1, 0);
+  const sat = await seated();
+  const both = await now();
+  check(sat && both.first === 0 && both.seats[0].pad === 1, `A on the other one: two controllers, one each (${JSON.stringify(both)})`);
+  await page.waitForFunction(() => !document.getElementById('pause-couch-act').hidden, null, { timeout: T(60000) });
+  await page.click('#pause-couch-act');
+  await page.click('#pause-couch-act');
+  const kept = (await alone()) && (await now());
+  check(kept && kept.first === 0 && kept.line === 'Add a player: press A on a free controller', `player 2 gone again: player 1 keeps their controller, and the line listens (${JSON.stringify(kept)})`);
   check(errs.length === 0, `sitting down and leaving in a match: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
   await context.close();
 }
