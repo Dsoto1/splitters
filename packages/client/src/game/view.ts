@@ -1772,11 +1772,15 @@ export class GameView {
   /**
    * How many local views (1 to 4; docs/SPLIT_SCREEN.md, section 2). 1 is the game as it always was: one camera over
    * the whole canvas, nothing masked, nothing more worked out. More: a camera a seat, laid out top and bottom (two) or
-   * in quarters (three and four), each drawing its own gun and arms and every other seat's character.
+   * in quarters (three and four), each drawing its own gun and arms and every other seat's character. `keep`: a player
+   * left in the middle of the match (atmosphere.ts setCameras).
    */
-  setSeats(n: number): void {
+  setSeats(n: number, keep = false): void {
     const want = seatCountFor(n);
-    if (want === this.seats.length) return;
+    if (want === this.seats.length) {
+      if (want === 1 && !keep) this.atmosphere.oneViewAgain();
+      return;
+    }
     // (A seat that goes stops setting its own; the frame sets them again.)
     this.bodyBack.clear();
     // Each seat's haze is kept per view from here (or on the scene again): start from the scene's own fog.
@@ -1784,9 +1788,9 @@ export class GameView {
     if (want < this.seats.length) {
       // The post effects leave a camera before it goes: disposed with them still on it, it took the passes every view
       // shares with it (High came back to one view with the picture's colour gone).
-      const keep = this.seats.slice(0, want).map((seat) => seat.camera);
-      this.atmosphere.setCameras(keep);
-      this.skyEffects.setCameras(keep);
+      const staying = this.seats.slice(0, want).map((seat) => seat.camera);
+      this.atmosphere.setCameras(staying, keep);
+      this.skyEffects.setCameras(staying);
     }
     while (this.seats.length > want) this.dropSeat(this.seats.pop()!);
     while (this.seats.length < want) {
@@ -1796,7 +1800,7 @@ export class GameView {
     if (this.seat.gone) this.seat = this.seats[0]!;
     while (this.seatSlots.length < want) this.seatSlots.push(-1);
     this.seatSlots.length = want;
-    this.laySeats();
+    this.laySeats(keep);
   }
 
   /**
@@ -1949,7 +1953,7 @@ export class GameView {
   }
 
   /** Lay the seats' views out on the canvas and tell everything made for one camera about the others. */
-  private laySeats(): void {
+  private laySeats(keep = false): void {
     const n = this.seats.length;
     const rects = viewRects(n, this.sideBySide);
     const cameras = this.seats.map((seat) => seat.camera);
@@ -1965,7 +1969,7 @@ export class GameView {
     // The view budget (viewBudget.ts): what each view gives up with this many (`?perfoff=viewbudget`: nothing).
     this.budget = viewBudget(n, perfOn('viewbudget'));
     this.atmosphere.setBudget(this.budget);
-    this.atmosphere.setCameras(cameras);
+    this.atmosphere.setCameras(cameras, keep);
     this.skyEffects.setCameras(cameras);
     this.scenario.liquids.setCameras(cameras);
     this.vfx.share = this.budget.effects;

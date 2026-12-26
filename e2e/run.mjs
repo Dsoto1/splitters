@@ -21666,6 +21666,13 @@ function installFrameGrab(size) {
         ctx.drawImage(glow.image, 0, 0, out.width, out.height);
         ctx.globalAlpha = 1;
       }
+      // (The last picture held over a change of views, heldPicture.ts: over the HUD's layers too.)
+      const held = window.__cs.heldOverlay?.();
+      if (held && held.opacity > 0.002) {
+        ctx.globalAlpha = Math.min(1, held.opacity);
+        ctx.drawImage(held.image, 0, 0, out.width, out.height);
+        ctx.globalAlpha = 1;
+      }
       grab.frames.push(ctx.getImageData(0, 0, out.width, out.height).data);
     } catch (e) {
       grab.errors.push(String(e));
@@ -21782,10 +21789,11 @@ function stillDiff(a, b, rects, tol = 10) {
 
 const flashingFlow = (part) => async (browser) => {
   const only = askedMoments(part, process.env.E2E_FLASH_MOMENTS);
-  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { only, seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { only, seats: 2 });
   if (quadNight) await flashingScene(browser, null, quadNight, { only, seats: 4 });
+  if (couch) await couchFlickerScene(browser, couch, { only });
   if (night) await flashingScene(browser, null, night, { only });
   if (day) await flashingScene(browser, FLASHING_DAY, day, { only });
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { only, noUbo: true });
@@ -21903,6 +21911,8 @@ const FLASHING_PARTS = {
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
   flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
+  // (The second player sitting down in a running match, and leaving: a real map on High, couchFlickerScene.)
+  flashingSplit6: { couch: ['couchjoin'] },
 };
 
 /**
@@ -24021,6 +24031,123 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
   }
   writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}${split ? (seats > 2 ? `-split${seats}` : '-split') : ''}-${names[0]}.json`, JSON.stringify(report));
   check(clockErrors.length === 0 && errors.length === 0, `no page errors while recording (${[...clockErrors, ...errors].slice(0, 4).join(' | ')})`);
+  await ctx.close();
+}
+
+/**
+ * The flicker check for a second player sitting down in a running match, and leaving it (docs/SPLIT_SCREEN.md, "Any time";
+ * COUCH-MIDMATCH): on High, one view becoming two makes some 155 shader programs, and until they are ready the screen was
+ * drawn in one flat light grey. A real map, the page's clock stepped, every frame drawn from the press to the new layout kept.
+ * Held to the flicker check's limits and to its lines for one brightening, over the whole screen and in each half; and no
+ * frame may be blank. Joining again too: the second time the programs are there.
+ */
+async function couchFlickerScene(browser, names, { only = null } = {}) {
+  if (only && !names.some((name) => only.includes(name))) return;
+  const FPS = 30;
+  const [W, H] = [160, 90];
+  const halves = { whole: [0, 0, W, H], top: [0, 0, W, H / 2], bottom: [0, H / 2, W, H / 2] };
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(installFrameClock);
+  await ctx.addInitScript(() => {
+    localStorage.setItem('tiletrigger.graphics', 'high');
+    const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad];
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=iron_compound&gamemode=core.tdm${process.env.E2E_FLASH_QUERY ?? ''}`);
+  const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(120000) }).then(() => true, () => false);
+  check(playing, 'High graphics, one player: the match is in play');
+  if (!playing) return void (await ctx.close());
+  await holdBots(page);
+  await page.evaluate(installFrameGrab, [W, H]);
+  await page.evaluate(() => window.__frameClock.freeze());
+  const thrown = [];
+  /** `n` frames of the page's time, what waits on the page (messages, promises, programs being made) getting its turn after each. */
+  const step = async (n) =>
+    void thrown.push(...(await page.evaluate(async ([n, ms]) => {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        out.push(...window.__frameClock.step(ms));
+        await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+      }
+      return out;
+    }, [n, 1000 / FPS])));
+  await step(30);
+  // (The start's own programs are in first: what is new after the press is the change's.)
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('pointerlockchange'));
+    window.__cs.input.setTouchEngaged(true);
+    document.dispatchEvent(new Event('pointerlockchange'));
+    window.__cs.input.setTouchEngaged(false);
+    document.dispatchEvent(new Event('pointerlockchange'));
+  });
+  await step(5);
+  const state = () => page.evaluate(() => ({ views: window.__cs.view.seatCount, slot: window.__couch?.seats?.[0]?.slot ?? null, held: window.__cs.heldOverlay ? !!window.__cs.heldOverlay() : 'unknown', line: document.getElementById('pause-couch-count').textContent }));
+  /** The recording begins: a few frames as it was, so the change itself is in it. */
+  const roll = async () => {
+    await page.evaluate(() => { window.__flick.frames = []; window.__flick.on = true; });
+    await step(6);
+  };
+  /** Record on until `done` has held for 10 frames (at most 40 s of the page's time). */
+  const record = async (done) => {
+    const all = [];
+    let kept = 0;
+    let shown = null;
+    let held = false;
+    for (let k = 0; k < 240 && kept < 2; k++) {
+      await step(5);
+      const { frames, errors: bad } = await takeFrames(page, W, H);
+      all.push(...frames);
+      thrown.push(...bad);
+      shown = await state();
+      held ||= shown.held === true;
+      kept = done(shown) ? kept + 1 : 0;
+    }
+    await page.evaluate(() => (window.__flick.on = false));
+    return { frames: all, shown, ok: kept >= 2 && held };
+  };
+  const click = () => page.evaluate(() => document.getElementById('pause-couch-act').click());
+  const join = async () => {
+    await click();
+    await roll();
+    await page.evaluate(() => Object.assign(window.__pad.buttons[0], { pressed: true, value: 1 }));
+    const r = await record((s) => s.views === 2 && s.slot >= 0 && !s.held);
+    await page.evaluate(() => Object.assign(window.__pad.buttons[0], { pressed: false, value: 0 }));
+    await step(3);
+    return r;
+  };
+  const leave = async () => {
+    await click();
+    await roll();
+    await click();
+    return record((s) => s.views === 1 && !s.held);
+  };
+  for (const [name, label, run] of [['couchjoin', 'player 2 joins on High', join], ['couchleave', 'player 2 leaves on High', leave], ['couchjoin2', 'player 2 joins again in the same match', join]]) {
+    // (Joining and leaving are one course of events: all are played whatever is asked for by hand.)
+    const { frames, shown, ok } = await run();
+    const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+    const r = analyseFrames(stats, FPS);
+    const byView = oneChangeByView(stats, FPS, Object.values(halves));
+    const strip = await frameStrip(frames.slice(0, 160), 2, 8);
+    if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}.png`, strip);
+    console.log(whiteLine(name, 2, true, byView.views[0], byView));
+    check(ok, `${label}: it was done under the last picture, every frame of it recorded (${frames.length} frames; ${JSON.stringify(shown)})`);
+    // Blank: nearly every sample of the screen, or of a half of it, the same.
+    const blank = stats.flatMap((s, i) => Object.entries(halves).flatMap(([where, [x, y, w, h]]) => {
+      const L = [];
+      for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) L.push(s.L[j * W + k]);
+      const mid = [...L].sort((a, b) => a - b)[L.length >> 1];
+      return L.filter((v) => Math.abs(v - mid) < 0.01).length > L.length * 0.98 ? [`${i} ${where} ${mid.toFixed(2)}`] : [];
+    }));
+    check(blank.length === 0, `${label}: no frame of it is blank, on the screen or a half of it (${blank.length ? `frame, where, how bright: ${blank.slice(0, 8).join('; ')}${blank.length > 8 ? ` and ${blank.length - 8} more` : ''}` : 'none'})`);
+    const faults = whiteFaults(name, byView);
+    check(faults.length === 0, `${label}: no single white-out or wide fade${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+    check(r.pass, `${label}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
+  }
+  check(thrown.length === 0 && errors.length === 0, `sitting down and leaving on High: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }
 

@@ -1290,6 +1290,8 @@ html.touch .char-spin .spin-label kbd { display: none; }
 [hidden] { display: none !important; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
+/* The last picture over a change of views in a running match (heldPicture.ts): over the HUD, under the pause menu. */
+#held-picture { position: fixed; inset: 0; z-index: 3; width: 100vw; height: 100vh; object-fit: cover; pointer-events: none; }
 #crosshair { position: absolute; left: 50%; top: 50%; margin: -9px 0 0 -9px; }
 /* Crosshair styles (Options): cross, dot, circle, chevron, gap. Shared by the HUD and the options previews. */
 #crosshair, .xh { width: 18px; height: 18px; --xh: var(--text); }

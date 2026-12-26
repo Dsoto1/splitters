@@ -223,6 +223,7 @@ import { dealtPickups } from './matchPreload.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName, seatSecond, unseatSecond } from '../couchSeats.ts';
 import { couchLineOf, couchLineShown } from './couchJoin.ts';
+import { HeldPicture, type Programs } from './heldPicture.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
@@ -350,6 +351,8 @@ const moveKeys = (): string => {
   return k.every((x) => x.length === 1) ? k.join('') : k.join('/');
 };
 
+/** Somebody who sat down in the match and isn't alive after this waits for a round: their view is as good as it gets. */
+const SAT_MS = 700;
 /** Kills this close together escalate the kill marker (and its sound). */
 const MULTI_KILL_MS = 4000;
 /** How near (m) your middle comes to a prize bubble's to find it. */
@@ -1176,6 +1179,7 @@ export class GameSession {
       opts.transport.botDebug((f) => v.update(f));
     }
     this.playerSeat.input = new InputState(opts.canvas);
+    this.held = new HeldPicture(opts.canvas, $('pause'), () => (this.view.scene.getEngine() as unknown as { _compiledEffects?: ReturnType<Programs> })._compiledEffects);
     if (opts.onFoot) {
       this.thirdPerson = opts.onFoot.thirdPerson;
       this.shoulder.left = opts.onFoot.left;
@@ -3166,6 +3170,7 @@ export class GameSession {
     this.opts.transport.close();
     this.abort.abort();
     this.input.dispose();
+    this.held.dispose();
     this.dropCouch();
     this.activeSound.stop();
     this.engineSound.stop();
@@ -3457,6 +3462,7 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        this.held.drop();
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.
@@ -3514,7 +3520,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), heldOverlay: () => this.held.overlay(), floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -4193,6 +4199,7 @@ export class GameSession {
           }
         }
         this.couchJoining = false;
+        this.couchSatAt = performance.now();
         o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
         if (this.lastRoster) o.roster(this.lastRoster);
         if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules.mode);
@@ -4647,7 +4654,7 @@ export class GameSession {
   }
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
-  private sitCouch(): void {
+  private sitCouch(ask = true): void {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
     if (n <= 1) return;
@@ -4732,7 +4739,7 @@ export class GameSession {
     };
     this.others = boxes.map((box, k) => new SeatPlayer(k + 1, host, box, pads[k + 1]!));
     if (this.minimapMap) for (const o of this.others) o.seat.hud.minimap.setMap(this.minimapMap);
-    this.askPlaces();
+    if (ask) this.askPlaces();
     this.input.onMenu = () => (this.pauseAsk = { seat: 0, at: performance.now(), frame: this.frameNo });
     for (const o of this.others) if (o.seat.input) o.seat.input.onMenu = () => (this.pauseAsk = { seat: o.index, at: performance.now(), frame: this.frameNo });
     (window as unknown as { __couch?: unknown }).__couch = { seats: this.others, count: n, pads: () => ({ pads: this.others.map((o) => o.seat.input?.padChoice), first: this.input.padChoice, lost: this.padOwners?.lostSeats() ?? [] }) };
@@ -4769,6 +4776,10 @@ export class GameSession {
   private couchRefused: string | null = null;
   /** Somebody sat down in the match and the host hasn't answered yet. */
   private couchJoining = false;
+  private couchSatAt = 0;
+  /** The last picture over the change of views (heldPicture.ts). */
+  private readonly held: HeldPicture;
+
   /** While the line listens: player 1's own controller, and the free ones (padOwners.ts `open`). */
   private freePads: PadOwners | null = null;
 
@@ -4794,13 +4805,14 @@ export class GameSession {
     const act = $('pause-couch-act') as HTMLButtonElement;
     if (count.textContent !== text) count.textContent = text;
     if (act.textContent !== (button ?? '')) act.textContent = button ?? '';
-    act.hidden = button === null;
+    // (Not while the last change of views is still under its picture: a press then would do nothing.)
+    act.hidden = button === null || this.held.busy;
   }
 
   /** One frame of the pause menu: while its line asks for a player, A on a free controller sits them down. */
   private couchPads(): void {
     const own = this.ownPad();
-    const asks = !this.others.length && !this.couchRefused && this.pauseMenu.tab === 'match' && (own !== 'none' || this.couchAsked) && this.couchLineUp();
+    const asks = !this.others.length && !this.held.busy && !this.couchRefused && this.pauseMenu.tab === 'match' && (own !== 'none' || this.couchAsked) && this.couchLineUp();
     if (!asks) return void (this.freePads = null);
     const pads = [...(navigator.getGamepads?.() ?? [])];
     if (!this.freePads) {
@@ -4814,6 +4826,7 @@ export class GameSession {
 
   /** The line's button: ask for a player, or let the second one go (asked once). */
   private couchPressed(): void {
+    if (this.held.busy) return;
     if (!this.others.length) {
       this.couchRefused = null;
       this.couchAsked = this.ownPad() === 'none';
@@ -4830,20 +4843,34 @@ export class GameSession {
     this.freePads = null;
     this.couchAsked = false;
     this.couchJoining = true;
-    seatSecond(own, newcomer(pad, loadGuests(currentAccount()?.sub ?? null)));
-    this.sitCouch();
-    this.showPauser();
+    // (Their place is asked for when their view can be drawn: the match goes on, and nobody is shot behind a picture.)
+    this.held.over({
+      change: () => {
+        seatSecond(own, newcomer(pad, loadGuests(currentAccount()?.sub ?? null)));
+        this.sitCouch(false);
+        this.showPauser();
+      },
+      views: () => this.askPlaces(),
+      done: () => !this.couchJoining && this.others.every((o) => o.seat.local?.alive || performance.now() - this.couchSatAt > SAT_MS),
+    });
     this.drawPause(true);
   }
 
   /** The second player leaves: a bot takes the place, the screen is player 1's again (`tell`: the host doesn't know yet). */
   private leaveCouch(tell = true): void {
+    this.couchSure = false;
+    // (Refused while their picture is held: that change is over, and this one goes under the same picture.)
+    this.held.forget();
+    this.held.over({ change: () => this.unseatCouch(tell) });
+  }
+
+  private unseatCouch(tell: boolean): void {
     const own = this.ownPad();
     if (tell) this.opts.transport.dropSeat?.(1);
     unseatSecond();
     this.seatOptics.delete(1);
     this.couchJoining = this.couchSure = false;
-    this.dropCouch();
+    this.dropCouch(true);
     // Player 1 keeps the device they have: the controller that is free now must not play them too.
     const owners = new PadOwners([own], [...(navigator.getGamepads?.() ?? [])]);
     this.watchPads(owners);
@@ -4932,7 +4959,7 @@ export class GameSession {
   }
 
   /** The screen's other players leave with the match (or before the next one is set up). */
-  private dropCouch(): void {
+  private dropCouch(keep = false): void {
     if (!this.others.length && !this.undoSplit && !this.padOwners) return;
     for (const o of this.others) o.dispose();
     this.others = [];
@@ -4956,7 +4983,7 @@ export class GameSession {
     this.padsAbort = null;
     this.input.onMenu = null;
     this.pauseAsk = null;
-    this.view.setSeats(1);
+    this.view.setSeats(1, keep);
     this.view.setSideBySide(false);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }
@@ -6378,10 +6405,15 @@ export class GameSession {
     // behind it: the editor flow's TEST-start flake (2026-11-18). Those shaders build after the map, under the loading screen.
     if (!this.map) return;
     this.view.behindVeil = this.loadingUp && perfOn('veildraws');
-    if (!perfProbe.on) return this.view.render();
+    this.held.before(performance.now());
+    if (!perfProbe.on) {
+      this.view.render();
+      return this.held.after(performance.now());
+    }
     this.view.countDraws();
     const r0 = performance.now();
     this.view.render();
+    this.held.after(performance.now());
     const end = performance.now();
     perfProbe.render = end - r0;
     const counts = this.view.perfCounts();
