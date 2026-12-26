@@ -10,8 +10,9 @@ reinterpret the design or substitute another aesthetic."
 
 ## Order
 
-1. **Match Setup**: its four tabs, Change Mode, and the shared parts below. (This landing.)
-2. Collection (the five paintings of 03:28 UTC, `menu-reference/portraits/`), 3. Armory and Story, 4. Home.
+1. **Match Setup**: its four tabs, Change Mode, and the shared parts below. (Landed 24 Dec 2026.)
+2. **Collection**: the character page (*Characters* below), with the five paintings of 03:28 UTC, `menu-reference/portraits/`. (This landing.)
+3. Armory and Story, 4. Home.
 
 A screen that hasn't had its turn stays exactly as it is. MapMaker's editor isn't touched; its picture gives context only.
 
@@ -345,6 +346,89 @@ device holds.
 Type there: title 35.3, filters 13, names on the tiles 16.3 (signs 17.7, the lit one's 20), the mono line 12, the card's name 29.5, its
 sentence 16, MATCH SETUP 21.5. Tiles 66.3 high with 6 between, a line of `#434f60`; the lit one's cyan line 3, its corner 30 × 25, a lock's
 25 × 21. On a real phone the page scrolls as a whole; while MATCH SETUP is out of view the slim bar has it, with the mode's name.
+
+## Characters (the second landing)
+
+The pictures: `characters.jpg` and `inspect.jpg` (one page: in the second the figure is turned a quarter), the two phone pictures, and at 266e854186 the
+five paintings and six mock-ups in `portraits/`. The brief with GPT's answers: `2026-12-24-collection-brief.md`. The code: `design/collection.ts` (the page,
+its keys and controller), `characterList.ts` (the portraits, what stands over and under them), `characterCard.ts` (who is shown), `stage.ts` (painting and
+figure), `collection.css`; `frontEnd.ts` keeps who there is, the locks and what is yours. It is a chunk of its own, fetched half a second after the menu is up.
+
+**The Armory keeps the old page's looks until its own turn.** It shares names and rules with the old character page (`.screen.characters`, `.char-…` in
+`style.css`), so those rules stay, and `collection.css` answers them under `.tt-design` only.
+
+### Where each of the old page's controls is now
+
+| Before | Now |
+|---|---|
+| `.char-tile` (a click shows, Enter / A again or a double-click takes, hover only highlights), `.char-fav`, the Unknown place, a tile's lock | the same in the grid. A star shows on hover, on focus and while it is set; on a touch screen only while it is set, for there a tile is one thing to press and SET FAVORITE does it |
+| `.char-jump`, `.char-chip` (a chip a section), Q / E, LB / RB | `#char-eras` under the grid names the section in view and opens the list of them all (`#char-sections`, `#char-section-…`); Q / E, LB / RB as before, and round from the last to the first. The headings with their counts stand in the grid from the second section on |
+| `#char-search`, `#char-favs-only` | two signs at the tabs' end, `#char-find` and `#char-favs-only`; the field opens on that line. `#char-count` says how many are listed |
+| (the star of the one shown) | `#char-fav-shown`, SET FAVORITE under the grid |
+| `#char-info`: portrait, name, text, tags, `#char-stats`, the kit, how they play as a bot | `#char-info` in the stage's lower left: `#char-name` and the text; the rest is in the sheet behind the "i" (`#char-more` opens `#char-about`) |
+| `#char-variants`, `#char-variant-…` | under the text |
+| `#char-choose` ("Choose …", "Chosen", "Locked: …") | EQUIP …; locked, it says how they open and stays in reach of the focus; of the one you have, `#char-weapon`: what they start a match with, and the way to the Armory with it in hand |
+| `#char-sheet-toggle` (a phone's sheet) | gone: the phone's page scrolls. `#char-choose-again` is EQUIP in the slim bar while the real one is out of view |
+| `.char-spin` (drag and flick), `.spin-btn`, `,` and `.`; `#char-loadbar` | the same, on the stage; a controller's LT / RT turn the figure too |
+| the menu's way to the Armory | the tab `#char-tab-armory` as well |
+
+### Characters, desktop (units of 1600 × 900: left–right, top–bottom)
+
+Header and footer as on Match Setup; in the header your own portrait (one of the five: their painted square). The keys named: ← → CHARACTER, `,` `.` TURN, ESC BACK.
+
+| Part | Across | Down |
+|---|---|---|
+| Kicker COLLECTION with its bars; title | 55–198; from 57 | 128–142; capitals 166–216 |
+| Tabs: CHARACTERS, dark on a slanted cyan tile; ARMORY | 50–196; 220–281 | 244–287; capitals 259–273 |
+| The count, its right end | 713 | capitals 261–273 |
+| Portraits, four across | 55–714, each 155.3 × 147.7, 12.8 between | from 308, 12.2 between |
+| ALL ERAS; SET FAVORITE (mono 600, 15) | from 56; to 661 with its star before it | capitals 794–805 |
+| The stage: the painting's box | 615–1600 | 87–837 |
+| The ring; where the figure's feet stand in it | 1206–1525; 1365.6 | 684–734; 696 |
+| DRAG TO ROTATE between the two turn signs | 1303–1428; 1247–1269, 1463–1486 | 767–788 |
+| Who is shown: the plate, 31.5 high | from 782 | 486–517 |
+| the name (900 italic, 52.8); the text (Barlow 600, 20.8, lines 26.6 apart) | from 783 | capitals 536–573; from 597 |
+| the weapon's card (cyan line of 3 on its left), or EQUIP (900 italic, 25.4) | 782–1217; from 783 | 660–738; 656–707 |
+
+The words have 300 units from the plate down; what needs more (a third line, variants) reaches further up over the painting, on a dark halo of its own.
+Rio's beak comes down to there: with him they begin 54 lower, as drawn (`low` in `content/character-art.json`).
+
+### Characters, phone (390 wide, plain pixels)
+
+Kicker and title as on Match Setup's phone page, tabs 134–178. The stage from 187, 317 high, over the whole width: the ring's middle at 288 (74 %), its line at 448, the
+turn signs at 473. Portraits three across, 116.7 × 101.5, 6.6 between; four rows show and the rest scrolls in its place (at the list's end the page goes on). ALL ERAS and
+SET FAVORITE 962–970. The plate 1003–1028, the name's capitals 1041–1065, the text from 1080 (lines 21 apart), EQUIP 1109–1160 or the card 1136–1200. What is smaller
+than 12 px in the picture (tabs' and tiles' names, the count, the foot line, the plate, the card's words) is 12 with us, as everywhere on a touch screen.
+While one types into the search, the stage and the slim bar make room, so that what is found stands over the keyboard; a portrait tapped, they are back.
+
+### How the live figure stands on a still painting
+
+- **The game's one canvas moves into the stage** while the page is up and back over the window when it goes (`main.ts`, `placeCanvas`): one move and one resize each way, no lost
+  context. The painting is the page's own picture under it, so nothing but the figure can move with a drag. (The other way tried, the page over a canvas that stays, drew the
+  whole window for a figure on two thirds of it.)
+- **The scene draws the figure alone** (`MenuScene.setShot('stage')`): see-through all round, no floor, empty hands, a still camera, lights of its own (measured: the
+  mean brightness of the figure lies within 8 of 255 of the drawn one's for all five). Home, the Armory and the shipped portraits keep theirs.
+- **The page says where it stands.** `.c-stand` is the room of a standard body, feet to head; the scene bends its lens so that the figure stands in it, at any size of the stage.
+- **Body sizes are the game's own** (owner, 26 Dec 2026): the largest (1.18) as tall as drawn, a standard one about 85 % of that, the smallest 78 % of a standard one, all with their
+  feet on the ring. One place to change it: `stage.ts`, `stand()`.
+- **The painting is there first**, or after 0.6 s the figure stands on the navy. Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
+- **Behind the other 190 looks** stands a dim close-up of the same model, drawn once by the portrait renderer when one has stayed with a look for 0.35 s, and never kept: one at a time.
+  Navy until it is there, and for good where there is little memory (an iPhone, 2 GB or less).
+- **Nothing is drawn that nobody sees:** under Match Setup and Change Mode, and while a phone's page shows another part than the stage, the scene rests (`MenuScene.cover`).
+
+### Characters at the sizes the pictures don't show
+
+| Size | What changes |
+|---|---|
+| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: the five begin at 15 to 23 % of their picture, Rio's beak first. Who is shown stands under the list in two columns, the words and what there is to do. |
+| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window) | Three across beside a stage two thirds of the window wide, its painting 55 %; who is shown stands under the stage, a long name on two lines. |
+| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides, the plate without its first word. |
+| Under 680 px wide | The phone's page, down to 320. |
+| A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
+| A touch screen | Everything to press at least 44 px high (the two turn signs 40 across), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
+
+**A painting for another look:** its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>` (its head says where
+the five are) and the content build. The figure, the words and the ten-across list follow by themselves; the test asks for each file, its size and its look.
 
 ## Sizes the pictures don't show
 

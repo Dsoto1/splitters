@@ -481,8 +481,9 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
   snapshot version 5, docs/MULTIPLAYER_PROTOCOL.md section 30). With two shields carried, the first in your inventory.
 - **Third person:** on the left forearm (CharacterAnimator `holdShield`/`placeShield`): out from the left shoulder,
   forward and down (`SHIELD_HOLD_3P`), turned a little outward, the left hand solved onto its grip.
-- **Character Select** shows a character holding its thematic loadout's last weapon (the rifle without one) and its
-  shield on the left arm where the loadout has one beside a blade (frontend/menuScene.ts).
+- **The menu** (Home; until 2026-12-26 Character Select too) shows a character holding its thematic loadout's last weapon (the
+  rifle without one) and its shield on the left arm where the loadout has one beside a blade (frontend/menuScene.ts). On
+  Characters' stage they stand empty-handed, as the owner's pictures draw them; the weapon is on the card beside them.
 
 A pistol beside a shield (Sgt. Mackie's riot shield and pistol) stays one or the other: the pistol is not a
 `withShield` weapon. Making guns work beside a shield would be its own balance question (a guard while shooting).
@@ -938,8 +939,8 @@ carries only the entry hook in `frontEnd.ts` (the screen id, the nav entry, hand
   Weapon Manager's hide), with a pickup category or swung (melee and tools); a mode-only weapon with neither (the arena
   disc) is left out. Sections are the weapon wheel's eight categories (`game/wheelCategories.ts`, the same rule), each
   by name.
-- **The layout is Character Select's** (its classes and phone layouts in style.css; armory.css only for the tiles'
-  weapon pictures, the sights and the phone sheet's order): the jump strip (a chip, or Q / E, LB / RB, scrolls to a
+- **The layout is the old Character Select's** (its classes and phone layouts in style.css, kept there for this page and the
+  pickers; armory.css only for the tiles' weapon pictures, the sights and the phone sheet's order): the jump strip (a chip, or Q / E, LB / RB, scrolls to a
   category; it lights the one in view), search, Favourites only (the star on a tile, `tiletrigger.armoryFavs` in this
   browser; controller Y stars the one shown), the arrow keys or d-pad over the tiles, and on a phone the details sheet
   (down: the name and Try it; up: Try it and Fire sound first, then the stats and sights).
