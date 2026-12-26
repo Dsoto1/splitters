@@ -110,6 +110,7 @@ export function collection(o: CollectionOptions): CollectionPage {
     },
     finding,
     host: () => root,
+    painted: () => stage.painted,
   });
   const card = characterCard({
     name: o.name,

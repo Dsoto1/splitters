@@ -40,6 +40,8 @@ export interface CharacterListOptions {
   finding(on: boolean): void;
   /** The screen its window belongs to. */
   host(): HTMLElement;
+  /** Settled once the painting beside the list is there, or doesn't come. */
+  painted(): Promise<unknown>;
 }
 
 export interface CharacterList {
@@ -66,6 +68,8 @@ export interface CharacterList {
 const REST_MS = 120;
 /** The search, left empty, closes this long (ms) after: whoever pressed something else has pressed it by then, before anything moves under their finger. */
 const SHUT_MS = 200;
+/** The portraits out of view wait this long (ms) at most for the painting. */
+const PAINTING_MS = 3000;
 /** A jump to a section takes this long (ms). */
 const GLIDE_MS = 260;
 /** The list's own margin round the tiles (px, collection.css): room for the focus ring. */
@@ -460,8 +464,9 @@ export function characterList(o: CharacterListOptions): CharacterList {
     });
   };
   /**
-   * First those in view, together (not face by face); then everyone else's; at last the ones there is no file of, drawn here one after the
-   * other: drawing one holds the page up (it reads the picture back from the graphics card).
+   * First those in view, together (not face by face); then, after the painting (which would come behind all of them, 180 pictures to fetch and
+   * make ready), everyone else's; at last the ones there is no file of, drawn here one after the other: drawing one holds the page up (it
+   * reads the picture back from the graphics card).
    */
   const pictures = async () => {
     const all = listed().concat([...tiles.values()].filter((t) => t.box.hidden || t.box.closest('[hidden]')));
@@ -471,6 +476,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
     const first = files.filter((t) => !t.box.hidden && near(t));
     await Promise.all(first.map((t) => picture(t).catch(() => undefined)));
     box.removeAttribute('aria-busy');
+    await Promise.race([o.painted(), new Promise((r) => setTimeout(r, PAINTING_MS))]);
     await Promise.all(files.filter((t) => !first.includes(t)).map((t) => picture(t).catch(() => undefined)));
     for (const t of drawn) if (!gone) await picture(t).catch(() => undefined);
   };

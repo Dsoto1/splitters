@@ -49,6 +49,8 @@ export class Stage {
   private look = '';
   /** When the last painting came. */
   private came = -CALM_MS;
+  /** Settled once the painting of whoever is shown first is there, or doesn't come. */
+  painted: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly o: StageOptions) {
     this.box = el('div', { class: 'c-stage' }, el('div', { class: 'c-dusk' }), el('div', { class: 'c-art' }, this.paint, this.still), el('div', { class: 'c-ring' }), this.view, this.body, this.turning());
@@ -120,7 +122,9 @@ export class Stage {
       },
       () => undefined,
     );
-    if (first) void Promise.race([ready, new Promise((r) => setTimeout(r, PAINTING_MS))]).then(() => this.box.classList.remove('c-early'));
+    if (!first) return;
+    this.painted = ready;
+    void Promise.race([ready, new Promise((r) => setTimeout(r, PAINTING_MS))]).then(() => this.box.classList.remove('c-early'));
   }
 
   /** The close-up, once the figure itself has loaded and is still the one looked at; navy until then. */

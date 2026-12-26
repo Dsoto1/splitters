@@ -451,6 +451,24 @@ describe('who is shown', () => {
       vi.useRealTimers();
     }
   });
+  it('comes before the portraits out of view: those wait for it, however long the list', async () => {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    try {
+      open();
+      // (A window that shows the first section and nobody else.)
+      one('.char-grid').clientHeight = 300;
+      for (const f of frames.splice(0)) f();
+      const there = () => all('.char-tile').filter((t) => (t.querySelector('img') as unknown as HTMLImageElement).src).map((t) => t.dataset.look);
+      await settled();
+      expect(there()).toEqual(SECTIONS[0]!.looks.map((l) => l.id));
+      paintings[0]!.there();
+      await settled();
+      expect(there()).toEqual(SECTIONS.flatMap((s) => s.looks.map((l) => l.id)));
+    } finally {
+      vi.stubGlobal('requestAnimationFrame', none);
+    }
+  });
 });
 
 describe('the stage', () => {
