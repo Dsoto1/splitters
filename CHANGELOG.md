@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: five bare rooms are furnished: a sitting corner with a piano in Harlan Pryce, a reception in DeVarne, a place to read in Aldergrove, a collection in Brennock's entrance.
 - St. Jasper's Military Academy: Aldergrove Hall's upper stair landing is a place to sit: sofas under the windows, a rug, paintings.
 - MapMaker: the Dorm Bay's two washstands can be one prop (its option Washstands), which leaves room for more furniture on a full map.
 - St. Jasper's Military Academy: a cobbled walk runs from the street through the gatehouse to the court.
