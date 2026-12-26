@@ -26,7 +26,7 @@ const file = (name: string, it: () => object) => async () => {
 const made = (what: string) => () => ({ root: Object.assign(new El('div'), { textContent: what }), leave: () => undefined, key: () => false, pad: () => false, scroll: () => false, step: () => undefined });
 vi.doMock('../src/frontend/design/collection.ts', file('characters', () => ({ collection: made('Every character') })));
 vi.doMock('../src/frontend/design/armoryPage.ts', file('armory', () => ({ armoryPage: made('Every weapon') })));
-vi.doMock('../src/frontend/storyScreen.ts', file('story', () => ({ storyScreen: () => Object.assign(new El('div'), { textContent: 'Every sector' }), missionFocus: () => null })));
+vi.doMock('../src/frontend/storyScreen.ts', file('story', () => ({ atlas: made('Every sector'), missionFocus: () => null, storyPicture: () => null, startHour: () => 12 })));
 vi.doMock('../src/frontend/design/modeBrowser.ts', file('modes', () => ({ modeBrowser: ({ host }: { host: El }) => host.append(Object.assign(new El('div'), { textContent: 'Every mode' })), warmModes: () => undefined })));
 // (The account's own progress would draw Story anew once more: not here.)
 vi.doMock('../src/campaign/storyProgress.ts', async (actual) => ({ ...(await actual<object>()), syncStoryProgress: () => new Promise(() => undefined) }));
@@ -46,6 +46,7 @@ interface Front {
   optionsTab: string;
   armoryShow: string | null;
   armoryKept: { query: string; favsOnly: boolean; shown: string };
+  storyKept: { place: string | null; mission: string | null; list: boolean; skill: string | null };
   saveSetup: () => void;
   go(screen: string): void;
   changeMode(): void;
@@ -74,6 +75,7 @@ function menu(): Front {
     player: () => ({ name: 'Ann', level: 1, picture: Promise.resolve(''), open: none }),
     charKept: { query: '', favsOnly: false },
     armoryKept: { query: '', favsOnly: false, shown: '' },
+    storyKept: { place: null, mission: null, list: false, skill: null },
     saveSetup: vi.fn(),
     menuSetup: { map: 'sandgate', mode: 'core.tdm' },
     setupView: { root: setup, list: { cards: new El('div') } },
@@ -243,6 +245,17 @@ describe('what a page loaded anew would lose', () => {
     next.show();
     expect(go).toHaveBeenCalledWith('armory');
     expect(next.charFrom).toBe('play');
+  });
+
+  it('Story opens where one was on its page, with the mission and the difficulty picked there', () => {
+    const f = menu();
+    f.go('story');
+    Object.assign(f.storyKept, { place: 'a-sector', mission: 'a-mission', list: true, skill: 'hard' });
+    kept.set('tiletrigger.menuAgain', JSON.stringify((f as unknown as { place(): object }).place()));
+    const next = menu();
+    next.show();
+    expect(next.screen).toBe('story');
+    expect(next.storyKept).toEqual({ place: 'a-sector', mission: 'a-mission', list: true, skill: 'hard' });
   });
 
   it('a damaged note is none', () => {
