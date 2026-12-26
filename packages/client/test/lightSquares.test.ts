@@ -134,7 +134,7 @@ describe('props merged by material', () => {
 });
 
 describe('trees and rocks', () => {
-  async function drawn(model: string, options: { shadowSets?: boolean; shadows?: boolean }) {
+  async function drawn(model: string, options: { shadowSets?: boolean | 'first' | 'every'; shadows?: boolean }) {
     const s = scene();
     const env = new EnvironmentVisuals(s, 'high', options);
     await env.setPlacements([[-50, -50], [50, -50], [-50, 50], [50, 50]].map(([x, z], i) => ({ id: `p${i}`, kind: 'prop', model, position: [x, 0, z], yaw: 0, scale: 1, solid: true }) as unknown as PropEntity), null);
@@ -147,6 +147,11 @@ describe('trees and rocks', () => {
     const [draws, copies, shadows] = await drawn('env.shrub.broadleaf', { shadowSets: true });
     expect([draws, copies]).toEqual([1, 4]);
     expect(shadows).toBeGreaterThanOrEqual(4);
+  });
+  it("a map's border, whose drawn trees cast nothing once every view takes the still sets, is drawn whole too", async () => {
+    expect((await drawn('env.shrub.broadleaf', { shadowSets: 'every' })).slice(0, 2)).toEqual([1, 4]);
+    // (Further views that take the trees as they are drawn need them cut.)
+    expect((await drawn('env.shrub.broadleaf', { shadowSets: 'first' })).slice(0, 2)).toEqual([4, 4]);
   });
   it('a heavy kind, and one that casts as it is drawn, are cut by squares', async () => {
     expect((await drawn('env.rock.boulder_round', { shadowSets: true })).slice(0, 2)).toEqual([4, 4]);

@@ -442,7 +442,7 @@ export class EnvironmentVisuals {
     // what lies outside its own square.
     const model = this.loaded.get(g.file);
     const far = level >= Math.max(2, (model?.levels.length ?? 0) - 1);
-    const casts = !far && this.shadowSets !== true && this.shadows && this.tier !== ENV_TIERS.low;
+    const casts = !far && this.shadowSets !== true && this.shadowSets !== 'every' && this.shadows && this.tier !== ENV_TIERS.low;
     const all = set ? set.groups.reduce((n, o) => n + o.copies.length, 0) : g.copies.length;
     const triangles = all * (model?.triangles[level] ?? Infinity);
     const whole = !casts && isLight(triangles, all, Infinity, this.light) && this.spread(set?.key ?? g.file, level, set ? set.groups.flatMap((o) => o.copies) : g.copies, size, span);
