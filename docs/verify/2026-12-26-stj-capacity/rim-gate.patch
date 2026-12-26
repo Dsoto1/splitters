@@ -1,0 +1,174 @@
+--- a/package.json
++++ b/package.json
+@@ -27,7 +27,7 @@
+     "e2e:baselines": "E2E_UPDATE_BASELINES=1 E2E_ONLY=visual node e2e/run.mjs",
+     "ci:plan": "node tools/ci/select.mjs",
+     "perf:budget": "PERF_GRAPHICS=medium,low PERF_SECONDS=4 PERF_MAX_DRAWS=900 PERF_MAX_CASTERS=600 PERF_MAX_FX_MS=40 PERF_STALL_S=240 node tools/perf/gate.mjs budget node tools/perf/perf96.mjs frost_basin pantry_raid:fixtures:1",
+-    "perf:stjaspers": "PERF_GRAPHICS=high PERF_BOTS=64 PERF_SCENARIOS=spread,clump PERF_SECONDS=6 PERF_SIZE=480x270 PERF_MIN_FRAMES=4 PERF_MAX_DRAWS=650 PERF_MAX_SPREAD_DRAWS=650 PERF_STALL_S=420 node tools/perf/gate.mjs stjaspers node tools/perf/perf96.mjs st_johns",
++    "perf:stjaspers": "PERF_GRAPHICS=high PERF_BOTS=64 PERF_SCENARIOS=spread,stand,clump PERF_SECONDS=6 PERF_SIZE=480x270 PERF_MIN_FRAMES=4 PERF_MAX_DRAWS=650 PERF_MAX_SPREAD_DRAWS=650 PERF_STAND_AT=spawn_2912 PERF_MAX_STAND_DRAWS=650 PERF_STALL_S=420 node tools/perf/gate.mjs stjaspers node tools/perf/perf96.mjs st_johns",
+     "perf:mass": "PERF_GRAPHICS=medium PERF_BOTS=48 PERF_SCENARIOS=mass PERF_MASS_KILLS=20 PERF_MAX_MASS_MS=120 PERF_MAX_MASS_BODIES=300 PERF_STALL_S=240 node tools/perf/gate.mjs mass node tools/perf/perf96.mjs frost_basin",
+     "perf:mapmaker": "TIMES_ROUNDS=5 TIMES_MAX_EDIT_MS=200 TIMES_MAX_TEST_MS=10000 TIMES_MAX_STRUCT_MS=600 TIMES_MAX_GROUND_MS=40 TIMES_MAX_DESIGN_OPEN_MS=600 TIMES_MAX_DESIGN_EDIT_MS=200 TIMES_MAX_DESIGN_SAVE_MS=600 TIMES_USUAL_BENCH_MS=1800 node tools/perf/gate.mjs mapmaker node tools/perf/mapmaker-times.mjs",
+     "perf:host96": "PERF_SECONDS=6 HOST96_SCENARIOS=clump HOST96_MAX_KBPS=30 HOST96_MAX_SEND_MS=15 node tools/perf/host96.mjs frost_basin",
+--- a/tools/perf/perf96.mjs
++++ b/tools/perf/perf96.mjs
+@@ -31,6 +31,13 @@
+ //   fails when the frames go over the draw or caster budget, an effect is in the shadow pass, or one of the view's
+ //   `kinds` isn't drawn in most frames (on Low too: 4 lasting places). It judges frames, not seconds: it waits for
+ //   PERF_FIXTURE_WARM=24 drawn frames after placing you (the effects ease in), then judges PERF_FIXTURE_FRAMES=16.
++// PERF_SCENARIOS=spread,stand,clump PERF_STAND_AT=spawn_2912 PERF_MAX_STAND_DRAWS=650: `stand` holds you on one named start,
++//   looking the way it looks, everybody else where the match has them, and judges the middle picture of at least five
++//   after PERF_STAND_FRAMES=45 pictures there. The middle, because the sun's kept shadow is drawn afresh in a single
++//   picture now and then and one such lifts a mean by dozens; after standing, because what nobody sees (the pool's
++//   mirror, after 30 pictures) still draws for somebody who has only just come. Never the first scenario: the first
++//   place after loading is dearer. It fails when it couldn't judge: no such start, too few pictures, you not there or
++//   dead. The mean and the dearest picture are printed and fail nothing.
+ // SwiftShader renders on the CPU, so render times are far above a real GPU's: compare runs
+ // on the same machine, and read the sim and JS columns as the portable part.
+ import { spawn } from 'node:child_process';
+@@ -185,6 +192,58 @@
+   return [pos.x, pos.y, pos.z];
+ }`;
+ const FIXTURES_END = `() => clearInterval(globalThis.__fixHold)`;
++/** `stand`: the start you are held on, the pictures you stand there first, how many are judged at least, how long to wait. */
++const STAND_AT = process.env.PERF_STAND_AT ?? '';
++const STAND_FRAMES = Number(process.env.PERF_STAND_FRAMES ?? 45);
++const STAND_JUDGED = 5;
++const STAND_WAIT_MS = 300000;
++/** Runs inside the match: you held on the start named `id`; answers where that is and which way it looks, or null. */
++const STAND_PLACE = `(m, me, id) => {
++  const e = m.map.entities.find((x) => x.kind === 'spawn' && x.id === id);
++  if (!e) return null;
++  const [x, y, z] = e.position;
++  const p = m.nav.closestPoint({ x, y, z }, { x: 4, y: 10, z: 4 }) ?? { x, y, z };
++  const before = { ...me.move.pos };
++  const hold = () => { me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, vx: 0, vz: 0, grounded: true }; };
++  hold();
++  globalThis.__stand = { timer: setInterval(hold, 5), before };
++  return { x, z, yaw: e.yaw ?? 0 };
++}`;
++/** Runs inside the match: lets you go again, back where you were. */
++const STAND_END = `(m, me) => {
++  const s = globalThis.__stand;
++  if (!s) return;
++  clearInterval(s.timer);
++  me.move = { ...me.move, pos: s.before };
++  delete globalThis.__stand;
++}`;
++/** The browser's own draw calls left out (the game still makes and counts them) while you only stand, or back again. */
++const emptyDraws = (page, on) =>
++  page.evaluate((on) => {
++    const gl = WebGL2RenderingContext.prototype;
++    if (!on) {
++      Object.assign(gl, window.__realDraws ?? {});
++      delete window.__realDraws;
++    } else if (!window.__realDraws) {
++      window.__realDraws = {};
++      for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
++        window.__realDraws[f] = gl[f];
++        gl[f] = () => {};
++      }
++    }
++  }, on);
++/** Why the picture isn't that start's, or '': you dead, or the camera elsewhere or looking another way. */
++async function standOff(page, sim, at) {
++  if (!(await sim('(m, me) => me.alive'))) return 'the player is dead';
++  const cam = await page.evaluate(() => {
++    const c = window.__cs.view.scene.activeCamera;
++    const d = c.getForwardRay(1).direction;
++    return { x: c.globalPosition.x, z: c.globalPosition.z, yaw: Math.atan2(d.x, d.z) };
++  });
++  const off = Math.hypot(cam.x - at.x, cam.z - at.z);
++  if (off > 4) return `the camera is ${off.toFixed(1)} m from the start`;
++  return Math.cos(cam.yaw - at.yaw) < 0.99 ? 'the camera looks another way' : '';
++}
+ /** The fixtures view: frames drawn after you are placed before it is judged (the effects eased in), and frames judged. */
+ const FIXTURE_WARM_FRAMES = Number(process.env.PERF_FIXTURE_WARM ?? 24);
+ const FIXTURE_FRAMES = Number(process.env.PERF_FIXTURE_FRAMES ?? 16);
+@@ -458,6 +517,22 @@
+                 await sleep(2000);
+               }
+             }
++            let stand = null;
++            if (scenario === 'stand') {
++              const at = await sim(STAND_PLACE, STAND_AT);
++              if (!at) {
++                row.stand = { wrong: `no start ${STAND_AT || '(PERF_STAND_AT)'} on the map` };
++                continue;
++              }
++              stand = { at, look: await page.evaluate(() => ({ yaw: window.__cs.input.yaw, pitch: window.__cs.input.pitch })), from: Date.now() };
++              await page.evaluate((look) => Object.assign(window.__cs.input, look), { yaw: at.yaw, pitch: 0 });
++              await emptyDraws(page, true);
++              stand.stood = await waitFrames(page, STAND_FRAMES, STAND_WAIT_MS);
++              await emptyDraws(page, false);
++              // Drawn for real again before it is judged.
++              await waitFrames(page, 2, STAND_WAIT_MS);
++              stand.wrong = await standOff(page, sim, at);
++            }
+             await sim(PROFILE, true);
+             await page.evaluate(() => {
+               window.__perf.reset();
+@@ -477,7 +552,7 @@
+             // What rendering draws now (2 s of frames, and at least `minFrames`): draw calls, active meshes, triangles,
+             // skinned characters, particles. The fixtures view judges shares of frames, so it waits for FIXTURE_FRAMES of
+             // them (held where it stands until then).
+-            const minFrames = scenario === 'fixtures' ? FIXTURE_FRAMES : Number(process.env.PERF_MIN_FRAMES ?? 1);
++            const minFrames = scenario === 'fixtures' ? FIXTURE_FRAMES : Math.max(stand ? STAND_JUDGED : 1, Number(process.env.PERF_MIN_FRAMES ?? 1));
+             const scene = await page.evaluate(async ([minFrames, waitMs, breakdown]) => {
+               const sc = window.__cs.view.scene;
+               const engine = sc.getEngine();
+@@ -651,12 +726,23 @@
+               const lastingShare = {};
+               for (const f of s.lasting) for (const k of new Set(f)) lastingShare[k] = (lastingShare[k] ?? 0) + 1 / Math.max(1, s.lasting.length);
+               for (const k of Object.keys(lastingShare)) lastingShare[k] = +lastingShare[k].toFixed(2);
+-              return { lasting: Math.max(0, ...s.lasting.map((f) => f.length)), lastingShare, frames: s.draws.length, draws: avg(s.draws), meshes: avg(s.meshes), tris: avg(s.tris), skinned: avg(s.skinned), casters: avg(s.casters), effectCasters, shown, skeletons: sc.skeletons.length, particles: sc.particleSystems.length, lights: sc.lights.length, posed: avg(s.posed), animated: avg(s.animated), bands, activeByKind: kinds, activeOther, casterKinds, castingCharacters, otherCasters: Object.entries(otherNames).sort((a, b) => b[1] - a[1]).slice(0, 6), shaders: window.__cs.view.shaderCount?.() ?? Object.keys(engine._compiledEffects ?? {}).length, breakdown: bd ? [...bd.sum].map(([k, v]) => [k, +(v / n).toFixed(1)]) : null };
+-            }, [minFrames, scenario === 'fixtures' ? FIXTURE_WAIT_MS : 30000, process.env.PERF_BREAKDOWN === '1']);
++              return { lasting: Math.max(0, ...s.lasting.map((f) => f.length)), lastingShare, frames: s.draws.length, draws: avg(s.draws), each: s.draws, meshes: avg(s.meshes), tris: avg(s.tris), skinned: avg(s.skinned), casters: avg(s.casters), effectCasters, shown, skeletons: sc.skeletons.length, particles: sc.particleSystems.length, lights: sc.lights.length, posed: avg(s.posed), animated: avg(s.animated), bands, activeByKind: kinds, activeOther, casterKinds, castingCharacters, otherCasters: Object.entries(otherNames).sort((a, b) => b[1] - a[1]).slice(0, 6), shaders: window.__cs.view.shaderCount?.() ?? Object.keys(engine._compiledEffects ?? {}).length, breakdown: bd ? [...bd.sum].map(([k, v]) => [k, +(v / n).toFixed(1)]) : null };
++            }, [minFrames, scenario === 'fixtures' ? FIXTURE_WAIT_MS : stand ? STAND_WAIT_MS : 30000, process.env.PERF_BREAKDOWN === '1']);
+             const died = (await sim(DEATHS)) - deaths;
+             if (died) console.log(`  the measured player died ${died} time${died > 1 ? 's' : ''} in ${scenario}: some of its frames are the killer's view`);
+             if (scene.breakdown) printBreakdown(`${id} ${graphics} ${scenario}`, scene.breakdown);
+             if (scenario === 'fixtures') await sim(FIXTURES_END);
++            if (stand) {
++              const each = scene.each;
++              if (stand.stood < STAND_FRAMES) stand.wrong ||= `stood there for ${stand.stood} pictures (wanted ${STAND_FRAMES})`;
++              if (each.length < STAND_JUDGED) stand.wrong ||= `${each.length} pictures drawn (wanted ${STAND_JUDGED})`;
++              if (died) stand.wrong ||= 'the player died there';
++              stand.wrong ||= await standOff(page, sim, stand.at);
++              stand.middle = each.slice().sort((a, b) => a - b)[Math.floor(each.length / 2)] ?? 0;
++              await sim(STAND_END);
++              await page.evaluate((look) => Object.assign(window.__cs.input, look), stand.look);
++              console.log(`${id} ${graphics} stand at ${STAND_AT}: ${stand.middle} draws in the middle of ${each.length} pictures (mean ${scene.draws}, dearest ${Math.max(0, ...each)}: ${each.join(' ')}), after ${stand.stood} there; ${((Date.now() - stand.from) / 1000).toFixed(0)} s${stand.wrong ? `; NOT JUDGED: ${stand.wrong}` : ''}`);
++            }
+             const prof = await sim(PROFILE, false);
+             const wall = (Date.now() - t0) / 1000;
+             const avg = (k) => frames.reduce((s, f) => s + f[k], 0) / Math.max(1, frames.length);
+@@ -668,6 +754,7 @@
+             const total = Object.values(prof.ms).reduce((s, v) => s + v, 0) - (prof.ms.move ?? 0) - (prof.ms.nav ?? 0) - (prof.ms.commit ?? 0);
+             row[scenario] = {
+               died,
++              ...(stand ? { middle: stand.middle, wrong: stand.wrong } : {}),
+               frames: frames.length,
+               fps: frames.length / wall,
+               dt: avg('dt'),
+@@ -788,6 +875,12 @@
+ for (const r of overSpread) console.log(`OVER BUDGET: ${r.map} ${r.graphics} spread draws ${r.spread.scene.draws} > ${spreadBudget}`);
+ const spreadUnmeasured = spreadBudget ? results.filter((r) => !r.stalled && !(r.spread?.scene.frames > 0)).map((r) => `${r.map}/${r.graphics} spread`) : [];
+ for (const u of spreadUnmeasured) console.log(`NOT MEASURED: ${u} (no spread frame was drawn)`);
++// PERF_MAX_STAND_DRAWS=n: the middle picture on the start PERF_STAND_AT names (`stand`), beside the start the match draws by lot.
++const standBudget = Number(process.env.PERF_MAX_STAND_DRAWS ?? 0);
++const standRuns = standBudget ? specs.flatMap((spec) => GRAPHICS.map((g) => ({ name: `${spec.id} ${g} stand at ${STAND_AT}`, r: results.find((r) => r.map === spec.id && r.graphics === g) }))).filter(({ r }) => !r?.stalled) : [];
++const standFails = standRuns.flatMap(({ name, r }) => (!r?.stand || r.stand.wrong ? [`NOT MEASURED: ${name} (${r?.stand?.wrong ?? "the match didn't start or PERF_SCENARIOS has no stand"})`] : r.stand.middle > standBudget ? [`OVER BUDGET: ${name} draws ${r.stand.middle} > ${standBudget} in the middle picture`] : []));
++for (const f of standFails) console.log(f);
++if (standBudget && standRuns.length && !standFails.length) console.log(`stand draw budget: within ${standBudget} draws (${standRuns.map(({ name, r }) => `${name} ${r.stand.middle}`).join(', ')})`);
+ for (const r of over) console.log(`OVER BUDGET: ${r.map} ${r.graphics} ${(r.clump?.scene.draws ?? 0) > budget ? `clumped draws ${r.clump.scene.draws}` : `fixtures draws ${r.fixtures.scene.draws}`} > ${budget}`);
+ // A budget check needs something measured: a map that never started, or no frame drawn in the window, fails it.
+ // (Its gate scenario: `clump`, or `fixtures` for a map run for that alone.)
+@@ -841,6 +934,7 @@
+   for (const u of unmeasured) console.log(`::error title=perf not measured::${u}`);
+   for (const r of stalled) console.log(`::error title=perf stalled::${r.map} ${r.graphics}: ${String(r.stalled).slice(0, 300)}`);
+   for (const f of fails) console.log(`::error title=perf over budget::${f}`);
++  for (const f of standFails) console.log(`::error title=perf ${f.startsWith('NOT') ? 'not measured' : 'over budget'}::${f}`);
+ }
+ if (spreadBudget && !overSpread.length && !spreadUnmeasured.length) console.log(`spread draw budget: within ${spreadBudget} draws (${results.filter((r) => r.spread).map((r) => `${r.map} ${r.graphics} ${r.spread.scene.draws}`).join(', ')})`);
+-process.exit(over.length || overSpread.length || spreadUnmeasured.length || stalled.length || unmeasured.length || fails.length ? 1 : 0);
++process.exit(over.length || standFails.length || overSpread.length || spreadUnmeasured.length || stalled.length || unmeasured.length || fails.length ? 1 : 0);
