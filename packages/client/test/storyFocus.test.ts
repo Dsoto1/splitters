@@ -15,7 +15,7 @@ vi.mock('../src/campaign/storyProgress.ts', async (own) => ({
   syncStoryProgress: () => new Promise<void>((done) => (answer = done)),
 }));
 
-type Menu = { openStory(owner?: string | null): void; go(screen: 'home' | 'story'): void; storyKept: import('../src/frontend/design/atlas.ts').AtlasKept; collection: { key(e: KeyboardEvent): boolean } | null };
+type Menu = { maps: object[]; openStory(owner?: string | null): void; go(screen: 'home' | 'story'): void; storyKept: import('../src/frontend/design/atlas.ts').AtlasKept; collection: { key(e: KeyboardEvent): boolean } | null };
 let campaign: typeof import('../src/campaign/storyProgress.ts').CAMPAIGN;
 let menu: () => Menu;
 let front: Menu;
@@ -113,6 +113,20 @@ describe('Story’s page after a match', () => {
     await settled();
     expect(page.activeElement!.isConnected).toBe(true);
     expect(['story-back', `story-launch-${sector!.maps[last - 1]!.map}`]).toContain(inFocus());
+  });
+
+  it('a mission’s map is ours, whatever a player’s own or a community map with the same key is called; marked Experimental it is still ours', async () => {
+    const [sector] = campaign.sectors;
+    const key = sector!.maps[0]!.map;
+    const like = (group: string, name: string) => ({ ...front.maps.find((m) => (m as { key: string }).key === key), group, metadata: { id: key, name, recommendedPlayers: { min: 2, max: 16 } } });
+    front.maps = [like('My maps', 'Mine'), like('Community', 'Theirs'), ...front.maps];
+    front.openStory(sector!.id);
+    await settled();
+    expect(body.querySelector('.t-name')!.textContent).toBe(key);
+    front.maps = [like('My maps', 'Mine'), like('Experimental', 'Ours'), ...front.maps.filter((m) => (m as { key: string }).key !== key)];
+    front.openStory(sector!.id);
+    await settled();
+    expect(body.querySelector('.t-name')!.textContent).toBe('Ours');
   });
 
   it('nothing new from the account, or Story left meanwhile: the page isn’t drawn again', async () => {

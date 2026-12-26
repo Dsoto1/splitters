@@ -1352,7 +1352,7 @@ export class FrontEnd {
 
   /** A map as its mission shows it, before it has loaded. */
   private missionMap(key: string): MissionMap | null {
-    const m = this.maps.find((x) => x.key === key);
+    const m = ownEntry(this.maps, key);
     if (!m) return null;
     return {
       name: m.metadata.name,
@@ -1366,7 +1366,7 @@ export class FrontEnd {
 
   /** A Story stage: a bot match on its map (its mode and size from the campaign data, else Quick Play's) against bots as good as its page says, started like Match Setup's Start. */
   private async launchStory(owner: string, key: string, skill: Skill): Promise<void> {
-    const entry = this.maps.find((m) => m.key === key);
+    const entry = ownEntry(this.maps, key);
     if (!entry) return this.setStatus('That map is not here.');
     const sector = CAMPAIGN.sectors.find((x) => x.id === owner);
     const stage = sector?.maps.find((x) => x.map === key) ?? {};
