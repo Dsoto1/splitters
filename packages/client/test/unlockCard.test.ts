@@ -18,6 +18,9 @@ class El extends FakeElement {
   setAttribute(): void {}
   prepend(): void {}
   focus(): void {}
+  remove(): void {
+    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+  }
   get parentElement(): El {
     return new El('div');
   }
@@ -25,6 +28,9 @@ class El extends FakeElement {
 vi.stubGlobal('document', { createElement: (tag: string) => new El(tag) });
 vi.stubGlobal('window', { setTimeout: () => 0, clearTimeout: () => undefined, matchMedia: () => ({ matches: false }) });
 const { ProgressScreen } = await import('../src/game/progressScreen.ts');
+const { loadWeaponTable } = await import('../src/weaponTableLoader.ts');
+// A weapon's picture waits for the weapon table: here before the cards are made, so that no load is cut off when this file ends.
+await loadWeaponTable();
 
 const one = (kind: UnlockKind): Unlock => UNLOCKS.find((u) => u.kind === kind)!;
 /** The words on the card of `u` just unlocked, and on its small picture under "Next" before that. */

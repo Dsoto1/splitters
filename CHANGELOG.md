@@ -22,6 +22,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
 - Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
 - St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
+- Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
 - MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).
@@ -51,6 +52,7 @@ made only on a commit that passed CI on a check branch.
 - The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.
 - Fixed: a player who walks away from a match is set away after 90 seconds again, with a bot in their place until they are back; with auto-reload on (the default) it never happened.
 - When a bot plays for you because you were idle, your screen says so and how to take over: any key, button or touch does. Others can still mute you or, if they host, remove you, and a host's restart asks first.
+- Fixed: while you wait to come back, a leftover prompt (the parachute's keys, say) no longer stands under the line that a bot plays for you; and an idle player's chat lines carry their own name, without "(away)"; the chat box also opens when the only other person is idle.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
@@ -70,6 +72,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
+- On Low graphics (every phone) furnished places take less work to draw: our own furniture that stands near each other is drawn in one go, whatever it is made of. It looks the same.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - The first explosion of a match makes the picture catch less, most of all on maps with many props: part of its work is done while the match loads.
 - Bots at a look-out placed in MapMaker crouch or stand where a window sill or a parapet would block their view lying down.
@@ -95,6 +98,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
 - Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
+- On High graphics, a pool's or a lake's reflection is no longer drawn while walls hide the water: less work on maps such as St. Jasper's. What you see is the same.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
 - Crossbow bolts, harpoons, flechettes, nails, flak and thrown spears now damage what they hit, as bullets do: sandbags, foam walls, crates, barrels, vehicles, turrets and Fort Wars pieces.
 - Fixed: a bolt or thrown spear no longer hangs in the air when somebody breaks the crate, wall or block it is stuck in, or opens that door: it falls, and the spear can be picked up.
@@ -408,6 +412,11 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a crack like a shot window's stood in the air at the middle of every map with glass, and half a bullet hole at the middle of every map, from the first second of a match.
 - After an update of the game only what changed is loaded again. Until now it was every model, picture and sound, about 80 MB for a match on St. Jasper's.
 - Thirteen maps with a weapon set of their own (Market Town, Pantry Raid, Frost Basin …) have 4 to 10 MB less to load: the guns the map was built with, which nobody in the match can get, are no longer fetched.
+- Getting into the first vehicle of a match hardly halts the picture any more: its cockpit is ready by then.
+- On a slow machine a match starts sooner: the pictures still coming in no longer wait for frames nobody sees behind the loading screen.
+- A match has a fifth to a quarter fewer shaders to build while it loads, and its first shot, grenade, parachute, burning fighter, burnt-out oil patch or dropped molotov can no longer make the picture catch.
+- Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
+- Fixed: in a creature's skin the gun floated in front of you without hands in first person.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

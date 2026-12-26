@@ -20,6 +20,7 @@ import { applyWorldGrade, loadGraphicsQuality, type GraphicsQuality } from './gr
 import { buildShadowProxies, proxyable } from './shadowProxy.ts';
 import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
+import { onMeshMade } from './newInScene.ts';
 import { perfOn } from './perfSwitches.ts';
 import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
@@ -348,9 +349,9 @@ export class Atmosphere {
     }
 
     for (const m of scene.meshes) this.pending.push(m);
-    this.observers.push(scene.onNewMeshAddedObservable.add((m) => this.pending.push(m)) as Observer<unknown>);
-    // New meshes are sorted a frame later, once they have their parents and materials.
-    this.observers.push(scene.onBeforeRenderObservable.add(() => this.sortPending()) as Observer<unknown>);
+    this.observers.push({ remove: onMeshMade(scene, (m) => this.pending.push(m)) } as unknown as Observer<unknown>);
+    // New meshes are sorted before the next frame is drawn, once they have their parents and materials.
+    this.observers.push(scene.onBeforeRenderObservable.add(() => this.sortNew()) as Observer<unknown>);
 
     if (quality === 'high') {
       const engine = scene.getEngine();
@@ -718,7 +719,11 @@ export class Atmosphere {
     return true;
   }
 
-  private sortPending(): void {
+  /**
+   * The meshes that have come in since: they catch shadows, and cast them. Before every frame, and before the loading
+   * screen asks what shaders they need (askedAsDrawn.ts).
+   */
+  sortNew(): void {
     if (!this.shadows) return;
     this.flushStatic(performance.now());
     if (!this.pending.length) return;

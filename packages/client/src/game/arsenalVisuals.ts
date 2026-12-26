@@ -1099,5 +1099,24 @@ export function setAura(scene: Scene, aura: Mesh, bits: number, _now: number): v
   }
 }
 
+/**
+ * The loading gate's warm-up (GameView.prewarm): a burning fighter's outline and the ice round a frozen one, specks on
+ * `stage`, so the first of a match builds no shader. Gone at the returned end; what they share stays for the match's own.
+ */
+export function warmAuras(scene: Scene, stage: TransformNode): () => void {
+  const made = [STATUS_BURN, STATUS_FROZEN].map((bits) => {
+    const at = new TransformNode('prewarm_aura', scene);
+    at.parent = stage;
+    at.scaling.setAll(0.001);
+    const aura = createAura(scene, at);
+    setAura(scene, aura, bits, 0);
+    for (const m of at.getChildMeshes()) m.alwaysSelectAsActiveMesh = true;
+    return at;
+  });
+  return () => {
+    for (const at of made) at.dispose();
+  };
+}
+
 /** For test/cloudReadyWeapons.test.ts. */
 export { mat as arsenalMaterial };

@@ -1113,6 +1113,23 @@ night maps barely), added to its lighting:
   added to a pixel). With Reduce flashing on it is weaker and capped lower (0.7 gain, 0.32 cap), and switching the
   setting ramps between the two over a second. No new bright moment for the flicker check: nothing in it changes in time.
 
+### Far trees in their hill's haze
+The engine mixes the haze two ways: into land, walls and floors (its plain material) as display values, and into every
+model (its physical material) in linear light, with the share first put to the power 2.2. On something dark that is seven
+times as much at 300 m, so far trees stood pale blue-grey on a green hill. Trees, bushes, rocks and grass now take the
+haze as the land does (`EnvLandHazePlugin`: mixed as square roots, within 5 of 255 of the land on every shipped map).
+- **What takes part:** everything drawn with the environment's materials: the trees, bushes, rocks and logs placed on a map
+  (`env.*`), the ground's plants, the wood and rocks round a map, near and far looks and the flat far stand-ins alike, so
+  a tree changing its level of detail keeps its colour.
+- **What doesn't:** people, vehicles, houses, crates and every other model, plants from the prop packs among them (hedges,
+  potted plants, the giant fern, the cactus); they keep the engine's mixing.
+- **Smoke, water:** the land's mixing holds up to a haze of 0.022 (a map's own, mist and weather together stay under it), eases
+  out, and is gone from 0.06 (`LAND_HAZE`). Inside smoke (0.42) and under water (0.09) trees are drawn as before, so
+  nobody is seen further there.
+- **Cost:** no draw, picture or shader program more. `?perfoff=landhaze` turns it off for measuring. `test/landHaze.test.ts`
+  runs the engine's own haze lines in both shader languages and fails if an update of the engine moves them.
+- Pictures and numbers: docs/coordination/2026-12-25-far-trees-pale (the cause and the choice; the owner's yes, 2026-12-25).
+
 ### Grass that fades
 The ground's plants (`foliage.ts`: grass, flowers, ferns, bushes, pebbles, eelgrass) fade out one by one toward the edge
 of their range instead of whole 32 m chunks thinning in eighths, so the edge line and the patchy steps go
@@ -1192,6 +1209,21 @@ own; a shader that writes display colours itself and doesn't go through this pla
 ## Water on High in split screen (game/waterVisuals.ts `setCameras`; WS01, 2026-12-20)
 
 On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
+
+**Behind walls (`game/waterSight.ts`; 2026-12-25).** The mirror draws a good part of the scene a second time. It was
+drawn whenever still water within reach stood in the camera's frame, walls or not: on St. Jasper's from most of the
+campus, for a pool inside a closed building. Now a few lines of sight a frame, from the eye and from where it may be in
+a moment, are asked against the collision world, to points all over the water, closer together towards its far and near
+rim, where it shows first (of a sea, one sheet under the whole map, mostly to where no ground stands over it); while
+none gets through, the mirror isn't drawn. Only what is drawn whole and stays stops them: the level's walls, floors and
+blocks, and its ground (`drawnWorld`). The map's unseen edge, bars, fences, railings, glass, doors, breakable walls,
+props, trees and rocks never do, open or shut, so nothing that opens or breaks can show water without its mirror. The
+mirror goes out half a second after the last line of sight did, is there again before the water comes into view, and
+where that is too sudden (a slit no line had met) the reflection eases in over a fifth of a second. While hidden the
+water reflects the dark, not the sky: a hairline gap between two floor pieces over a pool would show it as a bright dot. Its programs are
+still built as the map loads. MapMaker and two or more views are as they were. Test: `client/test/waterSight.test.ts`.
+Whether the mirror keeps up with people walking, over any map's water: `tools/perf/waterWalks.ts` (after a change to the
+rule, hold its counts against the ones it was built with).
 
 ## Reduce flashing (seizure safety)
 
