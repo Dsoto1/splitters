@@ -24,6 +24,8 @@ export interface MissionMap {
   modes: readonly GameMode[];
   /** Its picture, or none. */
   picture: string | null;
+  /** The same view, larger: our campaign's maps have one, which this page alone loads (storyScreen.ts `storyPicture`). */
+  wide?: string | null;
   /** The hour a match on it begins at: undefined, unknown; null, no day there. */
   hour: number | null | undefined;
   recommended(mode: QuickMode): number;
@@ -127,15 +129,21 @@ export function atlas(o: AtlasOptions): AtlasPage {
 
   const scene = el('div', { class: 't-scene', ariaHidden: 'true' });
   const lookAt = (m: Mission) => {
-    const src = m.state === 'locked' ? null : (o.map(m.map)?.picture ?? null);
-    if ((scene.dataset.of ?? null) === src) return;
-    if (src) scene.dataset.of = src;
-    else delete scene.dataset.of;
-    if (!src) return scene.replaceChildren();
+    const map = m.state === 'locked' ? null : o.map(m.map);
+    const [src, small] = [map?.wide, map?.picture].filter((p) => p != null);
+    if (scene.dataset.of === src) return;
+    if (!src) {
+      delete scene.dataset.of;
+      return scene.replaceChildren();
+    }
+    scene.dataset.of = src;
     // (The one before stays until this one is there: never an empty moment between two.)
-    const img = el('img', { alt: '', decoding: 'async', src });
-    img.addEventListener('load', () => scene.dataset.of === src && scene.replaceChildren(img), { once: true });
-    img.addEventListener('error', () => scene.dataset.of === src && scene.replaceChildren(), { once: true });
+    const show = (from: string, otherwise?: string) => {
+      const img = el('img', { alt: '', decoding: 'async', src: from });
+      img.addEventListener('load', () => scene.dataset.of === src && scene.replaceChildren(img), { once: true });
+      img.addEventListener('error', () => scene.dataset.of === src && (otherwise ? show(otherwise) : scene.replaceChildren()), { once: true });
+    };
+    show(src, small);
   };
 
   // ---------------------------------------------------------------- the map of a sector

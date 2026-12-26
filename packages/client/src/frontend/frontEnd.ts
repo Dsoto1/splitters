@@ -1297,6 +1297,7 @@ export class FrontEnd {
       name: m.metadata.name,
       modes: m.modes,
       picture: pictureSource(m, isBuiltInEntry(m)),
+      wide: isBuiltInEntry(m) ? storyMod?.storyPicture(m) : null,
       hour: storyMod?.startHour(m),
       recommended: (mode) => (m.map ? mapPlayerCaps(m.map, mode).recommended : m.recommended?.[mode]) ?? m.metadata.recommendedPlayers.max,
     };
