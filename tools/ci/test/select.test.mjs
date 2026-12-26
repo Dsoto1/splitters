@@ -166,7 +166,7 @@ describe('change-based selection', () => {
 
   it('server code runs the online flows and server unit tests', () => {
     const s = sel('packages/server/src/lobby.ts');
-    expect(s.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(s.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
     expect(s.unit).toEqual(['host', 'server']);
   });
 
@@ -261,14 +261,14 @@ describe('change-based selection', () => {
     it('letting go of an ended match (effectScrub.ts) runs the flows that count ended matches, and those that play on after one', () => {
       const s = sel('packages/client/src/effectScrub.ts');
       expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
-      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'party']));
-      expect(s.flows.length).toBe(10);
+      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'hostfriend', 'party']));
+      expect(s.flows.length).toBe(11);
     });
   });
 
   it('combines rules: the union of flows, units widened to all by a full change', () => {
     const s = sel('packages/server/src/lobby.ts', 'packages/client/src/tools/characterViewer.ts');
-    expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
     expect(s.unit).toEqual(['client', 'host', 'server']);
     expect(sel('packages/server/src/lobby.ts', 'packages/shared/src/protocol.ts').unit).toBe('all');
   });

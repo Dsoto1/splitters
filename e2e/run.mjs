@@ -16153,6 +16153,12 @@ const colourvisionFlow = (name) => async (browser) => {
   await ctx.close();
 };
 
+/** The window at `size`, and two frames of the page drawn at it: read what depends on the size only after. */
+async function sizeDrawn(page, size) {
+  await page.setViewportSize(size);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 async function teamsFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];
@@ -16172,8 +16178,11 @@ async function teamsFlow(browser) {
   await page.click('#bm-apply');
   const setLine = await page.evaluate(() => document.getElementById('arcade-botset-sum')?.textContent);
   check(teamCol.rows === 12 && !!teamCol.team && teamCol.team !== teamCol.team6 && /Knights vs Space Crew: 12 bots/.test(setLine ?? ''), `match setup's Bots section takes a built-in set, a team per bot (${JSON.stringify(teamCol)}, ${setLine})`);
+  // (The match loads and is drawn in a small window, LONG-FLOWS; the board is read at the size the setup had.)
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.click('#arcade-start');
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await sizeDrawn(page, { width: 1280, height: 720 });
   // Every team's table fills in once the roster for all 24 has arrived.
   await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-group').length >= 7 && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 24, null, { timeout: T(10500) }).catch(() => {});
@@ -16248,6 +16257,16 @@ async function teamsFlow(browser) {
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await spectateStartFlow(browser);
+  await friendlyFireChecks(browser);
+  await botDebugChecks(browser);
+}
+
+/**
+ * Match setup itself: uneven teams saved by name, team colours and names, the bot types, its layout at the sizes it is made
+ * for, the suggested score and time. Part of `teams` until LONG-FLOWS (477 s here together, 614 on GitHub).
+ */
+async function teamsetupFlow(browser) {
   await customSetupFlow(browser);
   await teamColourWheelFlow(browser);
   await teamNamesFlow(browser);
@@ -16255,9 +16274,6 @@ async function teamsFlow(browser) {
   await setupLayoutFlow(browser);
   await setupScrollEdgeFlow(browser);
   await setupLimitsFlow(browser);
-  await spectateStartFlow(browser);
-  await friendlyFireChecks(browser);
-  await botDebugChecks(browser);
 }
 
 /**
@@ -16266,7 +16282,7 @@ async function teamsFlow(browser) {
  * Screenshot to E2E_SHOTS (botdebug.png).
  */
 async function botDebugChecks(browser) {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const page = await (await browser.newContext({ viewport: process.env.E2E_SHOTS ? { width: 1280, height: 720 } : { width: 640, height: 360 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'normal', scoreLimit: 40, minutes: 10 })));
@@ -16294,13 +16310,13 @@ async function botDebugChecks(browser) {
 async function friendlyFireChecks(browser) {
   const out = {};
   for (const ff of ['on', 'off']) {
-    const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+    const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.addInitScript((on) => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, ...(on ? { friendlyFire: 'on' } : {}) })), ff === 'on');
     await page.goto(`${CLIENT}/?test=1`);
     await page.click('#nav-play');
-    await page.click('#arcade-start');
+    await page.evaluate(() => document.getElementById('arcade-start').click());
     await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000) });
     // Only your rounds fly: every bot holds fire (enemies had shot the teammate placed in front of you, hurting them
     // with friendly fire off and killing them before your round did, or killed them so that they stood there
@@ -16802,9 +16818,12 @@ async function teamNamesFlow(browser) {
     const setup = await cards(page);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamEmblems ?? []);
     check(saved.join() === setup.map((c) => c.emblem).join(), `the setup keeps the teams' identities (${saved.join(', ')})`);
-    await page.click('#arcade-start');
+    // (Loaded in a small window; the board is read and pictured at the desktop's size.)
+    await page.setViewportSize({ width: 640, height: 360 });
+    await page.evaluate(() => document.getElementById('arcade-start').click());
     await inMatch(page);
     await playWithoutMouse(page);
+    await sizeDrawn(page, { width: 1280, height: 720 });
     await page.waitForFunction(() => [...window.__cs.hud.roster.values()].filter((p) => p.team).length >= 18, null, { timeout: T(20000), polling: 250 }).catch(() => {});
     const feed = await kills(page);
     await tapTab(page);
@@ -17172,7 +17191,7 @@ async function spectateStartFlow(browser) {
   // The countdown starts the tick after you've loaded; a page that took longer than the wait itself proves nothing either way.
   const startedOnLoad = (g) => g.count !== undefined && g.ready !== undefined && (g.count <= g.ready + 1 || (g.ready >= 1800 && g.count === 1800));
   // Match setup → Spectate.
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] })));
   await page.goto(`${CLIENT}/?test=1`);
@@ -17194,7 +17213,7 @@ async function spectateStartFlow(browser) {
   check(startedOnLoad(g), `it starts once you've loaded, not after the start gate's 30 s (loaded at tick ${g.ready}, countdown at ${g.count})`);
   await page.context().close();
   // The pause menu's Spectate while the match is still loading.
-  const second = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const second = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   // (The button asks for the mouse, as a click on it would; clicked by script there's no user gesture to grant it.)
   second.on('pageerror', (e) => !/user gesture is required to request Pointer Lock/i.test(e.message) && errors.push(`pause: ${e.message}`));
   await second.goto(`${CLIENT}/?offline=sandgate&test=1`);
@@ -34126,14 +34145,8 @@ async function hostgameFlow(browser) {
   await friend.context().close();
 }
 
-/**
- * Host controls (pause menu → Match): offline, change the bots live, end and
- * restart, then change map; in Host game, change map with a friend who comes
- * along to the new map by themselves.
- */
-async function hostcontrolsFlow(browser) {
-  const errors = [];
-  const playing = () => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown';
+/** Host controls, the hands of `hostcontrols` and `hostfriend`: the Host tab, the map picker, the rotation, End match. */
+function hostHands() {
   /** The Host tab's controls, with the pause menu up (a match opens in play since 2026-11-19: Esc brings the menu). */
   const openPanel = async (page) => {
     if (await page.evaluate(() => document.getElementById('pause').hidden)) {
@@ -34175,6 +34188,17 @@ async function hostcontrolsFlow(browser) {
   });
   /** The end-of-match scoreboard's line under its title (the overlay's, or the pause menu's board while it's open). */
   const boardNote = (page, re) => page.waitForFunction((src) => [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].some((n) => new RegExp(src).test(n.textContent ?? '')), re.source, { timeout: T(20000) }).then(() => true, () => false);
+  return { openPanel, pickMap, queueMap, endMatch, boardNote };
+}
+
+/**
+ * Host controls (pause menu → Match), offline: change the bots live, end and restart, change map, and the rotation.
+ * With a friend in: `hostfriend`.
+ */
+async function hostcontrolsFlow(browser) {
+  const errors = [];
+  const playing = () => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown';
+  const { openPanel, pickMap, queueMap, endMatch, boardNote } = hostHands();
 
   // Offline: the player runs the match. The host's "Vote on the next map" is off in this flow (the plain rotation and
   // replay are what it checks; the flow `party` has the vote).
@@ -34486,12 +34510,65 @@ async function hostcontrolsFlow(browser) {
   check(moved && after.n === 6 && after.skill === 'hard' && after.knight, `the match restarts on the new map with the same players and bots, the named bot too (${JSON.stringify(after)})`);
   await page.context().close();
 
-  // Host game: the host changes map; the friend comes along without a new code.
+  const solo = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+  solo.on('pageerror', (e) => errors.push(`rotation: ${e.message}`));
+  await solo.addInitScript(() => localStorage.setItem('cs.mapVote', '0'));
+  await solo.goto(`${CLIENT}/?offline=arena`, { waitUntil: 'domcontentloaded' });
+  await solo.waitForFunction(playing, null, { timeout: T(60000) });
+  await noTimeLimit(solo);
+  // Offline, the map rotation: queue a map, end the match, and after the scoreboard it goes there instead of replaying.
+  const empty = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
+  check(/^Empty/.test(empty), `an empty rotation replays the map (${empty})`);
+  const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
+  check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
+  check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
+  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
+  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
+  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
+  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
+  await solo.evaluate(() => {
+    const t0 = performance.now();
+    const seen = (window.__endSeen = { log: [], gap: 0 });
+    let last = '';
+    let at = t0;
+    const look = () => {
+      const now = performance.now();
+      seen.gap = Math.max(seen.gap, Math.round(now - at));
+      at = now;
+      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
+      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
+      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
+      last = st;
+      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await endMatch(solo);
+  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
+  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
+  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
+  const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
+  await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
+  const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
+  check(rotated && kept === 'Next up: Void Yard · Deathmatch', `after the scoreboard the match travels to the queued map, and the rotation stays (${kept})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await solo.context().close();
+}
+
+/**
+ * Host controls in Host game: Restart with these with a friend in, a change of map and the rotation, the friend coming
+ * along to each by themselves. The middle of `hostcontrols` until LONG-FLOWS (377 s here together, 534 on GitHub).
+ */
+async function hostfriendFlow(browser) {
+  const errors = [];
+  const playing = () => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown';
+  const { openPanel, pickMap, queueMap, endMatch } = hostHands();
   const PEER_PORT = await pickPort('E2E_PEER_PORT', 9077);
   start('pnpm', ['--filter', '@tiletrigger/server', 'hub'], { PORT: String(PEER_PORT), HOST: '127.0.0.1' });
   await sleep(5000);
   const peer = `&hub=127.0.0.1:${PEER_PORT}`;
-  const host = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  // (Two matches drawn at once, both in small windows: what the pages say is read, not how they look.)
+  const host = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
   host.on('pageerror', (e) => errors.push(`host: ${e.message}`));
   await host.addInitScript(() => (localStorage.setItem('cs.name', 'Hosty'), localStorage.setItem('cs.mapVote', '0')));
   await host.goto(`${CLIENT}/?offline=arena${peer}`, { waitUntil: 'domcontentloaded' });
@@ -34569,51 +34646,7 @@ async function hostcontrolsFlow(browser) {
   }
   await host.context().close();
   await friend.context().close();
-
-  // After Host game (a match left loading here slowed the friend's rejoin above).
-  const solo = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
-  solo.on('pageerror', (e) => errors.push(`rotation: ${e.message}`));
-  await solo.addInitScript(() => localStorage.setItem('cs.mapVote', '0'));
-  await solo.goto(`${CLIENT}/?offline=arena`, { waitUntil: 'domcontentloaded' });
-  await solo.waitForFunction(playing, null, { timeout: T(60000) });
-  await noTimeLimit(solo);
-  // Offline, the map rotation: queue a map, end the match, and after the scoreboard it goes there instead of replaying.
-  const empty = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
-  check(/^Empty/.test(empty), `an empty rotation replays the map (${empty})`);
-  const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
-  check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
-  check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
-  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
-  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
-  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
-  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
-  await solo.evaluate(() => {
-    const t0 = performance.now();
-    const seen = (window.__endSeen = { log: [], gap: 0 });
-    let last = '';
-    let at = t0;
-    const look = () => {
-      const now = performance.now();
-      seen.gap = Math.max(seen.gap, Math.round(now - at));
-      at = now;
-      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
-      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
-      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
-      last = st;
-      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-  });
-  await endMatch(solo);
-  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
-  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
-  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
-  const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
-  await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
-  const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
-  check(rotated && kept === 'Next up: Void Yard · Deathmatch', `after the scoreboard the match travels to the queued map, and the rotation stays (${kept})`);
-  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
-  await solo.context().close();
+  check(errors.length === 0, `Host game: no page errors (${errors.join('; ')})`);
 }
 
 /**
@@ -35120,7 +35153,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
