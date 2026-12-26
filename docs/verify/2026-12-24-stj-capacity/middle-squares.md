@@ -140,6 +140,30 @@ dearer, The Spillway's first bed, by 0.1 ms. The old grid there would cost more 
 
 `middle-maps.py` makes these numbers from the raw counts of `squares.mjs`.
 
-## Not looked at yet
+## Looked at: shadows, two and four views, a lost context (26 December)
 
-Pictures side by side with shadows, two and four views, and a lost graphics context. Paths and roads still lie on the old grid.
+Main 5431830532 against itself with `?perfoff=middlesquares`. Eleven places on four maps (St. Jasper's, Backwoods, The Spillway, Vinefall Sanctum), near and from above, Low and High, High with its shadows. The old grid was taken twice, so the
+second run shows what differs by itself. Every pair was looked at. Drawn in software here, no phone or graphics chip.
+
+![Old grid, squares, squares after a lost context, and the difference](middle-squares.jpg)
+
+- **Low: the same picture.** At most 0.04 % of the pixels differ, on moving water and small things that move; old against old 0.14 %.
+- **High: the same but for grass in the wind and the edge of moving water.** Up to 3.9 % of the pixels, old against old up to 4.7 %. At The Spillway's water the squares differ by 2.3 % and old against old by 0.4 %: all of it is grass, caught at another moment of the wind. No tree, wall or shadow is missing or moved.
+- **Two and four views: the same.** Both of the script's scenes on St. Jasper's (four views on Low, two and four on High) and Backwoods (two and four on Low, two on High). What differs is a weapon's sway, floating pickups, leaves and grass, and on Backwoods on High the smoke of a fire. Backwoods in four views on Low
+  was taken again on the old grid: 0.6 % differ, with the squares 0.7 %. The other scenes have no such second run.
+- **A lost graphics context: it comes back, with the squares as without.** 24 losses of 24, the picture after about 2 s; the characters later (up to 15 s on Low and 75 s on High, on this slow machine). Draws afterwards are within 2 % of before on Low, but for Backwoods (from above 14 to 15 more); on High within 4 %, but for St. Jasper's gym walk, 43 to 44 fewer. Both grids alike in each case, and why wasn't looked into.
+
+| Draws, all views together | Old grid | Squares |
+|---|---|---|
+| Backwoods, Low, two views | 706 and 934 | 537 and 702 |
+| Backwoods, Low, four views | 1650 and 1647 | 1217 and 1214 |
+| St. Jasper's, Low, four views | 1439 and 1424 | 1233 and 1218 |
+| Backwoods, High, two views | 1487 and 1687 | 1383 and 1576 |
+| St. Jasper's, High, two views | 1333 and 1723 | 1270 and 1513 |
+| St. Jasper's, High, four views | 3158 and 3147 | 3037 and 3088 |
+
+One run each. On High the first view also carries the shadows' redraws, which fall differently from run to run: the 210 at St. Jasper's in two views aren't all the squares'.
+
+**Two flaws after a lost context on High that are not the squares':** the lower part of the lamp post on St. Jasper's brick walk comes back nearly black, on both grids; Vinefall's floors, from above, come back brighter in both runs of the old grid and not in the one with the squares. The causes aren't known.
+
+Paths and roads still lie on the old grid.
