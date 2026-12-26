@@ -5,12 +5,12 @@ The perf session, 26 Dec 2026, on lane B's lead's order, after Architecture's co
 ## In short
 
 - **The front row alone is not enough when the sun is low.** With the sun at 6.5 degrees a white wall in Market Town stands in full light in the second view and in shade in the first, side by side on one screen (`sheet.jpg`, first row; 33 % of the second view's pixels change). The rest in the far cascade only has the same fault there (also 33 %).
-- **So the rule goes by the sun's height.** From 28 degrees up, the trees behind the front row cast into the far cascade only: at 31 and 62 degrees I can't tell the pictures from today's. Lower, they cast into all three, from the first view's light, still shapes: the same picture as today to within 0.5 %.
+- **So the rule goes by the sun's height.** From 28 degrees up, the trees behind the front row cast into the far cascade only: at 31 and 62 degrees one has to look for a difference (a small leaf shadow on the house in the third row is lighter). Lower, they cast into all three, from the first view's light, still shapes: the same picture as today to within 0.5 %.
 - **Software times fall to less than half on two of the three replacement maps** and about half on the third's heaviest view. No gain is claimed for a graphics card.
 
 ## Pictures
 
-`sheet.jpg`: the second player's view, today, the front row alone, as built. The world is frozen, so only the shade differs. Changed pixels of the second view, in percent (4 of 255 or more):
+`sheet.jpg`: the second player's view, today, the front row alone, as built. The world is frozen, so only the shade differs. The "as built" column was made in the running page by giving the second view the batches and cascades the rule gives it, before the rule itself was written; the built rule was then run for the times below, not photographed. Changed pixels of the second view, in percent (4 of 255 or more):
 
 | Sun | Place | Front row alone | Rest far off only | Rest everywhere, light shapes |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ The perf session, 26 Dec 2026, on lane B's lead's order, after Architecture's co
 | 62° | Backwoods, 30 m in, looking back | 3.6 | **0.5** | 0.5 |
 | 62° | Market Town, 30 m in, looking back | 6.2 | **0.6** | 0.6 |
 
-Bold: what the rule does. The first player's view changes by 0.00 % everywhere but one place, where today against today differs as much (0.13 %).
+Bold: what the rule does. The first player's view changes by 0.02 % or less, but for one place where today against today differs as much (0.13 %).
 
 **How far in the shade reaches,** by the trees' heights and the sun, nothing in the way: 72 m on Backwoods at 6.5 degrees, 20 m at 31, 2 m at 62.
 
