@@ -938,3 +938,12 @@ it("whoever sits in what is stopped is told its last tick off, to predict it by;
   p.run(1);
   expect(told(p.foe)).toBeUndefined();
 });
+
+it('before the first tick nothing is off, for a snapshot or for a bot that looks at it', () => {
+  const m = new Match(yard([mount('gun_jeep', 15, 20), mount('turret_mg', 25, 20)]), rules, 1);
+  const c = m.addHuman('p', undefined, E!.id)!;
+  expect(m.tick).toBe(0);
+  expect(m.snapshot([]).mt!.map((x) => x[8]! & MOUNT_FLAG_OFF)).toEqual([0, 0]);
+  expect(inner(m).mountViews(inner(m).actors()).map((x) => !!x.stopped)).toEqual([false, false]);
+  expect([m.privateState(c.slot)?.eo, m.privateState(c.slot)?.eu]).toEqual([undefined, undefined]);
+});

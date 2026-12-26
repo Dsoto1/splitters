@@ -6869,7 +6869,7 @@ export class Match {
 
   /** Whether an EMP keeps this mount off in this tick. */
   private stopped(m: MountRt): boolean {
-    return this.tick <= (m.offUntil ?? 0);
+    return m.offUntil !== undefined && this.tick <= m.offUntil;
   }
 
   /** What EMPs had off runs again, mines armed, and every display is whole: a round is over, or a new one begins. */
