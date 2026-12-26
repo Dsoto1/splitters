@@ -366,6 +366,8 @@ export class SeatPlayer {
     this.bodies.clear();
     this.paired = -1;
     this.toReconcile = null;
+    // (An EMP's too: a place given back hears nothing more of it.)
+    hud.emp.told(undefined, 0, 0);
     this.livedBefore = false;
     this.weaponAsk.clear();
     this.damageNumbers.reset();

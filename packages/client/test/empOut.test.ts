@@ -9,6 +9,7 @@ import { WEAPONS_BY_SLOT, weaponCode } from '@tiletrigger/shared';
 import { EmpOut, mapBlips } from '../src/game/empOut.ts';
 import { Hud } from '../src/game/hud.ts';
 import { Minimap, type MinimapBlip } from '../src/game/minimap.ts';
+import { SeatPlayer } from '../src/game/seatPlayer.ts';
 import { PingBoard } from '../src/game/pings.ts';
 import { uavEnemyBlips } from '../src/game/uavBlips.ts';
 import { wheelEntries } from '../src/game/weaponWheel.ts';
@@ -110,6 +111,12 @@ describe('the display goes and comes back', () => {
     expect(d.emp.left(500)).toBeCloseTo(2.5);
     d.emp.told(340, 160, 1000);
     expect(d.emp.left(1000)).toBeCloseTo(3);
+    // (Full, not more than full, when the first word of the hit before came late.)
+    const late = display();
+    late.emp.told(280, 160, 0);
+    late.emp.told(400, 220, 1000);
+    late.emp.frame(1000);
+    expect(late.box.kids[0]!.kids[3]!.kids[0]!.style.width).toBe('100%');
   });
 });
 
@@ -236,4 +243,61 @@ it('E1: the weapon wheel tells neither rounds nor which gun is empty', () => {
   const gone = wheelEntries([a, b], inv, a, true);
   expect(gone.map((e) => [e.ammo, e.empty])).toEqual([['', false], ['', false]]);
   expect(gone.map((e) => [e.code, e.name, e.held])).toEqual(shown.map((e) => [e.code, e.name, e.held]));
+});
+
+describe('every player on the screen has their own', () => {
+  const src = (f: string) => readFileSync(fileURLToPath(new URL(`../src/${f}`, import.meta.url)), 'utf8');
+
+  it('whoever sits down in a place, or gives it back, starts whole: no snapshot would say so to an empty one', () => {
+    for (const slot of [4, -1]) {
+      const d = display();
+      d.emp.told(280, 100, 0);
+      const hud = { emp: d.emp, setTeams() {}, setModeLabel() {}, setMapName() {}, show() {} };
+      const quiet = { clear() {}, reset() {}, hide() {} };
+      const seat = Object.create(SeatPlayer.prototype) as Record<string, unknown>;
+      const own = { seat: { slot: 2, hud, local: null }, host: { makeLocal: () => null }, states: new Map(), bodies: new Map() };
+      for (const [k, value] of Object.entries(own)) Object.defineProperty(seat, k, { value });
+      for (const k of ['weaponAsk', 'damageNumbers', 'pings', 'vehicleCam', 'wheel', 'orderWheel', 'chatWheel', 'pingWheel']) Object.defineProperty(seat, k, { value: quiet });
+      (seat as unknown as SeatPlayer).seated(slot, [] as never, '', '');
+      expect(d.emp.out).toBe(false);
+    }
+  });
+
+  it('E1: one call a frame takes the tag, the corner map and what the maps show, first in the frame', () => {
+    const d = display();
+    const minimap = { out: false, update: vi.fn() };
+    const hud = Object.create(Hud.prototype, { emp: { value: d.emp }, minimap: { value: minimap } }) as Hud;
+    d.emp.told(280, 100, 0);
+    hud.empFrame(0);
+    expect([d.root.on.has('emp'), minimap.out, minimap.update.mock.calls.length]).toEqual([true, true, 1]);
+    d.emp.told(undefined, 280, 3000);
+    hud.empFrame(3000);
+    expect([d.root.on.has('emp'), minimap.out]).toEqual([false, false]);
+    expect(src('game/session.ts')).toMatch(/private drawFrame\(t0: number\): void \{\n\s*this\.hud\.empFrame\(t0\);/);
+    expect(src('game/seatPlayer.ts')).toMatch(/hud\.empFrame\(now\);\n\s*if \(!local \|\| this\.slot < 0\) return;/);
+  });
+
+  it('E11, E17: the first player and the further ones by the same rule, the shared map without the arrow of the one it hit', () => {
+    const [session, seat] = [src('game/session.ts'), src('game/seatPlayer.ts')];
+    expect(session).toMatch(/hud\.emp\.told\(msg\.me\?\.eu, msg\.tick,/);
+    expect(seat).toMatch(/hud\.emp\.told\(s\.me\?\.eu, tick,/);
+    // (Before a watcher's place is passed over: a bot that plays for them isn't their display.)
+    expect(seat.indexOf('hud.emp.told(s.me?.eu')).toBeLessThan(seat.indexOf('if (this.spectator || !s.me) return;'));
+    for (const text of [session, seat]) {
+      expect(text).toMatch(/mapBlips\((this|host)\.minimapBlips\(/);
+      expect(text).toMatch(/minimap\.drawWhole\([^;]*!(this\.)?hud\.emp\.out\);/);
+      expect(text).toMatch(/foamCharges\((this\.)?hud\.emp\.out \? null/);
+      expect(text).toMatch(/wheelEntries\([^;]*hud\.emp\.out\)/);
+    }
+    expect(session).toMatch(/if \(local\.alive && !this\.hud\.emp\.out\) arrows\.push/);
+    expect(session).toMatch(/if \(l\?\.alive && !o\.seat\.hud\.emp\.out\) arrows\.push/);
+  });
+
+  it('E18g: the tag shows with nothing in your hands too, and nothing of it blinks or fades', () => {
+    const css = src('style.css');
+    for (const rule of css.match(/[^\n]*#ammo:has\(#weapon-name:empty\)[^\n]*/g)!) expect(rule).toContain(':not(.emp)');
+    const own = css.match(/^[^\n]*(\.emp-|\.emp )[^\n]*$/gm)!;
+    expect(own.length).toBeGreaterThan(5);
+    for (const rule of own) expect(rule).not.toMatch(/animation|transition|opacity/);
+  });
 });

@@ -10,8 +10,8 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const OFF = 60;
 
-/** The trigger of `model`'s gun held all the while, stopped at tick 40 for OFF ticks: each round by the match and by your page, whose word comes `lag` ticks late. */
-function hold(model: string, lag: number) {
+/** The trigger of `model`'s gun held all the while, stopped at tick `from` for OFF ticks: each round by the match and by your page, whose word comes `lag` ticks late. */
+function hold(model: string, lag: number, from = 40) {
   const tiles = [];
   for (let x = 0; x < 6; x++) for (let y = 0; y < 6; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
   const map = makeMap(tiles, [[0, 0, 0]]);
@@ -50,7 +50,7 @@ function hold(model: string, lag: number) {
     const { input, shot } = local.tick({ forward: 0, right: 0, buttons: BUTTON_FIRE }, 0, 0, 0, 0);
     if (shot) yours.push(t);
     match.queueInputs(me.slot, [input as PlayerInput]);
-    if (t === 40) rt.offUntil = match.tick + OFF;
+    if (t === from) rt.offUntil = match.tick + OFF;
     for (const e of match.step()) if (e.e === 'shot' && e.s === me.slot) theirs.push(t);
     words.push(word());
     if (words.length > lag) take(t);
@@ -77,4 +77,23 @@ describe("a stopped mount's gun on your own page", () => {
         expect(mine!.filter((t) => t < 40 + OFF)).toEqual([]);
         expect(mine![0]).toBe(host![0]);
       });
+
+  // No gun on a mount spins up or fires bursts today; the match's rule covers both, and so does the page's.
+  it.each([['spins up', { windupTicks: 20 }], ['fires bursts', { burst: { count: 3, intervalTicks: 8 }, fireIntervalTicks: 40 }]])('one that %s: dead all the same, nothing of it carried over', (_, more) => {
+    const gun = CORE_WEAPONS['core.mount_mg'] as unknown as Record<string, unknown>;
+    const was = { ...gun };
+    try {
+      Object.assign(gun, more);
+      for (const from of [36, 40, 44]) {
+        const { yours, theirs } = hold('turret_mg', 0, from);
+        expect(theirs.filter((t) => t >= from && t < from + OFF)).toEqual([]);
+        expect(theirs.some((t) => t >= from + OFF)).toBe(true);
+        // (Told with the tick it is hit in: at most that one's round was already out.)
+        expect(yours.filter((t) => t !== from)).toEqual(theirs);
+      }
+    } finally {
+      for (const k of Object.keys(gun)) if (!(k in was)) delete gun[k];
+      Object.assign(gun, was);
+    }
+  });
 });
