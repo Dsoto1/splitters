@@ -69,13 +69,13 @@ import {
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
-import { $, button, fillWhenOpened, h2, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
+import { $, button, fillWhenOpened, h2, idLine, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { REPLACEMENTS, offeredProps, offeredTiles } from './paletteCatalog.ts';
 import { quickFacings } from './quickFacings.ts';
-import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
+import { buildPartsSection, groundFitSection, settleNames } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
 import { tileOptionPanel } from './tileOptionPanel.ts';
 import { tunnelPanel } from './tunnelPanel.ts';
@@ -245,10 +245,10 @@ export class Inspector {
     buttons.append(button('Duplicate', () => this.app.edits.duplicate()), mirrorMore, button('Delete', () => this.app.edits.deleteSelection()), button('Focus (F)', () => this.app.focusSelection()));
     el.append(buttons);
     if (doc.terrain && entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'prop')) {
-      const settle = button('Settle on ground', () => this.app.edits.settleProps(entities));
+      const settle = button(settleNames(this.app.selCount()).props, () => this.app.edits.settleProps(entities));
       settle.id = 'ed-settle';
       settle.title = 'Set the selected props down on what is under them: the ground (no floating corners on slopes), a floor, a block or another prop';
-      el.append(settle);
+      buttons.append(settle);
     }
     // Fit ground to this / Settle onto the ground (groundFitPanel.ts).
     if (tiles.length || pieces.length || entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'block')) el.append(buildPartsSection(this.app));
@@ -327,7 +327,7 @@ export class Inspector {
     // Metal (bars, barred gates) only where the tile has some.
     const metal = !!t.surfaces?.metal || tileHasMetal(coreCatalog.get(t.tile), t);
     for (const slot of SURFACE_SLOTS) if ((slot !== 'roof' || roofed || t.surfaces?.roof) && (slot !== 'metal' || metal)) el.append(this.surfaceRow(t, slot));
-    el.append(small(`ID ${t.id}`));
+    el.append(idLine(t.id));
   }
 
   /**

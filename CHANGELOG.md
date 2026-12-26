@@ -16,6 +16,11 @@ made only on a commit that passed CI on a check branch.
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.
+- MapMaker: the right-click menu shows a key only where there is one (no empty boxes), and a thing's ID stands on its own line in the inspector.
+- MapMaker: with several things picked, the two settle buttons say which is which: "Settle each prop on what's under it" and "Settle as one onto the ground"; the first is in the right-click menu too.
+- MapMaker: a slider grabbed right after typing a value follows the pointer at once; before, it stopped moving and took a second try.
+- MapMaker: the check names a ladder that hangs too high over the floor for anyone to walk onto it, with a button that sets its foot down; its top stays.
+- A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
 - MapMaker: type a value and go on: after Tab or a click on the next field you can type at once in every panel (before, the field lost the focus, what you typed was dropped, and Backspace deleted the thing); a button or a list pressed right after typing works at the first try; a number is never saved half typed; Ctrl+Z takes your last edit back though a field has the focus.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
 - A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
