@@ -737,6 +737,10 @@ const SLAB_HOLD = 120;
 const SLAB_DRIFT = 0.35;
 /** A ladder's ledge (NavWorld.ledges) counts as reached this near its middle (m). */
 const LEDGE_RADIUS = 0.2;
+/** How far ahead (m) a rail before a ladder's head is looked for (railAtHead): a body stands 0.4 m off what holds it up. */
+const RAIL_AHEAD = 0.9;
+/** Where over that rail it comes down (m before the ladder's rungs): clear of the rail, and within what they catch (sim/movement.ts ladderAt: 0.75). */
+const RUNGS_CATCH = 0.55;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** In front of a ladder's rungs (at least this far out from them, m) and within their width and this much (movement.ts ladderAt takes hold up to 0.2 beside them): from there the way in is the way up. */
@@ -1184,6 +1188,8 @@ export class BotBrain {
   padReplans = 0;
   /** The hop across (planEscape) is up a ledge higher than a jump clears: the legs tuck up in the air till it lands. */
   private tuckHop = false;
+  /** The ladder it hops onto over the rail at its head (railAtHead), until its rungs have it or it stands again. */
+  private headHop: Ladder | null = null;
   /** The way it takes to a far objective (orderTarget): the goal it was picked for and the waypoint (null: straight). */
   private lane: { goal: Vec3; via: Vec3 | null; c?: Corridor; side?: number } | null = null;
   /** Side-lane trips that took a corridor of the side's trip by its vias (orderTarget; bot-report). */
@@ -1938,6 +1944,7 @@ export class BotBrain {
     this.lastGround = null;
     this.lastAir = null;
     this.tuckHop = false;
+    this.headHop = null;
     this.jumpNext = false;
     this.duckUntil = -Infinity;
     this.slideUntil = -1;
@@ -4362,10 +4369,14 @@ export class BotBrain {
         this.tuckHop = this.escape.across.y - me.pos.y > 1;
       }
     }
-    // Over the rail before a ladder's ledge, or back from it (NavWorld.ledges): a hop as soon as the rail holds it up.
-    if (view.nav.ledges.length && moveYaw !== null && this.meantToMove && me.grounded && !this.escape && this.speed < 1.5 && tick - this.hopAt > 18 && this.overRail(view)) {
-      this.jumpNext = true;
-      this.hopAt = tick;
+    // Over the rail before a ladder's ledge, or back from it (NavWorld.ledges), or at the head of one it goes down by (railAtHead): a hop as soon as the rail holds it up.
+    if (this.headHop && (me.climbing || (me.grounded && tick - this.hopAt > 3))) this.headHop = null;
+    if (moveYaw !== null && this.meantToMove && me.grounded && !this.escape && this.speed < 1.5 && tick - this.hopAt > 18) {
+      this.headHop = this.railAtHead(view, moveYaw);
+      if (this.headHop || (view.nav.ledges.length && this.overRail(view))) {
+        this.jumpNext = true;
+        this.hopAt = tick;
+      }
     }
     if (me.grounded) {
       if (tick - this.hopAt > 2) this.tuckHop = false;
@@ -4391,6 +4402,15 @@ export class BotBrain {
       const c = this.path[this.pathIndex] ?? (moveYaw === null ? null : this.goal);
       const up = !!c && c.y > rungs.pos.y + rungs.height / 2 && Math.cos(this.yaw - rungs.yaw) < 0.15 && this.pitch > -0.55;
       [forward, right] = rungKeys(rungs, me.pos, this.yaw, up);
+    } else if (this.headHop) {
+      // Over the rail at a ladder's head: it makes for just before the rungs and comes down there, where they catch it. (Off the ground
+      // with the key held back, a plain jump: a mantle's push over the rail carries a body 3 m out, past them.)
+      const l = this.headHop;
+      const dx = l.pos.x + Math.sin(l.yaw) * RUNGS_CATCH - me.pos.x;
+      const dz = l.pos.z + Math.cos(l.yaw) * RUNGS_CATCH - me.pos.z;
+      const turn = angleDelta(this.yaw, Math.atan2(dx, dz));
+      const key = tick - this.hopAt < 3 ? MANTLE.forward - 0.05 : Math.min(1, hypot(dx, dz) * 4);
+      [forward, right] = [Math.cos(turn) * key, Math.sin(turn) * key];
     }
     if (slab === 'push') buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
@@ -4409,7 +4429,7 @@ export class BotBrain {
       }
     }
     // (Holding a target out of sight: it steers too, its look on where they were, no fire: a crowd's bots hold often.)
-    this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
+    this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !this.headHop && !me.holding;
     const planting = this.plantStep(view, tick);
     if (planting) {
       // Bringing the shield up to set it down: nothing else on the trigger meanwhile.
@@ -7521,6 +7541,23 @@ export class BotBrain {
     if (!c || Math.abs(c.y - me.y) > 1 || horizontalDistance(me, c) > 3) return false;
     const p = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
     return view.nav.ledgeAt(c) !== null || (!!p && view.nav.ledgeAt(p) !== null);
+  }
+
+  /**
+   * The ladder whose head it stands at to go down by, held up by something hop-high between it and the rungs (the glass
+   * balustrade before ten of Express Lobby's twelve, the rims of Norman Shores' pillboxes), or null. (It ran against that
+   * for a second each time, until it counted as stuck, and the hop then as often took it back onto the deck as onto the
+   * rungs, or past them: a fall of 8 m, 36 health on a map where falls hurt.)
+   */
+  private railAtHead(view: BotWorldView, yaw: number): Ladder | null {
+    const top = this.path[this.pathIndex - 1];
+    const foot = this.path[this.pathIndex];
+    const me = view.self.pos;
+    if (!view.ladders?.length || !top || !foot || !this.onSteepLeg() || foot.y > top.y || Math.abs(me.y - top.y) > 0.6 || horizontalDistance(me, top) > 2) return null;
+    const l = view.ladders.find((k) => Math.abs(k.pos.y - foot.y) < 0.8 && Math.abs(k.pos.y + k.height - top.y) < 0.8 && horizontalDistance(k.pos, foot) < 2 && horizontalDistance(k.pos, top) < 2);
+    const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    const free = (up: number) => view.physics.raycastHit({ x: me.x, y: me.y + up, z: me.z }, dir, RAIL_AHEAD) === null;
+    return l && !free(0.5) && free(1.3) ? l : null;
   }
 
   /** The leg to the corner it heads for is too steep to walk (a ladder, up or down). */

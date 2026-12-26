@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
 - Bots ride lifts whose landing stands a little off the platform: on Neon Spire they walked over it and stood waiting underneath.
+- Bots going down a ladder with a railing before it hop over the railing and onto the rungs instead of running against it.
 - Bots: one that fights on its way to a flag, a hill or a site keeps to that way instead of zigzagging between it and its enemy.
 - Bots go round deep water where that is shorter to walk, come up for air, and find their way out of a lake with steep banks: on Norman Shores one drowns in a match where twenty did.
 - Bots no longer step back into lava in a fight.

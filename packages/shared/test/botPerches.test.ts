@@ -154,6 +154,13 @@ const landingLift = (): MapDocument => {
   return map;
 };
 
+/** A deck 6 m up whose one way down is a ladder, a balustrade 0.9 m high between it and the deck (Express Lobby's twelve). */
+const railed = (): MapDocument => {
+  const map = yard();
+  map.entities.push(block('deck', [5, 0, 8], [6, 6, 6]), block('rail', [7.9, 6, 8], [0.2, 0.9, 6]), { id: 'ladder_1', kind: 'ladder', position: [8.05, 0, 8], yaw: Math.PI / 2, height: 6.1, width: 1 });
+  return map;
+};
+
 /**
  * An upper floor 3.6 m up over a hall full of posts, a stair up to its east side; the room on its west side opens onto it
  * over a sill 0.45 m high (too high to walk over, a hop for a body), with a screen wall behind: of the floor beyond, only
@@ -424,6 +431,36 @@ describe('a lift whose landing lies off its platform', () => {
       m.step();
       expect(aboard()).toBe(true);
     }
+    m.destroy();
+  }, 60000);
+});
+
+describe('a ladder behind a balustrade', () => {
+  it('is gone down on its rungs: over the balustrade at once, and caught by them, not past them', () => {
+    const map = railed();
+    map.physics = { gravity: 1, fallDamage: true };
+    const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: { x: 20, y: 0, z: 14 }, radius: 1.2 });
+    c.move.pos = { x: 4, y: 6, z: 8 };
+    c.move.velY = 0;
+    let at = -1;
+    let over = -1;
+    let down = -1;
+    let rungs = 0;
+    for (let i = 0; i < 60 * 15 && down < 0; i++) {
+      m.step();
+      if (at < 0 && c.move.pos.x > 7.2) at = i;
+      if (over < 0 && c.move.pos.x > 7.9) over = i;
+      if (c.move.climb) rungs++;
+      if (c.move.grounded && c.move.pos.y < 0.3) down = i;
+    }
+    expect(at).toBeGreaterThan(0);
+    expect(over - at).toBeLessThan(45);
+    // (6 m at 3.2 m a second.)
+    expect(rungs).toBeGreaterThan(80);
+    expect(down).toBeGreaterThan(0);
+    expect(c.health).toBe(100);
     m.destroy();
   }, 60000);
 });

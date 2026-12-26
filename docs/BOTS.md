@@ -174,6 +174,13 @@ landings lie 2.60 m off, a hair past what `liftWait` looked for, so its bots ste
 three-minute King of the Hill matches, 61 since. Between its two ends a bot keeps the route it has (`midRide`) when its goal moves on: planned from there, a new
 one began at the landing over or under it, and it stepped off in mid-air. `botPerches.test.ts`, "a lift whose landing lies off its platform".
 
+**A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
+the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
+nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key
+just under what makes a jump a mantle: a mantle's push over the rail carried it 3 m out, past them. Before, it ran against the rail until it counted as stuck, and
+the hop that followed ended on the rungs 50 times in 135 (one three-minute match on Express Lobby); now 37 in 38. `botPerches.test.ts`, "a ladder behind a
+balustrade".
+
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
 (`highTaste`): lone wolves, snipers and campers between posts most, tactical bots and natural marksmen and campers
