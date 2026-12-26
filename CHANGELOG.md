@@ -30,6 +30,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
 - Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
 - St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
+- Split screen: a second player can sit down in a match you started alone, and leave it. Pause, open Match, and press A on a free controller (on the keyboard, press Add a player first). They take a bot's place, and a bot takes it back when they go.
 - Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
