@@ -399,7 +399,10 @@ placed in MapMaker stay as placed. `BOT_OFF=postView` plays without it. Counts: 
   25–45, arena 10–18), fights from it, doesn't chase anyone who slips away
   unless they're within 10 m, and leaves when the time is up or when
   flushed (hurt there, or shot at by someone it can't see). On the way there
-  it doesn't chase noises or enemies that slipped away (beyond 10 m). Then
+  it doesn't chase noises or enemies that slipped away (beyond 10 m), and it
+  takes a vehicle only to a spot 55 m away or more, never from the spot it
+  holds or to the goal it had before (it drove off to that, got out and
+  walked back; a sniper 25 m from its roof took 26 s instead of 9). Then
   it roams
   for 45–75 s (tactical 35–65, arena 60–90) before camping again: campers
   are a minority and never camp all match.

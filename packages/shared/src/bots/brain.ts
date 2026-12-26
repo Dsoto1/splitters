@@ -6152,9 +6152,13 @@ export class BotBrain {
       }
       return;
     }
-    // Worth a drive only for a long trip: the current goal if it is far, else the push to the far side.
-    let goal = this.roamGoal ?? view.orderGoal?.pos ?? null;
-    if (!view.orderGoal && (!goal || horizontalDistance(me.pos, goal) < VEHICLE_TRIP)) {
+    // Worth a drive only for a long trip: the current goal if it is far, else the push to the far side. With a vantage
+    // spot to go to or to hold, only a far spot. (It left the spot it held for a car beside it, or drove off to the goal
+    // it had before and walked back.)
+    const spot = this.vantage?.pos;
+    if (spot && horizontalDistance(me.pos, spot) < VEHICLE_TRIP) return;
+    let goal = spot ?? this.roamGoal ?? view.orderGoal?.pos ?? null;
+    if (!spot && !view.orderGoal && (!goal || horizontalDistance(me.pos, goal) < VEHICLE_TRIP)) {
       // A gun close by comes first.
       if (bestLoadedDesirability(view.inventory) <= SIDEARM && this.pickupGoal(view, 'weapon', GUN_DETOUR)) return;
       goal = farthest(view.spawnPoints, me.pos) ?? goal;
