@@ -1,0 +1,33 @@
+{
+  "$comment": "St. Jasper's step 54 (SEED=44), list 2 of 2 of Lantern Hall's landing. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+  "steps": [
+    {
+      "op": "paint",
+      "what": "Lantern Hall: the upper storey wears clay roof tiles; painted boards in dark red instead",
+      "id": "setpiece_xpokxcprvk",
+      "part": 39,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.pbr_clapboard",
+      "tint": "#84464a"
+    },
+    {
+      "op": "paint",
+      "id": "setpiece_vfhl9ttdxg",
+      "part": 105,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.pbr_clapboard",
+      "tint": "#84464a"
+    },
+    {
+      "op": "paint",
+      "id": "setpiece_vfhl9ttdxg",
+      "part": 108,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.pbr_clapboard",
+      "tint": "#84464a"
+    }
+  ]
+}

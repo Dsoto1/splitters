@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_usid5ow7lmaes7x2",
-      "revision": 128,
-      "contentHash": "sha256:a6f8a79ffe6e917c8c36a50d57a75e473e0c5fdcc11c74a6fdcd4557e279ada7",
+      "versionId": "v_lltuclxewrfec4td",
+      "revision": 130,
+      "contentHash": "sha256:591691b2a0391b69b33bbf46266b58ff3430e0d943701397c0820f6ac0ecbeab",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:18:16.615Z"
+      "releasedAt": "2026-12-26T17:18:42.820Z"
     },
     "category": "modern"
   },
@@ -17265,18 +17265,18 @@
     },
     {
       "id": "block_9jtcc0bc5g",
-      "kind": "block",
       "position": [
         16.6,
         -0.05,
         -72.3
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.4,
         2.75,
         0.72
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": null,
       "behaviour": "solid",
@@ -17287,18 +17287,18 @@
     },
     {
       "id": "block_j47cqjnyz7",
-      "kind": "block",
       "position": [
         19.4,
         -0.05,
         -72.3
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.4,
         2.75,
         0.72
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": null,
       "behaviour": "solid",
@@ -17309,18 +17309,18 @@
     },
     {
       "id": "block_ic7nwp3yw9",
-      "kind": "block",
       "position": [
         18,
         2.7,
         -72.3
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         3.3,
         0.45,
         0.76
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": null,
       "behaviour": "solid",
@@ -17331,18 +17331,18 @@
     },
     {
       "id": "block_jvia34s612",
-      "kind": "block",
       "position": [
         16.8,
         2.49,
         -72.3
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.42,
         0.42,
         0.68
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": null,
       "behaviour": "solid",
@@ -17354,18 +17354,18 @@
     },
     {
       "id": "block_9tzkj2cls0",
-      "kind": "block",
       "position": [
         19.2,
         2.49,
         -72.3
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.42,
         0.42,
         0.68
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": null,
       "behaviour": "solid",
@@ -21006,6 +21006,14 @@
         },
         "options": {
           "plan": "rounded"
+        },
+        "paint": {
+          "39": {
+            "solids": {
+              "material": "core.pbr_clapboard",
+              "tint": "#84464a"
+            }
+          }
         }
       }
     },
@@ -21029,6 +21037,20 @@
           "plan": "rounded",
           "bench": "east",
           "annex": "north"
+        },
+        "paint": {
+          "105": {
+            "solids": {
+              "material": "core.pbr_clapboard",
+              "tint": "#84464a"
+            }
+          },
+          "108": {
+            "solids": {
+              "material": "core.pbr_clapboard",
+              "tint": "#84464a"
+            }
+          }
         }
       }
     },
@@ -21153,7 +21175,12 @@
       "y": -4,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "west": "arch"
+        }
+      }
     },
     {
       "id": "setpiece_cv0hpwxrs1",
