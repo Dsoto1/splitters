@@ -165,7 +165,9 @@ A ladder in reach wins over swimming (movement.ts `stepMovement`, 2026-12-12): b
 **On the rungs (2026-12-26, LADDER-HANG).** A bot on a ladder goes on along its route wherever it looks: up when its next corner is nearer the ladder's top than
 its foot, down otherwise, or when it looks well away from the rungs (nobody climbs up like that). Its keys were turned by its look before: in a fight, or with the
 foot straight under it, they came out sideways or not at all, and it hung there (52 seconds of a three-minute match on Saltmarsh Harbor's ladder, 42 in Express
-Lobby; none now). `botLadderHang.test.ts`.
+Lobby; none now). The forward or back key is pressed just enough to climb with (the pace is the same), and the other key holds the body in the middle of the rungs
+(`rungKeys`): a key pressed fully while it looks aside slid it out of their width, and it fell the rest. With no route planned yet it goes by its goal's height.
+`botLadderHang.test.ts`.
 
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
