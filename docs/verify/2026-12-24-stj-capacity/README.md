@@ -20,7 +20,7 @@ map. Times and pictures are this container's (4 cores, drawn in software): they 
 | **Every start at night** | five of 41, all at the east rim, are over the limit of 650 draws: 654 to 723 with Harlan Pryce (on main), 675 to 736 with the front alone, 656 to 698 before any new building; four with the joined paths (677 to 714), two with the gym (665, 711); CI's gate can't see them | [page](night-starts.md) |
 | **One material for our own furniture** (KIT-ONE-MATERIAL) | built for Low, and it holds: the front draws 198 instead of 225 on a phone, main's map 189 instead of 205; no picture takes longer, and they look the same. A patch, not on main yet | [page](one-kit-material.md), [every map](kit-one/by-map.md) |
 | Flowers and tufts in squares of 256 m instead of 64 | fewer draws; on main since 24 December | [wide-squares.md](wide-squares.md) |
-| **Squares about the map's middle** (MIDDLE-SQUARES) | on the drawing round: Low 4 to 27 % fewer draws by map, High 2 to 6 %; the east rim at night is being counted again | [middle-squares.md](middle-squares.md) |
+| **Squares about the map's middle** (MIDDLE-SQUARES) | on the drawing round: Low 4 to 27 % fewer draws by map, High 2 to 6 %; the five dearest night starts at the east rim lie 23 to 53 draws under 650 with the mirror's fix beside it | [middle-squares.md](middle-squares.md) |
 | The first count, 24 December: where the extra draws come from, and the wash basin that saved nothing | closed | [first-count.md](first-count.md) |
 
 ## How a handover is checked

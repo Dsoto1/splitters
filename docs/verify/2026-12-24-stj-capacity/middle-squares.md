@@ -63,7 +63,29 @@ everywhere, at the south end on High only just. Low's page times scatter widely 
 
 ## St. Jasper's east rim at night
 
-Being counted again (the pool's mirror needs a player who has stood there for a while); the table comes here.
+The five starts nearest the gate's limit of 650 draws (`pnpm perf:stjaspers`: High, 64 players). The drawing round b031d34057 with this change, one build and its
+switches, two runs each way. Beside the squares stands the round's other saving there: the pool's mirror isn't drawn while walls hide all of the water (MIRROR-UNSEEN).
+
+| Start | Neither | Squares alone | Mirror alone | Both |
+|---|---|---|---|---|
+| 2911 | 693, 686 | 657, 657 | 656, 645 | **627, 622** |
+| 2912 | 684, 682 | 652, 645 | 649, 637 | **618, 616** |
+| 2918 | 679, 675 | 646, 640 | 643, 632 | **614, 610** |
+| 2934 | 637, 634 | 606, 601 | 642, 631 | **611, 606** |
+| 2935 | 670 | 640 | 644, 623 | **597, 598** |
+
+With both, all five lie under 650 by 23 to 53 draws; two runs of the same start differ by 5 at most (up to 21 with the mirror alone).
+
+The mirror's word: it is 36 to 40 draws at 2911, 2912, 2918 and 2935, and with the fix it stops there after 37 or 38 pictures of standing still, in every run that noted it. None of these four
+keeps the water in view. At 2934 it isn't drawn at all, fix or no fix.
+
+What this table is, and isn't:
+
+- **It counts somebody who has stood there for 40 to 60 pictures.** Whoever has just appeared still pays for the mirror over the first 37 or so, well under a second on a
+  quick machine. Counted after two to five pictures, with both changes, 2911 had 655 and 687 draws and 2912 had 656 and 695; the other three had 602 to 647.
+- The gate itself, read and not tried, stands about that briefly too, so it may not see the mirror's saving.
+- The player was made invulnerable (a dead player's picture is the killer's). A count is the mean of four or five pictures.
+- 2935 was counted in runs of its own: counted last, the match had by then given the player a new life facing the other way. Its "neither" and "squares alone" are one run each.
 
 ## Not looked at yet
 
