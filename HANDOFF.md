@@ -39,6 +39,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **For the owner, no hurry:** a controller has no button for the fire mode. Hold R3 is free (docs/CONTROLS.md); nothing is built.
 - **Blockers: none of ours.** No check run, no prepush, no helpers running.
 
+## Claim (05:20 UTC 12-26, core-feel session, on the lead's go of 05:12): DRY-GRASS-GRID, the rows in the land outside
+- Branch `wip/outside-ground` from `wip/draw-round-7` fdf9a56ac. The ground's picture mixed once while loading, repeating every 16 m instead of 4, for the land outside only, only for uneven grounds (chosen by a number measured from the picture). Page: docs/coordination/2026-12-26-outside-rows.
+- Files: `packages/client/src/backdrop.ts` (`buildGround`), a new `outsideGround.ts` with its test, one switch in `game/perfSwitches.ts`, one job in the loading gate (`game/view.ts`, `game/session.ts`: a line each; not `prepareMatch` or `prewarm`), docs/LOOK.md, CHANGELOG. `mapMeshes.ts` only read.
+
 ## Claim (04:37 UTC 12-26, lane B's lead): COI01 matches, the three replacement maps checked in play (`jungle_steps`, `vinefall_sanctum`, `step_temple`)
 By the Architecture session, page on `wip/stj-architecture`; no map file, no shared code. Copies of the owner's exports (`wip/gpt-jade-empire-handoff` 00bf181e1, never merged) beside today's official maps. Numbers and coordinates only.
 
