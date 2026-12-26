@@ -1908,6 +1908,9 @@ the shore, and a route pays `DEEP_COST` = 3 a metre for it. So a bot walks round
 through where water is the only way or it is in the water already. Shallow water costs what dry ground does. Ground under low
 headroom keeps its own area (above), and deep ground is never `OPEN_AREA`.
 
+**Up for air** (UP-FOR-AIR, 2026-12-26). Nothing told a bot under water to swim up: it walked the bed after its goal until it drowned (17 a match on
+Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`) until its head is out, going on its way meanwhile. `botUpForAir.test.ts`.
+
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
 then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the

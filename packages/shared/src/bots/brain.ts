@@ -512,6 +512,8 @@ const FALL_HURTS = 5;
 const HOLE_AHEAD = [0.6, 1.1] as const;
 /** How far down (m) from half a metre over the feet lava's floor is looked for (BotBrain.offLava). */
 const LAVA_LOOK = 20;
+/** Seconds under water after which a bot swims up for air: drowning starts at BREATH_SECONDS, and from a deep bed the way up takes a few. */
+const UP_FOR_AIR = 8;
 /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
 const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
@@ -1378,6 +1380,8 @@ export class BotBrain {
   /** Ticks this bot spent ducking under a low roof (measuring: how rare the fallback is). */
   duckTicks = 0;
   private jumpNext = false;
+  /** The tick its head went under water, or -1 (upForAir). */
+  private underSince = -1;
   private lastPos: Vec3 | null = null;
   /** The tick of the previous think (big matches skip some ticks for bots with nobody to fight). */
   private lastThinkTick = 0;
@@ -3848,6 +3852,7 @@ export class BotBrain {
         if (doing === 'noPath') doing = 'goal';
       }
     }
+    if (this.upForAir(view)) this.jumpNext = true;
     // Just out of the plane, well above where it is going: the canopy straight away (jump, held as a player pulls the
     // cord), so it has the whole way down to steer in. The automatic opener waited until 28 m over whatever was
     // below: over a mesa's edge, that was below its top.
@@ -7981,6 +7986,17 @@ export class BotBrain {
   private onLift(view: BotWorldView): boolean {
     const me = view.self.pos;
     return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
+  }
+
+  /** Long under water: up for air, as a player holds jump, on its way still; until its head is out. (It drowned on the bed: nothing told it to swim up.) */
+  private upForAir(view: BotWorldView): boolean {
+    const me = view.self;
+    if (!view.deepAt?.({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight - 1, z: me.pos.z }) || me.climbing || this.link) {
+      this.underSince = -1;
+      return false;
+    }
+    if (this.underSince < 0) this.underSince = view.tick;
+    return view.tick - this.underSince > UP_FOR_AIR * TICK_RATE;
   }
 
   /**
