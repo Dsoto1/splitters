@@ -1,5 +1,7 @@
 # FLICKER-WHITE: how bright the starts' own facings are (weapons session, 26 December 2026)
 
+**Added 14:00 UTC: the loading screen's own fade into Mercy Ward's first view does cross line B on Low: 0.32 against 0.25 (last section but one). The rest stands.**
+
 **Answer: from no start on any of the 67 public maps does a respawn or a round's start cross line B, on High or Low, nor line A once seen at full size. By these lines the easing isn't needed.
 One map has no margin: Mercy Ward on Low comes to 0.24 against a line of 0.25.**
 
@@ -44,12 +46,34 @@ So the count reads A too high (a real picture has the gun and the hands in it: 0
 
 What the player lands in there, Low left, High right: ![Mercy Ward, start 20 on Low and one of its neighbours on High](mercy-ward.jpg)
 
+## The loading screen into the first view (played 26 December, 1920 × 1080, `wip/emp-3`'s page)
+The loading screen fades out in 0.35 s with Reduce flashing on or off (`hud.ts` `endLoading`, style.css `.ls-out`). The page's clock was stopped as that fade began, the view behind it set to Mercy Ward's
+start 20, the screen put back as it stood and its fade played at 30 pictures a second, judged by the same two lines. Reduce flashing on.
+
+| | A | B | |
+|---|---|---|---|
+| **Low** | 0.00 | **0.32** | **over line B** |
+| High | 0.44 | 0.22 | under both; A close to its 0.50 |
+
+**A longer fade clears it.** By calculation from the same two pictures (it gives 0.31 and 0.22 for today's fade, so it agrees with what was played), same curve (`ease`):
+
+| Fade | Low: B | High: A / B |
+|---|---|---|
+| 0.35 s (today) | 0.31 | 0.45 / 0.22 |
+| 0.5 s | 0.26 | 0.38 / 0.18 |
+| 0.6 s | 0.23 | 0.34 / 0.16 |
+| **0.8 s** | **0.18** | **0.14 / 0.13** |
+| 1.0 s | 0.15 | 0.00 / 0.10 |
+
+**It may not be Mercy Ward alone:** out of black, the count had Glasswork Office at 0.24 and Undergate Transit at 0.21, and it reads B up to 0.05 too low; not played. 0.8 s has room for them.
+It runs inside the three seconds of countdown, so nobody waits longer.
+
 ## What it doesn't cover
-- **Out of pure black** (a loading screen straight into the first view): only Mercy Ward could cross B (0.31 to 0.37 on Low for those four starts, 0.26 on High for start 20). By sums; not played.
 - Noon only. Dark views were looked for at up to 16 places a map in four directions, so a darker corner can exist.
 - The easing would protect a cut into any direction. Respawns that crossed on the earlier page (Halcyon Station 0.28, Serene City's round 0.27) went into the brightest view of the map, which is no start's own facing. The largest such change found this time is 0.82 (Undergate Transit, High), so a start turned or added on a map could bring it back.
 
 ## Recommendation
-1. **Don't build the easing for this.** It would change every respawn on 67 maps for a crossing none of them has.
+0. **The loading screen fades in 0.8 s instead of 0.35 with Reduce flashing on** (off: as today). One line of style, one in `endLoading`, a test, and a sentence in LOOK.md. Not built.
+1. **Don't build an easing at respawns and rounds.** It would change every respawn on 67 maps for a crossing none of them has.
 2. **Mercy Ward has no margin on Low.** It is the owner's map: whether its four starts in the white corridor are turned or stay is for the owner, not for me. Easing in only there would be a rule for one map, which we don't do.
 3. If you want a guard, the count can become a check that runs when a map's starts or lights change. Not built.
