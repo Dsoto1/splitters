@@ -36,4 +36,6 @@ How far they got against the pace they meant to go (main, lying down, 102 second
 
 Six; four fail on main. A sniper crawls 3 m back and keeps its post; it walks round a wall; it walks back from 12 m; the limits by stance. Two pass before and after, as they should: somebody on their feet keeps 0.6 m at any pace, and a bot really held where it lies is still found.
 
+Taken by lane B's lead into `wip/side-mix` (045aeac8d4), with two wrappers of `checkStuck` in a test and a tool that had dropped its new third argument.
+
 With the mend: 104 test files (every one with bots, ladders, NPCs, squads, posts or matches in it, and the all-maps tests), 834 tests, none failed; type check of `packages/shared` clean.

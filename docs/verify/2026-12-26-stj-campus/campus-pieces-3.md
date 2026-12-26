@@ -62,3 +62,7 @@ The TDM rise did not repeat; the rule for that was written down before the run (
 Bots don't show what a person does who wants to hold the platform or a hall's end. Not run: the browser, pictures, the map's own test files.
 
 Scripts: `comb-matches.mts` (a match, written down by place), `comb-table.mjs` (the table), `shut.mts` (floor without a way), `spot.mts` (can a body leave a spot), `places-course.json`, `places-foot.json`.
+
+## On main
+
+Looked at once on main f2f110fb50 (26 December): the map file there is the one tested above, no difference. Eighteen views on Low and on High: the three dorm halls from both ends (open to the far end), two of the new rooms, the lounge, the red tower from outside, on its stairs and on its deck, both halves of the drill course, the west wing's corner. Nothing wrong seen.
