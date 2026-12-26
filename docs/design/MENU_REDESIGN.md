@@ -623,7 +623,7 @@ On Match Setup as it stands (desktop):
 On Characters, by choice:
 
 - **The figures are the game's own bodies at the game's own sizes** (the owner's choice, 26 Dec 2026). Balam and Quartzanox stand as tall as drawn; Juno, Rio and
-  T-350, standard bodies, at 82 to 84 % of the height drawn. The pictures draw all five equally tall. They stand in their own idle, empty-handed as drawn.
+  T-350, standard bodies, at 82 to 83 % of the height drawn. The pictures draw all five equally tall. They stand in their own idle, empty-handed as drawn.
 - **SET FAVOURITE** is a letter longer than the picture's SET FAVORITE: the game writes British English everywhere.
 - **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
 - **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
