@@ -1928,6 +1928,11 @@ bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body fr
 reaches dry ground that routes on, and one steering for that very place gets there too (a body slides along a bank), a one-way link goes in. Nothing routes into the lake by
 it, and a map whose beds have a way out gets none. `NavWorld.escapes` never hops from ground that routes to the main area into deep water. `navBedExits.test.ts`.
 
+**Out of the water first** (ASHORE, 2026-12-26). Out of its depth in a fight, a bot makes for its order's goal, or the nearest dry place, and shoots as it goes (`wayAshore`; at a ladder out it faces the ladder and finishes the climb);
+not when that goal lies in the water itself. As it gets in it drops a route it had along dry ground (`outOfDepth`: off a jetty it swam on the spot under the next corner, over
+its head). On its way up a steep bank it finishes the climb before it plans again (`onBankLeg`, as on a ladder: a route planned halfway up began at the bank's foot, and it went
+down and up again). `botAshore.test.ts`.
+
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
 then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the

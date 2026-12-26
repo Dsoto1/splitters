@@ -1385,6 +1385,10 @@ export class BotBrain {
   private jumpNext = false;
   /** The tick its head went under water, or -1 (upForAir). */
   private underSince = -1;
+  /** Out of its depth on foot last tick (outOfDepth). */
+  private afloat = false;
+  /** The dry place it makes for while it fights out of its depth (wayAshore; null: none), and until when. */
+  private ashore: { to: Vec3 | null; until: number } | null = null;
   private lastPos: Vec3 | null = null;
   /** The tick of the previous think (big matches skip some ticks for bots with nobody to fight). */
   private lastThinkTick = 0;
@@ -3298,11 +3302,24 @@ export class BotBrain {
       wantFire = true;
     };
 
+    const ashore = this.outOfDepth(view) && this.state === 'engage' ? this.wayAshore(view) : null;
     switch (this.state) {
       case 'engage':
       case 'cover':
       case 'retreat': {
         const t = target;
+        // Out of its depth: out of the water first, shooting as it goes, rather than fighting on the spot in it.
+        if (ashore) {
+          moveYaw = this.followPathTo(view, ashore, false);
+          if (moveYaw !== null) {
+            // (At a ladder it faces that: aiming at them it stood at its foot and never climbed.)
+            if (t && !this.onLadderLeg()) aimAtTarget(t);
+            else this.turnToward(moveYaw, 0);
+            lookDone = true;
+            break;
+          }
+          this.ashore = { to: null, until: tick + TICK_RATE * 5 };
+        }
         if (!t) {
           const threat = this.lastKnown?.pos ?? this.threatFrom;
           if (this.state === 'retreat' && !this.cover && this.retreatGoal) {
@@ -7498,6 +7515,13 @@ export class BotBrain {
     return steep(i > 0 ? this.path[i - 1] : undefined, c) || steep(c, this.path[i + 1]);
   }
 
+  /** On its way up a bank out of deep water too steep for the navmesh (nav/bedExits.ts): the route's leg from under water to dry ground. */
+  private onBankLeg(view: BotWorldView): boolean {
+    const a = this.pathIndex > 0 ? this.path[this.pathIndex - 1] : undefined;
+    const b = this.path[this.pathIndex];
+    return !!view.deepAt && !!a && !!b && b.y - a.y > 1 && b.y - a.y > horizontalDistance(a, b) * 0.5 && view.deepAt(a) && !view.deepAt(b);
+  }
+
   // ------------------------------------------------------------------ navigation
 
   /** Follow a navmesh path to `goal`; returns the world yaw to move along, or null when there is nowhere to go. */
@@ -7625,6 +7649,9 @@ export class BotBrain {
       replan = false;
       this.ladderHolds++;
     }
+    // Up a lake's steep bank likewise: planned halfway up, off the navmesh, a route began at the bank's foot, and the bot
+    // went down and up again with every new goal.
+    if (replan && !exhausted && !navChanged && this.onBankLeg(view)) replan = false;
     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
     if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH && !this.shutInFor(view, goal)) {
@@ -8042,6 +8069,40 @@ export class BotBrain {
   private onLift(view: BotWorldView): boolean {
     const me = view.self.pos;
     return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
+  }
+
+  /**
+   * Out of its depth, on foot. As it gets in, a route it had along dry ground is dropped, to be planned again from here:
+   * off a jetty it swam on the spot under the next corner over its head.
+   */
+  private outOfDepth(view: BotWorldView): boolean {
+    const me = view.self;
+    const was = this.afloat;
+    // (On the rungs of a ladder out of it, still: it finishes the climb before it fights on.)
+    this.afloat = !me.riding && (me.climbing ? !!this.ashore?.to : !!view.deepAt?.(me.pos));
+    if (!this.afloat) this.ashore = null;
+    else if (!was && this.path.length && !this.path.slice(Math.max(0, this.pathIndex - 1), this.pathIndex + 1).some((p) => view.deepAt!(p))) {
+      this.path = [];
+      this.goal = null;
+      this.lastPathTick = -Infinity;
+    }
+    return this.afloat;
+  }
+
+  /** Where a bot fighting out of its depth makes for: its order's goal, else the nearest dry place; null when that goal lies in the water itself, or no route leads out. */
+  private wayAshore(view: BotWorldView): Vec3 | null {
+    const goal = view.orderGoal?.pos;
+    if (goal && view.deepAt!(goal)) return null;
+    if (this.ashore && (view.tick < this.ashore.until || view.self.climbing)) return this.ashore.to;
+    const me = view.self.pos;
+    let to = goal && view.nav.reachable(me, goal) ? { ...goal } : null;
+    if (!to) {
+      const dry = view.nav.mainPlaces().filter((p) => horizontalDistance(p, me) < 60 && !view.deepAt!(p));
+      dry.sort((a, b) => horizontalDistance(a, me) - horizontalDistance(b, me));
+      to = dry.find((p) => view.nav.reachable(me, p)) ?? null;
+    }
+    this.ashore = { to, until: view.tick + TICK_RATE * 5 };
+    return to;
   }
 
   /**
