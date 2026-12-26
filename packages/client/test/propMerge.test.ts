@@ -153,12 +153,22 @@ describe('merged prop batches (PropBatches with `merge`)', () => {
       return [...xs].sort((p, q) => p - q);
     };
     expect(drawnY()).toEqual([4.5, 5.5, 59.55, 60.45]);
+    const piece = mesh.subMeshes[0]!;
     batches.update(new Vector3(36, 0, 0));
+    // (Its piece is the same: its material has nothing to work out again. It draws the whole new list, longer or shorter.)
+    expect(mesh.subMeshes).toEqual([piece]);
+    expect([piece.indexStart, piece.indexCount]).toEqual([0, mesh.getTotalIndices()]);
     // Both near: both at full detail; the vertices were not made again.
     expect(merged(s)).toEqual([mesh]);
     expect(mesh.getTotalVertices()).toBe(96);
     expect(drawnY()).toEqual([4.5, 5.5, 59.5, 60.5]);
     expect(batches.copyState(b)).toMatchObject({ drawn: 2, drawnHere: true });
+    b.setEnabled(false);
+    batches.shown(b);
+    batches.update(new Vector3(36, 0, 0));
+    expect(mesh.getTotalIndices()).toBeGreaterThan(0);
+    expect(mesh.subMeshes).toEqual([piece]);
+    expect(piece.indexCount).toBe(mesh.getTotalIndices());
   });
 
   it('keeps no copy of the merged vertices in the page; levels still change through the index list', async () => {

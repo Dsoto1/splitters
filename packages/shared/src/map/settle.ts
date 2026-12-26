@@ -315,32 +315,36 @@ function shared(shape: readonly [number, number][], into: readonly [number, numb
 }
 
 /**
- * Whether a prop rests on things to either side of it with nothing under its middle (a roof on two walls, a plank on two
- * crates): places where its own boxes lie on another's top (within FLOAT_TOLERANCE; more than the ground: over `bed`) all
- * round its middle, so that it can't tip. On one side only it would.
+ * What a prop rests on to either side of it with nothing under its middle (a roof on two walls, a plank on two crates):
+ * places where its own boxes lie on another's top (`within` so much; more than the ground: over `bed`) all round its middle,
+ * so that it can't tip. On one side only it would: null.
  */
-export function restsAcross(places: BoxesByPlace, e: Pick<PropEntity, 'id' | 'model' | 'position' | 'scale'>, bed: number): boolean {
+export function restsAcross(places: BoxesByPlace, e: Pick<PropEntity, 'id' | 'model' | 'position' | 'scale'>, bed: number, within = FLOAT_TOLERANCE): WorldBox[] | null {
   const def = getProp(e.model);
-  if (!def || (!def.collision && !isEnvModel(e.model))) return false;
+  if (!def || (!def.collision && !isEnvModel(e.model))) return null;
   const [x, , z] = e.position;
   const boxes = places.round(x, z, (Math.hypot(def.size[0], def.size[2]) * e.scale) / 2 + 0.1);
   // (What slopes carries nothing here: a box's top and underside are read as if it lay level.)
   const own = boxes.filter((b) => b.sourceId === e.id && !b.pitch && !b.roll);
   const round: number[] = [];
+  const on = new Set<WorldBox>();
   for (const o of own) {
     const under = boxFootprint(o);
     const reach = Math.hypot(o.max[0] - o.min[0], o.max[2] - o.min[2]) / 2;
     for (const b of boxes) {
       const top = b.max[1];
-      if (Math.abs(top - o.min[1]) > FLOAT_TOLERANCE || top <= bed + OVER_BED || b.kind === 'barrier' || b.sourceId === e.id || b.pitch || b.roll) continue;
+      if (Math.abs(top - o.min[1]) > within || top <= bed + OVER_BED || b.kind === 'barrier' || b.sourceId === e.id || b.pitch || b.roll) continue;
       const far = reach + Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]) / 2;
       if (Math.hypot((b.min[0] + b.max[0] - o.min[0] - o.max[0]) / 2, (b.min[2] + b.max[2] - o.min[2] - o.max[2]) / 2) > far) continue;
-      for (const [px, pz] of shared(under, boxFootprint(b))) round.push(Math.atan2(pz - z, px - x));
+      for (const [px, pz] of shared(under, boxFootprint(b))) {
+        round.push(Math.atan2(pz - z, px - x));
+        on.add(b);
+      }
     }
   }
   // Its middle lies among those places if no half of what is round it is without one.
   round.sort((a, b) => a - b);
-  return round.length > 2 && round.every((a, i) => (i ? a - round[i - 1]! : a + 2 * Math.PI - round[round.length - 1]!) < Math.PI - 1e-6);
+  return round.length > 2 && round.every((a, i) => (i ? a - round[i - 1]! : a + 2 * Math.PI - round[round.length - 1]!) < Math.PI - 1e-6) ? [...on] : null;
 }
 
 /** What is fastened to a wall lies this close to it or closer; what hangs from a ceiling, its top (metres). */

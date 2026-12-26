@@ -112,10 +112,11 @@ class PropFadePlugin extends MaterialPluginBase {
           };
     }
     if (shaderType !== 'fragment') return null;
+    // (WGSL: the brackets round both comparisons are needed, `a < b, c >` reads as a list of types: wgslShape.test.ts.)
     return wgsl
       ? {
           CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef PROPFADE\nvarying vPropFade: f32;\n${WGSL_BAYER}#endif\n`,
-          CUSTOM_FRAGMENT_MAIN_BEGIN: `#ifdef PROPFADE\n{\n  let pfB = propFadeBayer(fragmentInputs.position.xy);\n  let pfV = fragmentInputs.vPropFade;\n  if (select(pfB < pfV + 2.0, pfB >= pfV, pfV >= 0.0)) { discard; }\n}\n#endif\n`,
+          CUSTOM_FRAGMENT_MAIN_BEGIN: `#ifdef PROPFADE\n{\n  let pfB = propFadeBayer(fragmentInputs.position.xy);\n  let pfV = fragmentInputs.vPropFade;\n  if (select((pfB < pfV + 2.0), (pfB >= pfV), pfV >= 0.0)) { discard; }\n}\n#endif\n`,
         }
       : {
           CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef PROPFADE\nvarying float vPropFade;\n${GLSL_BAYER}#endif\n`,

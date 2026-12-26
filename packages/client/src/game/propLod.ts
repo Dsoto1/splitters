@@ -56,9 +56,44 @@ export function setPropLodReach(r: number): void {
   reach = r > 0 ? r : 1;
 }
 
-/** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split. */
+/**
+ * Through a scope (docs/perf/2026-12-26-scope-far-models): the props' levels were chosen for the game's own field of
+ * view, so at four times the size a stall 70 m away had lost its stripes and a container its doors. A view that magnifies
+ * this much or more keeps their detail that many times farther. Plain iron sights (1.51) stay under it: nothing changes
+ * as you aim them; the weakest scope is 2.
+ */
+export const SCOPE_FROM = 1.6;
+/** What an optic that eases in is taken for from its first moment on (the strongest is 3.6): one change of levels on its way up. */
+export const SCOPE_EASED = 3.6;
+/** A view that changes its magnification by this factor from one frame to the next snapped: the picture is another one. */
+const SNAP = 1.4;
+
+/** How many times farther props keep their detail now (1: not through a scope). */
+let zoomReach = 1;
+/** The view's magnification last frame. */
+let zoomWas = 1;
+
+/**
+ * How much the view magnifies (1 unzoomed), each frame. Says whether the props' levels are to be looked at again:
+ * 'now' where the view snapped (the models change in the same frame, unseen), 'ease' where it eases, null: as they are.
+ */
+export function setPropLodZoom(zoom: number): 'now' | 'ease' | null {
+  const snapped = Math.max(zoom / zoomWas, zoomWas / zoom) > SNAP;
+  zoomWas = zoom;
+  const want = zoom < SCOPE_FROM ? 1 : snapped ? zoom : zoom > zoomReach * 1.01 ? Math.max(SCOPE_EASED, zoom) : zoomReach;
+  if (want === zoomReach) return null;
+  zoomReach = want;
+  return snapped ? 'now' : 'ease';
+}
+
+/** How many times farther props keep their detail now, through a scope (1: not through one). */
+export function propLodZoom(): number {
+  return zoomReach;
+}
+
+/** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split, nearer through a scope. */
 export function reachDistance(d: number): number {
-  return reach === 1 ? d : d / reach;
+  return d / (reach * zoomReach);
 }
 
 /**
