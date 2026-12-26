@@ -231,6 +231,8 @@ html.touch #menu .tt-design .c-keys { display: none; }
 /* ---- A touch screen: a portrait is one thing to press, all of it. Its star is there once it is set, only to be seen: SET FAVOURITE under the list sets and drops it. */
 html.touch #menu .tt-design .char-fav { pointer-events: none; }
 html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibility: hidden; }
+/* (A phone's header is no higher than what stands in it: the ring of a controller or a keyboard inside, not out of the window.) */
+html.touch #menu .collection.tt-design :is(.d-back, .d-who) { outline-offset: -2px; }
 /* (What a finger finds around the line under the list begins where the list ends.) */
 @media (min-width: 680px) {
   html.touch #menu .tt-design .char-grid { margin-bottom: 0; }
