@@ -1063,11 +1063,12 @@ export class FrontEnd {
     return page;
   }
 
-  /** In `line`'s place: a part of the menu did not come, and the button that brings it (menuAgain.ts). It has the focus where nothing else has. */
+  /** In `line`'s place: a part of the menu did not come, and the button that brings it (menuAgain.ts). It has the focus where nothing else has and it is in view (Options' list of keys isn't). */
   private missing(line: HTMLElement, what: string, load: () => Promise<unknown>, open: () => void, extra: Pick<MenuPlace, 'modes'> = {}): void {
     const late = didNotLoad({ what, load, open, place: () => ({ ...this.place(), ...extra }) });
     line.replaceWith(late.line);
-    if (late.button.isConnected && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest('.d-late'))) late.button.focus({ preventScroll: true });
+    const free = !document.activeElement || document.activeElement === document.body || document.activeElement.closest('.d-late');
+    if (free && late.button.isConnected && late.button.getBoundingClientRect().bottom <= innerHeight) late.button.focus({ preventScroll: true });
   }
 
   /**
@@ -1112,7 +1113,7 @@ export class FrontEnd {
     // apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait). So does Character Select (characters).
     if (screen === 'profile' && !weaponTableNow()) {
       const line = el('p', { class: 'hint', textContent: 'Loading…' });
-      return this.arrives(el('div', { class: 'screen profile' }, line), line, screen, loadWeaponTable);
+      return this.arrives(el('div', { class: 'screen profile' }, this.head('Your <em>Profile</em>'), line), line, screen, loadWeaponTable);
     }
     switch (screen) {
       case 'home':
