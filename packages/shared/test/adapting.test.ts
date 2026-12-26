@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BAY,
+  BUILDING_EDGE_STYLES,
   MAP_FORMAT_VERSION,
   PhysicsWorld,
   STOREY,
@@ -21,6 +22,7 @@ import {
   eraseCommand,
   initPhysics,
   invertCommand,
+  isWindow,
   loadMap,
   mapBayCentre,
   mapTerrainMesh,
@@ -43,8 +45,10 @@ import {
   ownEdge,
   stairKindCommand,
   stairLinks,
+  styleFits,
   whyThisShape,
   type BuildingData,
+  type BuildingEdgeStyle,
   type EditCommand,
   type MapDocument,
   type SetPiecePart,
@@ -671,6 +675,21 @@ describe('Dig basement', () => {
     // Its outline walls take a door, never a window.
     expect(openingCommand(dug, { bay: [2, 3], side: 'W' }, -1, 'window')).toMatchObject({ error: expect.stringContaining('no windows') });
     expect('error' in openingCommand(dug, { bay: [2, 3], side: 'W' }, -1, 'door')).toBe(false);
+    // (BASEMENT-WINDOWS, 25 Dec: Twin sash and Classroom windows, a Shopfront and an Embrasure went in.) Every style with
+    // a sill, one bay or two; on the ground floor above each has its place; those with their opening down to the floor go in.
+    const windows = BUILDING_EDGE_STYLES.filter(isWindow);
+    expect(windows).toEqual(expect.arrayContaining(['windows_sash', 'windows_school', 'shopfront', 'embrasure', 'slit', 'window']));
+    const wide = (s: BuildingEdgeStyle): boolean => !styleFits(s, BAY / 2);
+    for (const s of windows) {
+      const at = (level: number) => openingCommand(dug, { bay: [2, 3], side: 'W' }, level, s, wide(s));
+      expect(at(-1), s).toMatchObject({ error: expect.stringContaining('no windows') });
+      expect('error' in at(0), s).toBe(false);
+    }
+    for (const s of ['door', 'door_arched', 'arch', 'bars_gate', 'shutter', 'half'] as const) expect('error' in openingCommand(dug, { bay: [2, 3], side: 'W' }, -1, s, wide(s)), s).toBe(false);
+    // A basement saved with one keeps it, drawn as it was: only the tool says no.
+    const upstairs = only(applyCommand(dug, ok(openingCommand(dug, { bay: [2, 3], side: 'W' }, 0, 'windows_sash', true)).command)).def.building;
+    const saved = { ...upstairs, storeys: upstairs.storeys.map((s) => (s.z === -1 ? { ...s, edges: upstairs.storeys.find((g) => g.z === 0)!.edges } : { ...s, edges: undefined })) } as BuildingData;
+    expect(JSON.stringify(deriveBuilding(saved).parts)).toContain('windows_sash');
     const map = played(dug);
     expect(fighting(map)).toEqual([]);
     expect(applyCommand(dug, invertCommand(r.command)).setPieceDefs).toEqual(doc.setPieceDefs);

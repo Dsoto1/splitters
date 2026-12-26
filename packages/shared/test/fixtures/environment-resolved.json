@@ -17387,5 +17387,424 @@
     ]
    }
   ]
+ },
+ "env.conifer.pine_tall@2": {
+  "surface": "bark",
+  "nav": "obstacle",
+  "role": "cover",
+  "conceals": null,
+  "variants": [
+   {
+    "index": 0,
+    "name": "summer",
+    "size": [
+     5.983,
+     10.959,
+     5.427
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0.349,
+       4.531,
+       -0.064
+      ],
+      "r": 0.234,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       0.349,
+       4.531,
+       -0.064
+      ],
+      "b": [
+       0.622,
+       8.369,
+       -0.122
+      ],
+      "r": 0.149,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "name": "snow",
+    "size": [
+     5.983,
+     10.959,
+     5.427
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0.349,
+       4.531,
+       -0.064
+      ],
+      "r": 0.234,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       0.349,
+       4.531,
+       -0.064
+      ],
+      "b": [
+       0.622,
+       8.369,
+       -0.122
+      ],
+      "r": 0.149,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   }
+  ]
+ },
+ "env.conifer.spruce@2": {
+  "surface": "bark",
+  "nav": "obstacle",
+  "role": "cover",
+  "conceals": null,
+  "variants": [
+   {
+    "index": 0,
+    "name": "summer",
+    "size": [
+     3.96,
+     8.891,
+     3.777
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0.129,
+       3.497,
+       -0.041
+      ],
+      "r": 0.193,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       0.129,
+       3.497,
+       -0.041
+      ],
+      "b": [
+       0.243,
+       6.991,
+       -0.167
+      ],
+      "r": 0.131,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "name": "snow",
+    "size": [
+     3.96,
+     8.891,
+     3.777
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0.129,
+       3.497,
+       -0.041
+      ],
+      "r": 0.193,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       0.129,
+       3.497,
+       -0.041
+      ],
+      "b": [
+       0.243,
+       6.991,
+       -0.167
+      ],
+      "r": 0.131,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 2,
+    "name": "alpine",
+    "size": [
+     3.96,
+     8.891,
+     3.777
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0.129,
+       3.497,
+       -0.041
+      ],
+      "r": 0.193,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       0.129,
+       3.497,
+       -0.041
+      ],
+      "b": [
+       0.243,
+       6.991,
+       -0.167
+      ],
+      "r": 0.131,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   }
+  ]
+ },
+ "env.conifer.larch@2": {
+  "surface": "bark",
+  "nav": "obstacle",
+  "role": "cover",
+  "conceals": null,
+  "variants": [
+   {
+    "index": 0,
+    "name": "summer",
+    "size": [
+     5.913,
+     13.08,
+     5.861
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.189,
+       5.592,
+       -0.132
+      ],
+      "r": 0.238,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       -0.189,
+       5.592,
+       -0.132
+      ],
+      "b": [
+       -0.122,
+       10.138,
+       -0.178
+      ],
+      "r": 0.145,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "name": "autumn",
+    "size": [
+     5.913,
+     13.08,
+     5.861
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.189,
+       5.592,
+       -0.132
+      ],
+      "r": 0.238,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       -0.189,
+       5.592,
+       -0.132
+      ],
+      "b": [
+       -0.122,
+       10.138,
+       -0.178
+      ],
+      "r": 0.145,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   }
+  ]
+ },
+ "env.conifer.cypress@2": {
+  "surface": "bark",
+  "nav": "obstacle",
+  "role": "cover",
+  "conceals": null,
+  "variants": [
+   {
+    "index": 0,
+    "name": "green",
+    "size": [
+     2.922,
+     10.971,
+     3.055
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.211,
+       4.543,
+       -0.101
+      ],
+      "r": 0.18,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       -0.211,
+       4.543,
+       -0.101
+      ],
+      "b": [
+       -0.561,
+       8.375,
+       -0.13
+      ],
+      "r": 0.12,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   },
+   {
+    "index": 1,
+    "name": "dry",
+    "size": [
+     2.922,
+     10.971,
+     3.055
+    ],
+    "shapes": [
+     {
+      "kind": "capsule",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       -0.211,
+       4.543,
+       -0.101
+      ],
+      "r": 0.18,
+      "blocks": "all",
+      "surface": "bark"
+     },
+     {
+      "kind": "capsule",
+      "a": [
+       -0.211,
+       4.543,
+       -0.101
+      ],
+      "b": [
+       -0.561,
+       8.375,
+       -0.13
+      ],
+      "r": 0.12,
+      "blocks": "all",
+      "surface": "bark"
+     }
+    ]
+   }
+  ]
  }
 }

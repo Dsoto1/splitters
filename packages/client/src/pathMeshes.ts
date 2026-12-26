@@ -5,9 +5,9 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { EDGE_LINE, PATH_LOOKS, coreMaterials, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
+import { EDGE_LINE, PATH_LOOKS, drawnLine, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, pathJoins, pathRibbon, pathTunnels, racePath, ribbonInputs, terrainHeightAt, type MapDocument, type MapPath, type PathJoins, type PathTunnel, type RibbonPart, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
-import { endsAt, flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
+import { endsAt, flat, layStrip, pathDepthBias, pavingRepeat, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
 import type { FloorsOverWalks } from './underFloors.ts';
 
@@ -141,7 +141,7 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const half = p.width / 2;
     // Columns about a metre apart, so the ribbon follows the ground's bumps across it.
     const cols = Math.max(2, Math.ceil(p.width));
-    const scale = coreMaterials.get(look.surface)?.scale ?? 4;
+    const scale = pavingRepeat(look.surface, look);
     const lift = level.lift;
     const line = drawnLine(p, joins);
     const tunnels = pathTunnels(line, terrain);

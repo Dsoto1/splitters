@@ -957,11 +957,15 @@ its 2 m bays fit an 8 m cell side (`tools/content/prepare-city.mjs` builds
 `packages/client/public/city/` from the download; the kit itself stays out
 of the repo).
 
-- **Buildings** (*Buildings* palette): Brownstone (2 × 2 cells), Midrise
+**MapMaker doesn't offer its buildings and streets any more** (2026-12-25; it is one of the two old packs:
+docs/CONTENT_PIPELINE.md, "Who made it"). A map keeps the ones it has; for a new road take our Street and Intersection,
+for a building rooms with a facade, until we have city buildings of our own.
+
+- **Buildings**: Brownstone (2 × 2 cells), Midrise
   (2 × 2) and Office Block (3 × 3). Each is a solid block the height of the
   model (stand on the roof); its street face is local north. Nothing builds a
   wall against one.
-- **Streets** (*Open* palette): City Street (1 cell along the road, 2 across)
+- **Streets**: City Street (1 cell along the road, 2 across)
   and City Crossroads (4 × 4). Open ground with open edges: streets join each
   other, courtyards and plazas without walls. The kerbs are flattened to a
   few centimetres, so the whole tile is walked at floor height.
@@ -1098,14 +1102,14 @@ vault (or work the combination) to open it.
 | Pack | Theme | Room options | Own tiles | Own props | Demo map |
 |---|---|---|---|---|---|
 | 04 Orbital Station (clean sci-fi) | `core.orbital`: grated floors, white Station Panels, white panel cover, Glow Trim | Facade **Station hull (viewports)**, roof | Hangar Bay, Reactor Hall (kit tiles); the research base's eight (`map/packTilesOrbital.ts`, below) | 8 (category *Orbital Station*; 25 before 2026-12-23) | Halcyon Station |
-| 07 Neon Megacity (futuristic city) | `core.neon_megacity`: Wet Asphalt, dark concrete, glass, Neon Tube trim | Facades **Glass tower** and **Neon block**, roof | Glass Tower, Spire Tower, Stepped Tower, Twin-Block Tower, Corner Shop Block, Apartment Block | 8 (category *Neon Megacity*; 23 before 2026-12-23) | Neon Spire |
+| 07 Neon Megacity (futuristic city) | `core.neon_megacity`: Wet Asphalt, dark concrete, glass, Neon Tube trim | Facades **Glass tower** and **Neon block**, roof | None (its four towers, Corner Shop Block and Apartment Block were an old pack's: not offered since 2026-12-25, maps keep theirs) | 8 (category *Neon Megacity*; 23 before 2026-12-23) | Neon Spire |
 
 Orbital Station also lists white wall sections (plain, with a window, a
 doorway, a pillar), a control console and cabinet, a heavy machine, a
 satellite dish, a sci-fi crate, a bed, a seat and a strip light already in the
 game, and the core corridors, atrium, stairwell and catwalks; Neon Megacity
 lists a street lamp, a sign, a barrier, a dumpster and a sci-fi crate, and the
-city streets and crossroads, courtyards, platforms, bridges and terraces.
+core street and intersection, courtyards, platforms, bridges and terraces.
 
 **Orbital Station pieces.** *Hangar Bay* (3 × 3 cells, two storeys): a
 landing pad under a gantry along the back wall, stairs up the west side;
@@ -1649,7 +1653,7 @@ barrier, fence, crates and barrels, gas, the generator, crusher, flames and shoc
 
 Tileset 11, from the owner's universal tileset guide (`docs/map-briefs/urban/`; owner, 2026-11-13: "the guide is
 applied to what we have"). **A list, not a kit**: it has no tiles of its own and copies nothing. It names pieces
-the game already has (the eight Suburban tiles, the five city buildings and streets, the Neon shop and block, the
+the game already has (the eight Suburban tiles, the
 seven Industrial tiles, the core house, shop, gas station, street, intersection, warehouse and plaza, rooms, stairs,
 the ramp and the platforms; street lights, signs, benches, bins, dumpsters, barriers, cones, fences, the hydrant,
 vending machines, rooftop units, parked cars, metro and gas station props, shop fittings), and those

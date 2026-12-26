@@ -9,7 +9,7 @@ const pctOf = (l: LevelInfo) => (l.need ? Math.min(100, (l.into / l.need) * 100)
 const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /** What a new unlock is called on its card ("New character"). */
-const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'tileset' };
+const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'Style Pack' };
 
 /** At most this many unlock cards on the row (a big level jump): the rest as "+N more" (each in its picker, open). */
 export const MAX_CARDS = 6;
