@@ -1423,6 +1423,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-26** `check/play-round-11` (green e810160a, run 51893880748 on check/play-round-11), landed alone by CI (autoland) for splitters22 (lane B).
 - **2026-12-26** `check/next-20261225` (green 0c162b3d, run 51888785327 on check/next-20261225), landed alone by CI (autoland) for splitters lead.
 - **2026-12-26** `check/draw-round-6-20261226` (green 2ce5a288, run 51875574822 on check/draw-round-6-20261226), landed alone by CI (autoland) for splitters22 (lane B): far trees in their hill's haze; the first cockpit made ready while loading; fewer pieces for far trees and joined walls; water behind walls not mirrored; our furniture as one material on Low; loading draws make room for files; shaders asked for as drawn; the chat box opens for an idle friend.
 - **2026-12-26** `check/stj-steps-37-39-20261225` (green fda1695e, run 51863049065 on check/stj-steps-37-39-20261225), landed alone by CI (autoland) for splitters22 (lane B).
