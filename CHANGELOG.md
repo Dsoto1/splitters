@@ -13,6 +13,9 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.
 - MapMaker: "Settle on ground" sets a picked thing down on the floor under it on any storey, however little it hovers, with what stands on it if that is picked too; before, a chair just over an upper floor stayed in the air.
 - MapMaker: a Dorm Bay's one large room behind the arched window can be a bedroom for four cadets (South side, "One room: four cadets").
+- Bots that come to a ladder from behind or from the side walk round to its front and climb; some went back and forth under the ledge above, or hung there.
+- Bots walk round an ammo box in their way; they ran into it and stood there for a second or two.
+- Bots that end up behind an open door or in a corner indoors find their way out again; under a low ceiling some hopped on the spot.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
 - St. Jasper's Military Academy: beside the arches of Harlan Pryce's low west wing the wall ends on one stone foot, no longer on two short ends that looked like loose stubs.
@@ -32,6 +35,8 @@ made only on a commit that passed CI on a check branch.
 - Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
 - St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
 - Split screen: a second player can sit down in a match you started alone, and leave it. Pause, open Match, and press A on a free controller (on the keyboard, press Add a player first). They take a bot's place, and a bot takes it back when they go.
+- Fairer sides: both teams' bots now get the same mix of characters, whatever the size of the teams, and also when a map brings its own bots. Before, with 5, 6, 7 or 10 a side, one team had more attackers.
+- Bots lying on a lookout no longer give it up because they crawl back to it slowly.
 - Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Through a scope, things far away keep their detail: market stalls their stripes, containers their doors. They were drawn as the plain shapes meant for the naked eye.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
