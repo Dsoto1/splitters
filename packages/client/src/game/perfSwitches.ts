@@ -106,10 +106,19 @@
  * `breakmerge`: in batches of its own, or a draw for every model file, instead of merged while it stands (propBatches.ts).
  * The forest round a map (docs/perf/2026-12-22-forest-shadows) adds `forestshadows`: on High the first view's map takes its
  * trees as they are drawn, as the further views' do, instead of light static ones the still-shadow cache keeps (borderVisuals.ts).
+ * While a match loads each mesh is asked for the shader play draws it with (docs/perf/2026-12-25-shaders-late): `askdrawn`,
+ * off, for the one it would have as it stands, as Babylon asks, and a second one for a material's large meshes
+ * (askedAsDrawn.ts, ../indexSize.ts).
+ * Our own furniture in one material on Low (docs/PERF_PROPS_2026-11-23.md, "Our own furniture in one material") adds `kitone`: a square's
+ * furniture a mesh for each of its surfaces, as on Medium and High, instead of one mesh for all of them (kitOne.ts).
+ * Squares about the map's middle (docs/verify/2026-12-24-stj-capacity/middle-squares.md) add `middlesquares`: trees and walls
+ * batched by a grid through the world's 0, which cuts every map there, instead of by as few squares as they need (squares.ts).
+ * Far trees in their hill's haze (docs/LOOK.md) adds `landhaze`: off, trees, bushes, rocks and grass take the haze as every
+ * other model does, paler than the land behind them (environment/envMaterials.ts EnvLandHazePlugin).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
+export type PerfSwitch = 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
 
 let off: Set<string> | null = null;
 

@@ -1,0 +1,427 @@
+diff --git a/content/materials.json b/content/materials.json
+index 816c3d503..02d9d9645 100644
+--- a/content/materials.json
++++ b/content/materials.json
+@@ -157,2 +157,3 @@
+     { "id": "core.graffiti_brick", "displayName": "Graffiti on Brick", "category": "Brick", "surface": "brick", "pattern": "graffiti", "base": "#8e4a38", "accent": "#b9ad9c", "scale": 4, "shine": 0.05, "notes": { "design": "One storey (4 m) a repeat, the paint across the middle of it. Abstract shapes only (a cloud, a bolt, a wave, a zigzag scribble, dots, a ring, runs of paint): no letters, words, logos or real marks. Base: the brick; accent: the mortar." } },
++    { "id": "core.worn_red_boards", "displayName": "Worn Red Boards", "category": "Wood", "surface": "thin_wood", "pattern": "worn_boards", "base": "#9a3024", "accent": "#94795e", "scale": 8, "shine": 0.05, "notes": { "design": "The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood." } },
+     { "id": "core.damaged_plaster", "displayName": "Damaged Plaster", "category": "Stone", "surface": "plaster", "pattern": "spalled_plaster", "base": "#d9d2c0", "accent": "#94503c", "scale": 4, "shine": 0.05, "notes": { "design": "Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick." } },
+diff --git a/content/setpieces/campus_fronts.json b/content/setpieces/campus_fronts.json
+index d141e52bf..33d3a6c33 100644
+--- a/content/setpieces/campus_fronts.json
++++ b/content/setpieces/campus_fronts.json
+@@ -55,2 +55,95 @@
+       ]
++    },
++    {
++      "id": "setpiece.rappel_tower",
++      "displayName": "Rappelling Tower (red wall, stairs inside)",
++      "category": "Towers",
++      "blurb": "A wooden training tower 10 m high, broad at the foot and narrow at the top: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a gap to go over, a bed of pebbles below.",
++      "packs": [
++        "collegiate"
++      ],
++      "footprint": {
++        "cells": [
++          [
++            0,
++            0
++          ],
++          [
++            0,
++            1
++          ]
++        ],
++        "levels": [
++          0,
++          2
++        ]
++      },
++      "mirror": "free",
++      "ports": [
++        {
++          "side": "W",
++          "cell": [
++            0,
++            0
++          ],
++          "level": 0,
++          "kind": "opening"
++        }
++      ],
++      "parts": [
++        {"kind":"block","name":"Tread","position":[-0.55,0.49,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.06,0.785,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.43,1.08,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.92,1.375,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[1.41,1.67,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[1.415,2.26,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.995,2.555,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.575,2.85,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.155,3.145,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.265,3.44,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.685,3.735,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-1.105,4.03,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-1.04,4.62,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.55,4.915,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.06,5.21,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.43,5.505,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.92,5.8,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[1.41,6.095,3.95],"size":[0.52,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[1.415,6.685,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.995,6.98,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.575,7.275,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[0.155,7.57,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.265,7.865,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-0.685,8.16,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Tread","position":[-1.105,8.455,1.75],"size":[0.45,0.1,2.16],"material":"core.oak_planks","tint":"#cdbfae"},
++        {"kind":"block","name":"Landing","position":[2.74,1.915,4.35],"size":[2.2,0.15,7.4],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Waiting landing","position":[-2.4,4.275,2.85],"size":[2.2,0.15,4.4],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Waiting landing, by the wall","position":[0.17,4.275,6.07],"size":[7.34,0.15,2.04],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Landing","position":[2.74,6.34,3.45],"size":[2.2,0.15,5.6],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Deck","position":[-0.93,8.7,4.14],"size":[5.14,0.15,2.58],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Deck, head of the stairs","position":[-2.4,8.7,1.75],"size":[2.2,0.15,2.2],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Beam from the deck to the wall","position":[2.74,8.68,2.85],"size":[2.2,0.17,0.2],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Side","position":[-3.575,0,0.75],"size":[0.15,9.85,0.5],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Side, over the door","position":[-3.575,2.5,2.0],"size":[0.15,2.9,2.0],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Side, over the window","position":[-3.575,6.5,2.0],"size":[0.15,3.35,2.0],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Side","position":[-3.575,0,4.165],"size":[0.15,9.85,2.33],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Side, leaning","position":[-3.575,-0.702,5.605],"size":[0.126,9.225,3.335],"material":"core.pbr_clapboard","tint":"#9c8b76","pitch":0.386337},
++        {"kind":"block","name":"Side","position":[3.915,0,2.915],"size":[0.15,9.85,4.83],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Side, leaning","position":[3.915,-0.702,5.605],"size":[0.126,9.225,3.335],"material":"core.pbr_clapboard","tint":"#9c8b76","pitch":0.386337},
++        {"kind":"block","name":"Rear","position":[0.17,0,0.575],"size":[7.34,0.95,0.15],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Rear","position":[0.17,1.5,0.575],"size":[7.34,3.55,0.15],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Rear","position":[0.17,5.7,0.575],"size":[7.34,3.25,0.15],"material":"core.pbr_clapboard","tint":"#9c8b76"},
++        {"kind":"block","name":"Rear rail","position":[0.17,9.75,0.57],"size":[7.34,0.1,0.08],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Board by the stairs","position":[0.17,8.85,3.075],"size":[2.94,0.95,0.05],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Board by the stairs","position":[1.415,8.85,4.24],"size":[0.05,0.95,2.38],"material":"core.oak_planks","tint":"#b8aa99"},
++        {"kind":"block","name":"Front rail","position":[-2.815,9.75,5.39],"size":[1.37,0.1,0.08],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Post by the drop","position":[-2.13,8.85,5.38],"size":[0.1,1.0,0.1],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Front rail","position":[2.055,9.75,5.39],"size":[3.57,0.1,0.08],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Post by the drop","position":[0.27,8.85,5.38],"size":[0.1,1.0,0.1],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Red wall","position":[0.17,0.617,7.01],"size":[7.64,8.529,0.1],"material":"core.worn_red_boards","pitch":0.386337},
++        {"kind":"block","name":"Red wall, dark foot","position":[0.17,-0.369,8.871],"size":[7.64,1.349,0.1],"material":"core.worn_red_boards","tint":"#8c7e7a","pitch":0.386337},
++        {"kind":"block","name":"Red wall, boards behind","position":[0.17,-0.608,7.174],"size":[7.34,9.749,0.06],"material":"core.pbr_clapboard","tint":"#9c8b76","pitch":0.386337},
++        {"kind":"block","name":"Floor and timber edge of the pebbles","position":[0.17,-0.3,6.01],"size":[7.6,0.595,10.98],"material":"core.oak_planks","tint":"#8a7663"},
++        {"kind":"block","name":"Pebbles","position":[0.12,-0.2,10.085],"size":[7.44,0.525,2.53],"material":"core.pbr_gravel","tint":"#8e8576"}
++      ]
+     }
+diff --git a/packages/client/src/materials/patterns.ts b/packages/client/src/materials/patterns.ts
+index e9145c26e..b82977cf7 100644
+--- a/packages/client/src/materials/patterns.ts
++++ b/packages/client/src/materials/patterns.ts
+@@ -393,3 +393,3 @@ function zelligePaint(u: number, v: number, b: RGB, a: RGB): RGB {
+   const second = colours[Math.floor(hash(Math.round(u * n) % n, Math.round(v * n) % n, 151) * 3)]!;
+-  const glazed = (c: RGB, seed: number) => shade(c, 0.88 + hash(Math.floor(u * 24), Math.floor(v * 24), seed) * 0.18);
++  const glazed = (c: RGB, seed: number) => shade(c, 0.88 + hash(Math.floor(u * 24), Math.floor(v * 36), seed) * 0.18);
+   if (Math.abs(star - 1) < 0.07) return [118, 110, 98];
+@@ -397,3 +397,3 @@ function zelligePaint(u: number, v: number, b: RGB, a: RGB): RGB {
+   if (cross) return glazed(second, 154);
+-  if (fract(u * 24) < 0.08 || fract(v * 24) < 0.08) return shade(b, 0.84);
++  if (fract(u * 24) < 0.08 || fract(v * 36) < 0.08) return shade(b, 0.84);
+   return glazed(b, 155);
+@@ -978,3 +978,30 @@ function spalledPaint(u: number, v: number, b: RGB, a: RGB): RGB {
+ 
++/**
++ * Painted boards worn by use (the Rappelling Tower's wall): level boards in the base, the paint faded and then rubbed
++ * through to the wood (accent) in three ragged lanes running down, each board worn a little further or less than the
++ * next, the edges of a patch drawn out along the grain. 36 boards and three lanes a repeat.
++ */
++function wornBoardsPaint(u: number, v: number, b: RGB, a: RGB): RGB {
++  const row = Math.floor(v * 36);
++  const f = fract(v * 36);
++  const own = hash(row, 3, 391);
++  const grain = noise(u, v, 8, 393) * 0.5 + hash(Math.floor(u * 64), Math.floor(v * 512), 395) * 0.5;
++  // The lanes: middles that wander a little, one broad, two narrow; worn harder in some stretches than in others.
++  let lane = 0;
++  for (const [at, half, k] of [[0.2, 0.06, 0], [0.5, 0.075, 1], [0.78, 0.05, 2]] as const) {
++    const mid = at + (noise(at, v, 5, 397 + k) - 0.5) * 0.06;
++    const d = Math.abs(((u - mid + 1.5) % 1) - 0.5) / half;
++    const stretch = 0.3 + noise(at, v, 5, 401 + k) * 0.85;
++    lane = Math.max(lane, stretch * clamp01(1.7 - d * 0.9));
++  }
++  const wear = lane + (own - 0.5) * 0.5 + (noise(u, v, 32, 405) - 0.5) * 0.4 + (noise(u, v, 8, 407) - 0.5) * 0.3 + (grain - 0.5) * 0.22;
++  const paint = mix(shade(b, 0.86 + own * 0.2 + grain * 0.08), shade(mix(b, a, 0.35), 1.02), clamp01((wear - 0.2) / 0.5) * 0.8);
++  const wood = shade(a, 0.8 + own * 0.16 + grain * 0.2);
++  const c = mix(paint, wood, clamp01((wear - 0.72) / 0.12));
++  // The joint under each board, and the light its top edge catches.
++  return f < 0.09 ? shade(c, 0.42) : f > 0.9 ? shade(c, 1.1) : c;
++}
++
+ const PAINTERS: Record<PatternId, Painter> = {
++  worn_boards: wornBoardsPaint,
+   sandbags: sandbagPaint,
+@@ -1194,3 +1221,3 @@ const cache = new Map<string, Uint8Array>();
+ const FINE_PATTERNS = new Set<PatternId>(['glyphs', 'glyphs_painted', 'mosaic', 'cobbles', 'timber', 'pantiles', 'decking', 'pebbles', 'ice', 'prefab', 'sandstone_ashlar', 'scales', 'zellige', 'rug', 'lattice', 'fret', 'relief', 'inlay', 'roots', 'slabs', 'sandbags', 'parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
+-export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) ? 256 : 128);
++export const patternSize = (def: MaterialDefinition): number => (def.pattern === 'worn_boards' ? 512 : FINE_PATTERNS.has(def.pattern) ? 256 : 128);
+ 
+diff --git a/packages/shared/src/content/materials.generated.ts b/packages/shared/src/content/materials.generated.ts
+index 1fd689206..9bf25e9fb 100644
+--- a/packages/shared/src/content/materials.generated.ts
++++ b/packages/shared/src/content/materials.generated.ts
+@@ -179,2 +179,4 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
+   { id: 'core.graffiti_brick', displayName: 'Graffiti on Brick', category: 'Brick', pattern: 'graffiti', base: '#8e4a38', accent: '#b9ad9c', scale: 4, shine: 0.05, surface: 'brick' },
++  // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
++  { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
+   // design: Painted plaster fallen away in ragged patches to the brick behind, grey undercoat round each patch. Base: the plaster; accent: the brick.
+diff --git a/packages/shared/src/content/setPieces.generated.ts b/packages/shared/src/content/setPieces.generated.ts
+index 61a64e7cb..6cef107d2 100644
+--- a/packages/shared/src/content/setPieces.generated.ts
++++ b/packages/shared/src/content/setPieces.generated.ts
+@@ -5128,2 +5128,71 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
+   },
++  {
++    id: 'setpiece.rappel_tower',
++    displayName: 'Rappelling Tower (red wall, stairs inside)',
++    family: 'campus_fronts',
++    category: 'Towers',
++    blurb: 'A wooden training tower 10 m high, broad at the foot and narrow at the top: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a gap to go over, a bed of pebbles below.',
++    packs: ['collegiate'],
++    footprint: { cells: [[0, 0], [0, 1]], levels: [0, 2] },
++    mirror: 'free',
++    ports: [
++      { side: 'W', cell: [0, 0], level: 0, kind: 'opening' },
++    ],
++    parts: [
++      { kind: 'block', name: 'Tread', position: [-0.55, 0.49, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.06, 0.785, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.43, 1.08, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.92, 1.375, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [1.41, 1.67, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [1.415, 2.26, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.995, 2.555, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.575, 2.85, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.155, 3.145, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.265, 3.44, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.685, 3.735, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-1.105, 4.03, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-1.04, 4.62, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.55, 4.915, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.06, 5.21, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.43, 5.505, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.92, 5.8, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [1.41, 6.095, 3.95], size: [0.52, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [1.415, 6.685, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.995, 6.98, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.575, 7.275, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [0.155, 7.57, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.265, 7.865, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-0.685, 8.16, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Tread', position: [-1.105, 8.455, 1.75], size: [0.45, 0.1, 2.16], material: 'core.oak_planks', tint: '#cdbfae' },
++      { kind: 'block', name: 'Landing', position: [2.74, 1.915, 4.35], size: [2.2, 0.15, 7.4], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Waiting landing', position: [-2.4, 4.275, 2.85], size: [2.2, 0.15, 4.4], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Waiting landing, by the wall', position: [0.17, 4.275, 6.07], size: [7.34, 0.15, 2.04], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Landing', position: [2.74, 6.34, 3.45], size: [2.2, 0.15, 5.6], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Deck', position: [-0.93, 8.7, 4.14], size: [5.14, 0.15, 2.58], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Deck, head of the stairs', position: [-2.4, 8.7, 1.75], size: [2.2, 0.15, 2.2], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Beam from the deck to the wall', position: [2.74, 8.68, 2.85], size: [2.2, 0.17, 0.2], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Side', position: [-3.575, 0, 0.75], size: [0.15, 9.85, 0.5], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Side, over the door', position: [-3.575, 2.5, 2], size: [0.15, 2.9, 2], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Side, over the window', position: [-3.575, 6.5, 2], size: [0.15, 3.35, 2], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Side', position: [-3.575, 0, 4.165], size: [0.15, 9.85, 2.33], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Side, leaning', position: [-3.575, -0.702, 5.605], size: [0.126, 9.225, 3.335], material: 'core.pbr_clapboard', tint: '#9c8b76', pitch: 0.386337 },
++      { kind: 'block', name: 'Side', position: [3.915, 0, 2.915], size: [0.15, 9.85, 4.83], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Side, leaning', position: [3.915, -0.702, 5.605], size: [0.126, 9.225, 3.335], material: 'core.pbr_clapboard', tint: '#9c8b76', pitch: 0.386337 },
++      { kind: 'block', name: 'Rear', position: [0.17, 0, 0.575], size: [7.34, 0.95, 0.15], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Rear', position: [0.17, 1.5, 0.575], size: [7.34, 3.55, 0.15], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Rear', position: [0.17, 5.7, 0.575], size: [7.34, 3.25, 0.15], material: 'core.pbr_clapboard', tint: '#9c8b76' },
++      { kind: 'block', name: 'Rear rail', position: [0.17, 9.75, 0.57], size: [7.34, 0.1, 0.08], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Board by the stairs', position: [0.17, 8.85, 3.075], size: [2.94, 0.95, 0.05], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Board by the stairs', position: [1.415, 8.85, 4.24], size: [0.05, 0.95, 2.38], material: 'core.oak_planks', tint: '#b8aa99' },
++      { kind: 'block', name: 'Front rail', position: [-2.815, 9.75, 5.39], size: [1.37, 0.1, 0.08], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Post by the drop', position: [-2.13, 8.85, 5.38], size: [0.1, 1, 0.1], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Front rail', position: [2.055, 9.75, 5.39], size: [3.57, 0.1, 0.08], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Post by the drop', position: [0.27, 8.85, 5.38], size: [0.1, 1, 0.1], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Red wall', position: [0.17, 0.617, 7.01], size: [7.64, 8.529, 0.1], material: 'core.worn_red_boards', pitch: 0.386337 },
++      { kind: 'block', name: 'Red wall, dark foot', position: [0.17, -0.369, 8.871], size: [7.64, 1.349, 0.1], material: 'core.worn_red_boards', tint: '#8c7e7a', pitch: 0.386337 },
++      { kind: 'block', name: 'Red wall, boards behind', position: [0.17, -0.608, 7.174], size: [7.34, 9.749, 0.06], material: 'core.pbr_clapboard', tint: '#9c8b76', pitch: 0.386337 },
++      { kind: 'block', name: 'Floor and timber edge of the pebbles', position: [0.17, -0.3, 6.01], size: [7.6, 0.595, 10.98], material: 'core.oak_planks', tint: '#8a7663' },
++      { kind: 'block', name: 'Pebbles', position: [0.12, -0.2, 10.085], size: [7.44, 0.525, 2.53], material: 'core.pbr_gravel', tint: '#8e8576' },
++    ],
++  },
+   {
+diff --git a/packages/shared/src/editor/mapActions.ts b/packages/shared/src/editor/mapActions.ts
+index 1a8687fea..8bb5e6166 100644
+--- a/packages/shared/src/editor/mapActions.ts
++++ b/packages/shared/src/editor/mapActions.ts
+@@ -1104,3 +1104,3 @@ export class MapActions {
+         // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
+-        const id = this.buildingOf(target(), 'seat');
++        const id = this.seatedOf(target());
+         const at = (s.at as string | undefined) ?? 'free';
+@@ -1125,2 +1125,9 @@ export class MapActions {
+ 
++  /** What a height can be set for: a building, or a piece without a tile (blocks, props and lights all rise together). */
++  private seatedOf(id: string): string {
++    const def = this.placeLib.pieces.get(this.placement(id).piece);
++    if (def && !def.parts.some((p) => p.kind === 'tile')) return id;
++    return this.buildingOf(id, 'seat');
++  }
++
+   /** A building's placement: the card's Placing and Ground are a building's only (a shipped piece's tiles stay on their level, so a lift would tear it). */
+diff --git a/packages/shared/src/map/materials.ts b/packages/shared/src/map/materials.ts
+index 6e6a18724..18cd4214c 100644
+--- a/packages/shared/src/map/materials.ts
++++ b/packages/shared/src/map/materials.ts
+@@ -133,2 +133,4 @@ export const PATTERN_IDS = [
+   'spalled_plaster',
++  /** Painted level boards worn through to the wood (the accent) in ragged lanes running down (512 px over 8 m). */
++  'worn_boards',
+   /** ART01 Natural Terrain: wind-rippled sand, asymmetric ripples with wandering crests (128 px over 3 m). */
+diff --git a/packages/shared/test/fixtures/materials-resolved.json b/packages/shared/test/fixtures/materials-resolved.json
+index eee1dbdb2..375c4a709 100644
+--- a/packages/shared/test/fixtures/materials-resolved.json
++++ b/packages/shared/test/fixtures/materials-resolved.json
+@@ -4332,2 +4332,29 @@
+   },
++  {
++   "material": {
++    "id": "core.worn_red_boards",
++    "displayName": "Worn Red Boards",
++    "category": "Wood",
++    "pattern": "worn_boards",
++    "base": "#9a3024",
++    "accent": "#94795e",
++    "scale": 8,
++    "shine": 0.05,
++    "surface": "thin_wood"
++   },
++   "keys": [
++    "id",
++    "displayName",
++    "category",
++    "pattern",
++    "base",
++    "accent",
++    "scale",
++    "shine",
++    "surface"
++   ],
++   "found": true,
++   "ballistic": "thin_wood",
++   "terrain": "dirt"
++  },
+   {
+@@ -4650,2 +4677,3 @@
+   "core.graffiti_brick",
++  "core.worn_red_boards",
+   "core.damaged_plaster",
+diff --git a/packages/shared/test/rappelTower.test.ts b/packages/shared/test/rappelTower.test.ts
+new file mode 100644
+index 000000000..31a99c350
+--- /dev/null
++++ b/packages/shared/test/rappelTower.test.ts
+@@ -0,0 +1,103 @@
++/**
++ * The Rappelling Tower (setpiece.rappel_tower): a wedge of boards one climbs inside and leaves down its red front. Bots
++ * and all three body sizes get up to the deck and down again by the stairs, in every turn and mirror; whoever walks over
++ * the edge comes down the wall unhurt where falls hurt, whoever runs over it pays; and MapMaker's `seat` step sets its
++ * height (it has no tile that would stay behind).
++ */
++import { beforeAll, describe, expect, it } from 'vitest';
++import {
++  BODY_SIZES, BUTTON_SPRINT, MapActions, PhysicsWorld, TICK_RATE, blockBoxes, buildMapGeometry, builtInSetPieces, emptyInput, initPhysics, loadMap, mapTerrainMesh, navLinks, newMapDocument, newTerrain,
++  serializeMap, stepMovement, type MapDocument, type MoveState, type Rotation,
++} from '../src/index.ts';
++import { NavWorld, initNavigation } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++const ID = 'setpiece.rappel_tower';
++const def = builtInSetPieces().pieces.get(ID)!;
++type P3 = [number, number, number];
++
++/** A map with one tower on flat ground; `at` takes a place in the piece's own metres into the map. */
++function withTower(rotation: Rotation, mirror: boolean): { map: MapDocument; at: (p: P3) => { x: number; y: number; z: number } } {
++  const map = makeMap([{ id: 'home', tile: 'core.room', x: -8, y: -8, z: 0, rotation: 0 }], [[-64, 0, -64]]);
++  const r = loadMap(serializeMap({ ...map, setPieces: [{ id: 'tower', piece: ID, x: 0, y: 0, z: 0, rotation, mirror }], terrain: newTerrain(160, 2, [0, 0], 'grass') }));
++  if (!r.ok) throw new Error(r.issues.find((i) => i.severity === 'error')?.message);
++  const at = ([x, y, z]: P3): { x: number; y: number; z: number } => {
++    let [a, b] = [mirror ? -x : x, z];
++    for (let i = 0; i < rotation; i++) [a, b] = [b, -a];
++    return { x: a, y, z: b };
++  };
++  return { map: r.map, at };
++}
++
++describe('the Rappelling Tower', () => {
++  beforeAll(async () => {
++    await initPhysics();
++    await initNavigation();
++  });
++
++  it('is our own blocks alone: no prop, no light, no tile, at most 60', () => {
++    expect(def.parts.every((p) => p.kind === 'block')).toBe(true);
++    expect(def.parts.length).toBeLessThanOrEqual(60);
++  });
++
++  it('lets bots and every body size up to the deck and down again, in every turn and mirror', { timeout: 120_000 }, () => {
++    for (const rotation of [0, 1, 2, 3] as const) {
++      for (const mirror of [false, true]) {
++        const { map, at } = withTower(rotation, mirror);
++        const boxes = [...buildMapGeometry(map), ...blockBoxes(map, true)];
++        const world = new PhysicsWorld(boxes, mapTerrainMesh(map));
++        const nav = NavWorld.build(boxes, mapTerrainMesh(map), navLinks(map.entities, world))!;
++        const door = at([-6, 0.1, 1.9]);
++        const deck = at([-1.2, 8.9, 4.4]);
++        for (const size of ['small', 'standard', 'large'] as const) {
++          const scale = BODY_SIZES[size].scale;
++          for (const [from, to] of [[door, deck], [deck, door]] as const) {
++            const path = nav.findPath(from, to, 0, false, 0, false, scale > 1.1);
++            const end = path?.at(-1);
++            const name = `${size}, turn ${rotation}${mirror ? ', mirrored' : ''}, ${from === door ? 'up' : 'down'}`;
++            expect(end && Math.hypot(end.x - to.x, end.y - to.y, end.z - to.z), name).toBeLessThan(1.6);
++            const body = world.createPlayerCollider();
++            let s: MoveState = { pos: { x: path![0]!.x, y: path![0]!.y + 0.1, z: path![0]!.z }, velY: 0, grounded: true };
++            let i = 1;
++            for (let k = 0; k < 15 * TICK_RATE && i < path!.length; k++) {
++              const dx = path![i]!.x - s.pos.x;
++              const dz = path![i]!.z - s.pos.z;
++              if (Math.hypot(dx, dz) < 0.25) i++;
++              else s = stepMovement(world, body, s, { ...emptyInput(k), forward: 1, yaw: Math.atan2(dx, dz) }, 1, undefined, 1, { scale });
++            }
++            expect(i, name).toBe(path!.length);
++            expect(Math.abs(s.pos.y - to.y), name).toBeLessThan(0.6);
++          }
++        }
++      }
++    }
++  });
++
++  it('is a way down: walking over the edge one runs down the wall, sprinting over it one falls free', () => {
++    const { map } = withTower(0, false);
++    const world = new PhysicsWorld([...buildMapGeometry(map), ...blockBoxes(map, true)], mapTerrainMesh(map));
++    for (const [buttons, least, most] of [[0, 20, 60], [BUTTON_SPRINT, 0, 5]] as const) {
++      const body = world.createPlayerCollider();
++      let s: MoveState = { pos: { x: -1.2, y: 8.9, z: 4.4 }, velY: 0, grounded: true };
++      let onWall = 0;
++      let k = 0;
++      for (; k < 4 * TICK_RATE && s.pos.y > 0.6; k++) {
++        s = stepMovement(world, body, s, { ...emptyInput(k), forward: 1, yaw: 0, buttons }, 1);
++        if (s.grounded && s.pos.y < 8.5 && s.pos.y > 0.7) onWall++;
++      }
++      expect(k).toBeLessThan(2 * TICK_RATE);
++      expect(onWall).toBeGreaterThanOrEqual(least);
++      expect(onWall).toBeLessThanOrEqual(most);
++    }
++  });
++
++  it('takes a height of its own in MapMaker\'s steps (a piece without a tile rises whole)', () => {
++    const m = new MapActions({ ...newMapDocument('Seat'), terrain: newTerrain(160, 2) });
++    m.step({ op: 'place', pick: `setpiece:${ID}`, x: 4, y: 4, z: 0 });
++    expect(m.step({ op: 'seat', find: { piece: ID, at: [4, 4, 0] }, at: 'free', y: -1.1 })).toContain('free at -1.1 m');
++    // One with tiles that is no building still says no: its tiles would stay on their level.
++    const tiled = [...builtInSetPieces().pieces.values()].find((d) => !d.building && d.parts.some((p) => p.kind === 'tile'))!;
++    m.step({ op: 'place', pick: `setpiece:${tiled.id}`, x: -8, y: -8, z: 0 });
++    expect(() => m.step({ op: 'seat', find: { piece: tiled.id, at: [-8, -8, 0] }, at: 'free', y: -1 })).toThrow('Not a building');
++  });
++});
+diff --git a/packages/shared/test/setPiecePlay.test.ts b/packages/shared/test/setPiecePlay.test.ts
+index 19627f73f..201fb4ee8 100644
+--- a/packages/shared/test/setPiecePlay.test.ts
++++ b/packages/shared/test/setPiecePlay.test.ts
+@@ -167,2 +167,4 @@ const OPEN_SIDED = [
+   'setpiece.tunnel_straight',
++  // The rappelling tower: a tower of blocks, its door in its own block walls (rappelTower.test.ts walks it up and down).
++  'setpiece.rappel_tower',
+ ].sort();

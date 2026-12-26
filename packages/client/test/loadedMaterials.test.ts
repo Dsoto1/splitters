@@ -6,7 +6,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { ModelLibrary } from '../src/content/models.ts';
 import { enterMaterials } from '../src/content/loadedMaterials.ts';
-import { watchCloudShadows } from '../src/game/cloudShadows.ts';
+import { dressNewMaterials, watchCloudShadows } from '../src/game/cloudShadows.ts';
 import { withPropFade } from '../src/game/propFade.ts';
 
 // WARM-GUN-CLOUD: a loaded model's materials carry the cloud-shadow plugin before its first copy is made, so the frame
@@ -72,7 +72,7 @@ describe('a loaded model in a scene with cloud shadows', () => {
     expect(c.materials.map(added)).toEqual(c.materials.map(() => []));
   });
 
-  it("keeps the plugins' order and their defines' order as when Babylon announced the material", async () => {
+  it("keeps the plugins' order and their defines' order as when a frame drawn next gave them the clouds'", async () => {
     // A loaded material's own plugins come first (kit wear 160, an environment material's 150-220), then the clouds
     // (300), then a prop's fade (195) when it first fades.
     class Wear extends MaterialPluginBase {
@@ -99,6 +99,8 @@ describe('a loaded model in a scene with cloud shadows', () => {
       if (early) enterMaterials(s, [mine]);
       s.addMaterial(mine);
       await task();
+      // (As before every frame: cloudShadows.ts.)
+      dressNewMaterials(s);
       note();
       withPropFade(mine);
       note();

@@ -1076,6 +1076,8 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   laid against bots did nothing.) Already standing in one's reach (an Inverter arming under it), it walks on out.
   Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
   how bots fare against it on every map, a balance change for its own item.
+- **No slide over one** (`mineOnSlide`): a slide into cover neither stops nor turns, so under fire a bot runs in instead when a
+  mine it knows of (a Gravity Inverter, or a Proximity Mine that goes off for it) lies on the slide's up to 6 m.
 - **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
   with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s,
   whichever look stopped it: the one along its way or the one at the step it takes (`waitAtMine`). A mine stops a bot only
