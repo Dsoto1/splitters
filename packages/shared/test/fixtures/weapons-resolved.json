@@ -4035,7 +4035,7 @@
     "spread": 0,
     "range": 120,
     "view": {
-     "model": "vehicles/tank.glb",
+     "model": "vehicles/tank_wwii.glb",
      "viewOffset": [
       0,
       -0.9,
@@ -4115,7 +4115,7 @@
     "pellets": 1,
     "range": 120,
     "view": {
-     "model": "vehicles/speeder.glb",
+     "model": "vehicles/cyber_fang.glb",
      "viewOffset": [
       0,
       -0.6,

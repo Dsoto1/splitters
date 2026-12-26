@@ -1603,7 +1603,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     range: 120,
     view: {
-      model: 'vehicles/tank.glb',
+      model: 'vehicles/tank_wwii.glb',
       viewOffset: [0, -0.9, 1.6],
       tracer: '#ffd27a',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1642,7 +1642,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     range: 120,
     view: {
-      model: 'vehicles/speeder.glb',
+      model: 'vehicles/cyber_fang.glb',
       viewOffset: [0, -0.6, 1.4],
       tracer: '#7dffb0',
       hold: { style: 'long', grip: [0, 0, 0] },
