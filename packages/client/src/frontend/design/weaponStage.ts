@@ -8,8 +8,12 @@ import { Turntable, type TurntableOptions } from './turntable.ts';
 /**
  * The stage of the Armory (armoryPage.ts; how a stage goes is turntable.ts): one weapon, floating in its ring over a plinth, both of them the page's own.
  * Its middle is `.c-stand`'s, whose width is how long it is drawn (its height: how tall at most). While its model comes its still picture stands there, side
- * on as the model will, with a bar at the plinth; a model that can't be had leaves the picture and says so. Never another weapon than the one asked for.
+ * on as the model will, with a bar at the plinth; a model that can't be had leaves the picture and says so, and so does a part fitted on it. Never another
+ * weapon than the one asked for.
  */
+/** What it says when that one's model didn't come, or one of what is fitted on it. */
+const NO_MODEL = 'The 3D model did not load: this is a picture of it. Check your connection.';
+const NO_PART = 'A part fitted on it did not load: it is missing here. Check your connection.';
 /** Side on with its muzzle to the left, as the pictures draw them, a little turned: one sees that it is round (radians). */
 const FACING = Math.PI / 2 - 0.12;
 /** How fast it turns by itself in the Gunsmith (radians/s), and how it comes back to its side after it (of the way, a second). */
@@ -24,12 +28,16 @@ export class WeaponStage extends Turntable {
   private readonly picture: HTMLImageElement;
   private readonly bar = el('i');
   private readonly loading = el('div', { class: 'a-load', ariaHidden: 'true', hidden: true }, this.bar);
+  private readonly why = el('span');
   private readonly failed: HTMLElement;
   private readonly models: WeaponModels;
   private on: WeaponOnShow | null = null;
   private asked: WeaponDefinition | null = null;
   /** Counts what was asked for: a model that comes for an earlier asking is dropped. */
   private token = 0;
+  /** Counts how often it was dressed: only the last time says whether something is missing. And whether what is fitted changed while it was still coming. */
+  private worn = 0;
+  private changed = false;
   private since = 0;
   private yaw = 0;
   private speed = 0;
@@ -45,8 +53,8 @@ export class WeaponStage extends Turntable {
     this.room.classList.add('a-stand');
     this.picture = picture;
     const again = el('button', { type: 'button', class: 'a-quiet', id: 'armory-again', textContent: 'Try again' });
-    again.addEventListener('click', () => this.asked && this.show(this.asked));
-    this.failed = el('div', { class: 'a-failed', role: 'status', hidden: true }, el('span', { textContent: 'The 3D model did not load: this is a picture of it. Check your connection.' }), again);
+    again.addEventListener('click', () => (this.on ? this.dress() : this.asked && this.show(this.asked)));
+    this.failed = el('div', { class: 'a-failed', role: 'status', hidden: true }, this.why, again);
     this.box.append(this.loading, this.failed);
     const { scene } = o.scene;
     this.models = new WeaponModels(scene, () => o.scene.characters.fetcher);
@@ -99,7 +107,8 @@ export class WeaponStage extends Turntable {
     this.home = false;
     this.yaw = this.speed = this.filled = 0;
     this.since = performance.now();
-    this.failed.hidden = true;
+    this.changed = false;
+    this.missing('');
     this.picture.hidden = true;
     this.picture.alt = '';
     const current = () => token === this.token && !this.gone;
@@ -111,20 +120,39 @@ export class WeaponStage extends Turntable {
     void this.models.get(d).then((w) => {
       if (!current()) return w?.free();
       this.loading.hidden = true;
-      this.failed.hidden = !!w;
-      if (!w) return void (this.picture.alt = d.displayName);
+      if (!w) {
+        this.picture.alt = d.displayName;
+        return this.missing(NO_MODEL);
+      }
       this.on = w;
       w.node.position.set(0, STAGE_EYE, 0);
       w.node.rotation.y = FACING + this.yaw;
       w.node.setEnabled(true);
       this.picture.hidden = true;
       this.o.stands(d.id);
+      if (this.changed) this.dress();
+      else void this.wear(w.dressed);
     });
   }
 
   /** Its sight and attachments anew. */
   dress(): void {
-    void this.on?.dress().catch(() => undefined);
+    this.changed = true;
+    if (!this.on) return;
+    this.missing('');
+    void this.wear(this.on.dress());
+  }
+
+  /** What is fitted on it is on its way: a part that can't be had is said. */
+  private async wear(coming: Promise<boolean>): Promise<void> {
+    const mine = ++this.worn;
+    const whole = await coming.catch(() => false);
+    if (mine === this.worn && !whole) this.missing(NO_PART);
+  }
+
+  private missing(why: string): void {
+    this.why.textContent = why;
+    this.failed.hidden = !why;
   }
 
   soon(d: WeaponDefinition, near: readonly WeaponDefinition[]): void {
@@ -142,6 +170,7 @@ export class WeaponStage extends Turntable {
   }
 
   private clear(): void {
+    this.worn++;
     this.on?.free();
     this.on = null;
     this.loading.hidden = true;

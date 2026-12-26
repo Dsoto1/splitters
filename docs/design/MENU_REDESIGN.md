@@ -471,7 +471,7 @@ Header, tabs, list and stage box are Characters'.
 | TRY IT IN THE RANGE; Gunsmith, Fire sound, Try my loadout | from 794 | in the empty room under the text, not drawn |
 
 **The weapon stands there as the figure does:** the game's one canvas in the page's stage, the scene seen through, its longest side 0.95 m whatever it is, the stage's own two strengths
-of light. Its tile's picture stands in its place until the model is there, a bar on the plinth after 0.15 s; where it can't be had, the picture stays with a sentence and TRY AGAIN.
+of light. Its tile's picture stands in its place until the model is there, a bar on the plinth after 0.15 s; where it can't be had, the picture stays with a sentence and TRY AGAIN. It comes with what is fitted on it (at most 4 s are waited for that); a part that can't be had is said the same way, and TRY AGAIN asks for the part alone.
 
 ### The Armory at the sizes the pictures don't show
 

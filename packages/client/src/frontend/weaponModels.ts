@@ -3,16 +3,17 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { WeaponDefinition } from '@tiletrigger/shared';
+import { attachmentsOn } from '@tiletrigger/shared/attachments';
 import { GLB, versioned } from '../assetUrl.ts';
 import type { FileFetcher } from '../content/fileFetcher.ts';
 import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
-import { opticOf } from '../game/optics.ts';
+import { opticOf, picksFor } from '../game/optics.ts';
 import { myOpticFor } from '../opticPrefs.ts';
 import { armoryModel } from './armoryData.ts';
 
 /** The longest side of a weapon on show (m): every weapon large, a pistol as big as a rifle. */
 export const SHOW_SIZE = 0.95;
-/** Its textures and shaders are waited for this long (ms) at most before it is shown. */
+/** What is fitted on it, its textures and its shaders are waited for this long (ms) at most before it is shown. */
 const READY_MS = 4000;
 
 /** A weapon to look at: its middle is its node's, its longest side SHOW_SIZE. Out of sight until whoever asked for it shows it. */
@@ -24,8 +25,10 @@ export interface WeaponOnShow {
   tall: number;
   /** How far it reaches from its middle to its side (m), whichever way it is turned, with what is fitted on it now. */
   reach(): number;
-  /** Its sight and its attachments as your loadout has them now. */
-  dress(): Promise<void>;
+  /** Its sight and its attachments as your loadout has them now: done once they are on it, false if one of them can't be had. */
+  dress(): Promise<boolean>;
+  /** The same of those it came with. */
+  dressed: Promise<boolean>;
   free(): void;
 }
 
@@ -35,6 +38,11 @@ const isMade = (path: string) => path.startsWith('procedural/');
 const urlOf = (path: string) => versioned(`${MODEL_BASE}${path}`);
 /** The ways to have a weapon's own model: the sharpest copy, as held, else the one lying about in a match. */
 const waysTo = (d: WeaponDefinition): string[] => [...new Set([armoryModel(d), d.view.model])];
+/** The models of what your loadout has fitted on it: a scope of our own (content/optics.json `scopeModel`), attachments. */
+const partsOf = (d: WeaponDefinition): string[] => {
+  const scope = opticOf(d, myOpticFor(d.id))?.kind.scopeModel;
+  return [scope?.held?.high ?? scope?.model, ...Object.values(attachmentsOn(d.id, picksFor())).flatMap((k) => [k?.model, k?.deployed])].filter((p): p is string => !!p);
+};
 
 /**
  * Weapons as the Armory's stage shows them (design/weaponStage.ts), their files through the menu's one fetcher, so that a prefetch and a pick share a
@@ -67,6 +75,8 @@ export class WeaponModels {
     const { scene } = this;
     let file: AssetContainer | null = null;
     let model: TransformNode | null = null;
+    // (What is fitted on it comes beside it, not after it.)
+    for (const path of partsOf(d)) this.fetcher()?.get(urlOf(path), 'now').catch(() => undefined);
     for (const path of waysTo(d)) {
       try {
         if (isMade(path)) model = await this.made.instantiate(path, `armory_${d.id}`);
@@ -87,21 +97,29 @@ export class WeaponModels {
     node.setEnabled(false);
     let gone = false;
     let on: { dispose(): void }[] = [];
-    const dress = async () => {
+    const dress = async (): Promise<boolean> => {
       const [{ attachOptic }, { attachAttachments, attachmentsFor }] = await Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts')]);
-      if (gone) return;
+      if (gone) return true;
       for (const part of on.splice(0)) part.dispose();
-      // (A scope model of our own, content/optics.json `scopeModel`, comes in as the weapon did, its sharper copy.)
-      const scope = (path: string) => this.load(path).then((c) => {
-        const s = this.stand(c, 'armoryScope');
-        s.onDisposeObservable.add(() => c.dispose());
-        return s;
-      });
-      on = [attachOptic(scene, model, d, false, opticOf(d, myOpticFor(d.id)), scope, 'high'), attachAttachments(model, d, false, attachmentsFor(d), scope)].filter((x) => !!x);
+      // A part's model comes in as the weapon did, a scope's its sharper copy.
+      const coming: Promise<boolean>[] = [];
+      const part = (path: string) => {
+        const came = this.load(path).then((c) => {
+          const s = this.stand(c, `armoryPart_${path}`);
+          s.onDisposeObservable.add(() => c.dispose());
+          return s;
+        });
+        coming.push(came.then(() => true, () => false));
+        return came;
+      };
+      on = [attachOptic(scene, model, d, false, opticOf(d, myOpticFor(d.id)), part, 'high'), attachAttachments(model, d, false, attachmentsFor(d), part)].filter((x) => !!x);
+      const came = await Promise.all(coming);
       for (const m of model.getChildMeshes()) m.isPickable = false;
+      return came.every(Boolean);
     };
-    await dress().catch(() => undefined);
     const until = performance.now() + READY_MS;
+    const dressed = dress().catch(() => false);
+    await Promise.race([dressed, new Promise((r) => setTimeout(r, READY_MS))]);
     while (!scene.isDisposed && !model.getChildMeshes().every((m) => m.isReady(true)) && performance.now() < until) await new Promise((r) => setTimeout(r, 30));
     let measured = 0;
     let reach = 0;
@@ -120,6 +138,7 @@ export class WeaponModels {
         return reach;
       },
       dress,
+      dressed,
       free() {
         gone = true;
         node.dispose();

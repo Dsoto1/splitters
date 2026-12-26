@@ -36,6 +36,8 @@ interface Asked {
   reach: number;
   freed: number;
   dressed: number;
+  /** Whether everything fitted on it can be had (or will turn out to be). */
+  whole: boolean | Promise<boolean>;
 }
 let models: Asked[] = [];
 const soon = vi.fn();
@@ -52,8 +54,9 @@ vi.mock('../src/frontend/weaponModels.ts', () => ({
           reach: 0.475,
           freed: 0,
           dressed: 0,
+          whole: true,
           async comes() {
-            there({ id: d.id, tall: 0.3, reach: () => a.reach, node: { position: { set: none }, rotation: a.node.rotation, setEnabled: (on: boolean) => (a.node.on = on) }, dress: async () => void a.dressed++, free: () => void a.freed++ });
+            there({ id: d.id, tall: 0.3, reach: () => a.reach, node: { position: { set: none }, rotation: a.node.rotation, setEnabled: (on: boolean) => (a.node.on = on) }, dress: async () => (a.dressed++, a.whole), dressed: Promise.resolve(a.whole), free: () => void a.freed++ });
             await settled();
           },
           async fails() {
@@ -382,6 +385,43 @@ describe('the stage', () => {
     await models.at(-1)!.fails();
     press(tile(REVOLVER));
     expect(one('.a-failed').hidden).toBe(true);
+  });
+
+  it('a part fitted on it that can not be had: the weapon without it, a word, and another try for that alone', async () => {
+    press(tile(RIFLE));
+    const rifle = models[1]!;
+    rifle.whole = false;
+    await rifle.comes();
+    expect(stands()).toBe(RIFLE);
+    expect(says('.a-failed')).toMatch(/part fitted on it did not load/);
+    expect(one('.a-failed').hidden).toBe(false);
+    rifle.whole = true;
+    press(one('#armory-again'));
+    expect(one('.a-failed').hidden).toBe(true);
+    await settled();
+    expect(one('.a-failed').hidden).toBe(true);
+    expect([rifle.dressed, rifle.freed, models.length]).toEqual([1, 0, 2]);
+    // Of two picks in a row only the last one counts, whichever is known first.
+    let late = (_: boolean) => {};
+    rifle.whole = new Promise((r) => (late = r));
+    press(one('#armory-more'));
+    choose('#armory-attach-muzzle', 'suppressor');
+    rifle.whole = true;
+    choose('#armory-attach-muzzle', '');
+    late(false);
+    await settled();
+    expect(one('.a-failed').hidden).toBe(true);
+  });
+
+  it('has on it what was picked while it was still on its way', async () => {
+    press(tile(RIFLE));
+    press(one('#armory-more'));
+    choose('#armory-optic', 'reddot');
+    await models[1]!.comes();
+    expect(models[1]!.dressed).toBe(1);
+    press(tile(REVOLVER));
+    await models[2]!.comes();
+    expect(models[2]!.dressed).toBe(0);
   });
 
   it('is drawn as long as its place says, and smaller where what is fitted on it would end past the window', async () => {

@@ -973,7 +973,8 @@ locked, whose look you have, and the way into the range.
 - **The weapon on show**: its own model, the held high copy where it has one (`view.held.high`, else the shared one), side
   on with the muzzle to the left, the sight and attachments you carry on it, 0.95 m long whatever it is. Until it is there
   its still picture stands in its place, with a bar at the plinth once that takes longer than 0.15 s; if it can't be had
-  the picture stays, a sentence says so, and Try again asks anew. Never another weapon than the one asked for: no stand-in,
+  the picture stays, a sentence says so, and Try again asks anew. What is fitted on it comes with it (it waits at most 4 s
+  for that); a part that can't be had is said the same way. Never another weapon than the one asked for: no stand-in,
   and the one before goes at once. Drag, the turn signs, `,` `.` or LT / RT turn it; a flick keeps it turning. Its file
   comes through Character Select's `FileFetcher`: resting on a tile fetches it (`soon`) and its neighbours (`later`).
   One is in memory at a time; leaving the page, or a match, frees it.

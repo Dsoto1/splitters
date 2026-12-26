@@ -31098,6 +31098,38 @@ const armoryMissed = () => {
 };
 
 /**
+ * What is drawn on the weapon on the Armory's stage against what its Gunsmith's places say is fitted there: the places that differ, in words (none: ''). Runs
+ * in the page.
+ */
+const armoryUnlike = () => {
+  const model = window.__front.scene.scene.getTransformNodeByName('armoryShow');
+  if (!model) return 'no weapon on the stage';
+  const parts = { sights: /^(optic|scope)_/, muzzle: /^attachment_muzzle$/, underbarrel: /^attachment_underbarrel$/, side: /^attachment_side$/ };
+  const kept = JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}');
+  const id = document.querySelector('.screen.armory').dataset.shown;
+  return Object.entries(parts)
+    .flatMap(([place, name]) => {
+      const says = document.querySelector(`#gunsmith .gunsmith-slot[data-slot="${place}"] b`)?.textContent ?? 'None';
+      const drawn = model.getDescendants(false, (n) => name.test(n.name)).flatMap((n) => n.getChildMeshes()).filter((m) => m.getTotalVertices() > 0 && m.isEnabled() && m.isVisible);
+      if ((says === 'None' || says === 'Iron sights') !== !drawn.length) return [`${place} says ${says}, ${drawn.length} parts are drawn`];
+      // (An attachment's file has its kind in its name.)
+      const kind = place === 'muzzle' && kept[`${id}-mz`];
+      const file = (m) => (m ? (/^armoryPart_/.test(m.name) ? m.name.slice(11) : file(m.parent)) : '');
+      return kind && !drawn.every((m) => file(m).replaceAll('_', '').includes(kind)) ? [`${place} says ${says}, ${file(drawn[0])} is drawn`] : [];
+    })
+    .join('; ');
+};
+/** The same once everything had 20 seconds to come. */
+const armoryFitted = async (page) => {
+  const until = Date.now() + T(20000);
+  for (;;) {
+    const unlike = await page.evaluate(armoryUnlike);
+    if (!unlike || Date.now() > until) return unlike;
+    await frames(page, 5);
+  }
+};
+
+/**
  * The Armory (owner, 2026-11-27; frontend/design/armoryPage.ts, docs/ARSENAL.md "Armory"), the Collection's other tab: every weapon of the wheel in its
  * eight categories, opened on the one you start with, live on its stage with every hero hidden; Q / E and the list under it go from category to category; a
  * tile shows its weapon, the "i" its stats, sight and attachments; the Gunsmith; a drag turns it; and Try it in the range lands in the Practice range
@@ -31303,15 +31335,20 @@ async function armorypageFlow(browser) {
     await press('#armory-gunsmith');
     const on = await page.evaluate(() => [...document.querySelectorAll('#gunsmith .gunsmith-choice.on')].map((c) => c.dataset.choice).join());
     if (on !== 'reddot') bad.push(`the Gunsmith opens with ${on || 'no sight'}`);
+    // The weapon has on it what its places say.
+    const unlike = await armoryFitted(page);
+    if (unlike) bad.push(`on the weapon: ${unlike}`);
     const smith = await page.evaluate(armoryMissed);
     if (smith.told < 5 || smith.missed.length) bad.push(`the Gunsmith: ${smith.missed.slice(0, 4).join('; ') || `${smith.told} stats`}`);
     if (pics) await page.screenshot({ path: `${pics}/gunsmith-${width}x${height}.png` });
-    // (Off again, for the next size.)
+    // (Off again, for the next size: then nothing is on it.)
     await press('#gunsmith-back');
     await press('#armory-more');
     await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
     await page.$eval('#armory-optic', (s) => ((s.selectedIndex = 0), s.dispatchEvent(new Event('change')))).catch(() => {});
     await press('#armory-about-close');
+    const left = await armoryFitted(page);
+    if (left) bad.push(`taken off again: ${left}`);
     if (pics) await page.screenshot({ path: `${pics}/armory-${width}x${height}.png` });
     return bad.length ? [`${width}x${height}: ${bad.join(', ')}`] : [];
   };
@@ -31391,6 +31428,20 @@ async function armorypageFlow(browser) {
     await page.unroute(url, shut);
     await page.click('#armory-again');
     check(await armoryShows(page, 'core.shotgun'), 'and Try again brings it onto the stage');
+    // The same with a part fitted on one: the weapon without it, a word, and it is on it once asked again.
+    const part = (u) => u.pathname.includes('/att_suppressor.');
+    await page.route(part, shut);
+    await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.rifle"]').click());
+    await armoryShows(page, 'core.rifle');
+    await page.click('#armory-gunsmith');
+    await page.click('#gunsmith .gunsmith-slot[data-slot="muzzle"]');
+    await page.click('#gunsmith .gunsmith-choice[data-choice="suppressor"]');
+    const word = await page.waitForSelector('.a-failed:not([hidden]) span', { timeout: T(30000) }).then((e) => e.textContent(), () => 'nothing said');
+    const without = await page.evaluate(armoryUnlike);
+    await page.unroute(part, shut);
+    await page.click('#armory-again');
+    const then = await armoryFitted(page);
+    check(/part fitted on it did not load/.test(word ?? '') && /muzzle/.test(without) && !then, `a part whose model doesn't come: a word (${word}), and Try again puts it on the weapon (${without} → ${then || 'as the Gunsmith says'})`);
     await page.context().close();
   }
   {
