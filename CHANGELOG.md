@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - MapMaker: type a value and go on: after Tab or a click on the next field you can type at once in every panel (before, the field lost the focus, what you typed was dropped, and Backspace deleted the thing); a button or a list pressed right after typing works at the first try; a number is never saved half typed; Ctrl+Z takes your last edit back though a field has the focus.
+- Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.
