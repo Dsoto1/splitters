@@ -32,6 +32,7 @@
  "setpiece.chapel_great_rear_roof#6": "block 0.6364x0.3x1.46 {\"role\":\"trim\"}",
  "setpiece.chapel_great_rear_roof#7": "block 0.86x0.3x0.8202 {\"role\":\"trim\"}",
  "setpiece.chapel_great_rear_roof#9": "block 0.495x0.3x1.36 {\"role\":\"trim\"}",
+ "setpiece.clock_tower_forward#0": "tile gothic.clock_tower_forward 0,0,0",
  "setpiece.crossroads_plaza#10": "prop prop.yard_lamp",
  "setpiece.crossroads_plaza#15": "prop kit.seat.bench",
  "setpiece.crossroads_plaza#16": "prop prop.yard_lamp",

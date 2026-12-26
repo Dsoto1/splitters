@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_dn3uvcyff2uuvbvr",
-      "revision": 126,
-      "contentHash": "sha256:153879f887cc6298de42abbb6ce97e8ec1ff4aab497613a5e7af0dae0ec2bccc",
+      "versionId": "v_usid5ow7lmaes7x2",
+      "revision": 128,
+      "contentHash": "sha256:a6f8a79ffe6e917c8c36a50d57a75e473e0c5fdcc11c74a6fdcd4557e279ada7",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:17:49.684Z"
+      "releasedAt": "2026-12-26T17:18:16.615Z"
     },
     "category": "modern"
   },
@@ -17132,33 +17132,33 @@
     },
     {
       "id": "prop_4lntah85ij",
-      "kind": "prop",
       "position": [
         43.66,
         0,
         16
       ],
+      "kind": "prop",
       "model": "kit.door.arched_leaves",
       "yaw": -1.571,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "block_bgu7ywfkcl",
-      "kind": "block",
       "position": [
         51.95,
         0.6,
         -3.45
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.1,
         3.1,
         0.108
       ],
+      "yaw": 0,
       "material": "core.pbr_collegiate_rubble",
       "tint": "#c8cad2",
       "behaviour": "solid",
@@ -17166,6 +17166,214 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "block_4swt4r6pcz",
+      "position": [
+        16,
+        21.2,
+        -76
+      ],
+      "kind": "block",
+      "size": [
+        6.8,
+        0.3,
+        0.25
+      ],
+      "yaw": 0,
+      "material": "core.oak_beam",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_3lm8ohjz3l",
+      "position": [
+        16,
+        19.97,
+        -76
+      ],
+      "kind": "prop",
+      "model": "prop.mv_bell",
+      "yaw": 0,
+      "scale": 0.85,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jthnfrkb4g",
+      "position": [
+        14.1,
+        8,
+        -81.9
+      ],
+      "kind": "prop",
+      "model": "kit.table.desk",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_bxrr1hzqtg",
+      "position": [
+        14.1,
+        8,
+        -80.95
+      ],
+      "kind": "prop",
+      "model": "kit.seat.bench",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_gztj5zibia",
+      "position": [
+        14.1,
+        9.05,
+        -80.1
+      ],
+      "kind": "prop",
+      "model": "kit.school.wall",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_rgueo51o3d",
+      "position": [
+        12.59,
+        8,
+        -83.2
+      ],
+      "kind": "prop",
+      "model": "kit.bookcase.tall",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "block_9jtcc0bc5g",
+      "kind": "block",
+      "position": [
+        16.6,
+        -0.05,
+        -72.3
+      ],
+      "yaw": 0,
+      "size": [
+        0.4,
+        2.75,
+        0.72
+      ],
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_j47cqjnyz7",
+      "kind": "block",
+      "position": [
+        19.4,
+        -0.05,
+        -72.3
+      ],
+      "yaw": 0,
+      "size": [
+        0.4,
+        2.75,
+        0.72
+      ],
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ic7nwp3yw9",
+      "kind": "block",
+      "position": [
+        18,
+        2.7,
+        -72.3
+      ],
+      "yaw": 0,
+      "size": [
+        3.3,
+        0.45,
+        0.76
+      ],
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_jvia34s612",
+      "kind": "block",
+      "position": [
+        16.8,
+        2.49,
+        -72.3
+      ],
+      "yaw": 0,
+      "size": [
+        0.42,
+        0.42,
+        0.68
+      ],
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "roll": 0.7853981633974483
+    },
+    {
+      "id": "block_9tzkj2cls0",
+      "kind": "block",
+      "position": [
+        19.2,
+        2.49,
+        -72.3
+      ],
+      "yaw": 0,
+      "size": [
+        0.42,
+        0.42,
+        0.68
+      ],
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "roll": 0.7853981633974483
     }
   ],
   "factions": [],
@@ -20207,7 +20415,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "rails": "metal"
+          "rails": "metal",
+          "front": "paired"
         }
       }
     },
@@ -20955,6 +21164,18 @@
       "rotation": 2,
       "mirror": false,
       "overrides": {
+        "paint": {
+          "0": {
+            "floor": {
+              "material": "core.pbr_limestone",
+              "tint": "#c3ccc0"
+            },
+            "solids": {
+              "material": "core.stone_trim",
+              "tint": "#b9b4a6"
+            }
+          }
+        },
         "options": {
           "east": "open"
         }
