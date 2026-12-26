@@ -3538,6 +3538,24 @@
       ]
     },
     {
+      "out": "guns/emp.glb",
+      "pack": "meshy-community-drive-1127",
+      "glb": "Meshy_AI_emp_pulse_disruptor.glb",
+      "label": "EMP Pulse Disruptor (owner's Drive https://drive.google.com/file/d/1BRJishPKKmdSUbutPZp8IDg2Ez24mmv9, Meshy_AI_model.glb of 2026-11-22)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 14000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
       "out": "guns/rewind_mine.glb",
       "pack": "tiletrigger-kit",
       "file": "rewind_mine.glb",

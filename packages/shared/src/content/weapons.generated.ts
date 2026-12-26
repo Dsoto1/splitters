@@ -4242,6 +4242,8 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Hold to charge, let go: a slow orb whose burst switches off vehicles, turrets and mines, everybody's, and jams an enemy's display. Three charges that come back by themselves.
   // design: Group 2 (owner, 2026-12-22 and 12-23; docs/weapons/2026-12-22-group2-choices.md, docs/weapons/2026-12-26-emp-plan.md): charged 0.6 s, the burst 3 m wide at a tap and 6 at full. Vehicles 4 s, turrets 6 s, mines off 4 s and then arming again, an enemy's minimap, hit markers and ammo count 3 s; 5 damage; not through walls. Three charges, one back every 10 s. Map pickup only: no class, no loadout, no random spawn.
+  // model: The EMP Pulse Disruptor of the owner's Drive (2026-11-22), recorded as Meshy Community CC0 (the owner's rule for models they haven't said they made). Its muzzle is a closed barrel: the broken ring before it is drawn in code (client game/empFx.ts).
+  // hold: Measured on the model: the pistol grip at z -0.19, the rail under the barrel at y -0.01 from z 0.23 to 0.28 (the capacitor box before it ends at 0.225), the butt at -0.4.
   'core.emp': {
     id: 'core.emp',
     displayName: 'EMP Pulse Disruptor',
@@ -4275,11 +4277,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     botRange: [3, 30],
     view: {
-      model: 'procedural/emp',
+      model: 'guns/emp.glb',
+      held: { medium: 'guns/emp.medium.glb', high: 'guns/emp.high.glb' },
+      fallback: 'procedural/emp',
       viewOffset: [0.21, -0.29, 0.62],
       tracer: '#5fd0e6',
-      hold: { style: 'long', grip: [0, -0.075, -0.125], support: [0, -0.06, 0.17], shoulder: [0, 0.03, -0.38] },
-      muzzleAt: [0, 0.04, 0.36],
+      hold: { style: 'long', grip: [0, -0.06, -0.185], support: [0, -0.01, 0.262], shoulder: [0, 0.01, -0.39] },
+      muzzleAt: [0, 0.047, 0.4],
       sound: 'fire.foam',
       wind: { sound: 'loop.energy.4', loop: true, rate: [0.75, 1.1], gain: 1 },
       muzzle: { effect: 'none' },
