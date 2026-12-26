@@ -134,7 +134,7 @@ Already done from the owner's earlier ask: **the real buildable area.**
      with the mode's own section (`modeSection`: Paths lists the paths; Test says ready or not, the first problem,
      spawns and pickups; Gameplay counts spawns, objectives, pickups, squads, vehicles), then Map properties as
      before (an owner's question). Unit test `client/test/editorModes.test.ts` (the page's tabs and panes against the
-     table); e2e `editorux` → `editorInterfaceChecks`.
+     table); e2e `editorpanels` → `editorInterfaceChecks`.
 2. **Collapsible panels,** remembered per person.
    - **As built:** the side panel is three panels, Outliner, Inspector and Validation, each folding from its heading
      (`client/src/editor/panels.ts`, localStorage `tiletrigger.editor.panels`); the palette's groups and the two side
