@@ -12,7 +12,8 @@ reinterpret the design or substitute another aesthetic."
 
 1. **Match Setup**: its four tabs, Change Mode, and the shared parts below. (Landed 24 Dec 2026.)
 2. **Collection**: the character page (*Characters* below), with the five paintings of 03:28 UTC, `menu-reference/portraits/`. (Landed 26 Dec 2026.)
-3. **Armory** (*The Armory* below; this landing), then Story, 4. Home.
+3. **Armory** (*The Armory* below; landed 26 Dec 2026), then **Story** (*Story* below; this landing).
+4. **Home.**
 
 A screen that hasn't had its turn stays exactly as it is. MapMaker's editor isn't touched; its picture gives context only.
 
@@ -489,6 +490,76 @@ picture on the stage is as large as the model that follows it. The Arc Caster is
 
 `E2E_ONLY=armorypage` opens the page and its Gunsmith at eighteen sizes, and at each looks whether every button, number and select stands in the window, whole and uncovered.
 
+## Story (the fourth landing)
+
+The pictures: `story.jpg`, `story-mobile.jpg`. The brief with every measure and choice: `2026-12-26-armory-story-brief.md`. The code: `design/atlas.ts` (the page: the way and its
+stations, the panel, keys and controller), `atlasList.ts` (LIST VIEW and the Recovery log), `atlasData.ts` (what is said, worked out from the campaign and the player's progress; nothing
+is drawn there), `atlasSigns.ts` (the emblems), `atlas.css`; `frontend/storyScreen.ts` is the chunk's entry. A mission's mode and size: `campaign/storyMatch.ts`, one sum for the page and the start.
+
+**A sealed mission is its number and no more**, on the Atlas and in LIST VIEW: no name, no picture, no character, in no tooltip, label, id or address. `atlasData.ts` doesn't hand them out. The same goes
+for a boss and what repairing a sector unlocks until its last mission is open, and for a convergence not found.
+
+### Where each of the old page's controls is now
+
+| Before | Now |
+|---|---|
+| The rows of sectors (`#story-sector-<id>`), `.story-tile.unknown`, `#story-conv-<id>` | LIST VIEW, the same ids: class and period, name, description, status, n / m won, the next mission, local allies; boss and what repairing it unlocks once the last mission is open |
+| A sector's page (`#story-detail-<id>`) with a card for each mission | the Rift Atlas: a station for each (`#story-mission-<n>`, a sealed one's id doesn't name its map), the chosen one's words in the panel |
+| `#story-launch-<map>`, Launch or Replay on every card | one, the chosen mission's: START MISSION or REPLAY MISSION; on a phone `#story-again` in the slim bar while the panel's is out of view |
+| "Locked" | "0n SEALED"; "Win mission n first." at the pointer, the focus and the finger, and read out |
+| The campaign's own size, with waves | the size it is played at on this device; no waves, as nothing plays them |
+| (not there) | the hour the match begins at in a word, DAWN, DAY, SUNSET, DUSK or NIGHT, a sun or a moon (`MapMeta.hour` in the maps' index); nothing for a map among the stars |
+| (only in the match) | DIFFICULTY (`#story-skill-easy`, `-normal`, `-hard`): Easy in a new player's first three matches, with the line that says so, then Normal, until one picks; a pick holds for the visit |
+| `#story-back`, "All sectors" | LIST VIEW, lower left |
+| (not there) | RECOVERY LOG (`#story-log`): missions won, sectors repaired, characters unlocked, from the save, to read |
+| The expedition's line that one picks a crew | gone until it is true |
+
+Q / E and LB / RB step through the sectors; ← → and LT / RT the difficulty; ↑ ↓ the missions; Enter and A start; X and LIST VIEW the list; Esc and B lead from the list to the Atlas and from there to
+Home. One walks all of it with the d-pad too. An Enter still held from the page before does nothing.
+
+### The Rift Atlas, desktop (units of 1600 × 900: left–right, top–bottom)
+
+| Part | Across | Down |
+|---|---|---|
+| The open mission's own map, edge to edge, dark at the upper left, along the foot and behind the panel (the picture has a painting there, which is in no file) | 0–1600 | 86–835 |
+| The emblem, one of ours for each class of sector in the same ring of rays | 58–139 | 148–229 |
+| Kicker, title | from 161 | 147–159; 178–228 |
+| The sector's name, a line, n / N REPAIRED | from 59 | 262–281 |
+| The first station's middle; the last one's | 184; 973 | 545; 484 |
+| The chosen station, 110 tip to tip, a halo of 10 round it; the others 66 | | |
+| Their plates: number and state, the name in 900 italic (a sealed one has none) | under them | from 620; 470; 528 |
+| RECOVERY LOG, LIST VIEW | from 61; from 264 | 773–794 |
+| The panel, 463 × 642 | 1084–1547 | 152–794 |
+| In it: DISPATCH and the mission's number, BOSS MAP on a sector's last, the sun's sign; name; mode / size / hour; OBJECTIVE; DIFFICULTY; what a win unlocks; START MISSION | 1119–1512 | 200–760 |
+
+**The way takes one to nine missions:** three stand as drawn, others along the same curve (`stations`), the first and the last in the same places; the dashes run through all of them.
+A mission chosen changes the panel, the station and the map behind; the page stays, and so does what is in focus.
+
+### The pictures behind the missions
+
+Every map of the campaign has a picture of 1280 × 720 for this page alone, `packages/client/public/maps/story/<id>.webp`: the view of its card's picture, sharp enough for a whole window. The page loads it when its
+mission is the chosen one, never ahead and never a sealed one's; where it can't be had, the card's stands in. After a map of the campaign has changed, one command a map takes all of its pictures anew, the card's
+and this one, from a build with the changed map in it:
+
+```
+pnpm build
+pnpm --filter @tiletrigger/client exec vite preview --port 4799      # (leave it running)
+node tools/content/capture-map-shots.mjs http://localhost:4799 jungle_steps
+node tools/content/capture-map-shots.mjs http://localhost:4799 vinefall_sanctum
+node tools/content/capture-map-shots.mjs http://localhost:4799 step_temple
+```
+
+Any other map the same way, by its id. It writes over the files of before (`<id>` alone names them, no version), and they land with the map's change. `SHOT_OUT=<dir>` puts them elsewhere, to look at first. The
+view is the map's own card shot where it has one (MapMaker → Map properties → Card shot), else the tool's choice. `pnpm content:check` fails while a map of the campaign has none.
+
+### Story at the sizes the pictures don't show
+
+| Size | What changes |
+|---|---|
+| 680 to 1023 px wide and at least 760 high, or higher than wide | The map fills the page, the panel lies along its foot: what the mission is at its left, what one does at its right. |
+| A phone on its side, a small and low window | The title smaller; the panel a column at the right, 44 % of the width and at most 400 px, that scrolls by itself with START MISSION always at its lower edge. OBJECTIVE and DIFFICULTY are read out only. |
+| Under 680 px wide | The phone's page: the map with the way over it, the panel under it. Letters drawn at 11 px are 12, a station takes a finger on 44 × 44. |
+
 ## Sizes the pictures don't show
 
 The six screens at fourteen sizes: nothing cut off, nothing over anything else, nothing out of reach, no letter under 12 px and nothing to
@@ -543,7 +614,7 @@ beside them stay whole.
 
 ```
 pnpm build && pnpm --filter client exec vite preview --port 5399 --strictPort --host 127.0.0.1
-CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> --screens match-setup,bots,rules,presets,modes,characters,inspect,juno,rio,t-350,quartzanox,armory
+CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> --screens match-setup,bots,rules,presets,modes,characters,inspect,juno,rio,t-350,quartzanox,armory,story
 ```
 
 It opens each screen with the reference's own choice at both sizes and writes the two pictures, one beside the other, one over the other at
@@ -640,6 +711,21 @@ ring's behind the plinth. By choice:
   category (MELEE & GADGETS for WEAPON), as 93 are listed for the picture's six; "and 6 more" after Balam's name, as seven looks start with the Spear.
 - **EQUIPPED stands on the weapon your character starts with**, the one Characters names. Nobody equips a weapon here; the others say PREVIEW or LOCKED.
 - **TRY IT IN THE RANGE and up to three quiet buttons** stand in the room the picture leaves empty; the "i" after the name and SET FAVOURITE in the foot line are Characters'.
+
+**Story, 26 Dec 2026** (from source; the same measure; a new player's first look at the first sector):
+
+| Screen | Labels | Edges | The rest |
+|---|---|---|---|
+| Story, desktop | @@D | @@E | the words that differ, below; the character's picture, larger than the drawing's sign |
+| Story, phone | @@P | @@Q | the words that differ; the stations' small lettering at 12 px |
+
+By choice:
+
+- **The picture behind** is the open mission's own map; the drawing has a painting there that is in no file.
+- **The game's own names**: MESOAMERICA for ANCIENT SUNS, THE JADE EMPIRE for JADE EMPIRE; both change with the sector. DAY for DAWN: the hour that map begins at.
+- **What a win unlocks** is whom, with their face, at any difficulty, for the picture's "Win on Normal: MapMaker trim", which the game doesn't have.
+- **Q E SECTOR** stands in the footer: there are several sectors, the drawing shows one.
+- **LIST VIEW, the Recovery log, a sector begun or repaired** have no picture; they are made of the Atlas's own parts (docs/design/story-2026-12-26).
 
 ## What it costs
 
