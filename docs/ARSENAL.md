@@ -37,6 +37,8 @@ zooms.
 
 **Sounds:** docs/AUDIO.md, "The EMP's sounds".
 
+**In a hosted match, and with the version before it** (played 2026-12-26 through a local hub on Rockfall Canyon: a host, a friend, and a friend on a page from before the EMP). The host's and the friend's shots come out alike on both new pages: the burst, the ring over the buggy, the enemy's JAMMED and its end, the sounds; held 6 m, tapped 3.8 m. The older page plays on and shows none of it (no ring, no JAMMED). A map with the pickup on it is refused by the older code ("uses unknown item"), so an older page is told to reload and an older server doesn't open it; that is what keeps the gun out of an older page's hands, which would end its match ("unknown weapon", tried by handing it one). So it goes on a map only once the site and the servers have it.
+
 **Known:** bots don't pick it up yet (step 4) and don't use the time a thing is off. Whoever comes into a match while something is off sees a whole ring over it until its power is back: nobody has told them how much time is left. The model is recorded as Meshy Community CC0 until the owner says they made it.
 
 **Tests:** shared/test/empWeapon.test.ts (the gun) and the emp tests of steps 1 and 2 (the rule, the display), client/test/empFx.test.ts, empShot.test.ts, empSounds.test.ts; the flicker check's `emp` and `empsplit`; `arsenal` and `warmvariants`.
