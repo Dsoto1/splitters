@@ -9,6 +9,7 @@ import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { LIGHT_SQUARES, isLight, lightLimit, squaresOf } from '../lightSquares.ts';
 import { copiesChanged, tellThinCopies, WIND_PAD } from '../game/sideCopies.ts';
 import { spanOf, squareIn, type Span } from '../squares.ts';
 import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
@@ -141,6 +142,8 @@ export class EnvironmentVisuals {
    * others keep the world's grid, whose smaller pieces fall out of view. (Set as the placements are: a batch keeps its square.)
    */
   private wide = false;
+  /** The most triangles a kind's copies have at a level to be drawn whole there, not by squares (lightSquares.ts). */
+  private light = 0;
   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
   private shadowMeshes: Mesh[] = [];
 
@@ -150,6 +153,7 @@ export class EnvironmentVisuals {
     options: { sector?: number; shadowSets?: boolean | 'first' | 'every'; shadows?: boolean } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
+    this.light = lightLimit(quality);
     this.materials = new EnvMaterials(scene, this.tier);
     this.sector = options.sector ?? SECTOR;
     this.shadowSets = options.shadowSets ?? false;
@@ -407,6 +411,15 @@ export class EnvironmentVisuals {
     }
   }
 
+  /** Whether a kind's copies lie in squares enough to be drawn whole at a level (lightSquares.ts), asked once for each. */
+  private spread(kind: string, level: number, copies: readonly Copy[], size: number, span: Span | null): boolean {
+    const key = `${kind}|${level}`;
+    let yes = this.spreads.get(key);
+    if (yes === undefined) this.spreads.set(key, (yes = squaresOf(copies, (o) => squareIn(o.x, o.z, size, span)) >= LIGHT_SQUARES));
+    return yes;
+  }
+  private readonly spreads = new Map<string, boolean>();
+
   /** Batches a copy joined or left this update. */
   private readonly changed: Batch[] = [];
 
@@ -424,16 +437,23 @@ export class EnvironmentVisuals {
     // (A plant with one light level at every distance, a flower or a tuft, is batched by the wide squares from the start.)
     const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level, this.wide);
     const span = this.wide || size === this.sector * MAX_GROWTH ? this.span : null;
-    const sector = squareIn(c.x, c.z, size, span);
     const set = g.shared[level]?.set ?? null;
+    // A kind there is little of is one batch, wherever it stands, unless it casts as it is drawn: a shadow map leaves out
+    // what lies outside its own square.
+    const model = this.loaded.get(g.file);
+    const far = level >= Math.max(2, (model?.levels.length ?? 0) - 1);
+    const casts = !far && this.shadowSets !== true && this.shadows && this.tier !== ENV_TIERS.low;
+    const all = set ? set.groups.reduce((n, o) => n + o.copies.length, 0) : g.copies.length;
+    const triangles = all * (model?.triangles[level] ?? Infinity);
+    const whole = !casts && isLight(triangles, all, Infinity, this.light) && this.spread(set?.key ?? g.file, level, set ? set.groups.flatMap((o) => o.copies) : g.copies, size, span);
+    const sector = whole ? 'whole' : squareIn(c.x, c.z, size, span);
     const key = `${set ? set.key : g.file}|${level}|${sector}`;
     let b = this.batches.get(key);
     if (b) return b;
-    const copies = (set ? set.groups.flatMap((o) => o.copies) : g.copies).filter((o) => squareIn(o.x, o.z, size, span) === sector);
+    const copies = (set ? set.groups.flatMap((o) => o.copies) : g.copies).filter((o) => whole || squareIn(o.x, o.z, size, span) === sector);
     const buffer = new Float32Array(copies.length * 16);
     const looks = set ? new Float32Array(copies.length) : null;
     const species = g.file.slice(4, -4);
-    const far = level >= Math.max(2, (this.loaded.get(g.file)?.levels.length ?? 0) - 1);
     const templates = set ? this.lookTemplates.get(set.key) : this.templates.get(g.file)?.[level];
     const meshes = (templates ?? []).map((tpl, pi) => {
       // Instance buffers live on the geometry: each batch has its own copy.
@@ -488,6 +508,7 @@ export class EnvironmentVisuals {
   private clearBatches(): void {
     for (const b of this.batches.values()) for (const m of b.meshes) m.dispose();
     this.batches.clear();
+    this.spreads.clear();
     for (const m of this.shadowMeshes) m.dispose();
     this.shadowMeshes = [];
     this.changed.length = 0;

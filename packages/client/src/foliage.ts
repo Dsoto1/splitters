@@ -1,4 +1,5 @@
 import { copiesChanged, tellThinCopies, WIND_PAD } from './game/sideCopies.ts';
+import { isLight, lightLimit } from './lightSquares.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { EyesMoved, nearestFlat2 } from './game/viewSeats.ts';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -151,6 +152,8 @@ export class FoliageVisuals {
   /** What the last growth was placed from (the next places only the chunks that changed). */
   private placed: Placing | null = null;
   private readonly detail = DETAIL[loadGraphicsQuality()] ?? DETAIL.high!;
+  /** The most triangles a model's plants have in all to be drawn whole, not by sectors (lightSquares.ts). */
+  private readonly light = lightLimit(loadGraphicsQuality());
   /** Each plant fades out at its range (envMaterials.ts EnvFadePlugin) instead of chunks thinning in steps. */
   private readonly fade = perfOn('grassfade');
   /**
@@ -201,16 +204,27 @@ export class FoliageVisuals {
     this.chunks = [];
     this.chunkByKey = new Map();
     const byKey = new Map<string, { base: Mesh; parts: Sector['parts'] }>();
+    // A model there is little of is one draw a mesh, not one a sector (lightSquares.ts).
+    const many = new Map<string, { n: number; sectors: Set<string> }>();
+    const sectorOf = (chunk: string): string => chunk.split(':').slice(1).map((v) => Math.floor(+v / SECTOR)).join(':');
+    for (const [key, byModel] of placements)
+      for (const [model, m] of byModel) {
+        let e = many.get(model);
+        if (!e) many.set(model, (e = { n: 0, sectors: new Set() }));
+        e.n += m.length / 16;
+        e.sectors.add(sectorOf(key));
+      }
+    const whole = new Set([...many].filter(([model, { n, sectors }]) => isLight(n * (geometry.get(model) ?? []).reduce((t, g) => t + g.getTotalIndices() / 3, 0), n, sectors.size, this.light)).map(([model]) => model));
     for (const [key, byModel] of placements) {
       const [kind, cx, cz] = key.split(':') as [Kind, string, string];
       // A chunk not placed again keeps its object (and its thinning as shown now).
       const old = oldChunks.get(key);
       const chunk: Chunk = old && old.src === byModel ? old : { x: (+cx + 0.5) * CHUNK, z: (+cz + 0.5) * CHUNK, kind, sectors: [], shown: 1, src: byModel };
       chunk.sectors = [];
-      const sector = `${Math.floor(+cx / SECTOR)}:${Math.floor(+cz / SECTOR)}`;
+      const sector = sectorOf(key);
       for (const [model, matrices] of byModel) {
         (geometry.get(model) ?? []).forEach((base, b) => {
-          const k = `${model}|${b}|${sector}`;
+          const k = `${model}|${b}|${whole.has(model) ? 'whole' : sector}`;
           let s = byKey.get(k);
           if (!s) byKey.set(k, (s = { base, parts: [] }));
           s.parts.push({ chunk, matrices: EMPTY, src: matrices, seed: key + model, fade: EMPTY });

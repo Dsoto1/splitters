@@ -6,13 +6,13 @@ import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import type { PropEntity } from '@tiletrigger/shared';
 import type { EnvModel } from '../src/environment/envModels.ts';
 
-// Flowers and tufts have one light level, shrubs and trees several.
+// Flowers and tufts have one light level, shrubs and trees several (heavy enough to be cut by squares: lightSquares.test.ts).
 const levelsOf = (file: string) => (/flower|grass/.test(file) ? 1 : 3);
 vi.mock('../src/environment/envModels.ts', async (real) => ({
   ...(await real<typeof import('../src/environment/envModels.ts')>()),
   loadEnvModel: async (_scene: Scene, file: string): Promise<EnvModel> => {
     const part = () => ({ material: 'env.bark', data: CreateBoxVertexData({ size: 1 }), wind: null, sideOrientation: 0, texture: null });
-    return { levels: Array.from({ length: levelsOf(file) }, (_, i) => ({ distance: 900 * i, crossed: false, parts: [part()] })), triangles: [12], dispose: () => {} } as unknown as EnvModel;
+    return { levels: Array.from({ length: levelsOf(file) }, (_, i) => ({ distance: 900 * i, crossed: false, parts: [part()] })), triangles: [9000], dispose: () => {} } as unknown as EnvModel;
   },
 }));
 
