@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Bots: one that fights on its way to a flag, a hill or a site keeps to that way instead of zigzagging between it and its enemy.
 - Bots go round deep water where that is shorter to walk, come up for air, and find their way out of a lake with steep banks: on Norman Shores one drowns in a match where twenty did.
 - Bots no longer step back into lava in a fight.
+- Bots in a fight no longer hang on a ladder's rungs: they climb on, up or down.
 - You breathe when your own character's eyes are out of the water: a large one drowned with its head above it, a small one breathed under it.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.

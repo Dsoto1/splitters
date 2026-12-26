@@ -10,7 +10,7 @@ import { parkourAlong, parkourInput, stillOver, type ParkourKind, type ParkourLi
 import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, type PlayerInput } from '../sim/movement.ts';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, ladderAt, type PlayerInput } from '../sim/movement.ts';
 import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
 import type { Ladder } from '../sim/movement.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
@@ -4338,9 +4338,18 @@ export class BotBrain {
       this.jumpNext = false;
     }
     const slab = this.underSlab(view);
+    const rungs = me.climbing && me.grounded === false && !pk && view.ladders ? ladderAt(view.ladders, me.pos, true) : null;
     // (No keys into the wall while it pushes off: they outweigh the push.)
     if (slab === 'hold') [forward, right] = [Math.cos(angleDelta(this.yaw, this.slabYaw)), Math.sin(angleDelta(this.yaw, this.slabYaw))];
     else if (slab) [forward, right] = [slab === 'down' ? -1 : 0, 0];
+    // On a ladder's rungs it goes on along its route wherever it looks: up when its next corner is nearer the top's height than the foot's (unless
+    // it looks well away from the rungs: nobody climbs up like that), down otherwise. (With that corner straight under it, or its enemy beside it,
+    // its keys came out sideways or not at all, and it hung there.)
+    else if (rungs && (this.path[this.pathIndex] || target)) {
+      const c = this.path[this.pathIndex];
+      const up = !!c && c.y > rungs.pos.y + rungs.height / 2 && Math.cos(this.yaw - rungs.yaw) < 0.15 && this.pitch > -0.55;
+      [forward, right] = [up ? 1 : -1, 0];
+    }
     if (slab === 'push') buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
     if (pk) buttons = (buttons & ~(BUTTON_JUMP | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_SPRINT | BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT)) | pk.buttons;
