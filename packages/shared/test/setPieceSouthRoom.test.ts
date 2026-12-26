@@ -2,6 +2,7 @@
 // run of bays … each with a tall arched upper window"), a choice of the Dorm Bay and of the Dorm Bay with two rooms shut.
 // The first choice is the bay as first built, to the last part. In the large room both doors to the hall stay, a lane from
 // each to the window's wall is free, nothing solid stands within 1.5 m of a door, and bots reach every open spot of it.
+// Its fourth look is a bedroom for four (the owner, 2026-12-25: a dorm floor's study spaces become furnished cadet bedrooms).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   PhysicsWorld, boxBounds, buildMapGeometry, builtInSetPieces, initPhysics, loadMap, mapTerrainMesh, mirrorWidth, navLinks, newTerrain, propBoxes, rotateXZ, serializeMap,
@@ -15,7 +16,7 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 const library = builtInSetPieces();
 type Prop = Extract<MapDocument['entities'][number], { kind: 'prop' }>;
 const LIGHT = { roomDoors: 'slim_room', furniture: 'set' };
-const ROOMS = ['study', 'common', 'officers'];
+const ROOMS = ['study', 'common', 'officers', 'cadets_four'];
 
 function bay(piece: string, options: Record<string, string>, rotation: Rotation = 0, mirror = false): MapDocument {
   const map = makeMap([{ id: 'home', tile: 'core.room', x: -20, y: -20, z: 0, rotation: 0 }], [[-160, 0, -160]]);
