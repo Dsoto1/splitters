@@ -21818,7 +21818,9 @@ async function storyFlow(browser) {
   // opened with a save from an older version that holds the first two wins alone: the same missions under the new names,
   // the third won on the published map; then taken down again: the built-in maps, and every win still there.
   const hub = 'http://127.0.0.1:9';
-  const files = Object.fromEntries(['jungle_steps', 'vinefall_sanctum', 'step_temple'].map((id, i) => {
+  // (With them one that is Experimental in the build itself: a published version takes its card over, it adds no second.)
+  const trial = await page.evaluate(() => window.__front.maps.find((m) => m.group === 'Experimental')?.key ?? null);
+  const files = Object.fromEntries(['jungle_steps', 'vinefall_sanctum', 'step_temple', ...(trial ? [trial] : [])].map((id, i) => {
     const map = JSON.parse(readFileSync(new URL(`../maps/${id}.json`, import.meta.url), 'utf8'));
     const release = { ...map.metadata.release, versionId: `v_e2estoryslot${i + 2}aaa`, revision: map.metadata.release.revision + 1 };
     return [id, { ...map, metadata: { ...map.metadata, name: `New Place ${i + 1}`, tier: 'experimental', release } }];
@@ -21836,6 +21838,11 @@ async function storyFlow(browser) {
   };
   await page.evaluate(() => localStorage.setItem('tiletrigger.campaign', JSON.stringify({ maps: ['jade_empire/jungle_steps', 'jade_empire/vinefall_sanctum'] })));
   await live(['New Place 1', 'New Place 2', 'New Place 3']);
+  const cards = await page.evaluate((ids) => ids.map((id) => window.__front.maps.filter((m) => m.key === id).map((m) => `${m.metadata.name}${m.group ? ` (${m.group})` : ''}`).join(' + ')), Object.keys(files));
+  check(
+    !!trial && cards.join() === 'New Place 1,New Place 2,New Place 3,New Place 4 (Experimental)',
+    `each published version has the one card of the map whose place it takes, an Experimental one too (${trial}: ${cards.join(', ')})`,
+  );
   const newPage = await jadePage();
   const onNew = await mission('step_temple', 7);
   const newSave = (await kept()).story;
