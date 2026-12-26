@@ -1,3 +1,4 @@
+import { copiesChanged, tellThinCopies, WIND_PAD } from './game/sideCopies.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { EyesMoved, nearestFlat2 } from './game/viewSeats.ts';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -253,6 +254,7 @@ export class FoliageVisuals {
         mesh.makeGeometryUnique();
         mesh.setEnabled(true);
         mesh.thinInstanceSetBuffer('matrix', buffer, 16, false);
+        tellThinCopies(mesh, buffer, WIND_PAD);
         const fades = this.fade ? new Float32Array(buffer.length / 4) : null;
         if (fades) {
           let f = 0;
@@ -360,6 +362,7 @@ export class FoliageVisuals {
         s.mesh.thinInstanceBufferUpdated('matrix');
         if (s.fades) s.mesh.thinInstanceBufferUpdated(ENV_FADE_KIND);
       }
+      copiesChanged(s.mesh);
     }
   }
 
