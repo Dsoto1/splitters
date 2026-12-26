@@ -286,6 +286,7 @@ describe('change-based selection', () => {
       splitDay: ['lowhealth', 'turns'],
       quadNight: ['blast', 'muzzle'],
       couch: ['couchjoin', 'couchjoin2', 'couchleave'],
+      cover: ['loadfade'],
     };
     const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
     const at = runner.indexOf('const FLASHING_PARTS = {');
@@ -318,7 +319,7 @@ describe('change-based selection', () => {
     for (const f of FLOWS.filter((f) => !MAP_FLOWS.includes(f) && !CHARACTER_FLOWS.includes(f) && !FLASHING_FLOWS.includes(f) && !COLOURVISION_FLOWS.includes(f))) expect(runner).toMatch(new RegExp(`\\b${f}: \\w+Flow\\b`));
     // (The flicker check's flows: one entry each in FLASHING_PARTS, their moments by scene.)
     expect(runner).toMatch(/FLASHING_FLOWS\.map\(\(name\) => \[name, flashingFlow\(name\)\]\)/);
-    for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|dayHigh|fall|splitNight|splitDay|quadNight|couch): \\[`));
+    for (const f of FLASHING_FLOWS) expect(runner).toMatch(new RegExp(`\\n  ${f}: \\{ (night|day|dayNoUbo|dayHigh|fall|splitNight|splitDay|quadNight|couch|cover): \\[`));
     expect(runner).toMatch(/CHARACTER_FLOWS\.map\(\(name, part\) => \[name, \(b\) => charactersFlow\(b, part\)\]\)/);
     expect(new Set(FLOWS).size).toBe(FLOWS.length);
     expect(named.filter((n) => FLOWS.includes(n)).length).toBeGreaterThan(20);

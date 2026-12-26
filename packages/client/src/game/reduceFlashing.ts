@@ -61,6 +61,24 @@ export function saveReduceFlashing(on: boolean): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(REDUCE_FLASHING_EVENT));
 }
 
+/**
+ * html.calm follows Reduce flashing, wherever it is changed (Options, the pause menu): the style sheet's calm rules (the
+ * loading screen's fade, the kill's punch at the crosshair, armour breaking, the picked map's glow). Set as the page
+ * starts (main.ts): until 2026-12-26 only the Custom match screen set it, so a match from Quick Play or a join link had
+ * none of them. One listener for the page, made at module level (M01b): one made inside a screen's builder shares that
+ * builder's closure context, and held the first Custom match screen for the page's life.
+ */
+let calmWatched = false;
+function syncCalm(): void {
+  document.documentElement.classList.toggle('calm', reduceFlashing());
+}
+export function watchCalm(): void {
+  syncCalm();
+  if (calmWatched) return;
+  calmWatched = true;
+  window.addEventListener(REDUCE_FLASHING_EVENT, syncCalm);
+}
+
 /** Tests: forget the value read, so the next read comes from storage again. */
 export function resetReduceFlashingCache(): void {
   current = null;
