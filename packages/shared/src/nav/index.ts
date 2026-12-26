@@ -17,6 +17,8 @@ import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapEx
 import { knownNavIssue } from './auditKnown.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
 import { tightStarts } from './tightStarts.ts';
+import type { LiquidBox } from '../sim/liquids.ts';
+import { bedExits } from './bedExits.ts';
 import { DEEP_AREA, generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavFloor, type NavTread, type SoloIntermediates } from './solo.ts';
 import { windingTreads } from './winding.ts';
 
@@ -43,6 +45,8 @@ export interface DropOptions extends FallOptions {
   goes?: readonly NavFloor[];
   /** Where the ground lies under deep water (sim/mapNav.ts deepGround): DEEP_AREA, which routes pay DEEP_COST for. */
   deep?: readonly NavCarve[];
+  /** The map's liquids: a body's walk out of a lake goes through them (bedExits). */
+  liquids?: readonly LiquidBox[];
 }
 
 let initPromise: Promise<void> | undefined;
@@ -412,8 +416,10 @@ export class NavWorld {
       const exits = drops ? trapExits(world, drops.physics, drops.spawns, [...onMesh, ...parkour], drops) : [];
       // Off roofs their parapet shuts in: over it and down (a drop with a takeoff, run as the parkour links are).
       const over = drops?.parapets ? overDrops(world, drops.physics, drops, drops.gravity ?? 1, [...onMesh, ...parkour, ...exits], drops.spawns, !drops.noParkour) : [];
-      if (!onMesh.length && !exits.length && !parkour.length && !over.length) return done(world);
-      const all = [...onMesh, ...[...parkour, ...over].map((l) => ({ start: l.start, end: l.end, area: PARKOUR_AREA })), ...exits];
+      // Out of a lake whose banks are too steep for the navmesh: up them, one way.
+      const banks = drops?.liquids ? bedExits(world, drops.physics, drops.liquids, drops.spawns, [...onMesh, ...parkour, ...exits, ...over], drops.gravity ?? 1, drops.deadly) : [];
+      if (!onMesh.length && !exits.length && !parkour.length && !over.length && !banks.length) return done(world);
+      const all = [...onMesh, ...[...parkour, ...over].map((l) => ({ start: l.start, end: l.end, area: PARKOUR_AREA })), ...exits, ...banks];
       const walkOnly = parkour.length ? world.walkOnlyFromMain(drops!.spawns, onMesh) : null;
       const navMesh = withLinks(inter, all);
       world.destroy();

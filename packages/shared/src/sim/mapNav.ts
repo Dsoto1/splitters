@@ -114,6 +114,7 @@ export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: r
     parapets: geometry.some(roofWall),
     goes: floorsThatGo(map),
     deep: deepGround(liquids),
+    ...(liquids.length ? { liquids } : {}),
   };
 }
 
@@ -191,7 +192,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
     liftLinks(map),
     map.entities.map((e, i) => (e.kind === 'prop' ? i : [i, e])),
     ...(goes.length ? [goes] : []),
-    ...(deep.length ? [{ deep, area: DEEP_AREA }] : []),
+    ...(deep.length ? [{ deep, area: DEEP_AREA, banks: 1 }] : []),
   ]);
   let h = hashText(text);
   if (terrain) {
