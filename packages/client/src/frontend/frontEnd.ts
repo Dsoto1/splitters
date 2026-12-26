@@ -482,9 +482,8 @@ function storage(key: string, value?: string): string | null {
 let controlsMod: typeof import('./controlsPage.ts') | null = null;
 const warmControls = () => import('./controlsPage.ts').then((m) => (controlsMod = m));
 /**
- * Story's Operations Database (storyScreen.ts) is its own chunk too, out of the menu's first JS (made room for the
- * main menu's groups, 2026-12-03): fetched with the Controls list shortly after the menu opens; until then Story
- * shows its head and fills in place.
+ * Story's page (storyScreen.ts: the Rift Atlas and LIST VIEW) is its own chunk too, out of the menu's first JS: fetched shortly after the menu opens;
+ * until then Story shows its head and fills in place.
  */
 let storyMod: typeof import('./storyScreen.ts') | null = null;
 const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
