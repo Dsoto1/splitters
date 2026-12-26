@@ -52,13 +52,19 @@ const PALE = '#e9e0ff';
 const GHOST = '#8c6fd0';
 const BRASS = '#b88d3c';
 const DARK = '#1d1428';
+/** The glow on its two gold rims once it is armed: steady, and just enough to be found as easily as a Proximity Mine. */
+const RIM = '#ae7c28';
+const RIMS = [[0.108, 0.006], [0.148, -0.021]] as const;
+const RIM_THICK = 0.018;
+/** The dark foot under it, slid out as it arms: on pale ground by day no glow shows, a dark edge does. As wide as a Proximity Mine. */
+const FOOT = 0.185;
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
 
 const materials = new WeakMap<Scene, Map<string, StandardMaterial>>();
 /** One material a look for the scene. Exported for the start of a match, which readies them (RewindFx.warm). */
-export function rewindMaterial(scene: Scene, name: 'brass' | 'dark' | 'pale' | 'ghost'): StandardMaterial {
+export function rewindMaterial(scene: Scene, name: 'brass' | 'dark' | 'pale' | 'ghost' | 'rim'): StandardMaterial {
   let of = materials.get(scene);
   if (!of) materials.set(scene, (of = new Map()));
   let m = of.get(name);
@@ -68,6 +74,12 @@ export function rewindMaterial(scene: Scene, name: 'brass' | 'dark' | 'pale' | '
     m.specularColor = name === 'brass' ? new Color3(0.35, 0.28, 0.14) : Color3.Black();
     // (Some light of their own, steady and under the ground's in daylight, so the marks read at night.)
     m.emissiveColor = name === 'dark' ? Color3.Black() : m.diffuseColor.scale(name === 'brass' ? 0.12 : 0.4);
+    // (The rims' glow is all their own light: the same by day and by night, and it lights nothing round it.)
+    if (name === 'rim') {
+      m.diffuseColor = Color3.Black();
+      m.specularColor = Color3.Black();
+      m.emissiveColor = Color3.FromHexString(RIM);
+    }
     m.backFaceCulling = false;
     // (The shapes are parts run together: only their nearest side is drawn, or the joints show through.)
     m.needDepthPrePass = name === 'ghost';
@@ -112,6 +124,8 @@ interface Dial {
   root: TransformNode;
   iris: Mesh;
   hand: TransformNode;
+  rims: Mesh;
+  foot: Mesh;
   open: number;
 }
 
@@ -149,11 +163,25 @@ function buildDial(scene: Scene, name: string, parent: TransformNode): Dial {
     m.material = rewindMaterial(scene, 'pale');
     m.parent = hand;
   }
-  for (const m of [iris, bar, tip, hub]) {
+  const rims = Mesh.MergeMeshes(RIMS.map(([r, y]) => {
+    const m = CreateTorus(`${name}_rim`, { diameter: r * 2, thickness: RIM_THICK, tessellation: 24 }, scene);
+    m.position.y = y;
+    return m;
+  }), true)!;
+  rims.name = `${name}_rims`;
+  rims.material = rewindMaterial(scene, 'rim');
+  rims.parent = root;
+  rims.setEnabled(false);
+  const foot = CreateCylinder(`${name}_foot`, { diameter: FOOT * 2, height: 0.012, tessellation: 24 }, scene);
+  foot.position.y = -0.034;
+  foot.material = rewindMaterial(scene, 'dark');
+  foot.parent = root;
+  foot.setEnabled(false);
+  for (const m of [iris, bar, tip, hub, rims, foot]) {
     m.isPickable = false;
     m.metadata = { castsNoShadow: true };
   }
-  return { root, iris, hand, open: 0 };
+  return { root, iris, hand, rims, foot, open: 0 };
 }
 
 function openIris(d: Dial, open: number): void {
@@ -245,6 +273,9 @@ export class RewindDial {
     // One turn of the ratchet as it arms (iris and hand together), then a mark a second.
     this.dial.root.rotation.y = armed < 0 ? -smooth(still / REWIND_ARM_MS) * Math.PI * 2 : 0;
     this.dial.hand.setEnabled(armed > 0);
+    this.dial.rims.setEnabled(armed > 0);
+    this.dial.foot.setEnabled(armed > 0);
+    this.dial.foot.scaling.x = this.dial.foot.scaling.z = 0.75 + 0.25 * smooth((armed * 1000) / IRIS_MS);
     this.dial.hand.rotation.y = -handAngle(armed);
     const shown = clamp(armed / 0.5);
     const cue = reachCue(still);
@@ -338,7 +369,7 @@ export class RewindFx {
 
   /** Its materials and shapes made with the match, not by the first mine of a fight. */
   warm(): void {
-    for (const n of ['brass', 'dark', 'pale', 'ghost'] as const) rewindMaterial(this.scene, n);
+    for (const n of ['brass', 'dark', 'pale', 'ghost', 'rim'] as const) rewindMaterial(this.scene, n);
     this.person();
   }
 

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -72,6 +74,25 @@ describe('the Rewind Mine lying there', () => {
     // Once in and once out: nothing that blinks.
     const top = shown.indexOf(1);
     expect(shown.every((c, i) => !i || (i <= top ? c >= shown[i - 1]! : c <= shown[i - 1]!))).toBe(true);
+  });
+
+  it('armed, its two rims glow: steady, never brighter than a Proximity Mine\'s red light, over a dark foot', () => {
+    const s = scene();
+    const d = new RewindDial(s, 1, new TransformNode('mine', s));
+    const rims = s.getMeshByName('rewind_1_rims') as Mesh;
+    const foot = s.getMeshByName('rewind_1_foot') as Mesh;
+    d.update(REWIND_ARM_MS / 2, 0, false);
+    expect([rims.isEnabled(), foot.isEnabled()]).toEqual([false, false]);
+    const light = (hex: Color3) => { const c = hex.toLinearSpace(); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+    const seen = [0, 400, 1000, 1700].map((now) => {
+      d.update(REWIND_ARM_MS + 5000 + now, now, false);
+      return [rims.isEnabled(), rims.visibility, (rims.material as StandardMaterial).emissiveColor.toHexString()].join();
+    });
+    expect(new Set(seen).size).toBe(1);
+    expect(foot.isEnabled()).toBe(true);
+    const glow = light((rims.material as StandardMaterial).emissiveColor);
+    expect(glow).toBeGreaterThan(0.15);
+    expect(glow).toBeLessThanOrEqual(light(Color3.FromHexString('#ff3b3b')));
   });
 
   it('its grains stand still with Reduce flashing', () => {
