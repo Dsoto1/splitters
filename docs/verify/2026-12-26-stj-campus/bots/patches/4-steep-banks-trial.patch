@@ -1,0 +1,102 @@
+From 8ef6850d920940a034a3c5aedcd16a3ff8d5f7e1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 13:13:19 +0000
+Subject: [PATCH 4/4] STEEP-BANKS (trial): bots' routes take a bank as steep as
+ a body can walk up
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
+---
+ packages/shared/src/nav/solo.ts       |  8 ++++-
+ packages/shared/src/sim/mapNav.ts     |  2 +-
+ packages/shared/test/navSteep.test.ts | 46 +++++++++++++++++++++++++++
+ 3 files changed, 54 insertions(+), 2 deletions(-)
+ create mode 100644 packages/shared/test/navSteep.test.ts
+
+diff --git a/packages/shared/src/nav/solo.ts b/packages/shared/src/nav/solo.ts
+index 986e0a0293..7f008a48b9 100644
+--- a/packages/shared/src/nav/solo.ts
++++ b/packages/shared/src/nav/solo.ts
+@@ -406,7 +406,13 @@ export function generateSolo(
+   verticesArray.destroy();
+   trianglesArray.destroy();
+   filterLowHangingWalkableObstacles(buildContext, rcConfig.walkableClimb, heightfield);
+-  filterLedgeSpans(buildContext, rcConfig.walkableHeight, rcConfig.walkableClimb, heightfield);
++  // (The filter also drops a cell between a neighbour uphill and one downhill further apart than its climb. Given the step
++  // height, 0.3 m over two cells of 0.2 m, that was any slope over 37°, where a body walks up walkableSlopeAngle, 50°: as
++  // far apart as nearly that slope takes them, then: 0.45 m, 48°. Not 0.5 m: two of a kit stair's steps, and Qasr
++  // Medina's turning stairs came apart. A real ledge up to that high is still an edge: its cells aren't joined
++  // (walkableClimb, below), and the erosion keeps off it.)
++  const slopeRise = Math.floor((2 * rcConfig.cs * Math.tan((rcConfig.walkableSlopeAngle * Math.PI) / 180)) / rcConfig.ch);
++  filterLedgeSpans(buildContext, rcConfig.walkableHeight, Math.max(rcConfig.walkableClimb, slopeRise), heightfield);
+   filterWalkableLowHeightSpans(buildContext, rcConfig.walkableHeight, heightfield);
+   const chf = allocCompactHeightfield();
+   inter.compactHeightfield = chf;
+diff --git a/packages/shared/src/sim/mapNav.ts b/packages/shared/src/sim/mapNav.ts
+index 261c4fe331..b4be7a5a77 100644
+--- a/packages/shared/src/sim/mapNav.ts
++++ b/packages/shared/src/sim/mapNav.ts
+@@ -199,7 +199,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
+ }
+ 
+ /** Bump when buildMapNav's inputs change (so an old key can't match a new build). */
+-const NAV_KEY_VERSION = 3;
++const NAV_KEY_VERSION = 4;
+ 
+ /** A match's navmesh key (navInputKey) for `map` under `rules`, worked out as the match works it out (a store's lookup before the match). */
+ export function mapNavKey(map: MapDocument, rules: MatchRules): string {
+diff --git a/packages/shared/test/navSteep.test.ts b/packages/shared/test/navSteep.test.ts
+new file mode 100644
+index 0000000000..ea8d692cf7
+--- /dev/null
++++ b/packages/shared/test/navSteep.test.ts
+@@ -0,0 +1,46 @@
++// STEEP-BANKS: bots' routes take a bank as steep as a body can walk up. Before, the navmesh ended at about 37°, where a body walks up 50°: the shores of
++// Norman Shores' lake (46°) joined its bed nowhere, and a bot that fell in walked about down there until it drowned.
++import { beforeAll, describe, expect, it } from 'vitest';
++import { emptyInput, initPhysics, newTerrain, stepMovement, terrainHeightAt, type MapDocument, type MoveState } from '../src/index.ts';
++import { initNavigation, mapNavigation } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++/** Open ground, 4 m lower west of x = 0 than from the bank's top on, the bank between them `degrees` steep. */
++function bank(degrees: number): MapDocument {
++  const terrain = newTerrain(48, 1);
++  const [x0] = terrain.origin;
++  const rise = Math.tan((degrees * Math.PI) / 180);
++  // (Heights are whole centimetres.)
++  for (let i = 0; i < terrain.heights.length; i++) {
++    const x = x0 + (i % terrain.cols) * terrain.spacing;
++    terrain.heights[i] = Math.round(100 * Math.min(4, Math.max(0, x * rise)));
++  }
++  return { ...makeMap([], [[-12, 0, 0], [14, 4, 0]]), terrain };
++}
++
++/** Whether a route leads from the low ground up to the high, and whether a body walking straight at it gets there. */
++function up(degrees: number): { route: boolean; walks: boolean } {
++  const map = bank(degrees);
++  expect(terrainHeightAt(map.terrain!, 14, 0)).toBeCloseTo(4, 1);
++  const { nav, physics } = mapNavigation(map);
++  const path = nav.findPath({ x: -12, y: 0, z: 0 }, { x: 14, y: 4, z: 0 });
++  const end = path?.at(-1);
++  const body = physics.createPlayerCollider();
++  let s: MoveState = { pos: { x: -4, y: 0.05, z: 0 }, velY: 0, grounded: true };
++  for (let t = 0; t < 360; t++) s = stepMovement(physics, body, s, { ...emptyInput(t), forward: 1, yaw: Math.PI / 2 });
++  const walks = s.pos.y > 3.8;
++  physics.free();
++  nav.destroy();
++  return { route: !!end && end.y > 3, walks };
++}
++
++describe('steep banks', () => {
++  it('a bank a body walks up is on a route: 30°, 40°, 46°', () => {
++    expect([30, 40, 46].map(up)).toEqual([30, 40, 46].map(() => ({ route: true, walks: true })));
++  });
++  it('one too steep to walk up isn’t: 60°', () => {
++    expect(up(60)).toEqual({ route: false, walks: false });
++  });
++});
+-- 
+2.43.0
+

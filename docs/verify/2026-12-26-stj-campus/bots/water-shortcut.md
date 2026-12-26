@@ -1,6 +1,6 @@
 # Bots in deep water (WATER-SHORTCUT): the count and a patch, for lane A
 
-Counted on main f2f110fb50. Since 12:10 UTC `deep-water.patch` stands on lane A's bot batch, `wip/bots-small-20261225` 26843e30e (one commit, `git am`; same code as before); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
+Counted on main f2f110fb50. Since 12:10 UTC `patches/1-deep-water.patch` stands on lane A's bot batch, `wip/bots-small-20261225` 26843e30e (one commit, `git am`; same code as before); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
 
 ## Pharaoh's Reach, looked at again (12:10 UTC)
 
