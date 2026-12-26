@@ -1,8 +1,8 @@
 # Bots in deep water (WATER-SHORTCUT): the count and a patch, for lane A
 
-Counted on main f2f110fb50. Since 12:20 UTC `deep-water.patch` stands on lane A's bot batch, `wip/bots-small-20261225` 26843e30e (one commit, `git am`; same code as before); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
+Counted on main f2f110fb50. Since 12:10 UTC `deep-water.patch` stands on lane A's bot batch, `wip/bots-small-20261225` 26843e30e (one commit, `git am`; same code as before); nothing of it is on a branch of its own. `nav/` and `sim/mapNav.ts` are lane A's.
 
-## Pharaoh's Reach, looked at again (12:20 UTC)
+## Pharaoh's Reach, looked at again (12:10 UTC)
 
 **It is a retired map** (`packages/shared/src/map/retired.ts`): no menu offers it. I had counted it among five public maps; that was wrong. So the one map where the patch looked worse is one players don't get.
 
@@ -17,7 +17,7 @@ On lane A's batch, ten seeds each in TDM and CTF (20 matches a side, `water/goal
 
 - They go in more often, not for longer. The 11 kills fewer of the first count were chance.
 - **Places are not drawn by polygon.** The sample places stand at an even spacing: 57 under deep water today, 57 with the cut, 389 and 390 in all; regions 11 and 10 of 74. So a goal rule for dry places would not undo the difference.
-- **What the goals on the bed are:** over 90 % of the goals taken there come up in a gunfight, where the goal is the enemy's own position. The enemy is swimming, and whoever closes in on them swims too. About 55 of 224 entries a match are bots "holding range" in a fight; they carry on to a flag across the river, which has no bridge.
+- **What the goals on the bed are:** over 90 % of the goals taken there come up in a gunfight, where the goal is the enemy's own position. The enemy is swimming, and whoever closes in on them swims too. About 69 of 224 entries a match are bots "holding range" in a fight. By the code they then carry on toward their objective, and the river has no bridge; I did not count how many of them did that.
 - **Tried and dropped:** a rule that a bot on dry ground doesn't step into deep water to close in or back off. Entries −3 ± 16, seconds −135 ± 113, kills +3 ± 8: too little for another rule.
 - Why the cut makes more, shorter visits I can only narrow down: the time stays the same, so I take it for bots crossing the waterline more often, not for more bots in the river. Not shown.
 - **`botReact` passes on this batch with the patch** (and without). It stays close to its limit; see "Tests".
