@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.
 - MapMaker: "Settle on ground" sets a picked thing down on the floor under it on any storey, however little it hovers, with what stands on it if that is picked too; before, a chair just over an upper floor stayed in the air.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.

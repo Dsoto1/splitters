@@ -3428,6 +3428,25 @@ async function editorThemeViewChecks(browser) {
   await page.selectOption('#ed-pack', '@themes');
   await settle();
   check(packSpecies.harbor.join() === 'env.cliff.face,env.rock.boulder_angular,env.rock.boulder_round,env.rock.outcrop' && packSpecies.gothic.join() === 'env.broadleaf.dead', `a Style Pack shows the species it lists (${JSON.stringify(packSpecies)})`);
+  // The picked pack's words take two lines over its cards, the rest waits behind More; open or folded they stay so with the next pack.
+  const words = () =>
+    page.evaluate(() => {
+      const text = document.querySelector('#ed-pack-note .ed-pack-text');
+      return { lines: Math.round(text.clientHeight / parseFloat(getComputedStyle(text).lineHeight)), cut: text.scrollHeight > text.clientHeight + 1, button: document.querySelector('#ed-pack-note button').textContent };
+    });
+  await page.selectOption('#ed-pack', 'jungle');
+  await settle();
+  const folded = await words();
+  await page.click('#ed-pack-note button');
+  const whole = await words();
+  await page.selectOption('#ed-pack', 'gothic');
+  await settle();
+  const kept = await words();
+  await page.click('#ed-pack-note button');
+  const foldedAgain = await words();
+  await page.selectOption('#ed-pack', '@themes');
+  await settle();
+  check(folded.lines === 2 && folded.cut && folded.button === 'More' && whole.lines > 5 && !whole.cut && whole.button === 'Less' && !kept.cut && kept.button === 'Less' && foldedAgain.lines === 2 && foldedAgain.cut, `a picked pack's words take two lines over the cards, all of them behind More, and stay as they were left (${JSON.stringify({ folded, whole, kept, foldedAgain })})`);
   await shot('chip');
 
   // Structure paint (Dress → Styles, MapMaker 3.2): This map's themes (the theme's slot materials, its packs', Recent), All a tab away.

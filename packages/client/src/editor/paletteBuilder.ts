@@ -360,13 +360,32 @@ export class PaletteBuilder {
     }
   }
 
-  /** The note under the picker: the pack's look, or which packs This map's themes puts first. */
+  /** The pack's note shows its whole text (its More), whichever pack is picked, until the page is closed. */
+  private packNoteWhole = false;
+
+  /** The note under the picker: the pack's look (two lines of it, the rest behind More: the cards stay in reach), or which packs This map's themes puts first. */
   private renderPackNote(): void {
     const note = $('ed-pack-note');
     const pack = this.stylePack;
     if (pack) {
       note.hidden = false;
-      note.textContent = `${pack.style}. ${pack.blurb} Dress rooms with the ${pack.facades.map((f) => FACADE_LABELS[f]).join(' or ')} facade in the tile inspector${pack.demo ? `; demo map: ${pack.demo}` : ''}.`;
+      const text = document.createElement('div');
+      text.className = 'ed-pack-text';
+      text.textContent = `${pack.style}. ${pack.blurb} Dress rooms with the ${pack.facades.map((f) => FACADE_LABELS[f]).join(' or ')} facade in the tile inspector${pack.demo ? `; demo map: ${pack.demo}` : ''}.`;
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'ed-link';
+      const say = () => {
+        text.classList.toggle('whole', this.packNoteWhole);
+        more.textContent = this.packNoteWhole ? 'Less' : 'More';
+        more.setAttribute('aria-expanded', String(this.packNoteWhole));
+      };
+      more.addEventListener('click', () => {
+        this.packNoteWhole = !this.packNoteWhole;
+        say();
+      });
+      say();
+      note.replaceChildren(text, more);
       return;
     }
     note.hidden = this.view !== THEMES_VIEW;
