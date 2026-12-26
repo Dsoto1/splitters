@@ -387,6 +387,8 @@ export interface PrivateState {
   uv?: number;
   /** Seconds your minimap stays jammed by an enemy Counter-UAV. */
   jm?: number;
+  /** An enemy's EMP has your minimap, hit markers and ammo count: the tick they come back. Older clients ignore it. */
+  eu?: number;
   /** Seconds until the respawn key works again (an enemy hit you: RESPAWN_KEY_CALM_SECONDS), while it doesn't. Older clients ignore it. */
   rw?: number;
   /** Your kill streak (kills since you last died), when above zero. */
@@ -435,7 +437,7 @@ export const FX_PHANTOM = 2048;
 /**
  * A turret, sentry or vehicle: [map entity index, x, y, z, yaw, aim yaw, aim
  * pitch, health %, state bits (MOUNT_FLAG_ALIVE, MOUNT_FLAG_WRECK,
- * MOUNT_FLAG_BURNING, an arc sentry's MOUNT_FLAG_CHARGING and MOUNT_FLAG_ARC; 0 = gone), ...occupant slot per seat (-1 = empty),
+ * MOUNT_FLAG_BURNING, an arc sentry's MOUNT_FLAG_CHARGING and MOUNT_FLAG_ARC, MOUNT_FLAG_OFF: stopped by an EMP; 0 = gone), ...occupant slot per seat (-1 = empty),
  * then, for a mount with MountDef.resupply (the Supply Buggy), its resupplies left]. A
  * sentry a player built (Classes) has index BUILT_MOUNT_BASE + their slot.
  */
@@ -485,6 +487,11 @@ export type GameEvent =
    * it broke and lifted no one. Clients draw its pulse and the floaters' glow (older clients ignore it).
    */
   | { e: 'float'; s: number; p: Tuple3; t: number[]; n: number; h: number; pop?: 1 }
+  /**
+   * An EMP burst at `p`, `r` m wide (Match.pulse): the mounts (`m`, their index) and the mines (`n`, their id) it caught.
+   * It doesn't name the players caught: that would show the shooter's side where they are (older clients ignore it).
+   */
+  | { e: 'emp'; s: number; p: Tuple3; r: number; m: number[]; n: number[] }
   /**
    * A Rewind Mine at `p` was stepped on (Match.sendBack): `t`, each one sent back 3 s, from where to where; `none`: those
    * on it who had no free place to go back to, for whom nothing changed. `pop`: shot, it broke and sent no one back.
