@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_e63cv3dwfds2atci",
-      "revision": 119,
-      "contentHash": "sha256:21a055413091bb71771d5b54c0dc13223faad724823e6090f11d71c3543081ec",
+      "versionId": "v_qfzgvkku7dmfcfks",
+      "revision": 124,
+      "contentHash": "sha256:a1eafcb3b0dcc5bcf40b635886dd70dcf2af0b34c15a97f866e21dc3e547b0eb",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T01:56:16.202Z"
+      "releasedAt": "2026-12-26T17:17:00.678Z"
     },
     "category": "modern"
   },
@@ -17088,20 +17088,42 @@
     },
     {
       "id": "block_fozmvwzyda",
-      "kind": "block",
       "position": [
         -140.14,
         -0.5,
         -67.875
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.56,
         1.12,
         0.29
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ib5aow97be",
+      "kind": "block",
+      "position": [
+        42.95,
+        -0.02,
+        -28.58
+      ],
+      "yaw": 0,
+      "size": [
+        2.1,
+        0.1,
+        0.16
+      ],
+      "material": "core.stone_trim",
+      "tint": "#b9b5aa",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -20300,8 +20322,18 @@
       "rotation": 1,
       "mirror": false,
       "overrides": {
+        "hide": [
+          18
+        ],
+        "paint": {
+          "31": {
+            "material": "core.stone_trim",
+            "tint": "#8f8a80"
+          }
+        },
         "options": {
-          "rails": "metal"
+          "rails": "metal",
+          "front": "arched"
         }
       }
     },
@@ -20312,7 +20344,12 @@
       "y": -4,
       "z": 0,
       "rotation": 3,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "slits": "yes"
+        }
+      }
     },
     {
       "id": "setpiece_7zliuyad5d",
@@ -20321,7 +20358,12 @@
       "y": -4,
       "z": 0,
       "rotation": 2,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "slits": "yes"
+        }
+      }
     },
     {
       "id": "setpiece_ka6c1w4v2q",
@@ -20330,7 +20372,13 @@
       "y": -8,
       "z": 0,
       "rotation": 1,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "south": "registrar",
+          "north": "meeting"
+        }
+      }
     },
     {
       "id": "setpiece_crm2m21nqd",
@@ -20342,7 +20390,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "offices": "shut"
+          "offices": "shut",
+          "south": "waiting"
         }
       }
     },
@@ -20353,7 +20402,12 @@
       "y": -6,
       "z": 0,
       "rotation": 1,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "north": "duty"
+        }
+      }
     },
     {
       "id": "setpiece_7vevd6fa7q",
@@ -20383,7 +20437,9 @@
           "hall": "plain",
           "offices": "shut",
           "walls": "solid",
-          "end": "east"
+          "end": "east",
+          "south": "records",
+          "pictures": "scenes"
         }
       }
     },
@@ -20398,7 +20454,10 @@
       "overrides": {
         "options": {
           "hall": "plain",
-          "walls": "solid"
+          "walls": "solid",
+          "south": "duty",
+          "north": "records",
+          "pictures": "officers"
         }
       }
     },
@@ -20414,7 +20473,9 @@
         "options": {
           "hall": "plain",
           "offices": "shut",
-          "walls": "solid"
+          "walls": "solid",
+          "south": "meeting",
+          "pictures": "scenes"
         }
       }
     },
@@ -20428,7 +20489,10 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "hall": "plain"
+          "hall": "plain",
+          "south": "commandant",
+          "north": "meeting",
+          "pictures": "officers"
         }
       }
     },
@@ -20443,7 +20507,9 @@
       "overrides": {
         "options": {
           "hall": "plain",
-          "offices": "shut"
+          "offices": "shut",
+          "south": "registrar",
+          "pictures": "scenes"
         }
       }
     },
@@ -20458,7 +20524,9 @@
       "overrides": {
         "options": {
           "hall": "plain",
-          "offices": "shut"
+          "offices": "shut",
+          "south": "records",
+          "pictures": "officers"
         }
       }
     },
@@ -20472,7 +20540,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "roomDoors": "slim"
+          "roomDoors": "slim_room",
+          "furniture": "set"
         }
       }
     },
@@ -20486,7 +20555,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "roomDoors": "slim"
+          "roomDoors": "slim_room",
+          "furniture": "set"
         }
       }
     },
@@ -20500,7 +20570,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "roomDoors": "slim"
+          "roomDoors": "slim_room",
+          "furniture": "set"
         }
       }
     },
@@ -20514,7 +20585,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "roomDoors": "slim"
+          "roomDoors": "slim_room",
+          "furniture": "set"
         }
       }
     },
@@ -20625,7 +20697,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "wayIn": "door"
+          "wayIn": "door",
+          "north": "registrar"
         }
       }
     },
@@ -20815,21 +20888,6 @@
       "overrides": {
         "options": {
           "east": "open"
-        }
-      }
-    },
-    {
-      "id": "setpiece_rjf1ygdbb9",
-      "piece": "setpiece.entrance_porch",
-      "x": 6,
-      "y": -3,
-      "z": 0,
-      "rotation": 2,
-      "mirror": false,
-      "overrides": {
-        "options": {
-          "head": "crenellated",
-          "form": "bay"
         }
       }
     },
@@ -21480,6 +21538,15 @@
       "seat": {
         "mode": "free"
       }
+    },
+    {
+      "id": "setpiece_hfjecl363l",
+      "piece": "setpiece.broad_porch",
+      "x": 6,
+      "y": -3,
+      "z": 0,
+      "rotation": 2,
+      "mirror": false
     }
   ],
   "setPieceDefs": [

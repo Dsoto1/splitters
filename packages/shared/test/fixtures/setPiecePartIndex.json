@@ -71,5 +71,7 @@
  "setpiece.pool_locker_wing#26": "prop prop.hm_toilet",
  "setpiece.pool_locker_wing#35": "prop prop.hm_shower",
  "setpiece.pool_locker_wing#36": "prop prop.hm_shower",
- "setpiece.pool_locker_wing#37": "prop prop.hm_toilet"
+ "setpiece.pool_locker_wing#37": "prop prop.hm_toilet",
+ "setpiece.stair_end_bay_roof#18": "prop kit.door.oak_open",
+ "setpiece.stair_end_bay_roof#31": "block 8x0.2x8 core.pbr_plaster_white"
 }
