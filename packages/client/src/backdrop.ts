@@ -1,4 +1,3 @@
-import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -66,7 +65,15 @@ export class BackdropVisuals {
     /** The side of the land's mixed pictures (outsideGround.ts). */
     private readonly mixSize = MIX_SIZE,
   ) {
-    this.restored = scene.getEngine().onContextRestoredObservable.add(() => this.outside?.again());
+    // The engine outlives a match's scene (MapMaker's view after a Test), and a match's view lets its scene go without
+    // disposing this: the watch goes with the scene too, or the engine keeps the ended match in memory.
+    const engine = scene.getEngine();
+    const back = engine.onContextRestoredObservable.add(() => this.outside?.again());
+    const gone = scene.onDisposeObservable.addOnce(() => this.stopWatching());
+    this.stopWatching = () => {
+      engine.onContextRestoredObservable.remove(back);
+      scene.onDisposeObservable.remove(gone);
+    };
   }
 
   /** Props dressing the belt past the border (dropped with the rest). */
@@ -307,12 +314,12 @@ export class BackdropVisuals {
     this.disposeSky();
     this.disposeScenery();
     this.dropOutside();
-    this.scene.getEngine().onContextRestoredObservable.remove(this.restored);
+    this.stopWatching();
   }
 
   /** The land's mixed pictures (outsideGround.ts) and the material of its own that shows them, kept while the ground stays the same: MapMaker draws the land again with every stroke at its edge. */
   private outside: { ground: string; made: { mix: MixedGround; mat: StandardMaterial } | null; land: Mesh; uvs: readonly number[]; gone: boolean; again: () => void } | null = null;
-  private readonly restored: Observer<AbstractEngine>;
+  private readonly stopWatching: () => void;
 
   /**
    * Draws the land past the border in the ground's material as the map has it; where that ground's picture is uneven
