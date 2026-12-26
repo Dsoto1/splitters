@@ -77,3 +77,62 @@ It runs inside the three seconds of countdown, so nobody waits longer.
 1. **Don't build an easing at respawns and rounds.** It would change every respawn on 67 maps for a crossing none of them has.
 2. **Mercy Ward has no margin on Low.** It is the owner's map: whether its four starts in the white corridor are turned or stay is for the owner, not for me. Easing in only there would be a rule for one map, which we don't do.
 3. If you want a guard, the count can become a check that runs when a map's starts or lights change. Not built.
+
+## Built: 0.8 s with Reduce flashing on (`wip/loading-fade` c15b2187b, 14:35 UTC)
+
+Played at 1920 × 1080 with the page's own fade, Reduce flashing on, noon (line B: 0.25; line A: half the view):
+
+| First view | Setting | A | B at 0.8 s | B at 0.35 s |
+|---|---|---|---|---|
+| Mercy Ward, start 20 | Low | 0.00 | **0.17** | 0.32 |
+| Mercy Ward, start 20 | High | 0.24 | **0.12** | 0.22 |
+| Glasswork Office, start 2 | Low | 0.03 | 0.06 | not played |
+| Glasswork Office, start 2 | High | 0.00 | 0.10 | not played |
+
+- **When you may move and shoot:** unchanged. Six local matches on Rockfall Canyon, setting on and off in turn: 180 ticks
+  from the countdown's start to play every time. The game says "ready" in the same step the fade starts, not after it.
+- **The page didn't always know the setting.** Its mark for calm rules (`html.calm`) was set only by the Custom match screen, so
+  a match from Quick Play or a join link had none of the style sheet's calm rules (this fade; the kill's punch at the crosshair;
+  armour breaking). It is set as the page starts now, with a test.
+- **Flicker check:** `loadfade` in `flashing14`. The two lines alone let 0.35 s through there (0.21: the small window's HUD is
+  dark), so it also holds the rule itself: no quarter second with 60 % of the brightening. 47 % at 0.8 s; 95 % at 0.35 s, which fails.
+
+### The other covers (listed only)
+
+| Cover | How it goes | Onto | B |
+|---|---|---|---|
+| Start-up splash | 0.35 s ease | the menu | 0.00 |
+| 3D view behind the menu, first visit | 0.3 s ease-out | the dark menu scene | 0.00 |
+| MapMaker's first view | 0.3 s ease-out | a new map: its panels and a dark lawn | 0.00 |
+| A guest's first picture, the next map, the next mission | the loading screen: the same rule | the match | as above |
+| Split screen, a change of views | 0.3 s, picture to picture | the match | not measured |
+| A round's restart | hard cut, view to view | the match | counted above |
+| A match's or mission's end | no cover: board and card over the picture | | not measured |
+
+The first three are calculated from pictures at 1280 × 720. MapMaker opening a bright map of your own first was not looked at.
+
+**The other way round is over the line: a hard cut from a bright view to a dark screen.** The line counts darkening too.
+The loading screen comes up at once (next map, next mission), and leaving a match goes to the dark menu at once. Calculated from
+the same pictures as one cut from the view to the loading screen: Mercy Ward start 20 comes to **0.37 on Low** and **0.28 on High**
+(where A is just over as well, 52 %); Glasswork Office is under both. Not played, and nothing built: the lead decides.
+
+### Each way in, seen calm from the first picture (real build, a fresh browser each, Custom match never opened)
+
+| Way in | First picture | Pictures without the mark | The loading fade |
+|---|---|---|---|
+| Quick Play, clicked from the menu | calm | 0 of 422 | 0.8 s ease-out |
+| A join link, a friend's hosted match through a local hub | calm | 0 of 176 | 0.8 s ease-out |
+| Switched off in the pause menu, the next match | | | 0.35 s ease |
+| Switched on again there, the next match | | | 0.8 s ease-out |
+
+### The same kind of fault elsewhere (listed only)
+
+- **Colour vision: a change after a match doesn't reach the next one.** Options writes the saved value itself
+  (`frontEnd.ts` 4598); the game reads it once a page and keeps it (`colourVision.ts` 37). So: play a match, change Colour
+  vision in Options, play again: the old team colours, until the page is reloaded, though Options says "from the next
+  match". Before the first match it works; signed in, the account's value corrects it (`prefSync.ts`). Shown by a unit probe
+  (picked `redgreen`, the game still said `default`), not seen in a match.
+- Read and found right: captions, camera shake and the other combat settings, room lights, frame cap (each writes through the
+  module the game reads); touch and key-hint marks (set as the page starts); touch layout (set by the match's own controls);
+  volume (set as the page starts). There is no text size or contrast setting.
+
