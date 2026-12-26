@@ -83,11 +83,11 @@ The game swaps the models 69 m from the wall and 58 m from the column (coming ba
 alike, and dissolves one into the other in 0.3 s.
 
 What a walker sees, in these frames: nothing jumps. The stones stay where they are, as large and as bright as before: a
-piece's mean colour moves by less than 3 of 255 and its outline by less than a pixel. Only the fine drawing changes: from
-this far the near model's thin joints come and go from one step to the next, and in the lighter model they settle into
-soft, steady lines. The grey fieldstone column changes most to the eye (it loses its dark joints), then the sandstone one
-(it keeps only two of its bands). The first versions did jump, in tone, joints and width; the lighter models now take these
-from the near ones.
+piece's mean colour moves by less than 3 of 255 from one picture to the next and its outline by less than a pixel. Only
+the fine drawing changes: from this far the near model's thin joints come and go from one step to the next, and in the
+lighter model they settle into soft, steady lines. The grey fieldstone column changes most to the eye (it loses its dark
+joints), then the sandstone one (it keeps only two of its bands). The first versions did jump, in tone, joints and
+width; the lighter models now take these from the near ones.
 
 | Going away | Wall, High | Column, High | Wall, Low | Column, Low |
 |---|---|---|---|---|
@@ -98,6 +98,11 @@ from the near ones.
 
 First the change of the piece's mean colour (of 255), then the share of its pixels that change by more than 10. An
 ordinary step of a metre changes 5 to 19 % of them.
+
+**In motion** (High; every frame somebody sees who runs away at 5.2 m/s, 60 frames a second): the change takes 18 or 19
+frames and none of them stands out. Each changes 3 to 5 % of a piece's pixels by more than 10 of 255, at most 9 %; running
+alone changes 0.4 to 4 %, at most 7 %, just before, and under 1 % after. Averaged over the frames on either side, the walls
+keep their tone (within about 1 of 255) and the columns turn a little lighter, by 3 (grey, mossy) to 5 (limestone).
 
 ## What was checked
 
@@ -116,7 +121,8 @@ ordinary step of a metre changes 5 to 19 % of them.
 
 - **A real graphics card.** The game drew these pictures without one, so its speed was not measured, and edges and thin
   joints may look a little different on a player's screen.
-- **The change on a moving screen**: it was judged from still frames, a metre apart and held half way.
+- **The change at full speed on a player's screen**: its frames were taken, looked at and measured one by one; nobody has
+  watched them run.
 - **A real map** with its own sky and neighbours, other players and bots; and a split screen, where the game swaps the
   models at three quarters or half of those distances.
 - **MapMaker's own screen**: the pieces have their pictures in the palette, under "Gothic" beside our other stone walls,
@@ -133,5 +139,9 @@ ordinary step of a metre changes 5 to 19 % of them.
   Low they stand out.
 - **The fieldstone column** is more regular than the rubble of its wall.
 - **On Low** the rough middle of the column's square base shows as a soft lump.
-- **The obelisk at its own size** has thin joints that are a little restless when one walks 40 to 60 m from it, more than
-  today's plain block. The large one is calmer; its joint lines turn into soft bands at 86 m.
+- **Thin joints flicker a little** in the near models when one runs past at 30 m and more: a joint is thinner than a pixel
+  there, and a graphics card gets its shade wrong now and then. In my own test drawing (neither the game nor a real card)
+  the walls do so about a third more than today's wall and the columns two to three times as much as today's plain one;
+  the small obelisk does too, from 40 to 60 m. The lighter models are calm. A setting in the game's own material, which is
+  no part of these samples, would take away more than half of it on all but the fieldstone wall.
+- **The large obelisk's joints** turn into soft bands at 86 m.
