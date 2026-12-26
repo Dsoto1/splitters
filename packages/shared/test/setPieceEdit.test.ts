@@ -17,6 +17,7 @@ import {
   expandSetPieces,
   explodeSetPieceCommand,
   invertCommand,
+  mirrorCommand,
   mirrorPoint,
   mirrorSetPiece,
   mirrorSetPieceCommand,
@@ -173,6 +174,41 @@ describe('set pieces: commands and undo', () => {
           const m = { across, at: [4, 8] as [number, number] };
           const image = ok(mirrorSetPiece(p, m, 8, library.pieces) as SetPiecePlacement | { error: string });
           for (const at of [[0, 0, 0], [2.5, 1, -1.25]] as [number, number, number][]) expect(placePoint(image, def, at), `${bay} ${across} ${rotation}`).toEqual(mirrorPoint(placePoint(p, def, at), m));
+        }
+      }
+    }
+  });
+
+  it('a tile, structures on and off the grid and a prop picked together keep their places to each other, turned and mirrored', () => {
+    const sel = { tiles: ['room_1'], entities: ['crate_1'], setPieces: ['hut_1', 'hut_2'] };
+    /** Where each thing stands from the tile's middle (m), east and north. */
+    const from = (d: MapDocument): [number, number][] => {
+      const t = d.classicStructure.tiles.find((x) => x.id === 'room_1')!;
+      const huts = sel.setPieces.map((id) => d.setPieces!.find((x) => x.id === id)!).map((p) => [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4]);
+      const crate = d.entities.find((x) => x.id === 'crate_1')!.position;
+      return [...huts, [crate[0], crate[2]]].map(([x, z]) => [Math.round((x! - t.x * 8) * 1000) / 1000 + 0, Math.round((z! - t.y * 8) * 1000) / 1000 + 0]);
+    };
+    const flip = (x: number, z: number): [number, number] => [x + 0, z + 0];
+    for (const bay of [[0, 0], [1, 0], [0, 1], [1, 1]] as [number, number][]) {
+      for (const [x, y] of [[2, 0], [3, 1], [4, -2], [-3, 3]] as const) {
+        const doc = applyCommand(base(), ok(placeTileCommand(base(), 'core.room', 0, 0, 0, 0)).command);
+        doc.classicStructure.tiles.find((t) => t.x === 0 && t.y === 0)!.id = 'room_1';
+        const hut = { piece: 'setpiece.bus_shelter', z: 0, rotation: 0 as const, mirror: false };
+        doc.setPieces = [{ ...hut, id: 'hut_1', x, y, bay }, { ...hut, id: 'hut_2', x: -2, y: -3 }];
+        doc.entities.push({ id: 'crate_1', kind: 'prop', model: 'kit.crate.wood', position: [9.5, 0, 13], yaw: 0, scale: 1 } as MapEntity);
+        const [was, what] = [from(doc), `half cells ${bay} at ${x}, ${y}`];
+        let d = doc;
+        for (let turn = 1; turn <= 4; turn++) {
+          const last = from(d);
+          d = applyCommand(d, ok(rotateCommand(d, sel)));
+          // (A quarter turn takes what lies east of the tile to its south.)
+          expect(from(d), `${what}, turn ${turn}`).toEqual(last.map(([dx, dz]) => flip(dz, -dx)));
+          // What takes whole cells only got no half one.
+          expect(d.setPieces!.find((p) => p.id === 'hut_2')).not.toHaveProperty('bay');
+        }
+        for (const across of ['eastWest', 'northSouth', 'point'] as const) {
+          const m = ok(mirrorCommand(doc, sel, { across, at: [3, 5] }, { copy: false }));
+          expect(from(applyCommand(doc, m.command)), `${what}, mirrored ${across}`).toEqual(was.map(([dx, dz]) => flip(across === 'northSouth' ? dx : -dx, across === 'eastWest' ? dz : -dz)));
         }
       }
     }
