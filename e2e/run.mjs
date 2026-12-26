@@ -24410,24 +24410,49 @@ async function charactersFlow(browser, part = 0) {
  * it slid back, the guard's measured underside there), the hand within reach and not slid off the guard's end.
  */
 async function supportHands(browser) {
-  // (A small page: the hands are measured, not looked at, and every pose draws 40 frames in software.)
+  // The hands are measured from the skeleton the page has prepared for the draw (handProbe.ts), not looked at. So once the
+  // page is up its frames are stepped, a sixtieth of a second each as on a 60 Hz screen, and nothing is given to the
+  // graphics: of a hold's 1.0 to 1.4 s, 44 frames, all but 0.2 s was the software renderer drawing them (LONG-FLOWS; 506 s here).
   const page = await (await browser.newContext({ viewport: { width: 96, height: 96 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.addInitScript(() => (window.__freshCheck = true));
+  await page.addInitScript(installFrameClock);
+  // (Before the page's own scripts: the engine keeps the draw calls it finds as it starts.)
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    for (const draw of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[draw] = () => {};
+  });
   await page.goto(`${CLIENT}/?mode=grips&test=1`);
   await page.waitForFunction(() => window.__grips, null, { timeout: T(60000) });
+  await page.evaluate(() => {
+    window.__frameClock.freeze();
+    const turn = new MessageChannel();
+    /** Steps the page's frames until `p` is done, the page's own promises and loads getting their turn between them. */
+    window.__stepped = async (p) => {
+      let done = false;
+      const end = () => (done = true);
+      p.then(end, end);
+      const thrown = [];
+      while (!done) {
+        thrown.push(...window.__frameClock.step(1000 / 60));
+        await new Promise((r) => ((turn.port1.onmessage = r), turn.port2.postMessage(0)));
+      }
+      if (thrown.length) throw new Error(thrown[0]);
+      return p;
+    };
+  });
   const looks = await page.evaluate(() => window.__grips.looks().map((l) => l.id));
   const off = [];
   let held = 0;
   for (const look of looks) {
     // Every look on the rifle (Character Select's gun), every second on the shotgun (the longest reach), every eighth on
-    // the SMG and the sniper rifle too (about 250 s on CI).
+    // the SMG and the sniper rifle too.
     const k = looks.indexOf(look);
     for (const weapon of ['core.rifle', ...(k % 2 === 0 ? ['core.shotgun'] : []), ...(k % 8 === 0 ? ['core.smg', 'core.sniper'] : [])]) {
       const r = await page.evaluate(
         async ([l, w]) => {
-          await window.__grips.pose(l, w, 'third');
+          await window.__stepped(window.__grips.pose(l, w, 'third'));
           const d = window.__grips.drawn();
           return { at: d?.atL ?? null, s: window.__grips.support(), y: window.__grips.hold()?.support?.[1] ?? null };
         },
