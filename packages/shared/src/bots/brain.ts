@@ -6287,6 +6287,8 @@ export class BotBrain {
         this.driveLeft = { left: Infinity, tick };
       }
       let ctl = holding ? { forward: 0, right: 0 } : steer(this.drive, tick, m, aimPt, left);
+      // Stopped by an EMP: it waits for the power, not stuck and not getting nowhere (steer's watch starts again after).
+      const waiting = !!m.stopped;
       // Its speed hint: off the throttle above it.
       if (guided?.speed && (m.speed ?? 0) > guided.speed) ctl = { ...ctl, forward: Math.min(ctl.forward, 0) };
       // A gun ahead on board: its own (or the empty cannon seat's, driverFires), or a crewmate's in a forward arc.
@@ -6326,15 +6328,19 @@ export class BotBrain {
       // its goal read as getting nowhere.)
       const ahead = Math.min(Math.max(this.pathIndex, 1), this.path.length - 1);
       const routeLeft = this.path.length > 1 ? horizontalDistance(m.pos, this.path[ahead]!) + pathLength(this.path.slice(ahead)) : left;
-      if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
+      if (waiting) {
+        this.drive = freshDrive();
+        this.driveLeft = { left: Infinity, tick };
+      } else if (tick - this.driveLeft.tick >= TICK_RATE * DRIVE_PROGRESS_SECONDS) {
         if (!fireAt && !engaging && routeLeft > this.driveLeft.left - DRIVE_MIN_PROGRESS) this.drive.stuck = true;
         this.driveLeft = { left: routeLeft, tick };
       } else if (this.driveLeft.left === Infinity) this.driveLeft = { left: routeLeft, tick };
       // Get out: arrived (and not fighting from it), about to blow (or on fire), stuck for good (a back-out didn't free
       // it), or a fight with no gun (not from a sealed one: inside is the safest place there is).
       if ((left < 14 && !engaging && !resupply) || aboutToBlow(m) || this.drive.stuck || (target && !seat.weapon && !m.sealed && horizontalDistance(m.pos, target.pos) < 22)) leave = true;
+      if (waiting) leave = aboutToBlow(m);
       // (Not over water, or off the walkable ground: out there it would only have to swim back. On it drives till it is.)
-      if (this.routeTooNarrow && !engaging) {
+      if (this.routeTooNarrow && !engaging && !waiting) {
         leave = true;
         this.avoidMounts.set(m.index, tick + TICK_RATE * NO_FIT_SECONDS);
       }
@@ -6377,9 +6383,14 @@ export class BotBrain {
       // the gap alone read every moving vehicle as parked for good, and riders got out as soon as the driver set off.)
       const parked = this.rideIdleSince !== -Infinity && tick - this.rideIdleSince > TICK_RATE * RIDE_PARKED_SECONDS && tick - this.lastTargetTick > TICK_RATE * 4;
       // (A human at the wheel may stop on purpose; a bot driver never parks with riders.)
-      const stuck = driven && !ally.human && noHeadway(this.riderHeadway, m.pos, tick, RIDER_STUCK_TICKS, RIDER_MIN_PROGRESS);
+      const stuck = !m.stopped && driven && !ally.human && noHeadway(this.riderHeadway, m.pos, tick, RIDER_STUCK_TICKS, RIDER_MIN_PROGRESS);
       if (stuck) this.giveUpOn(m.index, tick);
-      if ((!driven && tick - this.noDriverSince >= this.bailDelay) || aboutToBlow(m) || parked || stuck) leave = true;
+      // Stopped by an EMP: it waits for the power with whoever is aboard, unless the thing is about to blow.
+      if (m.stopped) {
+        this.riderHeadway = { pos: null, tick: 0 };
+        this.rideIdleSince = this.noDriverSince = -Infinity;
+        if (aboutToBlow(m)) leave = true;
+      } else if ((!driven && tick - this.noDriverSince >= this.bailDelay) || aboutToBlow(m) || parked || stuck) leave = true;
       // Still going fast with nobody braking it for us: wait till it slows (an empty one brakes on its own: idleBrake).
       if (leave && !aboutToBlow(m) && ((m.speed ?? 0) > BAIL_SPEED || this.overWater(view, m, tick))) slowing = true;
       if (!fireAt) this.turnToward(m.yaw, 0);
