@@ -31,13 +31,15 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
  * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
  * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan); `inverter` the Gravity
- * Inverter (its own model, the amber stasis cube, glowing steady once armed); `foam` the Barrier Foam Cannon's glob.
+ * Inverter (its own model, the amber stasis cube, glowing steady once armed); `foam` the Barrier Foam Cannon's glob;
+ * `pulse` and `pulseWide` the EMP Pulse Disruptor's orb, little and well charged.
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
   'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter', 'foam', 'rewind',
+  'pulse', 'pulseWide',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -62,7 +64,7 @@ export type RoundImpactLook = (typeof ROUND_IMPACT_LOOKS)[number];
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
   'goo', 'bubble', 'plasma', 'oil', 'blasterBolt', 'voltBolt',
-  'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear', 'foam',
+  'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear', 'foam', 'pulse', 'pulseWide',
 ]);
 
 /**
@@ -626,8 +628,9 @@ export interface WeaponDefinition {
   /**
    * Charge on release (the Hyper Lumen Rifle X): holding the trigger charges for up to `maxTicks`; letting go fires,
    * its damage scaled from `minScale` (a tap) to 1 (a full charge) by how long it was held (chargeScale).
+   * `reach` (the EMP Pulse Disruptor): a full charge's burst reaches this far (m), a tap's its `projectile.emp.radius` (chargedEmp).
    */
-  charge?: { maxTicks: number; minScale: number };
+  charge?: { maxTicks: number; minScale: number; reach?: number };
   /**
    * A cone of force instead of a round (the Repulsion Cannon): everyone within `range` m and `angle` degrees (the cone's
    * full width) in sight is thrown `push` m/s away and `lift` m/s up, full at 2 m, a third at `range` (Match.coneBlast).
@@ -937,6 +940,11 @@ export function hitZone(feet: Vec3, y: number, height: number = PLAYER.height): 
 export function chargeScale(charge: { maxTicks: number; minScale: number }, held: number): number {
   const f = Math.min(1, Math.max(0, held) / charge.maxTicks);
   return charge.minScale + (1 - charge.minScale) * f;
+}
+
+/** A charged EMP's round after `held` ticks of charge: how far its burst reaches, and with it the orb's look (`charge.reach`). */
+export function chargedEmp(def: Pick<WeaponDefinition, 'charge' | 'projectile'>, held: number): ProjectileSpec {
+  return def.projectile!;
 }
 
 export function zoneMultiplier(zone: HitZone, headshot: number = HEAD_MULTIPLIER): number {

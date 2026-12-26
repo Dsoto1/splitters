@@ -813,6 +813,21 @@ function proceduralModel(scene: Scene, path: string, shape: HullShape = { boxes:
     box('crossV2', [0.205, 0.11, 0.04], [0, 0, 0.05], red);
     box('handle', [0.05, 0.03, 0.1], [0, 0.09, 0.05], dark);
   }
+  if (path === 'procedural/emp') {
+    // The EMP Pulse Disruptor's stand-in: a stocked emitter whose muzzle is an open ring in three arcs (barrel along +z).
+    const shell = material('shell', '#3a3f46');
+    const dark = material('dark', '#1f2327');
+    const line = material('line', '#5fd0e6');
+    box('body', [0.09, 0.11, 0.4], [0, 0.03, -0.02], shell);
+    box('neck', [0.05, 0.05, 0.12], [0, 0.04, 0.23], dark);
+    box('stock', [0.05, 0.1, 0.2], [0, 0, -0.32], dark);
+    box('grip', [0.04, 0.12, 0.05], [0, -0.08, -0.13], dark);
+    box('strip', [0.095, 0.012, 0.3], [0, 0.05, 0], line);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
+      box(`arc${i}`, [0.055, 0.055, 0.03], [Math.cos(a) * 0.07, 0.04 + Math.sin(a) * 0.07, 0.32], dark);
+    }
+  }
   if (path === 'procedural/foam_cannon') {
     // The Barrier Foam Cannon's stand-in: a stocked launcher, a wide open muzzle, two tanks under it (barrel along +z).
     const shell = material('shell', '#d9d6cc');
