@@ -155,7 +155,13 @@ for (const arg of maps) {
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${URL0}/?offline=${id}&test=1&god=1${process.env.PERFOFF ? `&perfoff=${process.env.PERFOFF}` : ''}`, { waitUntil: 'commit', timeout: 120000 }); // (PERFOFF=kitone: without a saving that has a switch)
-  await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__cs.view.environment, null, { timeout: 400000 });
+  const playing = await page.waitForFunction(() => window.__match && window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__cs.view.environment, null, { timeout: +(process.env.WAIT ?? 400) * 1000 }).then(() => true, () => false);
+  if (!playing) { // (a map that never comes to play here is named and left out, not the end of all the others)
+    console.log(`${id}, ${quality}: NOT COUNTED, never came to play: ${await page.evaluate(() => JSON.stringify({ match: !!window.__match, phase: window.__cs?.phase?.(), things: window.__cs?.local?.inventory?.size, plants: !!window.__cs?.view?.environment, says: document.body.innerText.slice(0, 200) })).catch((e) => e.message)} ${errors.slice(0, 2).join(' | ')}`);
+    process.exitCode = 1;
+    await browser.close();
+    continue;
+  }
   await page.evaluate(setUp, FACTOR);
   await sleep(3000);
   const views = (file ? JSON.parse(readFileSync(file, 'utf8')) : await page.evaluate(places)).filter((v) => !process.env.ONLY || process.env.ONLY.split(';').includes(v.name)), rows = [], control = [], loaded = Date.now();
