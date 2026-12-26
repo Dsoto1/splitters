@@ -85,7 +85,7 @@ Shingle Point and The Spillway none.
 - The first form of 4 was measured here (its limit 0.5 m, now 0.45 m); two matches with the final form: none drowned.
 - Test: `botUpForAir.test.ts`: a bot under 4.5 m of water drowns twice in a minute today, never with the patch.
 
-## Ways out of the lake (`6-bed-exits-trial`, 15:45 UTC)
+## Ways out of the lake (`6-bed-exits-trial`, 15:35 UTC)
 
 **The links do what they should.** From a bed that no route leaves, a body walks straight out over the edge with the real movement; where it reaches dry ground in play, a
 one-way link goes in (`nav/bedExits.ts`, 86 lines; one call where the route map is built; the key only on maps with deep water).
@@ -110,8 +110,9 @@ a match drown there instead of getting stuck.
 
 **What the rest is** (`water/sticks.mts`, four of these matches, 433 stuck recoveries in the water): a route out led from the very spot in all 433. What is missing is the choice:
 
-1. **62 % are in a fight, 23 % hold their goal, 11 % are working loose.** A swimmer fights on in the water, or stays on station there.
-2. **Bots now also step in after a swimming enemy** (29 of 274 stays). `NavWorld.escapes` lets a bot hop off only onto ground that leads back to the main area, "never down into a
+1. **61 % are in a fight, 23 % are holding a goal, 12 % are working loose.** A swimmer fights on in the water, or stays on station there.
+2. **Bots now also step in after a swimming enemy**: 30 times in the six matches (`water/hops.mts`), all from dry ground into the lake, 25 of them with an enemy swimming at
+   the goal. `NavWorld.escapes` lets a bot hop off only onto ground that leads back to the main area, "never down into a
    pit". The bed was such a pit; with the links it no longer is.
 
 Not built, because it is a third place in `nav/` and a new rule in `brain.ts`: (a) a bot over its depth takes the way out first and shoots as it goes; (b) `escapes` never hops
@@ -151,4 +152,4 @@ Patches 1 to 3 and 5: 110 files (the same and those on vehicles, rivers and lake
 - **`botParkedHull` over 48 matches, same seeds, today against patches 1 to 3:** pushes against the aircraft 0.98 and 1.00 a match (+0.02 ± 0.38; 1.5 allowed),
   walking beside it 5.48 and 4.98 (−0.50 ± 1.20). By sixteens, as the test counts: 0.75, 1.38, 0.81 today; 1.00, 0.94, 1.06 with the patches.
 
-Scripts in `water/`: `drown3.mts`, `ks.py`, `sticks.mts`, `banks.mts`, `loop.mts` (ways out), `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts`, `rt.py`, `stick.mts` (point 3 and the berths), `walkl.mts`, `cost.mts` (patch 4), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).
+Scripts in `water/`: `drown3.mts`, `ks.py`, `sticks.mts`, `hops.mts`, `banks.mts`, `loop.mts` (ways out), `falls.mts`, `ft.py` (point 2), `hull.mts` (the parked aircraft), `drown.mts`, `dt.py`, `ride.mts`, `rt.py`, `stick.mts` (point 3 and the berths), `walkl.mts`, `cost.mts` (patch 4), `climb.mts`, `gap.mts`, `walkst.mts`, `lost.mts`, `sr.py` (slopes).
