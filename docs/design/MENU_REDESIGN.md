@@ -382,13 +382,13 @@ Header and footer as on Match Setup; in the header your own portrait (one of the
 | Tabs: CHARACTERS, dark on a slanted cyan tile; ARMORY | 50–196; 220–281 | 244–287; capitals 259–273 |
 | The count, its right end | 713 | capitals 261–273 |
 | Portraits, four across | 55–714, each 155.3 × 147.7, 12.8 between | from 308, 12.2 between |
-| ALL ERAS; SET FAVOURITE (the picture's word is a letter shorter; mono 600, 15) | from 56; to 661 with its star before it | capitals 794–805 |
+| ALL ERAS; SET FAVOURITE (the picture's word is a letter shorter; mono 600, 15) | from 55; from 567 with its star to 713 | capitals 794–805 |
 | The stage: the painting's box | 615–1600 | 87–837 |
-| The ring; where the figure's feet stand in it | 1206–1525; 1365.6 | 684–734; 696 |
+| The ring; where the figure's feet stand in it | 1206–1525; 1365.6 | 682–732; 695 |
 | DRAG TO ROTATE between the two turn signs | 1303–1428; 1247–1269, 1463–1486 | 767–788 |
 | Who is shown: the plate, 31.5 high | from 782 | 486–517 |
 | the name (900 italic, 52.8); the text (Barlow 600, 20.8, lines 26.6 apart) | from 783 | capitals 536–573; from 597 |
-| the weapon's card (cyan line of 3 on its left), or EQUIP (900 italic, 25.4) | 782–1217; from 783 | 660–738; 656–707 |
+| the weapon's card (cyan line of 3 on its left), or EQUIP (900 italic, 25.4) | 782–1218; from 783 | 659–738; 656–707 |
 
 The words have 300 units from the plate down; what needs more (a third line, variants) reaches further up over the painting, on a dark halo of its own.
 Rio's beak comes down to there: with him they begin 54 lower, as drawn (`low` in `content/character-art.json`).
@@ -397,7 +397,7 @@ Rio's beak comes down to there: with him they begin 54 lower, as drawn (`low` in
 
 Kicker and title as on Match Setup's phone page, tabs 134–178. The stage from 187, 317 high, over the whole width: the ring's middle at 288 (74 %), its line at 448, the
 turn signs at 473. Portraits three across, 116.7 × 101.5, 6.6 between; four rows show and the rest scrolls in its place (at the list's end the page goes on). ALL ERAS and
-SET FAVOURITE 962–970. The plate 1003–1028, the name's capitals 1041–1065, the text from 1080 (lines 21 apart), EQUIP 1109–1160 or the card 1136–1200. What is smaller
+SET FAVOURITE 962–970. The plate 1003–1028, the name's capitals 1041–1065, the text from 1080 (lines 20.4 apart), EQUIP 1109–1160 or the card 1136–1200. What is smaller
 than 12 px in the picture (tabs' and tiles' names, the count, the foot line, the plate, the card's words) is 12 with us, as everywhere on a touch screen.
 While one types into the search, the stage and the slim bar make room, so that what is found stands over the keyboard; a portrait tapped, they are back.
 **The list runs on under the window's edge and the slim bar.** What shows of it ends where the page's `scroll-padding-bottom` begins (64 px and the phone's own lower edge): it opens on

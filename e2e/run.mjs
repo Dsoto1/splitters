@@ -11416,7 +11416,7 @@ const chooseMissed = () => {
     const chips = at('#char-variants');
     if (!chips.hidden && r.top - Math.max(...[...chips.children].map((c) => box(c).bottom)) < 5) wrong.push('the variants on the button');
     const armory = b.id === 'char-weapon' && box(b.lastElementChild);
-    if (armory && ['small', 'b'].some((q) => words(b.querySelector(q)).right > armory.left - 4)) wrong.push('the weapon on ARMORY');
+    if (armory && [...b.querySelectorAll('small, b')].some((w) => words(w).right > armory.left - 4 || w.scrollWidth > w.clientWidth + 1)) wrong.push('the weapon on ARMORY, or cut');
     return wrong.length ? [`${id} ${wrong.join(', ')}`] : [];
   });
   collection.tell(scene.look);

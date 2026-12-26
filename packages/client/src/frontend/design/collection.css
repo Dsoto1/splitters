@@ -32,6 +32,7 @@
 #menu .tt-design .c-tab.on { color: var(--d-navy); background: var(--d-cyan); clip-path: polygon(calc(var(--u) * 10.4) 0, 100% 0, calc(100% - var(--u) * 10.4) 100%, 0 100%); cursor: default; }
 #menu .tt-design .c-tab > span { position: relative; top: calc(var(--d-low) * 0.5 - var(--u) * 1.7); }
 #menu .tt-design .c-tabs .d-find { margin: 0 calc(var(--u) * 4) 0 auto; }
+#menu .tt-design .c-tabs .d-icon { margin: 0; } /* (The margin that takes no height from a line of text would lift one under 28 px over it.) */
 #menu .tt-design .c-tabs .d-search + .d-find { padding-left: calc(var(--u) * 6); }
 #menu .tt-design .c-count { order: 3; flex: none; font: 700 max(var(--d-min), calc(var(--u) * 18.5)) / 1 var(--d-cond); letter-spacing: 0.046em; margin-right: -0.046em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); text-shadow: var(--c-halo), 0 0 calc(var(--u) * 9) rgb(4 12 24 / 0.9); }
 #menu .tt-design .c-tabs .d-find svg { filter: drop-shadow(0 0 calc(var(--u) * 3) rgb(4 12 24 / 0.95)) drop-shadow(0 0 calc(var(--u) * 9) rgb(4 12 24 / 0.9)); }
@@ -175,7 +176,7 @@
 /* Their weapon, and the way to the Armory. */
 #menu .tt-design .c-weapon { display: grid; grid-template-columns: calc(var(--u) * 83.3) minmax(0, 1fr) auto; align-items: center; box-sizing: border-box; width: calc(var(--u) * 436.5); max-width: 100%; height: max(var(--d-hit), calc(var(--u) * 79.2)); margin-top: calc(var(--u) * 15.8); padding: 0 calc(var(--u) * 17.3) 0 calc(var(--u) * 16.1); text-align: left; background: rgb(12 33 50 / 0.95); box-shadow: inset max(2px, calc(var(--u) * 3)) 0 0 var(--d-cyan), inset 0 0 0 1px rgb(48 65 81); }
 #menu .tt-design .c-weapon > span + span { margin-left: calc(var(--u) * 12.4); min-width: 0; }
-#menu .tt-design .c-weapon small { display: block; font: 600 max(var(--d-min), calc(var(--u) * 14.5)) / 1 var(--d-mono); letter-spacing: 0.047em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); }
+#menu .tt-design .c-weapon small { display: block; font: 600 max(var(--d-min), calc(var(--u) * 14.5)) / 1 var(--d-mono); letter-spacing: 0.047em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--d-quiet); }
 #menu .tt-design .c-weapon b { display: block; margin-top: calc(var(--u) * 6.1); font: 700 max(var(--d-min), calc(var(--u) * 20.5)) / 1 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; }
 #menu .tt-design .c-weapon > i { position: relative; top: calc(var(--u) * -1.25); display: flex; align-items: center; gap: calc(var(--u) * 11); margin-left: calc(var(--u) * 12); font: 700 max(var(--d-min), calc(var(--u) * 17.9)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); }
 #menu .tt-design .c-weapon > i svg { width: calc(var(--u) * 14); height: calc(var(--u) * 13); translate: 0 calc(var(--u) * 2.3); }
@@ -305,7 +306,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design.c-finding :is(.c-stage, .d-low) { display: none; }
   /* A finger across turns them, up or down scrolls the page. */
   #menu .tt-design .char-spin { touch-action: pan-y; }
-  #menu .tt-design .spin-bar { left: min(74.1%, 100% - 82px); top: 90.2%; gap: 1.8px; }
+  #menu .tt-design .spin-bar { left: min(74.1%, 100% - 82px); top: min(90.2%, 100% - 21px); gap: 1.8px; }
   #menu .tt-design .spin-label { letter-spacing: 0.053em; }
   #menu .tt-design .spin-btn { width: 40px; }
   #menu .tt-design .spin-btn svg { width: 18px; height: 18px; }
