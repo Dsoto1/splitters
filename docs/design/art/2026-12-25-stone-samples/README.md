@@ -99,10 +99,10 @@ width; the lighter models now take these from the near ones.
 First the change of the piece's mean colour (of 255), then the share of its pixels that change by more than 10. An
 ordinary step of a metre changes 5 to 19 % of them.
 
-**In motion** (High; every frame somebody sees who runs away at 5.2 m/s, 60 frames a second): the change takes 18 or 19
-frames and none of them stands out. Each changes 3 to 5 % of a piece's pixels by more than 10 of 255, at most 9 %; running
-alone changes 0.4 to 4 %, at most 7 %, just before, and under 1 % after. Averaged over the frames on either side, the walls
-keep their tone (within about 1 of 255) and the columns turn a little lighter, by 3 (grey, mossy) to 5 (limestone).
+**In motion** (High and Low; every frame somebody sees who runs away at 5.2 m/s, 60 frames a second): the change takes 18
+or 19 frames and none of them stands out. Each changes 3 to 5 % of a piece's pixels by more than 10 of 255, at most 10 %;
+running alone changes 0.4 to 8 %, at most 12 %, just before, and under 2 % after. Averaged over the frames on either side,
+the walls keep their tone (within 2 of 255) and the columns turn a little lighter, by 3 to 6.
 
 ## What was checked
 
@@ -139,9 +139,10 @@ keep their tone (within about 1 of 255) and the columns turn a little lighter, b
   Low they stand out.
 - **The fieldstone column** is more regular than the rubble of its wall.
 - **On Low** the rough middle of the column's square base shows as a soft lump.
-- **Thin joints flicker a little** in the near models when one runs past at 30 m and more: a joint is thinner than a pixel
-  there, and a graphics card gets its shade wrong now and then. In my own test drawing (neither the game nor a real card)
-  the walls do so about a third more than today's wall and the columns two to three times as much as today's plain one;
-  the small obelisk does too, from 40 to 60 m. The lighter models are calm. A setting in the game's own material, which is
-  no part of these samples, would take away more than half of it on all but the fieldstone wall.
+- **Thin joints flicker a little** in the near models when one runs far off, where a joint is thinner than a pixel. From
+  one frame to the next, 56 to 69 m away, 0.4 to 4 % of a piece's pixels change by more than 10 of 255 on High and 2 to
+  8 % on Low, most on the fieldstone wall; today's darker and plainer wall and column stay under 1 %. The small obelisk
+  does it too, from 40 to 60 m (seen, not counted). The lighter models are calm. Part of it is how a graphics card
+  shades faces narrower than a pixel. A setting in the game's own material, which is no part of these samples, may take
+  much of it away; so far that was only tried in a test drawing outside the game.
 - **The large obelisk's joints** turn into soft bands at 86 m.
