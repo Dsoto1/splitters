@@ -1,3 +1,4 @@
+import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -79,13 +80,19 @@ class SeaSkyPlugin extends MaterialPluginBase {
   }
 
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    return { ubo: [{ name: 'seaSky', size: 4, type: 'vec4' }], fragment: '#ifdef SEASKY\nuniform vec4 seaSky;\n#endif\n' };
+    return { ubo: [{ name: 'seaSky', size: 4, type: 'vec4' }, { name: 'seaBody', size: 4, type: 'vec4' }], fragment: '#ifdef SEASKY\nuniform vec4 seaSky;\nuniform vec4 seaBody;\n#endif\n' };
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
     const sky = this.sky();
     if (!sky) return;
-    ubo.updateFloat4('seaSky', sky.level, SEA_SHINE, 0, 0);
+    ubo.updateFloat4('seaSky', sky.level, SEA_SHINE, SEA_ALIKE[0], SEA_ALIKE[1]);
+    // How light it is, as the map's water has it (WaterVisuals.bind).
+    const scene = this._material.getScene();
+    const sun = scene.getLightByName('sun') as DirectionalLight | null;
+    const down = sun ? Math.max(0, -sun.direction.y / (sun.direction.length() || 1)) : 0.89;
+    const light = Math.min(1.4, (scene.getLightByName('hemi')?.intensity ?? 0.8) * 0.75 + (sun?.intensity ?? 0.6) * 0.35 * down);
+    ubo.updateFloat4('seaBody', WATER_DEEP.r, WATER_DEEP.g, WATER_DEEP.b, light);
     ubo.setTexture('seaSkySampler', sky);
   }
 
@@ -98,18 +105,43 @@ class SeaSkyPlugin extends MaterialPluginBase {
     const eye = wgsl ? 'scene.vEyePosition.xyz' : 'vEyePosition.xyz';
     const at = wgsl ? 'fragmentInputs.vPositionW' : 'vPositionW';
     const own = wgsl ? 'uniforms.seaSky' : 'seaSky';
+    const body = wgsl ? 'uniforms.seaBody' : 'seaBody';
+    const v3 = wgsl ? 'vec3f' : 'vec3';
     const uv = `${v2}(atan${wgsl ? '2' : ''}(-seaV.z, -seaV.x) / ${(2 * Math.PI).toFixed(6)} + 0.5, acos(clamp(seaV.y, -1.0, 1.0)) / ${Math.PI.toFixed(6)})`;
     const read = wgsl ? `textureSample(seaSkySampler, seaSkySamplerSampler, ${uv})` : `texture2D(seaSkySampler, ${uv})`;
     // (The sea lies flat: the ray back off it is the ray to the eye turned round, but for its height. From below: nothing.)
+    // (Halfway to the water's shallow colour at the most: there one sees the sand through that water, never through this.)
     const lines = `#ifdef SEASKY
+${wgsl ? 'var seaRaw: vec3f' : 'vec3 seaRaw'} = ${body}.rgb;
+#ifdef VERTEXCOLOR
+seaRaw = mix(seaRaw, ${v3}(${WATER_SHALLOW.asArray().map((n) => n.toFixed(4)).join(', ')}), clamp((${wgsl ? 'fragmentInputs.' : ''}vColor.r - ${SEA_DEEP.r.toFixed(4)}) / ${(SEA_SHALLOW.r - SEA_DEEP.r).toFixed(4)}, 0.0, 1.0) * 0.5);
+#endif
 ${let3} seaV = normalize(${eye} - ${at});
 ${let1} seaF = (0.02 + 0.98 * pow(1.0 - clamp(seaV.y, 0.0, 1.0), 5.0)) * ${own}.y * step(0.0, seaV.y);
-color = ${wgsl ? 'vec4f' : 'vec4'}(mix(color.rgb, ${read}.rgb * ${own}.x, seaF), color.a);
+${let3} seaR = ${read}.rgb * ${own}.x;
+color = ${wgsl ? 'vec4f' : 'vec4'}(mix(color.rgb, seaR, seaF), color.a);
+seaRaw = mix(seaRaw * ${body}.w, seaR, seaF);
+#endif
+`;
+    // The map's own water has its own colour and light and finishes them itself (waterVisuals.ts `aces`, and on High as they
+    // are), lighter than the engine does: so does this near it, passing into the engine's far out, where it meets the sky.
+    const varOf = (kind: string) => (wgsl ? 'var' : kind);
+    const finish = `#ifdef SEASKY
+${varOf('vec3')} seaC = seaRaw;
+#ifdef FOG
+seaC = mix(${wgsl ? 'uniforms.vFogColor' : 'vFogColor'}, seaC, CalcFogFactor());
+#endif
+#ifndef IMAGEPROCESSINGPOSTPROCESS
+seaC = seaC * 1.15;
+seaC = clamp((seaC * (2.51 * seaC + 0.03)) / (seaC * (2.43 * seaC + 0.59) + 0.14), ${v3}(0.0), ${v3}(1.0));
+#endif
+color = ${wgsl ? 'vec4f' : 'vec4'}(mix(seaC, color.rgb, smoothstep(${own}.z, ${own}.w, distance(${eye}, ${at}))), color.a);
 #endif
 `;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: wgsl ? '#ifdef SEASKY\nvar seaSkySamplerSampler: sampler;\nvar seaSkySampler: texture_2d<f32>;\n#endif\n' : '#ifdef SEASKY\nuniform sampler2D seaSkySampler;\n#endif\n',
       CUSTOM_FRAGMENT_BEFORE_FOG: lines,
+      CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: finish,
     };
   }
 }
@@ -118,6 +150,15 @@ RegisterClass('BABYLON.SeaSkyPlugin', SeaSkyPlugin);
 
 /** How much of the sky the sea reflects where one looks along it (waterVisuals.ts SURFACE.water.reflect). */
 const SEA_SHINE = 0.85;
+/** The sea outside's own colours, far from the land and along it. */
+const SEA_DEEP = Color3.FromHexString('#1f4f6b');
+const SEA_SHALLOW = Color3.FromHexString('#3f8a9c');
+/** The map's own water (scenarioVisuals.ts LIQUID_LOOKS.water) where it is deep and where it is shallow, as waterVisuals.ts makes them of it. */
+const WATER = Color3.FromHexString('#3f8fb0');
+const WATER_DEEP = WATER.scale(0.22).add(new Color3(0, 0.02, 0.05));
+const WATER_SHALLOW = Color3.Lerp(WATER, new Color3(0.75, 0.9, 0.92), 0.25);
+/** How far from the eye (m) the sea is finished like the map's water, and from where on like everything else. */
+const SEA_ALIKE = [200, 900] as const;
 
 /** Whether the sea outside is drawn to match the map's own water: Medium and High (`?perfoff=seasky`: as before). */
 const matched = (): boolean => loadGraphicsQuality() !== 'low' && perfOn('seasky');
@@ -186,7 +227,8 @@ export function seaAroundWater(sea: { p: number[]; c: number[]; i: number[] }, l
         inside = keep.length > 2 && keep.some((q) => past(q) < -1e-6) ? keep : [];
         if (!inside.length) break;
       }
-      if (inside.length) put(inside, level - UNDER);
+      // (Deep all over: a shallow's light colour would show up through the water.)
+      if (inside.length) put(inside.map((q) => [q[0]!, q[1]!, q[2]!, SEA_DEEP.r, SEA_DEEP.g, SEA_DEEP.b]), level - UNDER);
     }
     [sea.p, sea.c, sea.i] = [p, c, out];
   }
@@ -240,8 +282,7 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
   const grass = Color3.FromHexString(opts.snowy ? '#e8ecf0' : '#7f9a52');
   const scrub = Color3.FromHexString(opts.snowy ? '#d6dbe0' : '#b8b27a');
   const rock = Color3.FromHexString(opts.snowy ? '#8a929c' : '#8d8a84');
-  const deep = Color3.FromHexString('#1f4f6b');
-  const shallow = Color3.FromHexString('#3f8a9c');
+  const [deep, shallow] = [SEA_DEEP, SEA_SHALLOW];
   const forest: CoastMade['forest'] = [];
   for (const c of sides) {
     const e = c.edge;
