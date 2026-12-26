@@ -105,8 +105,15 @@ describe('a stand-in goes once the right model is in', () => {
   const RIFLE = 'core.rifle', SHOTGUN = 'core.shotgun';
   const right = (id: string) => getWeapon(id).view.model;
   let standIn: (file: string) => string;
-  /** The files drawn under `node` (each file is one box by its name). */
-  const files = (node: TransformNode | undefined) => (node?.getChildMeshes(false) ?? []).filter((c) => c.getTotalVertices() > 0).map((c) => /(?:guns|weapons|vehicles|turrets)\/[\w.]+glb/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '').filter(Boolean);
+  /** The files drawn under `node`, each once (a file is one box by its name; a weapon's stand-in, several made in code). */
+  const files = (node: TransformNode | undefined) => [
+    ...new Set(
+      (node?.getChildMeshes(false) ?? [])
+        .filter((c) => c.getTotalVertices() > 0)
+        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|medkit|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
+        .filter(Boolean),
+    ),
+  ];
   const nodes = (start: string) => scene.transformNodes.filter((t) => t.name.startsWith(start) && !t.parent?.name.startsWith(start)).length;
   beforeAll(async () => {
     const backups = { ...(await m.mountModelFallbacks()), ...(await (await import('../src/weaponTableLoader.ts')).loadWeaponTable()).MODEL_FALLBACKS };

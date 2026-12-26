@@ -19,6 +19,7 @@ import { madeLater, retrying } from './retryLoad.ts';
 import './gltf.ts';
 import { THROWABLE_DEFS } from '@tiletrigger/shared';
 import { loadWeaponTable } from '../weaponTableLoader.ts';
+import { SHAPE_TONES, weaponShape, type ShapeBox } from './standInShapes.ts';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
@@ -27,6 +28,9 @@ import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
 import { enterMaterials } from './loadedMaterials.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+
+/** A weapon's stand-in made from its own points (standInShapes.ts), by its id. */
+const SHAPE = 'procedural/shape/';
 
 /**
  * Mount models (content/vehicles `fallback`) fall back to the ones they replaced when they fail to load. The vehicle
@@ -111,6 +115,7 @@ export class ModelLibrary {
   /** The file itself, with its own tries (retryLoad.ts); no stand-in. */
   private own(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
     const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
+    if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, weaponShape(getWeapon(path.slice(SHAPE.length))))));
     if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
     // Behind a match's characters while they load first (loadOrder.ts).
     const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
@@ -660,7 +665,7 @@ export function asNode(mesh: Mesh): TransformNode {
  * Small models built from boxes in code ("procedural/<name>"), for kit we have
  * no model file for. Built into an AssetContainer so they load like any GLB.
  */
-function proceduralModel(scene: Scene, path: string): AssetContainer {
+function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[] = []): AssetContainer {
   const c = new AssetContainer(scene);
   const material = (name: string, hex: string, emissive = 0) => {
     const m = new StandardMaterial(`${path}_${name}`, scene);
@@ -674,14 +679,27 @@ function proceduralModel(scene: Scene, path: string): AssetContainer {
   const root = new TransformNode(`${path}_root`, scene);
   scene.removeTransformNode(root);
   c.transformNodes.push(root);
-  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial) => {
+  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial, turn: { tilt?: number; roll?: number } = {}) => {
     const b = CreateBox(`${path}_${name}`, { width: size[0], height: size[1], depth: size[2] }, scene);
     b.position.set(...at);
+    b.rotation.set(turn.tilt ?? 0, 0, turn.roll ?? 0);
     b.material = m;
     b.parent = root;
     scene.removeMesh(b);
     c.meshes.push(b);
   };
+  const tones = Object.fromEntries([...new Set(shape.map((b) => b.tone))].map((t) => [t, material(t, SHAPE_TONES[t])]));
+  for (const b of shape) box(b.name, b.size, b.at, tones[b.tone]!, b);
+  if (path === 'procedural/frag') {
+    // The frag's stand-in: a dark round body with a light lever on top (guns/frag.glb).
+    const body = material('body', '#3f4a38');
+    const steel = material('steel', '#8b9198');
+    box('body', [0.07, 0.066, 0.05], [0, -0.012, 0], body);
+    box('body2', [0.05, 0.066, 0.07], [0, -0.012, 0], body);
+    box('body3', [0.056, 0.086, 0.056], [0, -0.012, 0], body);
+    box('fuse', [0.026, 0.03, 0.026], [0, 0.04, 0], steel);
+    box('lever', [0.014, 0.075, 0.006], [0, 0.016, 0.04], steel);
+  }
   if (path === 'procedural/spear') {
     // A wooden shaft with a bound grip and an iron head, pointing along +z: the Spear's fallback, laid out like its
     // model (guns/obsidian_spear.glb: 2 m, centred, the grip at z -0.35).

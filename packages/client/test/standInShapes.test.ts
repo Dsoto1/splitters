@@ -84,6 +84,8 @@ describe("a weapon's stand-in is made in code", () => {
       for (const k of ['x', 'y', 'z'] as const) if (min[k] < own.min[k] - 0.02 || max[k] > own.max[k] + 0.02) wrong.push(`${w.id} ${k}: ${min[k].toFixed(3)}..${max[k].toFixed(3)}, ours ${own.min[k].toFixed(3)}..${own.max[k].toFixed(3)}`);
       // As long as ours, near enough: it reads as that gun.
       if (w.view.muzzleAt && w.view.hold.style !== 'melee' && max.z - min.z < (own.max.z - own.min.z) * 0.8) wrong.push(`${w.id}: ${(max.z - min.z).toFixed(2)} m long, ours ${(own.max.z - own.min.z).toFixed(2)}`);
+      // A gun on a stand is as tall and as long as ours, near enough: one finds it, and what one shoots at is there.
+      if (!w.view.muzzleAt && w.view.hold.style !== 'melee' && !w.guard) for (const k of ['y', 'z'] as const) if (max[k] - min[k] < (own.max[k] - own.min[k]) * 0.8) wrong.push(`${w.id} ${k}: ${(max[k] - min[k]).toFixed(2)} m, ours ${(own.max[k] - own.min[k]).toFixed(2)}`);
       const triangles = node.getChildMeshes().reduce((n, m) => n + m.getTotalIndices() / 3, 0);
       if (triangles > 400) wrong.push(`${w.id}: ${triangles} triangles`);
       node.dispose();

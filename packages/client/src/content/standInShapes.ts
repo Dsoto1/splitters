@@ -23,7 +23,14 @@ export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '
 const SIGHT = 0.022;
 
 type P3 = readonly [number, number, number];
-type Shaped = Pick<WeaponDefinition, 'category' | 'kind' | 'guard'> & { view: Pick<WeaponDefinition['view'], 'hold' | 'muzzleAt' | 'modelScale'> };
+type Shaped = Pick<WeaponDefinition, 'category' | 'kind' | 'guard'> & { view: Pick<WeaponDefinition['view'], 'model' | 'hold' | 'muzzleAt' | 'modelScale'> };
+
+/** A gun on a stand has no hands or muzzle to go by: how low, high, far back and far forward its own model reaches, and half its width (m). */
+const STANDS: Readonly<Record<string, readonly [low: number, high: number, back: number, front: number, side: number]>> = {
+  'guns/arc_cannon_turret.glb': [-0.61, 0.61, -0.59, 0.9, 0.41],
+  'guns/sentry_turret.glb': [-0.31, 0.31, -0.74, 0.55, 0.37],
+  'guns/tripod_mg.glb': [-0.32, 0.32, -0.47, 1.02, 0.5],
+};
 
 export function weaponShape(def: Shaped): ShapeBox[] {
   const { hold, muzzleAt, modelScale } = def.view;
@@ -58,10 +65,15 @@ export function weaponShape(def: Shaped): ShapeBox[] {
   }
   if (!muzzleAt) {
     // A gun on a stand (turrets, sentries).
-    add('body', 'body', [0.16, 0.17, 0.36], [0, 0.04, -0.12]);
-    tube('barrel', 'metal', 0.05, 0.05, 0.05, 0.54);
-    add('post', 'metal', [0.06, 0.26, 0.06], [0, -0.17, -0.1]);
-    add('foot', 'grip', [0.3, 0.03, 0.3], [0, -0.29, -0.1]);
+    const [low, high, back, front, side] = STANDS[def.view.model] ?? [-0.3, 0.13, -0.3, 0.54, 0.15];
+    const tall = high - low;
+    const thick = tall * 0.38;
+    const line = high - thick / 2;
+    const nose = back + (front - back) * 0.6;
+    add('body', 'body', [side * 0.8, thick, nose - back], [0, line, (nose + back) / 2]);
+    tube('barrel', 'metal', thick * 0.36, line, nose - 0.02, front);
+    add('post', 'metal', [side * 0.4, tall - thick, side * 0.4], [0, low + (tall - thick) / 2, 0]);
+    add('foot', 'grip', [side * 1.8, tall * 0.08, Math.min(side * 1.8, -2 * back)], [0, low + tall * 0.04, 0]);
     return out;
   }
   const muzzle = muzzleAt as P3;
