@@ -1,0 +1,140 @@
+diff --git a/packages/client/src/game/roomGrid.ts b/packages/client/src/game/roomGrid.ts
+index cba51d56d..84d7ae00c 100644
+--- a/packages/client/src/game/roomGrid.ts
++++ b/packages/client/src/game/roomGrid.ts
+@@ -34,6 +34,8 @@ export class RoomGrid {
+   private readonly nz: number;
+   /** 0: indoors; 1 + quarter metres from the open sky; SOLID. */
+   private readonly cells: Uint8Array;
++  /** The lowest cell of each column that sees the sky (above it all do). */
++  private readonly sky: Int32Array;
+   readonly ms: number;
+ 
+   constructor(boxes: readonly WorldBox[]) {
+@@ -88,8 +90,7 @@ export class RoomGrid {
+       }
+     });
+     // Straight up to the sky: open (1).
+-    /** The lowest cell of each column that sees the sky (above it all do). */
+-    const sky = new Int32Array(nx * nz);
++    const sky = (this.sky = new Int32Array(nx * nz));
+     for (let c = 0; c < nx * nz; c++) {
+       let i = (c + 1) * ny - 1;
+       while (i >= c * ny && g[i]! < SOLID) i--;
+@@ -130,7 +131,13 @@ export class RoomGrid {
+     const on = (i: number, d: number): void => {
+       for (const s of side) step(i, s, d + ALONG);
+       // Across a corner only where both ways round it are free.
+-      for (const [a, b] of cross) if (g[i + a]! < SOLID && g[i + b]! < SOLID && g[i + a + b]! < SOLID && !sill(i + a, a) && !sill(i + b, b)) step(i, a + b, d + ACROSS);
++      if (d + ACROSS > REACH) return;
++      for (const [a, b] of cross) {
++        // (Asked first what is cheap to ask: most corners are filled or nearer already.)
++        const there = g[i + a + b]!;
++        if (there >= SOLID || (there !== 0 && there <= d + ACROSS + 1) || g[i + a]! >= SOLID || g[i + b]! >= SOLID) continue;
++        if (!sill(i + a, a) && !sill(i + b, b)) step(i, a + b, d + ACROSS);
++      }
+     };
+     // From the open only where a column beside it is roofed at that height: below that column's own sky.
+     for (let ix = 1; ix < nx - 1; ix++) for (let iz = 1; iz < nz - 1; iz++) {
+@@ -145,11 +152,12 @@ export class RoomGrid {
+   /**
+    * The grid as a picture in space for the shader: how far indoors each cell is (0-255), rows along y, then z, then x,
+    * cut to where anything is indoors with a cell of open round it. A filled cell takes the mean of the free ones beside
+-   * it, so a face's pixels, asked off the face, blend with nothing foreign. Null: nowhere indoors.
++   * it, so a face's pixels, asked off the face, blend with nothing foreign. `tops`: how far up each row has anything
++   * (z, then x). Null: nowhere indoors.
+    */
+-  volume(): { data: Uint8Array; size: [number, number, number]; origin: [number, number, number]; cell: [number, number, number]; ms: number } | null {
++  volume(): { data: Uint8Array; tops: Int32Array; size: [number, number, number]; origin: [number, number, number]; cell: [number, number, number]; ms: number } | null {
+     const t0 = performance.now();
+-    const { nx, ny, nz } = this;
++    const { nx, ny, nz, sky } = this;
+     const g = this.cells;
+     const lut = new Uint8Array(256);
+     for (let c = 0; c < SOLID; c++) lut[c] = Math.round(255 * inside(c));
+@@ -157,39 +165,38 @@ export class RoomGrid {
+     let x0 = nx, x1 = -1, z0 = nz, z1 = -1, y0 = ny, y1 = -1;
+     for (let ix = 1; ix < nx - 1; ix++) for (let iz = 1; iz < nz - 1; iz++) {
+       const c = (ix * nz + iz) * ny;
+-      let lo = -1, hi = -1;
+-      for (let iy = 1; iy < ny - 1; iy++) {
+-        if (lut[g[c + iy]!]! === 0) continue;
+-        if (lo < 0) lo = iy;
+-        hi = iy;
+-      }
+-      if (lo < 0) continue;
++      // (Most of a map is sky: nothing indoors from there up.)
++      let hi = Math.min(ny - 2, sky[ix * nz + iz]! - 1);
++      while (hi > 0 && lut[g[c + hi]!]! === 0) hi--;
++      if (hi < 1) continue;
++      let lo = 1;
++      while (lut[g[c + lo]!]! === 0) lo++;
+       (x0 = Math.min(x0, ix)), (x1 = Math.max(x1, ix)), (z0 = Math.min(z0, iz)), (z1 = Math.max(z1, iz)), (y0 = Math.min(y0, lo)), (y1 = Math.max(y1, hi));
+     }
+     if (x1 < 0) return null;
+     x0--, y0--, z0--, x1++, y1++, z1++;
+     const w = y1 - y0 + 1, h = z1 - z0 + 1, d = x1 - x0 + 1;
+-    const data = new Uint8Array(w * h * d);
++    const data = new Uint8Array(w * h * d), tops = new Int32Array(h * d);
+     const near = [1, -1, ny, -ny, ny * nz, -ny * nz];
+     for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) {
+       const from = (ix * nz + iz) * ny + y0;
+       const to = ((ix - x0) * h + (iz - z0)) * w;
+       const rim = ix === x0 || ix === x1 || iz === z0 || iz === z1;
+       if (rim) continue;
+-      for (let k = 1; k < w - 1; k++) {
++      for (let k = Math.min(w - 2, sky[ix * nz + iz]! - 1 - y0), first = true; k > 0; k--) {
+         const c = g[from + k]!;
+         if (c < SOLID) {
+-          data[to + k] = lut[c]!;
++          if ((data[to + k] = lut[c]!) && first) (first = false), (tops[(ix - x0) * h + (iz - z0)] = k + 1);
+           continue;
+         }
+         let n = 0, sum = 0;
+         for (const s of near) if (g[from + k + s]! < SOLID) n++, (sum += lut[g[from + k + s]!]!);
+         // (Deep in something thick: a cell further each way.)
+         if (!n) for (const s of near) if ((g[from + k + 2 * s] ?? SOLID) < SOLID) n++, (sum += lut[g[from + k + 2 * s]!]!);
+-        data[to + k] = n ? sum / n : 0;
++        if ((data[to + k] = n ? sum / n : 0) && first) (first = false), (tops[(ix - x0) * h + (iz - z0)] = k + 1);
+       }
+     }
+-    return { data, size: [w, h, d], origin: [this.x0 + x0 * DX, this.y0 + y0 * DY, this.z0 + z0 * DX], cell: [DX, DY, DX], ms: performance.now() - t0 };
++    return { data, tops, size: [w, h, d], origin: [this.x0 + x0 * DX, this.y0 + y0 * DY, this.z0 + z0 * DX], cell: [DX, DY, DX], ms: performance.now() - t0 };
+   }
+ }
+ 
+diff --git a/packages/client/src/game/roomSpace.ts b/packages/client/src/game/roomSpace.ts
+index bc44b5b47..d30135bed 100644
+--- a/packages/client/src/game/roomSpace.ts
++++ b/packages/client/src/game/roomSpace.ts
+@@ -28,7 +28,7 @@ export class RoomSpace {
+ 
+   private constructor(grid: RoomGrid, v: NonNullable<ReturnType<RoomGrid['volume']>>) {
+     const t0 = performance.now();
+-    const { data, size } = v;
++    const { data, tops, size } = v;
+     const [w, h, d] = size;
+     this.from = v.origin;
+     this.cell = v.cell[0];
+@@ -36,11 +36,16 @@ export class RoomSpace {
+     const [bw, bh, bd] = (this.indexSize = size.map((n) => Math.ceil(n / BLOCK)) as Three);
+     this.index = new Uint8Array(bw * bh * bd * 4);
+     const own: number[] = [];
+-    for (let z = 0; z < bd; z++) for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+-      const i = ((z * bh + y) * bw + x) * 4;
+-      const first = data[((z * h + y) * w + x) * BLOCK]!;
+-      if ((first !== 0 && first !== 255) || !one(data, w, h, d, x * BLOCK, y * BLOCK, z * BLOCK, first)) own.push(i);
+-      else this.index[i] = first;
++    for (let z = 0; z < bd; z++) for (let y = 0; y < bh; y++) {
++      // How far up these blocks and their rims have anything: all outdoors over it (index 0).
++      let top = 0;
++      for (let k = Math.max(0, z * BLOCK - 1); k <= Math.min(d - 1, (z + 1) * BLOCK); k++) for (let j = Math.max(0, y * BLOCK - 1); j <= Math.min(h - 1, (y + 1) * BLOCK); j++) top = Math.max(top, tops[k * h + j]!);
++      for (let x = 0; x < bw && x * BLOCK - 1 < top; x++) {
++        const i = ((z * bh + y) * bw + x) * 4;
++        const first = data[((z * h + y) * w + x) * BLOCK]!;
++        if ((first !== 0 && first !== 255) || !one(data, w, h, d, x * BLOCK, y * BLOCK, z * BLOCK, first)) own.push(i);
++        else this.index[i] = first;
++      }
+     }
+     this.blocks = own.length;
+     // As near a cube as they go.
