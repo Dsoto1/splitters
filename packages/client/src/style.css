@@ -1189,15 +1189,17 @@ html.touch .char-spin .spin-label kbd { display: none; }
  * PAUSE-EASE (docs/LOOK.md, "Reduce flashing"): over a bright room the menu's dimming came and went in one frame, nearly
  * the whole screen at once. With Reduce flashing on it is a layer of its own that follows #pause: no script, so nothing
  * can be left behind. Opening, it lies over the game and the HUD, under the menu, which is there from the first frame.
- * Closing, it lies under the HUD, takes no click, and thins fastest at first: the shortest time and the curves that keep
+ * Closing, it lies under the HUD, takes no click, and thins fastest at first: the shortest times and the curves that keep
  * line B of the flicker check at 0.2 or less (its limit is 0.25) in Mercy Ward's white corridor.
  */
 #pause-dim { display: none; }
 @supports selector(:has(*)) {
   html.calm #pause { background: none; }
   /* (Where the menu's card was, the view is let in from the card's own dark: even all over, not the menu's lighter middle.) */
-  html.calm #pause-dim { display: block; position: fixed; inset: 0; pointer-events: none; background: rgba(11, 15, 26, 0.85); opacity: 0; visibility: hidden; transition: opacity 0.4s cubic-bezier(0.15, 0.4, 0.55, 0.75), visibility 0s 0.4s; }
+  html.calm #pause-dim { display: block; position: fixed; inset: 0; pointer-events: none; background: rgba(11, 15, 26, 0.85); opacity: 0; visibility: hidden; transition: opacity 0.5s cubic-bezier(0.15, 0.4, 0.55, 0.75), visibility 0s 0.5s; }
   html.calm #pause-dim:has(~ #pause:not([hidden])) { z-index: 4; background: radial-gradient(circle at 50% 50%, rgba(11, 15, 26, 0.55), rgba(11, 15, 26, 0.85)); opacity: 1; visibility: visible; transition: opacity 0.4s cubic-bezier(0.6, 0, 0.95, 0.5), visibility 0s; }
+  /* The chat and the captions (layer 4 too, and later in the page) go under it with the rest of the HUD, as under the menu's own. */
+  html.calm #hud:has(~ #pause:not([hidden])) :is(#chat, #captions) { z-index: 3; }
   /* The match gone (the menu, MapMaker): at once. */
   html.calm #pause-dim:has(+ #hud[hidden]) { display: none; }
 }
