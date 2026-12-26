@@ -21660,9 +21660,10 @@ async function storyFlow(browser) {
   const onCard = await page.waitForFunction(() => {
     const el = document.getElementById('match-progress');
     const cards = el?.hidden === false ? [...el.querySelectorAll('.mp-unlock.character')] : [];
-    return cards.length ? cards.map((c) => ({ name: c.querySelector('b')?.textContent, pic: c.querySelector('img')?.getAttribute('src')?.split('/').pop() ?? '' })) : null;
+    return cards.length ? cards.map((c) => ({ name: c.querySelector('b')?.textContent, pic: c.querySelector('img')?.getAttribute('src')?.split('/').pop() ?? '', first: c === el.querySelector('.mp-unlock') })) : null;
   }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => []);
-  check(!!promised && onCard.some((c) => c.name === promised && c.pic.startsWith(`${saved?.characters?.[0]}.`)), `the card of the win shows the look the Story list promised (${JSON.stringify({ promised, onCard })})`);
+  const promisedCard = onCard.find((c) => c.name === promised && c.pic.startsWith(`${saved?.characters?.[0]}.`));
+  check(!!promised && !!promisedCard?.first, `the card of the win begins with the look the Story list promised (${JSON.stringify({ promised, onCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-won-card.png`, timeout: T(60000) }).catch(() => {});
   const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
