@@ -360,6 +360,14 @@ describe('who is shown', () => {
     vi.stubGlobal('innerWidth', 1600);
   });
 
+  it('the sheet names the key that throws a grenade, and a touch screen, which has none, leaves it out', () => {
+    press(one('#char-more'));
+    const key = one('.c-kit').querySelector('.c-keys');
+    expect(key?.textContent).toMatch(/^ \(\S+\)$/);
+    expect(readFileSync(new URL('../src/frontend/design/collection.css', import.meta.url), 'utf8')).toMatch(/^html\.touch #menu \.tt-design \.c-keys \{ display: none; \}$/m);
+    press(one('#char-about-close'));
+  });
+
   it('a row of variants wider than its place fades at the end where more of them are, and has the one shown in view', () => {
     press(tile(ZIGGY));
     const row = one('.c-variants');

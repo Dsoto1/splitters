@@ -214,7 +214,8 @@ function about(look: string, o: CharacterCardOptions): HTMLElement[] {
   const kit = kitOf(look, o.match);
   const own = kit.weapons.some((w) => w.own);
   const bot = CHARACTER_PROFILES[look];
-  const start = (text: string, picture: HTMLElement | null = null) => el('li', {}, el('span', { class: 'c-gunbox' }, ...(picture ? [picture] : [])), el('span', { textContent: text }));
+  /** (`key`: what brings it out; a touch screen has none, collection.css.) */
+  const start = (text: string, picture: HTMLElement | null = null, key = '') => el('li', {}, el('span', { class: 'c-gunbox' }, ...(picture ? [picture] : [])), el('span', {}, text, ...(key ? [el('span', { class: 'c-keys', textContent: ` (${key})` })] : [])));
   const loadout = el(
     'ul',
     { class: 'c-kit' },
@@ -224,7 +225,7 @@ function about(look: string, o: CharacterCardOptions): HTMLElement[] {
       return li;
     }),
     ...(kit.randomGun ? [start('A random gun, a new one each life')] : []),
-    start(`${kit.grenades.join(' / ')}${kit.grenades.length > 1 ? ', one each life' : ''} (${keyFor('throw')})`),
+    start(`${kit.grenades.join(' / ')}${kit.grenades.length > 1 ? ', one each life' : ''}`, null, keyFor('throw')),
   );
   return [
     el('h3', { class: 'd-name', textContent: o.name(look) }),
