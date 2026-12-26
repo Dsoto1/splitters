@@ -38,8 +38,8 @@ export class Stage {
   readonly box: HTMLElement;
   private readonly paint = el('div', { class: 'c-paint' });
   private readonly still = el('div', { class: 'c-still' });
-  /** The canvas's place. */
-  private readonly view = el('div', { class: 'c-view' });
+  /** The canvas's place. (Inert: the engine makes its canvas the first thing the Tab key stops at, and there is nothing to do there.) */
+  private readonly view = el('div', { class: 'c-view', inert: true });
   /** A standard body's room, feet to head: the scene stands the figure in it. */
   private readonly body = el('div', { class: 'c-stand' });
   private sizes: ResizeObserver | null = null;

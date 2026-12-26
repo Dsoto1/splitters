@@ -55,8 +55,9 @@ export interface CharacterCard {
 }
 
 const isVariant = (look: string): boolean => !!getLook(look).variantOf;
-/** The sliding row of variants fades over this much at its right end (px, collection.css), beyond the words' edge. */
+/** The sliding row of variants fades over this much at its right end, beyond the words' edge, and at its left end (px, collection.css; there with the focus ring's room). */
 const FADE = 27;
+const FADE_LEFT = 13;
 
 export function characterCard(o: CharacterCardOptions): CharacterCard {
   let at = '';
@@ -110,17 +111,19 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
     variants.classList.toggle('after', variants.scrollWidth - variants.clientWidth - variants.scrollLeft > 4);
   };
   variants.addEventListener('scroll', ends, { passive: true });
-  /** The one shown, in view in that row. */
-  const inView = () => {
-    const on = variants.querySelector('.on')?.getBoundingClientRect();
+  /** One of them whole in that row: the one shown, or the one in focus. */
+  const bring = (chip: Element | null) => {
+    const on = chip?.getBoundingClientRect();
     if (on && variants.scrollWidth > variants.clientWidth) {
       const row = variants.getBoundingClientRect();
-      if (on.left < row.left) variants.scrollLeft += on.left - row.left - 3;
+      if (on.left < row.left + FADE_LEFT) variants.scrollLeft += on.left - row.left - FADE_LEFT;
       else if (on.right > row.right - FADE) variants.scrollLeft += on.right - row.right + FADE;
     }
     ends();
   };
+  const inView = () => bring(variants.querySelector('.on'));
   addEventListener('resize', inView, { signal: o.gone });
+  variants.addEventListener('focusin', (e) => bring(e.target as Element));
 
   const show = (look: string): HTMLElement | null => {
     // (What is pressed here is made anew: the focus stays with it.)

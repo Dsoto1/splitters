@@ -374,8 +374,9 @@ describe('who is shown', () => {
     const chips = all('.char-variant');
     const place = { top: 280, height: 50 };
     /** As a phone on its side has it: the words end at 636, the row 27 px further on, the chips 70 px wide. */
+    const laid = () => chips.forEach((c, i) => (c.spot = { ...place, left: 403 + i * 74 - row.scrollLeft, width: 70 }));
     const turned = () => {
-      chips.forEach((c, i) => (c.spot = { ...place, left: 403 + i * 74 - row.scrollLeft, width: 70 }));
+      laid();
       win.dispatchEvent(new Event('resize'));
       return ['before', 'after'].filter((c) => row.classList.contains(c));
     };
@@ -395,6 +396,13 @@ describe('who is shown', () => {
       chips.forEach((c, i) => c.classList.toggle('on', i === n));
       expect(turned()).toEqual(['before', 'after']);
       expect(403 + n * 74 - row.scrollLeft + 70).toBe(636);
+    }
+    // And so does the one the Tab key or a controller has gone to: the seventh from under the fade, the second from beyond the row's left end.
+    for (const [n, from, left] of [[6, 180, 636 - 70], [1, 200, 413]] as const) {
+      slid(from);
+      laid();
+      row.dispatch('focusin', { target: chips[n] });
+      expect(403 + n * 74 - row.scrollLeft).toBe(left);
     }
   });
 
@@ -632,6 +640,8 @@ describe('a controller', () => {
 
 it('the canvas goes back over the window and the bar is given up as the page goes', async () => {
   open();
+  // (The engine makes its canvas the first thing the Tab key stops at: not here.)
+  expect((one('.c-view') as unknown as HTMLElement).inert).toBe(true);
   Object.assign(one('.c-view'), { clientWidth: 985, clientHeight: 750 });
   await settled();
   expect(asked.place).toHaveBeenLastCalledWith(one('.c-view'));
