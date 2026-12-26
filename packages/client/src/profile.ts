@@ -107,6 +107,19 @@ export async function saveProfile(patch: { username?: string; region?: Region; f
   return profile;
 }
 
+/**
+ * Keep one of the account's small settings (its `prefs`; Options): in the profile this page holds at once, then on the
+ * account. A match that starts before the save is answered, or after it failed, has the new choice, not the account's
+ * old one (game/prefSync.ts), and the next setting saved carries this one along. Signed out: nothing.
+ */
+export function savePref(name: string, value: string): void {
+  if (!currentAccount()) return;
+  const had = cachedProfile();
+  const prefs = { ...had?.prefs, [name]: value };
+  if (had && cache) cache = { sub: cache.sub, profile: { ...had, prefs } };
+  void saveProfile({ prefs }).catch(() => undefined);
+}
+
 /** Whether this account could take `name` ({ ok } or { ok: false, problem }). */
 export async function checkUsername(name: string): Promise<{ ok: boolean; problem?: string }> {
   return (await (await call(`profile/check?name=${encodeURIComponent(name)}`)).json()) as { ok: boolean; problem?: string };

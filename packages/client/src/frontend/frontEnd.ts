@@ -149,12 +149,14 @@ import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';
 import { currentAccount, signIn, signInAvailable, signOut } from '../account.ts';
-import { cachedProfile, checkUsername, loadProfile, myRegion, saveProfile, setRegion } from '../profile.ts';
+import { cachedProfile, checkUsername, loadProfile, myRegion, savePref, saveProfile, setRegion } from '../profile.ts';
 import { installTooltips } from './tooltip.ts';
 import { deviceMaxPlayers, isTouchDevice } from '../touchDevice.ts';
 import { FIRST_PERSON_LABELS, FIRST_PERSON_MODES, FRAME_CAPS, GRAPHICS_QUALITIES, RENDER_SCALES, RENDER_SCALE_LABELS, currentFrameCap, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, saveFirstPersonMode, saveFrameCap, saveGraphicsQuality, saveRenderScale, type FirstPersonMode, type FrameCap, type GraphicsQuality, type RenderScale } from '../game/graphicsSettings.ts';
 import { TWO_LAYOUTS, TWO_LAYOUT_LABELS, loadTwoLayout, phoneTouch, saveTwoLayout, type TwoLayout } from '../game/twoLayout.ts';
 import { loadPerfOverlay, savePerfOverlay } from '../game/perfPrefs.ts';
+import { CAPTION_MODES, captionMode, saveCaptionMode, type CaptionMode } from '../game/captionPrefs.ts';
+import { COLOUR_VISIONS, colourVision, saveColourVision, type ColourVision } from '../game/colourVision.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing } from '../game/reduceFlashing.ts';
 import { ranksOn, saveRanksOn } from '../game/ranksSetting.ts';
 import { MIN_TOUCH_OPACITY, TOUCH_SIZES, TOUCH_SIZE_LABELS, saveTouchLayout, touchLayout, type TouchSize } from '../game/touchLayout.ts';
@@ -4608,24 +4610,22 @@ export class FrontEnd {
     const calmFlashes = el('input', { type: 'checkbox', checked: reduceFlashingSetting() });
     calmFlashes.id = 'opt-reduce-flashing';
     calmFlashes.addEventListener('change', () => saveReduceFlashing(calmFlashes.checked));
-    // Colour vision (game/colourVision.ts, its key written out here to keep that file out of the menu): read as a match
-    // starts; signed in, the account's (the profile's `prefs`) and saved there too, like Sound captions (game/prefSync.ts).
-    const cvNow = (currentAccount() && cachedProfile()?.prefs.colourVision) || storage('tiletrigger.colourVision');
-    const colourVisionSel = el('select', { id: 'opt-colour-vision' }, ...['default', 'redgreen', 'tritan'].map((v, i) => el('option', { value: v, textContent: ['Default', 'Red-green (deuteranopia, protanopia)', 'Tritanopia (blue-yellow)'][i], selected: v === cvNow })));
+    // Colour vision (game/colourVision.ts): read as a match starts; signed in, the account's (the profile's `prefs`) and
+    // saved there too, like Sound captions (game/prefSync.ts). Written through its own file: the match reads the choice
+    // from memory (test/settingWriters.test.ts).
+    const cvNow = (currentAccount() && cachedProfile()?.prefs.colourVision) || colourVision();
+    const colourVisionSel = el('select', { id: 'opt-colour-vision' }, ...COLOUR_VISIONS.map((v, i) => el('option', { value: v, textContent: ['Default', 'Red-green (deuteranopia, protanopia)', 'Tritanopia (blue-yellow)'][i], selected: v === cvNow })));
     colourVisionSel.addEventListener('change', () => {
-      storage('tiletrigger.colourVision', colourVisionSel.value);
-      if (currentAccount()) void saveProfile({ prefs: { ...cachedProfile()?.prefs, colourVision: colourVisionSel.value } }).catch(() => undefined);
+      saveColourVision(colourVisionSel.value as ColourVision);
+      savePref('colourVision', colourVisionSel.value);
     });
-    // Sound captions (game/captionPrefs.ts, its key and event written out here to keep that file out of the menu's
-    // first load): off by default; signed in, the account's (the profile's `prefs`) and saved there too; a match
-    // brings this browser in step with the account as it starts (game/prefSync.ts).
-    const capKey = 'tiletrigger.captions';
-    const capNow = (currentAccount() && cachedProfile()?.prefs.captions) || storage(capKey);
-    const captions = el('select', { id: 'opt-captions' }, ...['off', 'on', 'dir'].map((m, i) => el('option', { value: m, textContent: ['Off', 'On', 'On, with direction'][i], selected: m === capNow })));
+    // Sound captions (game/captionPrefs.ts): off by default; signed in, the account's (the profile's `prefs`) and saved
+    // there too; a match brings this browser in step with the account as it starts (game/prefSync.ts).
+    const capNow = (currentAccount() && cachedProfile()?.prefs.captions) || captionMode();
+    const captions = el('select', { id: 'opt-captions' }, ...CAPTION_MODES.map((m, i) => el('option', { value: m, textContent: ['Off', 'On', 'On, with direction'][i], selected: m === capNow })));
     captions.addEventListener('change', () => {
-      storage(capKey, captions.value);
-      window.dispatchEvent(new Event('tiletrigger:captions'));
-      if (currentAccount()) void saveProfile({ prefs: { ...cachedProfile()?.prefs, captions: captions.value } }).catch(() => undefined);
+      saveCaptionMode(captions.value as CaptionMode);
+      savePref('captions', captions.value);
     });
     // Combat accessibility (game/combatPrefs.ts): aim held or toggled, camera shake, controller vibration; the pause menu has them too.
     const combat = combatPrefs();
