@@ -18,8 +18,9 @@ import { madeLater, retrying } from './retryLoad.ts';
 // Side-effect import: registers the glTF 2.0 loader plugin.
 import './gltf.ts';
 import { THROWABLE_DEFS } from '@tiletrigger/shared';
+import type { MountDef } from '@tiletrigger/shared';
 import { loadWeaponTable } from '../weaponTableLoader.ts';
-import { SHAPE_TONES, weaponShape, type ShapeBox } from './standInShapes.ts';
+import { SHAPE_TONES, mountShape, weaponShape, type HullShape } from './standInShapes.ts';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
@@ -31,14 +32,23 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 /** A weapon's stand-in made from its own points (standInShapes.ts), by its id. */
 const SHAPE = 'procedural/shape/';
+/** A vehicle's, made from its own box, by its id. */
+const HULL = 'procedural/hull/';
+
+/** The vehicles' stand-ins, by the model each is for. */
+function mountStandIns(defs: readonly MountDef[]): Record<string, string> {
+  // (Turrets and sentries: a weapon names the same model, and has its shape: MODEL_FALLBACKS.)
+  return Object.fromEntries(defs.filter((d) => d.model.startsWith('vehicles/')).flatMap((d) => [[d.model, d.fallback ?? `${HULL}${d.id}`], ...(d.wheels ? [[d.wheels.model, 'procedural/tire']] : [])]));
+}
 
 /**
- * Mount models (content/vehicles `fallback`) fall back to the ones they replaced when they fail to load. The vehicle
+ * A vehicle's model that can't be had is drawn as a block hull (standInShapes.ts; its own `fallback` if it names one), its
+ * tires as plain ones. The vehicle
  * table loads only then (or with the match): it is not in the menu's first JS (docs/LOADING.md, "The budget").
  */
 let mountFallbacks: Promise<Readonly<Record<string, string>>> | undefined;
 export const mountModelFallbacks = (): Promise<Readonly<Record<string, string>>> =>
-  (mountFallbacks ??= import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : []))))).catch((e: unknown) => {
+  (mountFallbacks ??= import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => mountStandIns(Object.values(MOUNT_DEFS)))).catch((e: unknown) => {
     mountFallbacks = undefined;
     throw e;
   });
@@ -115,7 +125,8 @@ export class ModelLibrary {
   /** The file itself, with its own tries (retryLoad.ts); no stand-in. */
   private own(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
     const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
-    if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, weaponShape(getWeapon(path.slice(SHAPE.length))))));
+    if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, { boxes: weaponShape(getWeapon(path.slice(SHAPE.length))) })));
+    if (path.startsWith(HULL)) return import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => known(proceduralModel(this.scene, path, mountShape((MOUNT_DEFS as Readonly<Record<string, MountDef>>)[path.slice(HULL.length)]!))));
     if (path.startsWith('procedural/')) return Promise.resolve(known(proceduralModel(this.scene, path)));
     // Behind a match's characters while they load first (loadOrder.ts).
     const own = /^(props|kit|creatures|city|packs|env)\//.test(path);
@@ -665,7 +676,7 @@ export function asNode(mesh: Mesh): TransformNode {
  * Small models built from boxes in code ("procedural/<name>"), for kit we have
  * no model file for. Built into an AssetContainer so they load like any GLB.
  */
-function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[] = []): AssetContainer {
+function proceduralModel(scene: Scene, path: string, shape: HullShape = { boxes: [] }): AssetContainer {
   const c = new AssetContainer(scene);
   const material = (name: string, hex: string, emissive = 0) => {
     const m = new StandardMaterial(`${path}_${name}`, scene);
@@ -679,17 +690,37 @@ function proceduralModel(scene: Scene, path: string, shape: readonly ShapeBox[] 
   const root = new TransformNode(`${path}_root`, scene);
   scene.removeTransformNode(root);
   c.transformNodes.push(root);
-  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial, turn: { tilt?: number; roll?: number } = {}) => {
+  const box = (name: string, size: [number, number, number], at: [number, number, number], m: StandardMaterial, turn: { tilt?: number; roll?: number } = {}, on: TransformNode = root) => {
     const b = CreateBox(`${path}_${name}`, { width: size[0], height: size[1], depth: size[2] }, scene);
     b.position.set(...at);
     b.rotation.set(turn.tilt ?? 0, 0, turn.roll ?? 0);
     b.material = m;
-    b.parent = root;
+    b.parent = on;
     scene.removeMesh(b);
     c.meshes.push(b);
   };
-  const tones = Object.fromEntries([...new Set(shape.map((b) => b.tone))].map((t) => [t, material(t, SHAPE_TONES[t])]));
-  for (const b of shape) box(b.name, b.size, b.at, tones[b.tone]!, b);
+  // (The turning parts by the names a tank's model has: mountVisuals.ts mountTurret.)
+  const part = (name: string, at: [number, number, number] | undefined, on: TransformNode) => {
+    if (!at) return on;
+    const n = new TransformNode(name, scene);
+    scene.removeTransformNode(n);
+    n.position.set(...at);
+    n.parent = on;
+    c.transformNodes.push(n);
+    return n;
+  };
+  const turret = part('turret', shape.turret, root);
+  const parts = { turret, barrel: part('barrel', shape.barrel, turret) };
+  const tones = Object.fromEntries([...new Set(shape.boxes.map((b) => b.tone))].map((t) => [t, material(t, SHAPE_TONES[t])]));
+  for (const b of shape.boxes) box(b.name, b.size, b.at, tones[b.tone]!, b, b.on ? parts[b.on] : root);
+  if (path === 'procedural/tire') {
+    // Any vehicle's tire (its axle along z, as the tire model's; mountVisuals.ts sizes it), eight-sided.
+    const rubber = material('rubber', '#1d1f22');
+    const hub = material('hub', '#6a7078');
+    for (const roll of [0, Math.PI / 4]) box(`tread${roll ? 2 : 1}`, [0.92, 0.38, 0.4], [0, 0, 0], rubber, { roll });
+    for (const roll of [0, Math.PI / 4]) box(`tread${roll ? 4 : 3}`, [0.38, 0.92, 0.4], [0, 0, 0], rubber, { roll });
+    box('hub', [0.3, 0.3, 0.42], [0, 0, 0], hub);
+  }
   if (path === 'procedural/frag') {
     // The frag's stand-in: a dark round body with a light lever on top (guns/frag.glb).
     const body = material('body', '#3f4a38');

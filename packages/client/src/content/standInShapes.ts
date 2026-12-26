@@ -1,4 +1,4 @@
-import type { WeaponDefinition } from '@tiletrigger/shared';
+import type { MountDef, WeaponDefinition } from '@tiletrigger/shared';
 
 /**
  * What a gun, a blade or a shield is drawn as while its own model can't be had (models.ts, `procedural/shape/<weapon>`):
@@ -11,13 +11,15 @@ export interface ShapeBox {
   /** Width, height and length (x, y, z), and the middle, in the weapon's model space (+z the barrel, +y up). */
   size: [number, number, number];
   at: [number, number, number];
-  tone: 'body' | 'metal' | 'grip';
+  tone: 'body' | 'metal' | 'grip' | 'hull' | 'dark';
+  /** The part it turns with (a tank's gun): `at` is then from that part's own point. */
+  on?: 'turret' | 'barrel';
   /** Turned about x (a raked grip, a stock's slope) and about z (a second box turned an eighth: a round tube). */
   tilt?: number;
   roll?: number;
 }
 
-export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c' };
+export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c', hull: '#8f959c', dark: '#30343a' };
 
 /** How far above the muzzle's line the sights reach. */
 const SIGHT = 0.022;
@@ -136,4 +138,47 @@ export function weaponShape(def: Shaped): ShapeBox[] {
     tube('scope', 'grip', 0.028, y + 0.024, grip[2] + 0.04, grip[2] + 0.22);
   } else sights(back + 0.02);
   return out;
+}
+
+/** A vehicle's stand-in: its boxes, and where its turning gun turns (MountDef.turret). */
+export interface HullShape {
+  boxes: ShapeBox[];
+  turret?: [number, number, number];
+  /** From the turret's point. */
+  barrel?: [number, number, number];
+}
+
+/**
+ * What a vehicle is drawn as while its own model can't be had (`procedural/hull/<mount>`): a plain block hull the size
+ * of its own box, its deck under the seats so whoever sits in it is seen and sees out, lighter than its trim so its
+ * team's paint shows. The nose is lower than the rest and has two lamps: which way it faces reads from afar.
+ */
+export function mountShape(def: Pick<MountDef, 'half' | 'seats' | 'rideHeight' | 'vehicle' | 'scale' | 'turret'>): HullShape {
+  const boxes: ShapeBox[] = [];
+  const k = 1 / (def.scale ?? 1);
+  const add = (name: string, tone: ShapeBox['tone'], size: [number, number, number], at: [number, number, number], more: Partial<ShapeBox> = {}) =>
+    void boxes.push({ name, tone, size: size.map((v) => v * k) as [number, number, number], at: at.map((v) => v * k) as [number, number, number], ...more });
+  const [hx, hy, hz] = def.half;
+  // Stood on the ground by its lowest point, lifted by its ride height (mountVisuals.ts).
+  const ride = def.rideHeight ?? (def.vehicle?.hover ? 0.35 : 0);
+  const top = 2 * hy - ride;
+  const seat = Math.min(...def.seats.map((s) => s.offset[1]), 2 * hy) - ride;
+  const deck = Math.max(0.25, Math.min(top * 0.75, Math.max(top * 0.4, seat - 0.05)));
+  const nose = deck * 0.72;
+  const wide = 2 * hx * 0.94;
+  add('hull', 'hull', [wide, deck, hz * 1.5], [0, deck / 2, -hz * 0.25]);
+  add('nose', 'hull', [wide * 0.9, nose, hz * 0.5], [0, nose / 2, hz * 0.75]);
+  add('skirt', 'dark', [2 * hx, deck * 0.3, hz * 1.9], [0, deck * 0.17, 0]);
+  for (const side of [-1, 1]) add(`lamp${side}`, 'metal', [wide * 0.14, 0.1, 0.04], [side * wide * 0.33, nose * 0.8, hz - 0.01]);
+  // A dark sill before the first seat: the front of the cab, below whoever sits there.
+  const first = Math.max(...def.seats.map((s) => s.offset[2]), -hz) + 0.8;
+  if (first < hz - 0.2) add('sill', 'dark', [wide * 0.72, 0.26, 0.16], [0, (first < hz / 2 ? deck : nose) + 0.12, first]);
+  // A block behind the last seat, as high as the vehicle's box, where there is room for one.
+  const last = Math.min(...def.seats.map((s) => s.offset[2]), hz) - 0.55;
+  if (last + hz > 0.3 && !def.turret) add('tail', 'hull', [wide * 0.8, top - deck, last + hz - 0.05], [0, (top + deck) / 2, (last - hz) / 2]);
+  if (def.vehicle?.fly) for (const side of [-1, 1]) add(`fin${side}`, 'dark', [0.08, top - deck + 0.3, hz * 0.4], [side * hx * 0.9, (top + deck + 0.3) / 2, -hz * 0.75]);
+  if (!def.turret) return { boxes };
+  add('turretBody', 'hull', [hx * 1.15, 0.6, hz * 0.75], [0, 0.32, 0], { on: 'turret' });
+  add('gun', 'dark', [0.16, 0.16, hz * 0.95], [0, 0, hz * 0.475], { on: 'barrel' });
+  return { boxes, turret: [0, deck * k, 0], barrel: [0, 0.34 * k, hz * 0.36 * k] };
 }

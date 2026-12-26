@@ -452,8 +452,10 @@ there are.
 5. **Numbers:** time is in ticks (60 a second: `fireIntervalTicks` 6 is 600 RPM, `reloadTicks` 90 is 1.5 s).
    Damage is per pellet. `projectile` for anything that flies (its fields are in `ProjectileSpec`, sim/weapons.ts),
    `heat` for a weapon without ammunition, `alt` for a second trigger.
-6. **Presentation:** `view.model` and `view.fallback` must exist under `packages/client/public/models` (or be a
-   `procedural/` model), `view.sound` in `content/sounds.json` (default `fire.<name>`), `view.reloadSound` too
+6. **Presentation:** `view.model` must exist under `packages/client/public/models` (or be a `procedural/` model).
+   Leave `view.fallback` out: while the model can't be had, a shape made from the weapon's own grip, support, shoulder
+   and `muzzleAt` stands for it (standInShapes.ts), and goes once the model is in (ModelLibrary.whenRight). Also
+   `view.sound` in `content/sounds.json` (default `fire.<name>`), `view.reloadSound` too
    (default `reload.start`, every weapon's). Holds (`view.hold`) are set with the grip tool, not by hand or in the
    Workbench. `"hidden": true` hides a weapon (the owner's Weapon Manager; docs/FEATURES.md, "Weapon Manager"): out
    of random pickups, sets, class loadouts, Roulette and MapMaker's palette, still spawning where a map places it;
@@ -526,8 +528,8 @@ in JSON, the behaviour in code (driving, suspension, flying, sentry aim and the 
    rider's `legDrop` is the floor under the cushion and `straddle` (radians) turns the thighs out either side of a
    saddle (the snowmobile).
 4. **Model:** `model` (and `wheels.model`) must exist under `packages/client/public/models` (content/models.json or
-   guns.json builds it). The palette picture comes from `pnpm content:rebuild`. `fallback` names the model drawn if
-   `model` fails to load (the one it replaced: the Tank's Quaternius model). A guns.json `lod` level is drawn on
+   guns.json builds it). The palette picture comes from `pnpm content:rebuild`. While `model` can't be
+   had, a plain hull made from `half` and the seats stands for it (standInShapes.ts); leave `fallback` out. A guns.json `lod` level is drawn on
    vehicles too, per part (ModelLibrary.attachLods).
    **A gun that turns on a vehicle** (the Tank): build the model in parts (guns.json `parts`, prepare-guns.mjs
    `splitParts`: boxes in the built frame cut it into `hull`, `turret` and `barrel` on pivot nodes, with a `cap` disc

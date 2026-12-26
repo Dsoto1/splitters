@@ -94,8 +94,8 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
       pivot.parent = body;
       pivot.position.set(x, y, z);
       wheelsOf(root).push({ pivot, rest: y, front: z > 0, slot: nearestWheel(def, x, z) });
-      void madeLater(() => models.instantiate(wheels.model, `${name}_wheel${i}`), wanted).then((wheel) => {
-        if (!wheel) return;
+      const make = () => models.instantiate(wheels.model, `${name}_wheel${i}`);
+      const put = (wheel: TransformNode) => {
         if (!wanted()) return wheel.dispose();
         // Its size as drawn (`wheels.radius`, `wheels.width`), from the model's own (measured here, at the origin,
         // its axle along Z).
@@ -106,7 +106,9 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
         wheel.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2;
         // Rubber stays black: no skin or team paint on the tires.
         for (const m of wheel.getChildMeshes()) m.isPickable = false;
-      });
+        models.whenRight(wheel, wanted, () => void make().then((right) => (wheel.dispose(), put(right)), () => undefined));
+      };
+      void madeLater(make, wanted).then((wheel) => wheel && put(wheel));
     });
   }
   return root;

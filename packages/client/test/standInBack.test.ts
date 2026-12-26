@@ -110,7 +110,7 @@ describe('a stand-in goes once the right model is in', () => {
     ...new Set(
       (node?.getChildMeshes(false) ?? [])
         .filter((c) => c.getTotalVertices() > 0)
-        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|medkit|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
+        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|hull\/\w+?(?=_(?:hull|nose|skirt|lamp|tail|fin|turretBody|gun$))|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
         .filter(Boolean),
     ),
   ];

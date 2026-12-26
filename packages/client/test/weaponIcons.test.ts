@@ -5,12 +5,11 @@
  * (`node tools/content/capture-weapon-icons.mjs <url> <model>`, docs/CONTENT_PIPELINE.md); until then the
  * Manager shows "no picture" and the kill feed builds the model mid-match.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, THROWABLES, throwableModel } from '@tiletrigger/shared';
-import { MOUNT_DEFS } from '@tiletrigger/shared/mountTable';
 import { SHIPPED_WEAPON_ICONS } from '../src/frontend/weaponIconIndex.ts';
 
 const ICONS = join(dirname(fileURLToPath(import.meta.url)), '../public/weapon-icons');
@@ -35,10 +34,10 @@ describe('weapon icons', () => {
     expect(missing, 'capture them with tools/content/capture-weapon-icons.mjs').toEqual([]);
   });
 
-  it("no weapon's model, so no picture in the kill feed, is a model kept only as another's stand-in", () => {
+  it("no weapon's model, so no picture in the kill feed, is one of the old packs' that ours replaced", () => {
     // (The tank's cannon and the speeder's guns showed the old tank and the old speeder at every kill, 2026-12-25.)
-    const standIns = new Set([...weapons.map((w) => w.view.fallback), ...Object.values(MOUNT_DEFS).map((d) => d.fallback)]);
-    expect(weapons.filter((w) => standIns.has(w.view.model)).map((w) => `${w.id} (${w.view.model})`)).toEqual([]);
+    const old = readFileSync(new URL('../../../content/legacy-packs.json', import.meta.url), 'utf8');
+    expect(weapons.filter((w) => old.includes(`"models/${w.view.model}"`)).map((w) => `${w.id} (${w.view.model})`)).toEqual([]);
   });
 
   it('the index names no model a weapon or throwable no longer uses', () => {

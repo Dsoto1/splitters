@@ -4,11 +4,13 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { CORE_WEAPONS, MODEL_FALLBACKS, THROWABLE_DEFS } from '@tiletrigger/shared';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { CORE_WEAPONS, MODEL_FALLBACKS, THROWABLE_DEFS, type MountDef } from '@tiletrigger/shared';
 import { MOUNT_DEFS } from '@tiletrigger/shared/mountTable';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ModelLibrary } from '../src/content/models.ts';
-import { weaponShape } from '../src/content/standInShapes.ts';
+import { ModelLibrary, mountModelFallbacks } from '../src/content/models.ts';
+import { mountShape, weaponShape } from '../src/content/standInShapes.ts';
+import { createMountNode, mountTurret } from '../src/game/mountVisuals.ts';
 import { muzzlePoint } from '../src/game/muzzlePoint.ts';
 
 /**
@@ -118,5 +120,66 @@ describe("a weapon's stand-in is made in code", () => {
     for (const to of Object.values(MODEL_FALLBACKS)) if (!to.startsWith('procedural/')) expect(existsSync(join(PUBLIC, to)), to).toBe(true);
     const node = await models.instantiate('procedural/frag', 'frag');
     for (const m of node.getChildMeshes()) expect(m.getVerticesData(VertexBuffer.NormalKind)?.length ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe("a vehicle's stand-in is a hull made from its own box", () => {
+  let engine: NullEngine;
+  let scene: Scene;
+  let models: ModelLibrary;
+  beforeAll(() => {
+    engine = new NullEngine();
+    scene = new Scene(engine);
+    models = new ModelLibrary(scene);
+  });
+  afterAll(() => engine.dispose());
+  const vehicles = Object.values(MOUNT_DEFS).filter((d) => d.model.startsWith('vehicles/')) as MountDef[];
+
+  it('every vehicle and every tire has one, and none is a file', async () => {
+    const to = await mountModelFallbacks();
+    expect(vehicles.length).toBeGreaterThan(11);
+    for (const d of vehicles) {
+      expect(to[d.model], d.id).toMatch(/^procedural\/hull\//);
+      if (d.wheels) expect(to[d.wheels.model], d.id).toBe('procedural/tire');
+    }
+    // Turrets and sentries have their gun's shape.
+    for (const d of Object.values(MOUNT_DEFS)) if (!d.model.startsWith('vehicles/')) expect(MODEL_FALLBACKS[d.model], d.id).toMatch(/^procedural\/shape\//);
+  });
+
+  it("is its box's size, under its seats, nose to +z", async () => {
+    for (const d of vehicles) {
+      const node = await models.instantiate(`procedural/hull/${d.id}`, `hull_${d.id}`);
+      node.computeWorldMatrix(true);
+      const { min, max } = node.getHierarchyBoundingVectors(true, (m) => !/_(gun|turretBody)$/.test(m.name));
+      const [hx, , hz] = d.half;
+      expect(max.x - min.x, d.id).toBeCloseTo(2 * hx, 1);
+      expect(max.z, d.id).toBeCloseTo(hz, 1);
+      expect(min.z, d.id).toBeCloseTo(-hz, 1);
+      expect(min.y, d.id).toBeGreaterThanOrEqual(-0.001);
+      const ride = d.rideHeight ?? (d.vehicle?.hover ? 0.35 : 0);
+      const top = mountShape(d).boxes.find((b) => b.name === 'hull')!;
+      // Nobody sits up to the neck in it.
+      for (const s of d.seats) expect(top.at[1] + top.size[1] / 2 + ride, `${d.id} ${s.label}`).toBeLessThan(s.offset[1] + 0.45);
+      node.dispose();
+    }
+  });
+
+  it('is painted in its team colour like the model, and the tank turns its gun', async () => {
+    const lib = Object.create(models) as ModelLibrary;
+    lib.instantiate = (_: string, name: string) => models.instantiate('procedural/hull/tank', name);
+    const root = createMountNode(scene, lib, 'tank', 'tank7', '#2244cc');
+    for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 0));
+    const gun = mountTurret(root)!;
+    expect(gun.barrel).toBeTruthy();
+    const at = () => (root.getChildMeshes().find((m) => m.name.endsWith('gun'))!.computeWorldMatrix(true), root.getChildMeshes().find((m) => m.name.endsWith('gun'))!.getBoundingInfo().boundingBox.centerWorld.clone());
+    const before = at();
+    gun.turret.rotation.y = Math.PI / 2;
+    gun.turret.computeWorldMatrix(true);
+    gun.barrel!.computeWorldMatrix(true);
+    const after = at();
+    expect(before.z).toBeGreaterThan(1);
+    expect(after.x).toBeCloseTo(before.z, 1);
+    const hull = root.getChildMeshes().find((m) => m.name.endsWith('hull'))!.material as StandardMaterial;
+    expect(hull.diffuseColor.b).toBeGreaterThan(hull.diffuseColor.r * 1.3);
   });
 });
