@@ -19,7 +19,7 @@ function pushes(seed: number): { beside: number; against: number } {
   const setup = normalizeSetup({ map: 'sky_islands', mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map.map))!;
   const { rules, fill } = rulesFromSetup(setup, map.map);
   const match = new Match(map.map, rules, seed);
-  const dealer = new ProfileDealer();
+  const dealer = new ProfileDealer(seed); // as a real match deals (BotFiller)
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const m = match as Any;
   const fighter = (m.mounts as Any[]).find((x) => x.def.id === 'skyfighter' && x.pos.x < 0)!;
@@ -38,9 +38,9 @@ function pushes(seed: number): { beside: number; against: number } {
     if (!c.bot) continue;
     const b = c.bot as Any;
     const check = b.checkStuck.bind(b);
-    b.checkStuck = (view: Any, moving: boolean) => {
+    b.checkStuck = (view: Any, ...rest: Any[]) => {
       const before = b.stuckCount;
-      const r = check(view, moving);
+      const r = check(view, ...rest);
       if (b.stuckCount > before && beside(view.self.pos)) stuck++;
       if (b.stuckCount > before && beside(view.self.pos, 0.47)) against++;
       return r;
@@ -51,11 +51,12 @@ function pushes(seed: number): { beside: number; against: number } {
   return { beside: stuck, against };
 }
 
-// Eight matches together: one can't carry a limit (seeds 1 to 8 before the first repair 23 21 32 0 24 35 19 22). Stuck events
+// Sixteen matches together: eight still spread too far (SIDE-MIX, 72 matches: against the hull 1.03 a match, 0.62 to 2.00
+// by eights, 0.81 to 1.31 by sixteens; beside it 5.5; with the uneven deal before it 0.78 and 3.9). One can't carry a limit (seeds 1 to 8 before the first repair 23 21 32 0 24 35 19 22). Stuck events
 // beside the hull a match over 24 seeds: 7.7 before cover beside a vehicle needed room for a body, 3.9 with it; against the
 // hull itself 3.3 and 0.5. (The rest beside it are bots shuffling at the cover they have reached.)
 it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the west island", () => {
-  const all = [1, 2, 3, 4, 5, 6, 7, 8].map(pushes);
+  const all = Array.from({ length: 16 }, (_, i) => pushes(i + 1));
   const each = all.map((x) => `${x.beside}/${x.against}`).join(' ');
   expect(all.reduce((n, x) => n + x.beside, 0) / all.length, each).toBeLessThanOrEqual(8);
   expect(all.reduce((n, x) => n + x.against, 0) / all.length, each).toBeLessThanOrEqual(1.5);
