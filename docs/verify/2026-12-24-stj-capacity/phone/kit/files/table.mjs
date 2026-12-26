@@ -19,7 +19,11 @@ export function table(kit, r) {
     const mine = r.steps.filter((s) => s.level === level && kit.rows.some((q) => q.id === s.row));
     const usual = Object.fromEntries([...new Set(kit.rows.map((q) => kin(q.id)))].map((of) => [of, PLACES.map((_, k) => { const all = mine.filter((s) => kin(s.row) === of).flatMap((s) => s.places.filter((p) => p.k === k).map((p) => p.ms)); return all.length ? middle(all) : 0; })]));
     const paces = r.steps.flatMap((s) => s.places).filter((p) => p.pace).map((p) => Math.min(...p.pace));
-    const calm = (p, k, id) => (!p.pace || Math.min(...p.pace) >= 0.85 * middle(paces)) && (!kit.alike || p.ms >= 0.8 * usual[kin(id)][k]);
+    // (A quick `pace` alone isn't enough: a browser can run that arithmetic at two speeds by itself, and the pictures take as long as ever, seen on 26 December.
+    // The picture must have been quicker too: than the place usually is, or, where copies aren't alike, than the same copy's other round.)
+    const rounds = (id, k) => mine.filter((s) => s.row === id).flatMap((s) => s.places.filter((p) => p.k === k).map((p) => p.ms));
+    const quick = (p, k, id) => p.pace && Math.min(...p.pace) < 0.85 * middle(paces) && p.ms < 0.92 * (kit.alike ? usual[kin(id)][k] : Math.max(...rounds(id, k)));
+    const calm = (p, k, id) => !quick(p, k, id) && (!kit.alike || p.ms >= 0.8 * usual[kin(id)][k]);
     let fast = 0;
     for (const s of mine) for (const p of s.places) if (!calm(p, p.k, s.row)) fast++;
     const both = (id, k) => [at(id, 1, k), at(id, 2, k)].filter((p) => p && calm(p, k, id));
@@ -34,8 +38,12 @@ export function table(kit, r) {
       if (!ks.length || !live.includes(q)) return { id: q.id, label: q.label, load, lost };
       const per = ks.map((k) => ({ k, ms: mean(both(q.id, k).map((p) => p.ms)), js: mean(both(q.id, k).map((p) => p.js)), draws: mean(both(q.id, k).map((p) => p.draws)), tris: mean(both(q.id, k).map((p) => p.tris)) }));
       const worst = per.reduce((a, b) => (b.ms > a.ms ? b : a));
+      // (A walk's longest picture: the shorter one of the two rounds, so that one hiccup of the phone's own doesn't count.)
+      const w = ks.find((k) => PLACES[k].walk), strolls = w === undefined ? [] : both(q.id, w);
+      const walk = strolls.length ? { place: PLACES[w].name, most: Math.min(...strolls.map((p) => p.most)), over: Math.min(...strolls.map((p) => p.over)), n: strolls[0].n } : null;
       return {
         id: q.id, label: q.label, load, lost, ms: mean(per.map((p) => p.ms)), js: mean(per.map((p) => p.js)), draws: mean(per.map((p) => p.draws)), tris: mean(per.map((p) => p.tris)),
+        ...(walk ? { walk } : {}),
         worst: { place: PLACES[worst.k].name, ms: worst.ms }, over60: per.filter((p) => p.ms > 1000 / 60).length, over30: per.filter((p) => p.ms > 1000 / 30).length,
         rounds: twice.length ? [1, 2].map((n) => mean(twice.map((k) => at(q.id, n, k).ms))) : null,
       };

@@ -71,6 +71,19 @@ The start page [on a phone](pictures/1-start-phone.png) and [on a computer](pict
 
 Before a version goes up, a script holds hint texts and names in the game's files against `NAMES.md`. Models and pictures are the game's own, out of this repository.
 
+## The third version: ready, not up (26 December)
+
+It goes up when the lead says so. Until then the owner sees the second one, described below.
+
+- **One tap, about 11 minutes on a phone by the page's own estimate** (flashlight 4, St. Jasper's 7), after a first download of up to 195 MB. A phone that ran the first test has most of it already. A guess from the first test's times, not timed on a phone.
+- **The flashlight** stays as it is, with its own older build (7f7a0e9b1): it isn't on main yet. **Market Town's forest** stays too, on a computer. The furniture's test goes.
+- **St. Jasper's, new:** main 5431830532 with `wip/room-sun` 0e31d88bb joined, 46 places and a walk, twice in turns ([rows](tests/campus.json)): the map before the drill course, today's map, and today's with rooms the sun doesn't reach through the walls (Low only, off by `?perfoff=roomsun,roomceil`).
+  The end shows each version's loading time and the longest picture on the walk past the dormitories, the smaller one of two rounds.
+- **Tried here, in software:** all 47 in all three versions once (24 minutes), then packed, both of a phone's tests after one tap, 5 places in one round: every step at the first try, no file missing. 98 files, 248 of 256 MiB. Every packed file equals its build's.
+  Rooms without the sun took 7 % longer a picture in the long trial, 3 % at three places in the short one; the loading was no longer. One round each: only a phone can answer it.
+- **A rule mended:** the timed arithmetic runs at two speeds by itself in this browser (7.3 and 9.3 ms) while the pictures take as long as ever, and 54 of 141 good values were thrown out for it. Now the picture must have been quicker too. The second version, the one that is up, still has the old rule in its table;
+  the raw values are kept, and `compare.py` reads them with the new one.
+
 ## What it holds now
 
 **One tap plays every test that isn't done yet on that machine, one after the other.** On a phone that is the flashlight, then the furniture: about ten minutes. On a computer it is the flashlight (about six

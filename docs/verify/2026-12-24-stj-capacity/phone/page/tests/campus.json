@@ -1,0 +1,5 @@
+[
+  {"id": "before", "label": "St. Jasper's before the drill course", "map": "main's map of 2e59452cc", "query": "perfoff=roomsun,roomceil"},
+  {"id": "now", "label": "With the drill course, the tower and the new dormitory rooms", "map": "main's map of 5431830532", "query": "perfoff=roomsun,roomceil", "against": "before"},
+  {"id": "rooms", "label": "The same, rooms without the sun", "map": "main's map of 5431830532", "against": "now"}
+]

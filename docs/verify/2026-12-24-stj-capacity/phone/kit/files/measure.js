@@ -178,6 +178,34 @@
     const round = (x, k = 1000) => Math.round(x * k) / k;
     return { ms: round(stretch(took)), js: round(stretch(js)), n, most: round(Math.max(...took), 10), draws: round(d / n, 10), tris: Math.round(tris / n), ...(woke ? { woke } : {}) };
   }
+  /** A walk (`walk`: where it ends), 240 pictures long: every one finished, as it comes. Its mean, its longest picture, and how many took over 33.3 ms. */
+  function stroll(p) {
+    quiet();
+    measuring = true;
+    const from = { ...pose.eye };
+    const took = [];
+    const js = [];
+    let d = 0;
+    let tris = 0;
+    let t = now();
+    for (let i = 0; i < 240 && (i < 60 || took.reduce((a, b) => a + b, 0) < 20000); i++) {
+      const w = i / 239;
+      pose.eye = { x: from.x + (p.walk[0] - from.x) * w, y: from.y + (p.walk[1] - from.y) * w, z: from.z + (p.walk[2] - from.z) * w };
+      picture();
+      const handed = now();
+      finished();
+      const done = now();
+      js.push(handed - t);
+      took.push(done - t);
+      d += draws;
+      tris += scene.getActiveIndices() / 3;
+      t = done;
+    }
+    measuring = false;
+    const n = took.length;
+    const mean = (a) => Math.round((a.reduce((x, y) => x + y, 0) / n) * 1000) / 1000;
+    return { ms: mean(took), js: mean(js), n, most: Math.round(Math.max(...took) * 10) / 10, over: took.filter((x) => x > 1000 / 30).length, draws: Math.round((d / n) * 10) / 10, tris: Math.round(tris / n) };
+  }
   const small = document.createElement('canvas');
   /** What the phone really drew: how bright and how varied it is, and in the first round a small picture. */
   function look() {
@@ -213,7 +241,7 @@
       const settled = !!(await until(steady, 20, 30));
       const waited = Math.round(now() - t0);
       const before = pace();
-      const took = draw();
+      const took = p.walk ? stroll(p) : draw();
       const r = { k, ...took, pace: [before, pace()], ...look(), ...(C.stage && window.SCENE.tell ? window.SCENE.tell() : {}), settled, waited, at: Date.now(), fault: gl.getError() };
       await sleep(0); // (A screen that went dark meanwhile is only heard of now.)
       document.removeEventListener('visibilitychange', leave);

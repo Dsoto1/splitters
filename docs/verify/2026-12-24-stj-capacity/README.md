@@ -21,6 +21,8 @@ map. Times and pictures are this container's (4 cores, drawn in software): they 
 | **One material for our own furniture** (KIT-ONE-MATERIAL) | built for Low, and it holds: the front draws 198 instead of 225 on a phone, main's map 189 instead of 205; no picture takes longer, and they look the same. A patch, not on main yet | [page](one-kit-material.md), [every map](kit-one/by-map.md) |
 | Flowers and tufts in squares of 256 m instead of 64 | fewer draws; on main since 24 December | [wide-squares.md](wide-squares.md) |
 | **Squares about the map's middle** (MIDDLE-SQUARES) | on the drawing round: Low 4 to 27 % fewer draws by map, High 2 to 6 %; the five dearest night starts at the east rim lie 23 to 53 draws under 650 with the mirror's fix beside it | [middle-squares.md](middle-squares.md) |
+| **The same squares on main** | on all 86 public maps that may be opened: Low 13.6 % fewer draws, High 4.0 %; the pictures alike with shadows, in two and four views and after a lost graphics context | [middle-squares.md](middle-squares.md), its last two sections |
+| **After the campus round** (26 December) | the kept shadow, the round and the last count at the rim and in the rooms | [campus-round.md](../2026-12-26-stj-capacity/campus-round.md), [last-count.md](../2026-12-26-stj-capacity/last-count.md) |
 | The first count, 24 December: where the extra draws come from, and the wash basin that saved nothing | closed | [first-count.md](first-count.md) |
 
 ## How a handover is checked

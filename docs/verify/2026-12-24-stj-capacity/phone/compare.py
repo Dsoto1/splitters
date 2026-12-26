@@ -75,7 +75,8 @@ def together(rows, places, level):
     """Every run and round of every copy. A phone changes its own clock: for seconds, or for a minute and a half, every picture takes 0.4 to 0.75 of its
     usual time, whatever is drawn. Such moments say nothing about the map, and they fall on some copy by chance. What a place usually takes is the middle one of all its
     values, over all copies it is compared with and all rounds; a value under FAST of that is left out, where the copies are almost alike. A newer kit also times a fixed piece of arithmetic
-    beside each place (`pace`, measure.js): under 0.85 of its middle value the phone was in such a moment."""
+    beside each place (`pace`, measure.js): under 0.85 of its middle value the phone was in such a moment, if the picture was quicker too (under 0.92 of the usual, or, where
+    copies aren't alike, of the same copy's slowest round). The arithmetic alone can change its speed inside a browser while the pictures take as long as ever."""
     ids = [q['id'] for q in rows]
     values = [(n + 1, s, p) for n, run in enumerate(d['runs']) for s in run['steps'] if s['level'] == level and s['row'] in ids for p in s['places']]
     # (Alike are those that are compared with each other: one player's view and two on one screen never are.)
@@ -87,7 +88,11 @@ def together(rows, places, level):
     of = {id(p): statistics.median(each[kin(s['row']), p['k']]) for _, s, p in values}
     paces = [min(p['pace']) for run in d['runs'] for s in run['steps'] for p in s['places'] if p.get('pace')]
     alike = d['kit'].get('alike', not paces)
-    calm = lambda p: (not p.get('pace') or min(p['pace']) >= 0.85 * statistics.median(paces)) and (not alike or p['ms'] >= FAST * of[id(p)])
+    own = {}
+    for _, s, p in values: own.setdefault((s['row'], p['k']), []).append(p['ms'])
+    most = {id(p): max(own[s['row'], p['k']]) for _, s, p in values}
+    quick = lambda p: p.get('pace') and min(p['pace']) < 0.85 * statistics.median(paces) and p['ms'] < 0.92 * (of if alike else most)[id(p)]
+    calm = lambda p: not quick(p) and (not alike or p['ms'] >= FAST * of[id(p)])
     ratios = sorted(p['ms'] / of[id(p)] for _, _, p in values)
     if any('saving' in x['phone'] for x in d['runs']): print('\nPower saving, as the owner said at the start:', ', '.join(f"run {n} {x['phone'].get('saving') or 'not asked'}" for n, x in enumerate(d['runs'], 1)))
     print(f"\n{len(d['runs'])} runs together, {len(values)} values; {sum(not calm(p) for _, _, p in values)} of them in fast moments; {sum(x < FAST for x in ratios)} under {FAST} of what the place usually takes, {sum(FAST <= x < FAST + 0.05 for x in ratios)} from there to {FAST + 0.05:.2f}")
