@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: shrubs and tufts grow in strips of mulch along the walls of the halls, with white flowers beside the doors, and the cairn's bed has real flowers.
 - St. Jasper's Military Academy: the walks lead up to the doors they used to stop short of, and the gym's front door has a walk of its own.
 - St. Jasper's Military Academy: the gym, the locker rooms and the pool are one building now, with doors from the court through the locker rooms to the pool, and a street entrance to the pool, by steps or a ramp, under a stone portal. The gym's front is in the campus's rough stone.
 - St. Jasper's Military Academy: Lantern Hall has a round stone arch on its annex's west wall and dark red boards on its upper floor.

@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_cntwoxfdbgkcpvv7",
-      "revision": 137,
-      "contentHash": "sha256:e621808526d371f184ec864c7bdfc3b1bd91a762244fb49b1adfaff11c627f04",
+      "versionId": "v_tu4bwq4qhxcjxhtz",
+      "revision": 143,
+      "contentHash": "sha256:8c10cc8c33ddf717f513ba2905886aa90f321d87f232b264f4ba9a3b4431b3a0",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:58:24.068Z"
+      "releasedAt": "2026-12-26T17:59:23.520Z"
     },
     "category": "modern"
   },
@@ -17212,6 +17212,8222 @@
       "respawnSeconds": 8,
       "health": 120,
       "roll": 0.7853981633974483
+    },
+    {
+      "id": "block_5qououj5ln",
+      "position": [
+        -108,
+        -0.24,
+        -84.82
+      ],
+      "kind": "block",
+      "size": [
+        63.8,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_71szi9dp9j",
+      "position": [
+        -20,
+        -0.23,
+        -84.82
+      ],
+      "kind": "block",
+      "size": [
+        47.8,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_fxiose82bf",
+      "position": [
+        -113,
+        -0.24,
+        -59.17
+      ],
+      "kind": "block",
+      "size": [
+        6.2,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_bxia0pn118",
+      "position": [
+        -103,
+        -0.25,
+        -59.17
+      ],
+      "kind": "block",
+      "size": [
+        6.2,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ybtngiikfw",
+      "position": [
+        -35.17,
+        -0.22,
+        -54.7
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        5.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_cvirl88zpt",
+      "position": [
+        -35.17,
+        -0.22,
+        -41.3
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        5.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_88i8beif6b",
+      "position": [
+        -52.82,
+        -0.14,
+        -48
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        19.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_eizg4cwwqg",
+      "position": [
+        39.2,
+        0.2,
+        -27.17
+      ],
+      "kind": "block",
+      "size": [
+        6,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_nm0koonrmz",
+      "position": [
+        52.83,
+        0.2,
+        -51.8
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        30.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ngrnj3kvk8",
+      "position": [
+        64.85,
+        -0.2,
+        -75.17
+      ],
+      "kind": "block",
+      "size": [
+        21.9,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_3uzacrtx4n",
+      "position": [
+        43.18,
+        -0.04,
+        4.68
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        15.45
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_vz5w2vfsgp",
+      "position": [
+        43.18,
+        -0.04,
+        23.65
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        8.5
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_gveb505omy",
+      "position": [
+        140.7,
+        -0.07,
+        3.18
+      ],
+      "kind": "block",
+      "size": [
+        49,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_qq36r8p7fv",
+      "position": [
+        -125.95,
+        -0.24,
+        -67.17
+      ],
+      "kind": "block",
+      "size": [
+        20.1,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_nowjwvcj9y",
+      "position": [
+        -116.83,
+        -0.24,
+        -64.42
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        3.65
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_5ogyvj8jx5",
+      "position": [
+        -94.05,
+        -0.24,
+        -67.17
+      ],
+      "kind": "block",
+      "size": [
+        12.1,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_0yyoc9hb53",
+      "position": [
+        -99.17,
+        -0.24,
+        -64.42
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        3.65
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_iloh9vw3fq",
+      "position": [
+        -75.17,
+        -0.24,
+        -73.65
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        9.3
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_0jlqycvpsa",
+      "position": [
+        -38.55,
+        -0.17,
+        -67.3
+      ],
+      "kind": "block",
+      "size": [
+        9.1,
+        0.3,
+        1.6
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_53qjw95xfj",
+      "position": [
+        35.17,
+        0.14,
+        -33.05
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        4.3
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_iwqfhdvi73",
+      "position": [
+        39.15,
+        -0.04,
+        27.18
+      ],
+      "kind": "block",
+      "size": [
+        6.2,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_srxw0ra6k0",
+      "position": [
+        130,
+        -0.42,
+        28.82
+      ],
+      "kind": "block",
+      "size": [
+        40.4,
+        0.65,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_9ko8kgo3zn",
+      "position": [
+        176.28,
+        -0.04,
+        3.17
+      ],
+      "kind": "block",
+      "size": [
+        10.95,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_bktlt4p26q",
+      "position": [
+        180.82,
+        -0.04,
+        20
+      ],
+      "kind": "block",
+      "size": [
+        1.85,
+        0.3,
+        31.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_pqqitpgigf",
+      "position": [
+        169.18,
+        -0.04,
+        36.83
+      ],
+      "kind": "block",
+      "size": [
+        25.15,
+        0.3,
+        1.85
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#5a4030",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_rvpzinqhib",
+      "position": [
+        -136.25,
+        -0.04,
+        -67.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_75jgmlkri4",
+      "position": [
+        -136.25,
+        -0.04,
+        -66.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_glzn9vnq2l",
+      "position": [
+        -87.75,
+        -0.03,
+        -67.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cpgt2c7yxa",
+      "position": [
+        -87.75,
+        -0.03,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.047,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pnmv3f3czq",
+      "position": [
+        -87.75,
+        -0.03,
+        -66.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.262,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_me7ggc6z0e",
+      "position": [
+        109.5,
+        0.16,
+        29.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.88,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cci8ur5952",
+      "position": [
+        109.5,
+        0.16,
+        28.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tnlj0gezz1",
+      "position": [
+        109.5,
+        0.16,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.309,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0okqh9up0c",
+      "position": [
+        150.5,
+        0.07,
+        28.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l35ll3r5hw",
+      "position": [
+        150.5,
+        0.07,
+        29.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_71sdkiam1o",
+      "position": [
+        151,
+        0.04,
+        28.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_csof7oej0g",
+      "position": [
+        -139,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2tl0hdrzdl",
+      "position": [
+        -137,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0ug1bg5pwz",
+      "position": [
+        -134.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_me9o0h77n4",
+      "position": [
+        -131,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qlgk7242kx",
+      "position": [
+        -128.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_oc42yhz6ob",
+      "position": [
+        -126.75,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qfh35e8co2",
+      "position": [
+        -123,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qz6ka5qkpe",
+      "position": [
+        -121,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zl2brkllnn",
+      "position": [
+        -118.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_r2a3b5dneh",
+      "position": [
+        -115,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3e0edw3n0v",
+      "position": [
+        -112.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2jmc27h8s9",
+      "position": [
+        -110.75,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tbo49qe98x",
+      "position": [
+        -107,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kb3vion1ho",
+      "position": [
+        -105,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_echppdj57v",
+      "position": [
+        -102.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_05ej9klnig",
+      "position": [
+        -99,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6rmmf96ljy",
+      "position": [
+        -96.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2ptqzesyc3",
+      "position": [
+        -94.75,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.047,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zzknkwg9pt",
+      "position": [
+        -91,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tb5i86gvrw",
+      "position": [
+        -89,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_e7olt2rbk0",
+      "position": [
+        -86.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hy7tluxv0b",
+      "position": [
+        -83,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qrlgk5we86",
+      "position": [
+        -80.5,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_shfvd2rpnn",
+      "position": [
+        -78.75,
+        0.06,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4fhfe6uh0q",
+      "position": [
+        -135.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_32r3hm3cpk",
+      "position": [
+        -129.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7xcyqpegaj",
+      "position": [
+        -124.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_t9z8p7znt0",
+      "position": [
+        -119.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_e12uq2i9v5",
+      "position": [
+        -113.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.262,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xleloo6ftr",
+      "position": [
+        -108.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jzzrxcz01p",
+      "position": [
+        -103.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.06,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_57f8wz5sti",
+      "position": [
+        -97.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.11,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0576h2q095",
+      "position": [
+        -92.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.01,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vg2d9acwes",
+      "position": [
+        -87.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.88,
+      "scale": 1.03,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_nyyfzm861z",
+      "position": [
+        -81.75,
+        0.06,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.262,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yrxxj3xdhw",
+      "position": [
+        -43,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jxtlo1gkvf",
+      "position": [
+        -41.25,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7btd1g1pj2",
+      "position": [
+        -38.5,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gmkuvfs149",
+      "position": [
+        -35,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_g982duk0m3",
+      "position": [
+        -32.5,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_eo9bu0ndgv",
+      "position": [
+        -31,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l595nip7vu",
+      "position": [
+        -27,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h3041uvowa",
+      "position": [
+        -25.25,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xc77bm003n",
+      "position": [
+        -22.5,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_j8exwjjt6z",
+      "position": [
+        -19,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_a2h7ouw1b2",
+      "position": [
+        -16.5,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wyp9bgxxi7",
+      "position": [
+        -15,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3ppoqdlclv",
+      "position": [
+        -11,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ifki7grwc5",
+      "position": [
+        -9,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kgsqf7chay",
+      "position": [
+        -6.5,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_alkcg0olq0",
+      "position": [
+        -3,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kobz4zy2u0",
+      "position": [
+        -0.5,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_uijk7gkb33",
+      "position": [
+        1,
+        0.07,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zwdeswgeh2",
+      "position": [
+        -40,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cj52ljrgug",
+      "position": [
+        -33.75,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_28vf8ch93o",
+      "position": [
+        -29,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tb9rh2l714",
+      "position": [
+        -24,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.524,
+      "scale": 1.03,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_a1n546294e",
+      "position": [
+        -17.75,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3t9k1brnxt",
+      "position": [
+        -13,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.618,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_maf4depqaa",
+      "position": [
+        -7.75,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.13,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5cpew4my6p",
+      "position": [
+        -1.75,
+        0.07,
+        -85.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_t44o4khsv1",
+      "position": [
+        -44,
+        -0.03,
+        -84.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h4xy2xhi0v",
+      "position": [
+        -44,
+        -0.03,
+        -84.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.19,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mg15iokfj5",
+      "position": [
+        -44,
+        -0.03,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.21,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tefk3t4qn6",
+      "position": [
+        4,
+        -0.03,
+        -84.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 3.142,
+      "scale": 1.07,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_d8myiyb8du",
+      "position": [
+        4.25,
+        -0.03,
+        -85
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_k3ykh446qf",
+      "position": [
+        -115.25,
+        0.06,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7wttn5wb11",
+      "position": [
+        -113.5,
+        0.06,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ev7v5sfb5o",
+      "position": [
+        -103.5,
+        0.05,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xq834dmiwy",
+      "position": [
+        -101,
+        0.05,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_v79soq8vtq",
+      "position": [
+        -135.75,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_znxrg9htel",
+      "position": [
+        -133.25,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_os3tnoqtu4",
+      "position": [
+        -131,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tim2qjh11x",
+      "position": [
+        -128.75,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_eozvwlbazl",
+      "position": [
+        -127,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_oemlccsdvg",
+      "position": [
+        -123,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wchlg0pcyg",
+      "position": [
+        -121,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z2rmshustb",
+      "position": [
+        -118.5,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ilt6cbtexa",
+      "position": [
+        -134.5,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_no5s8djr3s",
+      "position": [
+        -132,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2u6h258rd5",
+      "position": [
+        -129.75,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_elx5z0fbeu",
+      "position": [
+        -127.75,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mhx9z60ooc",
+      "position": [
+        -125,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_q8c84g8yx8",
+      "position": [
+        -122,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w5u0ty0o86",
+      "position": [
+        -119.75,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.13,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wzqsuoci0h",
+      "position": [
+        -98,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ewj505mnlc",
+      "position": [
+        -95.75,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_q2p28sq9eo",
+      "position": [
+        -94,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.833,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rzr9l3rqnr",
+      "position": [
+        -91,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_reayb696jk",
+      "position": [
+        -89,
+        0.06,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lop4kicwyw",
+      "position": [
+        -97,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.17,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yrlv5mwugc",
+      "position": [
+        -95,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_p0f0c3oq08",
+      "position": [
+        -92.5,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.01,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qs83az0pwc",
+      "position": [
+        -90,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6rwi3orzff",
+      "position": [
+        -75,
+        0.06,
+        -77
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2k3d816fsz",
+      "position": [
+        -75,
+        0.06,
+        -74.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7w4mswiafc",
+      "position": [
+        -75,
+        0.06,
+        -72.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rblipt430o",
+      "position": [
+        -75,
+        0.06,
+        -70
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xvukcdfy7r",
+      "position": [
+        -74.75,
+        0.06,
+        -75.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.88,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vwybo9im81",
+      "position": [
+        -74.75,
+        0.06,
+        -73.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o0p97zs63h",
+      "position": [
+        -74.75,
+        0.06,
+        -71.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.06,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h8zbdjel7p",
+      "position": [
+        -35,
+        0.08,
+        -56.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.047,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hr3hoo92p1",
+      "position": [
+        -35,
+        0.08,
+        -54.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fmd6q44aof",
+      "position": [
+        -35,
+        0.08,
+        -52.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vks2wvr6jl",
+      "position": [
+        -34.75,
+        0.08,
+        -53.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zlo96orqrn",
+      "position": [
+        -35.75,
+        -0.03,
+        -51.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.047,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7wr82mwycr",
+      "position": [
+        -35.5,
+        -0.03,
+        -51.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qkonfvtind",
+      "position": [
+        -35,
+        -0.03,
+        -51.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.13,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8uebjehtva",
+      "position": [
+        -35,
+        0.08,
+        -43.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tbuop5h35e",
+      "position": [
+        -35,
+        0.08,
+        -41.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.833,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_71kgndtihu",
+      "position": [
+        -35,
+        0.08,
+        -39.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0wu3wfrr6t",
+      "position": [
+        -34.75,
+        0.08,
+        -40.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.07,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5ijghiza34",
+      "position": [
+        -35.75,
+        -0.03,
+        -44.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 3.142,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cb2w41rrr5",
+      "position": [
+        -35.5,
+        -0.03,
+        -44.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.14,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cnvh4jvp96",
+      "position": [
+        -35,
+        -0.03,
+        -44.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hpkmqg2tos",
+      "position": [
+        -53,
+        0.16,
+        -56.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dcspvbyl72",
+      "position": [
+        -53,
+        0.16,
+        -54.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vcjuue5kzv",
+      "position": [
+        -53,
+        0.16,
+        -52.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fxfzlyr6d1",
+      "position": [
+        -53,
+        0.16,
+        -50.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_84mp8f14hn",
+      "position": [
+        -53,
+        0.16,
+        -49
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_c28wwzb74q",
+      "position": [
+        -53,
+        0.16,
+        -46.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tnxgbxonvu",
+      "position": [
+        -53,
+        0.16,
+        -44.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gwv2iwqso9",
+      "position": [
+        -53,
+        0.16,
+        -42.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mcu34nz8ut",
+      "position": [
+        -53,
+        0.16,
+        -40.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ploj8k7szl",
+      "position": [
+        -53.25,
+        0.16,
+        -55.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cgdf92x7wz",
+      "position": [
+        -53.25,
+        0.16,
+        -53.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.08,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dlrtnlxsyy",
+      "position": [
+        -53.25,
+        0.16,
+        -51.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ol0akjhy42",
+      "position": [
+        -53.25,
+        0.16,
+        -49.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 3.142,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mijs9q9t4v",
+      "position": [
+        -53.25,
+        0.16,
+        -47.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.03,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8ng9p08afv",
+      "position": [
+        -53.25,
+        0.16,
+        -45.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.309,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fkscsvk3c8",
+      "position": [
+        -53.25,
+        0.16,
+        -43.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.02,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wj34xb147o",
+      "position": [
+        -53.25,
+        0.16,
+        -41.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x1u3ru3gpc",
+      "position": [
+        37,
+        0.5,
+        -27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_s7aj7j10lz",
+      "position": [
+        38.75,
+        0.5,
+        -27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_40xcejb99g",
+      "position": [
+        40.75,
+        0.5,
+        -27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9qopdoaxxc",
+      "position": [
+        39.75,
+        0.5,
+        -26.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.88,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_q8ipmh9t5p",
+      "position": [
+        42.5,
+        0.41,
+        -27.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w0vwire42u",
+      "position": [
+        42.5,
+        0.41,
+        -27
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9j26yu40o0",
+      "position": [
+        53,
+        0.5,
+        -66.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tyyrwxsye2",
+      "position": [
+        53,
+        0.5,
+        -64.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qwfv9kivnk",
+      "position": [
+        53,
+        0.5,
+        -62
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1hyruft03r",
+      "position": [
+        53,
+        0.5,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3dlkrsc99s",
+      "position": [
+        53,
+        0.5,
+        -56.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_b15ogyzuj3",
+      "position": [
+        53,
+        0.5,
+        -55
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0qjebd4hbb",
+      "position": [
+        53,
+        0.5,
+        -51
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lyiap4yq0u",
+      "position": [
+        53,
+        0.5,
+        -49
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_p72lh9x4rt",
+      "position": [
+        53,
+        0.5,
+        -46.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_a1cyd0zzsh",
+      "position": [
+        53,
+        0.5,
+        -45.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jd10x7ar8q",
+      "position": [
+        53,
+        0.5,
+        -43
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2kramit1e5",
+      "position": [
+        53,
+        0.5,
+        -41.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9usn7dq8xd",
+      "position": [
+        53,
+        0.5,
+        -38.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tj7tkgdo6f",
+      "position": [
+        53.25,
+        0.5,
+        -65.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.06,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tln73t6fmc",
+      "position": [
+        53.25,
+        0.5,
+        -63.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.309,
+      "scale": 1.24,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fomvbdkggn",
+      "position": [
+        53.25,
+        0.5,
+        -60.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4t2o7zstrq",
+      "position": [
+        53.25,
+        0.5,
+        -57.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vw4pigc673",
+      "position": [
+        53.25,
+        0.5,
+        -56
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4ulz7rn3h6",
+      "position": [
+        53.25,
+        0.5,
+        -53
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yyarn4bv3f",
+      "position": [
+        53.25,
+        0.5,
+        -50
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.19,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_q8g237l8s1",
+      "position": [
+        53.25,
+        0.5,
+        -48
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z53npilsfy",
+      "position": [
+        53.25,
+        0.5,
+        -46
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ckyklf813v",
+      "position": [
+        53.25,
+        0.5,
+        -44
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.02,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5r1t9syhbr",
+      "position": [
+        53.25,
+        0.5,
+        -42
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mmumhyy3w9",
+      "position": [
+        53.25,
+        0.5,
+        -40
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xis6ybri16",
+      "position": [
+        53,
+        0.41,
+        -67.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_thgabhy04l",
+      "position": [
+        53,
+        0.3,
+        -36.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.13,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jcf3nq1tjl",
+      "position": [
+        53,
+        0.01,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kbk5ag7ziu",
+      "position": [
+        53,
+        0.01,
+        -72.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dwoftjcc4e",
+      "position": [
+        53,
+        0.01,
+        -70.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6pcxv9vdvb",
+      "position": [
+        53.25,
+        0.01,
+        -73.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_547g9wmlk6",
+      "position": [
+        53.25,
+        0.01,
+        -71.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_d6payd0q48",
+      "position": [
+        54.75,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jzy52ulamx",
+      "position": [
+        57,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_k4qnv0mmi9",
+      "position": [
+        58.5,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6wob1mmc0y",
+      "position": [
+        61,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_aaomdwgy8b",
+      "position": [
+        62.75,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_skfkysr376",
+      "position": [
+        65.5,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_q63iolht3q",
+      "position": [
+        69,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wu80a7x7nj",
+      "position": [
+        71.5,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_sujxxon9pb",
+      "position": [
+        73.25,
+        0.1,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h4whw2qiz0",
+      "position": [
+        57.75,
+        0.1,
+        -74.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.11,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_j5c2kk6osy",
+      "position": [
+        62,
+        0.1,
+        -74.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.03,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cyau6ftnxe",
+      "position": [
+        67.25,
+        0.1,
+        -74.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_s5cfums8of",
+      "position": [
+        72.25,
+        0.1,
+        -74.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.07,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hdnykd028w",
+      "position": [
+        76,
+        0.01,
+        -75.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.618,
+      "scale": 1.19,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lpaxu538wv",
+      "position": [
+        76,
+        0.01,
+        -75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 3.142,
+      "scale": 1.13,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z8q1x2fyfh",
+      "position": [
+        43,
+        0.26,
+        -1.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_74jzxhazca",
+      "position": [
+        43,
+        0.26,
+        -0.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bu9x6hgfm5",
+      "position": [
+        43,
+        0.26,
+        2.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wauiqyo61d",
+      "position": [
+        43,
+        0.26,
+        5.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3ucng5uozm",
+      "position": [
+        43,
+        0.26,
+        7.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_uqh5ni80go",
+      "position": [
+        43,
+        0.26,
+        9.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2ultnruefd",
+      "position": [
+        42.75,
+        0.26,
+        1.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.524,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_02lqx2na43",
+      "position": [
+        42.75,
+        0.26,
+        6.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xk1eczu4zu",
+      "position": [
+        43,
+        0.17,
+        12.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_goxwk9l617",
+      "position": [
+        43,
+        0.26,
+        21
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_04g67fefss",
+      "position": [
+        43,
+        0.26,
+        23.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ygbkj0rvt6",
+      "position": [
+        43,
+        0.26,
+        25.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dng7lgn6j2",
+      "position": [
+        42.75,
+        0.26,
+        24.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8zaqyxxmee",
+      "position": [
+        43,
+        0.17,
+        19.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wpczmxho2i",
+      "position": [
+        37,
+        0.26,
+        27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7l83v7k0nd",
+      "position": [
+        38.75,
+        0.26,
+        27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ji2roygo4y",
+      "position": [
+        40.75,
+        0.26,
+        27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cxex51jbf7",
+      "position": [
+        38,
+        0.26,
+        26.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.08,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w8tnz1wsko",
+      "position": [
+        39.75,
+        0.26,
+        26.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.19,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vkt5qzk3n9",
+      "position": [
+        61,
+        -0.07,
+        -2
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_j9n0gjfoqt",
+      "position": [
+        61,
+        0.01,
+        -0.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mdj3n4hh55",
+      "position": [
+        61,
+        0.07,
+        2.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_71ppowk5dq",
+      "position": [
+        61,
+        -0.01,
+        5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_evkeeqxadh",
+      "position": [
+        61,
+        -0.1,
+        7.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mnz85bpanf",
+      "position": [
+        61,
+        -0.14,
+        9.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9n5r6470kl",
+      "position": [
+        61,
+        -0.15,
+        13
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ouwxhhu2vb",
+      "position": [
+        61,
+        -0.15,
+        15
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7v4fi82oi1",
+      "position": [
+        61,
+        -0.15,
+        17.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_aqxscfwakh",
+      "position": [
+        61,
+        -0.15,
+        21
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3o7s75gci4",
+      "position": [
+        61,
+        -0.14,
+        23.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6vukw9tcdp",
+      "position": [
+        61,
+        -0.13,
+        25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.524,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cef6yhtumr",
+      "position": [
+        61,
+        0.03,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ztg44ewbi4",
+      "position": [
+        61,
+        0.16,
+        30.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pdg1odt28h",
+      "position": [
+        61,
+        0.22,
+        33.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_00r5rbmd1k",
+      "position": [
+        61,
+        0.24,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zvhh8ebius",
+      "position": [
+        61,
+        0.24,
+        39.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qt4bm1p97h",
+      "position": [
+        61,
+        0.25,
+        41
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dro0g4s9nc",
+      "position": [
+        61.25,
+        0.03,
+        -1
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n6aoj6daj0",
+      "position": [
+        61.25,
+        0.08,
+        1
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cjrztruvck",
+      "position": [
+        61.25,
+        0.07,
+        3.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.11,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8iibh5aamx",
+      "position": [
+        61.25,
+        -0.02,
+        6.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.17,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_km10was8g4",
+      "position": [
+        61.25,
+        -0.07,
+        8.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bmohe59bkj",
+      "position": [
+        61.25,
+        -0.1,
+        11.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_duyqyzlx9s",
+      "position": [
+        61.25,
+        -0.11,
+        14
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.21,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vgfookzko4",
+      "position": [
+        61.25,
+        -0.11,
+        16.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6w3nmcckf4",
+      "position": [
+        61.25,
+        -0.11,
+        19.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lrxndjkd9f",
+      "position": [
+        61.25,
+        -0.1,
+        22.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.309,
+      "scale": 1.24,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h65ldgrv7q",
+      "position": [
+        61.25,
+        -0.08,
+        24.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_sdbz0fe9c7",
+      "position": [
+        61.25,
+        0,
+        27
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_j8maqq88qn",
+      "position": [
+        61.25,
+        0.16,
+        30
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.14,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mmhwmao20p",
+      "position": [
+        61.25,
+        0.24,
+        32
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 3.142,
+      "scale": 1.26,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kyl8im24on",
+      "position": [
+        61.25,
+        0.27,
+        35.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.833,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bhery11qbs",
+      "position": [
+        61.25,
+        0.28,
+        38.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.18,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n64yr445ki",
+      "position": [
+        61.25,
+        0.29,
+        40.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4aaz9yjaei",
+      "position": [
+        117,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5u5era42jx",
+      "position": [
+        119.25,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0j5t5gzqao",
+      "position": [
+        121,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7rcz6koogm",
+      "position": [
+        123.75,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_twx0yk0a3l",
+      "position": [
+        125.5,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x8km4lah2h",
+      "position": [
+        128,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ioqdezn6pb",
+      "position": [
+        129.75,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3tjhkipq9j",
+      "position": [
+        132,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0xa6cx6c0k",
+      "position": [
+        133.75,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n6xhvnuhk9",
+      "position": [
+        136.5,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bwkskfn7he",
+      "position": [
+        138.25,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_d940sfszwr",
+      "position": [
+        140.75,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.833,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9nm5m195kz",
+      "position": [
+        142.5,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.524,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xk8xtdsdwm",
+      "position": [
+        144.5,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wxqy4ri74t",
+      "position": [
+        146.5,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7qafp6pwyg",
+      "position": [
+        149,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w5wvdkn93v",
+      "position": [
+        151,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ge04wil8b1",
+      "position": [
+        153.5,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_aq017fk855",
+      "position": [
+        155,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8yglwswe16",
+      "position": [
+        118,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2bzgcwzo14",
+      "position": [
+        120,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.24,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ux97yj1l1g",
+      "position": [
+        122.25,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.14,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ykkygpt0ts",
+      "position": [
+        124.75,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.571,
+      "scale": 1.14,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_r7kzcuzssn",
+      "position": [
+        126.75,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.88,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vo244w0mso",
+      "position": [
+        128.75,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0cvdm8ps2y",
+      "position": [
+        130.75,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_e3hccs0r01",
+      "position": [
+        132.75,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9gwbpigceo",
+      "position": [
+        135,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qndk6stmr3",
+      "position": [
+        137.25,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.11,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z6aklcsw2p",
+      "position": [
+        139.5,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.21,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l04zxboimp",
+      "position": [
+        141.5,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8v5y0csbar",
+      "position": [
+        143.5,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_t4c8k32jyr",
+      "position": [
+        145.5,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7wzokh5l21",
+      "position": [
+        147.75,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_s2iphjrcwu",
+      "position": [
+        150,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wb4dea83il",
+      "position": [
+        152.25,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.047,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w6qbcbugt8",
+      "position": [
+        154.25,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.047,
+      "scale": 1.07,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1zifr1k67d",
+      "position": [
+        116,
+        0.12,
+        3.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.618,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_y2xiueqw0d",
+      "position": [
+        116,
+        0.12,
+        3.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x3p0o1c8sb",
+      "position": [
+        116,
+        0.12,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1gc38jqayj",
+      "position": [
+        162.75,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_aww81vc7vw",
+      "position": [
+        164.4,
+        0.23,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4c0dfu502q",
+      "position": [
+        171.7,
+        0.26,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_znyuf8qgd8",
+      "position": [
+        173.5,
+        0.26,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_nxhqvzhjx5",
+      "position": [
+        175.5,
+        0.26,
+        3
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w5np7vcpw2",
+      "position": [
+        164,
+        0.23,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.262,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_chxs4edata",
+      "position": [
+        172.25,
+        0.26,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.047,
+      "scale": 1.13,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gekmamnyqo",
+      "position": [
+        174.5,
+        0.26,
+        2.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gpkqlkfrag",
+      "position": [
+        110.25,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z0hcpa150y",
+      "position": [
+        112.5,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_k744mgzvis",
+      "position": [
+        114.25,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_82vgs4e0re",
+      "position": [
+        116.5,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_p96m5ytykd",
+      "position": [
+        118.25,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.047,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h166dqzmgw",
+      "position": [
+        121,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_efcxs6f4zr",
+      "position": [
+        123,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5u7uxu4fia",
+      "position": [
+        125.25,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pbk2k2n6pc",
+      "position": [
+        127,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tseluoaz0b",
+      "position": [
+        129.25,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o1qgun1vsh",
+      "position": [
+        131,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2fi08acnd8",
+      "position": [
+        133.75,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5ayeplq77v",
+      "position": [
+        135.5,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_exq5724a85",
+      "position": [
+        138,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xldvtw3d9t",
+      "position": [
+        139.75,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4sf0fmscrz",
+      "position": [
+        142,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pq60nw8am7",
+      "position": [
+        143.75,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_325idb9gwq",
+      "position": [
+        146.5,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ct5t7f9yma",
+      "position": [
+        148.25,
+        0.23,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xi1tzcz1gs",
+      "position": [
+        150.75,
+        -0.04,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_f8gsif4rdh",
+      "position": [
+        152.5,
+        -0.13,
+        29
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ucr7conc58",
+      "position": [
+        111.5,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.11,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xbqfkwofw1",
+      "position": [
+        113.5,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_y7dy7tqldm",
+      "position": [
+        115.5,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4f52inxqdi",
+      "position": [
+        117.5,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.309,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rwb4awg4fr",
+      "position": [
+        119.75,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 3.142,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_du0w6i4feg",
+      "position": [
+        122,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tn74hqve93",
+      "position": [
+        124,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0bmrf4mzbw",
+      "position": [
+        126.25,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dfv2x9sfau",
+      "position": [
+        128,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.524,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_i4v67lmvfj",
+      "position": [
+        130,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.08,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5sf93mrtlr",
+      "position": [
+        132.25,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.262,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n9adr5tpnf",
+      "position": [
+        134.75,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.11,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yj1b3mmhbm",
+      "position": [
+        136.75,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h5nvm23foz",
+      "position": [
+        138.75,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.06,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_t96r00m40g",
+      "position": [
+        140.75,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ivd3ruufq7",
+      "position": [
+        142.75,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.524,
+      "scale": 1.08,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1t3vdid6q7",
+      "position": [
+        145,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_nsjm63gaz8",
+      "position": [
+        147.25,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.01,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1bkbcx2yf3",
+      "position": [
+        149.5,
+        0.23,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.14,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8gj3sxx63l",
+      "position": [
+        151.5,
+        -0.04,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.524,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3sge26e6pu",
+      "position": [
+        181,
+        0.26,
+        6.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.833,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_70hcwj5dpg",
+      "position": [
+        181,
+        0.26,
+        8.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yg1c2dpzy7",
+      "position": [
+        181,
+        0.26,
+        10.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_eyhvo6sm03",
+      "position": [
+        181,
+        0.26,
+        13
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dbean2qtrv",
+      "position": [
+        181,
+        0.26,
+        14.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vdyzrp5b8u",
+      "position": [
+        181,
+        0.26,
+        17
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 3.142,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ggjecxavag",
+      "position": [
+        181,
+        0.26,
+        18.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_65lupurdme",
+      "position": [
+        181,
+        0.26,
+        20.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_v8qsbb2a92",
+      "position": [
+        181,
+        0.26,
+        22.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.524,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mbwn4f603r",
+      "position": [
+        181,
+        0.26,
+        25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.88,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gy41cbn2nb",
+      "position": [
+        181,
+        0.26,
+        27
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_u39ylnt8k4",
+      "position": [
+        181,
+        0.26,
+        29.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hjj7n842ps",
+      "position": [
+        181,
+        0.26,
+        30.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_s30ywprcz2",
+      "position": [
+        181,
+        0.26,
+        33
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bdjjtedwj2",
+      "position": [
+        181.25,
+        0.26,
+        7.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jahnqog0kb",
+      "position": [
+        181.25,
+        0.26,
+        9.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vi4878hvac",
+      "position": [
+        181.25,
+        0.26,
+        11.5
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6338buiqi8",
+      "position": [
+        181.25,
+        0.26,
+        13.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h9ra6najcn",
+      "position": [
+        181.25,
+        0.26,
+        16
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2ufmec7tu6",
+      "position": [
+        181.25,
+        0.26,
+        18
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -1.309,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ns6s5nll33",
+      "position": [
+        181.25,
+        0.26,
+        19.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0br6v8dnim",
+      "position": [
+        181.25,
+        0.26,
+        21.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.88,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_juv2xvbnf0",
+      "position": [
+        181.25,
+        0.26,
+        23.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ou78uhk4v4",
+      "position": [
+        181.25,
+        0.26,
+        26
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.833,
+      "scale": 1.21,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_g0i90i6ctu",
+      "position": [
+        181.25,
+        0.26,
+        28
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.094,
+      "scale": 1.17,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_e7uacmmjdk",
+      "position": [
+        181.25,
+        0.26,
+        30
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.19,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xsicw18yv7",
+      "position": [
+        181.25,
+        0.26,
+        31.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.309,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4kuczrwgws",
+      "position": [
+        -117,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pjxwcgack4",
+      "position": [
+        -117,
+        0.06,
+        -65
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_eq7384hmwe",
+      "position": [
+        -117.25,
+        0.06,
+        -65.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bzdqn762a7",
+      "position": [
+        -99,
+        0.06,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.047,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pllk2wwoh9",
+      "position": [
+        -99,
+        0.06,
+        -65
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ebx74zmfdn",
+      "position": [
+        -98.75,
+        0.06,
+        -66
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.524,
+      "scale": 1.01,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_20ivh3q5tz",
+      "position": [
+        -42.5,
+        0.13,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dw7e7gj5c2",
+      "position": [
+        -40.75,
+        0.13,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_m78qz0dabx",
+      "position": [
+        -38.5,
+        0.13,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.618,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qer4dxoph0",
+      "position": [
+        -35,
+        0.13,
+        -67
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_uw0awf823i",
+      "position": [
+        -41.5,
+        0.13,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.618,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gg7ragysp4",
+      "position": [
+        -39.5,
+        0.13,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.19,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z0wx25xlgq",
+      "position": [
+        -36.75,
+        0.13,
+        -66.75
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ll97afmbrv",
+      "position": [
+        -48.5,
+        -0.03,
+        -61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.833,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tmx8l2g7zw",
+      "position": [
+        -46.25,
+        -0.03,
+        -61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6716ygn8pd",
+      "position": [
+        -44.5,
+        -0.03,
+        -61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_61k6dplodu",
+      "position": [
+        -42.5,
+        -0.03,
+        -61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.618,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qartmvv6q7",
+      "position": [
+        -40.75,
+        -0.03,
+        -61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5lykywcrly",
+      "position": [
+        -47.25,
+        -0.03,
+        -61.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_57e8op1dw8",
+      "position": [
+        -45.5,
+        -0.03,
+        -61.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_do3fjiu67p",
+      "position": [
+        -43.5,
+        -0.03,
+        -61.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 1.571,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_urvshx514e",
+      "position": [
+        -41.75,
+        -0.03,
+        -61.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.262,
+      "scale": 1.22,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hnt0vbrjxb",
+      "position": [
+        35,
+        0.44,
+        -34.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8t07yojh7t",
+      "position": [
+        35,
+        0.44,
+        -33
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_f9r0zbmmt5",
+      "position": [
+        34.75,
+        0.44,
+        -34
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.04,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_u7ufsxdc9j",
+      "position": [
+        158,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.88,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1i61reqatg",
+      "position": [
+        160,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xjxwxy8xhb",
+      "position": [
+        162.25,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_emz7y8fzzi",
+      "position": [
+        164,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.309,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bt77xf0mb4",
+      "position": [
+        166.25,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.571,
+      "scale": 0.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hviiiiuvup",
+      "position": [
+        168,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.571,
+      "scale": 0.58,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ifr20v2zjn",
+      "position": [
+        170.75,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6r14xvi8ud",
+      "position": [
+        172.5,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.262,
+      "scale": 0.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7vk1o33gtf",
+      "position": [
+        175,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.833,
+      "scale": 0.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ega6ukizf0",
+      "position": [
+        176.75,
+        0.26,
+        37
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_aehawy7c20",
+      "position": [
+        159,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.094,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_q0e8apijkm",
+      "position": [
+        161,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.356,
+      "scale": 1.02,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bu8szmsdlj",
+      "position": [
+        163.25,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.785,
+      "scale": 1.06,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x6lairrqsk",
+      "position": [
+        165,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.618,
+      "scale": 1.02,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qwqlkovz7b",
+      "position": [
+        167,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.524,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wf2cpavn0i",
+      "position": [
+        169.25,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 2.356,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bohz41zgh8",
+      "position": [
+        171.75,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -2.88,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ynaz4r2x7d",
+      "position": [
+        173.75,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": 0.785,
+      "scale": 1.02,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_uuyzzvg82q",
+      "position": [
+        175.75,
+        0.26,
+        37.25
+      ],
+      "kind": "prop",
+      "model": "env.grass.clump",
+      "yaw": -0.262,
+      "scale": 1.17,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vv39r6qzrc",
+      "position": [
+        -111.5,
+        0.06,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.59,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_z642asrqtw",
+      "position": [
+        -111.25,
+        0.06,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.309,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wu6hecdgsm",
+      "position": [
+        -111.25,
+        0.06,
+        -58.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_pr335jt5h9",
+      "position": [
+        -111,
+        0.06,
+        -59.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.22,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tbmoov5sz0",
+      "position": [
+        -111,
+        0.06,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_g3sj4pjs4d",
+      "position": [
+        -110.75,
+        0.06,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.094,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lbbzl037zt",
+      "position": [
+        -110.75,
+        0.06,
+        -58.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.53,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_bqoyjijvjd",
+      "position": [
+        -110.5,
+        0.06,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.47,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w9luu42jn0",
+      "position": [
+        -110.25,
+        0.06,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.618,
+      "scale": 1.37,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_d4alnmk632",
+      "position": [
+        -110.25,
+        0.06,
+        -58.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_92hgnsbl8x",
+      "position": [
+        -110,
+        0.06,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.88,
+      "scale": 1.55,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cr7uo3aeha",
+      "position": [
+        -106,
+        0.05,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.785,
+      "scale": 1.6,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5vvzvnjzmk",
+      "position": [
+        -105.75,
+        0.05,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_03s7nmftx4",
+      "position": [
+        -105.75,
+        0.05,
+        -58.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6y3js1nt01",
+      "position": [
+        -105.5,
+        0.05,
+        -59.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dc4uohur35",
+      "position": [
+        -105.5,
+        0.05,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.262,
+      "scale": 1.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ikj2lhpkvs",
+      "position": [
+        -105.25,
+        0.05,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.094,
+      "scale": 1.51,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kmgfaf4wcb",
+      "position": [
+        -105.25,
+        0.05,
+        -58.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.785,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dt1iry7xjc",
+      "position": [
+        -105,
+        0.05,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 3.142,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_b8qbwshdk0",
+      "position": [
+        -104.75,
+        0.05,
+        -59
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.833,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_m4ofk83pmj",
+      "position": [
+        -104.75,
+        0.05,
+        -58.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kxbh4qly4s",
+      "position": [
+        -104.5,
+        0.05,
+        -58.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cf750xuejs",
+      "position": [
+        -35.25,
+        0.08,
+        -53.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.45,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kp9nt6omlk",
+      "position": [
+        -35.25,
+        0.08,
+        -52.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lmzdqwo1qw",
+      "position": [
+        -35,
+        0.08,
+        -53.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.356,
+      "scale": 1.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jqwpk3i2fv",
+      "position": [
+        -35,
+        0.08,
+        -52
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_f2qcy69p31",
+      "position": [
+        -34.75,
+        0.08,
+        -53.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n3ebrz0i1t",
+      "position": [
+        -34.75,
+        0.08,
+        -52.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1xn9bx2cfq",
+      "position": [
+        -34.5,
+        0.08,
+        -54
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.262,
+      "scale": 1.21,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xoe3snez3l",
+      "position": [
+        -34.5,
+        0.08,
+        -53.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o12y46u5ec",
+      "position": [
+        -34.5,
+        0.08,
+        -53
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.4,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ala3w6m8jo",
+      "position": [
+        -34.5,
+        0.08,
+        -52.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8ya25ebl88",
+      "position": [
+        -34.5,
+        0.08,
+        -52
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.356,
+      "scale": 1.4,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cdqkom0goi",
+      "position": [
+        -35.25,
+        0.08,
+        -43
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.047,
+      "scale": 1.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_u7qw9jcprr",
+      "position": [
+        -35.25,
+        0.08,
+        -42.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.309,
+      "scale": 1.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4ves5jwyp0",
+      "position": [
+        -35,
+        0.08,
+        -42.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.49,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l5el8vz3gk",
+      "position": [
+        -35,
+        0.08,
+        -42.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.22,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cvnr2bjfqj",
+      "position": [
+        -34.75,
+        0.08,
+        -44
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qn30h6y008",
+      "position": [
+        -34.75,
+        0.08,
+        -43
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0,
+      "scale": 1.6,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8w9wkvf3te",
+      "position": [
+        -34.75,
+        0.08,
+        -42.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_u09ykyx9dx",
+      "position": [
+        -34.5,
+        0.08,
+        -43.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.309,
+      "scale": 1.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x6j639ff32",
+      "position": [
+        -34.5,
+        0.08,
+        -43.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.26,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_r0421etejk",
+      "position": [
+        -34.5,
+        0.08,
+        -42.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_s2o8ycqq0e",
+      "position": [
+        -34.5,
+        0.08,
+        -42.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tknlge97m7",
+      "position": [
+        40.75,
+        0.5,
+        -26.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_e3wf8pxvlr",
+      "position": [
+        41.25,
+        0.5,
+        -27.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.833,
+      "scale": 1.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hgo4x7ikn3",
+      "position": [
+        41.25,
+        0.5,
+        -27
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n6d6vg8kjd",
+      "position": [
+        41.25,
+        0.5,
+        -26.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.047,
+      "scale": 1.22,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ipns9bdp1r",
+      "position": [
+        41.5,
+        0.5,
+        -27.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gkuvia4meu",
+      "position": [
+        41.5,
+        0.5,
+        -26.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.309,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ljeegog6zl",
+      "position": [
+        41.75,
+        0.5,
+        -27.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.262,
+      "scale": 1.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_azsoawq5mc",
+      "position": [
+        41.75,
+        0.5,
+        -27
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cg2de2ws7r",
+      "position": [
+        41.75,
+        0.5,
+        -26.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.31,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_p8kxrixblq",
+      "position": [
+        42,
+        0.5,
+        -27.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9fc88kdu95",
+      "position": [
+        42,
+        0.5,
+        -26.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.047,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qegp8yp29f",
+      "position": [
+        42.5,
+        0.26,
+        -2.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.356,
+      "scale": 1.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_sod23vvuzr",
+      "position": [
+        42.5,
+        0.26,
+        -2
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.833,
+      "scale": 1.54,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_d72oj42udh",
+      "position": [
+        42.5,
+        0.26,
+        -1.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.6,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_sh3owzk0gd",
+      "position": [
+        42.75,
+        0.26,
+        -2.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dqz808hgmm",
+      "position": [
+        42.75,
+        0.26,
+        -2.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.785,
+      "scale": 1.38,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xvf6zcor94",
+      "position": [
+        42.75,
+        0.26,
+        -1.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 3.142,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_y9jtvah468",
+      "position": [
+        43,
+        0.26,
+        -2.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.094,
+      "scale": 1.23,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_l4ml89r75c",
+      "position": [
+        43.25,
+        0.26,
+        -2.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.833,
+      "scale": 1.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yg3h535ce1",
+      "position": [
+        43.25,
+        0.26,
+        -2.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.32,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dhvt1ymqea",
+      "position": [
+        43.25,
+        0.26,
+        -1.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.27,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cmse54egp1",
+      "position": [
+        43.5,
+        0.26,
+        -2.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.53,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wud5yxm2ms",
+      "position": [
+        42.5,
+        0.26,
+        10.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_altq0weecp",
+      "position": [
+        42.5,
+        0.26,
+        11.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_op1ka8se2o",
+      "position": [
+        42.5,
+        0.26,
+        11.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.309,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_r5rz10vd66",
+      "position": [
+        42.75,
+        0.26,
+        10.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.309,
+      "scale": 1.55,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cv335ae1ts",
+      "position": [
+        42.75,
+        0.26,
+        11
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.047,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ua2g6rmt6r",
+      "position": [
+        42.75,
+        0.26,
+        11.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_13di0vs8nm",
+      "position": [
+        42.75,
+        0.26,
+        12
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.094,
+      "scale": 1.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mrbthx1t7j",
+      "position": [
+        43,
+        0.26,
+        10.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.047,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fjfvcyr25a",
+      "position": [
+        43,
+        0.26,
+        11.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.22,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4defy3woez",
+      "position": [
+        43,
+        0.26,
+        11.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.309,
+      "scale": 1.59,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_haqtg137zg",
+      "position": [
+        43.25,
+        0.26,
+        11.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.38,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_58ptqo3alr",
+      "position": [
+        42.5,
+        0.26,
+        19.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.785,
+      "scale": 1.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hp5t2chwwm",
+      "position": [
+        42.5,
+        0.26,
+        20
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.785,
+      "scale": 1.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zeb1nryy1i",
+      "position": [
+        42.5,
+        0.26,
+        20.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.309,
+      "scale": 1.42,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yezvrwce4s",
+      "position": [
+        42.5,
+        0.26,
+        21
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.571,
+      "scale": 1.21,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4162l6ydxl",
+      "position": [
+        42.75,
+        0.26,
+        19.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.39,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_srcfk60dzw",
+      "position": [
+        42.75,
+        0.26,
+        20.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.39,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_h308cg6j09",
+      "position": [
+        43,
+        0.26,
+        19.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.88,
+      "scale": 1.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wxmhd07r5a",
+      "position": [
+        43,
+        0.26,
+        20
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.618,
+      "scale": 1.25,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cd8ouk6n7p",
+      "position": [
+        43,
+        0.26,
+        20.5
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0,
+      "scale": 1.6,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3pdqmisdlu",
+      "position": [
+        43.25,
+        0.26,
+        19.75
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_8sjdkfap94",
+      "position": [
+        43.25,
+        0.26,
+        20.25
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.618,
+      "scale": 1.45,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ngjq5hssym",
+      "position": [
+        44.44,
+        0.26,
+        -13.16
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 3.142,
+      "scale": 1.48,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_suxg1uhazb",
+      "position": [
+        44.44,
+        0.26,
+        -13.84
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.48,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yzww2domrc",
+      "position": [
+        44.26,
+        0.26,
+        -13.65
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.5,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_9zhhtb7md1",
+      "position": [
+        44.71,
+        0.26,
+        -12.62
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.618,
+      "scale": 1.37,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_uwq1ji7tu9",
+      "position": [
+        44.88,
+        0.26,
+        -12.79
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.571,
+      "scale": 1.3,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_zz4mjrb20m",
+      "position": [
+        45,
+        0.26,
+        -13.94
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.37,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_w4h96xdiee",
+      "position": [
+        44.86,
+        0.26,
+        -14.23
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.32,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_8rhpzwduv2",
+      "position": [
+        44.23,
+        0.26,
+        -14.41
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 3.142,
+      "scale": 1.43,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_sa4j1qp59s",
+      "position": [
+        44,
+        0.26,
+        -14.16
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.5,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_6mgzj8j8nx",
+      "position": [
+        43.86,
+        0.26,
+        -13.22
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.309,
+      "scale": 1.46,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qv44jsovdt",
+      "position": [
+        43.97,
+        0.26,
+        -12.88
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.262,
+      "scale": 1.33,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_5iufko9vva",
+      "position": [
+        44.77,
+        0.26,
+        -12.03
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.356,
+      "scale": 1.28,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hejnos1byl",
+      "position": [
+        44.99,
+        0.26,
+        -12.2
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.2,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_ykjcajk6ps",
+      "position": [
+        45.41,
+        0.26,
+        -13.15
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.18,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_m1293jqrv0",
+      "position": [
+        45.44,
+        0.26,
+        -13.55
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_u9qhxzvq53",
+      "position": [
+        44.89,
+        0.26,
+        -14.89
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.571,
+      "scale": 1.16,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_2ellyork0b",
+      "position": [
+        44.71,
+        0.26,
+        -15
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.618,
+      "scale": 1.12,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_h8jtomj5zk",
+      "position": [
+        43.94,
+        0.26,
+        -14.83
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.88,
+      "scale": 1.08,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cdaitxdh7u",
+      "position": [
+        43.66,
+        0.26,
+        -14.44
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.18,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_5lcu6pgjgc",
+      "position": [
+        43.47,
+        0.26,
+        -13.35
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.29,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yybdwoi3vo",
+      "position": [
+        43.59,
+        0.26,
+        -12.74
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.21,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_vikpkzayud",
+      "position": [
+        44.13,
+        0.26,
+        -12.03
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.18,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xw3pkkagpt",
+      "position": [
+        49.74,
+        0.26,
+        -13.33
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.524,
+      "scale": 1.65,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mswz0hoabe",
+      "position": [
+        49.73,
+        0.26,
+        -13.69
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.59,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_85lsnq64ah",
+      "position": [
+        49.36,
+        0.26,
+        -13.34
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0,
+      "scale": 1.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_isxjre8g9z",
+      "position": [
+        49.51,
+        0.26,
+        -12.53
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.262,
+      "scale": 1.36,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_oa7ukj4v30",
+      "position": [
+        50.11,
+        0.26,
+        -13.1
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -0.524,
+      "scale": 1.47,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ats587hbhe",
+      "position": [
+        50.17,
+        0.26,
+        -13.42
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 3.142,
+      "scale": 1.28,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_h7hnaubv4o",
+      "position": [
+        49.73,
+        0.26,
+        -14.43
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0,
+      "scale": 1.3,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_nw3x6nuuqp",
+      "position": [
+        49.51,
+        0.26,
+        -14.47
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.356,
+      "scale": 1.28,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_mxgeg12ckv",
+      "position": [
+        48.96,
+        0.26,
+        -13.81
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 3.142,
+      "scale": 1.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6uhiw54dre",
+      "position": [
+        48.93,
+        0.26,
+        -13.58
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.88,
+      "scale": 1.48,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_qeypthlzyz",
+      "position": [
+        49.26,
+        0.26,
+        -12.64
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.571,
+      "scale": 1.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rzhp3jlypp",
+      "position": [
+        49.53,
+        0.26,
+        -11.95
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.571,
+      "scale": 1.07,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_3g0ymxxx1y",
+      "position": [
+        50.33,
+        0.26,
+        -12.55
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.262,
+      "scale": 1.07,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yagvfv4nh4",
+      "position": [
+        50.41,
+        0.26,
+        -12.72
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.18,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_nqq50ggqs3",
+      "position": [
+        50.48,
+        0.26,
+        -14.03
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.094,
+      "scale": 1.17,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_94h1zpi7tv",
+      "position": [
+        50.35,
+        0.26,
+        -14.41
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.309,
+      "scale": 1.07,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_l14az5irbr",
+      "position": [
+        49.66,
+        0.26,
+        -15.04
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.047,
+      "scale": 1.14,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tycjvylnhr",
+      "position": [
+        49.24,
+        0.26,
+        -14.97
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 0.785,
+      "scale": 1.24,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_ll62wvvj3n",
+      "position": [
+        48.67,
+        0.26,
+        -14.19
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 2.88,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_dr7yijw485",
+      "position": [
+        48.56,
+        0.26,
+        -13.6
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": 1.571,
+      "scale": 1.07,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_vvt94z8dsj",
+      "position": [
+        48.82,
+        0.26,
+        -12.45
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -1.571,
+      "scale": 1.09,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6qjes4xzdb",
+      "position": [
+        48.98,
+        0.26,
+        -12.23
+      ],
+      "kind": "prop",
+      "model": "env.flower.meadow",
+      "yaw": -2.88,
+      "scale": 1.16,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_s5vadr6tfj",
+      "kind": "prop",
+      "position": [
+        159,
+        0.23,
+        3
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.094,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_n3aivk8que",
+      "kind": "prop",
+      "position": [
+        161,
+        0.23,
+        3
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.309,
+      "scale": 0.56,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_peenqtxb9y",
+      "kind": "prop",
+      "position": [
+        160,
+        0.23,
+        2.75
+      ],
+      "model": "env.grass.clump",
+      "yaw": 1.047,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_k75qvl4rke",
+      "kind": "prop",
+      "position": [
+        161.75,
+        0.23,
+        2.75
+      ],
+      "model": "env.grass.clump",
+      "yaw": -2.618,
+      "scale": 1.05,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
