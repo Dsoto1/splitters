@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
 - St. Jasper's Military Academy: beside the arches of Harlan Pryce's low west wing the wall ends on one stone foot, no longer on two short ends that looked like loose stubs.

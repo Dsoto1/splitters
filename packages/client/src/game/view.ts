@@ -932,6 +932,9 @@ class SeatView {
   ) {}
 }
 
+/** The EMP's code: whoever holds one has its ring before its muzzle (empFx.ts). */
+const EMP_CODE = weaponCode(getWeapon('core.emp'));
+
 /** First-person match scene: map, viewmodel, remote avatars, pickups, projectiles and effects. */
 export class GameView {
   readonly scene: Scene;
@@ -5589,9 +5592,9 @@ export class GameView {
       else if (a.opticSeen !== opticsVersion() && !this.crowd) {
         a.opticSeen = opticsVersion();
         const def = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
-        if (a.muzzle && def?.id === 'core.emp') this.empFx.muzzle(a.muzzle.node, a.muzzle.local, (p.wind ?? 0) / 100, now);
         if (def && a.muzzle && avatarOpticKey(def, a.slot) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
       }
+      if (a.muzzle && p.weapon === EMP_CODE) this.empFx.muzzle(a.muzzle.node, a.muzzle.local, (p.wind ?? 0) / 100, now);
       this.setAvatarPair(a, p, now);
       this.setAvatarShield(a, p);
       if (a.shieldCode && a.anim instanceof CharacterAnimator) {

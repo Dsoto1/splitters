@@ -158,13 +158,23 @@ export function empMaterial(scene: Scene, name: 'line' | 'metal'): StandardMater
   return m;
 }
 
-/** The orb in flight: a small dull core, and the broken ring going round it, wide for a well charged one. */
+/**
+ * The orb in flight: the gun's own broken ring let go. A dark core with a lit belt, the dashed ring going round it (wide
+ * for a well charged one) and three thin arcs across that.
+ */
 export function buildOrb(scene: Scene, parent: TransformNode, id: number, wide: boolean): void {
-  const core = CreateSphere(`pulseCore_${id}`, { diameter: wide ? 0.3 : 0.2, segments: 8 }, scene);
-  const ring = arcMesh(scene, `pulseRing_${id}`, dashSpans(wide ? 9 : 5, 0.6), wide ? 0.42 : 0.2, 0.035, 0.035, empMaterial(scene, 'line'));
+  const line = empMaterial(scene, 'line');
+  const metal = empMaterial(scene, 'metal');
+  const r = wide ? 0.12 : 0.08;
+  const core = CreateSphere(`pulseCore_${id}`, { diameter: r * 2, segments: 8 }, scene);
+  core.material = metal;
+  const belt = arcMesh(scene, `pulseBelt_${id}`, [[0, Math.PI * 2]], r * 1.01, r * 0.12, r * 0.5, line);
+  const ring = arcMesh(scene, `pulseRing_${id}`, dashSpans(wide ? 9 : 5, 0.6), wide ? 0.36 : 0.2, wide ? 0.026 : 0.02, 0.026, line);
+  const across = arcMesh(scene, `pulseArcs_${id}`, arcSpans(0.35), wide ? 0.24 : 0.14, 0.014, 0.02, line);
   ring.rotation.x = 1.1;
-  core.material = empMaterial(scene, 'line');
-  for (const m of [core, ring]) {
+  belt.rotation.x = 1.1;
+  across.rotation.set(-0.5, 0, 0.6);
+  for (const m of [core, belt, ring, across]) {
     m.isPickable = false;
     m.parent = parent;
   }
@@ -189,6 +199,11 @@ export class MuzzleRing {
       mesh.renderingGroupId = group;
       return { mesh, r, wide, deep };
     });
+  }
+
+  /** How far its arcs have closed (0 to 1). */
+  get shut(): number {
+    return this.f;
   }
 
   /** The charge now (0 to 1): the arcs follow it as it rises, and spring open again once it is let go. */
@@ -242,6 +257,11 @@ export class EmpFx {
 
   get active(): number {
     return this.bursts.length;
+  }
+
+  /** Guns whose ring is shut now, or as good as (for the browser tests): yours and everybody's you see. */
+  get ringsShut(): number {
+    return [...this.rings.values()].filter((r) => r.shut > 0.9).length;
   }
 
   /** How many things wear a halo now. */

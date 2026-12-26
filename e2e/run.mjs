@@ -18415,7 +18415,8 @@ async function arsenalFlow(browser) {
     window.__orbSeen = false;
     window.__cs.view.scene.onBeforeRenderObservable.add(() => (window.__orbSeen ||= [...window.__cs.view.projectiles.values()].some((p) => p.node.getChildMeshes().some((x) => /^pulseCore/.test(x.name)))));
     window.__give('core.emp');
-    window.__cs.input.pitch = -0.2;
+    // (Up into the sky: it flies its three seconds. At the ground its whole flight fell between two frames of a slow page.)
+    window.__cs.input.pitch = 0.5;
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
   });
@@ -23195,7 +23196,7 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       for (const p of lie) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x: p[0], y: 0.06, z: p[2] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity });
       for (const c of m.combatants()) for (const w of c.weapons.values()) if (w.def.id === 'core.emp') w.mag = 3;
     }, [lie, REWIND_SPEC]);
-    await page.evaluate(() => ((window.__empBefore = { ...window.__cs.view.empFx.counts }), (window.__empTop = { charge: 0, orbs: 0, halos: 0, jammed: [] })));
+    await page.evaluate(() => ((window.__empBefore = { ...window.__cs.view.empFx.counts }), (window.__empTop = { charge: 0, rings: 0, orbs: 0, halos: 0, jammed: [] })));
   };
   /** One frame, and what of an EMP showed in it: the fullest ring at your muzzle, orbs flying, halos, whose display was out. */
   const stepEmp = () =>
@@ -23205,6 +23206,7 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       const top = window.__empTop;
       top.charge = Math.max(top.charge, local.windNow ?? 0);
       top.orbs = Math.max(top.orbs, [...view.projectiles.values()].filter((p) => p.node.getChildMeshes().some((x) => /^pulseCore/.test(x.name))).length);
+      top.rings = Math.max(top.rings, view.empFx.ringsShut);
       top.halos = Math.max(top.halos, view.empFx.halosShown);
       [hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)].forEach((h, i) => (top.jammed[i] = !!top.jammed[i] || h.emp.out));
       return thrown;
@@ -23610,7 +23612,7 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       stepAt: stepEmp,
       seen: seenEmp,
-      sees: (_on, s) => s.bursts === 3 && s.charge > 0.95 && s.orbs > 0 && s.halos === 3 && s.jammed[0],
+      sees: (_on, s) => s.bursts === 3 && s.charge > 0.95 && s.rings > 0 && s.orbs > 0 && s.halos === 3 && s.jammed[0],
       after: endEmp,
     },
     {
@@ -23623,6 +23625,8 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       two: [1.5, 0, 8],
       look2: aim([1.5, 0, 8], [0, 0.8, 13]),
       bots: [],
+      // (Four rings: each one's own gun, and the same gun in the other's view.)
+      // (Their own orbs land 5 m short of the gun room's turret and catch it too: a third halo.)
       before: beforeEmp([[-0.7, 0, 11], [0.7, 0, 11]]),
       fire: true,
       at: {
@@ -23632,7 +23636,7 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       stepAt: stepEmp,
       seen: seenEmp,
-      sees: (_on, s) => s.bursts === 4 && s.charge > 0.95 && s.orbs > 0 && s.halos === 2 && s.jammed[0] && s.jammed[1],
+      sees: (_on, s) => s.bursts === 4 && s.charge > 0.95 && s.rings >= 4 && s.orbs > 0 && s.halos >= 2 && s.jammed[0] && s.jammed[1],
       after: endEmp,
     },
     {
