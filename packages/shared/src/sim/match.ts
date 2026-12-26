@@ -1053,6 +1053,11 @@ export class Match {
   /** Each zipline's ride as bots see it (its navmesh link's ends) and the team it is for. */
   private readonly zipRides: { start: Vec3; end: Vec3; team?: string }[];
   private readonly liquids: LiquidBox[];
+  /** Whether feet at `p` would burn as in lava (BotWorldView.burnsAt); a route may lead through acid, so not that, as dropOptions' `deadly`. */
+  private readonly burnsAt = (p: Vec3): boolean => {
+    const l = liquidAt(this.liquids, { x: p.x, y: p.y + 0.1, z: p.z });
+    return !!l && LIQUID_SPECS[l.liquid].dps >= 30;
+  };
   /** Out of its depth standing at `p` (bots stepping down: BotWorldView.deepAt). */
   private readonly deepAt = (p: Vec3): boolean => !!liquidAt(this.liquids, { x: p.x, y: p.y + 1, z: p.z });
   /** Low-gravity (or heavy) zones: movement falls by their factor inside. */
@@ -3536,6 +3541,7 @@ export class Match {
         // Every mount's hull, for walking round the ones standing still (BotBrain.pastHulls), even for a focused bot.
         hulls: c.mount ? undefined : hulls,
         deepAt: this.liquids.length ? this.deepAt : undefined,
+        burnsAt: this.liquids.some((l) => LIQUID_SPECS[l.liquid].dps >= 30) ? this.burnsAt : undefined,
         seat: c.mount ? this.seatView(c) : null,
         guides: this.guides,
         squad: npc ? this.encounters.squadFor(c.slot, npc.role) : null,

@@ -342,6 +342,8 @@ export interface BotWorldView {
   hulls?: readonly MountView[] | undefined;
   /** Whether a body standing at `p` would be out of its depth (water, lava); left out on a map without liquids. */
   deepAt?: ((p: Vec3) => boolean) | undefined;
+  /** Whether feet at `p` would stand in lava; left out on a map without any. */
+  burnsAt?: ((p: Vec3) => boolean) | undefined;
   /** Routes and roads a bot driving a vehicle follows when one runs its way (guides.ts). */
   guides?: readonly Guide[];
   /** The seat the bot is in, if any. */
@@ -508,6 +510,8 @@ const RUN_TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2] as const;
 const FALL_HURTS = 5;
 /** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
 const HOLE_AHEAD = [0.6, 1.1] as const;
+/** How far down (m) from half a metre over the feet lava's floor is looked for (BotBrain.offLava). */
+const LAVA_LOOK = 20;
 /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
 const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
@@ -4113,6 +4117,25 @@ export class BotBrain {
         right = 0;
         this.moveX = 0;
         this.moveZ = 0;
+        if (strafe) this.strafeDir = -this.strafeDir;
+        doing = 'hazard';
+      }
+    }
+    // Any other step of a fight on foot that would take it into lava (its route's corner cut, closing in): the nearest way
+    // that doesn't, or it holds still this tick. (Not on a route outside a fight: those run 0.8 m off an edge, nearer than
+    // this looks, and turned away from it bots pushed against Sky Islands' parked aircraft.)
+    if (view.burnsAt && this.state === 'engage' && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight && me.grounded !== false) {
+      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
+      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
+      const way = Math.atan2(wx, wz);
+      const to = this.offLava(view, way);
+      if (to !== way) {
+        const speed = to === null ? 0 : hypot(wx, wz);
+        this.moveX = Math.sin(to ?? 0) * speed;
+        this.moveZ = Math.cos(to ?? 0) * speed;
+        forward = Math.sin(this.yaw) * this.moveX + Math.cos(this.yaw) * this.moveZ;
+        right = Math.cos(this.yaw) * this.moveX - Math.sin(this.yaw) * this.moveZ;
+        sprint = false;
         if (strafe) this.strafeDir = -this.strafeDir;
         doing = 'hazard';
       }
@@ -8883,7 +8906,7 @@ export class BotBrain {
 
   /**
    * Nothing under the way along `yaw` at one of `at` (m) but a fall out of the world, or, with fall damage on, one that
-   * hurts. A lower floor it would land on unhurt is no edge. A ray down each.
+   * hurts, or a floor under lava. A lower floor it would land on unhurt is no edge. A ray down each.
    */
   private edgeAhead(view: BotWorldView, yaw: number, at: readonly number[]): boolean {
     const fall = view.fall;
@@ -8893,9 +8916,28 @@ export class BotBrain {
     if (drop <= 0) return false;
     for (const d of at) {
       const from = { x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d };
-      if (view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, drop + 0.5) === null) return true;
+      const down = view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, drop + 0.5);
+      if (down === null || view.burnsAt?.({ x: from.x, y: from.y - down.dist, z: from.z })) return true;
     }
     return false;
+  }
+
+  /**
+   * A step along `yaw` off sound ground onto a floor under lava: the way nearest to it that keeps off it (its own
+   * when that does), or null for none. For one burning already any way is right: the shortest out.
+   */
+  private offLava(view: BotWorldView, yaw: number): number | null {
+    const burns = view.burnsAt;
+    const me = view.self.pos;
+    if (!burns || burns(me)) return yaw;
+    const ahead = (a: number) =>
+      HOLE_AHEAD.some((d) => {
+        const from = { x: me.x + Math.sin(a) * d, y: me.y + 0.5, z: me.z + Math.cos(a) * d };
+        const down = view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, LAVA_LOOK);
+        return down !== null && burns({ x: from.x, y: from.y - down.dist, z: from.z });
+      });
+    for (const turn of RUN_TURNS) if (!ahead(yaw + turn)) return yaw + turn;
+    return null;
   }
 
   /** The way to run for one that runs clear along `yaw` (a dodge): that way, or the nearest to it that doesn't lead off an edge; null: none. */

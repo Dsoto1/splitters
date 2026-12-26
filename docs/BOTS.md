@@ -1019,6 +1019,13 @@ run turns by the least that keeps it on the floor (up to 126 degrees either way)
 other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
 them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
 
+**Lava is no floor** (LAVA-FALLS, 2026-12-26). The look over an edge took the bed under lava for a floor to land on, and closing in, or
+carrying on along a route with the view on an enemy, didn't look at all: on Cinder Foundry 246 of 1,320 deaths in six TDMs were bots
+in the lava with nobody's shot. Now lava under an edge is an edge (`edgeAhead`), and any other step of a fight that would take a bot
+from sound ground into lava turns to the nearest way that doesn't, or holds (`offLava`; not on a parkour link, a pad's flight or a
+way off a cut-off patch, and not once it stands in it). Not outside a fight: routes run nearer to an edge than it looks. Acid is left
+alone: routes may lead through it.
+
 - **Not thrown yet (24 December 2026):** a pad's corner of its route counts as passed only once the pad has thrown the bot
   (`padStillToTake`: the next corner is where the pad lands, with no walking to it). A bot that hopped over its pad or
   passed it wide ticked it off and walked straight at the landing, off Void Yard's edge.
