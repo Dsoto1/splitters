@@ -1,3 +1,4 @@
+import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -12,7 +13,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, envVariant, getEnvSpecies, getProp, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type EnvVec3, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, envVariant, getEnvSpecies, getProp, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, groundStyle, TERRAIN_SURFACES, type Backdrop, type EnvVec3, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
@@ -23,6 +24,7 @@ import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
+import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround, WAIT_AGAIN_MS } from './outsideGround.ts';
 
 /**
  * How each sky's `light` (content/skies.json) is turned into the scene's lights under the world grade
@@ -61,7 +63,11 @@ export class BackdropVisuals {
     private readonly styler: MapStyler,
     /** With a model library, the belt past the border is dressed with props (in play, not in MapMaker). */
     private readonly models?: ModelLibrary,
-  ) {}
+    /** The side of the land's mixed pictures (outsideGround.ts). */
+    private readonly mixSize = MIX_SIZE,
+  ) {
+    this.restored = scene.getEngine().onContextRestoredObservable.add(() => this.outside?.again());
+  }
 
   /** Props dressing the belt past the border (dropped with the rest). */
   private nodes: TransformNode[] = [];
@@ -142,6 +148,7 @@ export class BackdropVisuals {
   /** The land past the border and what stands close by on it. */
   private buildLand(doc: MapDocument, backdrop: Backdrop, area: PlayArea, rand: () => number, key: string): void {
     this.ground = null;
+    if (backdrop.ground === 'none' || backdrop.ground === 'water') this.dropOutside();
     if (backdrop.ground !== 'none') {
       this.buildGround(doc, backdrop, area);
       if (backdrop.ground !== 'water') this.buildBelt(doc, area, rand);
@@ -299,6 +306,66 @@ export class BackdropVisuals {
   dispose(): void {
     this.disposeSky();
     this.disposeScenery();
+    this.dropOutside();
+    this.scene.getEngine().onContextRestoredObservable.remove(this.restored);
+  }
+
+  /** The land's mixed pictures (outsideGround.ts) and the material of its own that shows them, kept while the ground stays the same: MapMaker draws the land again with every stroke at its edge. */
+  private outside: { ground: string; made: { mix: MixedGround; mat: StandardMaterial } | null; land: Mesh; uvs: readonly number[]; gone: boolean; again: () => void } | null = null;
+  private readonly restored: Observer<AbstractEngine>;
+
+  /**
+   * Draws the land past the border in the ground's material as the map has it; where that ground's picture is uneven
+   * enough to show rows, in one of its own with the mixed pictures as soon as they are done (the loading screen waits).
+   */
+  private paintLand(doc: MapDocument, ground: string, land: Mesh, uvs: readonly number[], place?: number): void {
+    const shared = (land.material = this.styler.groundMaterial(ground));
+    const { material, tint } = groundStyle(ground);
+    if (this.outside?.ground === ground) {
+      Object.assign(this.outside, { land, uvs });
+      return this.showMix();
+    }
+    this.dropOutside();
+    if (!perfOn('outsidemix') || !looseGround(material)) return;
+    // After a lost context the pictures are empty (their bytes aren't kept): the ground as it is, and mixed again.
+    const order = place ?? shared.uniqueId; // (The shared one may be made anew by then: MapStyler.merge lets go of what nothing draws with.)
+    const again = () => {
+      const { land: now, uvs: at } = own;
+      this.dropOutside();
+      if (now.isDisposed()) return;
+      now.setVerticesData('uv', [...at]);
+      this.paintLand(doc, ground, now, at, order);
+    };
+    const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, land, uvs, gone: false, again };
+    this.outside = own;
+    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed, this.mixSize, place === undefined ? undefined : WAIT_AGAIN_MS).then((mix) => {
+      if (!mix) return;
+      if (own.gone || this.scene.isDisposed) return mix.dispose();
+      const mat = this.styler.ownSurfaceMaterial(doc, material.id, tint, 'backdrop_land');
+      mat.diffuseTexture = mix.colour;
+      mat.bumpTexture = mix.bump;
+      // Solid things are drawn in the order of their materials' numbers (RenderingGroup.PainterSortCompare). This one's is taken
+      // right behind the shared one's: drawn last, the land would come over the hills and the sky already painted behind it.
+      mat.uniqueId = order + 0.5;
+      own.made = { mix, mat };
+      this.showMix();
+    });
+  }
+
+  private showMix(): void {
+    const { made, land, uvs } = this.outside!;
+    if (!made || land.isDisposed()) return;
+    // (The points' places in the picture, not the texture's scale: that would be another shader.)
+    land.setVerticesData('uv', uvs.map((v) => v / MIX_TILES));
+    land.material = made.mat;
+  }
+
+  private dropOutside(): void {
+    if (!this.outside) return;
+    this.outside.gone = true;
+    this.outside.made?.mat.dispose();
+    this.outside.made?.mix.dispose();
+    this.outside = null;
   }
 
   /** Everything past the edge but the sky. */
@@ -477,7 +544,7 @@ export class BackdropVisuals {
       cloudReady(mat);
       this.materials.push(mat);
       mesh.material = mat;
-    } else mesh.material = this.styler.groundMaterial(ground);
+    } else this.paintLand(doc, ground, mesh, uvs);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
     this.meshes.push(mesh);
