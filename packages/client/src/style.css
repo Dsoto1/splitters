@@ -3355,7 +3355,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
 #hud.hud-quads:not(.hud-seat) #feed div:nth-child(n + 4) { display: none; }
 /* (The final board lies where they are, and carries the scores itself.) */
-#hud.hud-quads.sb-final #feed, :root:has(#hud.sb-final) #couch-panel > *, #hud.sb-final .fight-hint, :root:has(#hud.sb-final) #message { visibility: hidden; }
+#hud.hud-quads.sb-final #feed, :root:has(#hud.sb-final) #couch-panel > *, #hud.sb-final .fight-hint, :root:has(#hud.sb-final) #message, #hud.hud-quads.progress-on #feed, :root:has(#hud.hud-compact.progress-on) :is(#couch-panel > *, #message) { visibility: hidden; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
 /* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
@@ -3393,7 +3393,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* Several on one screen (docs/SPLIT_SCREEN.md, "The compact HUD"; couch.ts .hud-compact, and .hud-two or, for three and four, .hud-quads): the match's own
    numbers and news once, where the views meet (#four-strip, #four-alert, in the first view's HUD), and in each view a
    small badge, health and rounds. --fs grows with the window; nothing here blinks and no text is under 12 px. */
-#hud.hud-compact, #couch-panel { --fs: clamp(12.8px, 1vw, 20px); --half: calc(var(--fs) * 1.75); }
+#hud.hud-compact, #couch-panel { --fs: clamp(12.8px, 1vw, 20px); --half: calc(var(--fs) * 1.75); --below: calc(var(--half) + var(--fs) * 2); }
+/* (Four: the map's own lines stand under the strip, --lines high (couch.ts), and what hangs there stands under them.) */
+#hud.hud-quads { --below: calc(var(--half) + var(--lines, 0px) + var(--fs) * 2); }
 #hud.hud-compact #scorebar { display: none; }
 #four-strip { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: calc(var(--half) * 2); max-width: 74vw; padding: 0 calc(var(--fs) * 0.9); font: 600 var(--fs)/1.15 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
 #four-strip:empty { display: none; }
@@ -3416,6 +3418,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #four-strip .fs-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
 #four-strip .fs-seat { padding: 0 0.4em; border-radius: 3px; background: var(--c); color: #0b0f1a; font-weight: 700; }
 #four-strip .fs-mid { min-width: calc(var(--fs) * 6.5); }
+/* (Three on a mission: the round has nothing to say there.) */
+#four-strip .fs-mid:empty { display: none; }
+#four-strip .fs-mid:empty + div { border-left: 0; }
 #four-strip .fs-clock { font-size: 1.6em; line-height: 1; font-weight: 700; }
 #four-strip .fs-mid.last small { color: #ffc14d; }
 #four-strip .fs-mid.urgent .fs-clock { color: #ff7a6a; }
@@ -3429,7 +3434,29 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 :is(#four-strip, #couch-panel) .bt-sec.on { color: #0b0f1a; background: #f2f2f2; }
 #four-alert { position: fixed; z-index: 6; left: 50%; top: calc(50% + var(--half)); transform: translateX(-50%); padding: 2px 20px 3px; max-width: 60vw; font: 600 calc(var(--fs) * 1.1)/1.3 var(--font-display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 0.25s ease-out; }
 #four-alert.on { opacity: 1; }
-#hud.hud-compact.sb-final :is(#four-strip, #four-alert) { visibility: hidden; }
+#hud.hud-compact:is(.sb-final, .progress-on) :is(#four-strip, #four-alert, #four-lines) { visibility: hidden; }
+/* What a map says to everyone, its countdowns and objectives, once: over the strip with two one above the other, under it
+   with four and side by side (its news then under them), in the shared quarter with three. */
+#hud.hud-compact :is(#sc-timers, #objectives) { display: none; }
+#four-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; font: 600 max(12px, calc(var(--fs) * 0.95))/1.25 var(--font-display); color: var(--text); }
+#hud > #four-lines { position: fixed; z-index: 6; left: 50%; bottom: calc(50% + var(--half)); transform: translateX(-50%); justify-content: center; box-sizing: border-box; width: max-content; max-width: min(74vw, calc(100vw - 400px)); padding: 3px 0; text-align: center; }
+#four-lines:empty { display: none; }
+#four-lines div { padding: 1px 10px; background: rgba(11, 15, 26, 0.9); border-left: 3px solid var(--orange); transition: opacity 0.6s; }
+#four-lines .timer { background: rgba(105, 18, 18, 0.92); border-color: var(--error); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* (A low window: between the corners, and no higher than under the crosshair.) */
+@media (max-height: 520px) {
+  #hud > #four-lines { gap: 2px 4px; padding: 0 0 2px; font-size: 12px; line-height: 1.2; }
+  #hud > #four-lines div { padding: 1px 5px; }
+  /* (Two one above the other: the whole gap between the first player's corners, whose middle is left of the view's.) */
+  #hud.hud-stacked > #four-lines { left: calc(50% - 14px); max-width: calc(100vw - 370px); }
+}
+#four-lines .complete { border-color: var(--success); color: #9be3ae; }
+#four-lines .complete::before { content: '✓ '; }
+#four-lines .failed { border-color: var(--error); color: #f19a9a; text-decoration: line-through; }
+#four-lines .gone { opacity: 0; }
+#hud:is(.hud-quads, .hud-side) > #four-lines { bottom: auto; top: calc(50% + var(--half)); max-width: 74vw; }
+#hud.hud-quads > #four-alert { top: calc(50% + var(--half) + var(--lines, 0px)); }
+#couch-panel #four-lines { margin-top: 6px; }
 /* The feed under the strip, its lines ending at the seam: centred they would lie on player 4's badge. */
 #hud.hud-quads:not(.hud-seat) #feed { top: calc(50% + var(--half) + var(--fs) * 2); right: calc(50% + 8px); left: auto; transform: none; align-items: flex-end; gap: 2px; max-width: 34vw; }
 #hud.hud-quads:not(.hud-seat) #feed div { padding: 2px 10px; line-height: 16px; }
@@ -3439,16 +3466,16 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact > .seat-tag::before { content: ''; position: absolute; z-index: -1; inset: 0 -8px 0 0; background: var(--seat-color, var(--cyan)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 #hud.hud-compact > .seat-role { position: absolute; z-index: 2; left: 32px; top: 8px; display: flex; align-items: center; gap: 5px; max-width: 34%; height: 24px; padding: 0 14px; font: 600 13px/24px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f2f2f2; white-space: nowrap; overflow: hidden; }
 #hud.hud-compact > .seat-role:empty { display: none; }
-#hud.hud-quads[data-seat='3'] > :is(.seat-tag, .seat-role) { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-quads[data-seat='3'] > :is(.seat-tag, .seat-role) { top: var(--below); }
 #hud.hud-compact #minimap { top: 40px; }
-#hud.hud-quads[data-seat='3'] #minimap { top: calc(var(--half) + var(--fs) * 2 + 32px); }
+#hud.hud-quads[data-seat='3'] #minimap { top: calc(var(--below) + 32px); }
 #hud.hud-compact #mode-status { top: 10px; }
-#hud.hud-quads:is([data-seat='2'], [data-seat='3']) #mode-status { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-quads:is([data-seat='2'], [data-seat='3']) #mode-status { top: var(--below); }
 #hud.hud-compact #message { top: max(68px, calc(var(--under, 0px) + 8px)); }
 /* The kill cam's box: under the mode's line, a size smaller; in a short view one row, above health and rounds. */
 #hud.hud-compact #killcam { top: max(18%, calc(var(--under, 0px) + 6px)); width: max-content; max-width: 92%; box-sizing: border-box; padding: 4px 12px; gap: 2px 10px; }
 /* (View 4's number and side stand lower, clear of the strip.) */
-#hud.hud-quads[data-seat='3'] #killcam { top: max(18%, calc(var(--half) + var(--fs) * 2 + 30px), calc(var(--under, 0px) + 6px)); }
+#hud.hud-quads[data-seat='3'] #killcam { top: max(18%, calc(var(--below) + 30px), calc(var(--under, 0px) + 6px)); }
 #hud.hud-compact #killcam b { font-size: 15px; }
 #hud.hud-compact #killcam :is(small, em) { font-size: 12px; letter-spacing: 0.04em; }
 #hud.hud-compact #killcam .kc-w img { height: 18px; }
@@ -3456,11 +3483,45 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-compact #killcam { padding: 2px 8px; gap: 0 8px; }
   #hud.hud-compact #killcam em { display: none; }
 }
+/* Dead: whom you watch stands at the foot of the view, clear of the corners where they reach it, and the box about your
+   death over it (a short view has no such box). */
+#hud.hud-compact { --foot: 8px; }
+#hud.hud-stacked:not(.hud-seat) { --foot: calc(var(--half) + var(--lines, 0px) + 6px); }
+#hud:is(.hud-quads, .hud-side) { --foot: calc(var(--corner) + 54px); }
+#hud.hud-compact #spectating { bottom: var(--foot); }
+#hud.hud-compact #death-recap { bottom: calc(var(--foot) + 56px); }
+#hud:is(.hud-quads, .hud-side) #death-recap { bottom: calc(var(--foot) + 68px); }
+@media (max-height: 520px) {
+  #hud.hud-compact { --foot: calc(var(--corner) + 46px); }
+  #hud.hud-stacked:not(.hud-seat) { --foot: calc(var(--corner) + max(46px, var(--lines, 0px))); }
+  #hud.hud-quads { --foot: calc(var(--corner) + 42px); }
+  #hud.hud-compact #spectating { padding: 2px 10px; line-height: 1.2; }
+}
 /* A player's number and side go under the match's board, not on it. */
 #hud.hud-compact:has(#scoreboard:not([hidden])) > :is(.seat-tag, .seat-role) { z-index: -1; }
 /* (The third view's message under the feed, which hangs in its corner: three lines of it.) */
-#hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 70px), calc(var(--under, 0px) + 8px)); }
-#hud.hud-quads[data-seat='3'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--below) + 70px), calc(var(--under, 0px) + 8px)); }
+/* (With a map's lines at the strip: two lines of the feed, and that message as much higher, over the crosshair.) */
+#hud.hud-quads:has(> #four-lines:not(:empty)) #feed div:nth-child(n + 3) { display: none; }
+:root:has(#hud > #four-lines:not(:empty)) #hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--below) + 48px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-quads[data-seat='3'] #message { top: max(calc(var(--below) + 34px), calc(var(--under, 0px) + 8px)); }
+/* What runs out for a player and their streak: over the rounds, at the side (on the left the minimap, the squad and the
+   health have the height). Over a ride's health and a gun's full panel while those show. */
+#hud.hud-compact { --corner: 12px; }
+#hud:is(.hud-stacked:not(.hud-seat), .hud-quads:not([data-seat]), .hud-quads[data-seat='1']) { --corner: calc(var(--half) + 8px); }
+#hud.hud-compact #powerups { left: auto; right: 14px; bottom: calc(var(--corner) + 58px); align-items: flex-end; text-align: right; gap: 1px; font-size: 13px; line-height: 16px; white-space: nowrap; }
+#hud.hud-compact #powerups .pu-line { align-self: flex-end; }
+/* (A small quarter: a message in one row, over the crosshair where the view begins at its top, and for its few seconds in
+   front of these.) */
+@media (max-height: 520px) {
+  #hud.hud-quads #message { z-index: 1; padding: 2px 10px; font-size: 14px; line-height: 1.2; }
+  #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #message { top: max(36px, calc(var(--under, 0px) + 4px)); }
+}
+#hud.hud-compact:has(#ammo.named) #powerups { bottom: calc(var(--corner) + 104px); }
+#hud.hud-compact:has(#vehicle-hp:not([hidden])) #powerups { bottom: max(166px, calc(var(--corner) + 104px)); }
+@media (max-height: 600px) {
+  #hud.hud-compact #powerups { bottom: calc(var(--corner) + 42px); font-size: 12px; line-height: 14px; gap: 0; }
+}
 /* Health, about half as wide: the portrait and HP as readable as before, armour and stamina thin lines. */
 #hud.hud-compact #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 12px 4px 4px; }
 #hud.hud-compact #hud-portrait { width: 38px; height: 38px; }
@@ -3494,7 +3555,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* A wheel keeps clear of the strip above or below it. */
 #hud.hud-compact > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-compact > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 2 * var(--half) - 12px), 480px); }
 /* (In the lower views under the strip and its news: the wheel stands in what is left of the view.) */
-#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { box-sizing: border-box; padding-top: calc(var(--half) + var(--fs) * 2); }
+#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { box-sizing: border-box; padding-top: var(--below); }
 #hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 8px), 480px); }
 /* Fireteams' squad panel: between the minimap and the health. */
 #hud.hud-compact #squad-hud { left: 10px; bottom: 64px; gap: 3px; }
@@ -3506,8 +3567,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact > #class-menu { top: 38px; bottom: 8px; width: calc(100% - 20px); max-height: none; box-sizing: border-box; transform: translateX(-50%); padding: 6px 10px; font-size: 13px; line-height: 16px; display: flex; flex-direction: column; gap: 6px; }
 #hud.hud-compact > #class-menu[hidden] { display: none; }
 #hud:is(.hud-stacked:not(.hud-seat), .hud-quads:not([data-seat]), .hud-quads[data-seat='1']) > #class-menu { bottom: calc(var(--half) + 6px); }
-#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2']) > #class-menu { top: calc(var(--half) + var(--fs) * 2); }
-#hud.hud-quads[data-seat='3'] > #class-menu { top: calc(var(--half) + var(--fs) * 2 + 30px); }
+#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2']) > #class-menu { top: var(--below); }
+#hud.hud-quads[data-seat='3'] > #class-menu { top: calc(var(--below) + 30px); }
 #hud.hud-compact > #class-menu > b { margin: 0; }
 #hud.hud-compact > #class-menu kbd { font: 700 12px/16px var(--font-display); color: inherit; }
 #hud.hud-compact > #class-menu .cl-what { display: block; white-space: nowrap; }
@@ -3525,7 +3586,6 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #fort-panel .fp-help { font-size: 12px; white-space: nowrap; }
 /* The two upper views' lower corners stand clear of the strip. */
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
-#hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
 /* Three and four with a shield in hand: its key on one row no taller than the second trigger's, and its name once. */
 #hud.hud-quads #plant-hint { margin-top: 0; line-height: 14px; letter-spacing: 0.04em; }
 #hud.hud-quads #plant-hint kbd { box-sizing: border-box; height: 14px; line-height: 12px; }
@@ -3577,7 +3637,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 
 /* Three: the fourth quarter is the match's (couch.ts): the map they share, the mode with its goal, and the feed. Its content
    starts under the strip and its news. */
-#couch-panel { position: fixed; z-index: 1; box-sizing: border-box; isolation: isolate; display: grid; grid-template-columns: 58% minmax(0, 1fr); gap: calc(var(--fs) * 1.2); padding: calc(var(--half) + var(--fs) * 2) 16px 14px 14px; background: #000; color: var(--text); font: 600 max(13px, var(--fs))/1.25 var(--font-display); pointer-events: none; overflow: hidden; }
+#couch-panel { position: fixed; z-index: 1; box-sizing: border-box; isolation: isolate; display: grid; grid-template-columns: 58% minmax(0, 1fr); gap: calc(var(--fs) * 1.2); padding: var(--below) 16px 14px 14px; background: #000; color: var(--text); font: 600 max(13px, var(--fs))/1.25 var(--font-display); pointer-events: none; overflow: hidden; }
 #couch-panel::before, #couch-panel::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--cyan); --cut: calc(var(--fs) * 1.6); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
 #couch-panel::after { inset: 2px; background: #0b0f1a; }
 #couch-panel-map { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; border: 1.5px solid rgba(0, 209, 255, 0.55); }
@@ -3599,7 +3659,13 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #couch-panel #feed div:nth-child(n + 4) { display: none; }
 /* (A low window: the feed goes first, then the mode's name.) */
 @media (max-height: 560px) { #couch-panel :is(h4, #feed) { display: none; } }
-@media (max-height: 440px) { #couch-panel .cp-title { display: none; } }
+@media (max-height: 440px) {
+  #couch-panel .cp-title { display: none; }
+  /* (A map's lines need the width more than its plan does.) */
+  #couch-panel:has(#four-lines:not(:empty)) { grid-template-columns: 38% minmax(0, 1fr); }
+  #couch-panel #four-lines { margin-top: 0; gap: 2px 4px; font-size: 12px; line-height: 1.2; }
+  #couch-panel #four-lines div { padding: 1px 6px; }
+}
 
 /* Two, one above the other: more room, so health and rounds between four's and one player's, a minimap each (on as they
    start) and a feed each, three lines. The first view's lower corners and its lines stand clear of the strip, the second
@@ -3616,10 +3682,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-two #feed div:nth-child(n + 4) { display: none; }
 /* (Under the strip's height: with long team names it reaches the feed's side.) */
 #hud.hud-stacked.hud-seat #feed { top: calc(var(--half) + 6px); }
-#hud.hud-stacked.hud-seat #mode-status { top: calc(var(--half) + var(--fs) * 2); }
-#hud.hud-stacked.hud-seat #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-stacked.hud-seat #mode-status { top: var(--below); }
+#hud.hud-stacked.hud-seat #message { top: max(calc(var(--below) + 34px), calc(var(--under, 0px) + 8px)); }
 #hud.hud-stacked:not(.hud-seat) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
-#hud.hud-stacked:not(.hud-seat) #death-recap { bottom: calc(var(--half) + 24px); }
 /* (A short window, a phone on its side: health as small as four's, a small minimap over it, two lines of the feed, and
    the messages above the crosshair.) */
 @media (max-height: 520px) {
@@ -3642,7 +3707,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-two #squad-hud .sq-hp { width: 30px; }
   #hud.hud-two #feed div:nth-child(n + 3) { display: none; }
   #hud.hud-two #message { top: 38px; padding: 3px 12px; font-size: 15px; }
-  #hud.hud-stacked.hud-seat #message { top: calc(var(--half) + var(--fs) * 2); }
+  #hud.hud-stacked.hud-seat #message { top: var(--below); }
 }
 
 /* A touch player beside a controller (a phone or tablet with one controller): the phone's own places (top, left, right,
@@ -3672,9 +3737,10 @@ html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; paddin
 /* Two, side by side (twoLayout.ts): the strip and its news at the top end of the divider, each feed under them on its own
    side of it, the second player's badge and minimap at the top right, mirrored. */
 /* (--under-feed: under the feed's three lines and the minimap, where a player's own lines start.) */
-#hud.hud-side { --under-strip: calc(var(--half) * 2 + var(--fs) * 2); --under-feed: max(160px, calc(var(--under-strip) + 74px)); }
+#hud.hud-side { --under-strip: calc(var(--half) * 2 + var(--lines, 0px) + var(--fs) * 2); --under-feed: max(160px, calc(var(--under-strip) + 74px)); }
 .hud-side > #four-strip { top: 0; transform: translate(-50%, 0); }
-.hud-side > #four-alert { top: calc(var(--half) * 2); }
+#hud.hud-side > #four-lines { top: calc(var(--half) * 2); max-width: 60vw; }
+.hud-side > #four-alert { top: calc(var(--half) * 2 + var(--lines, 0px)); }
 #hud.hud-side.hud-seat > .seat-tag { left: auto !important; right: 8px !important; padding: 0 6px 0 0; }
 #hud.hud-side.hud-seat > .seat-tag::before { inset: 0 0 0 -8px; }
 #hud.hud-side.hud-seat > .seat-role { left: auto; right: 32px; }
@@ -3683,7 +3749,6 @@ html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; paddin
 #hud.hud-side.hud-seat #feed { right: auto; left: 8px; align-items: flex-start; }
 #hud.hud-side :is(#mode-status, #fort-panel) { top: var(--under-feed); }
 #hud.hud-side #message { top: max(var(--under-feed), calc(var(--under, 0px) + 8px)); }
-#hud.hud-side #death-recap { bottom: 80px; }
 /* (The class screen as high as it needs to be, over the minimap's place.) */
 #hud.hud-side > #class-menu { top: var(--under-strip); bottom: auto; }
 /* (Room for two lines on the class, over a line or two about the keys.) */
@@ -3694,7 +3759,11 @@ html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; paddin
 @media (max-height: 520px) {
   #hud.hud-side #squad-hud { left: 10px; top: 150px; }
   #hud.hud-side { --under-feed: calc(var(--under-strip) + 46px); }
-  #hud.hud-side #message { top: max(var(--under-feed), calc(var(--under, 0px) + 4px)); }
+  #hud.hud-side > #four-lines { max-width: calc(100vw - 180px); }
+  /* (With a map's lines at the strip: one line of the feed, and the messages as much higher, over the crosshair.) */
+  :root:has(#hud > #four-lines:not(:empty)) #hud.hud-side { --under-feed: calc(var(--under-strip) + 24px); }
+  :root:has(#hud > #four-lines:not(:empty)) #hud.hud-side #feed div:nth-child(n + 2) { display: none; }
+  #hud.hud-side #message { top: max(var(--under-feed), calc(var(--under, 0px) + 4px)); padding: 2px 10px; font-size: 14px; line-height: 1.2; }
   #hud.hud-side > #class-menu .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 50px; }
   #hud.hud-side > #class-menu { padding: 6px; }
   #hud.hud-side > #class-menu :is(button, .cl-what) { white-space: normal; }
