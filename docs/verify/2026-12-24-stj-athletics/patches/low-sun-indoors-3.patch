@@ -1,0 +1,893 @@
+diff --git a/e2e/run.mjs b/e2e/run.mjs
+index 25aa84bff..c65225d88 100644
+--- a/e2e/run.mjs
++++ b/e2e/run.mjs
+@@ -21832,7 +21832,7 @@ const FLASHING_PARTS = {
+   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
+   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
+   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
+-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk'] },
++  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk', 'roomdoor'] },
+   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
+   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
+   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
+@@ -21859,7 +21859,7 @@ const FLASHING_PARTS = {
+   // are held to the limit.)
+   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
+   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
+-  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
++  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'], splitDay: ['roomdoor'] },
+ };
+ 
+ /**
+@@ -22252,6 +22252,49 @@ const FLASHING_DAY = {
+         // Adapted to the room; off: bright for a moment out in the sun; on: never above normal there.
+         sees: (on, s) => s.inside > 1.08 && s.outFrames > 15 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
+       },
++      // Rooms leave the sun out on Low (game/roomSun.ts): what you hold, and everybody else, eases between the sun and a
++      // room's light. The worst of it: four times in two seconds through the tunnel's mouth at a sprint (8 m/s, 3 m either
++      // side of it), another person always on the other side going the other way (with two players: the second one too,
++      // looking at the first). Each view's hands go by where that player is.
++      {
++        name: 'roomdoor',
++        label: "running in and out through a tunnel's mouth by day, someone else the other way (the sun leaving hands and people in a room)",
++        weapon: 'core.arc_caster',
++        me: [24, 0, -13],
++        look: { yaw: Math.PI, pitch: 0 },
++        look2: { yaw: 0, pitch: 0 },
++        bots: [[23, 0, -19]],
++        two: [25, 0, -19],
++        before: async () => {
++          await stage({ me: [24, 0, -13], bots: [[23, 0, -19]], two: [25, 0, -19] });
++          await step(45);
++          await page.evaluate(() => (window.__roomDoor = []));
++        },
++        at: Object.fromEntries(
++          Array.from({ length: 60 }, (_, f) => [
++            f,
++            async () => {
++              const t = ((8 * f) / 30) % 12;
++              const z = -13 - (t < 6 ? t : 12 - t);
++              await stage({ me: [24, 0, z], bots: [[23, 0, -32 - z]], two: [25, 0, -32 - z] });
++              await page.evaluate(() => {
++                const v = window.__cs.view;
++                window.__roomDoor.push(v.seats.map((s) => v.roomSun?.valueOf(s.viewRoot) ?? -1));
++              });
++            },
++          ]),
++        ),
++        // The hands' share of the room in each view: it moves, by no more a frame than its rate (0.9 a second), and two views' differ.
++        seen: () =>
++          page.evaluate(() => {
++            const d = window.__roomDoor;
++            const of = (i) => d.map((x) => x[i]);
++            const swing = d[0].map((_, i) => +(Math.max(...of(i)) - Math.min(...of(i))).toFixed(2));
++            const step = Math.max(...d[0].map((_, i) => Math.max(...of(i).slice(1).map((v, k) => Math.abs(v - d[k][i])))));
++            return { views: d[0].length, swing, step: +step.toFixed(3), apart: d[0].length > 1 ? +Math.max(...d.map((x) => Math.abs(x[0] - x[1]))).toFixed(2) : null };
++          }),
++        sees: (_on, s) => s.swing.every((x) => x > 0.2) && s.step < 0.07 && (s.views < 2 || s.apart > 0.2),
++      },
+       // Pickups' floor glows on white tiles by day, as High graphics draws them, dropped as the recording starts (so it
+       // holds them coming up, as the night `loot` moment does). Then the rings must read: each ring's WCAG contrast
+       // against the floor without it (lootRingContrast) at least LOOT_RING_MIN on average with the setting on; the
+diff --git a/packages/client/src/game/perfSwitches.ts b/packages/client/src/game/perfSwitches.ts
+index eb68e8499..ead951087 100644
+--- a/packages/client/src/game/perfSwitches.ts
++++ b/packages/client/src/game/perfSwitches.ts
+@@ -114,7 +114,7 @@
+  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+  * Players never set it; everything is on by default.
+  */
+-export type PerfSwitch = 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
++export type PerfSwitch = 'roomsun' | 'roomceil' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
+ 
+ let off: Set<string> | null = null;
+ 
+diff --git a/packages/client/src/game/roomGrid.ts b/packages/client/src/game/roomGrid.ts
+new file mode 100644
+index 000000000..47d473d72
+--- /dev/null
++++ b/packages/client/src/game/roomGrid.ts
+@@ -0,0 +1,197 @@
++import { boxQuat, type WorldBox } from '@tiletrigger/shared';
++
++/**
++ * PROTOTYPE (LOW-SUN-INDOORS): where a map is indoors, worked out once from its boxes without a ray. A grid of half-metre
++ * cells: what a box fills, what sees the sky straight up, and how far everything else is from the open along the floor
++ * (through a doorway, not over a window's sill). Under a roof and FULL m or more in from the open counts as indoors (1), up
++ * to NONE m not at all (0), so an outer wall under its eaves stays outdoors and a doorway fades over a metre.
++ */
++const DX = 0.5;
++const DY = 0.5;
++const NONE = 1;
++const FULL = 2;
++/** From here up a cell is filled; what is over it says how high its own top stands, in 32nds of a cell from a cell below its foot. */
++const SOLID = 128;
++const TOP = 32;
++const WHOLE = SOLID + 2 * TOP;
++/** A sill stands at least this far (m) over the floors on both its sides (a step or a threshold is less). */
++const SILL = 0.6 / DY;
++/** How far a cell is from the open, in quarter metres: 2 to the next cell, 3 across a corner (so an edge of light runs round, not in a diamond). */
++const ALONG = 2;
++const ACROSS = 3;
++const UNIT = DX / ALONG;
++const REACH = Math.round(FULL / UNIT);
++/** A prop this big (m² across, or m high) counts as part of the building: a kit's roof or wall. */
++const PROP_AREA = 2;
++const PROP_TALL = 2;
++
++export class RoomGrid {
++  private readonly x0: number;
++  private readonly y0: number;
++  private readonly z0: number;
++  private readonly nx: number;
++  private readonly ny: number;
++  private readonly nz: number;
++  /** 0: indoors; 1 + quarter metres from the open sky; SOLID. */
++  private readonly cells: Uint8Array;
++  readonly ms: number;
++
++  constructor(boxes: readonly WorldBox[]) {
++    const t0 = performance.now();
++    const use = boxes.filter((b) => b.kind !== 'barrier' && !b.bodyOnly && b.sourceId !== 'ground' && (b.kind !== 'prop' || (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]) >= PROP_AREA || b.max[1] - b.min[1] >= PROP_TALL));
++    const lo = [Infinity, Infinity, Infinity];
++    const hi = [-Infinity, -Infinity, -Infinity];
++    const around = (b: WorldBox): [number, number, number, number, number, number] => {
++      const h = [(b.max[0] - b.min[0]) / 2, (b.max[1] - b.min[1]) / 2, (b.max[2] - b.min[2]) / 2] as const;
++      const c = [(b.max[0] + b.min[0]) / 2, (b.max[1] + b.min[1]) / 2, (b.max[2] + b.min[2]) / 2] as const;
++      if (!b.yaw && !b.pitch && !b.roll) return [c[0], c[1], c[2], h[0], h[1], h[2]];
++      const m = axes(b);
++      return [c[0], c[1], c[2], ...([0, 1, 2].map((i) => Math.abs(m[i]!) * h[0] + Math.abs(m[3 + i]!) * h[1] + Math.abs(m[6 + i]!) * h[2]) as [number, number, number])];
++    };
++    const ab = use.map(around);
++    for (const a of ab) for (let i = 0; i < 3; i++) (lo[i] = Math.min(lo[i]!, a[i]! - a[3 + i]!)), (hi[i] = Math.max(hi[i]!, a[i]! + a[3 + i]!));
++    if (!use.length) lo.fill(0), hi.fill(0);
++    this.x0 = lo[0]! - 1;
++    this.y0 = lo[1]! - 1;
++    this.z0 = lo[2]! - 1;
++    this.nx = Math.ceil((hi[0]! + 1 - this.x0) / DX) + 1;
++    this.ny = Math.ceil((hi[1]! + 1 - this.y0) / DY) + 1;
++    this.nz = Math.ceil((hi[2]! + 1 - this.z0) / DX) + 1;
++    const { nx, ny, nz } = this;
++    const g = (this.cells = new Uint8Array(nx * ny * nz));
++    // What the boxes fill: a cell whose middle lies in the box, thin ones thickened to half a cell each way so none slips through.
++    const top = (y: number, iy: number): number => SOLID + Math.min(127, Math.max(0, Math.round(((y - this.y0) / DY - iy + 1) * TOP)));
++    use.forEach((b, n) => {
++      const a = ab[n]!;
++      const turned = !!(b.pitch || b.roll || (b.yaw && Math.abs(Math.sin(2 * b.yaw)) > 1e-3));
++      const least = turned ? DX * 0.71 : DX / 2 + 1e-4;
++      const e = [Math.max(a[3], least), Math.max(a[4], DY / 2 + 1e-4), Math.max(a[5], least)] as const;
++      const from = (v: number, o: number, d: number) => Math.max(0, Math.ceil((v - o) / d - 0.5));
++      const ix0 = from(a[0] - e[0], this.x0, DX), ix1 = Math.min(nx - 1, Math.floor((a[0] + e[0] - this.x0) / DX - 0.5));
++      const iy0 = from(a[1] - e[1], this.y0, DY), iy1 = Math.min(ny - 1, Math.floor((a[1] + e[1] - this.y0) / DY - 0.5));
++      const iz0 = from(a[2] - e[2], this.z0, DX), iz1 = Math.min(nz - 1, Math.floor((a[2] + e[2] - this.z0) / DX - 0.5));
++      const m = turned ? axes(b) : null;
++      const h = m ? [Math.max((b.max[0] - b.min[0]) / 2, least), Math.max((b.max[1] - b.min[1]) / 2, b.pitch || b.roll ? 0.36 : DY / 2), Math.max((b.max[2] - b.min[2]) / 2, least)] : null;
++      for (let ix = ix0; ix <= ix1; ix++) for (let iz = iz0; iz <= iz1; iz++) {
++        const col = (ix * nz + iz) * ny;
++        if (!m) {
++          if (iy1 < iy0) continue;
++          g.fill(WHOLE, col + iy0, col + iy1);
++          g[col + iy1] = Math.max(g[col + iy1]!, top(a[1] + a[4], iy1));
++          continue;
++        }
++        const dx = this.x0 + (ix + 0.5) * DX - a[0], dz = this.z0 + (iz + 0.5) * DX - a[2];
++        for (let iy = iy0; iy <= iy1; iy++) {
++          const dy = this.y0 + (iy + 0.5) * DY - a[1];
++          if (Math.abs(dx * m[0]! + dy * m[1]! + dz * m[2]!) <= h![0]! && Math.abs(dx * m[3]! + dy * m[4]! + dz * m[5]!) <= h![1]! && Math.abs(dx * m[6]! + dy * m[7]! + dz * m[8]!) <= h![2]!) g[col + iy] = WHOLE;
++        }
++      }
++    });
++    // Straight up to the sky: open (1).
++    /** The lowest cell of each column that sees the sky (above it all do). */
++    const sky = new Int32Array(nx * nz);
++    for (let c = 0; c < nx * nz; c++) {
++      let i = (c + 1) * ny - 1;
++      while (i >= c * ny && g[i]! < SOLID) i--;
++      sky[c] = i + 1 - c * ny;
++      g.fill(1, i + 1, (c + 1) * ny);
++    }
++    // In from the open, a cell a step, along the floor.
++    const side = [ny, -ny, ny * nz, -ny * nz];
++    // A window's sill keeps it out (a floor higher than on both its sides); a doorway, a porch or an open side lets it in.
++    const foot = (i: number): number => {
++      const col = Math.floor(i / ny) * ny;
++      let k = i;
++      while (k > col && g[k - 1]! < SOLID) k--;
++      return k === col ? 0 : k - col - 2 + (g[k - 1]! - SOLID) / TOP;
++    };
++    const sill = (i: number, s: number): boolean => {
++      const f = foot(i);
++      if (f < foot(i - s) + SILL) return false;
++      for (let k = 1; k <= 2; k++) if (g[i + k * s] !== undefined && g[i + k * s]! < SOLID && foot(i + k * s) + SILL <= f) return true;
++      return false;
++    };
++    // Nearest first: `at[d]` holds the cells d quarter metres in.
++    const at: number[][] = Array.from({ length: REACH + ACROSS + 1 }, () => []);
++    const step = (i: number, s: number, d: number): void => {
++      const k = i + s;
++      if (g[k]! >= SOLID || (g[k] !== 0 && g[k]! <= d + 1) || d > REACH || sill(k, s)) return;
++      g[k] = d + 1;
++      at[d]!.push(k);
++    };
++    const cross = [[side[0]!, side[2]!], [side[0]!, side[3]!], [side[1]!, side[2]!], [side[1]!, side[3]!]] as const;
++    const on = (i: number, d: number): void => {
++      for (const s of side) step(i, s, d + ALONG);
++      // Across a corner only where both ways round it are free.
++      for (const [a, b] of cross) if (g[i + a]! < SOLID && g[i + b]! < SOLID && g[i + a + b]! < SOLID && !sill(i + a, a) && !sill(i + b, b)) step(i, a + b, d + ACROSS);
++    };
++    // From the open only where a column beside it is roofed at that height: below that column's own sky.
++    for (let ix = 1; ix < nx - 1; ix++) for (let iz = 1; iz < nz - 1; iz++) {
++      const c = ix * nz + iz;
++      const to = Math.max(sky[c - 1]!, sky[c + 1]!, sky[c - nz]!, sky[c + nz]!, sky[c - nz - 1]!, sky[c - nz + 1]!, sky[c + nz - 1]!, sky[c + nz + 1]!);
++      for (let i = c * ny + sky[c]!; i < c * ny + to; i++) on(i, 0);
++    }
++    for (let d = ALONG; d < REACH; d++) for (const i of at[d]!) if (g[i] === d + 1) on(i, d);
++    this.ms = performance.now() - t0;
++  }
++
++  /**
++   * The grid as a picture in space for the shader: how far indoors each cell is (0-255), rows along y, then z, then x,
++   * cut to where anything is indoors with a cell of open round it. A filled cell takes the mean of the free ones beside
++   * it, so a face's pixels, asked off the face, blend with nothing foreign. Null: nowhere indoors.
++   */
++  volume(): { data: Uint8Array; size: [number, number, number]; origin: [number, number, number]; cell: [number, number, number]; ms: number } | null {
++    const t0 = performance.now();
++    const { nx, ny, nz } = this;
++    const g = this.cells;
++    const lut = new Uint8Array(256);
++    for (let c = 0; c < SOLID; c++) lut[c] = Math.round(255 * inside(c));
++    // Where anything is indoors.
++    let x0 = nx, x1 = -1, z0 = nz, z1 = -1, y0 = ny, y1 = -1;
++    for (let ix = 1; ix < nx - 1; ix++) for (let iz = 1; iz < nz - 1; iz++) {
++      const c = (ix * nz + iz) * ny;
++      let lo = -1, hi = -1;
++      for (let iy = 1; iy < ny - 1; iy++) {
++        if (lut[g[c + iy]!]! === 0) continue;
++        if (lo < 0) lo = iy;
++        hi = iy;
++      }
++      if (lo < 0) continue;
++      (x0 = Math.min(x0, ix)), (x1 = Math.max(x1, ix)), (z0 = Math.min(z0, iz)), (z1 = Math.max(z1, iz)), (y0 = Math.min(y0, lo)), (y1 = Math.max(y1, hi));
++    }
++    if (x1 < 0) return null;
++    x0--, y0--, z0--, x1++, y1++, z1++;
++    const w = y1 - y0 + 1, h = z1 - z0 + 1, d = x1 - x0 + 1;
++    const data = new Uint8Array(w * h * d);
++    const near = [1, -1, ny, -ny, ny * nz, -ny * nz];
++    for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) {
++      const from = (ix * nz + iz) * ny + y0;
++      const to = ((ix - x0) * h + (iz - z0)) * w;
++      const rim = ix === x0 || ix === x1 || iz === z0 || iz === z1;
++      if (rim) continue;
++      for (let k = 1; k < w - 1; k++) {
++        const c = g[from + k]!;
++        if (c < SOLID) {
++          data[to + k] = lut[c]!;
++          continue;
++        }
++        let n = 0, sum = 0;
++        for (const s of near) if (g[from + k + s]! < SOLID) n++, (sum += lut[g[from + k + s]!]!);
++        // (Deep in something thick: a cell further each way.)
++        if (!n) for (const s of near) if ((g[from + k + 2 * s] ?? SOLID) < SOLID) n++, (sum += lut[g[from + k + 2 * s]!]!);
++        data[to + k] = n ? sum / n : 0;
++      }
++    }
++    return { data, size: [w, h, d], origin: [this.x0 + x0 * DX, this.y0 + y0 * DY, this.z0 + z0 * DX], cell: [DX, DY, DX], ms: performance.now() - t0 };
++  }
++}
++
++/** A cell's own share: 0 in the open and up to NONE m in, 1 from FULL m on. */
++const inside = (c: number): number => (c === 0 ? 1 : Math.min(1, Math.max(0, ((c - 1) * UNIT - NONE) / (FULL - NONE))));
++
++/** A box's own three axes in the world, one after the other. */
++function axes(b: WorldBox): number[] {
++  const q = boxQuat(b.yaw, b.pitch, b.roll);
++  const { x, y, z, w } = q;
++  return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
++}
+diff --git a/packages/client/src/game/roomSpace.ts b/packages/client/src/game/roomSpace.ts
+new file mode 100644
+index 000000000..e10d8249f
+--- /dev/null
++++ b/packages/client/src/game/roomSpace.ts
+@@ -0,0 +1,106 @@
++import { RoomGrid } from './roomGrid.ts';
++import type { WorldBox } from '@tiletrigger/shared';
++
++/**
++ * PROTOTYPE (LOW-SUN-INDOORS): where a map is indoors as the graphics card keeps it. Most of a map is wholly outdoors or
++ * deep in a room, so it is kept in blocks of BLOCK cells a side: `index` has a texel a block, which either says the block's
++ * one answer (alpha 0, the answer in red) or where in `atlas` its own cells are (alpha 255). Each block there has a rim of
++ * its neighbours' cells, so reading between cells never looks into the next block. St. Jasper's: 5 MB, 28 as one picture.
++ * Both run along y, then z, then x.
++ */
++export const BLOCK = 8;
++const RIM = BLOCK + 2;
++
++export type Three = [number, number, number];
++
++export class RoomSpace {
++  /** Where it begins in the world (x, y, z), and a cell's side (m). */
++  readonly from: Three;
++  readonly cell: number;
++  /** Cells along y, z and x. */
++  readonly size: Three;
++  readonly index: Uint8Array;
++  readonly indexSize: Three;
++  readonly atlas: Uint8Array;
++  readonly atlasSize: Three;
++  readonly blocks: number;
++  readonly ms: { grid: number; volume: number; blocks: number };
++
++  private constructor(grid: RoomGrid, v: NonNullable<ReturnType<RoomGrid['volume']>>) {
++    const t0 = performance.now();
++    const { data, size } = v;
++    const [w, h, d] = size;
++    this.from = v.origin;
++    this.cell = v.cell[0];
++    this.size = size;
++    const [bw, bh, bd] = (this.indexSize = size.map((n) => Math.ceil(n / BLOCK)) as Three);
++    this.index = new Uint8Array(bw * bh * bd * 4);
++    const own: number[] = [];
++    for (let z = 0; z < bd; z++) for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
++      const i = ((z * bh + y) * bw + x) * 4;
++      const first = data[((z * h + y) * w + x) * BLOCK]!;
++      if ((first !== 0 && first !== 255) || !one(data, w, h, d, x * BLOCK, y * BLOCK, z * BLOCK, first)) own.push(i);
++      else this.index[i] = first;
++    }
++    this.blocks = own.length;
++    // As near a cube as they go.
++    const a = Math.max(1, Math.ceil(Math.cbrt(own.length))), b = Math.max(1, Math.ceil(Math.sqrt(own.length / a))), c = Math.max(1, Math.ceil(own.length / (a * b)));
++    const [aw, ah] = (this.atlasSize = [a * RIM, b * RIM, c * RIM]);
++    this.atlas = new Uint8Array(aw * ah * c * RIM);
++    own.forEach((i, n) => {
++      const at: Three = [n % a, Math.floor(n / a) % b, Math.floor(n / (a * b))];
++      this.index.set([...at, 255], i);
++      const block = i / 4;
++      const x0 = (block % bw) * BLOCK - 1, y0 = (Math.floor(block / bw) % bh) * BLOCK - 1, z0 = Math.floor(block / (bw * bh)) * BLOCK - 1;
++      for (let k = 0; k < RIM; k++) for (let j = 0; j < RIM; j++) {
++        const z = z0 + k, y = y0 + j;
++        if (z < 0 || y < 0 || z >= d || y >= h) continue;
++        const row = (z * h + y) * w, to = ((at[2] * RIM + k) * ah + at[1] * RIM + j) * aw + at[0] * RIM;
++        for (let q = 0; q < RIM; q++) if (x0 + q >= 0 && x0 + q < w) this.atlas[to + q] = data[row + x0 + q]!;
++      }
++    });
++    this.ms = { grid: grid.ms, volume: v.ms, blocks: performance.now() - t0 };
++  }
++
++  /** From a map's boxes; null: nothing of it is indoors. */
++  static of(boxes: readonly WorldBox[]): RoomSpace | null {
++    const grid = new RoomGrid(boxes);
++    const v = grid.volume();
++    return v && new RoomSpace(grid, v);
++  }
++
++  get bytes(): number {
++    return this.index.length + this.atlas.length;
++  }
++
++  /** How far indoors a point is (0-1), as the shader reads it (roomSun.ts). */
++  at(x: number, y: number, z: number): number {
++    const p = [(y - this.from[1]) / this.cell, (z - this.from[2]) / this.cell, (x - this.from[0]) / this.cell].map((v, i) => Math.min(this.size[i]! - 0.01, Math.max(0, v)));
++    const b = p.map((v) => Math.floor(v / BLOCK));
++    const e = ((b[2]! * this.indexSize[1] + b[1]!) * this.indexSize[0] + b[0]!) * 4;
++    if (!this.index[e + 3]) return this.index[e]! / 255;
++    const q = p.map((v, i) => this.index[e + i]! * RIM + v - b[i]! * BLOCK + 0.5);
++    let sum = 0;
++    for (let k = 0; k < 8; k++) {
++      let share = 1, i = 0;
++      for (const a of [2, 1, 0] as const) {
++        const f = Math.floor(q[a]!), up = (k >> a) & 1;
++        share *= up ? q[a]! - f : 1 - (q[a]! - f);
++        i = i * this.atlasSize[a] + f + up;
++      }
++      if (share) sum += share * this.atlas[i]!;
++    }
++    return sum / 255;
++  }
++}
++
++/** Whether a block and the cells round it all say the same (beyond the edge: outdoors). */
++function one(data: Uint8Array, w: number, h: number, d: number, x0: number, y0: number, z0: number, first: number): boolean {
++  const edge = x0 === 0 || y0 === 0 || z0 === 0 || x0 + BLOCK >= w || y0 + BLOCK >= h || z0 + BLOCK >= d;
++  if (edge && first !== 0) return false;
++  for (let z = Math.max(0, z0 - 1); z <= Math.min(d - 1, z0 + BLOCK); z++) for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y0 + BLOCK); y++) {
++    const row = (z * h + y) * w;
++    for (let i = row + Math.max(0, x0 - 1), to = row + Math.min(w - 1, x0 + BLOCK); i <= to; i++) if (data[i] !== first) return false;
++  }
++  return true;
++}
+diff --git a/packages/client/src/game/roomSun.ts b/packages/client/src/game/roomSun.ts
+new file mode 100644
+index 000000000..4bc54b8d2
+--- /dev/null
++++ b/packages/client/src/game/roomSun.ts
+@@ -0,0 +1,289 @@
++import type { Scene } from '@babylonjs/core/scene';
++import type { Nullable } from '@babylonjs/core/types';
++import type { Material } from '@babylonjs/core/Materials/material';
++import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
++import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
++import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
++import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
++import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
++import type { Node } from '@babylonjs/core/node';
++import type { Engine } from '@babylonjs/core/Engines/engine';
++import type { Light } from '@babylonjs/core/Lights/light';
++import { Constants } from '@babylonjs/core/Engines/constants';
++import { RawTexture3D } from '@babylonjs/core/Materials/Textures/rawTexture3D';
++import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
++import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
++import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
++import { onEnteringMaterials } from '../content/loadedMaterials.ts';
++import type { WorldBox } from '@tiletrigger/shared';
++import { BLOCK, RoomSpace, type Three } from './roomSpace.ts';
++import { INDOOR_FILL } from './indoorFill.ts';
++import { phoneMask } from './clusteredLights.ts';
++import { onMaterialMade } from './newInScene.ts';
++
++/**
++ * PROTOTYPE (LOW-SUN-INDOORS). Low draws no sun shadows, so the sun lit every room through its walls. As the map is
++ * built, a grid learns where it is indoors (roomGrid.ts: under a roof and in from the open, no rays) and goes to the
++ * graphics card as a small picture in space (roomSpace.ts). Every pixel of what stands asks it, off its own face; in a
++ * room the sun is left out and the sky's light raised by `fill` instead, by the place and no longer by the camera
++ * (indoorFill.ts).
++ * Nothing is kept in the meshes, so what is made or moves later (a broken wall's rest, a door, a lift) is right by itself.
++ * People and what you hold ask a few times a second and ease over at indoorFill's own rate. Low only: Medium and High
++ * never get the plugin, nor does WebGPU; a card that refuses the picture keeps the sun as it was. `?perfoff=roomsun`: off;
++ * `?perfoff=roomceil`: ceilings keep the ground's colour as their fill.
++ */
++
++/** How far off its face a pixel asks (m): past a wall's own thickness of trim, short of the next wall. */
++const OFF = 0.6;
++
++/** The sky's light in a room, this much more (1: twice). `phone`: the lamps are dropped there. `?roomfill=` overrides. */
++export const ROOM_FILL = { phone: 0.5, lamps: 0 };
++/** What looks down in a room gets this share of sky, the rest the ground's colour (a wall has 0.5): a little under the wall, so the edge between them stays. */
++const CEILING = 0.4;
++
++const states = new WeakMap<Scene, RoomSun>();
++const withPlugin = new WeakSet<Material>();
++
++const lit = (m: Material): boolean => {
++  const kind = m.getClassName();
++  return kind === 'StandardMaterial' ? !(m as { disableLighting?: boolean }).disableLighting : kind === 'PBRMaterial' && !(m as { unlit?: boolean }).unlit;
++};
++const slotOf = (mesh: AbstractMesh, m: Material, light: Light): number => {
++  const i = mesh.lightSources.indexOf(light);
++  return i < ((m as { maxSimultaneousLights?: number }).maxSimultaneousLights ?? 4) ? i : -1;
++};
++
++class RoomSunPlugin extends MaterialPluginBase {
++  constructor(material: Material) {
++    super(material, 'RoomSun', 310, { ROOMSUN: false, ROOMSUNSLOT: -1, ROOMSKYSLOT: -1 });
++    // Without it Babylon never calls hardBindForSubMesh, and people keep the sun in a room.
++    this.registerForExtraEvents = true;
++    this._enable(true);
++  }
++  override getClassName(): string {
++    return 'RoomSunPlugin';
++  }
++  override isCompatible(l: ShaderLanguage): boolean {
++    return l === ShaderLanguage.GLSL;
++  }
++  private get state(): RoomSun | null {
++    return states.get(this._material.getScene()) ?? null;
++  }
++  override prepareDefines(defines: MaterialDefines, _scene: Scene, mesh: AbstractMesh): void {
++    const s = this.state;
++    const sun = s && lit(this._material) ? slotOf(mesh, this._material, s.sun) : -1;
++    defines['ROOMSUN'] = sun >= 0 && s!.on;
++    defines['ROOMSUNSLOT'] = sun;
++    defines['ROOMSKYSLOT'] = sun < 0 ? -1 : slotOf(mesh, this._material, s!.sky);
++  }
++  override getSamplers(samplers: string[]): void {
++    samplers.push('roomIndex', 'roomAtlas');
++  }
++  override hasTexture(texture: BaseTexture): boolean {
++    const s = this.state;
++    return !!s && (s.index === texture || s.atlas === texture);
++  }
++  override getUniforms() {
++    return {
++      ubo: [
++        { name: 'roomFrom', size: 4, type: 'vec4' },
++        { name: 'roomSize', size: 4, type: 'vec4' },
++        { name: 'roomPer', size: 4, type: 'vec4' },
++      ],
++      fragment: 'uniform vec4 roomFrom;\nuniform vec4 roomSize;\nuniform vec4 roomPer;\n',
++    };
++  }
++  /**
++   * `roomFrom`: where the picture begins and cells a metre; `roomSize`: its cells (y, z, x) and a moving thing's own answer
++   * (under 0: ask the picture); `roomPer`: 1 over the atlas's size.
++   */
++  override hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: Engine, subMesh: SubMesh): void {
++    const s = this.state;
++    if (!s) return;
++    ubo.updateFloat4('roomFrom', s.from[0], s.from[1], s.from[2], s.perMetre);
++    ubo.updateFloat4('roomSize', s.size[0], s.size[1], s.size[2], s.levelOf(subMesh.getMesh()));
++    ubo.updateFloat4('roomPer', s.per[0], s.per[1], s.per[2], 0);
++    ubo.setTexture('roomIndex', s.index);
++    ubo.setTexture('roomAtlas', s.atlas);
++  }
++  override getCustomCode(type: string): Nullable<{ [point: string]: string }> {
++    if (type !== 'fragment') return null;
++    const s = this.state;
++    const fill = (s?.fill ?? 0).toFixed(3);
++    // A face that looks down in a room gets nearly the sky's light a wall gets, not the ground's colour alone.
++    const ceiling = s?.ceilings
++      ? `float roomDown$1 = clamp(dot(normalW, normalize(light$1.vLightData.xyz)) * 0.5 + 0.5, 0.0, 1.0);\nif (roomDown$1 < ${CEILING}) roomGround$1 = mix(roomGround$1, (mix(roomGround$1, diffuse$1.rgb, ${CEILING}) - diffuse$1.rgb * roomDown$1) / (1.0 - roomDown$1), roomIn);\n`
++      : '';
++    return {
++      CUSTOM_FRAGMENT_DEFINITIONS: '#ifdef ROOMSUN\nuniform highp sampler3D roomIndex;\nuniform highp sampler3D roomAtlas;\n#endif\n',
++      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef ROOMSUN
++float roomIn = roomSize.w;
++if (roomIn < 0.0) {
++#ifdef NORMAL
++vec3 roomOff = normalize(vNormalW);
++#else
++vec3 roomOff = normalize(cross(dFdx(vPositionW), dFdy(vPositionW)));
++#endif
++vec3 roomAt = clamp(((vPositionW + ${OFF} * roomOff - roomFrom.xyz) * roomFrom.w).yzx, vec3(0.0), roomSize.xyz - 0.01);
++vec3 roomBlock = floor(roomAt / ${BLOCK}.0);
++vec4 roomEntry = texelFetch(roomIndex, ivec3(roomBlock), 0);
++roomIn = roomEntry.r;
++if (roomEntry.a > 0.5) roomIn = textureLod(roomAtlas, (floor(roomEntry.rgb * 255.0 + 0.5) * ${BLOCK + 2}.0 + roomAt - roomBlock * ${BLOCK}.0 + 1.0) * roomPer.xyz, 0.0).r;
++}
++float roomShade = 1.0;
++#endif
++`,
++      // The sun goes out through its shadow term, so its highlights go too.
++      '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#ifdef HEMILIGHT$1\nvec3 roomGround$1 = light$1.vLightGround;\n#endif\n#ifdef ROOMSUN\nroomShade = 1.0;\n#if ROOMSUNSLOT == $1\nroomShade = 1.0 - ${s?.sunless ? 'roomIn' : '0.0'};\n#elif ROOMSKYSLOT == $1\ndiffuse$1.rgb *= 1.0 + ${fill} * roomIn;\nroomGround$1 *= 1.0 + ${fill} * roomIn;\n${ceiling}#endif\n#endif\n`,
++      '!,light(\\d+)\\.vLightGround': ',roomGround$1',
++      '!aggShadow\\+=shadow;': '#ifdef ROOMSUN\nshadow *= roomShade;\n#endif\naggShadow+=shadow;',
++    };
++  }
++}
++RegisterClass('BABYLON.RoomSunPlugin', RoomSunPlugin);
++
++interface Eased {
++  v: number;
++  want: number;
++  set: boolean;
++}
++
++export class RoomSun {
++  readonly fill: number;
++  readonly on: boolean;
++  private space: RoomSpace | null = null;
++  /** The picture on the graphics card (roomSpace.ts). One open cell while there is no map, or the card refused it. */
++  index: RawTexture3D;
++  atlas: RawTexture3D;
++  from: Three = [0, 0, 0];
++  size: Three = [1, 1, 1];
++  per: Three = [1, 1, 1];
++  perMetre = 1;
++  /** The card has no room for the picture, or none so big: the sun stays as it was, and the camera's fill (indoorFill.ts). */
++  refused = false;
++  private readonly holders = new Map<Node, Eased>();
++  private lastAsk = -Infinity;
++  private last = 0;
++  /** Gives the materials made since the last call the plugin (each frame, and before the loading screen asks for shaders). */
++  readonly dress: () => void;
++  /** For the page's numbers (measuring only). */
++  readonly stats = { gridMs: 0, volumeMs: 0, blocksMs: 0, uploadMs: 0, bytes: 0, blocks: 0 };
++
++  /** `sunless`: rooms leave the sun out; `ceilings`: what looks down in a room gets a wall's share of the sky, not the ground's colour. */
++  constructor(private readonly scene: Scene, readonly sun: Light, readonly sky: Light, readonly sunless = true, readonly ceilings = true) {
++    this.on = sunless || ceilings;
++    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location?.search ?? '').get('roomfill') : null;
++    this.fill = !sunless ? 0 : q !== null ? Number(q) : phoneMask(scene) ? ROOM_FILL.phone : ROOM_FILL.lamps;
++    this.index = this.picture(new Uint8Array(4), [1, 1, 1], true);
++    this.atlas = this.picture(new Uint8Array(1), [1, 1, 1], false);
++    states.set(scene, this);
++    const attach = (m: Material) => {
++      if (withPlugin.has(m) || !lit(m)) return;
++      withPlugin.add(m);
++      const had = (m as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin('RoomSun');
++      if (!had) new RoomSunPlugin(m);
++    };
++    for (const m of scene.materials) attach(m);
++    // A material made later takes it before the next frame, not when Babylon announces it (a task later): one made and
++    // drawn in the same frame was drawn with a shader that wants a value its buffer had no room for, so not at all.
++    const fresh: Material[] = [];
++    onMaterialMade(scene, (m) => fresh.push(m));
++    this.dress = () => {
++      if (fresh.length) for (const m of fresh.splice(0)) attach(m);
++    };
++    scene.onBeforeRenderObservable.add(this.dress);
++    scene.onBeforeCameraRenderObservable.add(this.dress);
++    onEnteringMaterials(scene, attach);
++  }
++
++  private picture(data: Uint8Array, [w, h, d]: Three, index: boolean): RawTexture3D {
++    const t = new RawTexture3D(data, w, h, d, index ? Constants.TEXTUREFORMAT_RGBA : Constants.TEXTUREFORMAT_R, this.scene, false, false, index ? Constants.TEXTURE_NEAREST_SAMPLINGMODE : Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
++    t.name = index ? 'roomIndex' : 'roomAtlas';
++    t.wrapU = t.wrapV = t.wrapR = Constants.TEXTURE_CLAMP_ADDRESSMODE;
++    return t;
++  }
++
++  /** Rooms get their sky's light by the place: the camera's own fill stays off. */
++  get fills(): boolean {
++    return this.sunless && !this.refused;
++  }
++
++  /** A new map's boxes (null: none). */
++  setLevel(boxes: readonly WorldBox[] | null): void {
++    const v = (this.space = boxes ? RoomSpace.of(boxes) : null);
++    const t0 = performance.now();
++    this.index.dispose();
++    this.atlas.dispose();
++    this.refused = !!v && !this.takes(v);
++    if (v && !this.refused) {
++      this.from = v.from;
++      this.size = v.size;
++      this.perMetre = 1 / v.cell;
++      this.per = v.atlasSize.map((n) => 1 / n) as Three;
++    } else {
++      this.space = null;
++      this.from = [0, 0, 0];
++      this.size = this.per = [1, 1, 1];
++      this.perMetre = 1;
++      this.index = this.picture(new Uint8Array(4), [1, 1, 1], true);
++      this.atlas = this.picture(new Uint8Array(1), [1, 1, 1], false);
++    }
++    Object.assign(this.stats, { gridMs: v?.ms.grid ?? 0, volumeMs: v?.ms.volume ?? 0, blocksMs: v?.ms.blocks ?? 0, uploadMs: performance.now() - t0, bytes: v?.bytes ?? 0, blocks: v?.blocks ?? 0 });
++  }
++
++  /** The picture to the graphics card: whether it took it. */
++  private takes(v: RoomSpace): boolean {
++    const gl = (this.scene.getEngine() as unknown as { _gl?: WebGL2RenderingContext })._gl;
++    const most = Number(gl?.getParameter?.(gl.MAX_3D_TEXTURE_SIZE)) || 256;
++    if (Math.max(...v.indexSize, ...v.atlasSize) > most) return false;
++    for (let i = 0; i < 8 && gl?.getError?.(); i++);
++    this.index = this.picture(v.index, v.indexSize, true);
++    this.atlas = this.picture(v.atlas, v.atlasSize, false);
++    if (!gl?.getError?.()) return true;
++    this.index.dispose();
++    this.atlas.dispose();
++    return false;
++  }
++
++  /** How far indoors a point is, 0-1. */
++  in(x: number, y: number, z: number): number {
++    return this.space?.at(x, y, z) ?? 0;
++  }
++
++  /** The eased answer of the moving thing a mesh belongs to (-1: it stands, its pixels ask for themselves). */
++  levelOf(mesh: AbstractMesh): number {
++    let n: Node | null = mesh;
++    while (n) {
++      const h = this.holders.get(n);
++      if (h) return h.v;
++      n = n.parent;
++    }
++    return -1;
++  }
++
++  /** Each frame: `moving` are the roots that move and where they ask from. */
++  update(now: number, moving: Iterable<readonly [Node, { x: number; y: number; z: number }]>): void {
++    const dt = this.last ? Math.min(0.25, (now - this.last) / 1000) : 0;
++    this.last = now;
++    if ((now - this.lastAsk) / 1000 >= INDOOR_FILL.every) {
++      this.lastAsk = now;
++      for (const [node, at] of moving) {
++        let h = this.holders.get(node);
++        if (!h) {
++          this.holders.set(node, (h = { v: 0, want: 0, set: false }));
++          node.onDisposeObservable.addOnce(() => this.holders.delete(node));
++        }
++        h.want = this.in(at.x, at.y, at.z);
++        if (!h.set) h.v = h.want;
++        h.set = true;
++      }
++    }
++    const step = INDOOR_FILL.rate * dt;
++    for (const h of this.holders.values()) h.v = h.want > h.v ? Math.min(h.want, h.v + step) : Math.max(h.want, h.v - step);
++  }
++
++  /** The value now of a root (tests). */
++  valueOf(node: Node): number {
++    return this.holders.get(node)?.v ?? 0;
++  }
++}
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index 9a1552007..b813e16a8 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -5,6 +5,7 @@ import { isSwing } from './eventClip.ts';
+ import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
+ import { BreakWallVisuals } from './breakWallVisuals.ts';
+ import { IndoorFill } from './indoorFill.ts';
++import { RoomSun } from './roomSun.ts';
+ import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
+ import { weaponsReflectSky } from './weaponFinish.ts';
+ import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
+@@ -1529,6 +1530,7 @@ export class GameView {
+     if (perfOn('askdrawn')) {
+       const dress = () => {
+         dressNewMaterials(this.scene);
++        this.roomSun?.dress();
+         this.atmosphere?.sortNew();
+       };
+       askAsDrawn(this.scene, { dress, batched: this.pickupsToBe, stretched: this.gunsToAim });
+@@ -1670,6 +1672,9 @@ export class GameView {
+     const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, 0.3), this.scene);
+     this.sunLight = sun;
+     sun.intensity = 0.6;
++    // Low has no sun shadows: rooms leave the sun out by the place instead (roomSun.ts; before any material compiles).
++    const gl = this.scene.getEngine() as { isWebGPU?: boolean; webGLVersion?: number };
++    if (loadGraphicsQuality() === 'low' && (perfOn('roomsun') || perfOn('roomceil')) && !gl.isWebGPU && (gl.webGLVersion ?? 1) >= 2) this.roomSun = new RoomSun(this.scene, sun, hemi, perfOn('roomsun'), perfOn('roomceil'));
+ 
+     // Splats aren't laid on what you hold.
+     this.splats.exclude = [this.viewRoot];
+@@ -2322,6 +2327,7 @@ export class GameView {
+     } catch {
+       this.physics = null;
+     }
++    this.roomSun?.setLevel([...boxes, ...blockBoxes(doc)]);
+     const blood = doc.blood ?? DEFAULT_BLOOD;
+     this.blood.setLook(blood.color, blood.amount);
+     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
+@@ -8404,6 +8410,17 @@ export class GameView {
+     }
+   }
+ 
++  /** Rooms without the sun on Low (roomSun.ts). */
++  roomSun: RoomSun | null = null;
++  /** Who moves through rooms: every character at the chest, and what each seat holds, at its own eye. */
++  private *roomMovers(): Generator<readonly [TransformNode, Vec3]> {
++    for (const a of this.avatars.values()) yield [a.root, { x: a.root.position.x, y: a.root.position.y + 0.9, z: a.root.position.z }];
++    for (const s of this.seats) {
++      const eye = s.camera.globalPosition;
++      yield [s.viewRoot, eye];
++      if (s.viewRoot2) yield [s.viewRoot2, eye];
++    }
++  }
+   /** Rooms without lamp light (phones on Low): see render. */
+   indoorFill: IndoorFill | null = null;
+   /** The sky's reflections on metal and glossy surfaces (Medium and High; skyEnvironment.ts). */
+@@ -8429,7 +8446,8 @@ export class GameView {
+       else this.propBatches.update(cam.globalPosition);
+     }
+     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
+-    if (this.scenario.lampsDropped && this.hemi && cam) {
++    if (this.roomSun && cam) this.roomSun.update(now, this.roomMovers());
++    if (this.scenario.lampsDropped && this.hemi && cam && !this.roomSun?.fills) {
+       this.indoorFill ??= new IndoorFill(this.hemi, () => {
+         const at = cam.globalPosition;
+         return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
+diff --git a/packages/client/test/roomGrid.test.ts b/packages/client/test/roomGrid.test.ts
+new file mode 100644
+index 000000000..b00734aeb
+--- /dev/null
++++ b/packages/client/test/roomGrid.test.ts
+@@ -0,0 +1,126 @@
++import { describe, expect, it } from 'vitest';
++import type { WorldBox } from '@tiletrigger/shared';
++import { RoomGrid } from '../src/game/roomGrid.ts';
++import { RoomSpace } from '../src/game/roomSpace.ts';
++
++const space = (boxes: WorldBox[]) => {
++  const s = RoomSpace.of(boxes)!;
++  return { s, at: (x: number, y: number, z: number, nx = 0, ny = 0, nz = 0) => s.at(x + nx, y + ny, z + nz) };
++};
++
++const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o: Partial<WorldBox> = {}): WorldBox => ({ min: [x0, y0, z0], max: [x1, y1, z1], kind: 'solid', sourceId: 'a', ...o });
++/** A house 10 x 10 m, 3 m high, its roof 0.8 m over the walls, a 1.2 m door in the middle of its south (z 0) wall. */
++const house = (o: { roof?: boolean; south?: boolean } = {}): WorldBox[] => [
++  box(0, -0.2, 0, 10, 0, 10),
++  ...(o.roof === false ? [] : [box(-0.8, 3, -0.8, 10.8, 3.2, 10.8)]),
++  box(0, 0, 9.8, 10, 3, 10),
++  box(0, 0, 0, 0.2, 3, 10),
++  box(9.8, 0, 0, 10, 3, 10),
++  ...(o.south === false ? [] : [box(0, 0, 0, 4.4, 3, 0.2), box(5.6, 0, 0, 10, 3, 0.2)]),
++];
++
++describe('RoomGrid (LOW-SUN-INDOORS prototype)', () => {
++  it('a room is indoors, the wall outside under its eaves is not', () => {
++    const g = space(house());
++    expect(g.at(2, 0.6, 5)).toBeGreaterThan(0.9);
++    expect(g.at(0.2 + 0.6, 1.5, 5)).toBeGreaterThan(0.9);
++    expect(g.at(-0.6, 1.5, 5)).toBeLessThan(0.1);
++    expect(g.at(5, 3.8, 5)).toBeLessThan(0.1);
++    expect(g.at(-20, 1, 5)).toBeLessThan(0.1);
++  });
++
++  it('fades in through a doorway within two metres, never up and down again', () => {
++    const g = space(house());
++    const way = Array.from({ length: 13 }, (_, i) => g.at(5, 0.6, -1.5 + i * 0.5));
++    expect(way[0]).toBeLessThan(0.1);
++    expect(way[12]).toBeGreaterThan(0.9);
++    for (let i = 1; i < way.length; i++) expect(way[i]).toBeGreaterThanOrEqual(way[i - 1]!);
++    expect(way.some((v) => v > 0 && v < 1)).toBe(true);
++  });
++
++  it('a window lets nothing in over its sill', () => {
++    const wall = [box(0, 0, 0, 4.4, 3, 0.2), box(5.6, 0, 0, 10, 3, 0.2), box(4.4, 0, 0, 5.6, 1, 0.2)];
++    const g = space([...house({ south: false }), ...wall]);
++    expect(g.at(5, 0.6, 1)).toBeGreaterThan(0.9);
++    expect(g.at(5, 1.5, 0.8)).toBeGreaterThan(0.9);
++    expect(g.at(5, 0.6, -0.6)).toBeLessThan(0.1);
++  });
++
++  it("a window's sill holds wherever the grid's cells happen to fall, a doorstep never does", () => {
++    for (let k = 0; k < 10; k++) {
++      const up = k / 20, at = (b: WorldBox): WorldBox => ({ ...b, min: [b.min[0], b.min[1] + up, b.min[2]], max: [b.max[0], b.max[1] + up, b.max[2]] });
++      const low = box(-3, -2, -3, -2, -1.9, -2);
++      const front = (sill: number) => [low, ...[...house({ south: false }), box(0, 0, 0, 4.4, 3, 0.2), box(5.6, 0, 0, 10, 3, 0.2), box(4.4, 0, 0, 5.6, sill, 0.2)].map(at)];
++      expect(space(front(0.9)).at(5, 1.6 + up, 0.8), `sill, ${up} m up`).toBeGreaterThan(0.9);
++      expect(space(front(0.2)).at(5, 1.6 + up, 0.4), `doorstep, ${up} m up`).toBeLessThan(0.8);
++    }
++  });
++
++  it('is as far in along a slant as straight ahead: an edge of light runs round, not in a diamond', () => {
++    // A canopy 12 m square on nothing: from a side's middle and from the corner the same way in gives the same light.
++    const g = space([box(-10, -0.2, -10, 22, 0, 22), box(0, 3, 0, 12, 3.2, 12)]);
++    for (const d of [1, 1.25, 1.5, 1.75, 2]) expect(Math.abs(g.at(6, 0.6, d) - g.at(d, 0.6, 6))).toBeLessThan(0.01);
++    const row = Array.from({ length: 21 }, (_, i) => g.at(6, 0.6, i * 0.125));
++    for (let i = 1; i < row.length; i++) expect(row[i]! - row[i - 1]!).toBeLessThan(0.2);
++    for (let x = 3; x < 9; x += 0.1) expect(g.at(x, 0.6, 1.5)).toBeCloseTo(g.at(6, 0.6, 1.5), 5);
++  });
++
++  it('without a roof it is outdoors; with a side open only the edge is', () => {
++    expect(space(house({ roof: false })).at(5, 0.6, 5)).toBeLessThan(0.1);
++    const barn = space(house({ south: false }));
++    expect(barn.at(5, 0.6, -0.6)).toBeLessThan(0.1);
++    expect(barn.at(5, 0.6, 5)).toBeGreaterThan(0.9);
++  });
++
++  it('a turned house keeps the sun out too', () => {
++    const turn = (b: WorldBox): WorldBox => {
++      const a = 0.6, cx = (b.min[0] + b.max[0]) / 2 - 5, cz = (b.min[2] + b.max[2]) / 2 - 5;
++      const x = cx * Math.cos(a) + cz * Math.sin(a), z = -cx * Math.sin(a) + cz * Math.cos(a);
++      const hx = (b.max[0] - b.min[0]) / 2, hz = (b.max[2] - b.min[2]) / 2;
++      return { ...b, min: [x - hx, b.min[1], z - hz], max: [x + hx, b.max[1], z + hz], yaw: a };
++    };
++    const g = space(house().map(turn));
++    for (const [x, z] of [[0, 0], [2.5, 1], [-2.5, 1], [1, 3], [-1, 3]] as const) {
++      const a = 0.6;
++      expect(g.at(x * Math.cos(a) + z * Math.sin(a), 0.6, -x * Math.sin(a) + z * Math.cos(a))).toBeGreaterThan(0.9);
++    }
++  });
++
++  it('the wall between a room and the open blends in nothing from its other side', () => {
++    const g = space(house());
++    for (let y = 0.7; y < 2.4; y += 0.3) for (let z = 1; z < 9; z += 0.7) {
++      expect(g.at(0.2 + 0.6, y, z), `inside ${y} ${z}`).toBeGreaterThan(0.93);
++      expect(g.at(-0.6, y, z), `outside ${y} ${z}`).toBeLessThan(0.08);
++    }
++    expect(g.at(2, 3 - 0.6, 5)).toBeGreaterThan(0.93);
++    expect(g.at(5, 3.2 + 0.6, 5)).toBeLessThan(0.08);
++    expect(g.at(500, 1, -300)).toBe(0);
++    expect(RoomSpace.of([])).toBe(null);
++  });
++
++  it('in blocks it says what the whole picture says, everywhere, and is smaller', () => {
++    const far = house().map((b) => ({ ...b, min: [b.min[0] + 70, b.min[1] + 6, b.min[2] + 40] as [number, number, number], max: [b.max[0] + 70, b.max[1] + 6, b.max[2] + 40] as [number, number, number] }));
++    const boxes = [...house(), ...far, box(20, 0, 20, 60, 20, 60)];
++    const v = new RoomGrid(boxes).volume()!;
++    const s = RoomSpace.of(boxes)!;
++    const [w, h, d] = v.size;
++    const whole = (x: number, y: number, z: number): number => {
++      const c = [(y - v.origin[1]) / v.cell[1] - 0.5, (z - v.origin[2]) / v.cell[2] - 0.5, (x - v.origin[0]) / v.cell[0] - 0.5];
++      let sum = 0;
++      for (let k = 0; k < 8; k++) {
++        const at = c.map((q, a) => Math.floor(q) + ((k >> a) & 1));
++        const share = c.reduce((m, q, a) => m * ((k >> a) & 1 ? q - Math.floor(q) : 1 - (q - Math.floor(q))), 1);
++        if (at[0]! >= 0 && at[1]! >= 0 && at[2]! >= 0 && at[0]! < w && at[1]! < h && at[2]! < d) sum += share * v.data[(at[2]! * h + at[1]!) * w + at[0]!]!;
++      }
++      return sum / 255;
++    };
++    let seed = 7, off = 0;
++    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
++    for (let i = 0; i < 40000; i++) {
++      const p = [v.origin[0] + r() * d * 0.5, v.origin[1] + r() * w * 0.5, v.origin[2] + r() * h * 0.5] as const;
++      off = Math.max(off, Math.abs(whole(...p) - s.at(...p)));
++    }
++    expect(off).toBeLessThan(0.02);
++    expect(s.bytes).toBeLessThan(v.data.length / 2);
++  });
++});

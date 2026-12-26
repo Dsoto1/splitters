@@ -1,7 +1,7 @@
 # The sun indoors on Low (LOW-SUN-INDOORS)
 
 25 December 2026, on main 811eeb23c, shipped maps as they are. Measured without a picture (rays through the level);
-that is points 1 and 2. **Points 3 and 4, the prototype with its pictures, are at the [end](#3-and-4-the-prototype).** Low draws no sun shadows, so every face turned to the sun is lit by it, roof or no roof.
+that is points 1 and 2. Points 3 and 4 are the [first prototype](#3-and-4-the-prototype). **The version to use is the [second round](#5-second-round-26-december) at the end.** Low draws no sun shadows, so every face turned to the sun is lit by it, roof or no roof.
 
 ## 1. How much of it there is
 
@@ -177,3 +177,57 @@ A cheaper way, if wanted: work the numbers out when a map is built and ship them
 
 **Before it could land:** a phone's times and loading, the flicker check, a walk through a door on film, split screen (its views share one value for the hands), the e2e pictures on Low, and lane A's and perf's word on `propBatches.ts` and `view.ts`.
 Tests: the grid's five pass, and the typecheck. Of the level merge's five one takes longer than its 5 s in this container, without the patch as well; given 60 s all five pass with it. I ran no others.
+
+## 5. Second round (26 December)
+
+**Recommendation: [`patches/low-sun-indoors-3.patch`](patches/low-sun-indoors-3.patch), on fe6e2d209.** Same look, same two switches, Low only. Nothing of it is in the game, and a phone hasn't seen it.
+Everything here is from this container, which draws in software.
+
+**What changed.** The first patch kept a number at every corner of the level and cut large faces for it. Now the half-metre grid itself goes to the graphics card as a small picture in space, and each pixel asks it, 0.6 m off its own face. The meshes stay as they are: nothing is cut, no corner added, nothing to do when a mesh is made or moves later. `propBatches.ts`, `mapMeshes.ts`, `levelDrawing.ts` and `levelMerge.ts` are no longer touched. The way by corners, improved, is kept as [`low-sun-indoors-2.patch`](patches/low-sun-indoors-2.patch) (without its last loading change).
+
+![Edges: Low today, first patch, now, High](pictures/48-low-rooms-edges.jpg)
+
+| | By corners (patch 2, with its last loading change) | **Picture in space (patch 3)** |
+|---|---|---|
+| Edges of light on large faces | much softer, a slanted one can stay (sheet 49, top middle) | **soft; none seen in the views I looked at** |
+| Corners added: St. Jasper's, Cedar Lane | +8 %, +35 % | **none** |
+| Open joints in cut faces (lane A's count, not repeated) | 29 % of the cut faces on St. Jasper's | **can't happen, nothing is cut** |
+| A wall shot away, under a roof | **fails: what is left turns sunlit** (by the code every breakable wall does) | right |
+| Loading St. Jasper's, mean of 4 in turns, with / without | 51.1 / 50.2 s; its work ends after the loading screen has gone | **47.5 / 45.8 s; ready before the first frame** |
+| Work while loading | 1.2 to 1.5 s | **0.6 to 0.7 s** |
+| Graphics memory, St. Jasper's | the added corners | **5.1 MB** |
+
+![A wall shot away in a roofed room](pictures/49-low-rooms-broken-wall.jpg)
+
+### Your points of 21:49
+
+1. **Loading:** the 7 s were a queue: the step waited in line with the level's merge, and each 40 ms waited out one slow frame. Now there are no steps. What is left is 1.7 s here on the mean (the four pairs: 1.5, 2.0, -0.8 and 4.1 s), 0.6 to 0.7 s of it this work.
+2. **Edges:** too few corners on large faces, and a grid that measured only in whole cells. Both are gone. Under the canopy High's shadow still has another shape: it follows the sun, ours follows the roof.
+3. **In and out of a door, filmed** (new moment `roomdoor`, in `flashing11` and, two players, `flashingSplit5`): 0 flashes a second in all four runs. Biggest change from one frame to the next over a quarter of the screen: 0.005 with one player, 0.021 with two. The hands move by 0.03 a frame at most. In split screen each view has its own value (they were a full 1.0 apart).
+4. **Medium and High:** the patch is never made there, and none of the 10 lists of shaders I took with it holds a line of it. **"The same to the pixel" can't be shown this way:** two runs without the patch differ as well (clock and random numbers pinned), by as many pixels as a run with it. On Maple Court on Medium 5 of 7 runs with it had one plant's shaders built another way, 0 of 8 without. The unpatched game does the same once its files arrive a little later (2 of 2 runs, one with exactly the set of a run of mine), so it is a race in loading that was there before.
+5. **Dark uniform** (`core.stealthop`), contrast to what is behind it, [pictures](pictures/50-low-dark-uniform.jpg):
+
+| | Low today | Now | High |
+|---|---|---|---|
+| White corridor, 15 m | 7.2 | 7.0 | 7.8 |
+| Chapel stone, 15 m | 2.9 | 2.9 | 3.0 |
+| House, seen from outside, 15 m / 40 m | 1.65 / 1.6 | 1.65 / 1.6 | 1.9 / 1.8 |
+
+Not measured at 40 m against the light wall or the stone: at the corridor's far end the figure was hidden, and no clear line that long was found in the chapel.
+
+### Your list of 22:52
+
+- **Time of a picture, Low, St. Jasper's** (960 × 540, median of 15, runs in turns): a full screen of near wall 539 ms with, 508 without (+6 %, 3 runs); lawn 277 and 254 (+9 %); four views 1,558 and 1,477 (+5 %, 2 runs). Three ordinary views (chapel, corridor, house) 375, 670, 766 with and 380, 790, 737 without: lost in the spread. A phone decides.
+- **Memory:** 28 MB as one picture. In blocks of 8 cells, where a block that is all indoors or all outdoors takes 4 bytes, **5.1 MB, and the picture loses nothing** (test: 40,000 points against the whole picture, less than 0.02 apart). Most maps take 0.1 to 4 MB; Sandfall Colosseum and Iron Maw 12, Fernwood Moon 9, the coverage map 19. The whole grid (31 MB on St. Jasper's) is dropped after loading; people ask the 5 MB copy.
+- **Lost context:** forced on Maple Court; the room came back with its light. **A device that refuses the size:** faked (it says 16 at most): today's look, no black wall. A refusal for want of memory goes the same way in the code; not tried.
+- **WebGPU:** keeps today's look, on purpose. It is opt-in (`?renderer=webgpu`), and the shader is written for WebGL2 only. A second version in WGSL is still to be written if you want it there.
+- **Shaders:** St. Jasper's 142 behind the loading screen with it and 142 without. None built in play on Low: `warmvariants` and `warmvariants2`, both set to Low for this run (as they stand they run on Medium and High, where the patch is off), on the training range and St. Jasper's.
+- **Texture slots:** two more; the most any Low shader on St. Jasper's uses is now 10 of the 16 every WebGL2 device has.
+- **KIT-ONE-MATERIAL:** on St. Jasper's all 172 lit materials in use have it, `kit_one` among them. Copies of props ask by their place like everything else.
+- **Doors, lifts, moving parts:** they ask by where they stand at that moment. Open doors looked at in Harlan Pryce and the house; a lift not looked at. `scenarioVisuals.ts` isn't touched.
+- **MapMaker, on Low:** opened the coverage map, put a roof over a room, Test: the room lost the sun, outdoors kept it. Its Test makes the grid anew each time. MapMaker's own view has none of this (from the code).
+- **`view.ts`,** 19 lines added, one changed, places in fe6e2d209: the import (8); `dress()` in the asking for shaders (1532); making it right after the sun (1673); `setLevel` with the map's boxes (2325); the field and `roomMovers()`, who moves (8407); in `render`, `update` and the condition on the phone's fill (8432).
+
+**Tests:** the grid's and the picture's nine pass, and the typecheck. No check branch, no prepush, no other flows. The coverage map's grid takes 1.2 to 2.0 s in the browser; that map runs in many flows, but only a Low one pays for it.
+
+**Still open:** the owner's yes; a real phone's picture time, loading and memory; the e2e pictures on Low; `perf (mapmaker)`; the word of whoever has `view.ts`.
