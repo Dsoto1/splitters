@@ -99,6 +99,12 @@ The other two offices, should they go too: ground floor "orders" (184, rug 185, 
 
 ## 4. What waits, in landing order
 
+**26 December: all of it laid in a row on the combined map** of `wip/campus-pieces-3` (`eb8097f434b6`): [the table, stage by stage](../../verify/2026-12-26-stj-campus/waiting-lists.md). Every step finds its piece, no limit is passed. At the end 2,922 blocks, 1,497 props, 118 kinds, 224 lights, 131 draws. Changed for it:
+- `yard` has new numbers since MapMaker beds things on the ground as play shows it: `a21b30777290`, with the gate `58ae9c77d453`.
+- `places` needs one line more in the outdoor table (`0cce6254cc0f`, 29 changes; the page has it): step 38 laid one of its cobbles already.
+- `starts` is four starts and the pickup now (`73b7a74247a4`). After the gym with `FLAG=yes` it is three (`3d0c296c411f`), because the gym moves the fourth itself. The script looks and says which.
+- The drill course and the tower (row 9) are on that branch, steps 41 and 42; `drill` of the outdoor lists is not laid again.
+
 `landing.sh` lands each of ours in one command (`OWNER_YES="where and when" bash …/landing.sh <checkout> <name>`); it refuses without the yes. **Own number:** what the lists change; the same on any map they fit on.
 
 **Which yes is there:** the drill course and the tower (25 December, 19:03 and 19:05 UTC). **Which is missing:** the other halls, gym and pool, the outdoor lists, the churchyard. Lane B's lead has asked it as one question.
@@ -112,10 +118,10 @@ The other two offices, should they go too: ground floor "orders" (184, rug 185, 
 | 5 | `lantern` | `draft-lantern-hall` 42, `-timber` 44 | `af275a769285` | nothing | missing |
 | 6 | `gym` with `FLAG` and `MAPLES` yes or no | `draft-old-showers-pool-off` 123, `draft-gym-ways` 131, `-stone` 132, `-flag` 133, `-maples` 134 | today's MapMaker or the older one, both in `landing-own.tsv` | Harlan Pryce. Their page: `GYM-LANDING.md`, `wip/stj-athletics` | missing; `FLAG` (Tide's flag, six starts) is a yes of its own |
 | 7 | the outdoor lists: walks, beds, roads, post office, planting, places | Architecture's, 141 to 149, 201, 203, 204, 206 to 210 | their own script, `scripts/landing-outdoors.sh <checkout> <what>` on their branch, with its table | the buildings; `front-walks` (214) too | missing. The owner likes the mulch strip |
-| 8 | `yard` with `GATE` | `draft-churchyard` 34, `draft-north-east-gate` 228 | `01c66cba3f83`, with the gate `8a8e3e58fd46` | the third set (headstones) | missing, the gate named separately |
+| 8 | `yard` with `GATE` | `draft-churchyard` 34, `draft-north-east-gate` 228 | `a21b30777290`, with the gate `58ae9c77d453` | the third set (headstones) | missing, the gate named separately |
 | 9 | drill course and red rappelling tower, together | Architecture's (`wip/stj-architecture` eea13d2ca, `TOWER.md`): `rappel-tower.patch`, `pnpm content:rebuild`, then `steps-drill` 205, `steps-rappel-tower` 206, and `steps-rappel-start` 208 only with the owner's word; `steps-coverage-tower` 207 on the coverage map | after 205 `ac770d6ffd7c`, after 206 `be6638e6dd56`, after 208 `6d56c5df3748` (each counted from before the first) | steps 37 to 39. Checked and played on a copy: [`COURSE-AND-TOWER.md`](COURSE-AND-TOWER.md) | **given** for the two; **missing** for 208, which moves a start |
 
-Not on any landing yet, each a proposal the owner has not decided: `draft-hall-colours` (135), `draft-corridor-colours` (136, needs `corridor-paint.patch`), `draft-wexcombe-roof-stair` (151), `draft-starts-down` (155, `landing.sh … starts`, `3d0c296c411f`),
+Not on any landing yet, each a proposal the owner has not decided: `draft-hall-colours` (135), `draft-corridor-colours` (136, needs `corridor-paint.patch`), `draft-wexcombe-roof-stair` (151), `draft-starts-down` (155) with `-east` (156, `landing.sh … starts`, `73b7a74247a4`),
 `draft-lookouts` (154, last of all, needs `patches/step-hint.patch` and `placed-posts.patch`), the Athletics session's indoor lists (`INDOORS.md`, `scripts/landing-indoors.sh`), its washrooms (221 to 225), stair halls (233) and `washstand-pairs`, Architecture's `cairn-bed` (219, needs its `island-bed.patch`).
 
 **Room under the limits:** nothing in rows 1 to 9 passes one; 135 blocks, 6 props, 2 kinds, 30 lights and 5 draws are left, the tower not counted (it takes 54 blocks and one draw). Two warnings:

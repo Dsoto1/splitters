@@ -1,0 +1,6 @@
+import fs from 'node:fs';import crypto from 'node:crypto';
+const same=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([p],[q])=>p<q?-1:1)):x);
+const things=m=>{const{metadata,terrain:{heights,materials,...terrain},...rest}=m,o={terrain};for(const[k,v]of Object.entries({...rest,heights,materials}))if(Array.isArray(v))v.forEach((e,i)=>{o[`${k} ${e?.id??i}`]=e});else o[k]=v;return o};
+const D=(a,b)=>{const x=things(JSON.parse(fs.readFileSync(a))),y=things(JSON.parse(fs.readFileSync(b)));const r=new Map();for(const k of[...new Set([...Object.keys(x),...Object.keys(y)])].sort())if(same(x[k])!==same(y[k]))r.set(k,[same(x[k]),same(y[k])]);return r};
+const[,,a,b,c,d]=process.argv;const p=D(a,b),q=D(c,d);const num=r=>crypto.createHash('sha256').update([...r].map(([k,[u,v]])=>[k,u,v]).join('\n')).digest('hex').slice(0,12);
+console.log(num(p),p.size,num(q),q.size);for(const k of new Set([...p.keys(),...q.keys()]))if(String(p.get(k))!==String(q.get(k)))console.log(k,'\n  first ',String(p.get(k)?.[0]).slice(0,260),'\n     -> ',String(p.get(k)?.[1]).slice(0,260),'\n  second',String(q.get(k)?.[0]).slice(0,260),'\n     -> ',String(q.get(k)?.[1]).slice(0,260));

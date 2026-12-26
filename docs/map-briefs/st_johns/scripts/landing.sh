@@ -26,10 +26,11 @@
 # grounds brought forward: the trees that hide the new street door stand aside). For the churchyard, GATE (the north-east gate gets iron
 # leaves from four of the fence's panels left over there, a wall on either side, and pillars in the campus's stone). For prycewalk, CEILINGS (three
 # hidden lamps under the ground floor, for the ceilings of the entrance hall, the stairs and the corridor: 3 lights).
-# The starts: three starts and a small health pickup that hang about a metre over the ground come down onto it, straight below where they are (the
-# Athletics session's find; nothing else moves).
+# The starts: four starts and a small health pickup that hang about a metre over the ground come down onto it, straight below where they are (the
+# Athletics session's find; nothing else moves). The fourth, spawn_2911, only while it is at its old place: the gym's landing with the flag moves it
+# to the gym's west door, on the ground; the script looks and says so.
 #   landing.sh <checkout> own <landing> <map>...: works the landing's number out on each of those maps, and writes it when all agree. The landing with
-#   its choices, as in the table (gym+flag+maples, yard+gate, prycewalk+ceilings). ADD=1 keeps the numbers it has; NOTE="..." says when it is this one.
+#   its choices, as in the table (gym+flag+maples, yard+gate, prycewalk+ceilings, starts+east). ADD=1 keeps the numbers it has; NOTE="..." says when it is this one.
 set -eo pipefail
 T=$(cd "${1:?a checkout}" && pwd); WHAT=${2:?front, pryce, mends, walk, backdoors, prycewalk, gym, yard, starts, devarne, brennock, aldergrove, wexcombe, lantern or lamp}; HERE=$(cd "$(dirname "$0")/.." && pwd); D=$(mktemp -d); OWN=$HERE/scripts/landing-own.tsv
 RUN="node --experimental-transform-types --no-warnings"; B=docs/map-briefs/st_johns; M=maps/st_johns.json
@@ -38,7 +39,7 @@ lists() { case $1 in # a landing with its choices: its lists as seed:file, in or
   front) echo "31:old-buildings 61:capacity 101:room-pair 91:front-rooms 32:rectory-windows 33:front-two-cars";;
   pryce) echo "11:pryce-hall 121:old-showers 122:old-showers-pool";; mends) echo "157:small-mends";; walk) echo "159:front-walk";; backdoors) echo "226:front-back-doors";; prycewalk*) echo "231:pryce-walk"; case $1 in *+ceilings*) echo "232:pryce-ceilings";; esac; echo "234:front-belfry";;
   gym*) echo "123:old-showers-pool-off 131:gym-ways 132:gym-stone"; case $1 in *+flag*) echo "133:gym-flag";; esac; case $1 in *+maples*) echo "134:gym-maples";; esac;;
-  yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts) echo "155:starts-down";;
+  yard*) echo "34:churchyard"; case $1 in *+gate*) echo "228:north-east-gate";; esac;; starts*) echo "155:starts-down"; case $1 in *+east*) echo "156:starts-down-east";; esac;;
   devarne) echo "71:devarne-rooms 72:devarne-porch 73:devarne-stair-head 74:devarne-after-patches 75:devarne-lawn";; brennock) echo "51:brennock";;
   aldergrove) echo "81:aldergrove";; wexcombe) echo "41:wexcombe 43:clock-door";; lantern) echo "42:lantern-hall 44:lantern-timber";; lamp) echo "158:lamp-down";; esac; }
 # What a map holds, without its version id and release time: the Capacity session's content number (weigh.ts).
@@ -100,8 +101,10 @@ case $WHAT in
     LOG="- St. Jasper's Military Academy: the churchyard by the old parish church is full again, with weathered headstones and obelisks of our own, and its iron fence is one line with a gateway."
     choice GATE gate "
 - St. Jasper's Military Academy: the north-east gate has iron leaves, a wall on either side and pillars in the campus's rough stone.";;
-  starts) TITLE="a small landing of its own"; asked "the three starts and the health pickup"
-    LOG="- St. Jasper's Military Academy: three starts and a small health pickup stand on the ground now; they hung about a metre over it.";;
+  starts) TITLE="a small landing of its own"; asked "the four starts and the health pickup"; N4=three
+    if node -e 'const e=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).entities.find((x)=>x.id==="spawn_2911");process.exit(e?.position[0]>180?0:1)' $M; then WITH=starts+east; N4=four
+    else echo "The fourth start, spawn_2911, has its place from the gym's landing with the flag, on the ground already: its list stays out"; fi
+    LOG="- St. Jasper's Military Academy: $N4 starts and a small health pickup stand on the ground now; they hung about a metre over it.";;
   devarne) TITLE="DeVarne's landing"; asked "DeVarne's rooms and entrance"
     LOG="- St. Jasper's Military Academy: DeVarne's offices are furnished, each for its own work (records, duty, registrar, meetings, the commandant), and its north door is a broad stone porch with one double door.";;
   brennock) TITLE="Brennock's landing"; asked "Brennock's classrooms and windows"

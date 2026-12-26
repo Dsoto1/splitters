@@ -1,6 +1,6 @@
 # The combined map of `wip/campus-pieces-3`: open dorm halls, drill course, red tower
 
-26 December 2026. Commit 60681937a, map content `eb8097f434b6`, against today's map (`de9c985e4a38`). 128 bot matches of five minutes with 32 bots; nothing on the map was changed for it. The branch has moved on since (1e66081feb): its map is the same file, the new parts are a palette card, main's rounds and a rule about bots and mines.
+26 December 2026. Commit 60681937a, map content `eb8097f434b6`, against today's map (`de9c985e4a38`). 160 bot matches of five minutes with 32 bots; nothing on the map was changed for it. The branch has moved on since (1e66081feb): its map is the same file, the new parts are a palette card, main's rounds and a rule about bots and mines.
 
 **In short: no fault found.** Every way stands, nobody is trapped, every body size gets everywhere it should, and matches play as before. Bots go to the drill field more, and hesitate there for a moment more often.
 
@@ -47,7 +47,7 @@ The TDM rise did not repeat; the rule for that was written down before the run (
 - Short stuck moments on the field: 57 in 48 matches, today 7. Fourteen are on the course, spread over its obstacles. The most at one place are ten in four matches on the north wall's flat top round -152.4, 0.2, 43.4, hopping half a metre at a time; it is open there and every body size walks off it in all 16 directions, on both maps. More bots come by. Nobody was over 20 s on one metre on the course.
 - In CTF there are 8.1 ± 7.1 more stuck moments a match over the whole map (71.8 to 79.8). The lower end is close to zero; being asked once more (below).
 
-**Written down before the run (05:49 UTC):** CTF, fresh seeds 17 to 32 on both maps. It counts as repeated if the stuck moments a match are higher on the combined map and the 95 % interval of the difference, paired by seed as above, lies above zero on these seeds by themselves.
+**CTF's stuck moments, fresh seeds 17 to 32** (rule written down first, `e605f93863`): 73.2 today, 73.8 on the combined map, +0.6 ± 7.1. Not repeated.
 
 **Harlan Pryce's open floors**
 - Bots use them. Ground floor 4.2 to 4.1 % of all living time, second 0.86 to 0.68 % (-0.18 ± 0.17), third 0.36 to 0.68 % (+0.31 ± 0.16).
