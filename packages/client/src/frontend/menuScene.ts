@@ -32,8 +32,8 @@ const HERO_YAW = 0.45;
  * (every character, the rig's own Farmhand too). Turned, the gun runs across the screen and the grip shows.
  */
 const HERO_YAW_SELECT = 0.85;
-/** On the character page's stage they stand nearly square to the viewer, 20 degrees to the viewer's left, as its pictures have them. */
-const HERO_YAW_STAGE = 0.35;
+/** On the character page's stage they stand nearly square to the viewer, 17 degrees to the viewer's left (measured on its five pictures). */
+const HERO_YAW_STAGE = 0.3;
 /** A pick still loading this long (ms) shows the loading bar: never for a character already here. */
 const BAR_AFTER = 150;
 /** The bar's share for the download; building the body fills the rest, slowly, never going back. */
@@ -142,7 +142,7 @@ export class MenuScene {
     rimR.diffuse = Color3.FromHexString('#ffb347');
     rimR.specular = Color3.Black();
     rimR.range = 4;
-    this.lights = [[hemi, 0.75, 1.5], [key, 2.6, 3.2], [fill, 0.9, 2], [rimL, 2.2, 2.2], [rimR, 1.6, 1.6]];
+    this.lights = [[hemi, 0.75, 0.75], [key, 2.6, 5.2], [fill, 0.9, 2.8], [rimL, 2.2, 2.2], [rimR, 1.6, 1.6]];
     for (const [light, own] of this.lights) light.intensity = own;
 
     const plinth = CreateDisc('menuPlinth', { radius: 1.25, tessellation: 64 }, this.scene);

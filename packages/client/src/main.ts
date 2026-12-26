@@ -404,7 +404,8 @@ class App {
       this.engine = created.engine;
       // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
       // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
-      this.displayScale = watchDisplayScale(this.engine, { scale: loadRenderScale });
+      // (In the stage of Characters, a third of a phone's window, Performance draws as finely as Auto: that is no more pixels than the window's 75%, and the figure isn't coarse before its painting.)
+      this.displayScale = watchDisplayScale(this.engine, { scale: () => (loadRenderScale() === 'performance' && this.canvas && this.canvas.parentElement !== document.body ? 'auto' : loadRenderScale()) });
       this.kind = created.kind;
       this.canvas = created.canvas;
       watchGlContext(created.canvas);

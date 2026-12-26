@@ -81,7 +81,7 @@ export class Stage {
     const c = this.o.scene.scene.getEngine().getRenderingCanvasClientRect();
     if (!c) return null;
     const b = this.body.getBoundingClientRect();
-    // (Every look at its own body size, as in a match. Were all to stand equally tall, the metre here would be divided by the look's: lookStats(look).size.)
+    // (Every look at its own body size, as in a match (the owner's choice, 26 Dec 2026): the largest as tall as the pictures draw them, a standard body about 85% of that. Were all to stand equally tall, the metre here would be divided by the look's: lookStats(look).size.)
     return { x: b.left + b.width / 2 - c.left, y: b.bottom - c.top, metre: b.height / PLAYER.height, width: c.width, height: c.height };
   }
 
