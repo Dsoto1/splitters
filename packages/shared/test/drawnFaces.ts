@@ -1,12 +1,19 @@
 // What a drawn level looks like from anywhere, worked out on its faces alone: whether a ray meets them where it enters the
-// boxes, which two of them look at each other, and which two lie over each other. For facesNear.test.ts, zfight.test.ts and
-// scripts that try many more buildings.
+// boxes, which two of them look at each other, which two lie over each other and which one wins on the screen. For
+// facesNear.test.ts, hiddenEdges.test.ts, zfight.test.ts and scripts that try many more buildings.
 import { boxQuat, quatRotate, type RenderFace, type WorldBox } from '../src/index.ts';
 import { planeGeometry } from '../src/map/faces.ts';
 
 export type V = [number, number, number];
 export const YAW = 0.4;
 export const turned = (yaw: number, p: readonly number[]): V => quatRotate(boxQuat(yaw), p[0]!, p[1]!, p[2]!);
+/** A vector of the world in a box's own frame, and back. */
+const inBox = (b: WorldBox, p: readonly number[]): V => {
+  const { x, y, z, w } = boxQuat(b.yaw, b.pitch, b.roll);
+  return quatRotate({ x: -x, y: -y, z: -z, w }, p[0]!, p[1]!, p[2]!);
+};
+const fromBox = (b: WorldBox, p: readonly number[]): V => quatRotate(boxQuat(b.yaw, b.pitch, b.roll), p[0]!, p[1]!, p[2]!);
+const middleOf = (b: WorldBox): V => [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as V;
 const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
 const sub = (a: readonly number[], b: readonly number[]): V => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
 const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -113,37 +120,87 @@ export function buried(boxes: readonly WorldBox[], faces: readonly RenderFace[])
   });
 }
 
-/** Where a ray first meets a drawn face from in front (Infinity: nowhere). */
-export function seen(faces: readonly RenderFace[], from: V, dir: V): number {
-  let best = Infinity;
-  for (const f of faces) {
-    const facingIt = dot(f.normal, dir);
-    if (facingIt >= -1e-9) continue;
-    const t = dot(f.normal, sub(f.corners[0]!, from)) / facingIt;
-    if (t <= 0 || t >= best) continue;
-    const p: V = [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
-    const c = f.corners;
-    // Inside every edge, whichever way round the corners run.
-    let plus = 0;
-    let minus = 0;
-    for (let i = 0; i < c.length; i++) {
-      const s = dot(f.normal, cross(sub(c[(i + 1) % c.length]!, c[i]!), sub(p, c[i]!)));
-      if (s > 0) plus++;
-      else if (s < 0) minus++;
-    }
-    if (!plus || !minus) best = t;
+/** Where a ray meets a face from in front (Infinity: nowhere). */
+function meets(f: RenderFace, from: V, dir: V): number {
+  const facingIt = dot(f.normal, dir);
+  if (facingIt >= -1e-9) return Infinity;
+  const t = dot(f.normal, sub(f.corners[0]!, from)) / facingIt;
+  if (t <= 0) return Infinity;
+  const p: V = [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
+  const c = f.corners;
+  // Inside every edge, whichever way round the corners run.
+  let plus = 0;
+  let minus = 0;
+  for (let i = 0; i < c.length; i++) {
+    const s = dot(f.normal, cross(sub(c[(i + 1) % c.length]!, c[i]!), sub(p, c[i]!)));
+    if (s > 0) plus++;
+    else if (s < 0) minus++;
   }
-  return best;
+  return plus && minus ? Infinity : t;
+}
+
+/** Where a ray first meets a drawn face from in front (Infinity: nowhere). */
+export const seen = (faces: readonly RenderFace[], from: V, dir: V): number => faces.reduce((best, f) => Math.min(best, meets(f, from, dir)), Infinity);
+
+/**
+ * Of so many looks at the boxes' edges, those that show a face with another in front of it that comes out nowhere beside:
+ * how far under that one's surface it lies (m). The game sets the level back by its slope (LEVEL_DEPTH_BIAS in
+ * map/propFaces.ts): as far as a surface falls away across one pixel, so one seen flat goes back further than a face just
+ * under it that looks at the viewer. A pixel: 1080 lines over the game's field of view.
+ */
+export function shines(boxes: readonly WorldBox[], faces: readonly RenderFace[], seed: number, looks: number): number[] {
+  const PIXEL = (2 * Math.tan(1.15 / 2)) / 1080;
+  const r = dice(seed);
+  const slope = (f: RenderFace, dir: V) => Math.sqrt(Math.max(0, 1 / dot(f.normal, dir) ** 2 - 1));
+  /** The face in front, and the one that is drawn. */
+  const look = (from: V, dir: V) => {
+    let [first, drawn] = [{ t: Infinity, f: -1 }, { t: Infinity, f: -1, back: Infinity }];
+    faces.forEach((face, f) => {
+      const t = meets(face, from, dir);
+      if (t === Infinity) return;
+      const back = t * (1 + PIXEL * slope(face, dir));
+      if (t < first.t) first = { t, f };
+      if (back < drawn.back) drawn = { t, f, back };
+    });
+    return { first, drawn };
+  };
+  const found: number[] = [];
+  for (let n = 0; n < looks; n++) {
+    // A point within 3 cm of one of a box's twelve edges, looked at from 6 to 40 m away.
+    const b = boxes[n % boxes.length]!;
+    const along = Math.floor(r() * 3);
+    const q = [0, 1, 2].map((k) => ((b.max[k]! - b.min[k]!) / 2) * (k === along ? r() * 2 - 1 : r() < 0.5 ? -1 : 1) + (r() - 0.5) * 0.06);
+    const w = fromBox(b, q);
+    const d: V = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1];
+    const l = Math.hypot(...d);
+    if (l < 0.1) continue;
+    const dir = d.map((v) => v / l) as V;
+    const far = 6 + r() * 34;
+    const from = middleOf(b).map((c, k) => c + w[k]! - dir[k]! * far) as V;
+    const { first, drawn } = look(from, dir);
+    const under = first.f < 0 ? 0 : (first.t - drawn.t) * dot(faces[first.f]!.normal, dir);
+    // (A cut face goes on half a millimetre under the surface it ends at.)
+    if (under <= 6e-4) continue;
+    const side = cross(dir, Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    const u = side.map((v) => v / Math.hypot(...side)) as V;
+    const v = cross(dir, u);
+    const beside = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const [x, y] = [Math.cos((i * Math.PI) / 4) * PIXEL * 1.5, Math.sin((i * Math.PI) / 4) * PIXEL * 1.5];
+      return look(from, dir.map((c, k) => c + u[k]! * x + v[k]! * y) as V).first.f;
+    });
+    const shown = (f: number) => beside.filter((g) => g >= 0 && faces[g]!.box === faces[f]!.box && dot(faces[g]!.normal, faces[f]!.normal) > 0.999999).length;
+    // (Nor where what lies in front is itself no wider than a pixel or two.)
+    if (!shown(drawn.f) && shown(first.f) >= 3) found.push(under);
+  }
+  return found;
 }
 
 /** Where it first enters one of the boxes as they stand, hairs and all. */
 function struck(boxes: readonly WorldBox[], from: V, dir: V): number {
   let best = Infinity;
   for (const b of boxes) {
-    const c = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2);
-    const back = -(b.yaw ?? 0);
-    const o = turned(back, sub(from, c));
-    const d = turned(back, dir);
+    const o = inBox(b, sub(from, middleOf(b)));
+    const d = inBox(b, dir);
     let [t0, t1] = [-Infinity, Infinity];
     for (let k = 0; k < 3; k++) {
       const h = (b.max[k]! - b.min[k]!) / 2;
@@ -160,7 +217,7 @@ function struck(boxes: readonly WorldBox[], from: V, dir: V): number {
 const outside = (boxes: readonly WorldBox[], p: V): number =>
   Math.min(
     ...boxes.map((b) => {
-      const q = turned(-(b.yaw ?? 0), sub(p, [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2)));
+      const q = inBox(b, sub(p, middleOf(b)));
       return Math.max(...[0, 1, 2].map((k) => Math.abs(q[k]!) - (b.max[k]! - b.min[k]!) / 2));
     }),
   );
@@ -180,7 +237,7 @@ export function rayFault(boxes: readonly WorldBox[], faces: readonly RenderFace[
   // Points in the gaps' own planes, a little inside the boxes' outlines, and points anywhere on the boxes.
   const aims: V[] = [];
   for (const b of boxes) {
-    const c = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as V;
+    const c = middleOf(b);
     const h = [0, 1, 2].map((k) => (b.max[k]! - b.min[k]!) / 2) as V;
     for (let n = 0; n < rays / boxes.length; n++) {
       const q = [0, 1, 2].map((k) => (r() * 2 - 1) * h[k]!) as V;
@@ -190,7 +247,7 @@ export function rayFault(boxes: readonly WorldBox[], faces: readonly RenderFace[
       const other = (side + 1 + Math.floor(r() * 2)) % 3;
       if (n % 2) q[other] = (r() < 0.5 ? -1 : 1) * (h[other]! + (r() - 0.7) * 0.001);
       if (n % 4 === 3) q[3 - side - other] = (r() < 0.5 ? -1 : 1) * (h[3 - side - other]! + (r() - 0.7) * 0.001);
-      const w = turned(b.yaw ?? 0, q);
+      const w = fromBox(b, q);
       aims.push([c[0] + w[0], c[1] + w[1], c[2] + w[2]]);
     }
   }

@@ -20,11 +20,12 @@ import { mapGroundBores } from '../map/groundBore.ts';
 import { stampMapRelease } from '../map/identity.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
-import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
+import { BOT_HINT_SPECS, mapBotHints } from '../map/botHints.ts';
+import { BOT_HINT_KINDS, LIGHT_AREAS, LIGHT_FIXTURES, type BotHintKind, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
-import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
+import { bedsOn, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { newLake } from '../map/lakes.ts';
@@ -38,6 +39,8 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
+import { mapTeams } from '../sim/npc.ts';
+import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
@@ -45,7 +48,7 @@ import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
-import { groundCommand, seatCommand, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+import { groundCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
@@ -55,6 +58,7 @@ import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
+import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
@@ -97,6 +101,8 @@ export interface BrushHold {
 
 const QUARTER = Math.PI / 2;
 const r2 = (v: number) => Math.round(v * 100) / 100 + 0;
+/** How far off a bot hint's typed height may be from the floor, thing or ground it means (m; `hint`). */
+const HINT_CLICK_M = 0.3;
 const snapTo = (v: number, step: number) => Math.round(v / step) * step;
 
 /**
@@ -203,8 +209,7 @@ export class MapActions {
   /** The ground as shown (paths laid in, kept under every floor): what the pointer meets (EditorApp.groundShownFor). */
   shownGround(view = this.viewDoc()): TerrainData | null {
     if (!this.doc.terrain) return null;
-    const doc = { ...view, terrain: this.doc.terrain };
-    return terrainUnderFloors(withPathsLaid(doc, mapGroundBores(doc).cuts), buildMapGeometry(view, this.catalog), this.catalog);
+    return terrainUnderFloors(withPathsLaid(view, mapGroundBores(view).cuts), buildMapGeometry(view, this.catalog), this.catalog);
   }
 
   /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above; `all`: Show all levels. */
@@ -228,7 +233,7 @@ export class MapActions {
     const drop = propDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), ground, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ);
     if (drop) {
       const p = drop.position;
-      if (drop.on === 'ground' && this.doc.terrain) p[1] = settledPropY(this.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+      if (drop.on === 'ground') p[1] = bedsOn(view, this.catalog)({ model, position: p, yaw, scale }) ?? p[1];
       return p;
     }
     return [snapXZ(x), this.level * this.doc.classicStructure.levelHeight, snapXZ(z)];
@@ -288,6 +293,56 @@ export class MapActions {
     const p = this.placement(id);
     const roles = { ...(p.overrides?.roles ?? {}), [role]: value } as NonNullable<SetPiecePlacement['overrides']>['roles'];
     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
+  }
+
+  // ---------------------------------------------------------------- Bot hints (Y)
+
+  /** The Bot hints tool's click at a point: the floor, the thing or the ground it means (within HINT_CLICK_M of the height given). */
+  private hintPoint(p: unknown, what: string): [number, number, number] {
+    if (!Array.isArray(p) || p.length !== 3 || !p.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error(`\`${what}\` takes three numbers: x, height, z`);
+    const [x, y, z] = p as [number, number, number];
+    const view = this.viewDoc();
+    const hit = surfaceHit({ x, y: y + HINT_CLICK_M, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view, true), this.shownGround(view));
+    if (!hit || hit.distance > 2 * HINT_CLICK_M) throw new Error(`nothing to stand on at ${r2(x)}, ${r2(y)}, ${r2(z)}`);
+    return [r2(x), r2(hit.point.y), r2(z)];
+  }
+
+  /**
+   * A bot hint placed as the Bot hints tool does (`at` [x, y, z], on a floor or the ground), with the facing (degrees),
+   * the radius and the team its inspector takes; a jump link's landing in `to`. Returns its id. The map holds advice for
+   * bots here and nothing else: no block, no prop.
+   */
+  placeHint(kind: BotHintKind, at: unknown, opts: { to?: unknown; facing?: number; radius?: number; team?: string | null } = {}): string {
+    if (!BOT_HINT_KINDS.includes(kind)) throw new Error(`no bot hint "${String(kind)}" (${BOT_HINT_KINDS.join(', ')})`);
+    const spec = BOT_HINT_SPECS[kind];
+    if (kind !== 'jump' && opts.to !== undefined) throw new Error('`to` is a jump link\'s landing');
+    if (opts.facing !== undefined && (!spec.facing || !Number.isFinite(opts.facing))) throw new Error(spec.facing ? '`facing` takes degrees' : `a ${spec.label.toLowerCase()} has no facing`);
+    const teams = mapTeams(this.doc).map((t) => t.id);
+    if (opts.team != null && !teams.includes(opts.team)) throw new Error(`no team "${String(opts.team)}" on this map (${teams.join(', ')})`);
+    const point = this.hintPoint(at, 'at');
+    const r = addBotHintCommand(this.doc, kind, point, {
+      ...(kind === 'jump' ? { to: this.hintPoint(need(opts.to, 'to'), 'to') } : {}),
+      ...(opts.facing !== undefined ? { yaw: (opts.facing * Math.PI) / 180 } : {}),
+      ...(opts.radius !== undefined ? { radius: opts.radius } : {}),
+      ...(opts.team ? { team: opts.team } : {}),
+    });
+    if ('error' in r) throw new Error(`Can't place a ${spec.label.toLowerCase()}: ${r.error}`);
+    this.run(`Place ${spec.label.toLowerCase()}`, r.command);
+    return r.hint.id;
+  }
+
+  /** The bot hint of a kind nearest a point, within a metre of it, deleted. */
+  deleteHint(kind: BotHintKind, at: unknown): string {
+    const p = this.hintPoint(at, 'at');
+    let best: string | null = null;
+    let near = 1;
+    for (const h of mapBotHints(this.doc, kind)) {
+      const d = Math.hypot(h.position[0] - p[0], h.position[1] - p[1], h.position[2] - p[2]);
+      if (d < near) [best, near] = [h.id, d];
+    }
+    if (!best) throw new Error(`no bot hint "${String(kind)}" within 1 m of ${r2(p[0])}, ${r2(p[1])}, ${r2(p[2])}`);
+    this.run('Delete bot hint', deleteBotHintsCommand(this.doc, [best]));
+    return best;
   }
 
   // ---------------------------------------------------------------- Structure paint (B)
@@ -400,7 +455,7 @@ export class MapActions {
   placeProp(model: string, x: number, z: number): string {
     const def = getProp(model);
     if (!def) throw new Error(`unknown prop ${model}`);
-    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(`${def.displayName} (${model}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`);
+    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(oldPackWords(def.displayName, model));
     const at = this.propSpot(model, x, z);
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
@@ -698,8 +753,9 @@ export class MapActions {
     this.run('Day cycle', setDayCycleCommand(this.doc, minutes));
   }
 
-  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
+  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). One of the two old asset packs' is refused, as a prop of theirs is (placeProp). */
   placeTile(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
+    if (isLegacyTile(tile)) throw new Error(oldPackWords(this.catalog.get(tile)?.displayName, tile));
     const r = placeTileCommand(this.doc, tile, x, y, z, rotation, this.catalog);
     if ('error' in r) throw new Error(`Can't place: ${r.error}`);
     this.run(`Place ${this.catalog.get(tile)?.displayName ?? tile}`, r.command);
@@ -1032,6 +1088,22 @@ export class MapActions {
         } else throw new Error(`select: no headless field ${String(s.id)}`);
         return `${String(s.id)} = ${String(s.value)}`;
       }
+      case 'hint': {
+        // MapMaker's Bot hints tool: a spot for bots, or (`gone`) the one there taken away.
+        const kind = need(s.kind, 'kind') as BotHintKind;
+        const at = need(s.at, 'at');
+        if (s.gone !== undefined) {
+          if (s.gone !== true) throw new Error('`gone` is true or left out');
+          return `deleted ${this.deleteHint(kind, at)} (${kind})`;
+        }
+        const id = this.placeHint(kind, at, {
+          to: s.to,
+          ...(s.facing !== undefined ? { facing: Number(s.facing) } : {}),
+          ...(s.radius !== undefined ? { radius: Number(s.radius) } : {}),
+          ...(s.team !== undefined ? { team: s.team as string | null } : {}),
+        });
+        return `placed ${id} (${kind})${s.team ? ` for ${String(s.team)}` : ''}`;
+      }
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
         return `theme ${String(s.value)}`;
@@ -1101,8 +1173,8 @@ export class MapActions {
         return `${id}: ${Object.keys(dress).join(', ')}`;
       }
       case 'seat': {
-        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
-        const id = this.buildingOf(target(), 'seat');
+        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest" (a building).
+        const id = this.seatedOf(target());
         const at = (s.at as string | undefined) ?? 'free';
         if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
         if (s.y !== undefined && (at !== 'free' || typeof s.y !== 'number' || !Number.isFinite(s.y))) throw new Error('`y` is a height in metres, and goes with "free" only');
@@ -1123,7 +1195,12 @@ export class MapActions {
     }
   }
 
-  /** A building's placement: the card's Placing and Ground are a building's only (a shipped piece's tiles stay on their level, so a lift would tear it). */
+  /** What a height can be set for: a building, or a piece without a tile (blocks, props and lights all rise together). */
+  private seatedOf(id: string): string {
+    return standsAtAnyHeight(this.placeLib.pieces.get(this.placement(id).piece)) ? id : this.buildingOf(id, 'seat');
+  }
+
+  /** A building's placement: the card's Ground is a building's only, and a piece with tiles has no height of its own (they stay on their level, so a lift would tear it). */
   private buildingOf(id: string, op: string): string {
     if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
     return id;
@@ -1220,6 +1297,9 @@ export class MapActions {
     }
   }
 }
+
+/** Why a piece of the two old asset packs isn't put down anew (content/legacy-packs.json). */
+const oldPackWords = (name: string | undefined, id: string): string => `${name ?? id} (${id}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`;
 
 function need<T>(v: T | undefined | null, what: string): T {
   if (v === undefined || v === null) throw new Error(`the step needs \`${what}\``);

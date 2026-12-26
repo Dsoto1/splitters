@@ -24,7 +24,7 @@
 // Level 1 keeps the outline (frame, leaf, straps; desk, hutch and shelves; case and door); level 2 is a few boxes.
 
 import { rng } from '../env/rng.mjs';
-import { Mesh, bar, box, disc, hex, lathe, quad, quadN, scale3, standIn, triN } from './geom.mjs';
+import { Mesh, bar, bare, box, disc, hex, lathe, quad, quadN, scale3, standIn, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { seatMesh } from './furniture.mjs';
 
@@ -169,14 +169,14 @@ function rightHandDoorMesh(seed, size, g, look, level) {
       if (kind === 'shop' && i === 1) {
         // One clear pane the leaf's height (drawn as dark glass with the sky's light in its upper part: nothing is seen through a kit prop).
         const pane = hex(look.glass ?? '#4c6672');
-        tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p) => scale3(pane, 0.7 + 0.45 * ((p[1] - ya) / (yb - ya))), ['nx', 'px', 'ny', 'py']);
+        bare(m, () => tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p) => scale3(pane, 0.7 + 0.45 * ((p[1] - ya) / (yb - ya))), ['nx', 'px', 'ny', 'py']));
         return;
       }
       const glazed = kind === 'glazed' && i === 1;
       if (glazed) {
         // Reeded glass (a pale pane, opaque), a glazing bar down the middle and one across.
         const pane = hex(look.glass ?? '#aebfc0');
-        tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p, n) => scale3(pane, 0.9 + 0.1 * Math.sin(p[0] * 90 + p[2] * 90)), ['nx', 'px', 'ny', 'py']);
+        bare(m, () => tbox(m, T, [lx + st, ya, -0.006], [hx - st, yb, 0.006], (p, n) => scale3(pane, 0.9 + 0.1 * Math.sin(p[0] * 90 + p[2] * 90)), ['nx', 'px', 'ny', 'py']));
         const mid = (lx + hx) / 2;
         tbox(m, T, [mid - 0.02, ya, -0.02], [mid + 0.02, yb, 0.02], rail, ['ny', 'py']);
         if (fine) for (const side of [-1, 1]) tbox(m, T, [side < 0 ? lx + st : mid + 0.02, (ya + yb) / 2 - 0.02, -0.02], [side < 0 ? mid - 0.02 : hx - st, (ya + yb) / 2 + 0.02, 0.02], rail, ['nx', 'px']);

@@ -116,7 +116,7 @@ describe('the plan against main, on scratch repositories (both parent orders)', 
     expect(p.plan.mergeBase).toBe(m1);
     expect(p.plan.files).toEqual(['packages/server/src/hub.ts']);
     expect(p.plan.full).toBe(false);
-    expect(p.plan.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(p.plan.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
   });
 
   it('main merges the branch (main first parent): the same base and the same plan', async () => {
@@ -125,7 +125,7 @@ describe('the plan against main, on scratch repositories (both parent orders)', 
     const head = git(r, 'rev-parse', 'HEAD');
     expect(git(r, 'rev-parse', 'HEAD^1')).toBe(m1);
     expect((await pickAltBase({ head, mainShas: mainShas(), isAncestor: isAncestor(head), isGreen: (s) => [m0, m1].includes(s) })).base).toBe(m1);
-    expect(plan(head).plan.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
+    expect(plan(head).plan.flows).toEqual(['online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
   });
 
   it('a rename since the base counts as both paths', () => {

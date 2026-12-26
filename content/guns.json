@@ -1,6 +1,15 @@
 {
   "$comment": "Weapon models built by tools/content/prepare-guns.mjs from pack downloads kept out of the repo (see docs/CONTENT_PIPELINE.md). `forward`: the source's barrel axis; `length`: metres along the barrel once built. The weapons keep the models they used before as `fallback` (packages/shared/src/sim/weapons.ts). Meshy community entries (`meshy` packs) name their download folder in `download` and their model in `label` (see prepare-guns.mjs). Meshy textured GLB downloads (`glb` packs) are named in each entry's `glb`.",
   "packs": {
+    "tiletrigger-kit": {
+      "title": "Tile Trigger kit pieces (built in code)",
+      "creator": "Tile Trigger",
+      "url": "tools/content/build-kit-props.mjs",
+      "license": "Owned",
+      "licenseFile": "assets-src/tiletrigger-kit/License.txt",
+      "retrieved": "2026-12-25",
+      "download": "tiletrigger-kit"
+    },
     "meshy-community-drive-1128": {
       "title": "Meshy community models (the gladiator shield and gladius, the tactical riot shield held and deployed, the Zulu shield: textured GLB downloads from the owner's Drive weapons folder, 2026-11-28; the universal tactical and cardstock ammo boxes, untextured, for the typed ammo pickups)",
       "creator": "Meshy community (authors not recorded; CC0 per the owner's rule for shared Meshy models, 2026-11-06)",
@@ -3527,6 +3536,15 @@
         0.2,
         12
       ]
+    },
+    {
+      "out": "guns/rewind_mine.glb",
+      "pack": "tiletrigger-kit",
+      "file": "rewind_mine.glb",
+      "label": "Rewind Mine, body (built in code: tools/content/build-kit-props.mjs)",
+      "forward": "+z",
+      "length": 0.31,
+      "roughness": 0.45
     }
   ]
 }

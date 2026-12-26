@@ -21,6 +21,7 @@ Object.assign(globalThis, {
 });
 const { GameSession } = await import('../src/game/session.ts');
 const { InputState } = await import('../src/game/input.ts');
+const { LocalTransport } = await import('../src/game/localTransport.ts');
 
 const map = makeMap(Array.from({ length: 5 }, (_, x) => ({ id: `y${x}`, tile: 'core.yard', x, y: 0, z: 0, rotation: 0 as const })), [[0, 0, 4], [30, 0, 4], [10, 0, 5], [20, 0, 5]]);
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -85,6 +86,105 @@ describe('an idle player is still a person', () => {
     const bot = q.roster.find((p) => p.bot && !p.aw && p.slot !== q.gone)!;
     expect(s.cardSubject(bot.slot)!.kind).toBe('bot');
     expect(s.cardActions(s.cardSubject(bot.slot))).toEqual([]);
+    q.end();
+  });
+
+  it('the chat box opens for them too: the only other person idle is not nobody (CHAT-TO-IDLE)', () => {
+    const q = quiet();
+    const open = (roster: RosterEntry[]) => {
+      const said: string[] = [];
+      let shown = 0;
+      const { s } = sessionOf(roster, 0);
+      Object.assign((s as unknown as { seats: object[] }).seats[0]!, { input: { msgMenu: true }, hud: { showMessage: (t: string) => void said.push(t) } });
+      Object.assign(s, { chatHost: true, lastRoster: roster, chatBox: { show: () => void shown++ } });
+      (s as unknown as { openChat(): void }).openChat();
+      return { shown, said };
+    };
+    const others = q.roster.filter((p) => p.slot !== q.friend);
+    expect(open(q.roster)).toEqual({ shown: 1, said: [] });
+    // Bots, and somebody whose link is gone: nobody reads it.
+    expect(open(others)).toEqual({ shown: 0, said: ['Nobody else is here to chat with'] });
+    q.end();
+  });
+
+  describe('they count wherever the people here are counted (IDLE-COUNT)', () => {
+    // The number meant is the places people take: you and an idle friend are two, as they come back to theirs, so a map for
+    // one is too small. (Somebody whose link is gone, and bots, don't count.)
+    const pool = [{ map: 'here', name: 'Here', mode: 'core.tdm', max: 8 }, { map: 'solo', name: 'Solo', mode: 'core.tdm', max: 1 }, { map: 'duo', name: 'Duo', mode: 'core.tdm', max: 2 }, { map: 'big', name: 'Big', mode: 'core.tdm', max: 8 }];
+    const entry = (map: string) => ({ map, mode: 'core.tdm' });
+    const doc = (id: string, max: number) => ({ ...map, metadata: { ...map.metadata, id, playerCaps: { 'core.tdm': { recommended: 1, max } } } });
+    const page = (roster: RosterEntry[], over: object, entries: { map: string; mode: string }[] = []) => {
+      const { s } = sessionOf(roster, 0);
+      let at = 0;
+      const tried: string[] = [];
+      const ballots: { map: string }[][] = [];
+      const transport = Object.assign(Object.create(LocalTransport.prototype) as object, { openVote: (o: { map: string }[]) => void ballots.push(o), liveRules: () => null });
+      const rotation = {
+        list: { entries, peek: () => (entries.length ? { entry: entries[at % entries.length] } : null), advance: () => void at++, upcomingEntries: () => entries },
+        pool: () => pool, load: async (id: string) => (tried.push(id), doc(id, pool.find((c) => c.map === id)!.max)), vote: { get: () => true },
+      };
+      Object.defineProperty(s, 'ownRotation', { value: rotation });
+      return { s: Object.assign(s, { lastRoster: roster, slot: 0, closed: false, travel: null, rules: { ...DEFAULT_RULES['core.tdm'], mode: 'core.tdm' }, map: doc('here', 8), hostState: null, opts: { transport } }, over) as unknown as Record<string, (...a: unknown[]) => unknown>, tried, ballots };
+    };
+
+    it('Next map: the next of our maps that holds everybody', async () => {
+      const q = quiet();
+      const next = async (roster: RosterEntry[]) => {
+        const went: string[] = [];
+        await page(roster, { changeMap: (m: { metadata: { id: string } }) => void went.push(m.metadata.id) }).s.nextMapNow!();
+        return went;
+      };
+      expect(await next(q.roster)).toEqual(['duo']);
+      expect(await next(q.roster.filter((p) => p.slot !== q.friend))).toEqual(['solo']);
+      q.end();
+    });
+
+    it("the vote's maps", () => {
+      const q = quiet();
+      const vote = (roster: RosterEntry[]) => {
+        const p = page(roster, {});
+        expect(p.s.openVote!()).toBe(true);
+        return p.ballots[0]!.map((o) => o.map).sort();
+      };
+      expect(vote(q.roster)).toEqual(['big', 'duo']);
+      expect(vote(q.roster.filter((p) => p.slot !== q.friend))).toEqual(['big', 'duo', 'solo']);
+      q.end();
+    });
+
+    it("the rotation goes past a map that is too small for them", async () => {
+      const q = quiet();
+      const load = async (roster: RosterEntry[]) => {
+        const p = page(roster, {}, [entry('solo'), entry('duo')]);
+        await p.s.rotateOn!();
+        return p.tried;
+      };
+      expect(await load(q.roster)).toEqual(['solo', 'duo']);
+      expect(await load(q.roster.filter((p) => p.slot !== q.friend))).toEqual(['solo']);
+      q.end();
+    });
+
+    it("the Host tab's teams, you and them", () => {
+      const q = quiet();
+      const team = (slot: number) => q.roster.find((p) => p.slot === slot)!.team!;
+      const ids = [...new Set(q.roster.map((p) => p.team!))];
+      const count = (slot: number) => page(q.roster, { teamIds: ids, slot }).s.teamPeople!(q.roster) as { others: number[]; you: number };
+      expect(count(0)).toEqual({ others: ids.map((id) => +(id === team(q.friend))), you: ids.indexOf(team(0)) });
+      expect(count(q.friend)).toEqual({ others: ids.map((id) => +(id === team(0))), you: ids.indexOf(team(q.friend)) });
+      q.end();
+    });
+  });
+
+  it('a line they wrote has their name as it is, without "(away)" (AWAY-CHAT)', () => {
+    const q = quiet();
+    const { s } = sessionOf(q.roster, 0);
+    const said: string[] = [];
+    const seat = (s as unknown as { seats: { hud: object }[] }).seats[0]!;
+    Object.assign(seat.hud, { name: (slot: number) => q.roster.find((p) => p.slot === slot)!.name, nameColor: () => '#fff', team: () => null });
+    const chat = Object.assign(s as unknown as { chatLine(from: number, text: string, team: boolean, quick?: boolean): void }, { chatBox: { add: (l: { name: string }) => void said.push(l.name) } });
+    chat.chatLine(q.friend, 'hi', false);
+    chat.chatLine(q.friend, 'Good game', false, true);
+    chat.chatLine(-1, 'an answer of the host', false);
+    expect(said).toEqual([LONG, LONG, '']);
     q.end();
   });
 

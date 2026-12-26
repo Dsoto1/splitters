@@ -617,6 +617,62 @@
      "surface": {
       "material": "core.pbr_plaster_white"
      }
+    },
+    {
+     "min": [
+      -4,
+      2.59995,
+      2.14
+     ],
+     "max": [
+      4,
+      3.52,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    },
+    {
+     "min": [
+      -4,
+      -0.02,
+      2.14
+     ],
+     "max": [
+      -2.74995,
+      2.6,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    },
+    {
+     "min": [
+      -1.25005,
+      -0.02,
+      2.14
+     ],
+     "max": [
+      1.25005,
+      2.6,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
+    },
+    {
+     "min": [
+      2.74995,
+      -0.02,
+      2.14
+     ],
+     "max": [
+      4,
+      2.6,
+      2.80005
+     ],
+     "kind": "trim",
+     "paint": "solids"
     }
    ]
   },
@@ -17418,6 +17474,7 @@
     "0,0,1:S": "wall",
     "0,0,2:S": "wall"
    },
+   "pictured": "back",
    "configurable": true,
    "extraFloors": [
     {
@@ -207523,7 +207580,7 @@
  },
  "styleMap": {
   "geometry": "739dacb1250ddab6369d42d2",
-  "decor": "8197f306cb60efeb8140eda7",
+  "decor": "1e08f8b837e735c94077a33d",
   "facades": "f8e8b7a4db60fadf3732d3c9",
   "panes": "30408ff132c5fcd098c101b4",
   "issues": "b1ff99dc5bc8aea7533c7494",

@@ -15,7 +15,7 @@ import { getProp } from '../content/props.ts';
 import { envVariant, getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { DEFAULT_TEAMS, mapTeams } from '../sim/npc.ts';
-import { BoxesByPlace, FLOAT_TOLERANCE, carriedOn, floatingProps, settledPropY, supportBoxes, underfoot } from '../map/settle.ts';
+import { BoxesByPlace, FLOAT_TOLERANCE, OVER_BED, bedsOn, carriedOn, floatingProps, restsAcross, supportBoxes, supportUnder, underfoot, type Beds } from '../map/settle.ts';
 import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
@@ -494,22 +494,25 @@ export function updateTileCommand(doc: MapDocument, before: TilePlacement, after
 export interface Carriers {
   still: BoxesByPlace;
   along: BoxesByPlace;
+  /** Where they bed (settle.ts bedsOn); `landing`: where once the selection has moved, when that is other ground (a building's pad goes with it). */
+  beds: Beds;
+  landing?: Beds;
 }
 
-/** The carriers in a map's boxes; `moves`: whether a box (by its source) moves along. */
-export function carriersOf(boxes: readonly WorldBox[], moves: (sourceId: string) => boolean): Carriers {
+/** The carriers of a map (its set pieces expanded); `moves`: whether a box (by its source) moves along. */
+export function carriersOf(view: MapDocument, moves: (sourceId: string) => boolean, catalog: TileCatalog = coreCatalog): Carriers {
   const still: WorldBox[] = [];
   const along: WorldBox[] = [];
-  for (const b of boxes) (moves(b.sourceId) ? along : still).push(b);
-  return { still: new BoxesByPlace(still), along: new BoxesByPlace(along) };
+  for (const b of supportBoxes(view)) (moves(b.sourceId) ? along : still).push(b);
+  return { still: new BoxesByPlace(still), along: new BoxesByPlace(along), beds: bedsOn(view, catalog) };
 }
 
 /**
  * Move entities by a free world offset (entity-only drags snap finer than a grid cell). Moved sideways, a prop near the
  * ground keeps to what it stands on: on the terrain it is bedded again where it lands, uphill or down (or stands on the
  * floor or block it meets there); on a floor, block or other thing it keeps its height over that; and on one that moves
- * along it stays put. `carriers` is asked only when such a prop moves (transform.ts brings the set pieces' floors in;
- * alone: the document's own).
+ * along it stays put. `carriers` is asked only when a prop moves sideways (transform.ts brings the set pieces' floors
+ * and pads in; alone: the document's own).
  */
 export function moveEntitiesCommand(
   doc: MapDocument,
@@ -522,23 +525,22 @@ export function moveEntitiesCommand(
   const set = new Set(ids);
   const before = doc.entities.filter((e) => set.has(e.id));
   const r = (v: number) => Math.round(v * 1000) / 1000;
-  const t = doc.terrain;
   const things = new Map(before.map((e) => [e.id, e]));
   const rises = new Map<string, number>();
   let around: Carriers | null = null;
   /** How much higher (lower) a thing stands once moved sideways. */
   const riseOf = (e: MapEntity): number => {
-    if (!t || dy || e.kind !== 'prop') return 0;
+    if (!doc.terrain || dy || e.kind !== 'prop') return 0;
     const known = rises.get(e.id);
     if (known !== undefined) return known;
     rises.set(e.id, 0);
     const [x, y, z] = e.position;
-    const was = settledPropY(t, e);
+    around ??= carriers ? carriers() : carriersOf(doc, (id) => set.has(id));
+    const was = around.beds(e);
     if (was === null || Math.abs(y - was) > FLOAT_TOLERANCE) return 0;
     const at = (height: number) => ({ ...e, position: [x + dx, height, z + dz] as [number, number, number] });
-    const now = settledPropY(t, at(y));
+    const now = (around.landing ?? around.beds)(at(y));
     if (now === null) return 0;
-    around ??= carriers ? carriers() : carriersOf(supportBoxes(doc), (id) => set.has(id));
     const under = underfoot(around.still.at(x, z), e, was);
     const on = under[0];
     const mate = underfoot(around.along.at(x, z), e, was)[0];
@@ -564,26 +566,37 @@ export function moveEntitiesCommand(
 /**
  * Bed props into the terrain under them (the given ones, or every prop on the
  * terrain): base at the lowest ground under the footprint. Props on a floor,
- * block or another prop stay put (`boxes`: those, the set pieces' floors among them).
+ * block or another prop, or resting across two of them, stay put, and one
+ * floating over such a thing comes down onto it. What hangs on a wall or from a
+ * ceiling stays there, unless it is one of the given ones. `view`: the map with
+ * its set pieces expanded, for their floors and the ground levelled round them.
  */
-export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], boxes: readonly WorldBox[] = supportBoxes(doc)): EditCommand {
-  const t = doc.terrain;
+export function settlePropsCommand(doc: MapDocument, ids?: readonly string[], view: MapDocument = doc): EditCommand {
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
-  if (!t) return { kind: 'updateEntities', before, after };
+  if (!doc.terrain) return { kind: 'updateEntities', before, after };
+  const boxes = supportBoxes(view);
+  const beds = bedsOn(view);
   const want = ids ? new Set(ids) : null;
-  const floating = new Set(floatingProps(doc, boxes).map((f) => f.id));
+  const floating = new Set(floatingProps(doc, boxes, !!want, beds).map((f) => f.id));
+  const places = new BoxesByPlace(boxes);
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || (want && !want.has(e.id))) continue;
-    const y = settledPropY(t, e);
+    const y = beds(e);
     if (y === null || Math.abs(y - e.position[1]) < 0.01) continue;
-    // Held up by a floor, block or another prop above the ground: it stays where it stands.
-    if (carriedOn(boxes, e, y) !== null) continue;
+    // Held up by a floor, block or another prop above the ground: it stays where it stands (a little over it, too: a rug,
+    // a chair on one).
+    const on = carriedOn(boxes, e, y);
+    if (on !== null && e.position[1] - on < 0.05) continue;
     // Only props near the ground (or reported floating), never ones up on a roof or a crate.
     const near = e.position[1] - y < FLOAT_TOLERANCE + 0.05 && e.position[1] - y > -1.5;
     if (!near && !floating.has(e.id)) continue;
+    // Nor one that rests across two things (what floats doesn't).
+    if (near && restsAcross(places, e, y)) continue;
+    // Onto what is under it: a room's floor lies over the ground.
+    const under = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
     before.push(e);
-    after.push({ ...e, position: [e.position[0], y, e.position[2]] });
+    after.push({ ...e, position: [e.position[0], under > y + OVER_BED ? Math.round(under * 1000) / 1000 : y, e.position[2]] });
   }
   return { kind: 'updateEntities', before, after };
 }
@@ -625,13 +638,14 @@ function turnYaw(yaw: number, quarters: number): number {
  * "Replace all <prop> with <prop or species>": every prop placed as `from` becomes `to` (`env.<id>#<n>` picks a
  * variant), keeping its ID, position, facing, name, solid flag and tint; its scale per `size`, rounded to 0.01 and
  * held to the inspector's 0.25–4; one bedded into the terrain is bedded again under its new footprint (settle.ts
- * settledPropY), so a wider plant does not float on a slope. `turn` quarter turns are added to each one's facing, for
- * a piece modelled along the other axis (a hedge long in x replacing one long in z). One undo step. Nothing to do
- * (no such props, or `to` is unknown): an empty update.
+ * bedsOn; `view`: the map with its set pieces expanded), so a wider plant does not float on a slope. `turn` quarter
+ * turns are added to each one's facing, for a piece modelled along the other axis (a hedge long in x replacing one long
+ * in z). One undo step. Nothing to do (no such props, or `to` is unknown): an empty update.
  */
-export function replacePropsCommand(doc: MapDocument, from: string, to: string, size: ReplaceSize = 'height', turn = 0): EditCommand {
+export function replacePropsCommand(doc: MapDocument, from: string, to: string, size: ReplaceSize = 'height', turn = 0, view: MapDocument = doc): EditCommand {
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
+  const beds = bedsOn(view);
   const target = parseModelChoice(to);
   const newMeasure = measure(modelSize(target.model, target.variant), size);
   if (!newMeasure || target.model === from) return { kind: 'updateEntities', before, after };
@@ -643,9 +657,8 @@ export function replacePropsCommand(doc: MapDocument, from: string, to: string, 
     const { variant: _old, ...rest } = e;
     const next = { ...rest, model: target.model, scale, yaw: turnYaw(e.yaw, turn), ...(target.variant !== undefined ? { variant: target.variant } : {}) };
     // One bedded into the terrain (MapMaker's settling, scatter) stays bedded under its new footprint.
-    const t = doc.terrain;
-    const was = t ? settledPropY(t, e) : null;
-    const now = t && was !== null && Math.abs(was - e.position[1]) <= 0.02 ? settledPropY(t, next) : null;
+    const was = beds(e);
+    const now = was !== null && Math.abs(was - e.position[1]) <= 0.02 ? beds(next) : null;
     before.push(e);
     after.push(now === null ? next : { ...next, position: [e.position[0], now, e.position[2]] });
   }

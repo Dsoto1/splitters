@@ -141,6 +141,8 @@ export const PATTERN_IDS = [
   'stepped_band',
   /** ART02 Architecture & Interiors: 2 × 2 offset tiles of the base, each with a seven-blade accent fan opening upward (128 px; `core.lapis_fan`). */
   'fan_tile',
+  /** Painted level boards worn through to the wood (the accent) in ragged lanes running down (512 px over 8 m). */
+  'worn_boards',
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
 

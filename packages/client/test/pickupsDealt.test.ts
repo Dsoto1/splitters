@@ -44,7 +44,8 @@ function view(m: MapDocument, rules: MatchRules) {
   engines.push(engine);
   const scene = new Scene(engine);
   const asked: string[] = [];
-  const models = { instantiateWhole: async (path: string, name: string) => (asked.push(path), new TransformNode(name, scene)) };
+  // (Every file comes: no copy here is a stand-in, so nobody waits for the right one.)
+  const models = { instantiateWhole: async (path: string, name: string) => (asked.push(path), new TransformNode(name, scene)), whenRight: () => undefined };
   const v = Object.create(GameView.prototype) as {
     pickupsDealt: ReadonlySet<string>;
     addPickup(e: PickupEntity, item?: string): void;
@@ -110,6 +111,24 @@ describe('what a map\'s pickups fetch while a match loads', () => {
     const e = pickups(m).find((p) => p.id === dealt[0])!;
     expect(v.pickupItem(e.id)).toBe(e.item);
     expect(scene.getTransformNodeByName(`pickup_${e.id}`)!.position.x).toBeCloseTo(e.position[0], 5);
+  });
+
+  it('the Rewind Mine: its model asked for where the map places one, and at the host\'s word where the match deals one', () => {
+    const MINE = 'guns/rewind_mine.glb';
+    const swap = (m: MapDocument, id: string): MapDocument => ({ ...m, entities: m.entities.map((e) => (e.kind === 'pickup' && e.id === id ? { ...e, item: 'core.rewind_mines' } : e)) });
+    const plain = map('citadel');
+    const placed = swap(plain, pickups(plain).find((e) => getItem(e.item)?.effect.kind === 'throwable')!.id);
+    expect(view(plain, DEFAULT_TDM_RULES).asked()).not.toContain(MINE);
+    expect(view(placed, DEFAULT_TDM_RULES).asked()).toContain(MINE);
+    // Dealt: nothing of it before the word, whatever the map placed there; then it, drawn as itself.
+    const town = map('market_town');
+    const id = [...dealtPickups(town, DEFAULT_TDM_RULES)][0]!;
+    const { v, asked } = view(town, DEFAULT_TDM_RULES);
+    v.updatePickups(new Set(), 0, null);
+    expect(asked()).not.toContain(MINE);
+    v.updatePickups(new Set(), 16, new Map([[id, 'core.rewind_mines']]));
+    expect(v.pickupItem(id)).toBe('core.rewind_mines');
+    expect(asked()).toContain(MINE);
   });
 
   it('a map without a set of its own: every pickup at once, as before', () => {

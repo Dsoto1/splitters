@@ -22,20 +22,26 @@ export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashin
 /** The flicker check (docs/LOOK.md, "The flicker check"), in flows of its moments (e2e/run.mjs FLASHING_PARTS). */
 // Colour vision, a setting's match each (e2e/run.mjs COLOURVISION_PARTS; CI03).
 export const COLOURVISION_FLOWS = ['colourvision', 'colourvision2', 'colourvision3'];
-export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', ...SPLIT_FLASHING_FLOWS];
+export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', ...SPLIT_FLASHING_FLOWS];
 /** A change to at most this many maps tours just those maps (E2E_MAPS) on a check branch; more run their tour parts. */
 export const MAX_NAMED_MAPS = 6;
 /** The map with one of everything (maps/test_coverage.json; testOnly: no map list or rotation offers it). */
 export const COVERAGE_MAP = 'test_coverage';
 
 /** MapMaker's checks, split by area (they were one `editorux` flow, too long for a retry on CI). */
-export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress'];
+export const EDITOR_UX_FLOWS = ['editorux', 'editorpanels', 'editorpieces', 'editortools', 'editorground', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress'];
+
+/** A phone's touch play; its HUD in a match and the left-handed layout; its menus and a map's lamps (one `mobile` flow until 2026-12-25: 570 s on CI). */
+export const MOBILE_FLOWS = ['mobile', 'mobilehud', 'mobilemenus'];
+
+/** Driving the buggy, in and out and what breaks it; the turrets, the truck and the tank; a bot beside you at speed (one `vehicles` flow until 2026-12-26: 726 s on CI). */
+export const VEHICLE_FLOWS = ['vehicles', 'vehiclekinds', 'passengers'];
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
-  'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'highshading', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
-  'teams', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitscreen12', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
+  'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', ...MOBILE_FLOWS, 'iphone', 'ipad', 'highshading', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
+  'teams', 'teamsetup', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', ...VEHICLE_FLOWS, 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'spliteyes', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitfour', 'splitscreen12', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -58,7 +64,8 @@ const MAP_USERS = {
   m4_outpost: ['outpost'],
   sandgate: ['sandgate', 'lobby', 'zombies', 'fireteams', 'splitscreen4'],
   citadel: ['citadel', 'testrange'],
-  canyon: ['canyon', 'scenery', 'physicsfx', 'arsenal', 'vehicles'],
+  canyon: ['canyon', 'scenery', 'physicsfx', 'arsenal', 'vehicles', 'passengers'],
+  iron_tide: ['vehiclekinds'],
   skyward: ['scenery'],
   sky_islands: ['setpieces'],
   practice_range: ['practicerange'],
@@ -70,14 +77,14 @@ const MAP_USERS = {
   grid_rings: ['classes'],
   apex_ring: ['traffic'],
   jungle_steps: ['story'],
-  atomic_court: ['hostcontrols'],
-  void_yard: ['hostcontrols', 'slidepeek', 'dodgeroll'],
+  atomic_court: ['hostcontrols', 'hostfriend'],
+  void_yard: ['hostcontrols', 'hostfriend', 'slidepeek', 'dodgeroll'],
   [COVERAGE_MAP]: ['coverage'],
   test_breakthrough: ['breakthrough'],
   grand_marquee: [...COLOURVISION_FLOWS],
   env_showcase: ['environment'],
   st_johns: ['ipad', 'warmvariants2'],
-  cedar_lane: ['splitscreen6', 'splitdrive'],
+  cedar_lane: ['splitscreen6', 'spliteyes', 'splitdrive'],
   iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10'],
 };
 
@@ -179,8 +186,8 @@ const RULES = [
   [/^content\/gear(\.lock)?\.json$/, [...CHARACTER_FLOWS, 'firstperson', 'visual'], ['shared']],
   // Props: one file per content pack (content/props/<pack>.json); the palette test reads them too.
   [/^content\/(props\/|props(\.lock)?\.json$)/, ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
-  // Guns: the arsenal, the grips on them (characters), mounted guns (vehicles).
-  [/^content\/guns(\.lock)?\.json$/, ['arsenal', ...CHARACTER_FLOWS, 'vehicles'], ['shared']],
+  // Guns: the arsenal, the grips on them (characters), mounted guns and what carries them (vehicles).
+  [/^content\/guns(\.lock)?\.json$/, ['arsenal', ...CHARACTER_FLOWS, ...VEHICLE_FLOWS], ['shared']],
   // The sight fit's corrections and exclusions (tools/content/sight-fit.mjs): where each gun sits aimed.
   [/^content\/sight-fit\.json$/, ['arsenal', 'offline', 'weaponsets'], ['client', 'content']],
   // Optics by gun (tools/content/optics.mjs): the housings on the guns and their reticles (characters3 aims with them; steady: the flicker check).
@@ -220,15 +227,15 @@ const RULES = [
   // The rest of the client, by area.
   // Phones and tablets (on-screen controls, touch detection) and the weapon wheel.
   // (Fireteams' order wheel is the weapon wheel's ring, and has an Orders button on a phone.)
-  [/^packages\/client\/src\/(touchDevice|game\/(touchControls|touchLayout|weaponWheel|wheelCategories|weaponRequest))\.ts$/, ['mobile', 'iphone', 'offline', 'fireteams'], ['client']],
+  [/^packages\/client\/src\/(touchDevice|game\/(touchControls|touchLayout|weaponWheel|wheelCategories|weaponRequest))\.ts$/, [...MOBILE_FLOWS, 'iphone', 'offline', 'fireteams'], ['client']],
   // Phones, round 3 (docs/MOBILE_AUDIT.md): no zoom, the Add to Home Screen line, the tab's live match and its rejoin.
-  [/^packages\/client\/src\/(phone|liveMatch)\.ts$/, ['iphone', 'mobile', 'online'], ['client']],
+  [/^packages\/client\/src\/(phone|liveMatch)\.ts$/, ['iphone', ...MOBILE_FLOWS, 'online'], ['client']],
   // The device's memory cap and the model loads' retries (QUEUE Bugs "St. Jasper's on an iPad").
-  [/^packages\/client\/src\/(game\/deviceBudget|content\/retryLoad)\.ts$/, ['ipad', 'highshading', 'mobile', 'iphone', 'offline'], ['client']],
+  [/^packages\/client\/src\/(game\/deviceBudget|content\/retryLoad)\.ts$/, ['ipad', 'highshading', ...MOBILE_FLOWS, 'iphone', 'offline'], ['client']],
   // Phones' lamps (the tile mask, Room lights, the indoor fill on Low) and the kill feed's lines (docs/MOBILE_AUDIT.md).
   // Glowing surfaces' lamps (glowLights.ts, glowLightPlan.ts; docs/LOOK.md "Light from glowing surfaces"): in the map's light container beside its lamps.
-  [/^packages\/client\/src\/game\/(glowLights|glowLightPlan)\.ts$/, ['mobile', 'offline', 'editorenv', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(clusteredLights|roomLights|indoorFill|feedLimit)\.ts$/, ['mobile', 'offline', ...FLASHING_FLOWS, 'setpieces', 'splitlamps'], ['client']],
+  [/^packages\/client\/src\/game\/(glowLights|glowLightPlan)\.ts$/, [...MOBILE_FLOWS, 'offline', 'editorenv', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(clusteredLights|roomLights|indoorFill|feedLimit)\.ts$/, [...MOBILE_FLOWS, 'offline', ...FLASHING_FLOWS, 'setpieces', 'splitlamps'], ['client']],
   // (Every flow that opens Map settings: the coverage map's flow checks its Test map box there.)
   [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
   [/^packages\/client\/src\/tools\/characterViewer/, [...CHARACTER_FLOWS], ['client']],
@@ -243,14 +250,14 @@ const RULES = [
   [/^packages\/client\/src\/tools\/weapon(Tuning|TuningData|Compare|Manager|ManagerData)\.ts$/, ['weaponmanager'], ['client']],
   [/^packages\/client\/src\/tools\//, NONE, ['client']],
   // New players: the tutorial, first-time tips and their HUD (Quick Play is frontend/).
-  [/^packages\/client\/src\/game\/(tutorial|tips|coachHud)\.ts$|^packages\/client\/src\/game\/coach\.css$/, ['newplayer', 'offline', 'mobile'], ['client']],
+  [/^packages\/client\/src\/game\/(tutorial|tips|coachHud)\.ts$|^packages\/client\/src\/game\/coach\.css$/, ['newplayer', 'offline', ...MOBILE_FLOWS], ['client']],
   // The first match's key card (P4, 2026-12-10).
   [/^packages\/client\/src\/game\/keyCard\.(ts|css)$/, ['newplayer'], ['client']],
-  [/^packages\/client\/src\/(inputMode\.ts$|frontend\/padNav\.ts$)/, ['padsetup', 'offline', 'mobile', 'newplayer', 'visual', ...CHARACTER_FLOWS], ['client']],
+  [/^packages\/client\/src\/(inputMode\.ts$|frontend\/padNav\.ts$)/, ['padsetup', 'offline', ...MOBILE_FLOWS, 'newplayer', 'visual', ...CHARACTER_FLOWS], ['client']],
   [/^packages\/client\/src\/campaign\//, ['story', 'offline'], ['client']],
   // The portrait renderer and the owner's framings (the Character Manager's Portrait tab draws with it; Character Select shows it).
   [/^packages\/client\/src\/frontend\/(portraits|portraitFraming\.generated)\.ts$/, ['charactermanager', ...CHARACTER_FLOWS, 'offline', 'visual'], ['client']],
-  [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', 'mobile', 'teams', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions', 'firstlaunch', 'horde', 'oneplay', 'setupscreens'], ['client']],
+  [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', ...MOBILE_FLOWS, 'teams', 'teamsetup', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions', 'firstlaunch', 'horde', 'oneplay', 'setupscreens'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.
   [/^packages\/client\/src\/(crashReport|crashPanel|crashReportsUi)\.ts$/, ['crashreport'], ['client']],
@@ -263,9 +270,9 @@ const RULES = [
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap', 'sceneretention'], ['client']],
   [/^packages\/client\/src\/game\/lazyChunks\.ts$/, ['sceneretention', 'pingrecap', 'practicerange', 'armory'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|twoLayout|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitscreen12', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|twoLayout|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'spliteyes', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitfour', 'splitscreen12', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', ...MOBILE_FLOWS], ['client']],
   // (The strip where the views meet, and three players' shared quarter.)
-  [/^packages\/client\/src\/game\/(fourStrip|sharedMap)\.ts$/, ['splitscreen2', 'splitscreen4', 'splitscreen11', 'splitscreen12'], ['client']],
+  [/^packages\/client\/src\/game\/(fourStrip|sharedMap)\.ts$/, ['splitscreen2', 'splitscreen4', 'splitscreen11', 'splitfour', 'splitscreen12'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   // (`splitscreen8`: a shared screen's ears, audio/ears.ts: a sound is heard by the nearest local player.)
@@ -273,9 +280,9 @@ const RULES = [
   // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
   [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
-  [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
+  [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'weaponsets', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'dedicatedhost'], ['client']],
   // (rejoinPolicy.ts: what a page does when its link ends: back in, on to the host's next map, or the menu and why.)
-  [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud|rejoinPolicy)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
+  [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud|rejoinPolicy)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.
   [/^packages\/client\/src\/localMaps\.ts$/, ['community', 'editor', 'lobby', 'mapmakerRecovery'], ['client']],
@@ -284,11 +291,11 @@ const RULES = [
   [/^packages\/client\/src\/(communityMaps|game\/communityPlays)\.ts$/, ['community', 'lobby'], ['client']],
   [/^packages\/client\/src\/game\/hostLeft\.ts$/, ['hostgame', 'handoff'], ['client']],
   [/^packages\/client\/src\/game\/spectatorCam\.ts$/, ['offline', 'teams', 'hostgame'], ['client']],
-  // (A seat in a turret or vehicle, for every player on the screen: the first player's in `vehicles`, a second's at
+  // (A seat in a turret or vehicle, for every player on the screen: the first player's in the vehicle flows, a second's at
   // the wheel in `splitscreen6` (stepped) and `splitdrive` (in real time) and on a mounted gun in `splitscreen7`. ownBody.ts also poses a local player's own
   // character: third person on foot in `arsenal` and `tracers`, a second player's in `splitscreen9`, and the
   // full-body first person in `firstperson`.)
-  [/^packages\/client\/src\/game\/(mountVisuals|mountState|vehicleCamera|vehiclePrediction|riderPlacement|ownBody|rideSeat)\.ts$/, ['vehicles', 'traffic', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen9', 'arsenal', 'tracers', 'firstperson'], ['client']],
+  [/^packages\/client\/src\/game\/(mountVisuals|mountState|vehicleCamera|vehiclePrediction|riderPlacement|ownBody|rideSeat)\.ts$/, [...VEHICLE_FLOWS, 'traffic', 'splitscreen6', 'spliteyes', 'splitdrive', 'splitscreen7', 'splitscreen9', 'arsenal', 'tracers', 'firstperson'], ['client']],
   [/^packages\/client\/src\/roadMeshes\.ts$/, ['traffic'], ['client']],
   // Drawn paths (roads, trails), shared with MapMaker's path tool.
   [/^packages\/client\/src\/pathMeshes\.ts$/, ['traffic', 'editorux'], ['client']],
@@ -302,11 +309,11 @@ const RULES = [
   // `classes`, vehicles, touch's Use button in `iphone`; a second player's: `splitscreen5`).
   [/^packages\/client\/src\/game\/usePrompt\.ts$/, ['editor', 'classes', 'vehicles', 'iphone', 'splitscreen5'], ['client']],
   [/^packages\/client\/src\/game\/rouletteHud\.ts$/, ['roulette', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'classes', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(rankBook|rankGlow|ranksSetting|insigniaSvg|insigniaMesh)\.ts$/, ['teams', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(flagVisuals|modeHud|markerLayout)\.ts$/, ['ctf', 'forts', 'breakthrough', 'zombies', 'teams', 'teamsetup', 'classes', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(rankBook|rankGlow|ranksSetting|insigniaSvg|insigniaMesh)\.ts$/, ['teams', 'teamsetup', ...FLASHING_FLOWS], ['client']],
   // Colour vision (Options → Accessibility): safe team colours and the team symbols beside them.
-  [/^packages\/client\/src\/game\/(colourVision|teamColours|teamSymbols|colourSim)\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'offline'], ['client']],
-  [/^packages\/client\/src\/game\/scoreBoard\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'ctf', 'zombies', 'classes', 'hostcontrols', 'party', 'profiles'], ['client']],
+  [/^packages\/client\/src\/game\/(colourVision|teamColours|teamSymbols|colourSim)\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'teamsetup', 'offline'], ['client']],
+  [/^packages\/client\/src\/game\/scoreBoard\.ts$/, [...COLOURVISION_FLOWS, 'teams', 'teamsetup', 'ctf', 'zombies', 'classes', 'hostcontrols', 'hostfriend', 'party', 'profiles'], ['client']],
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): cards, emblems, your career on Profile.
   [/^packages\/client\/src\/(careerStats|profile|game\/(playerCard|profileCard|emblemSvg|careerTally|progressScreen)|frontend\/lockBadge)\.ts$/, ['profiles', 'fireteams', 'progression', 'unlocks'], ['client']],
   [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2', 'splitwater'], ['client']],
@@ -314,7 +321,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
   [/^packages\/client\/src\/(game\/optics|game\/opticHousing|opticPrefs)\.ts$/, ['arsenal', 'offline', 'weaponsets', 'characters3', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState|foamWall|foamPucks)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState|foamWall|foamPucks|rewindMine)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
@@ -353,7 +360,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
-  [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)
   [/^packages\/client\/src\/game\/sessionAudio\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'splitscreen8'], ['client']],
@@ -364,12 +371,12 @@ const RULES = [
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.
-  [/^packages\/client\/src\/effectScrub\.ts$/, ['sceneretention', 'setupscreens', 'editortools', 'editor', 'editorfree', 'practicerange', 'testrange', 'armory', 'hostcontrols', 'party'], ['client']],
+  [/^packages\/client\/src\/effectScrub\.ts$/, ['sceneretention', 'setupscreens', 'editortools', 'editor', 'editorfree', 'practicerange', 'testrange', 'armory', 'hostcontrols', 'hostfriend', 'party'], ['client']],
 
   // The server (dedicated server, hub, lobby).
   [/^packages\/server\/src\/tools\//, NONE, ['server']],
   [/^packages\/server\/src\/reports\.ts$/, ['crashreport'], ['server']],
-  [/^packages\/server\//, ['online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage'], ['server', 'host']],
+  [/^packages\/server\//, ['online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage'], ['server', 'host']],
   // The Host Service (dedicated host); its packaging tool runs in CI's host-release job.
   [/^packages\/host\/tools\//, NONE, []],
   [/^packages\/host\//, ['dedicatedhost', 'hostpage'], ['host']],
@@ -412,7 +419,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
     // MapMaker's edit and Test times on St. Jasper's (`pnpm perf:mapmaker`: 100 ms an edit, Test ready in 5 s).
     if (MAPMAKER_PERF_PATHS.test(p)) mapmaker = true;
     // Render-side changes get the draw-call budget check.
-    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|levelDrawing\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
+    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|kitOne|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|levelDrawing\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
     const map = /^maps\/([^/]+)\.json$/.exec(p);
     if (map) {
       const id = map[1];

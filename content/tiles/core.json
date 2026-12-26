@@ -37,9 +37,13 @@
         {"box":[-0.06,0,-3.5,0.06,3.5,2.08],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
         {"box":[-4,0,2.08,-2.75,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
         {"box":[-1.25,0,2.08,1.25,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
-        {"box":[2.75,0,2.08,4,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}}
+        {"box":[2.75,0,2.08,4,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
+        {"box":[-4,2.59995,2.14,4,3.52,2.80005],"kind":"trim","paint":"solids"},
+        {"box":[-4,-0.02,2.14,-2.74995,2.6,2.80005],"kind":"trim","paint":"solids"},
+        {"box":[-1.25005,-0.02,2.14,1.25005,2.6,2.80005],"kind":"trim","paint":"solids"},
+        {"box":[2.74995,-0.02,2.14,4,2.6,2.80005],"kind":"trim","paint":"solids"}
       ],
-      "notes": {"design":"St. Jasper's, 2026-12 (owner: \"Free space before expanding the remaining interiors. Reuse building pieces ...\"): the Dorm Bay's inner walls as part of its floor tile, box for box where the bay's own blocks stand and in the same white plaster, so a hall of dorm rooms costs none of the map's blocks for them. The wall to the hall is 0.72 m thick, a closet deep (piers up to the doors' heads at 2.6 m, one beam over them), its two doorways 1.5 m wide for an Oak Door (slim); a 0.12 m partition stands between the two rooms; a bay's end walls (the sides left open) are the set piece's or the map's to close. Unlisted: alone, bots have no way through its 1.5 m doorways (an Oak Door (slim) in them gives them one), so MapMaker offers it as a choice of the dorm pieces, not by itself."}
+      "notes": {"design":"St. Jasper's, 2026-12 (owner: \"Free space before expanding the remaining interiors. Reuse building pieces ...\"): the Dorm Bay's inner walls as part of its floor tile, box for box where the bay's own blocks stand and in the same white plaster, so a hall of dorm rooms costs none of the map's blocks for them. The wall to the hall is 0.72 m thick, a closet deep (piers up to the doors' heads at 2.6 m, one beam over them), its two doorways 1.5 m wide for an Oak Door (slim); its hall side, the reveals of the doorways with it, wears the tile's own paint for pillars and cover (its Solids slot), so a hall can have a colour of its own (the rooms' side, 6 cm of it, stays white): four drawn-only boxes in the wall, level with it (0.05 mm before it, what MapMaker's pointer meets first), their ends 2 cm in the slabs because a box wholly inside another isn't drawn; a 0.12 m partition stands between the two rooms; a bay's end walls (the sides left open) are the set piece's or the map's to close. Unlisted: alone, bots have no way through its 1.5 m doorways (an Oak Door (slim) in them gives them one), so MapMaker offers it as a choice of the dorm pieces, not by itself."}
     },
     {
       "id": "core.room_sunk",
@@ -1050,6 +1054,7 @@
       "open": true,
       "edgeDefault": "open",
       "edgeDefaults": {"0,0,0:S":"wall","0,0,1:S":"wall","0,0,2:S":"wall"},
+      "pictured": "back",
       "configurable": true,
       "extraFloors": [
         {"box":[-4,3.5,-1.3,4,4,4]},

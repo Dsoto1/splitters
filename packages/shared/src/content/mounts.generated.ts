@@ -83,7 +83,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     glow: '#8f7bff',
     blurb: 'Winds up on an enemy it can see, then locks an energy arc onto them that jumps to one more. Break its line of sight to shake it off',
   },
-  // model: Cyber Fang Mk III (Meshy Community, CC0; content/guns.json vehicles/cyber_fang.glb, 2026-11-10): a heavy hover bike, 4.0 m long, 2.2 m wide and 2.2 m tall over its front fairing. The Quaternius Striker it replaced is the fallback (vehicles/speeder.glb).
+  // model: Cyber Fang Mk III (Meshy Community, CC0; content/guns.json vehicles/cyber_fang.glb, 2026-11-10): a heavy hover bike, 4.0 m long, 2.2 m wide and 2.2 m tall over its front fairing. The Quaternius Striker it replaced is no longer its stand-in (a plain hull made in code is).
   // seats: Measured on the model: the saddle at z -0.7 to -0.9, 1.6-1.7 m up, behind the fairing (2.0-2.2 m); the passenger on the tail hump behind it (z -1.3, 1.9 m). Roles, the pilot's blasters and their arc unchanged. Both sit astride (2026-11-11: they stood knee-deep in the saddle): the pilot on the saddle 1.65 m up, the passenger on the tail hump 1.9 m up.
   // cockpitEye: Over the fairing, so the pilot sees the way ahead.
   // paint: Half strength (owner, 2026-11-17, "1a 2a"): every textured vehicle takes its team colour or a paint skin at 0.5, the tint mixed halfway to white, so its own colours stay readable under it (the full colour darkened these models about four times; the Snow Sled's grey read brown under ember orange).
@@ -93,7 +93,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/cyber_fang.glb',
     paint: 0.5,
-    fallback: 'vehicles/speeder.glb',
     health: 300,
     half: [1.2, 0.65, 2.1],
     seats: [
@@ -191,7 +190,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     },
     blurb: 'Six aboard: a driver, a front passenger, two seated behind them and two standing in the back row, all five riders shooting their own weapons',
   },
-  // model: Ironbound Voyager (Meshy Community, CC0; the owner's Drive, Meshy_AI_Ironbound_Voyager_1110213418_texture.glb; content/guns.json vehicles/ironbound_hauler.glb, 2026-11-11; owner: "ironbound voyager is our new hauler"): an armoured hover freighter, a closed tube of a hull 1.8 m wide and 2.2 m tall with a tapering nose, a railed deck on its back half and six engine nozzles at the tail; 6.8 m long, fitted to the box's length. The Dispatcher it replaced is the fallback (vehicles/hauler.glb).
+  // model: Ironbound Voyager (Meshy Community, CC0; the owner's Drive, Meshy_AI_Ironbound_Voyager_1110213418_texture.glb; content/guns.json vehicles/ironbound_hauler.glb, 2026-11-11; owner: "ironbound voyager is our new hauler"): an armoured hover freighter, a closed tube of a hull 1.8 m wide and 2.2 m tall with a tapering nose, a railed deck on its back half and six engine nozzles at the tail; 6.8 m long, fitted to the box's length. The Dispatcher it replaced is no longer its stand-in (a plain hull made in code is).
   // half: Unchanged (the re-skin keeps handling): 3.2 m wide, so the hull and its side pods are inside it. The two thin fins amidships reach 2.76 m either side, outside the box: not solid, like the Tank's barrel.
   // seats: Measured on the model (slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): the roof 2.45-2.55 m up, flat with low rails 0.85 m either side from z -2.4 to 0.2. The pilot sits in the nose (cushion 1.0 m, z 2.3), out of sight in the closed hull; the rocket gunner stands on the deck (z -0.9, a standing place: they can duck); the four passengers sit on the deck's edges facing out, two a side (z -0.2 and -1.7), legs down the hull's shoulder, like the Buggy's deck riders. Roles and the gunner's rockets unchanged.
   // cockpitEye: A seated head height in the nose. In your own cockpit view the nose's shell is cut away (client content/cockpits.ts, HAULER), so the pilot sees ahead.
@@ -202,7 +201,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/ironbound_hauler.glb',
     paint: 0.5,
-    fallback: 'vehicles/hauler.glb',
     health: 700,
     half: [1.6, 1, 3.4],
     seats: [
@@ -285,7 +283,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     },
     blurb: 'A one-seat fighter that flies: jump to climb, crouch to dive; twin blasters ahead',
   },
-  // model: Hover carrier (Meshy, owned: the owner's own model, owner 2026-11-16: "I made it on Meshy"; the owner's Drive, Meshy_AI_hover_carrier_topdown_1116164125_texture.glb; content/guns.json vehicles/hover_carrier.glb, 2026-11-16): an olive and white armoured hover carrier, 9.6 m long (the old box's length), 4.74 m wide and 2.38 m tall, built 10,000 triangles with a 2,479 one from 40 m and a 1024 px colour map. An open cockpit at the nose (one seat on the centre line behind a console), and behind its bulkhead an open sunken deck 6 m long between the hull's sides, a bench along each side of its back two-thirds (three cushions a side) and a rail over each side. The Quaternius Imperial it replaced is the fallback (vehicles/dropship.glb).
+  // model: Hover carrier (Meshy, owned: the owner's own model, owner 2026-11-16: "I made it on Meshy"; the owner's Drive, Meshy_AI_hover_carrier_topdown_1116164125_texture.glb; content/guns.json vehicles/hover_carrier.glb, 2026-11-16): an olive and white armoured hover carrier, 9.6 m long (the old box's length), 4.74 m wide and 2.38 m tall, built 10,000 triangles with a 2,479 one from 40 m and a 1024 px colour map. An open cockpit at the nose (one seat on the centre line behind a console), and behind its bulkhead an open sunken deck 6 m long between the hull's sides, a bench along each side of its back two-thirds (three cushions a side) and a rail over each side. The Quaternius Imperial it replaced is no longer its stand-in (a plain hull made in code is).
   // half: Fitted to the hull (2026-11-16; measured on the model, slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): 4.7 m wide (the box was 4.0), 9.6 m long (unchanged), and up to the hull's sides, 1.7 m (unchanged). Over the box: the side rails (to 2.4 m, thin bars) and the cockpit's shell and bulkhead (2.2-2.7 m), not solid, like the Hauler's fins. The deck inside is open: its floor is 0.65 m up, so a rider is inside the box, and shots reach riders through the open hull (openHull) as on any open vehicle.
   // seats: Measured on the model: the cockpit's seat on the centre line, its cushion 1.5 m up at z 2.65 (the backrest behind it to 2.7 m at z 2.0-2.4, the footwell 1.05 m up at z 3.0-3.4, the console to 2.1 m at z 3.8-4.4). The deck's floor 0.65 m up from z 1.75 back to -4.3, between the hull's sides at x ±2.0 (1.65 m up, rails to 2.4); each bench from z -0.2 to -4.0, its front edge at x ±1.0, its cushion 1.2 m up and its backrest to 1.56 m at x ±1.6. The pilot sits in the cockpit (legDrop the default 0.45 to the footwell). The door gunner stands on the deck's open front (z 0.8), eye 2.25 m up: over the sides (1.65) and the tailgate (2.34), and can duck under them; the cockpit's bulkhead (2.7 m) hides a narrow wedge dead ahead, which the pilot's view covers. The four riders sit on the benches facing in (backs to the hull), each on an end cushion (x ±1.3, z -1.0 and -3.0: the bench's three cushions run from z -0.25 to -3.75, the end ones centred at -0.83 and -3.17), feet toward the floor 0.55 m below. Checked 2026-11-17 on the drawn model in the game (rays down at each rider's hips): the cushions' tops are 1.24-1.26 m up and the floor 0.74 m in the drawn frame; the seated hips ride 0.07-0.17 m over the cushion (the hip joint sits that far inside the body, as on the buggy's seats), so the places stay at 1.2 m with legDrop 0.55 (1.25 put the hips 0.12-0.22 over it). What read as standing: a rider is drawn facing its aim with its hips turned back to the seat at most the waist's 77 degrees, so one looking along the hull or out over the side had its legs swung off the cushion; it is now drawn turned no further from its seat's way than the waist turns (riderPlacement.ts seatDrawnYaw), so its legs stay on the cushion. Their seated eyes (2.2 m) clear the sides. Roles, the gun and its all-round arc unchanged. They stood on the old model's flat top.
   // enterRadius: 4.5 m, unchanged: the hull reach (sim/mounts.ts enterReach, ENTER_HULL_REACH) lets a player in from anywhere along its sides, nose and tail; the wider hull (2.35 m a side) is inside the radius at its middle.
@@ -296,7 +294,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     displayName: 'Dropship',
     kind: 'vehicle',
     model: 'vehicles/hover_carrier.glb',
-    fallback: 'vehicles/dropship.glb',
     paint: 0.5,
     health: 750,
     half: [2.35, 0.85, 4.8],
@@ -353,7 +350,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     cockpitEye: [0, 2.45, 2.75],
     blurb: 'A flying troop carrier for six, the hover carrier: a pilot in the open cockpit, a door gunner on the deck and four on its benches',
   },
-  // model: The owner's WWII tank (Meshy, owned; content/guns.json vehicles/tank_wwii.glb, 2026-11-05): hull 6.12 m long, 2.93 m wide, deck 2.0 m and turret roof 3.05 m up; the barrel reaches 1.15 m past the box's front (not solid, as before). The box (half [1.47, 1, 3.06], 2026-11-05) is fitted to the hull: 2.94 m wide over the tracks (was 4.2 m, about 0.6 m of it each side beside the tracks, where shots and bodies stopped on air), 6.12 m long (was 6 m) and up to the deck (2 m); the turret (1.84 m wide, inside the hull's footprint) sits on top of it, not solid, as before (one box: raised to the turret roof it would put an invisible roof over the whole deck). The Quaternius tank it replaced is the fallback (vehicles/tank.glb).
+  // model: The owner's WWII tank (Meshy, owned; content/guns.json vehicles/tank_wwii.glb, 2026-11-05): hull 6.12 m long, 2.93 m wide, deck 2.0 m and turret roof 3.05 m up; the barrel reaches 1.15 m past the box's front (not solid, as before). The box (half [1.47, 1, 3.06], 2026-11-05) is fitted to the hull: 2.94 m wide over the tracks (was 4.2 m, about 0.6 m of it each side beside the tracks, where shots and bodies stopped on air), 6.12 m long (was 6 m) and up to the deck (2 m); the turret (1.84 m wide, inside the hull's footprint) sits on top of it, not solid, as before (one box: raised to the turret roof it would put an invisible roof over the whole deck). The Quaternius tank it replaced is no longer its stand-in (a plain hull made in code is).
   // seats: Moved onto the new model, roles, weapons and arcs unchanged: the driver from the deck under the new turret to the front left of the deck (feet 1.95 m); both gunners up 0.15 m onto the turret roof, the roof gun from beside the roof (x 0.9) onto it. The crew ride in their hatches (2026-11-11: they stood on the deck and the turret roof, whole): each sits with the hips 0.4-0.45 m under the plate, head and shoulders out.
   // cockpitEye: The driver's hatch, front left of the deck, over the glacis (was the commander's hatch on the old turret).
   // armour: Tanks (owner, 2026-11-07): armour plate (surface armor: rounds stop on it and spark, nothing goes through), bullets do a tenth of their damage (the roof MG's 11 a round does 1.1: about 70 s of fire alone to kill it), blasts and shells 1.25 times theirs (rocket 40 + 120: about 6 rockets; the cannon's 60 + 150: 5 shells; a frag grenade 100: 10), melee nothing. Sealed: the crew can't be shot, blasted or struck from outside; when it is destroyed everyone still inside dies with it.
@@ -368,7 +365,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/tank_wwii.glb',
     paint: 0.5,
-    fallback: 'vehicles/tank.glb',
     health: 1200,
     half: [1.47, 1, 3.06],
     seats: [
@@ -413,7 +409,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     turret: { seat: 1, pitch: [-0.17, 0.35], traverse: 1.2 },
     blurb: 'A heavy tank for three: a driver, a cannon gunner whose turret turns all the way round, and a roof machine gun',
   },
-  // model: Recon Trike (Meshy Community, CC0; content/guns.json vehicles/recon_jeep.glb, 2026-11-10): a Warthog-style four-wheeler with a pintle machine gun on the roll cage over the cab and an open bed behind. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires are cut out of it and dropped (guns.json `parts`, `drop`), since cut out as parts they took bodywork with them and spun off their axles. Hubs and size measured on the body's old tires: 0.56 m radius, 0.56 m wide, hubs 0.56 m up at x ±1.12, z 1.58 and -1.63; the body's lowest point left is 0.327 m up (`rideHeight`). The Car Kit pickup it replaced is the fallback (vehicles/gun_jeep.glb).
+  // model: Recon Trike (Meshy Community, CC0; content/guns.json vehicles/recon_jeep.glb, 2026-11-10): a Warthog-style four-wheeler with a pintle machine gun on the roll cage over the cab and an open bed behind. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires are cut out of it and dropped (guns.json `parts`, `drop`), since cut out as parts they took bodywork with them and spun off their axles. Hubs and size measured on the body's old tires: 0.56 m radius, 0.56 m wide, hubs 0.56 m up at x ±1.12, z 1.58 and -1.63; the body's lowest point left is 0.327 m up (`rideHeight`). The Car Kit pickup it replaced is no longer its stand-in (a plain hull made in code is).
   // half: Fitted across the tires (2026-11-11, as the Troop Truck's): 2.9 m wide, so walls stop the tires where they are drawn and rounds that hit a tire hit the jeep. Length and height unchanged: the model is 4.4 m long and 2.44 m tall at the gun; its body is about 2.2 m wide and its tires stand out to 2.88 m.
   // seats: Measured on the model (slices of its triangles): two cab seats with cushions 0.92 m up at z -0.05 (backrests at z -0.3, the floor 0.7 m up under the dash); the gun's ring on the cage roof at z 0.3, 2.3 m up, so the gunner stands behind its breech on the console between the cab and the bed (feet 1.05 m), shoulders out of the roof like a hatch gunner; the bed (floor 0.7 m) runs from z -1.2 to -2.0 between walls 1.1 m high at x ±0.9, where the two rail riders sit facing out. Roles, weapon and arcs unchanged. Owner, 2026-11-13: the Gun Buggy (it was called the Gun Jeep; its id stays `gun_jeep`) seats three, the driver and passenger in the cab and the gunner standing at the roof gun; the two rail riders on the bed are gone.
   // cockpitEye: A seated head height over the driver's cushion, under the cage roof (2.0 m).
@@ -425,7 +421,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/recon_jeep.glb',
     paint: 0.5,
-    fallback: 'vehicles/gun_jeep.glb',
     rideHeight: 0.327,
     wheels: {
       model: 'vehicles/offroad_tire.glb',
@@ -470,7 +465,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     },
     blurb: 'A light four-wheeler with a machine gun on the roof: a seated driver, a seated passenger with their own weapon and a standing gunner who fires all round',
   },
-  // model: Dust Runner (Meshy Community, CC0; content/guns.json vehicles/dust_runner.glb, 2026-11-10): a closed two-door off-roader with a roof rack, 5.3 m long, 2.56 m wide and 2.57 m tall, fitted to the box. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires, which were part of its one mesh and never turned, are cut out of it and dropped (guns.json `parts`, `drop`). Hubs and size measured on them: 0.53 m radius, 0.42 m wide, hubs 0.53 m up at x ±1.04, z 1.675 and -1.3; the body's lowest point left is 0.373 m up (`rideHeight`). The Car Kit delivery truck it replaced is the fallback (vehicles/armored_rover.glb).
+  // model: Dust Runner (Meshy Community, CC0; content/guns.json vehicles/dust_runner.glb, 2026-11-10): a closed two-door off-roader with a roof rack, 5.3 m long, 2.56 m wide and 2.57 m tall, fitted to the box. It rides on the owner's Rugged Off-Road Tire (vehicles/offroad_tire.glb), one at each hub (2026-11-12): the body's own tires, which were part of its one mesh and never turned, are cut out of it and dropped (guns.json `parts`, `drop`). Hubs and size measured on them: 0.53 m radius, 0.42 m wide, hubs 0.53 m up at x ±1.04, z 1.675 and -1.3; the body's lowest point left is 0.373 m up (`rideHeight`). The Car Kit delivery truck it replaced is no longer its stand-in (a plain hull made in code is).
   // seats: Measured on the model: the cab floor 0.7 m up from z 0.4 back to the tailgate, the windscreen at z 0.6-0.9, the roof and its rack 2.4-2.5 m up from z 0.6 to -2.2. The driver moves back from the old truck's cab (z 1.5, now the hood) to the front seat (z 0.05); the gunners stand on the rack at its front and back ends. Roles, weapons and arcs unchanged. The three inside sit (2026-11-11: standing on the floor their heads came out through the roof, 2.5 m): cushions 1.02 m up, the driver on the left front seat, the two passengers on a bench against the panel behind the front seats (the in-house cockpit draws the seats and the bench, client content/cockpits.ts). Owner, 2026-11-13: seven places: the driver and a front passenger (the right front seat, the driver's mirrored), the two on the bench behind, the rear gunner (the front gun is gone) and two hanging on the outside, one each side, standing on the sill beside the doors (x ±1.18, just outside the door panels at ±1.06, z 0.2 between the door pillars at z 0.98 and -0.55, feet 0.8 m up) facing out. Owner, 2026-11-13 (the rear gunner stood high on the rack): he stands inside at the rear gun like a hatch gunner (feet 1.35 m up, his shoulders out of the roof at 2.4-2.5 m, as the Gun Buggy's gunner), not on the rack; arc and facing unchanged.
   // cockpitEye: A seated head height in the driver's seat, under the roof, behind the windscreen.
   // vehicle: Speeds, turn, grip and mass unchanged. Suspension added 2026-11-12 so its tires steer and ride springs (a vehicle without it only rolls them): the Troop Truck's stiff truck springs (which were derived from this vehicle), on this body's four hubs. On level ground it drives as before; with a wheel off the ground (a crest, a kerb) it now grips less, as every sprung vehicle does.
@@ -481,7 +476,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/dust_runner.glb',
     paint: 0.5,
-    fallback: 'vehicles/armored_rover.glb',
     rideHeight: 0.373,
     wheels: {
       model: 'vehicles/offroad_tire.glb',
@@ -536,7 +530,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     },
     blurb: 'A heavy armoured truck for seven: a driver, a front passenger and two on the bench behind them, a rear machine gunner on the roof and two riders hanging on its sides, all but the driver and gunner shooting their own weapons',
   },
-  // model: TNR 1017 (Meshy Community, CC0; content/guns.json vehicles/tnr_hover_bike.glb, 2026-11-10): a one-seat hover bike with handlebars, stub wings and twin thrusters, 3.0 m long. Its wings stand 0.16 m out of the box either side (not solid). The Space Kit speeder it replaced is the fallback (vehicles/hover_bike.glb).
+  // model: TNR 1017 (Meshy Community, CC0; content/guns.json vehicles/tnr_hover_bike.glb, 2026-11-10): a one-seat hover bike with handlebars, stub wings and twin thrusters, 3.0 m long. Its wings stand 0.16 m out of the box either side (not solid). The Space Kit speeder it replaced is no longer its stand-in (a plain hull made in code is).
   // seats: In the saddle (measured on the model: the saddle dips to 1.0-1.1 m at z 0.1-0.5, the tank ahead of it 1.4 m): the nose (+Z) leads and the twin thrusters trail. The rider sits astride the saddle (2026-11-11: they stood on it), thighs turned out either side.
   // cockpitEye: A seated head height over the saddle, so the nose shows below the view (the default stood a head higher).
   // paint: Half strength (owner, 2026-11-17, "1a 2a"): every textured vehicle takes its team colour or a paint skin at 0.5, the tint mixed halfway to white, so its own colours stay readable under it (the full colour darkened these models about four times; the Snow Sled's grey read brown under ember orange).
@@ -546,7 +540,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/tnr_hover_bike.glb',
     paint: 0.5,
-    fallback: 'vehicles/hover_bike.glb',
     health: 170,
     half: [0.9, 0.5, 1.5],
     seats: [{ role: 'driver', label: 'Rider', offset: [0, 1.05, 0.25], seated: true, legDrop: 0.4, straddle: 0.28 }],
@@ -557,7 +550,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     vehicle: { maxSpeed: 31, reverseSpeed: 8, accel: 18, turnRate: 2.4, idleBrake: 22, hover: true, grip: 0.1, mass: 0.35 },
     blurb: 'The fastest thing on the map: one rider, no gun, drifts like a hovercraft',
   },
-  // model: Sky Cruiser (Meshy Community, CC0; the owner's Drive, Meshy_AI_Sky_Cruiser_1108121108_texture.glb; content/guns.json vehicles/sky_cruiser.glb, 2026-11-12): a red and white hover craft, 8.6 m long, with a blunt nose (a scooped hood over a bumper), a closed cab behind it, a door standing open on each side over a wide step board, and a caged engine deck at the tail. One closed shell: the cab has no inside, and each door opening is an alcove 0.8 m deep with a bench painted on its back wall. It replaced the Space Kit cargo craft (vehicles/gunship.glb), which this vehicle no longer names.
+  // model: Sky Cruiser (Meshy Community, CC0; the owner's Drive, Meshy_AI_Sky_Cruiser_1108121108_texture.glb; content/guns.json vehicles/sky_cruiser.glb, 2026-11-12): a red and white hover craft, 8.6 m long, with a blunt nose (a scooped hood over a bumper), a closed cab behind it, a door standing open on each side over a wide step board, and a caged engine deck at the tail. One closed shell: the cab has no inside, and each door opening is an alcove 0.8 m deep with a bench painted on its back wall. It replaced the Space Kit cargo craft, which this vehicle no longer names.
   // half: Fitted to the hull (2026-11-12; measured on the model, slices of its triangles; the mount's frame is the model's plus the 0.35 m it hovers): the hull is 4.2 m wide at its sills and front pods (the box was 4.8 m), the cab's roof 2.9-3.0 m up (the box was 2.4 m), 8.6 m long (unchanged). The step boards under the doors reach 3.0 m either side and the tail's cage 3.45 m up, outside the box: not solid, like the Hauler's fins. It hovers the class's 0.35 m, like the Speeder and the Hauler. The chase camera's distance and height come from this box (11.6 m back, was 11.3).
   // seats: Measured on the model: the cab's shell runs from z 1.2 to 3.0, its bottom 1.2 m up and its roof 2.6-2.65 m, 2.4 m wide; each door alcove from z -1.16 (the engine pod) to 0.93 (the open door), its sill 1.26 m up from x 1.2 to 1.8, its back wall at x 0.95, the roof's overhang 2.87 m up (1.6 m of headroom: a standing rider's head would go through it), the step board 0.93 m up from x 1.9 to 3.0. The pilot sits in the cab (cushion 1.55 m, z 1.9), out of sight in the closed shell like the Hauler's. Each door gunner sits on the sill's edge facing out (x 1.7, the alcove's middle), feet on the step board 0.33 m below, head 0.6 m under the overhang; at their eye's height (2.26 m) the open door and the engine pod stand clear of the gun's whole arc (the door's lower half shows beside the view at the arc's forward edge). Roles, guns and arcs unchanged. They stood on the old model's roof; seated, they no longer duck, and like every seated rider their rounds pass through their own craft.
   // cockpitEye: A seated head height in the cab (0.2 m under its roof, the windscreen 0.8 m ahead). The shell around the eye is not drawn in the cockpit view (its faces look away from it), so the pilot sees ahead over the hood's scoop and its two fins, low in the view; no cut needed in client content/cockpits.ts.
@@ -568,7 +561,6 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     kind: 'vehicle',
     model: 'vehicles/sky_cruiser.glb',
     paint: 0.5,
-    fallback: 'vehicles/gunship.glb',
     health: 950,
     half: [2.1, 1.5, 4.3],
     seats: [
@@ -825,7 +817,6 @@ export const ROUTE_CRAFT_DEFS: Readonly<Record<'airplane' | 'dropship_drop', Mou
     displayName: 'Dropship',
     kind: 'vehicle',
     model: 'vehicles/hover_carrier.glb',
-    fallback: 'vehicles/dropship.glb',
     paint: 0.5,
     health: 1000000,
     half: [2.35, 0.85, 4.8],

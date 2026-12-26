@@ -160,7 +160,9 @@
     "core.red_clay": {"ballistic":"soil","effect":"dirt"},
     "core.river_silt": {"ballistic":"soil","effect":"dirt"},
     "core.jade_band": {"ballistic":"stone","effect":"stone"},
-    "core.lapis_fan": {"ballistic":"stone","effect":"stone"}
+    "core.lapis_fan": {"ballistic":"stone","effect":"stone"},
+    "core.pbr_plaster_on_stone": {"ballistic":"stone","effect":"stone"},
+    "core.worn_red_boards": {"ballistic":"thin_wood","effect":"wood"}
   },
   "props": {
     "prop.barrel": {"ballistic":"thin_metal","effect":"metal"},

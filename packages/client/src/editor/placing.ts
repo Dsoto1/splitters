@@ -21,7 +21,7 @@ import {
   placeTileCommand,
   propDrop,
   SCENARIO_PALETTE,
-  settledPropY,
+  bedsOn,
   snapMeasurePoint,
   snapDoorToBlockWall,
   snapsToDoorway,
@@ -195,8 +195,8 @@ export class Placing {
   /**
    * Where a prop of `model` goes under the pointer: on whatever the pointer is over (a tabletop, a roof, a ledge, the
    * ground: surfaceSnap's propDrop against the map as drawn and the ground as shown), its x and z snapped (Ctrl or
-   * Shift: free). On the ground it is bedded into the document's own ground (the view re-beds it on the ground as
-   * shown). Over nothing, on the level being edited, as before.
+   * Shift: free). On the ground it is bedded into the ground as made, the pads round buildings in it (settle.ts bedsOn;
+   * the view re-beds it on the ground as shown). Over nothing, on the level being edited, as before.
    */
   propSpot(model: string, yaw = this.app.propYaw, scale = 1): [number, number, number] | null {
     if (!this.app.hoverPoint) return null;
@@ -213,11 +213,11 @@ export class Placing {
     const plane = this.app.level > 0 && !this.app.hoverOnTerrain && !overWell && ray ? Math.hypot(this.app.hoverPoint.x - ray.origin.x, this.app.hoverPoint.y - ray.origin.y, this.app.hoverPoint.z - ray.origin.z) : Infinity;
     if (drop && drop.hit.distance <= plane) {
       const p = drop.position;
-      if (drop.on === 'ground' && this.app.doc.terrain) p[1] = settledPropY(this.app.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+      if (drop.on === 'ground') p[1] = bedsOn(this.app.viewDoc)({ model, position: p, yaw, scale }) ?? p[1];
       return p;
     }
     const p: [number, number, number] = [snapXZ(this.app.hoverPoint.x), this.app.level * this.app.doc.classicStructure.levelHeight, snapXZ(this.app.hoverPoint.z)];
-    if (this.app.hoverOnTerrain && this.app.doc.terrain) p[1] = settledPropY(this.app.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+    if (this.app.hoverOnTerrain) p[1] = bedsOn(this.app.viewDoc)({ model, position: p, yaw, scale }) ?? p[1];
     return p;
   }
 

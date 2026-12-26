@@ -2,8 +2,6 @@
 
 Core-feel session, 25 Dec 2026. `wip/belt-all-round` 11bb40aca, two commits; joined in drawing round 4 (`wip/draw-round-4` 5bcc5b037), on main since 13:06 UTC 12-25 (692049b8a). **Before** is main c986655dc, **after** is the joined round, for the woods with the two commits on it that take the dark band out (`wip/belt-band` ceb769dc7, [a page of its own](../2026-12-25-forest-band/README.md)); the pages are built from the same files. (The round's other change to these woods is the mixed forest: how the border's trees cast their shadows on High. On Low the two pages differ by these two commits alone.)
 
-> **12:52 UTC: these pictures and the table of draws are being taken again.** My script moved the camera, not the player, and the border's trees choose their model by the player's own place (props too). So all views show the forest with its far stand-ins, also those marked "near". Before and after are still taken the same way, but a player standing there sees nearer models. Apex Ring on Low and St. Jasper's on High are done with the player at the camera, and right; the others follow. The two market stalls on Apex Ring are the same on both pages (stripes and legs, from three places of the player).
-
 **In two sentences:** on large maps one side of the border stayed bare, because the houses, rocks, trees and props past it were handed out going round from one corner until the number ran out; now the same number goes all the way round. And a forest border now stands on the hills outside instead of at the height of the map's edge, where some of its trees hung in the air and many more were buried.
 
 ![St. Jasper's west side from the campus, High, before and after](pair.jpg)
@@ -38,10 +36,6 @@ Counted on the 72 shipped maps with land outside. Nine change, none has more thi
 
 ![Flavius Rule, High, before and after](sandfall_colosseum-high.jpg)
 
-**Flavius Rule, Low**
-
-![Flavius Rule, Low, before and after](sandfall_colosseum-low.jpg)
-
 ## FOREST-FEET: a forest border on the land outside
 
 | map | more than 1 m in the air, before | after | more than 2 m deep, before | after |
@@ -60,10 +54,6 @@ The dark band that stood among the trees is gone ([why](../2026-12-25-forest-ban
 
 ![Norman Shores, High, before and after](norman_shores-high.jpg)
 
-**Norman Shores, Low**
-
-![Norman Shores, Low, before and after](norman_shores-low.jpg)
-
 **Apex Ring, Low**
 
 ![Apex Ring, Low, before and after](apex_ring-low.jpg)
@@ -72,31 +62,45 @@ The dark band that stood among the trees is gone ([why](../2026-12-25-forest-ban
 
 ![Backwoods, High, before and after](backwoods-high.jpg)
 
-**Backwoods, Low**
-
-![Backwoods, Low, before and after](backwoods-low.jpg)
-
 ## What it costs
 
-Counted while the pictures were taken: every draw of one frame (shadows, depth and the scene), the same places on both pages. The belt has no more things than before; what costs is that a side that was bare has something to draw at last.
+The last table is one frame a view, counted while the pictures were taken. A single frame may hold a one-off redraw of kept shadows, so the views below were counted again over 260 frames each, with every pass of a frame in it (shadows, depth, mirror, scene).
 
-**On High one frame doesn't say all.** The round's mixed forest ([measured by the performance session](../../perf/2026-12-22-forest-shadows/README.md)) keeps the shadows of the border's trees and draws them again only now and then. So Backwoods has 105 to 110 draws fewer in every view. Norman Shores' west side from inside has 201 more (475 against 274, with as many things in view as before): probably a frame in which a kept shadow was being drawn again. That is a guess until it is counted over 250 frames, on both pages; the number comes here.
+**What is compared:** "before" is main from before drawing round 4, "after" is `wip/belt-band` ceb769dc7, which holds that whole round. So a difference is the round's, not the border's alone. Norman Shores draws less than before, by 117 a frame at W near. The round also brought the forest's shadows into the kept ones, which fits; I have not taken it apart. The dearest view is St. Jasper's west side from inside, 105 draws more on High: there 8 things stood before and 252 stand now.
 
-The camera alone moves, not the player, and the game draws the player's start by lot. Trees choose their size by the camera, props by the player: so the stalls on Apex Ring are plain in one picture and striped in the other, other fighters stand on Backwoods' lawn, and a few draws more or less are the lot's, not the change's.
+| view | before: median (most) | after: median (most) | difference |
+|---|---|---|---|
+| Norman Shores, High, W from inside | 303 (486) | 186 (512) | -117 |
+| Norman Shores, High, W from above | 422 (803) | 409 (978) | -13 |
+| Norman Shores, High, E from inside | 364 (525) | 298 (530) | -66 |
+| Norman Shores, High, E from above | 457 (666) | 443 (782) | -14 |
+| Apex Ring, Low, S from inside | 101 (102) | 100 (100) | -1 |
+| Apex Ring, Low, S from above | 116 (117) | 115 (116) | -1 |
+| Apex Ring, Low, W from inside | 108 (120) | 107 (107) | -1 |
+| Apex Ring, Low, W from above | 115 (116) | 114 (114) | -1 |
+| St. Jasper's, High, W from inside | 85 (266) | 190 (371) | +105 |
+| St. Jasper's, High, W from above | 234 (546) | 237 (548) | +3 |
+| Flavius Rule, High, W from inside | 51 (190) | 62 (201) | +11 |
+| Flavius Rule, High, W from above | 68 (79) | 81 (261) | +13 |
+
+Backwoods was not counted this way.
+
+**A correction to this page's first version (12:28 UTC).** My script had moved the camera and left the player at their start. The border's trees choose their model by the player's own place, props too, so every view showed the forest as it looks from that start: far stand-ins even where it said "from inside". And because the trees changed their models in frames drawn by hand, shadows that are kept were drawn anew: that is where Norman Shores' 475 against 274 draws came from. With the player there the same view (W, from inside) has 186 against 303, over 260 frames. All pictures and numbers here are taken again. Low was not taken again for Backwoods, Norman Shores and Flavius Rule; their old Low sheets are gone from this page. What they were to show holds: no bare side, no tree in the air or in the ground, no dark band.
+
+In 260 frames each view had at most 5 with kept shadows drawn anew; those are the peaks in the column "most".
+
+The two market stalls on Apex Ring are the same on both pages, stripes and legs, from three places of the player: in the first pictures one was seen from near and one from afar.
 
 | map | graphics | draws old, all views | new | most added in one view | triangles old | new |
 |---|---|---|---|---|---|---|
-| apex_ring | low | 426 | 420 | -1 (south, near) | 1,448,439 | 1,394,807 |
-| backwoods | high | 1581 | 1151 | -105 (south, near) | 6,306,177 | 3,931,623 |
-| backwoods | low | 681 | 699 | +12 (north, high) | 1,385,441 | 1,395,538 |
-| norman_shores | high | 1387 | 1487 | +201 (west, near) | 7,303,845 | 6,779,788 |
-| norman_shores | low | 495 | 484 | -1 (west, high) | 1,468,102 | 1,468,747 |
-| sandfall_colosseum | high | 116 | 135 | +11 (west, near) | 2,062,289 | 2,082,871 |
-| sandfall_colosseum | low | 55 | 73 | +10 (west, near) | 1,859,634 | 1,881,642 |
-| st_johns | high | 356 | 464 | +105 (west, near) | 1,706,688 | 1,829,074 |
-| st_johns | low | 235 | 276 | +36 (west, near) | 1,030,968 | 1,058,286 |
-| **all** | low | 1892 | 1952 (+3.2 %) | | 7,192,584 | 7,199,020 (+0.1 %) |
-| **all** | high | 3440 | 3237 (-5.9 %) | | 17,378,999 | 14,623,356 (-15.9 %) |
+| apex_ring | low | 428 | 425 | +0 (west, high) | 1,436,227 | 1,425,567 |
+| backwoods | high | 1647 | 1220 | -104 (north, high) | 6,859,093 | 4,499,893 |
+| norman_shores | high | 1915 | 1338 | -15 (west, high) | 8,735,609 | 6,582,619 |
+| sandfall_colosseum | high | 118 | 137 | +11 (west, near) | 2,150,983 | 2,171,565 |
+| st_johns | high | 327 | 435 | +105 (west, near) | 1,686,376 | 1,808,762 |
+| st_johns | low | 241 | 282 | +36 (west, near) | 1,039,441 | 1,066,759 |
+| **all** | low | 669 | 707 (+5.7 %) | | 2,475,668 | 2,492,326 (+0.7 %) |
+| **all** | high | 4007 | 3130 (-21.9 %) | | 19,432,061 | 15,062,839 (-22.5 %) |
 
 ## Tests
 

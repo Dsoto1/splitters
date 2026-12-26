@@ -9,9 +9,11 @@ import { NodeIO } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { ROOT, budgetProblems, build, load, validate } from '../environment.mjs';
+import { coniferMesh, coniferSkeleton } from '../env/conifer.mjs';
 import { crossedImpostor } from '../env/impostor.mjs';
 import { Mesh } from '../env/mesh.mjs';
 import { cliffMesh } from '../env/rock.mjs';
+import { leafAtlas } from '../env/textures.mjs';
 
 /** Environment Phase 4, more variety (2026-11-17): species added through the existing generators. */
 const PHASE4 = [
@@ -92,6 +94,35 @@ describe('environment generator', () => {
     // Every level is lighter than the one before.
     for (const s of first.clientSpecies) for (let i = 1; i < s.triangles.length; i++) expect(s.triangles[i], s.id).toBeLessThan(s.triangles[i - 1]);
   }, 60000);
+
+  it('a conifer keeps its crown in the far model: as wide at every height as in the nearer one (its top was a bare pole with a tuft)', async () => {
+    const atlas = await leafAtlas(content.manifest.textures.leavesSeed);
+    const conifers = species.filter((s) => s.generator.kind === 'conifer');
+    expect(conifers.length).toBeGreaterThanOrEqual(5);
+    for (const { id, generator: g, lods, variants } of conifers) {
+      const sk = coniferSkeleton(g.seed, g);
+      const trunk = sk.trunk.map((i) => sk.nodes[i].p);
+      const low = Math.min(...sk.branches.filter((b) => !b.dead).map((b) => sk.nodes[b.base].p[1]));
+      /** How far the needles reach from the trunk (m), in each tenth of the crown's height from below. */
+      const reach = (lod) => {
+        const { P } = coniferMesh(g.seed, sk, g, lod, variants[0].look, atlas).leaf;
+        const wide = Array(10).fill(0);
+        // Unbent sprays: four corners each.
+        for (let k = 0; k < P.length; k += 12) {
+          const c = [0, 3, 6, 9].map((o) => P.slice(k + o, k + o + 3));
+          const r = Math.max(...c.map((p) => { const t = trunk.reduce((a, b) => (Math.abs(b[1] - p[1]) < Math.abs(a[1] - p[1]) ? b : a)); return Math.hypot(p[0] - t[0], p[2] - t[2]); }));
+          const [y0, y1] = [Math.min(...c.map((p) => p[1])), Math.max(...c.map((p) => p[1]))];
+          for (let b = 0; b < 10; b++) if (y1 > low + ((sk.H - low) * b) / 10 && y0 < low + ((sk.H - low) * (b + 1)) / 10) wide[b] = Math.max(wide[b], r);
+        }
+        return wide;
+      };
+      const [near, far] = [reach(lods[1]), reach(lods[2])];
+      far.forEach((w, b) => {
+        expect(w / near[b], `${id}, tenth ${b + 1} from below`).toBeGreaterThan(0.8);
+        expect(w / near[b], `${id}, tenth ${b + 1} from below`).toBeLessThan(1.4);
+      });
+    }
+  });
 
   it('Phase 5, the jungle set: the tree fern wears fern fronds, the jungle tree hangs lianas, the elephant ear is vertex colour only', async () => {
     first ??= await build(content, species);

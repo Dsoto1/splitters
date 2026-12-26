@@ -2551,6 +2551,37 @@
   },
   {
    "material": {
+    "id": "core.pbr_plaster_on_stone",
+    "displayName": "White Plaster on Stone",
+    "category": "Stone",
+    "pattern": "plain",
+    "base": "#d2d0cb",
+    "accent": "#d2d0cb",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "PaintedPlaster017",
+    "surface": "plaster",
+    "ballistic": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface",
+    "ballistic"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "snow"
+  },
+  {
+   "material": {
     "id": "core.pbr_rock",
     "displayName": "Mossy Rock",
     "category": "Stone",
@@ -4491,6 +4522,33 @@
    "found": true,
    "ballistic": "stone",
    "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.worn_red_boards",
+    "displayName": "Worn Red Boards",
+    "category": "Wood",
+    "pattern": "worn_boards",
+    "base": "#9a3024",
+    "accent": "#94795e",
+    "scale": 8,
+    "shine": 0.05,
+    "surface": "thin_wood"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "thin_wood",
+   "terrain": "dirt"
   }
  ],
  "palette": [
@@ -4587,6 +4645,7 @@
   "core.pbr_concrete_dark",
   "core.pbr_plaster",
   "core.pbr_plaster_white",
+  "core.pbr_plaster_on_stone",
   "core.pbr_rock",
   "core.pbr_marble_black",
   "core.pbr_onyx",
@@ -4653,7 +4712,8 @@
   "core.red_clay",
   "core.river_silt",
   "core.jade_band",
-  "core.lapis_fan"
+  "core.lapis_fan",
+  "core.worn_red_boards"
  ],
  "themes": [
   {

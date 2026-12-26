@@ -27,7 +27,6 @@
     "spread": 0,
     "view": {
      "model": "guns/combat_knife.glb",
-     "fallback": "weapons/knife.glb",
      "held": {
       "medium": "guns/combat_knife.medium.glb",
       "high": "guns/combat_knife.high.glb"
@@ -112,7 +111,6 @@
       "medium": "guns/glock19.medium.glb",
       "high": "guns/glock19.high.glb"
      },
-     "fallback": "weapons/pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -270,7 +268,6 @@
       "medium": "guns/ak47_modular.medium.glb",
       "high": "guns/ak47_modular.high.glb"
      },
-     "fallback": "weapons/rifle.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -426,7 +423,6 @@
       "medium": "guns/vietnam_shotgun.medium.glb",
       "high": "guns/vietnam_shotgun.high.glb"
      },
-     "fallback": "weapons/shotgun.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -558,7 +554,6 @@
       "medium": "guns/steyr_ssg69.medium.glb",
       "high": "guns/steyr_ssg69.high.glb"
      },
-     "fallback": "weapons/sniper.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -692,7 +687,6 @@
       "medium": "guns/revolving_launcher.medium.glb",
       "high": "guns/revolving_launcher.high.glb"
      },
-     "fallback": "weapons/launcher.glb",
      "viewOffset": [
       0.22,
       -0.23,
@@ -780,7 +774,6 @@
       "medium": "guns/mp5k_pdw.medium.glb",
       "high": "guns/mp5k_pdw.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -933,7 +926,6 @@
       "medium": "guns/heavy_rocket_launcher.medium.glb",
       "high": "guns/heavy_rocket_launcher.high.glb"
      },
-     "fallback": "weapons/rockets.glb",
      "viewOffset": [
       0.24,
       -0.24,
@@ -1055,7 +1047,6 @@
       "medium": "guns/plasma_rifle_orange.medium.glb",
       "high": "guns/plasma_rifle_orange.high.glb"
      },
-     "fallback": "weapons/plasma.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -1206,7 +1197,6 @@
       0.05,
       0.13
      ],
-     "fallback": "weapons/pulse_pistol.glb",
      "sound": "fire.pulse.c",
      "beam": true
     }
@@ -1296,7 +1286,6 @@
       "medium": "guns/desert_eagle.medium.glb",
       "high": "guns/desert_eagle.high.glb"
      },
-     "fallback": "weapons/hand_cannon.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -1447,7 +1436,6 @@
       "medium": "guns/gold_ppk.medium.glb",
       "high": "guns/gold_ppk.high.glb"
      },
-     "fallback": "weapons/gilded_pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -1580,7 +1568,6 @@
       "medium": "guns/flare_pistol.medium.glb",
       "high": "guns/flare_pistol.high.glb"
      },
-     "fallback": "weapons/flare_gun.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -1685,7 +1672,6 @@
       "medium": "guns/machine_pistol_mod.medium.glb",
       "high": "guns/machine_pistol_mod.high.glb"
      },
-     "fallback": "weapons/machine_pistol.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -1847,7 +1833,6 @@
       0.1,
       0.43
      ],
-     "fallback": "weapons/burst_rifle.glb",
      "sound": "fire.rifle.9"
     }
    },
@@ -1959,7 +1944,6 @@
       "medium": "guns/neon_pulse.medium.glb",
       "high": "guns/neon_pulse.high.glb"
      },
-     "fallback": "weapons/laser_rifle.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -2083,7 +2067,6 @@
       0.072,
       0.525
      ],
-     "fallback": "weapons/marksman.glb",
      "zoomFov": 0.7,
      "sound": "fire.sniper"
     }
@@ -2189,7 +2172,6 @@
       "medium": "guns/buffalo_cannon.medium.glb",
       "high": "guns/buffalo_cannon.high.glb"
      },
-     "fallback": "weapons/sawed_off.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -2305,7 +2287,6 @@
       "medium": "guns/obsidian_pump.medium.glb",
       "high": "guns/obsidian_pump.high.glb"
      },
-     "fallback": "weapons/auto_shotgun.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -2433,7 +2414,6 @@
       "medium": "guns/heavy_flak.medium.glb",
       "high": "guns/heavy_flak.high.glb"
      },
-     "fallback": "weapons/flak.glb",
      "viewOffset": [
       0.23,
       -0.25,
@@ -2547,7 +2527,6 @@
       "medium": "guns/plasma_sniper_cyan.medium.glb",
       "high": "guns/plasma_sniper_cyan.high.glb"
      },
-     "fallback": "weapons/railgun.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -2657,7 +2636,6 @@
     "range": 120,
     "view": {
      "model": "guns/ricochet_launcher.glb",
-     "fallback": "weapons/disc_launcher.glb",
      "muzzleAt": [
       0,
       0.06,
@@ -2768,7 +2746,6 @@
     "botDesirability": 0.5,
     "view": {
      "model": "guns/biohazard_goo_gun.glb",
-     "fallback": "weapons/bubble_blaster.glb",
      "muzzleAt": [
       0,
       0.04,
@@ -2911,7 +2888,6 @@
        -0.38
       ]
      },
-     "fallback": "weapons/goo_gun.glb",
      "sound": "fire.goo.b",
      "explosionSound": "fire.goo"
     }
@@ -3007,7 +2983,6 @@
     "range": 120,
     "view": {
      "model": "guns/cryo_slick_sprayer.glb",
-     "fallback": "weapons/oil_slicker.glb",
      "muzzleAt": [
       0,
       0.075,
@@ -3135,7 +3110,6 @@
       0.075,
       0.5
      ],
-     "fallback": "weapons/lmg.glb",
      "sound": "fire.heavy.5.fast",
      "reloadSound": "reload.scifi"
     }
@@ -3242,7 +3216,6 @@
       "medium": "guns/scrapfire.medium.glb",
       "high": "guns/scrapfire.high.glb"
      },
-     "fallback": "weapons/nailgun.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -3349,7 +3322,6 @@
       "medium": "guns/swarm_launcher.medium.glb",
       "high": "guns/swarm_launcher.high.glb"
      },
-     "fallback": "weapons/swarm.glb",
      "viewOffset": [
       0.22,
       -0.26,
@@ -3455,7 +3427,6 @@
       "medium": "guns/rpg7.medium.glb",
       "high": "guns/rpg7.high.glb"
      },
-     "fallback": "weapons/rockets.glb",
      "muzzleAt": [
       0,
       0.04,
@@ -3585,7 +3556,6 @@
        -0.43
       ]
      },
-     "fallback": "weapons/singularity.glb",
      "explosionSound": "fire.vortex.d",
      "impactSound": "fire.vortex.c",
      "activeSound": "explosion.alt.8",
@@ -3658,7 +3628,6 @@
       "medium": "guns/arcstorm.medium.glb",
       "high": "guns/arcstorm.high.glb"
      },
-     "fallback": "weapons/arc_caster.glb",
      "viewOffset": [
       0.22,
       -0.23,
@@ -3816,7 +3785,6 @@
        -0.152
       ]
      },
-     "fallback": "weapons/freeze_ray.glb",
      "sound": "fire.freeze.b",
      "impactSound": "fire.freeze.c",
      "beam": true
@@ -3873,7 +3841,6 @@
     "pellets": 1,
     "view": {
      "model": "guns/tripod_mg.glb",
-     "fallback": "turrets/mg.glb",
      "viewOffset": [
       0,
       -0.35,
@@ -3955,7 +3922,6 @@
     "range": 120,
     "view": {
      "model": "guns/arc_cannon_turret.glb",
-     "fallback": "turrets/rocket.glb",
      "viewOffset": [
       0,
       -0.35,
@@ -4035,7 +4001,7 @@
     "spread": 0,
     "range": 120,
     "view": {
-     "model": "vehicles/tank.glb",
+     "model": "vehicles/tank_wwii.glb",
      "viewOffset": [
       0,
       -0.9,
@@ -4115,7 +4081,7 @@
     "pellets": 1,
     "range": 120,
     "view": {
-     "model": "vehicles/speeder.glb",
+     "model": "vehicles/cyber_fang.glb",
      "viewOffset": [
       0,
       -0.6,
@@ -4180,7 +4146,6 @@
     "pellets": 1,
     "view": {
      "model": "guns/sentry_turret.glb",
-     "fallback": "turrets/sentry.glb",
      "viewOffset": [
       0,
       0,
@@ -4250,7 +4215,6 @@
     "spread": 0,
     "view": {
      "model": "guns/arc_cannon_turret.glb",
-     "fallback": "turrets/rocket.glb",
      "viewOffset": [
       0,
       0,
@@ -4403,7 +4367,6 @@
       }
      },
      "hookModel": "guns/grapple_hook.glb",
-     "fallback": "weapons/flare_gun.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -4695,7 +4658,6 @@
     "spread": 0,
     "view": {
      "model": "guns/disc_crossbow.glb",
-     "fallback": "weapons/disc_launcher.glb",
      "muzzleAt": [
       0,
       0.075,
@@ -4804,7 +4766,6 @@
       "medium": "guns/rpg7.medium.glb",
       "high": "guns/rpg7.high.glb"
      },
-     "fallback": "weapons/rockets.glb",
      "muzzleAt": [
       0,
       0.04,
@@ -5016,7 +4977,6 @@
       0.053,
       0.17
      ],
-     "fallback": "weapons/revolver.glb",
      "sound": "fire.revolver"
     }
    },
@@ -5148,7 +5108,6 @@
       "medium": "guns/viking_battleaxe.medium.glb",
       "high": "guns/viking_battleaxe.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.24,
       -0.26,
@@ -5305,7 +5264,6 @@
     "pellets": 1,
     "view": {
      "model": "guns/scar_modular.glb",
-     "fallback": "weapons/rifle.glb",
      "held": {
       "medium": "guns/scar_modular.medium.glb",
       "high": "guns/scar_modular.high.glb"
@@ -5479,7 +5437,6 @@
       "medium": "guns/desert_m4.medium.glb",
       "high": "guns/desert_m4.high.glb"
      },
-     "fallback": "weapons/rifle.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -5638,7 +5595,6 @@
       "medium": "guns/scoped_tactical.medium.glb",
       "high": "guns/scoped_tactical.high.glb"
      },
-     "fallback": "weapons/burst_rifle.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -5798,7 +5754,6 @@
       "medium": "guns/compact_carbine.medium.glb",
       "high": "guns/compact_carbine.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -5958,7 +5913,6 @@
       "medium": "guns/wooden_smg.medium.glb",
       "high": "guns/wooden_smg.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -6117,7 +6071,6 @@
       "medium": "guns/amarillo.medium.glb",
       "high": "guns/amarillo.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -6268,7 +6221,6 @@
       "medium": "guns/nova6.medium.glb",
       "high": "guns/nova6.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -6408,7 +6360,6 @@
       "medium": "guns/lever_repeater.medium.glb",
       "high": "guns/lever_repeater.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -6545,7 +6496,6 @@
       "medium": "guns/runebreaker.medium.glb",
       "high": "guns/runebreaker.high.glb"
      },
-     "fallback": "weapons/shotgun.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -6687,7 +6637,6 @@
       "medium": "guns/flintlock_pistol.medium.glb",
       "high": "guns/flintlock_pistol.high.glb"
      },
-     "fallback": "weapons/gilded_pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -6854,7 +6803,6 @@
       "medium": "guns/repeating_arbalest.medium.glb",
       "high": "guns/repeating_arbalest.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -6989,7 +6937,6 @@
       "medium": "guns/blaster_x42.medium.glb",
       "high": "guns/blaster_x42.high.glb"
      },
-     "fallback": "weapons/plasma.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -7119,7 +7066,6 @@
       "medium": "guns/laser_blaster_pistol.medium.glb",
       "high": "guns/laser_blaster_pistol.high.glb"
      },
-     "fallback": "weapons/pulse_pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -7276,7 +7222,6 @@
       "medium": "guns/hornet_needler.medium.glb",
       "high": "guns/hornet_needler.high.glb"
      },
-     "fallback": "weapons/pulse_pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -7387,7 +7332,6 @@
       "medium": "guns/katana.medium.glb",
       "high": "guns/katana.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.26,
       -0.28,
@@ -7463,7 +7407,6 @@
       "medium": "guns/scimitar.medium.glb",
       "high": "guns/scimitar.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.26,
       -0.28,
@@ -7536,7 +7479,6 @@
       "medium": "guns/baseball_bat.medium.glb",
       "high": "guns/baseball_bat.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.26,
       -0.3,
@@ -7624,7 +7566,6 @@
       "medium": "guns/space_shield.medium.glb",
       "high": "guns/space_shield.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.76,
       -0.47,
@@ -7730,7 +7671,6 @@
       "medium": "guns/heart_seeker.medium.glb",
       "high": "guns/heart_seeker.high.glb"
      },
-     "fallback": "weapons/pulse_pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -7859,7 +7799,6 @@
       "medium": "guns/gladiator_shield.medium.glb",
       "high": "guns/gladiator_shield.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.75,
       -0.49,
@@ -7989,7 +7928,6 @@
       "medium": "guns/riot_shield.medium.glb",
       "high": "guns/riot_shield.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.74,
       -0.78,
@@ -8080,7 +8018,6 @@
       "medium": "guns/zulu_shield.medium.glb",
       "high": "guns/zulu_shield.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.68,
       -0.76,
@@ -8158,7 +8095,6 @@
       "medium": "guns/gladius.medium.glb",
       "high": "guns/gladius.high.glb"
      },
-     "fallback": "weapons/knife.glb",
      "viewOffset": [
       0.22,
       -0.24,
@@ -8249,7 +8185,6 @@
       "medium": "guns/rpg7.medium.glb",
       "high": "guns/rpg7.high.glb"
      },
-     "fallback": "weapons/rockets.glb",
      "muzzleAt": [
       0,
       0.04,
@@ -8344,7 +8279,6 @@
       "medium": "guns/ppk.medium.glb",
       "high": "guns/ppk.high.glb"
      },
-     "fallback": "weapons/pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -8485,7 +8419,6 @@
       "medium": "guns/p229.medium.glb",
       "high": "guns/p229.high.glb"
      },
-     "fallback": "weapons/pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -8625,7 +8558,6 @@
       "medium": "guns/scorpion_evo.medium.glb",
       "high": "guns/scorpion_evo.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.22,
@@ -8768,7 +8700,6 @@
       "medium": "guns/micro_uzi.medium.glb",
       "high": "guns/micro_uzi.high.glb"
      },
-     "fallback": "weapons/machine_pistol.glb",
      "viewOffset": [
       0.2,
       -0.21,
@@ -8898,7 +8829,6 @@
       "medium": "guns/p90.medium.glb",
       "high": "guns/p90.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -9061,7 +8991,6 @@
       "medium": "guns/apc9.medium.glb",
       "high": "guns/apc9.high.glb"
      },
-     "fallback": "weapons/smg.glb",
      "viewOffset": [
       0.2,
       -0.22,
@@ -9210,7 +9139,6 @@
       "medium": "guns/jungle_carbine.medium.glb",
       "high": "guns/jungle_carbine.high.glb"
      },
-     "fallback": "weapons/rifle.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -9377,7 +9305,6 @@
     "pellets": 1,
     "view": {
      "model": "guns/m1_garand.glb",
-     "fallback": "weapons/rifle.glb",
      "held": {
       "medium": "guns/m1_garand.medium.glb",
       "high": "guns/m1_garand.high.glb"
@@ -9519,7 +9446,6 @@
       "medium": "guns/squad_rifle.medium.glb",
       "high": "guns/squad_rifle.high.glb"
      },
-     "fallback": "weapons/rifle.glb",
      "viewOffset": [
       0.22,
       -0.24,
@@ -9652,7 +9578,6 @@
       "medium": "guns/laser_cutter.medium.glb",
       "high": "guns/laser_cutter.high.glb"
      },
-     "fallback": "weapons/laser_rifle.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -9752,7 +9677,6 @@
       "medium": "guns/flechette_launcher.medium.glb",
       "high": "guns/flechette_launcher.high.glb"
      },
-     "fallback": "weapons/nailgun.glb",
      "viewOffset": [
       0.22,
       -0.26,
@@ -9865,7 +9789,6 @@
       "medium": "guns/hunting_rifle.medium.glb",
       "high": "guns/hunting_rifle.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -10003,7 +9926,6 @@
       "medium": "guns/future_ssg69.medium.glb",
       "high": "guns/future_ssg69.high.glb"
      },
-     "fallback": "weapons/sniper.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -10152,7 +10074,6 @@
       "medium": "guns/antimateriel_50.medium.glb",
       "high": "guns/antimateriel_50.high.glb"
      },
-     "fallback": "weapons/sniper.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -10297,7 +10218,6 @@
       "medium": "guns/revolving_rifle.medium.glb",
       "high": "guns/revolving_rifle.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -10437,7 +10357,6 @@
       "medium": "guns/pirate_blunderbuss.medium.glb",
       "high": "guns/pirate_blunderbuss.high.glb"
      },
-     "fallback": "weapons/sawed_off.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -10565,7 +10484,6 @@
       "medium": "guns/net_scattergun.medium.glb",
       "high": "guns/net_scattergun.high.glb"
      },
-     "fallback": "weapons/shotgun.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -10694,7 +10612,6 @@
       "medium": "guns/dragon_pistol.medium.glb",
       "high": "guns/dragon_pistol.high.glb"
      },
-     "fallback": "weapons/pistol.glb",
      "viewOffset": [
       0.2,
       -0.18,
@@ -10845,7 +10762,6 @@
       "medium": "guns/siege_culverin.medium.glb",
       "high": "guns/siege_culverin.high.glb"
      },
-     "fallback": "weapons/revolver.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -10998,7 +10914,6 @@
       "medium": "guns/scorpio_carbine.medium.glb",
       "high": "guns/scorpio_carbine.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -11140,7 +11055,6 @@
       "medium": "guns/harpoon_bolter.medium.glb",
       "high": "guns/harpoon_bolter.high.glb"
      },
-     "fallback": "weapons/marksman.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -11263,7 +11177,6 @@
       "medium": "guns/volley_carbine.medium.glb",
       "high": "guns/volley_carbine.high.glb"
      },
-     "fallback": "weapons/shotgun.glb",
      "viewOffset": [
       0.2,
       -0.2,
@@ -11398,7 +11311,6 @@
       "medium": "guns/obsidian_rifle.medium.glb",
       "high": "guns/obsidian_rifle.high.glb"
      },
-     "fallback": "weapons/rifle.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -11543,7 +11455,6 @@
       "medium": "guns/bamboo_rockets.medium.glb",
       "high": "guns/bamboo_rockets.high.glb"
      },
-     "fallback": "weapons/launcher.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -11649,7 +11560,6 @@
       "medium": "guns/frost_bore.medium.glb",
       "high": "guns/frost_bore.high.glb"
      },
-     "fallback": "weapons/flak.glb",
      "viewOffset": [
       0.23,
       -0.24,
@@ -11781,7 +11691,6 @@
       "medium": "guns/stormvolt.medium.glb",
       "high": "guns/stormvolt.high.glb"
      },
-     "fallback": "weapons/arc_caster.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -11914,7 +11823,6 @@
       "medium": "guns/lumen.medium.glb",
       "high": "guns/lumen.high.glb"
      },
-     "fallback": "weapons/railgun.glb",
      "viewOffset": [
       0.21,
       -0.21,
@@ -12057,7 +11965,6 @@
       "medium": "guns/repulsion.medium.glb",
       "high": "guns/repulsion.high.glb"
      },
-     "fallback": "weapons/plasma.glb",
      "viewOffset": [
       0.21,
       -0.29,
@@ -12811,6 +12718,39 @@
     },
     "view": {
      "model": "guns/inverter_cube.glb"
+    }
+   }
+  },
+  {
+   "code": 15,
+   "kind": "rewind",
+   "weaponId": "core.rewind",
+   "def": {
+    "kind": "rewind",
+    "displayName": "Rewind Mine",
+    "max": 2,
+    "throwIntervalTicks": 45,
+    "projectile": {
+     "speed": 10,
+     "gravity": 14,
+     "fuseSeconds": 90,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 0,
+     "visual": "rewind",
+     "mine": {
+      "armSeconds": 1,
+      "triggerRadius": 1.5
+     },
+     "rewind": {
+      "seconds": 3,
+      "each": 2
+     },
+     "shootable": true
+    },
+    "view": {
+     "model": "guns/rewind_mine.glb"
     }
    }
   }

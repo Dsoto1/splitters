@@ -11,9 +11,9 @@
 
 export const SYNTH_RATE = 44100;
 
-export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak';
+export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak' | 'rewindtick' | 'rewindsnap' | 'rewindfail' | 'rewindbreak';
 
-export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak'];
+export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak', 'rewindtick', 'rewindsnap', 'rewindfail', 'rewindbreak'];
 
 /** Small seeded PRNG (mulberry32) returning [-1, 1). */
 function noiseSource(seed: number): () => number {
@@ -706,6 +706,72 @@ function renderFoamBreak(seed: number): Float32Array<ArrayBuffer> {
   });
 }
 
+/** The Rewind Mine's tick, played backwards: it swells out of nothing and stops dead where a tick would start. */
+function renderRewindTick(seed: number): Float32Array<ArrayBuffer> {
+  const body = new Biquad('bandpass').set(2300, 3.5);
+  const o = osc();
+  let pitch: number | null = null;
+  return render(0.085, seed, (_t, u, rnd) => {
+    pitch ??= 1 + rnd() * 0.05;
+    const swell = u ** 4;
+    return body.run(rnd()) * swell * 1.8 + o(1450 * pitch) * swell * 0.5;
+  });
+}
+
+/** Sent back: clockwork run backwards, ever faster and higher, into a soft bell that swells and stops where it was struck. */
+function renderRewindSnap(seed: number): Float32Array<ArrayBuffer> {
+  const zip = new Biquad('bandpass');
+  const partials = [523, 1046 * 1.004, 1568 * 1.01, 2210].map((hz) => ({ hz, o: osc() }));
+  const whirr = osc();
+  let phase = 0;
+  return render(0.62, seed, (t, _u, rnd) => {
+    const z = Math.min(1, t / 0.3);
+    phase += (26 + 120 * z * z) / SYNTH_RATE;
+    // (Each tooth of the wheel is a tick the wrong way round: it swells and stops.)
+    const tooth = (phase % 1) ** 5;
+    zip.set(700 + 2900 * z, 2.2);
+    const run = t < 0.3 ? 0.35 + 0.65 * z : Math.exp(-(t - 0.3) / 0.03);
+    const wheel = (zip.run(rnd()) * tooth * 2.4 + whirr(180 + 900 * z * z) * 0.16) * run;
+    let bell = 0;
+    partials.forEach(({ hz, o }, i) => (bell += (o(hz) * Math.exp(-(0.56 - Math.min(t, 0.56)) * (7 + i * 5))) / (1 + i * 0.9)));
+    return wheel + bell * 0.55 * (t > 0.56 ? Math.exp(-(t - 0.56) / 0.012) : 1);
+  });
+}
+
+/** No place to go back to: three dull knocks of a wheel that won't turn, each weaker. No ring, no bell. */
+function renderRewindFail(seed: number): Float32Array<ArrayBuffer> {
+  const o = osc();
+  const lp = new Biquad('lowpass').set(620, 0.9);
+  let pitch: number | null = null;
+  return render(0.42, seed, (t, _u, rnd) => {
+    pitch ??= 1 + rnd() * 0.06;
+    let out = 0;
+    for (const [at, level] of [[0, 1], [0.11, 0.6], [0.2, 0.35]] as const) {
+      const b = t - at;
+      if (b < 0) continue;
+      out += o((95 + 130 * Math.exp(-b * 60)) * pitch) * env(b, 0.002, 0.04) * level + lp.run(rnd()) * env(b, 0.001, 0.02) * 1.1 * level;
+    }
+    return out;
+  });
+}
+
+/** Shot: a clock's spring let go ("sproing"), and its cogs on the floor. */
+function renderRewindBreak(seed: number): Float32Array<ArrayBuffer> {
+  const spring = osc();
+  const over = osc();
+  const crack = new Biquad('highpass').set(1800, 0.7);
+  const cogs = [0.19, 0.27, 0.32, 0.41].map((at, i) => ({ at, hz: 1900 + 730 * i, o: osc() }));
+  let pitch: number | null = null;
+  return render(0.7, seed, (t, _u, rnd) => {
+    pitch ??= 1 + rnd() * 0.07;
+    // The note falls while its wobble quickens, as a coil swinging itself out.
+    const f = (340 + 420 * Math.exp(-t * 5)) * pitch * (1 + 0.22 * Math.exp(-t * 3) * Math.sin(t * (110 + 190 * t)));
+    let clink = 0;
+    for (const { at, hz, o } of cogs) if (t > at) clink += o(hz * pitch) * env(t - at, 0.001, 0.028) * 0.22;
+    return (spring(f) + 0.45 * over(f * 2.71)) * env(t, 0.003, 0.15) * 0.9 + crack.run(rnd()) * env(t, 0.001, 0.016) + clink;
+  });
+}
+
 /** Soft-clip, normalise to a fixed peak and fade the last few ms to avoid a pop. */
 function finish(buf: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
   let peak = 0;
@@ -800,5 +866,13 @@ export function synthesize(recipe: SynthRecipe, variant: number): Float32Array<A
       return renderFoamHit(seed);
     case 'foambreak':
       return renderFoamBreak(seed);
+    case 'rewindtick':
+      return renderRewindTick(seed);
+    case 'rewindsnap':
+      return renderRewindSnap(seed);
+    case 'rewindfail':
+      return renderRewindFail(seed);
+    case 'rewindbreak':
+      return renderRewindBreak(seed);
   }
 }

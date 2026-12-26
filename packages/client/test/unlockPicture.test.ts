@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LEGACY_PACK_PROPS, PLACED } from '@tiletrigger/shared';
+import { atlasManifest, type AtlasIndex } from '../src/editor/paletteAtlas.ts';
 
 // The result card without a network: a weapon's picture that couldn't load was the browser's broken-picture frame,
 // while a character's gave way to its letter (docs/ancient-suns/2026-12-24-one-mission.md).
@@ -36,7 +39,7 @@ vi.stubGlobal('document', { createElement: (t: string) => new El(t) });
 const icon = vi.hoisted(() => ({ make: (() => null) as () => unknown }));
 vi.mock('../src/frontend/weaponIcons.ts', () => ({ weaponIcon: () => icon.make() }));
 vi.mock('../src/frontend/modeIcons.ts', () => ({ modeIcon: () => new El('svg') }));
-const { unlockPicture } = await import('../src/game/unlockPicture.ts');
+const { packPictureKey, unlockPicture } = await import('../src/game/unlockPicture.ts');
 const picture = (kind: 'weapon' | 'character', id: string, portrait?: () => Promise<string>) => unlockPicture(kind, id, portrait) as unknown as El;
 
 afterEach(() => void (icon.make = () => null));
@@ -61,5 +64,19 @@ describe("an unlock's picture that doesn't load", () => {
     const box = picture('character', 'core.usgrunt');
     box.children[0]!.dispatchEvent(new Event('error'));
     expect([box.children.length, box.text]).toEqual([0, 'C']);
+  });
+});
+
+// Neon Megacity (level 4) was pictured by its first tile, a tower of an old asset pack that left the palette and its
+// pictures (OLD-TILES-OFFERED): without a piece of its own named, the card would show a letter.
+describe("a Style Pack's picture", () => {
+  it('is a piece of the pack that the palette has a picture of, for every pack to unlock', () => {
+    const { items } = atlasManifest(JSON.parse(readFileSync(new URL('../public/thumbs/palette.json', import.meta.url), 'utf8')) as AtlasIndex);
+    const packs = PLACED.filter((u) => u.kind === 'tileset').map((u) => u.id);
+    expect(packs).toEqual(['neon', 'gothic', 'orbital']);
+    const keys = packs.map((id) => packPictureKey(id, Object.keys(items)));
+    expect(keys).toEqual(['prop:prop.nc_holo_kiosk', 'tile:gothic.library', 'tile:orbital.hangar']);
+    expect(LEGACY_PACK_PROPS).not.toContain('prop.nc_holo_kiosk');
+    expect(packPictureKey('nowhere', Object.keys(items))).toBeUndefined();
   });
 });

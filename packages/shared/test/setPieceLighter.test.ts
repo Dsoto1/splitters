@@ -5,7 +5,10 @@
 // same stuff, and a shot meets the same triangles.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildMapGeometry, builtInSetPieces, coreCatalog, getKitFamily, getProp, initPhysics, isListedTile, loadMap, newTerrain, propBoxes, serializeMap, type MapDocument, type Rotation, type Vec3, type WorldBox } from '../src/index.ts';
+import {
+  applyCommand, buildMapDecor, buildMapGeometry, builtInSetPieces, coreCatalog, expandSetPieces, faceSlot, getKitFamily, getProp, initPhysics, isListedTile, loadMap, newTerrain, propBoxes, resolveSurface, serializeMap, structurePaintCommand, structurePaintTarget, visibleFaces,
+  type MapDocument, type Rotation, type StructureTarget, type Vec3, type WorldBox,
+} from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { propMaterial } from '../src/sim/gunplay.ts';
 import { glbShotMesh } from '../src/sim/propShotShapes.ts';
@@ -17,9 +20,14 @@ const library = builtInSetPieces();
 type Entity = MapDocument['entities'][number];
 type Prop = Extract<Entity, { kind: 'prop' }>;
 
-function bay(piece: string, options: Record<string, string>, rotation: Rotation = 0, mirror = false): MapDocument {
+/** A bay by itself on a lawn, as MapMaker has it (the piece whole) and, below, loaded for play. */
+function placed(piece: string, options: Record<string, string>, rotation: Rotation = 0, mirror = false): MapDocument {
   const map = makeMap([{ id: 'home', tile: 'core.room', x: -20, y: -20, z: 0, rotation: 0 }], [[-160, 0, -160]]);
-  const r = loadMap(serializeMap({ ...map, setPieces: [{ id: 'piece', piece, x: 0, y: 0, z: 0, rotation, mirror, pack: 'collegiate', overrides: { options } }], terrain: newTerrain(200, 2, [0, 0], 'grass') }));
+  return { ...map, setPieces: [{ id: 'piece', piece, x: 0, y: 0, z: 0, rotation, mirror, pack: 'collegiate', overrides: { options } }], terrain: newTerrain(200, 2, [0, 0], 'grass') };
+}
+
+function bay(piece: string, options: Record<string, string>, rotation: Rotation = 0, mirror = false): MapDocument {
+  const r = loadMap(serializeMap(placed(piece, options, rotation, mirror)));
   if (!r.ok) throw new Error(r.issues.filter((i) => i.severity === 'error').map((i) => i.message).join('; '));
   return r.map;
 }
@@ -137,8 +145,91 @@ describe('Two Small Rooms (core.room_pair)', () => {
   const tile = coreCatalog.get('core.room_pair')!;
 
   it('counts its five boxes as walls, in the plaster they had as blocks', () => {
-    expect(tile.solids!.map((s) => [s.kind, s.surface?.material])).toEqual(Array.from({ length: 5 }, () => ['wall', 'core.pbr_plaster_white']));
+    expect(tile.solids!.filter((s) => s.kind !== 'trim').map((s) => [s.kind, s.surface?.material])).toEqual(Array.from({ length: 5 }, () => ['wall', 'core.pbr_plaster_white']));
   });
+
+  it("has a skin over the hall's side of its wall in the tile's paint for solids: drawn only, level with the wall", () => {
+    const walls = tile.solids!.filter((s) => s.kind === 'wall' && s.max[2] === 2.8);
+    const skins = tile.solids!.filter((s) => s.kind === 'trim');
+    expect(walls).toHaveLength(4);
+    expect(skins.map((s) => [s.paint, s.surface])).toEqual(walls.map(() => ['solids', undefined]));
+    // From 6 cm behind the rooms' side to the wall's own faces, 0.05 mm before them: one plane with them and with a plain
+    // wall beside the tile (map/faces.ts, EPS), and what MapMaker's pointer meets first. A box wholly inside another isn't
+    // drawn (containedIn), so each skin's end goes 2 cm into the slab under or over it.
+    skins.forEach((s, i) => {
+      const [w, over] = [walls[i]!, walls[i]!.min[1] > 0];
+      expect([s.min[2], s.max[2] - w.max[2]], `skin ${i}`).toEqual([2.14, expect.closeTo(0.00005, 6)]);
+      expect([w.min[1] - s.min[1], s.max[1] - w.max[1]], `skin ${i}`).toEqual(over ? [expect.closeTo(0.00005, 6), expect.closeTo(0.02, 6)] : [0.02, 0]);
+      // The doorways' reveals likewise; at the tile's edge it ends with the wall.
+      for (const [edge, d] of [[w.min[0], w.min[0] - s.min[0]], [w.max[0], s.max[0] - w.max[0]]] as const) expect(d, `skin ${i} at ${edge}`).toBeCloseTo(Math.abs(edge) === 4 ? 0 : 0.00005, 6);
+    });
+  });
+
+  it('goes on into a plain wall beside it without an edge (a thin line of light on the wall, seen on 25 December)', () => {
+    // The entry bay's south half has plain blocks for the hall's wall, the dorm bay beside it the tile.
+    const one = placed('setpiece.dorm_entry_bay', { roomDoors: 'slim_room', furniture: 'set' });
+    const r = loadMap(serializeMap({ ...one, setPieces: [one.setPieces![0]!, { ...one.setPieces![0]!, id: 'next', piece: 'setpiece.dorm_bay', x: 1 }] }));
+    if (!r.ok) throw new Error('not loaded');
+    const boxes = [...buildMapGeometry(r.map), ...buildMapDecor(r.map)];
+    const skins = visibleFaces(boxes).filter((f) => boxes[f.box]!.paint === 'solids');
+    // (A millimetre of a skin is drawn where wall and slab meet, inside both: nobody sees it.)
+    const tall = (f: (typeof skins)[number]) => Math.max(...f.corners.map((c) => c[1])) - Math.min(...f.corners.map((c) => c[1])) > 0.0011;
+    const at = (x: number) => skins.filter((f) => Math.abs(f.normal[0]) > 0.99 && Math.abs(f.corners[0]![0] - x) < 0.01 && tall(f)).map((f) => f.corners);
+    expect(at(4)).toEqual([]);
+    // (Where nothing stands beside the dorm bay its end shows.)
+    expect(at(12).length).toBeGreaterThan(0);
+  });
+
+  const CREAM = { material: 'core.pbr_plaster_white', tint: '#ebe0c4' };
+  /** Every face drawn of a map's room tiles: its place in the tile's own frame (how far towards the hall), its area and its look. */
+  function drawn(map: MapDocument): { corners: string; toHall: number; z: [number, number]; area: number; look: string; tile: string }[] {
+    const pairs = new Map(map.classicStructure.tiles.filter((t) => t.tile === 'core.room_pair').map((t) => [t.id, t]));
+    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+    return visibleFaces(boxes).flatMap((f) => {
+      const b = boxes[f.box]!;
+      const t = pairs.get(b.sourceId);
+      if (!t) return [];
+      const turned = t.rotation === 2 ? -1 : 1;
+      const zs = f.corners.map((c) => (c[2] - t.y * 8) * turned);
+      const [p, q] = [1, 3].map((k) => f.corners[k]!.map((v, i) => v - f.corners[0]![i]!)) as [number[], number[]];
+      const area = Math.hypot(p[1]! * q[2]! - p[2]! * q[1]!, p[2]! * q[0]! - p[0]! * q[2]!, p[0]! * q[1]! - p[1]! * q[0]!);
+      const own = b.surface ? `${b.surface.material} ${b.surface.tint ?? ''}` : ((s) => `${s.material.id} ${s.tint ?? ''}`)(resolveSurface(map, t, faceSlot(b, f.normal)));
+      return [{ corners: JSON.stringify(f.corners), toHall: f.normal[2] * turned, z: [Math.min(...zs), Math.max(...zs)] as [number, number], area, look: own.trim(), tile: t.id }];
+    });
+  }
+
+  for (const [piece, { walls }] of Object.entries(PIECES).filter(([, p]) => p.walls)) {
+    it(`${piece}: one click on the hall's wall in MapMaker paints the hall and its doorways, not the rooms behind`, () => {
+      const pairs = library.pieces.get(piece)!.parts.flatMap((p, i) => (p.kind === 'tile' && p.tile === 'core.room_pair' ? [i] : []));
+      expect(pairs).toHaveLength(walls / 5);
+      const plain = placed(piece, { roomDoors: 'slim_room', furniture: 'set' });
+      const expansion = expandSetPieces(plain, library);
+      const skin = buildMapDecor(expansion.map).find((b) => b.sourceId === `sp_piece_${pairs[0]}` && b.paint === 'solids')!;
+      const target = structurePaintTarget(plain, expansion, library, { box: skin, normal: [0, 0, 1] });
+      expect(target).toMatchObject({ kind: 'part', index: pairs[0], slot: 'solids' });
+      const after = applyCommand(plain, structurePaintCommand(plain, target as StructureTarget, CREAM, 'surface', 'piece'));
+      expect(after.setPieces![0]!.overrides!.paint).toEqual(Object.fromEntries(pairs.map((i) => [String(i), { solids: { ...CREAM } }])));
+      const painted = expandSetPieces(after, library).map;
+      // What stands there stays as it is, wood, stone and plaster (a round's way through it with it).
+      expect(buildMapGeometry(painted)).toEqual(buildMapGeometry(expansion.map));
+      const [a, b] = [drawn(expansion.map), drawn(painted)];
+      expect(b.map((f) => f.corners)).toEqual(a.map((f) => f.corners));
+      const changed = a.filter((f, i) => f.look !== b[i]!.look);
+      // White before, and everything that changed lies on the hall's side or in a doorway, up to 6 cm from the rooms.
+      expect([...new Set(changed.map((f) => f.look))]).toEqual(['core.pbr_plaster_white']);
+      expect(Math.min(...changed.map((f) => f.z[0]))).toBeCloseTo(2.14, 3);
+      expect(Math.max(...changed.map((f) => f.z[1]))).toBeCloseTo(2.8, 3);
+      for (const i of pairs) {
+        const own = changed.filter((f) => f.tile === `sp_piece_${i}`);
+        // All of the wall (8 x 3.5 m) but its two doorways (1.5 x 2.6 m).
+        expect(own.filter((f) => f.toHall > 0.99).reduce((n, f) => n + f.area, 0)).toBeCloseTo(28 - 2 * 3.9, 1);
+        // The rooms' side of the same wall stands there as before, in white.
+        const rooms = b.filter((f) => f.tile === `sp_piece_${i}` && f.toHall < -0.99 && Math.abs(f.z[0] - 2.08) < 0.001);
+        expect(rooms.reduce((n, f) => n + f.area, 0)).toBeGreaterThan(18);
+        expect([...new Set(rooms.map((f) => f.look))]).toEqual(['core.pbr_plaster_white']);
+      }
+    });
+  }
 
   it('is a choice of the dorm pieces, not a tile MapMaker offers by itself (bots need the slim doors in its doorways)', () => {
     expect(tile.unlisted).toBe(true);

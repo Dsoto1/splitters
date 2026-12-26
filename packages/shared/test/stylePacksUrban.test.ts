@@ -43,11 +43,10 @@ describe('Style Pack 14 Urban & Civilian', () => {
       const own = coreCatalog.all().filter((d) => d.id.startsWith(`${other.id}.`)).map((d) => d.id);
       for (const id of pack.tiles.filter((t) => own.includes(t))) expect(other.tiles, `${other.id} keeps ${id}`).toContain(id);
     }
-    // The eight Suburban tiles, the seven Industrial ones and the Neon shop and block are in both lists.
+    // The eight Suburban tiles and the seven Industrial ones are in both lists, the streets in Neon Megacity's too.
     expect(pack.tiles.filter((t) => t.startsWith('suburban.'))).toHaveLength(8);
     expect(pack.tiles.filter((t) => t.startsWith('industrial.'))).toHaveLength(7);
-    expect(pack.tiles.filter((t) => t.startsWith('city.'))).toHaveLength(5);
-    for (const id of ['neon.shop_a', 'neon.block_n']) {
+    for (const id of ['core.street', 'core.intersection']) {
       expect(stylePackHas(pack, `tile:${id}`)).toBe(true);
       expect(stylePackHas(getStylePack('neon')!, `tile:${id}`)).toBe(true);
     }
@@ -86,11 +85,11 @@ describe('Style Pack 14 Urban & Civilian', () => {
     }
     expect(made.map((id) => coreMaterials.get(id)!.pattern)).toEqual(['parking_bays', 'tactile', 'graffiti', 'spalled_plaster']);
     // They were appended to the library together, so MapMaker's palette order is unchanged before them; what came
-    // later (ART01's Rippled Sand, Red Clay and River Silt, then ART02's Jade Stepped Band and Lapis Fan Tile) is
-    // appended after them.
+    // later (ART01's Rippled Sand, Red Clay and River Silt, then ART02's Jade Stepped Band and Lapis Fan Tile, then the
+    // Rappelling Tower's Worn Red Boards) is appended after them.
     const at = CORE_MATERIALS.findIndex((m) => m.id === made[0]);
     expect(CORE_MATERIALS.slice(at, at + 4).map((m) => m.id)).toEqual(made);
-    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand', 'core.red_clay', 'core.river_silt', 'core.jade_band', 'core.lapis_fan']);
+    expect(CORE_MATERIALS.slice(at + 4).map((m) => m.id)).toEqual(['core.rippled_sand', 'core.red_clay', 'core.river_silt', 'core.jade_band', 'core.lapis_fan', 'core.worn_red_boards']);
     // What a round does to them: asphalt as the game's other asphalt, paving as stone, brick, plaster.
     expect(made.map((id) => surfaceMaterial(id))).toEqual([surfaceMaterial('core.pbr_asphalt'), 'stone', 'brick', 'drywall']);
   });

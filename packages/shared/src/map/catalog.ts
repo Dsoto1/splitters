@@ -52,10 +52,11 @@ export interface LocalBox {
    */
   surface?: { material: string; tint?: string | null };
   /**
-   * A `trim` box drawn in the walls' paint, not the trim's: a plain arch's stepped spandrels (the kit's `wallRun` with
-   * `plain`), which look like the wall around them but never collide.
+   * Which of its tile's paints a `trim` box wears, where that isn't the trim's own. `walls`: a plain arch's stepped
+   * spandrels (the kit's `wallRun` with `plain`), which look like the wall around them but never collide. `solids`: a
+   * skin over one side of an inner wall, so that side has a paint of its own (the hall's side of Two Small Rooms).
    */
-  paint?: 'walls' | 'metal';
+  paint?: 'walls' | 'metal' | 'solids';
   /** A bar, post or rail of a see-through wall run (edgeLattice): it stops bodies and shots, never sight lines. */
   lattice?: true;
   /** A step of a flight (flight, descending): MapMaker's headroom check walks these (map/headroom.ts). */
@@ -102,6 +103,11 @@ export interface TileDefinition {
    * let bots through only with a slim door in them). Maps and set pieces that place it load and play like any other.
    */
   unlisted?: boolean;
+  /**
+   * `back`: what one knows it by stands at +z, away from where the palette's pictures look at a tile from (-z, over its
+   * S side): the Side Stair, whose S side is the wall behind it. Pictured turned half round (client modelThumbs.ts).
+   */
+  pictured?: 'back';
   /**
    * This tile is another tile with one of MapMaker's tile options switched on (the Vaulted Tunnel's side walls): the
    * tile inspector's checkbox swaps between the two, and the palette shows only the plain one. Same cells and ports.
@@ -598,9 +604,10 @@ type Pair = readonly [number, number];
 
 /**
  * One part of a kit tile, as content/tiles/core.json lists it: the builder it names and that builder's numbers.
- * `kind` (which theme slot paints it), `yaw` and `surface` (a library material of its own) apply to what it builds.
+ * `kind` (which theme slot paints it), `yaw` and `surface` (a library material of its own) apply to what it builds;
+ * `paint: solids` draws a plain `trim` box in the tile's paint for solids, not the trim's.
  */
-export type KitPart = { kind?: NonNullable<LocalBox['kind']>; yaw?: number; pitch?: number; roll?: number; tex?: number; surface?: LocalBox['surface'] } & (
+export type KitPart = { kind?: NonNullable<LocalBox['kind']>; yaw?: number; pitch?: number; roll?: number; tex?: number; surface?: LocalBox['surface']; paint?: 'solids' } & (
   | { box: readonly [number, number, number, number, number, number] }
   | { flight: { axis: 'x' | 'z'; dir: 1 | -1; from: number; across: Pair; steps: number; base?: number; run?: number; floor?: number } }
   | { descending: { edge: number; across: Pair; steps: number; top: number; floor?: number; run?: number } }
@@ -778,7 +785,7 @@ function kitPartBoxes(p: KitPart, spec: TileSpec): LocalBox[] {
   if ('box' in p) {
     const [x0, y0, z0, x1, y1, z1] = p.box;
     const b: LocalBox = { min: [x0, y0, z0], max: [x1, y1, z1] };
-    return [{ ...b, ...(p.yaw !== undefined ? { yaw: p.yaw } : {}), ...(p.pitch !== undefined ? { pitch: p.pitch } : {}), ...(p.roll !== undefined ? { roll: p.roll } : {}), ...(p.tex !== undefined ? { tex: p.tex } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.surface ? { surface: p.surface } : {}) }];
+    return [{ ...b, ...(p.yaw !== undefined ? { yaw: p.yaw } : {}), ...(p.pitch !== undefined ? { pitch: p.pitch } : {}), ...(p.roll !== undefined ? { roll: p.roll } : {}), ...(p.tex !== undefined ? { tex: p.tex } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.surface ? { surface: p.surface } : {}), ...(p.paint ? { paint: p.paint } : {}) }];
   } else if ('flight' in p) {
     const f = p.flight;
     out = flight(f.axis, f.dir, f.from, f.across[0], f.across[1], f.steps, f.base ?? 0, f.run ?? 0.5, f.floor ?? 0);

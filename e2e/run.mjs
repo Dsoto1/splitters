@@ -23,7 +23,7 @@ import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
-import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
+import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteFaults, whiteLine } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
@@ -74,10 +74,12 @@ let failures = 0;
  * own thread instead (localStorage tiletrigger.sim = main), the fallback the game keeps for browsers
  * without workers. Every other flow plays the worker, and reaches the match through `sim()` / `simWait()`.
  */
-const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'ctf', 'forts', 'breakthrough', 'roulette', 'zombies', 'classes', 'vehicles', 'traffic', ...FLASHING_FLOWS, ...MAP_FLOWS]);
+const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'ctf', 'forts', 'breakthrough', 'roulette', 'zombies', 'classes', 'vehicles', 'passengers', 'traffic', ...FLASHING_FLOWS, ...MAP_FLOWS]);
 
 /** Run `fn(match, me, arg)` where the page's match runs (its worker, or the page), and return what it returns. */
 /** The Gravity Inverter's projectile (content/throwables.json), for the flicker check's `inverter` moment to plant one. */
+/** The Rewind Mine's projectile, for the flicker check's `rewind` and `rewindsplit` moments to lay some. */
+const REWIND_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'rewind').projectile;
 const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
 /** The props by Kenney and Quaternius (content/legacy-packs.json): on maps that have one, never offered for a new placement. */
 const LEGACY_PROPS = Object.values(JSON.parse(readFileSync(new URL('../content/legacy-packs.json', import.meta.url), 'utf8')).packs).flat().flatMap((f) => (f.startsWith('props/') ? [`prop.${f.slice(6, -4)}`] : []));
@@ -2208,14 +2210,18 @@ async function editoruxFlow(browser) {
   await shot('1280');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await editorThemeViewChecks(browser);
+  await editorTallWallChecks(browser);
+  await editorTourChecks(browser);
+}
+
+/** The panels and docks round the view, and what they show of the selection: `editorux`' until 2026-12-26 (LONG-FLOWS). */
+async function editorpanelsFlow(browser) {
   await editorInterfaceChecks(browser);
   await editorLayoutChecks(browser);
   await editorSelectionSyncChecks(browser);
   await editorMinimapChecks(browser);
-  await editorThemeViewChecks(browser);
   await editorAssetsFitChecks(browser);
-  await editorTallWallChecks(browser);
-  await editorTourChecks(browser);
 }
 
 /**
@@ -3741,10 +3747,13 @@ async function editorTallWallChecks(browser) {
 /**
  * MapMaker's checks were one flow (`editorux`, 1,337 s on CI run 42671626152: too long for a retry in the 45-minute
  * job); split by area into four of about 5-6.5 minutes each (MapMaker fixes 2, item 10), every check kept, in the
- * same order. `editorux`: the palette, tools, placing, levels, the inspector, the status bar and the top bar (one
- * page). `editorpieces`: set pieces, the ground under floors, measuring. `editortools`: turning, the workflow (Play
- * from here, the plan view, the card shot), Phase 3 part B (groups, paste, mirror, notes), the terrain grid and bot
- * hints. `editorenv`: the bot test, the environment tools, and the time of day and weather (Phase 5).
+ * same order. `editorux`: the palette, tools, placing, levels, the inspector, paths, the status bar and the top bar
+ * (one page), this map's themes, the tour. `editorpanels` (split from it on 2026-12-26, the two together 550 s on CI):
+ * the modes, panels and docks at every width, the outliner, the minimap, the Assets panel. `editorpieces`: set pieces,
+ * the ground under floors, measuring. `editortools`: painting, turning, Tile View, the workflow (Play from here, the
+ * plan view, the card shot). `editorground` (split from it on 2026-12-26, the two together 380 to 450 s on CI): Phase 3
+ * part B (groups, paste, mirror, notes), the terrain grid, bot hints, building below ground, doors, building up.
+ * `editorenv`: the bot test, the environment tools, and the time of day and weather (Phase 5).
  */
 async function editorpiecesFlow(browser) {
   await editorSetPieceChecks(browser);
@@ -8217,6 +8226,10 @@ async function editortoolsFlow(browser) {
   await editorTileViewMoveChecks(browser);
   await editorPhase5Checks(browser);
   await editorWorkflowChecks(browser);
+}
+
+/** The second half of `editortools` until 2026-12-26 (LONG-FLOWS): groups and copies, the ground and what lies under it, doors that fit, storeys. */
+async function editorgroundFlow(browser) {
   await editorPartBChecks(browser);
   await editorTerrainGridChecks(browser);
   await editorBotHintChecks(browser);
@@ -8232,7 +8245,7 @@ async function editortoolsFlow(browser) {
  * with a door, windows and walls and no ceiling. On Level 1 the Walls tool over it says "Build up: add a storey over
  * Room"; a click adds the storey (walls and windows copied, the door a solid wall; one undo step; the toast asks for a
  * way up); then the Walls tool builds on the new storey's sides as on any tile: a window, then a wall.
- * Screenshots with E2E_SHOTS (`editortools-buildup-*`): outside and inside, Level 0 and Level 1.
+ * Screenshots with E2E_SHOTS (`editorground-buildup-*`): outside and inside, Level 0 and Level 1.
  */
 async function editorBuildUpChecks(browser) {
   const shots = process.env.E2E_SHOTS;
@@ -8241,7 +8254,7 @@ async function editorBuildUpChecks(browser) {
   livePages.add(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editortools-buildup-${name}.png` }).catch(() => {}) : Promise.resolve());
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorground-buildup-${name}.png` }).catch(() => {}) : Promise.resolve());
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
   page.once('dialog', (d) => d.accept());
@@ -12355,15 +12368,6 @@ async function mobileFlow(browser) {
   await page.waitForFunction(() => !document.getElementById('touch-ui').hidden && document.getElementById('pause').hidden, null, { timeout: T(5000) }).catch(() => {});
   check(await page.isVisible('#touch-ui .tc-pad') && (await page.isVisible('#touch-ui .tc-fire')) && (await page.isVisible('#touch-ui .tc-wheel')), 'Resume starts touch play: pad, Fire and Weapons buttons show (no pointer lock)');
   await page.screenshot({ path: `${ARTIFACTS}/mobile-play.png` });
-  await mobileHudChecks(page, touch, 'Pixel 7');
-  // Other phones sideways: an S25+-like 832 × 384 and a short Galaxy S9+-like 658 × 320 (the same page, resized).
-  for (const [w, h, label] of [[832, 384, 'S25+ 832x384'], [658, 320, 'S9+ 658x320']]) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h], { timeout: T(5000) }).catch(() => {});
-    await mobileHudChecks(page, touch, label);
-    await page.screenshot({ path: `${ARTIFACTS}/mobile-hud-${w}x${h}.png` });
-  }
-  await page.setViewportSize({ width: phone.viewport.height, height: phone.viewport.width });
 
   // Move: push the pad forward.
   const pad = await centre('#touch-ui .tc-pad');
@@ -12485,7 +12489,40 @@ async function mobileFlow(browser) {
   check(await page.waitForFunction(() => !document.getElementById('pause').hidden && document.getElementById('touch-ui').hidden, null, { timeout: T(5000) }).then(() => true, () => false), 'the pause button opens the pause menu and hides the controls');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await ctx.close();
+}
+
+/**
+ * A phone's HUD in a match, sideways, at three sizes (the panels, the feed, the power-ups and every button clear of one
+ * another and to be read), then the touch layout left-handed and Large. `mobile`'s until 2026-12-25 (LONG-FLOWS).
+ */
+async function mobilehudFlow(browser) {
+  const phone = devices['Pixel 7'];
+  const ctx = await browser.newContext({ ...phone, viewport: { width: phone.viewport.height, height: phone.viewport.width }, screen: { width: phone.screen.height, height: phone.screen.width } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  // (You alone on the range, as in `mobile`.)
+  await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=1`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 1 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await fight(page, true);
+  await page.waitForFunction(() => !document.getElementById('touch-ui').hidden && document.getElementById('pause').hidden, null, { timeout: T(5000) }).catch(() => {});
+  await mobileHudChecks(page, touch, 'Pixel 7');
+  // Other phones sideways: an S25+-like 832 × 384 and a short Galaxy S9+-like 658 × 320 (the same page, resized).
+  for (const [w, h, label] of [[832, 384, 'S25+ 832x384'], [658, 320, 'S9+ 658x320']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h], { timeout: T(5000) }).catch(() => {});
+    await mobileHudChecks(page, touch, label);
+    await page.screenshot({ path: `${ARTIFACTS}/mobile-hud-${w}x${h}.png` });
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
   await mobileTouchLayout(browser);
+}
+
+/** The menus on phones of several sizes, and a map's lamps on a phone: `mobile`'s until 2026-12-25 (LONG-FLOWS). */
+async function mobilemenusFlow(browser) {
   await mobileMenus(browser);
   await mobileLamps(browser);
 }
@@ -12604,19 +12641,25 @@ function watchPage(page) {
  * Of the meshes a frame drew when `window[keep]` was taken (activeMeshes) that are still in the scene, how many the
  * next frame draws, and the names of those it doesn't (hidden, switched off or culled count as not drawn). Meshes
  * disposed since (the start's warm-up copies, drawn out of sight until a slow page finishes them: GameView.prewarm)
- * aren't the scene's to lose.
+ * aren't the scene's to lose. Nor are things of a moment (MOMENTARY), which end by themselves between the two frames:
+ * a shot's rings, puff and bits went, and the outline of a pickup a bot took (run 51881054459, three at once, twice).
  */
+const MOMENTARY = '^(gv_|lootOutline_)';
+/** The place itself, by its meshes' names: level, plants and rocks, props of the level, what lies around it, the sky. */
+const SCENERY = '^(map_|env_|sc_|backdrop_|cloud_)';
 function drawnStill(page, keep) {
-  return pageEvents(page, page.evaluate((keep) => new Promise((done) => {
+  return pageEvents(page, page.evaluate(([keep, momentary, scenery]) => new Promise((done) => {
     const scene = window.__cs.view.scene;
+    const passing = new RegExp(momentary);
+    const place = new RegExp(scenery);
     scene.onAfterActiveMeshesEvaluationObservable.addOnce(() => {
       const a = scene.getActiveMeshes();
       const now = new Set(Array.from({ length: a.length }, (_, i) => a.data[i]));
-      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed());
+      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed() && !passing.test(m.name));
       const lost = kept.filter((m) => !now.has(m)).map((m) => m.name);
-      done({ kept: kept.length, drawn: kept.length - lost.length, lost: lost.slice(0, 8) });
+      done({ kept: kept.length, drawn: kept.length - lost.length, scenery: kept.filter((m) => place.test(m.name)).length, sceneryLost: lost.filter((n) => place.test(n)).length, lost: lost.slice(0, 8) });
     });
-  }), keep));
+  }), [keep, MOMENTARY, SCENERY]));
 }
 
 /** The canvas as the player sees it: its mean brightness (0-255) and how many of its sampled pixels aren't near black (`path`: the picture kept there). */
@@ -12700,11 +12743,12 @@ async function highshadingFlow(browser) {
   const still = await drawnStill(page, '__aoBefore');
   const shotAfter = await screenStats(page);
   check(dropped === 'Unable to create texture' && !after.prePass, `the failed render target switches ambient occlusion off (${dropped}; ${JSON.stringify(after)})`);
-  // Every mesh drawn before that is still there is drawn after (but two: a pickup a bot takes meanwhile hides its
-  // outline; the level is four merged meshes), each material ready, and the picture as lit (no ambient occlusion: lighter).
+  // Every mesh drawn before that is still there is drawn after (things of a moment aside: drawnStill): the place
+  // itself whole, of the rest all but two (a bot may take a pickup meanwhile), each material ready, and the picture as
+  // lit (no ambient occlusion: lighter).
   check(
-    !!after.meshes && still.kept >= 20 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
-    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
+    !!after.meshes && still.scenery >= 10 && still.sceneryLost === 0 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
+    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after, ${still.sceneryLost} of the place's ${still.scenery} gone${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
   );
   await page.screenshot({ path: `${ARTIFACTS}/high-ao-dropped.png`, timeout: T(30000) }).catch(() => 0);
   // Any other error in a frame is shown once and the loop goes on (main.ts frame): before, the screen stopped.
@@ -13562,7 +13606,8 @@ async function vaultFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  await page.goto(`${CLIENT}/?offline=vault`);
+  // (Only you: with bots, one of them could press the vault's control before a slow page took its first look.)
+  await page.goto(`${CLIENT}/?offline=vault&bots=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
   await page.waitForFunction(() => (document.getElementById('objectives')?.textContent ?? '').includes('Find the vault control'), null, { timeout: T(10000) }).catch(() => {});
   const objectives = await page.textContent('#objectives');
@@ -15197,6 +15242,28 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   });
   await frames(30);
   check(cracks === null ? map !== 'training_range' : cracks > 0, `a round stopped by a pane leaves its crack (${cracks === null ? 'no glass on this map' : `${cracks} showing`})`);
+  // 8. Rewind Mines: one lying there, armed, its hand turning; then the view's own moments as the match's word starts them:
+  // somebody sent back 4 m (the arrows and the afterimage), one that found no place, one shot to pieces.
+  // (2 m to the side: the arc's bot stands straight ahead, and would set it off.)
+  const lies = ahead(Math.min(3, aim.dist - 1), 0).map((v, i) => v + [Math.cos(aim.yaw), 0, -Math.sin(aim.yaw)][i] * 2);
+  await sim(page, (m, me, a) => void m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: a.spec, weapon: 'core.rewind', pos: { x: a.at[0], y: me.move.pos.y + 0.06, z: a.at[2] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: 0 }), { at: lies, spec: REWIND_SPEC });
+  const laid = await pageUntil(() => window.__cs.view.scene.transformNodes.some((n) => /^rewind_\d+_dial$/.test(n.name)))();
+  await frames(30);
+  // (Its model's own programs are set aside: this map holds no such mine, so its model isn't among those the match readies,
+  // as with a gun outside the loadout below. Its dial and every moment of it are the warm-up's.)
+  await page.evaluate(() => (window.__warmTap.made = window.__warmTap.made.filter((r) => !r.users.length || r.users.some((u) => !u.startsWith('whole_guns/rewind_mine.glb|')))));
+  const rewound = await page.evaluate(([x, y, z, yaw]) => {
+    const v = window.__cs.view;
+    const at = (d, r = 0) => ({ x: x + Math.sin(yaw) * d + Math.cos(yaw) * r, y, z: z + Math.cos(yaw) * d - Math.sin(yaw) * r });
+    v.rewinds.went(at(0), [{ from: at(0, 1), to: at(0, -3) }], 0, false);
+    v.rewinds.went(at(0, 0.6), [], 1, false);
+    v.rewinds.went(at(0, -0.6), [], 0, true);
+    return { ...v.rewinds.counts };
+  }, [lies[0], aim.eye.y - 1.6, lies[2], aim.yaw]);
+  await frames(45);
+  await sim(page, (m) => void (m.projectiles = m.projectiles.filter((p) => !p.spec.rewind)));
+  await frames(20);
+  check(laid && rewound.trails > 0 && rewound.none > 0 && rewound.pop > 0, `Rewind Mines: one lay there, one sent somebody back, one found no place, one was shot (${JSON.stringify({ laid, ...rewound })})`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
@@ -16199,6 +16266,12 @@ const colourvisionFlow = (name) => async (browser) => {
   await ctx.close();
 };
 
+/** The window at `size`, and two frames of the page drawn at it: read what depends on the size only after. */
+async function sizeDrawn(page, size) {
+  await page.setViewportSize(size);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 async function teamsFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];
@@ -16218,8 +16291,11 @@ async function teamsFlow(browser) {
   await page.click('#bm-apply');
   const setLine = await page.evaluate(() => document.getElementById('arcade-botset-sum')?.textContent);
   check(teamCol.rows === 12 && !!teamCol.team && teamCol.team !== teamCol.team6 && /Knights vs Space Crew: 12 bots/.test(setLine ?? ''), `match setup's Bots section takes a built-in set, a team per bot (${JSON.stringify(teamCol)}, ${setLine})`);
+  // (The match loads and is drawn in a small window, LONG-FLOWS; the board is read at the size the setup had.)
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.click('#arcade-start');
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await sizeDrawn(page, { width: 1280, height: 720 });
   // Every team's table fills in once the roster for all 24 has arrived.
   await tapTab(page); // a tap shows the board (held, Tab is the weapon wheel)
   await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.querySelectorAll('#scoreboard .sb-group').length >= 7 && document.querySelectorAll('#scoreboard .sb-row[data-slot]').length >= 24, null, { timeout: T(10500) }).catch(() => {});
@@ -16294,6 +16370,16 @@ async function teamsFlow(browser) {
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await spectateStartFlow(browser);
+  await friendlyFireChecks(browser);
+  await botDebugChecks(browser);
+}
+
+/**
+ * Match setup itself: uneven teams saved by name, team colours and names, the bot types, its layout at the sizes it is made
+ * for, the suggested score and time. Part of `teams` until LONG-FLOWS (477 s here together, 614 on GitHub).
+ */
+async function teamsetupFlow(browser) {
   await customSetupFlow(browser);
   await teamColourWheelFlow(browser);
   await teamNamesFlow(browser);
@@ -16301,9 +16387,6 @@ async function teamsFlow(browser) {
   await setupLayoutFlow(browser);
   await setupScrollEdgeFlow(browser);
   await setupLimitsFlow(browser);
-  await spectateStartFlow(browser);
-  await friendlyFireChecks(browser);
-  await botDebugChecks(browser);
 }
 
 /**
@@ -16312,7 +16395,7 @@ async function teamsFlow(browser) {
  * Screenshot to E2E_SHOTS (botdebug.png).
  */
 async function botDebugChecks(browser) {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const page = await (await browser.newContext({ viewport: process.env.E2E_SHOTS ? { width: 1280, height: 720 } : { width: 640, height: 360 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'normal', scoreLimit: 40, minutes: 10 })));
@@ -16340,13 +16423,13 @@ async function botDebugChecks(browser) {
 async function friendlyFireChecks(browser) {
   const out = {};
   for (const ff of ['on', 'off']) {
-    const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+    const page = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.addInitScript((on) => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, ...(on ? { friendlyFire: 'on' } : {}) })), ff === 'on');
     await page.goto(`${CLIENT}/?test=1`);
     await page.click('#nav-play');
-    await page.click('#arcade-start');
+    await page.evaluate(() => document.getElementById('arcade-start').click());
     await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000) });
     // Only your rounds fly: every bot holds fire (enemies had shot the teammate placed in front of you, hurting them
     // with friendly fire off and killing them before your round did, or killed them so that they stood there
@@ -16848,9 +16931,12 @@ async function teamNamesFlow(browser) {
     const setup = await cards(page);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').teamEmblems ?? []);
     check(saved.join() === setup.map((c) => c.emblem).join(), `the setup keeps the teams' identities (${saved.join(', ')})`);
-    await page.click('#arcade-start');
+    // (Loaded in a small window; the board is read and pictured at the desktop's size.)
+    await page.setViewportSize({ width: 640, height: 360 });
+    await page.evaluate(() => document.getElementById('arcade-start').click());
     await inMatch(page);
     await playWithoutMouse(page);
+    await sizeDrawn(page, { width: 1280, height: 720 });
     await page.waitForFunction(() => [...window.__cs.hud.roster.values()].filter((p) => p.team).length >= 18, null, { timeout: T(20000), polling: 250 }).catch(() => {});
     const feed = await kills(page);
     await tapTab(page);
@@ -17218,7 +17304,7 @@ async function spectateStartFlow(browser) {
   // The countdown starts the tick after you've loaded; a page that took longer than the wait itself proves nothing either way.
   const startedOnLoad = (g) => g.count !== undefined && g.ready !== undefined && (g.count <= g.ready + 1 || (g.ready >= 1800 && g.count === 1800));
   // Match setup → Spectate.
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [3, 3] })));
   await page.goto(`${CLIENT}/?test=1`);
@@ -17240,7 +17326,7 @@ async function spectateStartFlow(browser) {
   check(startedOnLoad(g), `it starts once you've loaded, not after the start gate's 30 s (loaded at tick ${g.ready}, countdown at ${g.count})`);
   await page.context().close();
   // The pause menu's Spectate while the match is still loading.
-  const second = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const second = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   // (The button asks for the mouse, as a click on it would; clicked by script there's no user gesture to grant it.)
   second.on('pageerror', (e) => !/user gesture is required to request Pointer Lock/i.test(e.message) && errors.push(`pause: ${e.message}`));
   await second.goto(`${CLIENT}/?offline=sandgate&test=1`);
@@ -18335,6 +18421,22 @@ async function arsenalFlow(browser) {
   await sim(page, (m) => {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
+  // A Rewind Mine thrown (throwable 15): it lands and is drawn with its dial and its hand, open once armed.
+  // (Not before the hand is free of the Inverter: where the page draws quickly the one press came inside that half second
+  // and nothing was thrown, 2026-12-26. And no bot sets it off while it is looked at: one walks by two metres from it.)
+  await simWait(page, (m, me) => me.throwCooldown === 0, null, T(8000));
+  await sim(page, (m, me) => (me.throwable = { kind: 'rewind', count: 2 }));
+  await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
+  await simWait(page, (m) => m.projectiles.some((p) => p.spec.rewind && p.stuck && (p.armAt = Infinity)), null, T(8000));
+  const rewind = await page.waitForFunction(() => window.__cs.view.scene.transformNodes.some((n) => /^rewind_\d+_hand$/.test(n.name) && n.isEnabled()), null, { timeout: T(12000) }).then(() => true, () => false);
+  check(rewind, 'a Rewind Mine thrown is drawn where it lands, its hand going once it has armed');
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  // Broken at once like the Inverter (nobody below is to be sent back by it), and drawn breaking.
+  await sim(page, (m) => {
+    for (const p of m.projectiles) if (p.spec.rewind) p.popped = true;
+  });
+  const rewindBroke = await page.waitForFunction(() => window.__cs.view.rewinds.counts.pop === 1, null, { timeout: T(8000) }).then(() => true, () => false);
+  check(rewindBroke, 'shot, it breaks');
   await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
   // The Barrier Foam Cannon: fired at the ground a few metres out, its wall is drawn as foam (eight cells), and gone from
   // the picture once shot to pieces. (The trigger held until a wall stands: with a bot in the way the charge comes back.)
@@ -19637,20 +19739,24 @@ async function vehiclesFlow(browser) {
   await frames(page, 5);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+}
+
+/** The Arc Turret and the Troop Truck, from MapMaker's palette into a Test, and the tank: `vehicles`' until 2026-12-26 (LONG-FLOWS). */
+async function vehiclekindsFlow(browser) {
   await arcTurretChecks(browser);
   await troopTruckChecks(browser);
   await tankChecks(browser);
-  await passengerChecks(browser);
 }
 
 /**
- * Passengers at speed (owner, 2026-11-08: "those seated don't move in lock step with the vehicle, their bodies drift
+ * Passengers at speed (`vehicles`' until 2026-12-26; owner, 2026-11-08: "those seated don't move in lock step with the vehicle, their bodies drift
  * back ... also hearing their footsteps instead of an engine sound"). You drive a buggy with a bot beside you down the
  * canyon; every frame sampled at speed, the bot is drawn on its seat of the buggy as drawn (the model's own transform,
  * suspension included), no footstep plays near the buggy (and none of your own), and the engine runs.
  */
-async function passengerChecks(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+async function passengersFlow(browser) {
+  // (A small window: nothing here reads a picture, and most of a stepped frame's time is drawing it.)
+  const ctx = await browser.newContext({ viewport: process.env.E2E_SHOTS ? { width: 960, height: 540 } : { width: 480, height: 270 } });
   await ctx.addInitScript(installFrameClock);
   const page = await ctx.newPage();
   livePages.add(page);
@@ -19905,7 +20011,7 @@ async function troopTruckChecks(browser) {
   const title = await page.evaluate(() => document.querySelector('[data-tool="mount:troop_truck"]')?.textContent ?? null);
   check(/Troop Truck · 6/.test(title ?? ''), `MapMaker's Vehicles palette offers the Troop Truck with six places (${title})`);
   await clickTool(page, '[data-tool="mount:troop_truck"]');
-  const p = await page.evaluate(() => window.__editor.view.project({ x: -20, y: 0, z: 20 }));
+  const p = await drawnPlace(page, -20, 0, 20);
   await page.mouse.move(p.x, p.y);
   await page.mouse.click(p.x, p.y);
   await page.keyboard.press('Escape');
@@ -20000,7 +20106,7 @@ async function arcTurretChecks(browser) {
   await newMap(page, 96);
   await page.evaluate(() => window.__editor.view.focus({ x: -20, y: 0, z: 20 }));
   await clickTool(page, '[data-tool="mount:sentry_arc"]');
-  const p = await page.evaluate(() => window.__editor.view.project({ x: -20, y: 0, z: 20 }));
+  const p = await drawnPlace(page, -20, 0, 20);
   await page.mouse.move(p.x, p.y);
   await page.mouse.click(p.x, p.y);
   await page.keyboard.press('Escape');
@@ -20766,13 +20872,14 @@ async function editorPartBChecks(browser) {
 /**
  * `n` frames of the page. MapMaker may have drawn in none of them: a slow graphics card (software drawing on a busy
  * runner) gets one picture at a time (editor/renderGate.ts). Clicks are aimed by the last picture and colours read from
- * it, so a picture it still owes is waited for too.
+ * it, so a picture it still owes is waited for too, and one frame after it: a frame puts the labels and pins where the
+ * picture before it had their places.
  */
 function frames(page, n = 10) {
   return page.evaluate((n) => new Promise((done) => {
     let left = n;
     const owes = () => !!window.__editor?.view?.gate?.owes && !document.getElementById('editor').hidden;
-    const tick = () => (--left <= 0 && !owes() ? done() : requestAnimationFrame(tick));
+    const tick = () => requestAnimationFrame(--left <= 0 && !owes() ? done : tick);
     requestAnimationFrame(tick);
   }), n);
 }
@@ -21671,7 +21778,7 @@ function installFrameGrab(size) {
       ctx.drawImage(canvas, 0, 0, out.width, out.height);
       // The HUD's own layers over the picture (HTML: the hurt vignette, a heavy hit's and the low-health warning's
       // darkened edge, the noticed cue's eyes at the screen's edge (noticedCue.ts), night sight's cue, a scope's
-      // surround and shadow), each player's over their own view (split
+      // surround and shadow, a Rewind Mine's violet edge), each player's over their own view (split
       // screen: their box).
       const boxes = [...document.querySelectorAll('.hud-split')];
       const whole = canvas.getBoundingClientRect();
@@ -21679,7 +21786,7 @@ function installFrameGrab(size) {
       huds.forEach((hud, i) => {
         const r = boxes.length > 1 ? boxes[i]?.getBoundingClientRect() : null;
         const at = r ? [((r.left - whole.left) / whole.width) * out.width, ((r.top - whole.top) / whole.height) * out.height, (r.width / whole.width) * out.width, (r.height / whole.height) * out.height] : [0, 0, out.width, out.height];
-        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.()]) {
+        for (const o of [hud.hurtOverlay(), i === 0 ? window.__cs.heavyOverlay?.() : null, hud.lowHealthOverlay?.(), i === 0 ? window.__cs.noticedOverlay?.() : null, hud.nightCueOverlay?.(), hud.scopeOverlay?.(), hud.rewoundOverlay?.()]) {
           if (!o || !(o.opacity > 0.002)) continue;
           ctx.globalAlpha = Math.min(1, o.opacity);
           ctx.drawImage(o.image, ...at);
@@ -21906,6 +22013,8 @@ const FLASHING_PARTS = {
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
+  // (Alone in a flow of its own since 2026-12-25: every flow with one view was over four minutes on CI.)
+  flashing14: { day: ['rewind'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
   // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
   // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
@@ -21929,7 +22038,7 @@ const FLASHING_PARTS = {
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
-  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
+  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit', 'rewindsplit'] },
 };
 
 /**
@@ -21965,7 +22074,7 @@ const FLASHING_DAY = {
       return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, pools: ed.doc.entities.filter((e) => e.id === 'day_pool').length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
   made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.pools === 1 && m.sky !== 'night',
-  moments: ({ page, stage, step, frameMs, blast }) => {
+  moments: ({ page, stage, step, frameMs, blast, rewindScene, fireRewind, stepRewind, seenRewind, endRewind }) => {
     /** The `lootlight` moment's ground and where a body stands on it (measured in its `before`). */
     let lootStand = { ground: null, stand: null };
     // Sprinting (8 m/s): out over the first second, back in over the second.
@@ -22699,6 +22808,28 @@ const FLASHING_DAY = {
         sees: (_on, s) => s.lifts >= 1 && s.top > 1.5,
       },
       {
+        // The Rewind Mine (docs/GUNPLAY_SPEC.md, "Rewind Mine"; group 2, 2026-12-25), all its moments by day in two
+        // seconds: a bot 3 m ahead sent back across the view, then you, 5 m (the picture cuts to the old place, the
+        // violet edge comes and goes), then a mine that can send nobody anywhere, then one shot to pieces.
+        name: 'rewind',
+        label: 'Rewind Mines by day: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.12 },
+        bots: [[-25.4, 0, -21.2], [-23, 0, -17]],
+        before: () => rewindScene([['me', { then: [-24.4, 0, -13.5], now: [-24.4, 0, -18.5] }], [0, { then: [-22, 0, -20.8], now: [-25.4, 0, -21.2] }], [1, { then: [-23, 0, -17], now: [-23, 0, -17] }]], [[-25.4, 0, -21.2], [-24.4, 0, -18.5], [-23, 0, -17], [-25.8, 0, -16.8]]),
+        at: {
+          4: () => fireRewind([-25.4, 0, -21.2]),
+          16: () => fireRewind([-24.4, 0, -18.5]),
+          34: () => fireRewind([-23, 0, -17], { none: 1 }),
+          44: () => fireRewind([-25.8, 0, -16.8], { pop: true }),
+        },
+        stepAt: stepRewind,
+        seen: seenRewind,
+        sees: (on, s) => s.back === 2 && s.trails === 2 && s.none === 1 && s.pop === 1 && (on ? s.tints[0] > 0.5 && s.tints[0] <= 0.601 : s.tints[0] > 0.9),
+        after: endRewind,
+      },
+      {
         name: 'dusk',
         label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
         weapon: 'core.arc_caster',
@@ -22997,6 +23128,78 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       self.__botsHoldPin = setInterval(pin, 1000 / 60);
       return code;
     }, [id, on]);
+  /**
+   * Rewind Mines for a moment (`rewind`, `rewindsplit`): each of `who` (`me`, `two`, a bot's index) stands at `now` and
+   * remembers standing at `then`, given to them as written: held in place (`stage`), they count as in the air every other
+   * tick, which isn't remembered. A mine lies at each of `lie`, open, and goes off when fireRewind says so.
+   */
+  const rewindScene = async (who, lie) => {
+    await sim(page, (m) => {
+      m.rewinds = true;
+      m.projectiles = m.projectiles.filter((p) => !p.spec.rewind);
+    });
+    // (A tick, so everybody has a memory.)
+    clockErrors.push(...(await step(2)));
+    await sim(page, (m, me, [who, second]) => {
+      const bots = m.combatants().filter((c) => c.bot);
+      const of = (k) => (k === 'me' ? me : k === 'two' ? m.slots[second] : bots[k]);
+      const remember = (c, p) => {
+        c.past = new c.past.constructor();
+        c.past.write({ pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, grounded: true }, c.health, false);
+      };
+      self.__flashAt = new Map();
+      // (Whoever goes back stays there, the pin follows; and that is the oldest place they know from then on.)
+      delete m.rewind;
+      const real = m.rewind.bind(m);
+      m.rewind = (on) => {
+        const out = real(on);
+        for (const { c, to } of out) if (to) (self.__flashAt.set(c.slot, [to.x, to.y, to.z]), remember(c, [to.x, to.y, to.z]));
+        return out;
+      };
+      for (const [k, p] of who) (self.__flashAt.set(of(k).slot, p.now), remember(of(k), p.then));
+    }, [who, second]);
+    await sim(page, (m, me, [lie, spec]) => {
+      for (const p of lie) m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x: p[0], y: p[1] + 0.06, z: p[2] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity });
+    }, [lie, REWIND_SPEC]);
+    // (Over a second: they lie open, their reach's arrows about to go.)
+    clockErrors.push(...(await step(38)));
+    await page.evaluate(() => {
+      window.__rewindsBefore = { ...window.__cs.view.rewinds.counts };
+      window.__tints = [0, 0];
+    });
+  };
+  /** The mine at `p` goes off (`pop`: is shot); `none`: that bot remembers nothing. */
+  const fireRewind = (p, { pop = false, none = null } = {}) =>
+    sim(page, (m, _me, [p, pop, none]) => {
+      const mine = m.projectiles.find((q) => q.spec.rewind && Math.hypot(q.pos.x - p[0], q.pos.z - p[2]) < 0.2);
+      if (!mine) return;
+      if (none !== null) {
+        const c = m.combatants().filter((x) => x.bot)[none];
+        c.past = new c.past.constructor();
+      }
+      if (pop) mine.popped = true;
+      else mine.armAt = m.tick;
+    }, [p, pop, none]);
+  /** One frame, and how strong each view's violet edge was in it. */
+  const stepRewind = () =>
+    page.evaluate((ms) => {
+      const thrown = window.__frameClock.step(ms);
+      [window.__cs.hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)].forEach((hud, i) => (window.__tints[i] = Math.max(window.__tints[i] ?? 0, hud.rewoundOverlay().opacity)));
+      return thrown;
+    }, frameMs);
+  const seenRewind = () =>
+    page.evaluate(() => {
+      const c = window.__cs.view.rewinds.counts;
+      const b = window.__rewindsBefore;
+      return { back: c.back - b.back, none: c.none - b.none, pop: c.pop - b.pop, trails: c.trails - b.trails, tints: window.__tints };
+    });
+  const endRewind = () =>
+    sim(page, (m) => {
+      delete m.rewind;
+      self.__flashAt = undefined;
+      m.projectiles = m.projectiles.filter((p) => !p.spec.rewind);
+      m.rewinds = false;
+    });
   /** The gun room's Heavy MG Turret manned and fired by a bot, or by you (your own trigger then); `on` false: they step off. */
   const manTurret = (who, on) =>
     sim(page, (m, me, [who, on]) => {
@@ -23066,8 +23269,10 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
         else c.move = { ...c.move, pos: { x: p[0], y: p[1], z: p[2] }, velY: 0, vx: 0, vz: 0, grounded: true };
       };
       const bots = m.combatants().filter((c) => c.bot);
+      // (A moment may move somebody while it records: `self.__flashAt`, slot to place.)
+      const at = (c, p) => put(c, self.__flashAt?.get(c.slot) ?? p);
       const pin = () => {
-        put(me, mo.me);
+        at(me, mo.me);
         // (A moment may hold your health low: `self.__flashHp`, out of a real 100.)
         me.maxHealth = self.__flashHp ? 100 : 100000;
         me.health = self.__flashHp ?? 100000;
@@ -23076,12 +23281,12 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
           // (A moment may set a bot's health: `self.__flashBotHp[i]`.)
           b.maxHealth = 100000;
           b.health = self.__flashBotHp?.[i] ?? 100000;
-          put(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
+          at(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
         });
         // (Split screen: the second player 0.9 m to your side, as hard to kill and as low on health as you.)
         const two = mo.second >= 0 ? m.slots[mo.second] : null;
         if (two) {
-          put(two, mo.two ?? [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
+          at(two, mo.two ?? [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
           two.maxHealth = me.maxHealth;
           two.health = me.health;
           for (const w of two.weapons.values()) if (w.def.magazine) w.mag = w.def.magazine;
@@ -23098,7 +23303,7 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
   const blast = (at) => sim(page, (m, _me, at) => m.scenario.host.blast({ x: at[0], y: at[1], z: at[2] }, 4.5, 100, 15, null, 'core.launcher'), at);
   // The moments (a few metres apart in the scene; 2 s each, setting on then off). A moment with something to do on
   // every frame gives `stepAt(f)`: its work and the frame's step in one trip to the page (it returns the step's errors).
-  const all = (scene ? scene.moments({ page, stage, aim, step, frameMs, blast }) : [
+  const all = (scene ? scene.moments({ page, stage, aim, step, frameMs, blast, rewindScene, fireRewind, stepRewind, seenRewind, endRewind }) : [
     {
       name: 'arc',
       label: 'an arc fight up close (an Arc Turret locked on you 4.5 m off, your Arc Caster on three bots between you)',
@@ -23366,6 +23571,35 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: mountFlashes,
       sees: (_on, s) => atBarrel(s),
+    },
+    {
+      // Split screen: both players sent back by Rewind Mines in turn, twice each in two seconds (one mine where the first
+      // sent them): each view cuts from the dark to the old place, the map's lit starting room, and has its own violet edge.
+      name: 'rewindsplit',
+      label: 'two players at night, 3 m apart, each sent back twice by Rewind Mines, in turn: four violet edges and four cuts in two seconds, out of the dark into the lit starting room',
+      weapon: 'core.arc_caster',
+      me: [-1.5, 0, 8],
+      look: aim([-1.5, 0, 8], [0, 1, 14]),
+      two: [1.5, 0, 8],
+      look2: aim([1.5, 0, 8], [0, 1, 14]),
+      bots: [],
+      before: () => rewindScene([['me', { then: [-1.5, 0, 2], now: [-1.5, 0, 8] }], ['two', { then: [1.5, 0, 2], now: [1.5, 0, 8] }]], [[-1.5, 0, 8], [1.5, 0, 8]]),
+      at: {
+        4: () => fireRewind([-1.5, 0, 8]),
+        14: () => fireRewind([1.5, 0, 8]),
+        // (Onto the next one: moved up to it again, it lies there open already.)
+        ...Object.fromEntries([['me', -1.5, 24], ['two', 1.5, 34]].flatMap(([who, x, f]) => [
+          [f, () => sim(page, (m, me, [who, second, x, spec]) => {
+            self.__flashAt.set((who === 'me' ? me : m.slots[second]).slot, [x, 0, 8]);
+            m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x, y: 0.06, z: 8 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity });
+          }, [who, second, x, REWIND_SPEC])],
+          [f + 6, () => fireRewind([x, 0, 8])],
+        ])),
+      },
+      stepAt: stepRewind,
+      seen: seenRewind,
+      sees: (on, s) => s.back === 4 && s.trails === 4 && s.tints.length === 2 && s.tints.every((t) => (on ? t > 0.5 && t <= 0.601 : t > 0.9)),
+      after: endRewind,
     },
     {
       // Your own Stormvolt, burst after burst (STORMVOLT-BURST, 2026-12-23): all three bolts of a burst flash and light the
@@ -23953,6 +24187,13 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
     check(pairIn, 'a pair of machine pistols is drawn in first person: the second gun and its arm are in');
     await pairOf(false);
   }
+  // The Rewind Mine's model, which loads in real time: one lying far off until it is in.
+  if (moments.some((mo) => /^rewind/.test(mo.name))) {
+    await sim(page, (m, me, spec) => void m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.rewind', pos: { x: me.move.pos.x + 3, y: me.move.pos.y + 0.06, z: me.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: Infinity }), REWIND_SPEC);
+    const laid = await page.waitForFunction(() => { const n = window.__cs.view.scene.transformNodes.find((x) => /^rewind_\d+_dial$/.test(x.name)); return !!n && n.parent.getChildMeshes().some((x) => !/^rewind_/.test(x.name) && x.getTotalVertices() > 100); }, null, { timeout: T(30000) }).then(() => true, () => false);
+    check(laid, 'the Rewind Mine lies there as its own model');
+    await sim(page, (m) => void (m.projectiles = m.projectiles.filter((p) => !p.spec.rewind)));
+  }
   await page.evaluate(() => window.__frameClock.freeze());
   // Through the wait for players and the start countdown (nobody fires before play), on the page's clock.
   for (let i = 0; i < 40 && (await sim(page, (m) => m.phase)) !== 'playing'; i++) clockErrors.push(...(await step(15)));
@@ -23993,8 +24234,24 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       const { frames, errors: grabErrors } = await takeFrames(page, W, H);
       clockErrors.push(...grabErrors);
       const r = analyseFrames(frames, FPS);
-      // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+      // (One brightening or darkening of a wide part of the screen, however rare: judged in each player's own view with the
+      // setting on, only reported with it off, which is the player's choice.)
+      const views = split ? await page.evaluate(([w, h]) => {
+        const all = window.__cs.view.scene.getEngine().getRenderingCanvas().getBoundingClientRect();
+        const x = (v) => Math.round(((v - all.left) / all.width) * w);
+        const y = (v) => Math.round(((v - all.top) / all.height) * h);
+        return [...document.querySelectorAll('.hud-split')].map((e) => e.getBoundingClientRect()).map((r) => [x(r.left), y(r.top), x(r.right) - x(r.left), y(r.bottom) - y(r.top)]);
+      }, [W, H]) : [];
+      const byView = oneChangeByView(stats, FPS, views);
+      const whole = split ? oneChange(stats, FPS) : byView.views[0];
+      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, whole, split ? byView : whole));
+      if (on) {
+        const faults = whiteFaults(mo.name, byView);
+        check(faults.length === 0, `${mo.name}, Reduce flashing on: no single white-out or wide fade in a player's view${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+      }
+      if (split) check(views.length === seats && views.every(([a, b, c, d]) => a >= 0 && b >= 0 && c > 0 && d > 0 && a + c <= W && b + d <= H), `${mo.name}: each player's view has its place in the frame (${JSON.stringify(views)})`);
+      // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       let activity = 0;
       // (Each frame's count of samples that moved, in the report: where in the recording the moment showed, and how much.)
       const movedPer = [];
@@ -24253,6 +24510,14 @@ async function webgpuFlow() {
         .waitForFunction(() => window.__envlab.scene.meshes.filter((m) => m.name.startsWith('fadestrip_') && m.material?.isReady(m, true)).length || null, null, { timeout: T(60000) })
         .then((h) => h.jsonValue(), () => 0);
       check(fade > 0, `the grass strip's fade material is ready on WebGPU (${fade} meshes)`);
+      // Errors come back from the device a while after the call that made them (a plant with too many vertex buffers
+      // passed here unseen): a few frames more, then everything handed to the device is done, then the errors count.
+      await page.evaluate(async () => {
+        const engine = window.__envlab.scene.getEngine();
+        for (let i = 0; i < 5; i++) await new Promise((r) => window.__envlab.scene.onAfterRenderObservable.addOnce(r));
+        await engine._device.queue.onSubmittedWorkDone();
+        await new Promise((r) => setTimeout(r));
+      });
     }
     check(errors.length === 0, `no page or WebGPU errors (${errors.join('; ')})`);
   } finally {
@@ -24446,24 +24711,49 @@ async function charactersFlow(browser, part = 0) {
  * it slid back, the guard's measured underside there), the hand within reach and not slid off the guard's end.
  */
 async function supportHands(browser) {
-  // (A small page: the hands are measured, not looked at, and every pose draws 40 frames in software.)
+  // The hands are measured from the skeleton the page has prepared for the draw (handProbe.ts), not looked at. So once the
+  // page is up its frames are stepped, a sixtieth of a second each as on a 60 Hz screen, and nothing is given to the
+  // graphics: of a hold's 1.0 to 1.4 s, 44 frames, all but 0.2 s was the software renderer drawing them (LONG-FLOWS; 506 s here).
   const page = await (await browser.newContext({ viewport: { width: 96, height: 96 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.addInitScript(() => (window.__freshCheck = true));
+  await page.addInitScript(installFrameClock);
+  // (Before the page's own scripts: the engine keeps the draw calls it finds as it starts.)
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    for (const draw of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) gl[draw] = () => {};
+  });
   await page.goto(`${CLIENT}/?mode=grips&test=1`);
   await page.waitForFunction(() => window.__grips, null, { timeout: T(60000) });
+  await page.evaluate(() => {
+    window.__frameClock.freeze();
+    const turn = new MessageChannel();
+    /** Steps the page's frames until `p` is done, the page's own promises and loads getting their turn between them. */
+    window.__stepped = async (p) => {
+      let done = false;
+      const end = () => (done = true);
+      p.then(end, end);
+      const thrown = [];
+      while (!done) {
+        thrown.push(...window.__frameClock.step(1000 / 60));
+        await new Promise((r) => ((turn.port1.onmessage = r), turn.port2.postMessage(0)));
+      }
+      if (thrown.length) throw new Error(thrown[0]);
+      return p;
+    };
+  });
   const looks = await page.evaluate(() => window.__grips.looks().map((l) => l.id));
   const off = [];
   let held = 0;
   for (const look of looks) {
     // Every look on the rifle (Character Select's gun), every second on the shotgun (the longest reach), every eighth on
-    // the SMG and the sniper rifle too (about 250 s on CI).
+    // the SMG and the sniper rifle too.
     const k = looks.indexOf(look);
     for (const weapon of ['core.rifle', ...(k % 2 === 0 ? ['core.shotgun'] : []), ...(k % 8 === 0 ? ['core.smg', 'core.sniper'] : [])]) {
       const r = await page.evaluate(
         async ([l, w]) => {
-          await window.__grips.pose(l, w, 'third');
+          await window.__stepped(window.__grips.pose(l, w, 'third'));
           const d = window.__grips.drawn();
           return { at: d?.atL ?? null, s: window.__grips.support(), y: window.__grips.hold()?.support?.[1] ?? null };
         },
@@ -26952,15 +27242,18 @@ async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', s
  * panel), R3 gives them the chase camera (their own character at the wheel, in their own view too) without touching
  * the saved choice, and the left stick drives it, predicted for them as the first player's driving is. Out again,
  * their own eyes and weapon are back. The first player stays on foot, their view their own throughout.
+ *
+ * A small page: it reads where things stand and what the HUDs say, never the picture. At 1280 x 720 a frame of the two
+ * views took 5.5 s here (2.5 s now), and the drive's 34 frames were still being drawn 230 s after they were stepped:
+ * the next button waited for them (LONG-FLOWS; 512 s before, on GitHub up to 817).
  */
 async function splitscreen6Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   // The match on the page and the page's clock ours (`stepped`): the drive below is stepped a frame at a time, so the
   // buggy stops at the same place on any runner (RECUR-SS6). The second player driving in real time, with the match in
   // its worker, is `splitdrive`.
-  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true });
-  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
-  // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
+  const { context, page, errs, second, tap, stick, put, look, prompted, noted, until, state, view2, interior, mount, empty, beside } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
+  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes.
   await sim(page, (m) => void (m.phaseEndTick = Infinity));
   await empty();
   // Until the bots are held they fight, on a slow runner for a minute or more, and their crossfire wrecks the buggy
@@ -27074,10 +27367,27 @@ async function splitscreen6Flow(browser) {
     `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs, thrownAfter })})`,
   );
 
+  await context.close();
+}
+
+/**
+ * Split screen, each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"), on Cedar Lane's
+ * street: `splitscreen6`'s last check until LONG-FLOWS, in a match of its own. A small page: it reads how bright each
+ * half is on average.
+ */
+async function spliteyesFlow(browser) {
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'cedar_lane', { stepped: true, size: { width: 640, height: 360 } });
+  // No end to the match: a slow runner passes Team Deathmatch's 10 minutes, and the first player's end panel darkened
+  // their half between the eye check's two pictures (SS6-EYE, run 50895310579: 65.2 to 46.1).
+  await sim(page, (m) => void (m.phaseEndTick = Infinity));
+  // (The place in the open street where the second player got out of the buggy.)
+  const at = [1.7, 0.2, 3.47];
+  await put(second, at);
+
   // Each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"). From the same eye, the second
   // player's eye held at its most (a dark room's lift) and the first's off: only the bottom view is brighter, and between
   // frames the world's exposure is the first player's.
-  // The clock is stopped again and stepped, and the frame read off the canvas as it is drawn (grabStill). A
+  // The clock is stopped and stepped, and the frame read off the canvas as it is drawn (grabStill). A
   // page.screenshot waits for several more frames of the running game: with the graphics slowed tenfold it took 85 of its
   // 90 s (SS6-SHOT; it ran out on CI, run 50975105983). The read waits for the nine frames too: 80 s
   // slowed the same, and about 230 s on that CI runner by its pace up to the screenshot. So it has a limit of its own,
@@ -27097,7 +27407,7 @@ async function splitscreen6Flow(browser) {
     return Promise.race([read, late]).finally(() => clearTimeout(timer));
   };
   const eyeErrors = [];
-  await put(null, await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; }));
+  await put(null, at);
   await look(0, 0.4, -0.1);
   await look(1, 0.4, -0.1);
   const halves = async (what) => {
@@ -27131,6 +27441,7 @@ async function splitscreen6Flow(browser) {
     !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6 && eyeErrors.length === 0,
     `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between, eyeErrors })})`,
   );
+  check(errs.length === 0, `each view's eye adaptation: no page errors (${errs.join('; ')})`);
   await context.close();
 }
 
@@ -27504,7 +27815,8 @@ async function splitposereverseFlow(browser) {
  * mesh's world x, read inside the map's draw), and again with the per-view shadow pose off (the fault it guards).
  */
 async function splitposeshadowFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high' });
+  // (A small page, as splitpose's: it reads where the body stands in each cascade's map, never the picture.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, graphics: 'high', size: { width: 640, height: 360 } });
   // (A check at each stage: on CI the load alone takes minutes at High, and a flow is ended after 900 s with no check.)
   const loaded = await page.evaluate(() => ({ views: window.__cs.view.seats.length, own: window.__cs.view.atmosphere.seatCascadeCount }));
   check(loaded.views === 2 && loaded.own === 1, `Iron Compound at High in two views, the second player with shadow cascades of their own (${JSON.stringify(loaded)})`);
@@ -28584,8 +28896,8 @@ async function compactFour(page) {
 
 /**
  * Split screen, three and four players (docs/SPLIT_SCREEN.md, sections 2 and 11, step 3; owner, 2026-12-15: "start 3
- * and 4 player split screen"): `?seats=3` and `?seats=4` with four controllers, a match on a small map, each seat
- * its own quarter, its own HUD and character, driven by its own controller.
+ * and 4 player split screen"): the couch screen with four, through to the match it starts. The match itself, each seat
+ * its own quarter, its own HUD and character, driven by its own controller: `splitfour` and `splitscreen12` (`quarters`).
  */
 async function splitscreen11Flow(browser) {
   const pics = process.env.SPLIT_PICS;
@@ -28660,6 +28972,10 @@ async function splitscreen11Flow(browser) {
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
+}
+
+/** Four players in a match, a quarter of the screen each: `splitscreen11`'s until 2026-12-25 (LONG-FLOWS). */
+async function splitfourFlow(browser) {
   await quarters(browser, 4);
 }
 
@@ -28671,7 +28987,7 @@ async function splitscreen12Flow(browser) {
 /** `n` players (three or four) in Hostage Rescue on a small map, a quarter of the screen each. */
 async function quarters(browser, n) {
   const pics = process.env.SPLIT_PICS;
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const context = await browser.newContext({ viewport: n === 4 ? { width: 640, height: 360 } : { width: 1280, height: 720 } });
   const page = await context.newPage();
   livePages.add(page);
   const errs = [];
@@ -28686,6 +29002,12 @@ async function quarters(browser, n) {
   await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
   await holdBots(page);
   await splitPlay(page);
+  if (n === 4) {
+    // (Loaded in a small window, as four views draw slowly in software; every check is at 1280 x 720, once drawn there.)
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForFunction(() => innerWidth === 1280 && window.__cs.view.scene.getEngine().getRenderWidth() === 1280, null, { timeout: T(20000) }).catch(() => {});
+    await page.evaluate(() => new Promise((r) => window.__cs.view.scene.onAfterRenderObservable.addOnce(() => r())));
+  }
   const r = await page.evaluate((n) => {
     const c = window.__couch;
     const box = (el) => {
@@ -30151,6 +30473,48 @@ async function cardAboveVote(page, w, h, who = '') {
 }
 
 /**
+ * In the page: every HUD in `huds` as it is while its player waits for their next life (their own banner up) with a bot
+ * playing for them, and a use prompt written on purpose. What overlaps, by who plays with what. Written, read and put
+ * back in one step: the game writes all of it every frame.
+ */
+function awayWhileDown(huds) {
+  const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+  const over = (p, q) => q[2] > q[0] && Math.min(p[2], q[2]) > Math.max(p[0], q[0]) && Math.min(p[3], q[3]) > Math.max(p[1], q[1]);
+  const html = document.documentElement;
+  const touch = html.classList.contains('touch');
+  const out = [];
+  for (const [i, hud] of huds.entries()) {
+    const root = hud.root;
+    const [banner, prompt] = ['#banner', '#prompt'].map((q) => root.querySelector(q));
+    const was = [banner.textContent, banner.className, hud.bannerOwn, prompt.innerHTML, hud.waitLabel];
+    for (const [by, text] of [['keys', 'A bot plays for you. Move or press a key to take over.'], ['pad', 'A bot plays for you. Move or press a button to take over.'], ['touch', 'A bot plays for you.\nTouch the screen to take over.']]) {
+      html.classList.toggle('touch', by === 'touch');
+      for (const label of ['Respawning…', 'Down: back at the next wave']) {
+        hud.waitLabel = label;
+        hud.setStatus('playing', 60, false, null);
+        hud.setAwayLine(text);
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        const line = root.querySelector('.away-line');
+        const [at, view] = [box(line), box(root)];
+        const [x, y] = [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2];
+        // (The banner's box is as wide as the view: its words are what counts.)
+        const words = document.createRange();
+        words.selectNodeContents(banner);
+        const others = { wait: box(words), prompt: box(prompt), crosshair: [x - 10, y - 10, x + 10, y + 10] };
+        const on = Object.keys(others).filter((k) => over(at, others[k]));
+        if (on.length || !banner.classList.contains('own') || at[2] <= at[0] || at[0] < view[0] || at[2] > view[2] || at[1] < view[1] || at[3] > view[3])
+          out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}`, by, label, on, line: at, ...others, view });
+      }
+    }
+    html.classList.toggle('touch', touch);
+    hud.setAwayLine(null);
+    [banner.textContent, banner.className, hud.bannerOwn, prompt.innerHTML, hud.waitLabel] = was;
+  }
+  return out;
+}
+
+
+/**
  * The pause after a match held for a look: `ticks` of it to go, always, until the next hold or null (let go; the vote on
  * the next map follows it, sim/mapVote.ts `closeAt`). One step of the match drops the hold before and takes this one:
  * between two calls a slow page's match went on to the next map (CI, 2026-12-24).
@@ -30170,7 +30534,8 @@ const holdPause = (page, ticks) =>
  */
 async function hudInViews(page, n) {
   const size = page.viewportSize();
-  const bad = { cam: [], alt: [], shield: [] };
+  const bad = { cam: [], alt: [], shield: [], wait: [] };
+  await page.evaluate(`window.awayWhileDown = ${awayWhileDown}`);
   for (const [w, h, cams] of [[1280, 720, true], [960, 540, false], [844, 390, true], [640, 360, false]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
@@ -30278,13 +30643,14 @@ async function hudInViews(page, n) {
         }
         return out;
       })();
-      done({ cam, alt, shield });
+      done({ cam, alt, shield, wait: awayWhileDown([window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)]) });
     }))), cams);
-    for (const k of ['cam', 'alt', 'shield']) bad[k].push(...seen[k]);
+    for (const k of ['cam', 'alt', 'shield', 'wait']) bad[k].push(...seen[k]);
   }
   check(bad.cam.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad.cam)})`);
   check(bad.alt.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad.alt)})`);
   check(bad.shield.length === 0, `${n} players: a shield's hint and wear stand whole in each view, clear of health and the crosshair, and the use prompt clear of them (${JSON.stringify(bad.shield)})`);
+  check(bad.wait.length === 0, `${n} players: down and idle, the line that a bot plays for you is clear of your own wait, of a use prompt and of the crosshair in each view, by keys, controller and touch (${JSON.stringify(bad.wait)})`);
   await shieldTriggers(page, n);
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
@@ -33895,12 +34261,29 @@ async function chathostFlow(browser) {
     const away = await line();
     check(quiet && away?.text === 'A bot plays for you. Move or press a key to take over.' && !away.on.length && away.inside, `chat: an idle friend's own page says that a bot plays for them and how to take over (${quiet}, ${JSON.stringify(away)})`);
     await pic(friend, 'away-line');
+    // The same while they wait for their next life, whose line stands above: a prompt written on purpose is not on it (AWAY-LINE-PROMPT).
+    const down = await friend.evaluate(`(${awayWhileDown})([window.__cs.hud])`);
+    check(down.length === 0, `chat: down and idle, that line is clear of the wait, of a use prompt and of the crosshair, by keys, controller and touch (${JSON.stringify(down)})`);
+    // Whoever is idle can be written to: with nobody else in the match, Enter opens the box all the same (CHAT-TO-IDLE).
+    await playWithoutMouse(host);
+    await host.keyboard.press('Enter');
+    const opened = await host.waitForFunction(() => window.__cs.chatBox.open, null, { polling: 100, timeout: T(10000) }).then(() => true, () => false);
+    if (opened) {
+      await host.keyboard.type('are you there');
+      await host.keyboard.press('Enter');
+    }
+    const still = await host.evaluate((s) => window.__cs.hud.rosterOf(s)?.aw, at);
+    check(opened && still === 'Friend' && (await sees(friend, 'Hosty: are you there', T(opened ? 90000 : 0))), `chat: Enter opens the box for an idle friend, the only other person, and they get the line (${opened}, ${still}, ${await lines(friend)})`);
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
+    // (The pause menu, as in `chat`: a page with no touch screen looks at its menu only when it hears of the mouse. A host
+    // that had drawn a frame since touch play came on counted as in play, so Esc opened nothing: run 51881054459. One that
+    // hadn't has not been in play yet, and there Esc brings the menu.)
     await host.evaluate(() => {
       if (document.pointerLockElement) document.exitPointerLock();
       window.__cs.input.setTouchEngaged(true);
       window.__cs.input.setTouchEngaged(false);
+      document.dispatchEvent(new Event('pointerlockchange'));
     });
     if (await host.evaluate(() => document.getElementById('pause').hidden)) await host.keyboard.press('Escape');
     await host.waitForFunction(() => !document.getElementById('pause').hidden && document.querySelector('#pause .pause-tabs [data-tab="match"]'), null, { polling: 200, timeout: T(30000) }).catch(() => {});
@@ -33911,6 +34294,9 @@ async function chathostFlow(browser) {
     const cardName = await host.evaluate(() => document.getElementById('player-card')?.textContent ?? '');
     check(kick && /Friend/.test(cardName) && !/\(away\)/.test(cardName), `chat: the host sees Mute chat and Kick on a friend's card, idle as they are, with their name (${kick}, ${cardName.slice(0, 80)})`);
     await pic(host, 'kick-card');
+    // A line of theirs has their name as it is, also while the board says "(away)" (AWAY-CHAT).
+    await friend.evaluate(() => window.__cs.transport.sendChat('sent while away', false));
+    check(await sees(host, 'Friend: sent while away'), `chat: a line of an idle friend has their name without "(away)" (${await lines(host)})`);
     // Any key takes over, and the line goes as the roster says it.
     await friend.keyboard.press('j');
     const back = await friend.waitForFunction(() => window.__cs.hud.rosterOf(window.__cs.slot)?.bot === false && document.querySelector('#hud > .away-line').hidden, null, { polling: 100, timeout: T(15000) }).then(() => true, () => false);
@@ -34045,14 +34431,8 @@ async function hostgameFlow(browser) {
   await friend.context().close();
 }
 
-/**
- * Host controls (pause menu → Match): offline, change the bots live, end and
- * restart, then change map; in Host game, change map with a friend who comes
- * along to the new map by themselves.
- */
-async function hostcontrolsFlow(browser) {
-  const errors = [];
-  const playing = () => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown';
+/** Host controls, the hands of `hostcontrols` and `hostfriend`: the Host tab, the map picker, the rotation, End match. */
+function hostHands() {
   /** The Host tab's controls, with the pause menu up (a match opens in play since 2026-11-19: Esc brings the menu). */
   const openPanel = async (page) => {
     if (await page.evaluate(() => document.getElementById('pause').hidden)) {
@@ -34094,6 +34474,17 @@ async function hostcontrolsFlow(browser) {
   });
   /** The end-of-match scoreboard's line under its title (the overlay's, or the pause menu's board while it's open). */
   const boardNote = (page, re) => page.waitForFunction((src) => [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].some((n) => new RegExp(src).test(n.textContent ?? '')), re.source, { timeout: T(20000) }).then(() => true, () => false);
+  return { openPanel, pickMap, queueMap, endMatch, boardNote };
+}
+
+/**
+ * Host controls (pause menu → Match), offline: change the bots live, end and restart, change map, and the rotation.
+ * With a friend in: `hostfriend`.
+ */
+async function hostcontrolsFlow(browser) {
+  const errors = [];
+  const playing = () => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown';
+  const { openPanel, pickMap, queueMap, endMatch, boardNote } = hostHands();
 
   // Offline: the player runs the match. The host's "Vote on the next map" is off in this flow (the plain rotation and
   // replay are what it checks; the flow `party` has the vote).
@@ -34405,12 +34796,65 @@ async function hostcontrolsFlow(browser) {
   check(moved && after.n === 6 && after.skill === 'hard' && after.knight, `the match restarts on the new map with the same players and bots, the named bot too (${JSON.stringify(after)})`);
   await page.context().close();
 
-  // Host game: the host changes map; the friend comes along without a new code.
+  const solo = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+  solo.on('pageerror', (e) => errors.push(`rotation: ${e.message}`));
+  await solo.addInitScript(() => localStorage.setItem('cs.mapVote', '0'));
+  await solo.goto(`${CLIENT}/?offline=arena`, { waitUntil: 'domcontentloaded' });
+  await solo.waitForFunction(playing, null, { timeout: T(60000) });
+  await noTimeLimit(solo);
+  // Offline, the map rotation: queue a map, end the match, and after the scoreboard it goes there instead of replaying.
+  const empty = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
+  check(/^Empty/.test(empty), `an empty rotation replays the map (${empty})`);
+  const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
+  check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
+  check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
+  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
+  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
+  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
+  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
+  await solo.evaluate(() => {
+    const t0 = performance.now();
+    const seen = (window.__endSeen = { log: [], gap: 0 });
+    let last = '';
+    let at = t0;
+    const look = () => {
+      const now = performance.now();
+      seen.gap = Math.max(seen.gap, Math.round(now - at));
+      at = now;
+      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
+      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
+      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
+      last = st;
+      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await endMatch(solo);
+  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
+  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
+  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
+  const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
+  await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
+  const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
+  check(rotated && kept === 'Next up: Void Yard · Deathmatch', `after the scoreboard the match travels to the queued map, and the rotation stays (${kept})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await solo.context().close();
+}
+
+/**
+ * Host controls in Host game: Restart with these with a friend in, a change of map and the rotation, the friend coming
+ * along to each by themselves. The middle of `hostcontrols` until LONG-FLOWS (377 s here together, 534 on GitHub).
+ */
+async function hostfriendFlow(browser) {
+  const errors = [];
+  const playing = () => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown';
+  const { openPanel, pickMap, queueMap, endMatch } = hostHands();
   const PEER_PORT = await pickPort('E2E_PEER_PORT', 9077);
   start('pnpm', ['--filter', '@tiletrigger/server', 'hub'], { PORT: String(PEER_PORT), HOST: '127.0.0.1' });
   await sleep(5000);
   const peer = `&hub=127.0.0.1:${PEER_PORT}`;
-  const host = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  // (Two matches drawn at once, both in small windows: what the pages say is read, not how they look.)
+  const host = await (await browser.newContext({ viewport: { width: 480, height: 270 } })).newPage();
   host.on('pageerror', (e) => errors.push(`host: ${e.message}`));
   await host.addInitScript(() => (localStorage.setItem('cs.name', 'Hosty'), localStorage.setItem('cs.mapVote', '0')));
   await host.goto(`${CLIENT}/?offline=arena${peer}`, { waitUntil: 'domcontentloaded' });
@@ -34488,51 +34932,7 @@ async function hostcontrolsFlow(browser) {
   }
   await host.context().close();
   await friend.context().close();
-
-  // After Host game (a match left loading here slowed the friend's rejoin above).
-  const solo = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
-  solo.on('pageerror', (e) => errors.push(`rotation: ${e.message}`));
-  await solo.addInitScript(() => localStorage.setItem('cs.mapVote', '0'));
-  await solo.goto(`${CLIENT}/?offline=arena`, { waitUntil: 'domcontentloaded' });
-  await solo.waitForFunction(playing, null, { timeout: T(60000) });
-  await noTimeLimit(solo);
-  // Offline, the map rotation: queue a map, end the match, and after the scoreboard it goes there instead of replaying.
-  const empty = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
-  check(/^Empty/.test(empty), `an empty rotation replays the map (${empty})`);
-  const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
-  check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
-  check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
-  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
-  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
-  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
-  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
-  await solo.evaluate(() => {
-    const t0 = performance.now();
-    const seen = (window.__endSeen = { log: [], gap: 0 });
-    let last = '';
-    let at = t0;
-    const look = () => {
-      const now = performance.now();
-      seen.gap = Math.max(seen.gap, Math.round(now - at));
-      at = now;
-      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
-      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
-      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
-      last = st;
-      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-  });
-  await endMatch(solo);
-  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
-  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
-  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
-  const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
-  await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
-  const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
-  check(rotated && kept === 'Next up: Void Yard · Deathmatch', `after the scoreboard the match travels to the queued map, and the rotation stays (${kept})`);
-  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
-  await solo.context().close();
+  check(errors.length === 0, `Host game: no page errors (${errors.join('; ')})`);
 }
 
 /**
@@ -35039,7 +35439,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

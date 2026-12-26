@@ -1,8 +1,9 @@
 import { getProp } from '../content/props.ts';
-import { envTilts, getEnvSpecies, isEnvModel } from '../content/environment.ts';
+import { envTilts, envVariant, getEnvSpecies, isEnvModel, type EnvSpeciesData, type EnvVariantData } from '../content/environment.ts';
 import type { Vec3 } from '../math.ts';
 import { coreCatalog, type TileCatalog } from './catalog.ts';
-import { blockBoxes, buildMapGeometry, propBoxes, type WorldBox } from './geometry.ts';
+import { environmentPlacements, placementShapes } from './environment.ts';
+import { blockBoxes, boxFootprint, buildMapGeometry, propBoxes, yawXZ, type WorldBox } from './geometry.ts';
 import { withPathsLaid } from './paths.ts';
 import { PLAYER } from '../sim/constants.ts';
 import type { LightEntity, LightFixture, MapDocument, PropEntity } from './schema.ts';
@@ -28,6 +29,8 @@ export const MAX_PROP_TILT = (25 * Math.PI) / 180;
 export const FLOAT_TOLERANCE = 0.2;
 /** How far a prop's base may be sunk into what it stands on (metres). */
 const SUNK = 0.1;
+/** How far over a prop's bed what carries it ends at least (metres): a floor level with the ground does (settledPropY beds 3 cm under that). */
+export const OVER_BED = 0.02;
 
 /** The centre and the four corners of a prop's footprint (corners pulled in a little: models rarely fill their box). */
 export function propFootprint(e: Pick<PropEntity, 'model' | 'position' | 'yaw' | 'scale'>): [number, number][] {
@@ -61,8 +64,47 @@ export function settledPropY(t: TerrainData, e: Pick<PropEntity, 'model' | 'posi
     const h = terrainHeightAt(t, x, z);
     if (h !== null) low = Math.min(low, h);
   }
-  // A hair lower still, so the edge never shows a gap on bumpy ground.
-  return Math.round((low - 0.03) * 100) / 100;
+  return bedded(low);
+}
+
+/** The base of a thing bedded into ground at `y`: a hair lower still, so the edge never shows a gap on bumpy ground. */
+const bedded = (y: number): number => Math.round((y - 0.03) * 100) / 100;
+
+/** Where a prop beds at its x and z (its base's height), or null off the terrain. */
+export type Beds = (e: Pick<PropEntity, 'model' | 'position' | 'yaw' | 'scale'>) => number | null;
+const bedsKept = new WeakMap<MapDocument, { catalog: TileCatalog; beds: Beds }>();
+
+/**
+ * Where props bed on a map with its set pieces expanded (MapMaker's view of it), as its document keeps their heights:
+ * on the ground with the pads its buildings level round them in it (a crate set down beside a house on a hill sank half
+ * a metre into the pad), and where the ground as made comes up through a floor and play keeps it under that floor
+ * (terrainUnderFloors), just under the floor's top: the floor carries them, as any other does (an armchair dragged
+ * across its room climbed onto ground nobody sees). The paths stay out: rebedProps moves props with those at every load.
+ */
+export function bedsOn(map: MapDocument, catalog: TileCatalog = coreCatalog): Beds {
+  const kept = bedsKept.get(map);
+  if (kept?.catalog === catalog) return kept.beds;
+  const t = map.terrain;
+  let play: { floors: BoxesByPlace; ground: TerrainData } | null = null;
+  const beds: Beds = (e) => {
+    const bed = t && settledPropY(t, e);
+    if (!t || bed === null) return null;
+    if (!play) {
+      const boxes = buildMapGeometry(map, catalog);
+      play = { floors: new BoxesByPlace(floorsOverGround(boxes, mapGroundBores(map, catalog).tiles)), ground: terrainUnderFloors(map, boxes, catalog)! };
+    }
+    // What is higher there in play: the ground, or the floor it was kept under. (A slab too small to hold a point of the
+    // terrain pulls no ground down: it lies buried, and things stand on the lawn over it.)
+    const shown = settledPropY(play.ground, e)!;
+    if (shown >= bed) return bed;
+    const [x, , z] = e.position;
+    const made = terrainHeightAt(t, x, z)!;
+    let top = -Infinity;
+    for (const b of play.floors.at(x, z)) if (b.max[1] > shown + OVER_BED && b.max[1] < made + FLOOR_GAP && isOver(b, x, z)) top = Math.max(top, b.max[1]);
+    return top === -Infinity ? bed : Math.min(bed, bedded(top - FLOOR_GAP));
+  };
+  bedsKept.set(map, { catalog, beds });
+  return beds;
 }
 
 /** Ground normal under a point (from the slope across `span` metres), leaning at most `maxTilt`; null off the terrain. */
@@ -126,7 +168,7 @@ export function supportUnder(boxes: readonly WorldBox[], x: number, z: number, y
  */
 export function carriedOn(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'position'>, bed: number, may?: (b: WorldBox) => boolean): number | null {
   const top = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id, may);
-  return top > bed + 0.05 && top >= e.position[1] - FLOAT_TOLERANCE ? top : null;
+  return top > bed + OVER_BED && top >= e.position[1] - FLOAT_TOLERANCE ? top : null;
 }
 
 /**
@@ -137,20 +179,71 @@ export function underfoot(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' |
   const [x, y, z] = e.position;
   const off = (b: WorldBox) => Math.abs(b.max[1] - y);
   return boxes
-    .filter((b) => b.sourceId !== e.id && b.kind !== 'barrier' && b.max[1] <= y + SUNK && b.max[1] >= y - FLOAT_TOLERANCE && b.max[1] > bed + 0.05 && isOver(b, x, z))
+    .filter((b) => b.sourceId !== e.id && b.kind !== 'barrier' && b.max[1] <= y + SUNK && b.max[1] >= y - FLOAT_TOLERANCE && b.max[1] > bed + OVER_BED && isOver(b, x, z))
     .sort((a, b) => off(a) - off(b));
 }
 
-/**
- * Props standing over terrain with a visible gap under them: nothing below
- * (floor, block, another prop) holds them up and they sit more than
- * FLOAT_TOLERANCE above the lowest ground under their footprint. Props well
- * above the ground (more than 3 m) are taken to be deliberate (hung lamps,
- * signs) and left alone.
- */
-/** Everything a prop can stand on: floors, blocks and other props (a set piece's floors: only of the map with its set pieces expanded). */
+/** Everything a prop can stand on: floors, blocks, other props and solid plants (a set piece's floors: only of the map with its set pieces expanded). */
 export function supportBoxes(map: MapDocument): WorldBox[] {
-  return [...buildMapGeometry(map), ...blockBoxes(map), ...blockBoxes(map, true), ...propBoxes(map), ...propBoxes(map, true)];
+  return [...buildMapGeometry(map), ...blockBoxes(map), ...blockBoxes(map, true), ...propBoxes(map), ...propBoxes(map, true), ...plantBoxes(map)];
+}
+
+/** A box about a plant's own place, before its scale and turn. */
+type Stand = Pick<WorldBox, 'min' | 'max'>;
+const stands = new WeakMap<EnvVariantData, readonly Stand[]>();
+
+/** How high a round-shaped body of these corners (flat xyz) is over a place: the highest triangle between any three of them there. */
+function heightOver(p: readonly number[], x: number, z: number): number {
+  let best = -Infinity;
+  for (let i = 0; i < p.length; i += 3) {
+    for (let j = i + 3; j < p.length; j += 3) {
+      for (let k = j + 3; k < p.length; k += 3) {
+        const [ax, az, bx, bz] = [p[j]! - p[i]!, p[j + 2]! - p[i + 2]!, p[k]! - p[i]!, p[k + 2]! - p[i + 2]!];
+        const area = ax * bz - bx * az;
+        if (Math.abs(area) < 1e-9) continue;
+        const u = ((x - p[i]!) * bz - bx * (z - p[i + 2]!)) / area;
+        const v = (ax * (z - p[i + 2]!) - (x - p[i]!) * az) / area;
+        if (u >= 0 && v >= 0 && u + v <= 1) best = Math.max(best, p[i + 1]! + u * (p[j + 1]! - p[i + 1]!) + v * (p[k + 1]! - p[i + 1]!));
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * What a species' solid shapes (map/environment.ts) offer to stand on: a box round each, as high as the shape is over the
+ * box's middle, for a log is thicker at one end and a boulder is round. Not limbs, which only stop shots, nor a cliff.
+ */
+function plantStands(species: EnvSpeciesData, v: EnvVariantData): readonly Stand[] {
+  const kept = stands.get(v);
+  if (kept) return kept;
+  const out: Stand[] = [];
+  for (const sh of placementShapes({ id: '', kind: 'prop', model: species.id, variant: v.index, position: [0, 0, 0], yaw: 0, scale: 1, solid: true, tint: null }, species)) {
+    if (sh.blocks !== 'all' || sh.kind === 'mesh') continue;
+    const points = sh.kind === 'hull' ? sh.points : [sh.a, sh.b].flatMap(([x, y, z]) => [x - sh.r, y - sh.r, z - sh.r, x + sh.r, y + sh.r, z + sh.r]);
+    const along = (axis: number) => points.filter((_, i) => i % 3 === axis);
+    const [xs, ys, zs] = [along(0), along(1), along(2)];
+    const min: Stand['min'] = [Math.min(...xs), Math.min(...ys), Math.min(...zs)];
+    const max: Stand['max'] = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
+    if (sh.kind === 'hull') max[1] = Math.max(min[1], heightOver(points, (min[0] + max[0]) / 2, (min[2] + max[2]) / 2));
+    out.push({ min, max });
+  }
+  stands.set(v, out);
+  return out;
+}
+
+/** The solid plants of a map as boxes, scaled and turned with them. */
+function plantBoxes(map: MapDocument): WorldBox[] {
+  return environmentPlacements(map).flatMap(({ e, species }) =>
+    plantStands(species, envVariant(species, e.variant)).map(({ min, max }): WorldBox => {
+      const [px, py, pz] = e.position;
+      const s = e.scale;
+      const [x, z] = yawXZ(((min[0] + max[0]) / 2) * s, ((min[2] + max[2]) / 2) * s, e.yaw);
+      const hw = ((max[0] - min[0]) / 2) * s;
+      const hd = ((max[2] - min[2]) / 2) * s;
+      return { min: [px + x - hw, py + min[1] * s, pz + z - hd], max: [px + x + hw, py + max[1] * s, pz + z + hd], kind: 'prop', sourceId: e.id, yaw: e.yaw };
+    }),
+  );
 }
 
 /** Side of a cell of the lookup below (metres). */
@@ -168,6 +261,16 @@ export class BoxesByPlace {
     if (!this.cells && ++this.asked <= 8) return this.boxes;
     this.cells ??= this.sorted();
     return this.cells.get(placeKey(Math.floor(x / PLACE), Math.floor(z / PLACE))) ?? [];
+  }
+
+  /** Those that can be within `r` of a point; one may come twice. (Sorted at once: who asks for them goes over them again and again.) */
+  round(x: number, z: number, r: number): readonly WorldBox[] {
+    const cells = (this.cells ??= this.sorted());
+    const out: WorldBox[] = [];
+    for (let i = Math.floor((x - r) / PLACE); i <= Math.floor((x + r) / PLACE); i++) {
+      for (let j = Math.floor((z - r) / PLACE); j <= Math.floor((z + r) / PLACE); j++) out.push(...(cells.get(placeKey(i, j)) ?? []));
+    }
+    return out;
   }
 
   private sorted(): Map<number, WorldBox[]> {
@@ -193,19 +296,117 @@ export class BoxesByPlace {
   }
 }
 
-export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map)): { id: string; gap: number }[] {
-  const t = map.terrain;
-  if (!t) return [];
+/** The part two outlines on the ground share (both convex, corners in order; `into`'s sides cut `shape`), as its corners. */
+function shared(shape: readonly [number, number][], into: readonly [number, number][]): [number, number][] {
+  let out = [...shape];
+  // (Which way round `into` goes.)
+  const turn = Math.sign(into.reduce((sum, [x, z], i) => sum + x * into[(i + 1) % into.length]![1] - into[(i + 1) % into.length]![0] * z, 0)) || 1;
+  into.forEach(([ax, az], i) => {
+    const [bx, bz] = into[(i + 1) % into.length]!;
+    const inside = ([x, z]: [number, number]) => turn * ((bx - ax) * (z - az) - (bz - az) * (x - ax));
+    out = out.flatMap((p, k) => {
+      const q = out[(k + 1) % out.length]!;
+      const [d, f] = [inside(p), inside(q)];
+      const cut: [number, number][] = d * f < 0 ? [[p[0] + ((q[0] - p[0]) * d) / (d - f), p[1] + ((q[1] - p[1]) * d) / (d - f)]] : [];
+      return d >= 0 ? [p, ...cut] : cut;
+    });
+  });
+  return out;
+}
+
+/**
+ * Whether a prop rests on things to either side of it with nothing under its middle (a roof on two walls, a plank on two
+ * crates): places where its own boxes lie on another's top (within FLOAT_TOLERANCE; more than the ground: over `bed`) all
+ * round its middle, so that it can't tip. On one side only it would.
+ */
+export function restsAcross(places: BoxesByPlace, e: Pick<PropEntity, 'id' | 'model' | 'position' | 'scale'>, bed: number): boolean {
+  const def = getProp(e.model);
+  if (!def || (!def.collision && !isEnvModel(e.model))) return false;
+  const [x, , z] = e.position;
+  const boxes = places.round(x, z, (Math.hypot(def.size[0], def.size[2]) * e.scale) / 2 + 0.1);
+  // (What slopes carries nothing here: a box's top and underside are read as if it lay level.)
+  const own = boxes.filter((b) => b.sourceId === e.id && !b.pitch && !b.roll);
+  const round: number[] = [];
+  for (const o of own) {
+    const under = boxFootprint(o);
+    const reach = Math.hypot(o.max[0] - o.min[0], o.max[2] - o.min[2]) / 2;
+    for (const b of boxes) {
+      const top = b.max[1];
+      if (Math.abs(top - o.min[1]) > FLOAT_TOLERANCE || top <= bed + OVER_BED || b.kind === 'barrier' || b.sourceId === e.id || b.pitch || b.roll) continue;
+      const far = reach + Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]) / 2;
+      if (Math.hypot((b.min[0] + b.max[0] - o.min[0] - o.max[0]) / 2, (b.min[2] + b.max[2] - o.min[2] - o.max[2]) / 2) > far) continue;
+      for (const [px, pz] of shared(under, boxFootprint(b))) round.push(Math.atan2(pz - z, px - x));
+    }
+  }
+  // Its middle lies among those places if no half of what is round it is without one.
+  round.sort((a, b) => a - b);
+  return round.length > 2 && round.every((a, i) => (i ? a - round[i - 1]! : a + 2 * Math.PI - round[round.length - 1]!) < Math.PI - 1e-6);
+}
+
+/** What is fastened to a wall lies this close to it or closer; what hangs from a ceiling, its top (metres). */
+const WALL_REACH = 0.1;
+const CEILING_REACH = 0.3;
+/** What has a body of its own hangs only if it is as flat as a board (metres). */
+const FLAT = 0.2;
+
+/**
+ * Whether a prop is fastened where it is, by its place alone: its back or its face against something upright (a banner, a
+ * board, a lamp on a wall), both its ends (a window in its opening), or its top at a ceiling. Only what is walked through or
+ * flat, and upright: a crate, a bed or a bush with its back to a wall stands there, a rug beside one lies there. (Counted
+ * 2026-12-25 on copies of the 49 maps with ground: "Settle all" moves none of the 113 props that hang; each of 3,542
+ * standing ones lifted by half a metre comes down again but 112: rails under a train, wall shelves, fences, some plants.)
+ */
+export function hangsThere(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' | 'model' | 'position' | 'yaw' | 'scale'>): boolean {
+  const def = getProp(e.model);
+  if (!def || isEnvModel(e.model) || (def.collision && Math.min(def.size[0], def.size[2]) * e.scale > FLAT)) return false;
+  const [x, y, z] = e.position;
+  const top = y + def.size[1] * e.scale;
+  if (ceilingOver(boxes, x, z, top - 0.05, HANGING_PROPS.has(e.model) ? HANG_REACH : CEILING_REACH, e.id) !== null) return true;
+  // What lies flat (a rug, a grave) hangs on no wall.
+  if (def.size[1] < Math.min(def.size[0], def.size[2]) / 5) return false;
+  // (isOver has 5 cm to spare of its own.)
+  const out = WALL_REACH - 0.05;
+  const hx = (def.size[0] * e.scale) / 2 + out;
+  const hz = (def.size[2] * e.scale) / 2 + out;
+  const c = Math.cos(e.yaw);
+  const s = Math.sin(e.yaw);
+  const mid = (y + top) / 2;
+  let left = false;
+  let right = false;
+  for (const b of boxes) {
+    if (b.min[1] > mid || b.max[1] < mid || b.kind === 'barrier' || b.sourceId === e.id) continue;
+    if (isOver(b, x - hz * s, z - hz * c) || isOver(b, x + hz * s, z + hz * c)) return true;
+    // Between two walls, not between two others of its kind (a row of rails).
+    if (b.kind === 'prop') continue;
+    left ||= isOver(b, x - hx * c, z + hx * s);
+    right ||= isOver(b, x + hx * c, z - hx * s);
+    if (left && right) return true;
+  }
+  return false;
+}
+
+/**
+ * Props standing over terrain with a visible gap under them: nothing below
+ * (floor, block, another prop) or to either side (restsAcross) holds them up
+ * and they sit more than FLOAT_TOLERANCE above the lowest ground under their
+ * footprint. Props well above the ground (more than 3 m) are taken to be
+ * deliberate (hung lamps, signs) and left alone, and so is what hangs on
+ * something (`hung`: that too).
+ */
+export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map), hung = false, beds: Beds = bedsOn(map)): { id: string; gap: number }[] {
+  if (!map.terrain) return [];
+  const places = new BoxesByPlace(boxes);
   const out: { id: string; gap: number }[] = [];
   for (const e of map.entities) {
     if (e.kind !== 'prop') continue;
     // A set piece's parts stand where the piece puts them (a board hung on a classroom's wall); MapMaker can't settle them.
     if (e.id.startsWith('sp_')) continue;
-    const ground = settledPropY(t, e);
+    const ground = beds(e);
     if (ground === null) continue;
     const gap = e.position[1] - (ground + 0.03);
     if (gap <= FLOAT_TOLERANCE || gap > 3) continue;
     if (supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id) > e.position[1] - FLOAT_TOLERANCE) continue;
+    if (restsAcross(places, e, ground) || (!hung && hangsThere(boxes, e))) continue;
     out.push({ id: e.id, gap: Math.round(gap * 100) / 100 });
   }
   return out;
@@ -352,6 +553,18 @@ export function hungPropLift(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id
  * was.
  */
 export const FLOOR_REACH = 3;
+/** How far under a floor's top the ground stays along its edges (under the rest of it: under the slab). */
+const FLOOR_GAP = 0.05;
+
+/**
+ * The floors play keeps the ground under, highest first: ground lowered under an upper floor may then reach a lower
+ * one, and goes under that too in the same pass (so a second pass changes nothing). `buried`: a buried tunnel's own
+ * floors pull no ground down (the hill stays over them).
+ */
+function floorsOverGround(boxes: readonly WorldBox[], buried: ReadonlySet<string>): WorldBox[] {
+  return boxes.filter((b) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && !buried.has(b.sourceId)).sort((a, b) => b.max[1] - a.max[1]);
+}
+
 export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] = buildMapGeometry(map), catalog: TileCatalog = coreCatalog): TerrainData | null {
   if (!map.terrain) return map.terrain;
   // Buried tunnels (groundBore.ts): the ground comes down at their mouths, and their own floors pull no ground under
@@ -361,9 +574,7 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
   let heights: number[] | null = null;
   const s = t.spacing;
   const cm = (y: number) => Math.floor((y - t.baseY) * 100);
-  // Highest floors first: ground lowered under an upper floor may then reach a lower one, and goes under that
-  // too in the same pass (so a second pass changes nothing).
-  const floors = boxes.filter((b) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && !bores.tiles.has(b.sourceId)).sort((a, b) => b.max[1] - a.max[1]);
+  const floors = floorsOverGround(boxes, bores.tiles);
   // (A buried piece's own low parts are no steps to bring the ground up to.)
   const foot = stepFootVertices(t, bores.tiles.size ? boxes.filter((b) => !bores.tiles.has(b.sourceId)) : boxes);
   for (const b of floors) {
@@ -383,9 +594,9 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
         const y = t.baseY + h / 100;
         // The edge at a step's foot (a flight starting on the floor's edge) stays only STEP_GAP under the top.
         const footBase = edge ? foot.get(i) : undefined;
-        const gap = footBase !== undefined && Math.abs(top - footBase) < 0.06 ? STEP_GAP : 0.05;
+        const gap = footBase !== undefined && Math.abs(top - footBase) < 0.06 ? STEP_GAP : FLOOR_GAP;
         if (y <= top - gap + 1e-6 || y > top + FLOOR_REACH) continue;
-        const want = cm(edge ? top - gap : Math.min(top - 0.05, b.min[1] - 0.02));
+        const want = cm(edge ? top - gap : Math.min(top - FLOOR_GAP, b.min[1] - 0.02));
         if (h > want) {
           heights ??= [...t.heights];
           heights[i] = want;

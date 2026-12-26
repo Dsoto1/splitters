@@ -8,10 +8,57 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
+- The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
+- MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
+- St. Jasper's Military Academy: beside the arches of Harlan Pryce's low west wing the wall ends on one stone foot, no longer on two short ends that looked like loose stubs.
+- St. Jasper's Military Academy: an assault course along the drill field's west side, with hurdles, balancing logs, a climbing wall and a ramp, and at its end a red rappelling tower: stairs inside, a deck to look from, and a drop down the worn red wall onto pebbles.
+- MapMaker: a rappelling tower among the towers: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a bed of pebbles below; and the wall's worn red boards as a material of their own.
+- MapMaker: a set piece without rooms or stairs of its own (a porch, a bandstand, a corner tower) has a Height on its card, so it can stand on a slope or in a dip.
+- MapMaker: the outline round a selected building on a slope stands at the building's own floor, not at its level's.
+- The milky glass in oak doors no longer shows wood grain.
+- MapMaker: the Square Corner Tower's door has a true round arch of stones; St. Jasper's two towers show it.
+- St. Jasper's Military Academy: no stub of pale skirting beside the chapel's two stair towers.
+- St. Jasper's Military Academy: the steps of the halls' stairs can be told apart on Low.
+- MapMaker: the Stair End Bay has a sash window over its door, in line with the one above, instead of one wide bare pane; St. Jasper's halls show it.
+- St. Jasper's Military Academy: the rows in the classrooms stand far enough apart for every body size.
+- St. Jasper's Military Academy: the teacher's desks stand across the corner, with room behind them and to the board.
+- MapMaker: the corridor between an academy hall's cadet rooms takes a colour with one click on its wall, both sides at once.
+- MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
+- Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
+- St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
+- Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
+- Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
+- Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
+- Fixed: about two seconds into a match on a big map, the picture stood still for a moment (St. Jasper's Military Academy, Backwoods, Market Town).
+- **New grenade: the Rewind Mine** (for now only as a pickup you place in MapMaker): whoever steps on it, you too, goes back to where they were 3 seconds ago, with the health they had then; shoot it to break it.
+- Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.
+- MapMaker: the Barracks Centre has new choices: one open hallway on every floor instead of shut fire doors across it, cadets' rooms in place of the two upper offices, and a small lounge by the ground floor's stair. Barracks already on a map stay as they are.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
+- On a bad connection, a weapon or vehicle whose model doesn't arrive shows as a plain shape of the right size and changes to the real one as soon as it comes, in your hands too.
+- The Tank's cannon and the Speeder's guns show today's vehicles in the kill feed, not the old ones.
+- Bots under fire no longer slide into cover over a mine they know of (Gravity Inverter, Proximity Mine).
+- Fixed: a party mate who goes idle in a free-for-all keeps the friendly name, marker and scoreboard mark.
+- Fixed: an idle player, a bot playing for them, counts when the next map or the vote's maps are picked for the number of people here, and in the host's team counts; a map too small for everyone could come up.
+- MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).
+- Fixed: in MapMaker's palette the Side Stair shows its flights, no longer the wall behind them.
+- Fixed: in MapMaker a log lying on other logs, or a thing standing on a boulder, no longer counts as "floating", and "Settle" leaves it there.
+- Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", nor a roof that rests on its walls, and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor, and things on a floor level with the lawn are no longer pressed into it.
+- Fixed: MapMaker's posts along an open side stand in one line with those at its corners, inside the building; and a straight stair or a dug basement no longer leaves "outside the footprint" in the problem list.
+- The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.
+- Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
+- Fixed: a hip roof from MapMaker's Build tool has straight edges with a board along each, no longer teeth like a saw, and is closed at the eaves. Houses already on a map get it with their next edit and keep their paint.
+- Fixed: in MapMaker, Twin windows and Twin sash windows stay whole where an inner wall meets the wall between them; they were cut to half windows without frames. Classroom windows and a Shopfront leave no room for a wall there, and the tool now says so. A building saved before is mended at its next edit.
+- Changed: MapMaker no longer offers the last building and street tiles in the older models by Kenney and Quaternius (Brownstone, Midrise, Office Block, City Street and City Crossroads, Neon Megacity's towers, shop and apartment block). Take Street and Intersection, or rooms with a facade. A map that has them opens, plays and saves as before.
+- The Neon Megacity reward shows one of its pieces, no longer a plain grey slab.
+- Fixed: in MapMaker, the boards along the ends of a gable or lean-to roof reach right down to the eaves. A small dark gap showed under each board's lower end, and at a lean-to's high wall a strip of the roof stuck out past the board. Houses already on a map look right at once.
 - St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.
 - MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.
+- Most of the thin dotted lines at the joints of curved walls, bent roads, stone arches and roof ridges are gone.
+- Half-timbered houses show the doors and windows of their ground floor, and the painted band on Egyptian walls stops at doorways.
+- Arched doors, windows and archways on stone, brick, timber and plaster fronts wear one ring of stones along the arch's curve; the trim climbed round it in steps.
+- Pines, spruces and larches in the distance keep their whole crown; between about 40 and 140 m they were a bare pole with a tuft on top.
+- Brick walks and cobbled paths have bricks and stones about as small as real ones; they were drawn twice as large.
 - St. Jasper's Military Academy: small mends in the chapel (quieter stone on the buttresses, a clean top step on the stair down, the rear rooms' lamps on their walls instead of half inside them) and on Harlan Pryce's west wing; the tennis court's white lines are wider and show from across the street.
 - St. Jasper's Military Academy: no bare bulbs in the chapel's side aisles; the light is the same.
 - St. Jasper's Military Academy: Harlan Pryce has a new middle, a round arch and a bay window outside, a hall with a straight stair inside, furnished offices with two doors each, and showers in the washrooms.
@@ -21,6 +68,7 @@ made only on a commit that passed CI on a check branch.
 - The Crossbow, Scorpio Carbine, Harpoon Bolter, Hornet, Blaster X42, Heart Seeker and Stormvolt shoot where you aim: each round already had its own kick in it and flew high (the Crossbow's 30 cm at 15 m). Past close range, lift for the drop of those that drop.
 - Fixed: a player who walks away from a match is set away after 90 seconds again, with a bot in their place until they are back; with auto-reload on (the default) it never happened.
 - When a bot plays for you because you were idle, your screen says so and how to take over: any key, button or touch does. Others can still mute you or, if they host, remove you, and a host's restart asks first.
+- Fixed: while you wait to come back, a leftover prompt (the parachute's keys, say) no longer stands under the line that a bot plays for you; and an idle player's chat lines carry their own name, without "(away)"; the chat box also opens when the only other person is idle.
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
 - Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
 - Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
@@ -40,6 +88,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer hang on a ladder under the edge of the next floor, some of them until the match ended (Express Lobby's lift shafts).
 - Fixed: in someone else's match online, your shots go where your crosshair is when you pull down against a gun's recoil. The host never heard of the pull, so a spray climbed over the crosshair.
 - Fixed: on a dedicated server, the admin's changes to Breakthrough (reinforcements, sector time, second round) take effect at the next restart. They were dropped without a word.
+- On Low graphics (every phone) furnished places take less work to draw: our own furniture that stands near each other is drawn in one go, whatever it is made of. It looks the same.
 - Arched doors, windows and archways: plaster and the wall's edges no longer show through the stones on the underside of an arch.
 - The first explosion of a match makes the picture catch less, most of all on maps with many props: part of its work is done while the match loads.
 - Bots at a look-out placed in MapMaker crouch or stand where a window sill or a parapet would block their view lying down.
@@ -65,6 +114,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - Fixed: on Medium and High graphics, a thin dark dotted line no longer runs across the ground through the middle of a map with clouds (seen on plain floors such as a tennis court).
 - Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
+- On High graphics, a pool's or a lake's reflection is no longer drawn while walls hide the water: less work on maps such as St. Jasper's. What you see is the same.
 - MapMaker's hints call the halls of St. Jasper's by the names the game uses.
 - Crossbow bolts, harpoons, flechettes, nails, flak and thrown spears now damage what they hit, as bullets do: sandbags, foam walls, crates, barrels, vehicles, turrets and Fort Wars pieces.
 - Fixed: a bolt or thrown spear no longer hangs in the air when somebody breaks the crate, wall or block it is stuck in, or opens that door: it falls, and the spear can be picked up.
@@ -378,6 +428,11 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a crack like a shot window's stood in the air at the middle of every map with glass, and half a bullet hole at the middle of every map, from the first second of a match.
 - After an update of the game only what changed is loaded again. Until now it was every model, picture and sound, about 80 MB for a match on St. Jasper's.
 - Thirteen maps with a weapon set of their own (Market Town, Pantry Raid, Frost Basin …) have 4 to 10 MB less to load: the guns the map was built with, which nobody in the match can get, are no longer fetched.
+- Getting into the first vehicle of a match hardly halts the picture any more: its cockpit is ready by then.
+- On a slow machine a match starts sooner: the pictures still coming in no longer wait for frames nobody sees behind the loading screen.
+- A match has a fifth to a quarter fewer shaders to build while it loads, and its first shot, grenade, parachute, burning fighter, burnt-out oil patch or dropped molotov can no longer make the picture catch.
+- Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
+- Fixed: in a creature's skin the gun floated in front of you without hands in first person.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
