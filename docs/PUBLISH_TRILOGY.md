@@ -9,7 +9,7 @@ out at once, without waiting for a build. Your publish counts up from the map th
 | --- | --- | --- | --- | --- |
 | 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 9 | Name "Cradle of Idols", Category "Historic" |
 | 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | built in as revision 4 | Name "Vinefall Sanctum" |
-| 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | not yet | Name "Step Temple". Only from the older `StepTemple.json`: the three changes below first |
+| 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | built in as revision 7 | Name "Step Temple". Only from the older `StepTemple.json`: the three changes below first |
 
 For the owner, with the site open. Only the owner can do this. One map at a time. Each takes the place of the official map
 of today; Story, wins, unlocks and favourites stay with the place. The screen writes most buttons in capitals. The
@@ -64,7 +64,8 @@ If it says "No answer from the hub", look at that list, then press again: nothin
 
 ## Step Temple: the ready file, or three changes in the older one
 
-The ready file is your own `StepTemple.json` with these three changes already made. **Import that one and skip this part.**
+The map in the game has these three changes, and so has the ready file: your own `StepTemple.json` with them made. **Go on
+from one of those two and skip this part.**
 The check in step 6 tells the two apart: with the older file it says **Would break**, because Capture the Flag and Fort
 Wars would go and the map is still Experimental.
 

@@ -4,7 +4,6 @@
  * Keyed by map id.
  */
 export const MAP_INSPIRATIONS: Readonly<Record<string, string>> = {
-  step_temple: 'Temple (GoldenEye 007)',
   silo_complex: 'Complex (GoldenEye 007)',
   reactor: 'Nuke (Counter-Strike)',
   jade_sanctum: 'Temple (GoldenEye 007)',

@@ -25,7 +25,7 @@ Each sector plays 1 → 2 → 3: discovery (small teams, the new-player ramp of 
 
 | Era | Sector | 1 Discovery | 2 Escalation | 3 Boss map | Boss |
 |---|---|---|---|---|---|
-| **Ancient suns** | **The Jade Empire** (Mesoamerica) | Cradle of Idols (96×72, 4-12) | Vinefall Sanctum (104×120, 8-24) | Step Temple (240×240, 2-12) | Balam Nightclaw with Talon Skycrest, Aurelio and Tetl Stonewarden (Tetl in the Sun Warrior's place: to confirm) |
+| **Ancient suns** | **The Jade Empire** (Mesoamerica) | Cradle of Idols (96×72, 4-12) | Vinefall Sanctum (104×120, 8-24) | Step Temple (80×90, 4-12) | Balam Nightclaw with Talon Skycrest, Aurelio and Tetl Stonewarden (Tetl in the Sun Warrior's place: to confirm) |
 | | **The Sunken Dynasty** (desert kingdoms) | Qasr Medina (104×136, 8-24) | Sunken Kingdom (192×176, 16-32) | Sunstone Crag (298×298, 12-24) | Pharaoh Mummy Warrior at the summit, Anoobys at his side; Nebka the Unwrapped is this sector's too |
 | | **The Iron Republic** (Rome; a full sector: owner, 2026-12-12) | new, to brief ◆ (the GDD's "Forum") | new, to brief ◆ (the GDD's "Legion's Crossing") | Flavius Rule (296×306, 8-24): the GDD's "Grand Colosseum" | Julius Caesar in the emperor box |
 | **Crown and frontier** | **The Broken Crown** (medieval, the Crusades) | Market Town (104×140, 8-24) | Eagle Spires (298×298, 12-24) | Gallows Yard (80×48, 2-10): a duel | Iron Knight (audit); Kaiser Ironhelm is the other candidate |
@@ -200,7 +200,7 @@ Inside a wave: brief → owner's sign-off → build in MapMaker → report card 
 |---|---|---|---|---|
 | Cradle of Idols (`jungle_steps`) | P46 S15 B32, 270 props, 8 lights, water, its own ground and hour | Jade Empire 1 · wave 1, the pilot | done, the owner's own map (revision 9, 26 December 2026) | a new layout, no longer Aztec's; 6 v 6; flags for Capture the Flag and Fort Wars; on High more to draw than our limit in places (COI01-DRAWS); five props of the old packs (rn_urn, rn_urn_broken, dg_coin_pile), for its next rework |
 | Vinefall Sanctum (`vinefall_sanctum`) | P125 T4 S11 B8, 277 props, 15 lights, 5 waters, its own ground and hour | Jade Empire 2 | done, the owner's own map (revision 4, 26 December 2026) | 104×120 as before; plays the same modes; one prop hangs 0.58 m over the ground; 18 props of the old packs (pot, rn_urn, rn_urn_broken), for its next rework |
-| Step Temple | T46 P12, 419 props | Jade Empire 3 | Reimagine | GoldenEye Temple's layout; a boss altar; the eye-level menu card (owner, 2026-11-05) |
+| Step Temple (`step_temple`) | P102 S3 B22, 167 props, 13 lights, its own ground and hour | Jade Empire 3 | done, the owner's own map (revision 7, 26 December 2026) | a new layout, no longer GoldenEye's; its card's picture comes from the map's own camera; Story plays 14 v 14 on a map made for 12 at most; one soldier has the plain body, no figure of its own |
 | Qasr Medina | P57 T138, flat | Sunken Dynasty 1 | Polish only | owner, 2026-11-12: it stays as it is; stand-in props (stall, well, crane); the minaret and dome are landmarks, not climbable; speed never measured |
 | Sunken Kingdom | T55 P67 (three packs), S2 | Sunken Dynasty 2 | Refresh | a real dome from the kit's dome pieces (the dome today is four round arcades); tiers 8 m, not 4; flags 190 m apart and bots never capture; never played by a person |
 | Sunstone Crag | B544, no tiles, 8 jump pads, 10 mounts | Sunken Dynasty 3 | Polish | the boss at the summit; the pyramid is hand blocks |
