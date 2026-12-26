@@ -11319,10 +11319,13 @@ async function smallWindowHudChecks(page) {
       // (A drawn frame at this size first. Then filled, read and emptied in one step: the game writes most of it every frame.)
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const { hud, slot } = window.__cs;
-        // (Down, the weapon's panel is put away: shown for the measure.)
+        // (Down, the weapon's panel is put away, and the use prompt behind the line of your own wait, `#banner.own`: shown for the measure.)
         const ammo = document.getElementById('ammo');
         const shown = ammo.style.display;
         ammo.style.display = 'flex';
+        const banner = document.getElementById('banner');
+        const down = banner.classList.contains('own');
+        banner.classList.remove('own');
         const feed = document.getElementById('feed');
         const were = [...feed.children];
         feed.replaceChildren();
@@ -11348,6 +11351,7 @@ async function smallWindowHudChecks(page) {
         });
         hud.setModeStatus(was);
         ammo.style.display = shown;
+        banner.classList.toggle('own', down);
         feed.replaceChildren(...were);
         done({ parts: all.length, lines: lines.length, hits });
       }));
