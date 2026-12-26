@@ -217,8 +217,8 @@ html.touch #menu .tt-design .c-keys { display: none; }
   #menu .tt-design .c-do > .c-variants, #menu .tt-design .c-do > .c-variants[hidden] + .c-acts > * { margin-top: 0; }
 }
 
-/* ---- Two narrow columns (an upright tablet, a small tall window): the stage as wide as two thirds of the window, three in a row beside it, who is shown under it. */
-@media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px) {
+/* ---- Two narrow columns (an upright tablet, a small tall window) or a window higher than wide: the stage as wide as two thirds of the window, three in a row beside it, who is shown under it. */
+@media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
   #menu .tt-design .c-main { --c-n: 3; --s: calc(66.6vw / 985); --c-list: calc(52vw - var(--u) * 55); --c-wide: calc(48vw - var(--u) * 55 - 20px); }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: 55vw; aspect-ratio: 985 / 750; } /* (its face clear of the list, as on wide screens) */
   #menu .tt-design .c-who { left: calc(var(--u) * 55 + var(--c-list) + 20px); top: calc(var(--s) * 750 - 4px); bottom: auto; min-height: 0; }
