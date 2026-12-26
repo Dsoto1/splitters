@@ -92,6 +92,7 @@ import { BOT_SET_PRESETS } from '../playlists.ts';
 import { cardShotSection, type CardShotHost } from './cardShot.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, escapeHtml, numberInput, row, small, text } from './editorDom.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { CARD_HIDDEN_KINDS, SHIPPED_IDS } from './editorParts.ts';
 import { thumbnailSection, type ThumbHost } from './makerThumb.ts';
 import { teamLayoutChoices } from './teamLayouts.ts';
@@ -463,8 +464,10 @@ export class MapProperties {
   renderSkyPane(): void {
     const el = document.getElementById('ed-sky');
     if (!el) return;
-    el.replaceChildren();
-    this.renderBackdropPanel(el);
+    rebuildKeepingEdit(el, () => {
+      el.replaceChildren();
+      this.renderBackdropPanel(el);
+    });
   }
 
   /**
