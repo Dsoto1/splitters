@@ -51,7 +51,7 @@ export function strewn(): { ox: number; oy: number; cx: number; cy: number }[] {
   return Array.from({ length: COPIES }, () => ({ ox: rnd(), oy: rnd(), cx: rnd() * MIX_TILES, cy: rnd() * MIX_TILES }));
 }
 
-/** A square picture (rgba) as a mix `size` wide in steps: the first lays the tiles, each after it strews one copy. */
+/** A square picture (rgba) as a mix `size` wide (a power of two) in steps: the first lays the tiles, each after it strews one copy. */
 export function mixSteps(src: ArrayLike<number>, side: number, size = MIX_SIZE): { px: Uint8Array; steps: (() => void)[] } {
   const P = size / MIX_TILES;
   const px = new Uint8Array(size * size * 4);
@@ -68,22 +68,27 @@ export function mixSteps(src: ArrayLike<number>, side: number, size = MIX_SIZE):
         }
     for (let y = 0; y < size; y++) for (let i = 0; i < MIX_TILES; i++) px.set(tile.subarray((y % P) * P * 4, ((y % P) + 1) * P * 4), (y * size + i * P) * 4);
   };
-  const r = GONE * P;
+  // How much a copy covers at each of its texels, in 256ths. (Whole numbers, so every device mixes the same bytes.)
+  const cover = new Uint16Array(P * P);
+  for (let y = 0; y < P; y++)
+    for (let x = 0; x < P; x++) {
+      const d = Math.hypot(x - P / 2, y - P / 2) / P;
+      cover[y * P + x] = Math.round(256 * Math.min(1, Math.max(0, (GONE - d) / (GONE - WHOLE))));
+    }
   const strew = ({ ox, oy, cx, cy }: { ox: number; oy: number; cx: number; cy: number }) => () => {
-    const mx = Math.round(cx * P);
-    const my = Math.round(cy * P);
-    const sx = Math.round(ox * P);
-    const sy = Math.round(oy * P);
-    for (let dy = -r; dy < r; dy++) {
-      const to = ((my + dy + size) % size) * size;
-      const from = ((dy + sy + 2 * P) % P) * P;
-      for (let dx = -r; dx < r; dx++) {
-        const d = Math.sqrt(dx * dx + dy * dy) / P;
-        if (d >= GONE) continue;
-        const w = d <= WHOLE ? 1 : (GONE - d) / (GONE - WHOLE);
-        const t = (to + ((mx + dx + size) % size)) * 4;
-        const f = (from + ((dx + sx + 2 * P) % P)) * 4;
-        for (let c = 0; c < 4; c++) px[t + c] = Math.round(px[t + c]! + (tile[f + c]! - px[t + c]!) * w);
+    const [mx, my, sx, sy] = [Math.round(cx * P), Math.round(cy * P), Math.round(ox * P), Math.round(oy * P)];
+    // (Both sides are powers of two: `&` brings a place back in over the edge.)
+    for (let y = 0; y < P; y++) {
+      const to = ((my + y) & (size - 1)) * size;
+      const from = ((sy + y) & (P - 1)) * P;
+      for (let x = 0; x < P; x++) {
+        const w = cover[y * P + x]!;
+        if (!w) continue;
+        const a = (to + ((mx + x) & (size - 1))) * 4;
+        const b = (from + ((sx + x) & (P - 1))) * 4;
+        px[a] = (px[a]! * (256 - w) + tile[b]! * w + 128) >> 8;
+        px[a + 1] = (px[a + 1]! * (256 - w) + tile[b + 1]! * w + 128) >> 8;
+        px[a + 2] = (px[a + 2]! * (256 - w) + tile[b + 2]! * w + 128) >> 8;
       }
     }
   };
@@ -132,7 +137,7 @@ export async function mixGround(scene: Scene, mat: StandardMaterial, stop: () =>
       const px = width === height ? await t.readPixels() : null;
       if (!px || stop()) return null;
       const mix = mixSteps(bytes(px), width);
-      await sliced(mix.steps, (step) => step(), 6, stop, 20);
+      await sliced(mix.steps, (step) => step(), 8, stop, 5);
       if (stop()) return null;
       // (Babylon keeps the bytes and sends them again after a lost context.)
       const tex = RawTexture.CreateRGBATexture(mix.px, MIX_SIZE, MIX_SIZE, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
