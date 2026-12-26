@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- St. Jasper's Military Academy: a gate with two stone piers and an iron sign opens the walk to the parade field. The school's flagpole stands right behind it, in a round of brick pavers, mulch and bushes; the old pole in the field is gone.
+- St. Jasper's Military Academy: a gate with two stone piers and an iron sign opens the walk to the parade field. The school's flagpole stands right behind it, in a round of brick pavers, mulch and bushes; the old pole in the field is gone. Bots at the wheel drive round it.
 - MapMaker: two new pieces for gates and grounds, a Tall Flagpole in four colours and a bowed iron Gateway Sign.
 - St. Jasper's Military Academy: five bare rooms are furnished: a sitting corner with a piano in Harlan Pryce, a reception in DeVarne, a place to read in Aldergrove, a collection in Brennock's entrance.
 - St. Jasper's Military Academy: Aldergrove Hall's upper stair landing is a place to sit: sofas under the windows, a rug, paintings.
