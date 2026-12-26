@@ -28,6 +28,7 @@ import { createCanopy, placeCanopy } from '../src/game/canopyVisuals.ts';
 import { createAura, setAura, warmAuras } from '../src/game/arsenalVisuals.ts';
 import { Atmosphere } from '../src/game/atmosphere.ts';
 import { ModelLibrary } from '../src/content/models.ts';
+import { RewindFx, rewindMaterial } from '../src/game/rewindMine.ts';
 
 // (A match keeps every shader it has built: GameView's constructor.)
 beforeAll(() => void (Effect.PersistentMode = true));
@@ -208,6 +209,29 @@ describe('what a fight draws first is what the loading screen drew', () => {
     expect(programs(s)).toEqual([]);
     rig.dispose();
     expect(s.getMeshByName('char_0_fpHead')).toBeNull();
+  });
+
+  it('somebody sent back by a Rewind Mine: the arrows and shapes they leave', async () => {
+    const s = scene();
+    const fx = new RewindFx(s);
+    const stage = new TransformNode('stage', s);
+    const end = fx.warmDraw(stage);
+    // (The marks' plain program, which half the game shares.)
+    const plain = CreateBox('plain', { size: 1 }, s);
+    plain.material = rewindMaterial(s, 'brass');
+    await frames(s, 3);
+    end();
+    plain.dispose();
+    expect(s.meshes.filter((m) => m.name.startsWith('rewindGhost'))).toEqual([]);
+    const warmed = programs(s);
+    expect(warmed.some((k) => k.includes('#define DEPTHPREPASS'))).toBe(true);
+    fx.went({ x: 0, y: 0, z: 0 }, [{ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 5 } }], 0, false);
+    const ghosts = s.meshes.filter((m) => m.name === 'rewindGhost');
+    expect(ghosts.length).toBeGreaterThan(0);
+    for (const g of ghosts) g.alwaysSelectAsActiveMesh = true;
+    await frames(s, 3);
+    expect(programs(s).filter((k) => k.includes('#define DEPTHPREPASS') && !warmed.includes(k))).toEqual([]);
+    fx.dispose();
   });
 
   it('an oil patch that has burnt out lies there as a scorch', async () => {

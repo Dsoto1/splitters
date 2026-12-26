@@ -39,7 +39,7 @@ tick's kills (nothing later in the tick can change it).
 ## Spawns, protection and awards
 
 Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each spawn point is scored for its
-distance to the nearest enemy, enemy sight lines to it and fresh deaths near it (team modes on shared spawns: living
+distance to the nearest enemy, enemy sight lines to it, fresh deaths near it and armed mines it stands on (team modes on shared spawns: living
 teammates near it and each side's own end of the map, so the sides don't swap ends; spawning beside a teammate picks
 one no enemy can see), and one is picked at random
 among the safest few. A point nobody has looked at for enemies in sight is never given: where

@@ -947,6 +947,13 @@ const MINE_HIT_RADIUS = 0.25;
 const MINE_HIT_LIFT = 0.1;
 /** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
 const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
+/** Mines that go off for anyone who steps on them, whoever laid them: the Gravity Inverter and the Rewind Mine. */
+const forAnyone = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
+/** Whether someone with their feet at `feet` is within a lying mine's trigger: a Gravity Inverter's or a Rewind Mine's to step on, a Proximity Mine's round the chest. */
+const standsOn = (p: Pick<Projectile, 'pos' | 'spec'>, feet: Vec3): boolean => {
+  const r = p.spec.mine?.triggerRadius ?? 0;
+  return forAnyone(p.spec) ? onMine(feet, p.pos, r) : distance(chest(feet), p.pos) <= r;
+};
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
 /** The worn shield's health left in whole percent (0..99; the snapshot's `sw`), or null while whole or without one. */
@@ -3210,7 +3217,7 @@ export class Match {
       if (prof) lap('scenario');
     }
     this.recordHistory();
-    if (this.rewinds) this.recordPast();
+    if (this.rewinds ||= this.rewindHeld()) this.recordPast();
     const events = this.pendingEvents;
     this.pendingEvents = [];
     this.noteCombat(events);
@@ -3491,6 +3498,7 @@ export class Match {
         inventory: this.inventoryOf(c),
         throwables: c.throwable?.count ?? 0,
         throwable: c.throwable?.kind ?? null,
+        struck: c.throwable?.kind === 'rewind' ? (slot: number) => this.assistHits.last(c.slot, slot) : undefined,
         held: c.current,
         reloading: c.reloadTicks > 0,
         blockers: blockersFor(c.faction),
@@ -5892,6 +5900,7 @@ export class Match {
         this.pendingEvents.push({ e: 'reel', s: c.reel.by, t: c.slot, on: 0, x: 1 });
         c.reel = undefined;
       }
+      c.bot?.moved();
     }
     return out;
   }
@@ -5943,8 +5952,38 @@ export class Match {
     p.in = { handle: down.handle, dir };
   }
 
+  /**
+   * Rewind Mines stepped on in this tick: each used up, and everybody on them sent back at once, only after every other
+   * thing in flight has had its turn (stepProjectiles). So a grenade stuck to somebody goes off where they stood whichever
+   * was thrown first, and whoever it killed isn't brought back. Somebody on two of them goes back once, by the first.
+   */
+  private sendBack(mines: readonly { p: Projectile; on: Combatant[] }[]): void {
+    const by = new Map<Combatant, Vec3>();
+    for (const { p, on } of mines) for (const c of on) if (!by.has(c)) by.set(c, p.pos);
+    const went = new Map(this.rewind(by).map((r) => [r.c, r]));
+    for (const { p, on } of mines) {
+      const mine = on.flatMap((c) => (by.get(c) === p.pos && went.get(c)) || []);
+      const none = mine.filter((r) => !r.to).map((r) => r.c.slot);
+      this.pendingEvents.push({ e: 'rewind', s: this.shotSlot(p), p: tuple(p.pos), t: mine.flatMap((r) => (r.to ? [[r.c.slot, tuple(r.from), tuple(r.to)] as [number, Tuple3, Tuple3]] : [])), ...(none.length ? { none } : {}) });
+    }
+  }
+
+  /** Somebody holds a Rewind Mine that nothing on the map gives (a class, a loadout, a restored match): the memory starts now. */
+  private rewindHeld(): boolean {
+    for (const c of this.actors()) if (c.throwable !== null && THROWABLE_DEFS[c.throwable.kind].projectile.rewind) return true;
+    return false;
+  }
+
+  /** One more Rewind Mine down than its layer may have: their oldest is taken up, quietly. By the person, not the slot. */
+  private takeUpOldest(p: Projectile): void {
+    const own = this.projectiles.filter((q) => q.stuck && q.spec.rewind && q.by === p.by);
+    if (own.length > p.spec.rewind!.each) this.projectiles.splice(this.projectiles.indexOf(own[0]!), 1);
+  }
+
   private stepProjectiles(): void {
     const keep: Projectile[] = [];
+    const tripped: { p: Projectile; on: Combatant[] }[] = [];
+    const laid: Projectile[] = [];
     const went = this.physics.structureVersion !== this.stuckVersion;
     if (went) {
       this.stuckVersion = this.physics.structureVersion;
@@ -5978,18 +6017,18 @@ export class Match {
         continue;
       }
       if (p.stuck && p.popped) {
-        // Shot (popMine): a mine goes off, a Gravity Inverter breaks.
+        // Shot (popMine): a mine goes off, a Gravity Inverter or a Rewind Mine breaks.
         if (spec.float) this.pendingEvents.push({ e: 'float', s: owner ? p.owner : -1, p: tuple(p.pos), t: [], n: 0, h: 0, pop: 1 });
+        else if (spec.rewind) this.pendingEvents.push({ e: 'rewind', s: this.shotSlot(p), p: tuple(p.pos), t: [], pop: 1 });
         else this.explode(p, p.pos);
         continue;
       }
       if (p.stuck) {
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
-        const trigger = spec.mine?.triggerRadius ?? 0;
         if (spec.float) {
           // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
-          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && onMine(c.move.pos, p.pos, trigger)) : [];
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && standsOn(p, c.move.pos)) : [];
           if (on.length) {
             this.lift(p, on);
             continue;
@@ -5997,8 +6036,15 @@ export class Match {
           if (--p.ticksLeft > 0) keep.push(p);
           continue;
         }
+        if (spec.rewind) {
+          // A Rewind Mine: the same, and not on a zipline (their line would be left behind them).
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && standsOn(p, c.move.pos)) : [];
+          if (on.length) tripped.push({ p, on });
+          else if (--p.ticksLeft > 0) keep.push(p);
+          continue;
+        }
         // (Its side's: the one who laid it, gone or on another team since, is no exception: BT04-P.)
-        const near = armed && this.actors().some((c) => c.alive && c !== by && this.hostile(by, c) && distance(chest(c.move.pos), p.pos) <= trigger);
+        const near = armed && this.actors().some((c) => c.alive && c !== by && this.hostile(by, c) && standsOn(p, c.move.pos));
         if (near || --p.ticksLeft <= 0) {
           this.explode(p, p.pos);
           continue;
@@ -6118,6 +6164,7 @@ export class Match {
           p.stuck = true;
           p.armAt = this.tick + Math.round(spec.mine.armSeconds * TICK_RATE);
           keep.push(p);
+          if (spec.rewind) laid.push(p);
           continue;
         }
         if (!victim && wall && spec.bounce !== undefined) {
@@ -6175,6 +6222,8 @@ export class Match {
       keep.push(p);
     }
     this.projectiles = keep;
+    for (const p of laid) this.takeUpOldest(p);
+    if (tripped.length) this.sendBack(tripped);
     if (keep.length > RESOURCE_BUDGETS.activeProjectiles) this.capProjectiles();
   }
 
@@ -6607,12 +6656,12 @@ export class Match {
     return out;
   }
 
-  /** Armed mines that don't lift (the Proximity Mine), with the reach that sets them off as a box (Gravity Inverters: minesFor). */
+  /** Armed mines that hurt (the Proximity Mine; none that lifts or sends back), with the reach that sets them off as a box (Gravity Inverters: minesFor). */
   private armedMines(): ArmedMine[] {
     const out: ArmedMine[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
-      if (!p.stuck || r === undefined || p.popped || p.spec.float || this.tick < (p.armAt ?? 0)) continue;
+      if (!p.stuck || r === undefined || p.popped || forAnyone(p.spec) || this.tick < (p.armAt ?? 0)) continue;
       out.push({ id: p.id, pos: p.pos, reach: r, blast: p.spec.splashRadius, by: this.firedBy(p), min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
     }
     return out;
@@ -6623,10 +6672,19 @@ export class Match {
     return armed.filter((m) => m.by !== c && this.hostile(m.by, c));
   }
 
-  /** Gravity Inverters planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
+  /**
+   * Which places are on an armed mine for `c` (SpawnChoice.mined), by the rule that sets it off (stepProjectiles): a
+   * Gravity Inverter or a Rewind Mine for anyone, a Proximity Mine for whoever its side fights. Undefined with none about.
+   */
+  private minedFor(c: Combatant): ((feet: Vec3) => boolean) | undefined {
+    const live = this.projectiles.filter((p) => p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && this.tick >= (p.armAt ?? 0) && (forAnyone(p.spec) || (this.firedBy(p) !== c && this.hostile(this.firedBy(p), c))));
+    return live.length ? (feet) => live.some((p) => standsOn(p, feet)) : undefined;
+  }
+
+  /** Gravity Inverters and Rewind Mines planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
   private plantedMines(): Projectile[] {
     const out: Projectile[] = [];
-    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && p.spec.float) out.push(p);
+    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && forAnyone(p.spec)) out.push(p);
     return out;
   }
 
@@ -6647,6 +6705,7 @@ export class Match {
         ours: by === c || !this.hostile(by, c),
         shootable: !!p.spec.shootable,
         lifts: !!p.spec.float,
+        ...(p.spec.rewind ? { rewinds: true, own: by === c } : {}),
       };
     });
   }
@@ -9121,6 +9180,8 @@ export class Match {
       else if (this.varied(p)) guns.push(p);
       else this.reroll(p);
     }
+    const gives = (i: ItemDefinition) => i.effect.kind === 'throwable' && !!THROWABLE_DEFS[i.effect.throwable].projectile.rewind;
+    if (this.pickups.some((p) => gives(p.item) || !!p.pool?.some(gives))) this.rewinds = true;
     if (!guns.length) return;
     const lying = this.pickups.filter((p) => p.item.effect.kind === 'weapon' && !guns.includes(p));
     const items = dealOpening(this.seed, guns.map((p) => ({ id: p.id, pos: p.pos, pool: p.pool!, placed: p.placed })), lying);
@@ -9300,7 +9361,8 @@ export class Match {
     // Made-up spawn points on a side: the ones nearer the side's base are preferred (they are on its own third anyway).
     const home = own.length && own.some((sp) => sp.generated) && base ? this.sideHome(base) : null;
     const partyAt = party?.size ? [...party].filter((o) => (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : [];
-    const choice: SpawnChoice = { tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng };
+    const mined = this.minedFor(c);
+    const choice: SpawnChoice = { tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, ...(mined ? { mined } : {}), sees: (a, b) => this.sees(a, b), rng: this.rng };
     const pick = pickSpawn(choice);
     let best: SpawnSpot | undefined = candidates[pick];
     // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it; with no room
@@ -10526,6 +10588,7 @@ export class Match {
       const spot = this.returnSpot(c);
       if (spot) {
         c.move = { pos: spot, velY: 0, grounded: false };
+        c.bot?.moved();
         if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: 'Returned to the play area', secs: 2, s: c.slot });
       } else this.spawn(c);
     }

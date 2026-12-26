@@ -76,6 +76,8 @@ export interface SpawnChoice {
   party?: readonly Vec3[];
   /** Deaths lately (where and when): a spawn point beside a fresh body is a worse one. */
   deaths?: readonly SpawnDeath[];
+  /** Whether whoever starts at `pos` would set off an armed mine lying there (Match.minedFor). Absent: no such mine about. */
+  mined?: (pos: Vec3) => boolean;
   /** Line of sight between two eye points (a few rays, for the best-looking candidates only). */
   sees?: (from: Vec3, to: Vec3) => boolean;
   rng: () => number;
@@ -146,7 +148,7 @@ export function leaderSpotSafe(pos: Vec3, c: Pick<SpawnChoice, 'tick' | 'enemies
  * The cheap part of a spawn point's score: farther from the nearest enemy is better (up to enemyRange; past
  * farRange a little worse again: out of the game), someone
  * standing on it or right next to it is bad, a point used in the last few seconds is worse, a fresh death beside it
- * is worse, teammates out of a fight near it help, and on shared spawns in team modes the side's own end of the map
+ * is worse, an armed mine that would go off under them is worse still, teammates out of a fight near it help, and on shared spawns in team modes the side's own end of the map
  * helps.
  */
 export function spawnScore(sp: SpawnSpot, c: SpawnChoice): number {
@@ -172,6 +174,8 @@ export function spawnScore(sp: SpawnSpot, c: SpawnChoice): number {
   // Fresh bodies: somebody just died here (whoever killed them may still be watching it).
   // (A killing ground, at most twice the penalty however many fell there.)
   if (c.deaths) score -= W.deathPenalty * Math.min(2, freshDeaths(sp.pos, c.deaths, c.tick));
+  // On an armed mine: worse than one nobody has mined, once, however many cover it (never out of the running).
+  if (c.mined?.(sp.pos)) score -= W.minePenalty;
   if (c.mates) {
     let near = 0;
     for (const m of c.mates) if (horizontalDistance(m, sp.pos) < W.mateRange && ++near >= W.mateMax) break;

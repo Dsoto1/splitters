@@ -7,10 +7,12 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
 - Fixed: about two seconds into a match on a big map, the picture stood still for a moment (St. Jasper's Military Academy, Backwoods, Market Town).
 - Fixed: the open land outside a map no longer shows rows of light and dark patches where it is snow, dirt, moss or stone (Whiteout Station, Sandgate, Cinder Foundry, Flavius Rule).
+- **New grenade: the Rewind Mine** (for now only as a pickup you place in MapMaker): whoever steps on it, you too, goes back to where they were 3 seconds ago, with the health they had then; shoot it to break it.
 - Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.
 - MapMaker: the Barracks Centre has new choices: one open hallway on every floor instead of shut fire doors across it, cadets' rooms in place of the two upper offices, and a small lounge by the ground floor's stair. Barracks already on a map stay as they are.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.

@@ -24,6 +24,9 @@ a cheap score:
 - used in the last 3 s: up to −20, fading (enough to break ties, not to send anyone nearer an enemy);
 - fresh deaths: each player an enemy downed within 12 m in the last 10 s costs up to 18 (less with distance and
   age; at most twice that however many fell there): whoever killed them may still be watching;
+- an armed mine that would go off under whoever starts there (anybody's Gravity Inverter or Rewind Mine; a Proximity Mine of a side
+  they fight): −35, once however many cover it, as much as one enemy who sees the place. Never a ban: with every point
+  covered the choice is what it would be without mines (`spawnMines.test.ts`);
 - team modes on shared spawns: +6 for each living teammate out of a fight (not hurt for 4 s) within 25 m, up to
   three; and each side keeps its end of the map (`SpawnSides`: a running average of where each
   side spawned): up to ±8 for being nearer your own side's end than an enemy side's, so the sides don't swap ends
@@ -1082,6 +1085,15 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s,
   whichever look stopped it: the one along its way or the one at the step it takes (`waitAtMine`). A mine stops a bot only
   on a way toward it, never one walking off (docs/bots/2026-12-24-own-mine-wait.md).
+- **The Rewind Mine** (25 December 2026; `botRewind.test.ts`): on the same list (`rewinds`), its side's always known, an
+  enemy's once seen (`noteMines`). From there it goes by the Proximity Mine's rule (`proxWay`: round it if there is a
+  way, however long; shot only if there is none, from outside its reach, no teammate on it), its own side's after the 4 s
+  wait. It has no blast, so its reach (1.5 m) is the ground kept clear. The 2 m look ahead stops at the route's next
+  corner: with the route this close, straight on past a corner ran into the mine, and the bot stood there for good.
+  Sent back, a bot thinks anew (`BotBrain.moved`, from `Match.rewind`, and from `stepOutOfBounds` when it is put back into play): route, steps under way, ladder, door button,
+  cover and throw go; its goal, whom it knows of, mines seen and places shut to it stay. A bot doesn't lay this mine
+  yet, throws none as a grenade and goes for no pickup of it.
+- **Laying the Rewind Mine** (`considerInverter`, the Inverter's two moments): chased, 2.7 m out in the chaser's way; holding a spot, 4 to 6.5 m out where an enemy would come. On the run with a flag, always, gained on or not. Never for somebody it hurt in the last 3 s (they'd get that health back: `BotWorldView.struck`), never a third while its own two lie, and not within 3 m of where a teammate is about to lay one (the side's board, `PickupClaims.layMine`). In no supply, on no map and in no loadout yet.
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
   arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)

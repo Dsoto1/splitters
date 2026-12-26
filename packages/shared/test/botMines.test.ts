@@ -53,6 +53,11 @@ describe('sliding into cover under fire', () => {
     // Its side's Gravity Inverter, short of the cover and just past it (a slide goes on for up to 6 m).
     expect(slides([mine(1, 0, 4, { ours: true })])).toBe(false);
     expect(slides([mine(1, 1.2, 7, { ours: true })])).toBe(false);
+    // Its side's Rewind Mine, which lifts nobody and reaches 1.5 m; past its reach it slides.
+    const rewind = { ours: true, lifts: false, rewinds: true, reach: 1.5 };
+    expect(slides([mine(1, 0, 4, rewind)])).toBe(false);
+    expect(slides([mine(1, 1.8, 4, rewind)])).toBe(false);
+    expect(slides([mine(1, 2, 4, rewind)])).toBe(true);
     // Off to the side, behind it, a floor up, and an enemy's it hasn't noticed.
     expect(slides([mine(1, 3, 4, { ours: true })])).toBe(true);
     expect(slides([mine(1, 0, -2, { ours: true })])).toBe(true);

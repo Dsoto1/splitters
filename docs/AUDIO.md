@@ -475,6 +475,8 @@ The four new kinds of docs/weapons/2026-12-14-group1-plan.md borrowed other guns
 - **Size:** 31 KB of new Opus (blast 9 KB, wind-up 3 KB, lift 19 KB); every one `lazy`, loaded with a match.
 - **Tests:** `client/test/windAudio.test.ts` (the loop pitched and cut on release, the one-shot once per wind-up, a gun without one silent), `shared/test/mechanics.test.ts` (`wu` while the Repulsion and Lumen wind, gone after the shot, none for the Railgun), `shared/test/snapshotBinary.test.ts` (version 10).
 
+**Rewind Mine** (2026-12-25; synth.ts, ours): `rewind.tick`, each step of its hand, a tick swelling and cut off (the step it arms with is the loudest); `rewind.snap`, sent back: ticks the wrong way round, ever faster, into a bell that swells and stops, at the mine and for whoever went, where they are now; `rewind.fail`, nowhere to go: three dull knocks; `rewind.break`, shot: a spring let go and cogs. Captions: "Rewind Mine ticking", "Rewind!", "Rewind Mine jams", "Rewind Mine breaks". Its pickup is `pickup.rewind` (SoundMorph Mechanism WindUp_003, the last clicks of a clockwork wound up); a throwable's own pickup sound is `pickup.<throwable>` where there is one. Loudest 50 ms in game: tick −28 dB (−21 as it arms), the rest −11 to −12.
+
 ## The Barrier Foam Cannon's sounds (2026-12-23)
 
 Four are synthesised by the game (`audio/synth.ts`; no recording in the owner's folders is foam, rubber or a squeak, and the snow steps, the nearest dry crunch, already mean footsteps here). **Made by measurement and by picture, not by ear.**
