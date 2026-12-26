@@ -1,3 +1,4 @@
+import { copiesChanged, placedBox, tellCopies, tellThinCopies } from './sideCopies.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { EyesMoved, nearestDist } from './viewSeats.ts';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -218,6 +219,23 @@ const gone = (c: Copy): boolean => c.breakable && !c.root.isEnabled(false);
 
 /** Whether a copy draws at `level` in its square's mesh or its batch: it is at that level, whole, and not fading (its model's fade meshes draw it then). */
 const draws = (c: Copy, level: number): boolean => c.level === level && c.fadeFrom === -1 && !gone(c);
+
+/** The box of a level's part, in the model's space (worked out once). */
+const partBoxes = new WeakMap<VertexData, { lo: number[]; hi: number[] }>();
+function partBounds(data: VertexData): { lo: number[]; hi: number[] } {
+  let b = partBoxes.get(data);
+  if (!b) {
+    b = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+    const p = data.positions!;
+    for (let i = 0; i < p.length; i++) {
+      const a = i % 3;
+      if (p[i]! < b.lo[a]!) b.lo[a] = p[i]!;
+      if (p[i]! > b.hi[a]!) b.hi[a] = p[i]!;
+    }
+    partBoxes.set(data, b);
+  }
+  return b;
+}
 
 /** What a set of thin-instanced meshes draws from: its copies, and the buffers those drawn now are written into. */
 interface Copies {
@@ -778,7 +796,19 @@ export class PropBatches {
       mesh.doNotSyncBoundingInfo = true;
       // They cast through their models' static shadow batches (shadowBatches), merged into the shadow proxies.
       mesh.metadata = { propBatch: true, propMerged: true, castsNoShadow: true };
-      cell.meshes.push({ mesh, items: items.map(({ copy, level }) => ({ copy, level })), indices: merged.indices, ranges: merged.ranges });
+      const made: MergedMesh = { mesh, items: items.map(({ copy, level }) => ({ copy, level })), indices: merged.indices, ranges: merged.ranges };
+      cell.meshes.push(made);
+      // Where each copy it draws stands (sideCopies.ts).
+      const bounds = items.map((it) => partBounds(it.part.data));
+      tellCopies(mesh, () => {
+        const out = new Float32Array(made.items.length * 6);
+        let n = 0;
+        made.items.forEach((it, i) => {
+          if (made.drawn && !made.drawn[i]) return;
+          placedBox(it.copy.matrix, 0, bounds[i]!.lo, bounds[i]!.hi, 0, out, 6 * n++);
+        });
+        return out.subarray(0, 6 * n);
+      });
     }
     this.showLevels(cell);
   }
@@ -796,6 +826,7 @@ export class PropBatches {
       const sub = shownIndices(m.indices, m.ranges, (i) => drawn[i] === 1);
       m.mesh.setEnabled(sub.length > 0);
       if (sub.length) setShown(m.mesh, sub);
+      copiesChanged(m.mesh);
     }
   }
 
@@ -868,6 +899,7 @@ export class PropBatches {
     const meshes = g.model.levels[level]!.parts.map((part, pi) => {
       const mesh = this.partMesh(`${this.names}_batch_${this.seq++}_${g.model.path}_l${level}_p${pi}_${sector}`, part);
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      tellThinCopies(mesh, matrices);
       if (colors) mesh.thinInstanceSetBuffer('color', colors, 4, false);
       // Never changing (no levels of detail, nothing that breaks): merged into the shadow proxies like the instances were
       // (shadowProxy.ts). Small clutter casts through its shadow-only batch near the camera instead. Breakable copies
@@ -960,6 +992,7 @@ export class PropBatches {
     }
     for (const mesh of b.meshes) {
       mesh.setEnabled(count > 0);
+      copiesChanged(mesh);
       if (!count) continue;
       mesh.thinInstanceCount = count;
       mesh.thinInstanceBufferUpdated('matrix');
