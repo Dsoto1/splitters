@@ -1,0 +1,9 @@
+{
+ "$comment": "The gatehouse made whole, for after the landing: the lamp out of its axis, the spruce off the walk, a walk on both sides of the passage. A proposal, not placed.",
+ "steps": [
+  {"op": "move", "id": "prop_2778", "to": [3.85, -0.39, -93.37], "what": "The street lamp 4 m west, out of the gatehouse's axis"},
+  {"op": "move", "id": "prop_xksviyerzx", "to": [23.5, 0.07, -60.5], "what": "The spruce 3.5 m off the cobbled walk"},
+  {"op": "path", "what": "From the street's edge to the gatehouse's paving", "style": "cobble", "width": 3, "points": [[8, -94.8], [8, -90], [8, -84.1]]},
+  {"op": "path", "what": "From the gatehouse's paving to the court's walk", "style": "cobble", "width": 3, "points": [[8, -75.9], [8, -71], [8, -66.4]]}
+ ]
+}

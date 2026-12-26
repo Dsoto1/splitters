@@ -43,7 +43,7 @@ line() { case $1 in # what a player notices
   post-office) echo "- St. Jasper's Military Academy: the post office is a new brick building with a public hall, a counter and a sorting room.";;
   planting) echo "- St. Jasper's Military Academy: the six houses have gardens, drives that end at them and a hedge or two, low stone walls close the streets' ends, and there is an orchard on the north-west lawn and more trees by DeVarne and the gym.";;
   drill) echo "- St. Jasper's Military Academy: an assault course stands along the west side of the drill field.";;
-  places) echo "- St. Jasper's Military Academy: a cobbled walk leads past Harlan Pryce Hall's east door to the street and another over its front lawn between four maples, stone slabs lie before four doors, Lantern Hall's porch is built of the hall's own stone, and the cannon by the chapel stands on a base.";;
+  places) echo "- St. Jasper's Military Academy: a cobbled walk leads past Harlan Pryce Hall's east door to the street and another over its front lawn between four maples, stone slabs lie before three doors, Lantern Hall's porch is built of the hall's own stone, and the cannon by the chapel stands on a base.";;
   gym-portal) echo "- St. Jasper's Military Academy: the bed along the gym's south wall makes room for the pool's street entrance.";; esac; }
 # What a map holds, without its version id and release time: the Capacity session's content number (weigh.ts).
 content() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const no=(k,v)=>k==="versionId"||k==="releasedAt"?undefined:v;console.log(require("crypto").createHash("sha256").update(JSON.stringify(d,no)).digest("hex").slice(0,12))' "$1"; }
