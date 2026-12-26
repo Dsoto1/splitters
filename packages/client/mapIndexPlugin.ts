@@ -43,7 +43,7 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
     resolveId: (id) => (id === ID ? RESOLVED : id === RELEASES ? RELEASES_RESOLVED : undefined),
     async load(id) {
       if (id !== RESOLVED && id !== RELEASES_RESOLVED) return undefined;
-      const { loadMap, playableModes, mapPlayerCaps, builtInRecord, isRetiredMap } = await loadShared();
+      const { loadMap, playableModes, mapPlayerCaps, builtInRecord, isRetiredMap, cycleStartHours, resolveBackdrop } = await loadShared();
       const entries = [];
       for (const file of readdirSync(mapsDir).filter((f) => f.endsWith('.json')).sort()) {
         const path = join(mapsDir, file);
@@ -54,6 +54,7 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
         if (!r.ok || r.map.metadata.testOnly) continue;
         const md = r.map.metadata;
         const modes = playableModes(r.map);
+        const hour = cycleStartHours(r.map, resolveBackdrop(r.map).sky);
         entries.push({
           key: file.slice(0, -'.json'.length),
           // A retired map's description is left out (the menu's first download is on a budget, tools/ci/bundle-budget.mjs):
@@ -66,6 +67,8 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
           // The players Team Deathmatch, Deathmatch and Capture the Flag recommend (0: not played here): the Play
           // picker's sizes before the map has loaded (only its modes: the menu's first download is on a budget).
           rec: (['core.tdm', 'core.deathmatch', 'core.ctf'] as const).map((mode) => (modes.includes(mode) ? mapPlayerCaps(r.map, mode).recommended : 0)),
+          // The hour a match on it begins at, for Story's page; left out where that is by day (null: among the stars).
+          ...(hour !== null && hour >= 8 && hour < 17 ? {} : { hour }),
           // Its match defaults (v78), when it has any: Custom match starts from them without loading the map.
           ...(r.map.matchDefaults ? { defaults: r.map.matchDefaults } : {}),
           ...(id === RELEASES_RESOLVED && md.release ? { builtIn: editingRecord(text) } : {}),
