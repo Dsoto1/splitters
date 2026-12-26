@@ -98,6 +98,8 @@
   <body>
     <div id="boot" role="status" aria-live="polite"><h1>Tile <span>Trigger</span></h1><div class="bar"><i></i></div><small>Loading</small><div id="boot-fail" hidden><p></p><button type="button" onclick="location.reload()">Reload</button></div></div>
     <canvas id="view"></canvas>
+    <!-- Reduce flashing on: the pause menu's dimming, coming and going over a moment (style.css, PAUSE-EASE). -->
+    <div id="pause-dim" aria-hidden="true"></div>
     <div id="hud" hidden>
       <div id="crosshair"></div>
       <div id="hitmarker"></div>
