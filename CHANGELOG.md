@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.
