@@ -65,17 +65,19 @@ From `wip/draw-round-8` 86e4c255a; switch `?perfoff=sidecopies`. New `game/sideC
 
 **The picture is the same to the pixel**, on against off in one page with the world frozen: 20 of 21 views of six maps, St. Jasper's pool and Market Town's stream among them. In the 21st, one pixel differs by 5 of 255, and off against off differs there in the same pixel. In one Market Town view two pixels differed between two runs with it on; on against off there was nothing.
 
-**(17:40 UTC: this table was counted by switching inside one page; it is being counted again with a fresh load for each side. The "on" side is already confirmed to within 12 draws on the six maps.)**
+Counted again on main 5bca1d9e8 with a fresh page load for each side (`?perfoff=sidecopies` and without). The first table came from switching inside one page; every number in it is within 8 draws of these.
 
 | View, High, one player | Draws off | On |
 |---|---|---|
-| Primeval Park (16, 0, -112) 0° | 966 | 747 |
-| `vinefall_sanctum` (48, 0, 12) 240° | 800 | 685 |
-| `jungle_steps` (-41, 0, 19) 120° | 780 | 709 |
-| St. Jasper's (189, -7, -71) 300° | 636 | 611 |
-| `step_temple` (-8, 0, 32) 300° | 353 | 312 |
-| `step_temple` (-38, 0, -10) 60° (no water, sun out of view) | 505 | 505 |
-| Market Town (-36, 0, -66) 60° | 366 | 313 |
+| Primeval Park (16, 0, -112) 0° | 967 | 746 |
+| `vinefall_sanctum` (48, 0, 12) 240° | 792 | 685 |
+| `vinefall_sanctum` (48, 0, -14) 300° | 802 | 678 |
+| `jungle_steps` (-41, 0, 19) 120° | 780 | 710 |
+| `jungle_steps` (-34, 0, 24) 120° | 764 | 692 |
+| St. Jasper's (189, -7, -71) 300° | 634 | 609 |
+| `step_temple` (-8, 0, 32) 300° | 352 | 311 |
+| `step_temple` (-38, 0, -10) 60° (no water, sun out of view) | 505 | 506 |
+| Market Town (-36, 0, -66) 60° | 363 | 319 |
 
 **What asking costs: less than it saves.** A walk of 30 s round the starts, three times each way by turns, every graphics call left out so that only the page's own work is timed; ms a frame, mean and 95th percentile:
 
