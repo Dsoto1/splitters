@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CHARACTER_PROFILES, CORE_BOT_PROFILES, DEFAULT_RULES, ProfileDealer, initPhysics } from '../src/index.ts';
 import { BotFiller, Match, initNavigation } from '../src/match.ts';
 import { assignRoles } from '../src/bots/director.ts';
@@ -18,12 +18,19 @@ describe('profiles and roles per side (bot review 2026-12-11, fix 1)', () => {
       got.push({ side, id: d.deal(side).id });
     }
     for (const side of ['red', 'blue']) for (const p of CORE_BOT_PROFILES) expect(count(got, (g) => g.side === side && g.id === p.id)).toBe(4);
-    // Two teams of three: between them the six are the cycle's first six (not three berserkers on one side).
-    const small = new ProfileDealer();
-    const six = Array.from({ length: 6 }, (_, i) => small.deal(i % 2 ? 'b' : 'a').id);
-    for (const p of CORE_BOT_PROFILES) expect(count(six, (x) => x === p.id)).toBeGreaterThanOrEqual(1);
+    // Teams of any size (SIDE-MIX, 2026-12-26: with 5, 6 or 7 a side the first had a Berserker more and won Capture the
+    // Flag from either end): both sides are dealt the same, wherever the match's seed starts the round.
+    for (let seed = 0; seed < 8; seed++) for (let size = 1; size <= 12; size++) {
+      const small = new ProfileDealer(seed);
+      const sides = { a: [] as string[], b: [] as string[] };
+      for (let i = 0; i < size * 2; i++) sides[i % 2 ? 'b' : 'a'].push(small.deal(i % 2 ? 'b' : 'a').id);
+      expect(sides.a).toEqual(sides.b);
+      expect(new Set(sides.a).size).toBe(Math.min(size, CORE_BOT_PROFILES.length));
+    }
+    // Over the seeds every profile leads as often: a one against one isn't always two Berserkers.
+    expect(new Set([0, 1, 2, 3].map((seed) => new ProfileDealer(seed).deal('a').id)).size).toBe(CORE_BOT_PROFILES.length);
     // No sides (a free-for-all): the plain cycle, as before.
-    const ffa = new ProfileDealer();
+    const ffa = new ProfileDealer(3);
     expect(Array.from({ length: 8 }, () => ffa.deal(null).id)).toEqual([...CORE_BOT_PROFILES, ...CORE_BOT_PROFILES].map((p) => p.id));
   });
 
@@ -49,6 +56,27 @@ describe('profiles and roles per side (bot review 2026-12-11, fix 1)', () => {
     // The odd place goes to a side the seed picks, not always the first.
     const odd = (seed: number) => count(bots, (b) => b.side === 'red' && assignRoles(bots, 'mixed', seed).get(b.slot) === 'sniper');
     expect(new Set([1, 2, 3, 4, 5, 6].map(odd)).size).toBeGreaterThan(1);
+  });
+
+  it('the bot filler deals both sides the same, in a match of six a side', () => {
+    const map = makeMap([{ id: 'y0', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0 as const }], [[0, 0, 4], [4, 0, 4], [0, 0, 0], [4, 0, 0]]);
+    const led = new Set<string>();
+    // (What is dealt, not what they play: a bot whose look has a character of its own plays that.)
+    const dealt = vi.spyOn(ProfileDealer.prototype, 'deal');
+    try {
+      for (const seed of [1, 2, 3, 4]) {
+        dealt.mockClear();
+        new BotFiller(new Match(map, { ...DEFAULT_RULES['core.tdm'], teamSizes: [6, 6] }, seed)).rebalance(12);
+        const got = dealt.mock.calls.map(([side], i) => ({ side, id: (dealt.mock.results[i]!.value as { id: string }).id }));
+        const [a, b] = [...new Set(got.map((g) => g.side))].map((side) => got.filter((g) => g.side === side).map((g) => g.id));
+        expect(a).toHaveLength(6);
+        expect(a).toEqual(b);
+        led.add(a![0]!);
+      }
+    } finally {
+      dealt.mockRestore();
+    }
+    expect(led.size).toBe(4);
   });
 
   it('a match the bot filler fills has snipers on both sides', () => {

@@ -10933,7 +10933,7 @@ export { BOT_NAMES };
 /** Keeps a match at a target player count by adding or removing Player Bots around the humans. */
 export class BotFiller {
   /** Random bots' base profiles, dealt per side (profile.ts ProfileDealer: every team the same mix). */
-  private readonly dealer = new ProfileDealer();
+  private readonly dealer: ProfileDealer;
   /** The host's bot set (sim/botSet.ts): its bots come first, in order; null: every bot random. */
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
@@ -10952,6 +10952,7 @@ export class BotFiller {
      */
     private readonly opts: { takeBack?: boolean; botSet?: BotSet | null } = {},
   ) {
+    this.dealer = new ProfileDealer(match.seed);
     this.chosen = botSetInUse(opts.botSet);
     this.set = this.chosen ? opts.botSet! : mapBotSet(match.map);
   }

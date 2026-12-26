@@ -51,7 +51,7 @@ for (const id of ids) {
   const rules: Any = { ...rulesForMode(map, mode), scoreLimit: 0, timeLimitSeconds: 0 };
   if (rules.teamSizes?.length === 2) rules.teamSizes = [Math.ceil(bots / 2), Math.floor(bots / 2)];
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
-  const dealer = new ProfileDealer();
+  const dealer = new ProfileDealer(seed);
   for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES[skill], true);
 
   interface S {
