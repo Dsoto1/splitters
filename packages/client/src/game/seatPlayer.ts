@@ -809,6 +809,7 @@ export class SeatPlayer {
     const hud = this.seat.hud;
     const local = this.seat.local;
     hud.empFrame(now);
+    this.sounds.jammed(hud.emp.out, !!local?.alive);
     if (!local || this.slot < 0) return;
     this.reconcile();
     // Their size as the match plays it, as the first player's is kept (session.ts): their character, known only once
@@ -1036,6 +1037,7 @@ export class SeatPlayer {
       const second = local.paired ? local.offs.get(local.held) : undefined;
       const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
       hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+      if (local.weapon?.projectile?.emp) view.empCharge(local.windNow ?? 0);
       if (local.weapon?.projectile?.cover) view.foamCharges(hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
     }
     const pairMode = local.pairMode();

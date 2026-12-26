@@ -11,9 +11,9 @@
 
 export const SYNTH_RATE = 44100;
 
-export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak' | 'rewindtick' | 'rewindsnap' | 'rewindfail' | 'rewindbreak';
+export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak' | 'empshot' | 'empburst' | 'empdown' | 'empup' | 'emphum' | 'empjam' | 'empback' | 'rewindtick' | 'rewindsnap' | 'rewindfail' | 'rewindbreak';
 
-export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak', 'rewindtick', 'rewindsnap', 'rewindfail', 'rewindbreak'];
+export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak', 'empshot', 'empburst', 'empdown', 'empup', 'emphum', 'empjam', 'empback', 'rewindtick', 'rewindsnap', 'rewindfail', 'rewindbreak'];
 
 /** Small seeded PRNG (mulberry32) returning [-1, 1). */
 function noiseSource(seed: number): () => number {
@@ -403,6 +403,73 @@ function osc(): (freq: number) => number {
   };
 }
 
+/** A loop: `f` made of whole turns over its `seconds`, so its end runs on into its start. */
+function renderLoop(seconds: number, f: (t: number) => number): Float32Array<ArrayBuffer> {
+  const n = Math.round(seconds * SYNTH_RATE);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = f(i / SYNTH_RATE);
+  return finish(out, true);
+}
+
+/** EMP fired: a low, round "whum" let go of, no crack to it. */
+function renderEmpShot(seed: number): Float32Array<ArrayBuffer> {
+  const a = osc();
+  const b = osc();
+  const air = new Biquad('bandpass');
+  return render(0.55, seed, (t, u, rnd) => {
+    const swell = Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 0.6;
+    air.set(420 - 240 * u, 1.6);
+    return a(74 + 62 * Math.exp(-t * 9)) * swell + b(148 + 118 * Math.exp(-t * 9)) * env(t, 0.02, 0.13) * 0.55 + air.run(rnd()) * env(t, 0.03, 0.12) * 1.4;
+  });
+}
+
+/** The pulse: a soft thump, a breath drawn in after it, then nothing, as if the room lost its power. */
+function renderEmpBurst(seed: number): Float32Array<ArrayBuffer> {
+  const o = osc();
+  const h = osc();
+  const lp = new Biquad('lowpass');
+  return render(0.7, seed, (t, _u, rnd) => {
+    lp.set(900 * Math.exp(-t * 6) + 90, 0.9);
+    const mains = t < 0.42 ? Math.tanh(h(100) * 3) * 0.16 * (1 - t / 0.42) ** 0.5 : 0;
+    return o(44 + 58 * Math.exp(-t * 16)) * env(t, 0.012, 0.16) * 1.1 + lp.run(rnd()) * env(t, 0.02, 0.14) * 1.5 + mains;
+  });
+}
+
+/** Power leaving (`up` false): a motor's tone falling and cut short; coming back: the same tone rising till it holds. */
+function renderEmpPower(seed: number, up: boolean): Float32Array<ArrayBuffer> {
+  const a = osc();
+  const b = osc();
+  const lp = new Biquad('lowpass');
+  const long = up ? 0.75 : 0.6;
+  return render(long, seed, (t) => {
+    const w = Math.min(1, t / long);
+    const pitch = up ? 70 + 250 * w ** 1.6 : 320 * (1 - w) ** 1.5 + 38;
+    lp.set(400 + pitch * 5, 0.8);
+    const tone = Math.tanh((a(pitch) + 0.5 * b(pitch * 2.01)) * 1.6);
+    const level = up ? Math.min(1, t / 0.12) * Math.min(1, (long - t) / 0.16) : Math.min(1, t / 0.01) * (t > 0.5 ? Math.max(0, 1 - (t - 0.5) / 0.03) : 1 - 0.35 * w);
+    return lp.run(tone) * level;
+  });
+}
+
+/** Charging: a steady hum, a fifth in it already leaning up (played faster as the charge fills). */
+const renderEmpHum = (): Float32Array<ArrayBuffer> => renderLoop(1, (t) => {
+  const w = 2 * Math.PI * t;
+  return (Math.sin(110 * w) + 0.5 * Math.sin(220 * w + 0.4 * Math.sin(2 * w)) + 0.22 * Math.sin(330 * w)) * (0.85 + 0.15 * Math.sin(4 * w)) * 0.5;
+});
+
+/** Jammed: a thin, steady whine, for the one jammed alone. */
+const renderEmpJam = (): Float32Array<ArrayBuffer> => renderLoop(1, (t) => {
+  const w = 2 * Math.PI * t;
+  return (Math.sin(1480 * w) + 0.6 * Math.sin(1483 * w) + 0.12 * Math.sin(2960 * w)) * 0.4;
+});
+
+/** The display is back: one soft chime, two notes a fifth apart, the upper one after the lower. */
+function renderEmpBack(seed: number): Float32Array<ArrayBuffer> {
+  const a = osc();
+  const b = osc();
+  return render(0.55, seed, (t) => a(587) * env(t, 0.006, 0.14) * 0.7 + (t > 0.09 ? b(880) * env(t - 0.09, 0.006, 0.16) : 0));
+}
+
 /** Laser beam pulse: a short, bright, falling tone with a fizz (repeats fast while the beam is held). */
 function renderLaser(seed: number): Float32Array<ArrayBuffer> {
   const o = osc();
@@ -772,15 +839,15 @@ function renderRewindBreak(seed: number): Float32Array<ArrayBuffer> {
   });
 }
 
-/** Soft-clip, normalise to a fixed peak and fade the last few ms to avoid a pop. */
-function finish(buf: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
+/** Soft-clip, normalise to a fixed peak and fade the last few ms to avoid a pop (a `loop` runs on into its own start: none). */
+function finish(buf: Float32Array<ArrayBuffer>, loop = false): Float32Array<ArrayBuffer> {
   let peak = 0;
   for (let i = 0; i < buf.length; i++) {
     buf[i] = Math.tanh(buf[i]! * 1.2);
     peak = Math.max(peak, Math.abs(buf[i]!));
   }
   const scale = peak > 0 ? 0.9 / peak : 0;
-  const fade = Math.min(buf.length, Math.round(0.005 * SYNTH_RATE));
+  const fade = loop ? 0 : Math.min(buf.length, Math.round(0.005 * SYNTH_RATE));
   for (let i = 0; i < buf.length; i++) {
     const tailGain = i >= buf.length - fade ? (buf.length - 1 - i) / fade : 1;
     buf[i]! *= scale * tailGain;
@@ -866,6 +933,20 @@ export function synthesize(recipe: SynthRecipe, variant: number): Float32Array<A
       return renderFoamHit(seed);
     case 'foambreak':
       return renderFoamBreak(seed);
+    case 'empshot':
+      return renderEmpShot(seed);
+    case 'empburst':
+      return renderEmpBurst(seed);
+    case 'empdown':
+      return renderEmpPower(seed, false);
+    case 'empup':
+      return renderEmpPower(seed, true);
+    case 'emphum':
+      return renderEmpHum();
+    case 'empjam':
+      return renderEmpJam();
+    case 'empback':
+      return renderEmpBack(seed);
     case 'rewindtick':
       return renderRewindTick(seed);
     case 'rewindsnap':
