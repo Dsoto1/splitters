@@ -58,7 +58,7 @@ The fall in kills in the first 16 seeds did not come back with fresh ones, so it
 
 ## The moved start (list 208)
 
-It is the only list that moves a start, and **the owner's standing word is that starts stay fixed until they have seen it.** The landing works without it. What it brings: unmoved, 18 m from the platform, a standing player can be seen from about a quarter of it; moved, a standard body is hidden and only the top of a large body's head shows.
+It is the only list that moves a start, and **the owner's standing word is that starts stay fixed until they have seen it.** The landing works without it. What it brings is little: unmoved, 18 m from the platform, the start is hit from 3 of 12 places and stances up there; moved, from 2 of 12 (chest and hip are hidden, the head stays in sight from the north corner and the head of the stairs; measured by the campus session, 26 December). **It stays out for good.**
 In 16 matches without the move nobody was killed from the platform either.
 
 ## Again
