@@ -1,4 +1,4 @@
-From 8ef6850d920940a034a3c5aedcd16a3ff8d5f7e1 Mon Sep 17 00:00:00 2001
+From f9735450f50fdb01b7a217152572e8866baaba02 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 13:13:19 +0000
 Subject: [PATCH 4/4] STEEP-BANKS (trial): bots' routes take a bank as steep as

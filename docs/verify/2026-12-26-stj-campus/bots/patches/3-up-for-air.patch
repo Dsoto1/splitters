@@ -1,4 +1,4 @@
-From fff48de7ee67db7388a7bc89d2c7836721880c1c Mon Sep 17 00:00:00 2001
+From 919c0a64c8f6679c4df9cb57f76a3d42c5f9e2ee Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 26 Dec 2026 13:11:35 +0000
 Subject: [PATCH 3/4] UP-FOR-AIR: a bot long under water swims up for air
@@ -13,10 +13,10 @@ Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
  create mode 100644 packages/shared/test/botUpForAir.test.ts
 
 diff --git a/docs/BOTS.md b/docs/BOTS.md
-index bb36c73b31..954edec02d 100644
+index b0782b97e4..ce61d213ff 100644
 --- a/docs/BOTS.md
 +++ b/docs/BOTS.md
-@@ -1907,6 +1907,9 @@ the shore, and a route pays `DEEP_COST` = 3 a metre for it. So a bot walks round
+@@ -1908,6 +1908,9 @@ the shore, and a route pays `DEEP_COST` = 3 a metre for it. So a bot walks round
  through where water is the only way or it is in the water already. Shallow water costs what dry ground does. Ground under low
  headroom keeps its own area (above), and deep ground is never `OPEN_AREA`.
  
@@ -27,7 +27,7 @@ index bb36c73b31..954edec02d 100644
  The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
  then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the
 diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
-index 65603e3c1f..fa99b29027 100644
+index d6f087d460..5390275963 100644
 --- a/packages/shared/src/bots/brain.ts
 +++ b/packages/shared/src/bots/brain.ts
 @@ -512,6 +512,8 @@ const FALL_HURTS = 5;
@@ -56,7 +56,7 @@ index 65603e3c1f..fa99b29027 100644
      // Just out of the plane, well above where it is going: the canopy straight away (jump, held as a player pulls the
      // cord), so it has the whole way down to steer in. The automatic opener waited until 28 m over whatever was
      // below: over a mesa's edge, that was below its top.
-@@ -7982,6 +7987,17 @@ export class BotBrain {
+@@ -7983,6 +7988,17 @@ export class BotBrain {
      return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
    }
  

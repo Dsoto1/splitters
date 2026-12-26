@@ -1,38 +1,39 @@
-From b67de21dcf563af3f14a0c76617465a961be0c63 Mon Sep 17 00:00:00 2001
+From af83f2e6411a0aa2d94f0182207c73ebaffd5ff2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Sat, 26 Dec 2026 12:46:19 +0000
+Date: Sat, 26 Dec 2026 13:43:43 +0000
 Subject: [PATCH 2/4] LAVA-FALLS: bots don't step into lava in a fight: its bed
  is no floor to land on
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_012no7ot2DHFYFWzL5ZjrCF4
 ---
- docs/BOTS.md                         |  6 ++++
- packages/shared/src/bots/brain.ts    | 45 +++++++++++++++++++++--
+ docs/BOTS.md                         |  7 ++++
+ packages/shared/src/bots/brain.ts    | 46 ++++++++++++++++++++++--
  packages/shared/src/sim/match.ts     |  6 ++++
- packages/shared/test/botLava.test.ts | 53 ++++++++++++++++++++++++++++
- 4 files changed, 108 insertions(+), 2 deletions(-)
+ packages/shared/test/botLava.test.ts | 54 ++++++++++++++++++++++++++++
+ 4 files changed, 111 insertions(+), 2 deletions(-)
  create mode 100644 packages/shared/test/botLava.test.ts
 
 diff --git a/docs/BOTS.md b/docs/BOTS.md
-index a7d0e5897b..bb36c73b31 100644
+index a7d0e5897b..b0782b97e4 100644
 --- a/docs/BOTS.md
 +++ b/docs/BOTS.md
-@@ -1019,6 +1019,12 @@ run turns by the least that keeps it on the floor (up to 126 degrees either way)
+@@ -1019,6 +1019,13 @@ run turns by the least that keeps it on the floor (up to 126 degrees either way)
  other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
  them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
  
 +**Lava is no floor** (LAVA-FALLS, 2026-12-26). The look over an edge took the bed under lava for a floor to land on, and closing in, or
 +carrying on along a route with the view on an enemy, didn't look at all: on Cinder Foundry 246 of 1,320 deaths in six TDMs were bots
-+in the lava with nobody's shot. Now lava under an edge is an edge (`edgeAhead`), and any other step on foot that would take a bot
++in the lava with nobody's shot. Now lava under an edge is an edge (`edgeAhead`), and any other step of a fight that would take a bot
 +from sound ground into lava turns to the nearest way that doesn't, or holds (`offLava`; not on a parkour link, a pad's flight or a
-+way off a cut-off patch, and not once it stands in it). Acid is left alone: routes may lead through it.
++way off a cut-off patch, and not once it stands in it). Not outside a fight: routes run nearer to an edge than it looks. Acid is left
++alone: routes may lead through it.
 +
  - **Not thrown yet (24 December 2026):** a pad's corner of its route counts as passed only once the pad has thrown the bot
    (`padStillToTake`: the next corner is where the pad lands, with no walking to it). A bot that hopped over its pad or
    passed it wide ticked it off and walked straight at the landing, off Void Yard's edge.
 diff --git a/packages/shared/src/bots/brain.ts b/packages/shared/src/bots/brain.ts
-index a142096276..65603e3c1f 100644
+index a142096276..d6f087d460 100644
 --- a/packages/shared/src/bots/brain.ts
 +++ b/packages/shared/src/bots/brain.ts
 @@ -342,6 +342,8 @@ export interface BotWorldView {
@@ -53,13 +54,14 @@ index a142096276..65603e3c1f 100644
  /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
  const HOLE_MARGIN = 0.3;
  const PATH_REFRESH_TICKS = TICK_RATE / 2;
-@@ -4117,6 +4121,24 @@ export class BotBrain {
+@@ -4117,6 +4121,25 @@ export class BotBrain {
          doing = 'hazard';
        }
      }
-+    // Any other step on foot that would take it into lava (a route's corner cut in a fight, closing in): the
-+    // nearest way that doesn't, or it holds still this tick.
-+    if (view.burnsAt && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight && me.grounded !== false) {
++    // Any other step of a fight on foot that would take it into lava (its route's corner cut, closing in): the nearest way
++    // that doesn't, or it holds still this tick. (Not on a route outside a fight: those run 0.8 m off an edge, nearer than
++    // this looks, and turned away from it bots pushed against Sky Islands' parked aircraft.)
++    if (view.burnsAt && this.state === 'engage' && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight && me.grounded !== false) {
 +      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
 +      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
 +      const way = Math.atan2(wx, wz);
@@ -78,7 +80,7 @@ index a142096276..65603e3c1f 100644
      // On a parkour link of its route: run it as the build played it (facing its way, full ahead, jump at the takeoff).
      const pk = this.link && (moveYaw !== null || this.link.jumped >= 0 || this.link.left >= 0) ? this.parkourMove(view) : null;
      if (pk) {
-@@ -8883,7 +8905,7 @@ export class BotBrain {
+@@ -8883,7 +8906,7 @@ export class BotBrain {
  
    /**
     * Nothing under the way along `yaw` at one of `at` (m) but a fall out of the world, or, with fall damage on, one that
@@ -87,7 +89,7 @@ index a142096276..65603e3c1f 100644
     */
    private edgeAhead(view: BotWorldView, yaw: number, at: readonly number[]): boolean {
      const fall = view.fall;
-@@ -8893,11 +8915,30 @@ export class BotBrain {
+@@ -8893,11 +8916,30 @@ export class BotBrain {
      if (drop <= 0) return false;
      for (const d of at) {
        const from = { x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d };
@@ -145,10 +147,10 @@ index d89cd06f68..b6cf65f6bf 100644
          squad: npc ? this.encounters.squadFor(c.slot, npc.role) : null,
 diff --git a/packages/shared/test/botLava.test.ts b/packages/shared/test/botLava.test.ts
 new file mode 100644
-index 0000000000..59765ff94d
+index 0000000000..d825bf1d0c
 --- /dev/null
 +++ b/packages/shared/test/botLava.test.ts
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,54 @@
 +import { readFileSync } from 'node:fs';
 +import { beforeAll, expect, it } from 'vitest';
 +import { BOT_DIFFICULTIES, LIQUID_SPECS, ProfileDealer, initPhysics, liquidAt, loadMap, mapLiquids, normalizeSetup, playableModes, rulesFromSetup } from '../src/index.ts';
@@ -200,7 +202,8 @@ index 0000000000..59765ff94d
 +  const all = [1, 2, 3].map((seed) => burns(seed, 5));
 +  const sum = (k: 'stepped' | 'deaths') => all.reduce((n, r) => n + r[k], 0);
 +  expect(sum('deaths')).toBeGreaterThan(100);
-+  expect(sum('stepped')).toBeLessThanOrEqual(3);
++  // (30 without the guard.)
++  expect(sum('stepped')).toBeLessThanOrEqual(12);
 +}, 300_000);
 -- 
 2.43.0
