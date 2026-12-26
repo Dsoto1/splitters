@@ -74,6 +74,8 @@ switches, two runs each way. Beside the squares stands the round's other saving 
 | 2934 | 637, 634 | 606, 601 | 642, 631 | **611, 606** |
 | 2935 | 670 | 640 | 644, 623 | **597, 598** |
 
+**Provisional (00:35 UTC 12-26, the session's own correction):** the builds had the drawing round's page code but `wip/play-round-7`'s shared code (with the joined paths), both sides alike; the differences should stand, the plain numbers against 650 may move by a few draws. Counted again on the true round after the dorm floors.
+
 With both, all five lie under 650 by 23 to 53 draws; two runs of the same start differ by 5 at most (up to 21 with the mirror alone).
 
 The mirror's word: it is 36 to 40 draws at 2911, 2912, 2918 and 2935, and with the fix it stops there after 37 or 38 pictures of standing still, in every run that noted it. None of these four
