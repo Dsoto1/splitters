@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { stageWay } from '../src/frontend/design/stage.ts';
@@ -57,5 +57,15 @@ describe('the switch and the sheet (design/stage.ts, stage.css)', () => {
     expect(heads.length).toBeGreaterThan(30);
     expect(heads.filter((h) => !/#menu.*\.staged\b|#menu.*\.staged-under\b/.test(h))).toEqual([]);
     expect(css).not.toMatch(/@keyframes|\banimation\b|\btransition\b/);
+  });
+
+  it('shares no class name with another sheet of the design', () => {
+    // (Match Setup's `.d-body` has 28 px of padding: the figure stood that far beside its ring.)
+    const names = (file: string) => new Set([...readFileSync(new URL(`../src/frontend/design/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.(d-[a-z-]+)/g)].map((m) => m[1]!));
+    const own = names('stage.css');
+    expect(own.size).toBeGreaterThan(5);
+    const others = readdirSync(new URL('../src/frontend/design/', import.meta.url)).filter((f) => f.endsWith('.css') && f !== 'stage.css');
+    expect(others.length).toBeGreaterThan(0);
+    for (const f of others) expect([...names(f)].filter((n) => own.has(n)), f).toEqual([]);
   });
 });

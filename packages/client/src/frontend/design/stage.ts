@@ -10,7 +10,7 @@ import './stage.css';
  * - `move`: the canvas moves into the stage while the page is up (main.ts placeCanvas) and draws the stage's pixels only;
  * - `under`: the canvas stays over the whole window, above the page, and the page with its painting lies under it (stage.css).
  *
- * In both the scene draws the figure alone (menuScene.ts, the shot 'stage'), its feet at the foot of `.d-body`; painting, ring and shadow are the page's.
+ * In both the scene draws the figure alone (menuScene.ts, the shot 'stage'), its feet at the foot of `.d-stand`; painting, ring and shadow are the page's.
  */
 export type StageWay = 'move' | 'under';
 export function stageWay(search = location.search): StageWay | null {
@@ -26,8 +26,8 @@ const PAINTINGS: Readonly<Record<string, string>> = { 'core.aztecjaguar': 'core.
 /** The figure waits this long (ms) for its painting, so that the painting is there first; then it stands on the navy. */
 const PAINTING_MS = 600;
 
-/** A turn sign: three quarters of a circle and its arrow's corner (our own drawing); the right one is the left one mirrored. */
-const TURN = 'M4.6 6.2A8.6 8.6 0 1 1 7.4 18.4M4 1.6v5h5';
+/** A turn sign: two thirds of a circle, open at its lower left, and its arrow's corner (our own drawing); the right one is the left one mirrored. */
+const TURN = 'M1.2 10.3Q5 3 13.2 2.9a9.7 9.7 0 1 1-2.4 19.1M1.5 2.7v7.6h7.4';
 
 export class Stage {
   private readonly box = el('div', { class: 'd-stage tt-design' });
@@ -35,7 +35,7 @@ export class Stage {
   /** The canvas's place (way `move`). */
   private readonly view = el('div', { class: 'd-view' });
   /** A standard body's room, feet to head: the scene stands the figure in it. */
-  private readonly body = el('div', { class: 'd-body' });
+  private readonly body = el('div', { class: 'd-stand' });
   private sizes: ResizeObserver | null = null;
   private size = '';
   private gone = false;
@@ -100,17 +100,17 @@ export class Stage {
     this.look = look;
     this.paint.style.backgroundImage = '';
     const file = PAINTINGS[look];
-    if (!file) return this.box.classList.remove('d-wait');
+    if (!file) return this.box.classList.remove('d-unpainted');
     const url = `${import.meta.env.BASE_URL}art/characters/${file}`;
     const img = new Image();
     img.src = url;
-    if (first) this.box.classList.add('d-wait');
+    if (first) this.box.classList.add('d-unpainted');
     const ready = img.decode().then(
       () => {
         if (this.look === look) this.paint.style.backgroundImage = `url("${url}")`;
       },
       () => undefined,
     );
-    void Promise.race([ready, new Promise((r) => setTimeout(r, PAINTING_MS))]).then(() => this.box.classList.remove('d-wait'));
+    void Promise.race([ready, new Promise((r) => setTimeout(r, PAINTING_MS))]).then(() => this.box.classList.remove('d-unpainted'));
   }
 }

@@ -26,16 +26,16 @@
 }
 
 /* ---- where the figure stands: the ring with the soft shadow in it, and the room of a standard body, 1.8 m (the biggest, 1.18 of it, reaches the feathers' height in the pictures). */
-#menu .staged .d-ring { position: absolute; left: 76.2%; top: 82.9%; width: 32.4%; height: 6.7%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(5 15 27 / 0.95) 38%, rgb(12 32 46 / 0.9) 54%, rgb(24 52 65 / 0.9) 73%, rgb(9 35 49 / 0.7) 88%, rgb(9 35 49 / 0)); }
-#menu .staged .d-ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border-bottom: max(1px, calc(var(--s) * 2)) solid #76a4b5; -webkit-mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); }
-#menu .staged .d-body { position: absolute; left: 76.2%; bottom: 18.4%; width: 0; height: 63.5%; }
+#menu .staged .d-ring { position: absolute; left: 76.2%; top: 83%; width: 32.4%; height: 6.7%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(8 20 33 / 0.95) 40%, rgb(12 28 42 / 0.9) 52%, rgb(17 38 52 / 0.9) 64%, rgb(26 55 68 / 0.9) 73%, rgb(21 48 62 / 0.9) 81%, rgb(14 35 49 / 0.7) 91%, rgb(9 35 49 / 0)); }
+#menu .staged .d-ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border-bottom: max(1px, calc(var(--s) * 2)) solid #6f9aab; }
+#menu .staged .d-stand { position: absolute; left: 76.2%; bottom: 18.4%; width: 0; height: 63.5%; }
 
 /* ---- the canvas. `move`: it lies in the stage, over the ring. `under`: over the page, as large as the window; the page under it takes the pointer. */
 #menu .staged .d-view { position: absolute; inset: 0; }
 #menu .staged .d-view #view { width: 100%; height: 100%; pointer-events: none; }
 body:has(#menu:not([hidden]) .staged-under) #view { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 /* The painting is there before the figure. */
-#menu .staged .d-wait .d-view, body:has(#menu:not([hidden]) .staged-under .d-wait) #view { visibility: hidden; }
+#menu .staged .d-unpainted .d-view, body:has(#menu:not([hidden]) .staged-under .d-unpainted) #view { visibility: hidden; }
 
 /* ---- turning it: the whole stage takes the drag (the grid lies over its left side), the words and the two signs stand under the ring */
 #menu .staged .char-spin { position: absolute; inset: 0; display: block; }
@@ -71,9 +71,11 @@ body:has(#menu:not([hidden]) .staged-under) #view { position: fixed; inset: 0; z
     mask: linear-gradient(180deg, transparent, #000 10%, #000 43%, rgb(0 0 0 / 0.75) 53%, rgb(0 0 0 / 0.57) 65%, rgb(0 0 0 / 0.41) 73%, rgb(0 0 0 / 0.23) 83%, transparent 95%);
   }
   #menu .staged .d-ring { left: 73.9%; top: 78.9%; width: 36.9%; }
-  #menu .staged .d-body { left: 73.9%; bottom: 19.9%; }
+  #menu .staged .d-stand { left: 73.9%; bottom: 19.9%; }
   /* A finger across turns them, up or down scrolls the page. */
   #menu .staged .char-spin { display: block; touch-action: pan-y; }
-  #menu .staged .spin-bar { left: 73.9%; top: 90.2%; gap: 8px; }
+  #menu .staged .spin-bar { left: 73.9%; top: 90.2%; gap: 0; }
+  #menu .staged .spin-btn { width: 40px; }
+  #menu .staged .spin-btn svg { width: 18px; height: 18px; }
   #menu .staged .char-grid { flex: none; height: 448px; }
 }
