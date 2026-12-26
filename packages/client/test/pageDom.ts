@@ -105,6 +105,11 @@ export class El extends FakeElement {
     page.activeElement = this;
     this.dispatch('focus');
   }
+  override blur(): void {
+    if (page.activeElement !== this) return;
+    page.activeElement = null;
+    this.dispatch('blur');
+  }
   select(): void {}
   showModal(): void {
     this.open = true;

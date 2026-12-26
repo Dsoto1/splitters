@@ -333,6 +333,45 @@ describe('the list', () => {
     expect(says('.char-empty')).toBe('No characters match "balam" among your favourites.');
   });
 
+  it("has a phone's stage make room while one types; whoever is pressed, it is back, and the keyboard goes", () => {
+    const search = one('#char-search');
+    const finding = () => ui!.root.classList.contains('c-finding');
+    press(one('#char-find'));
+    expect([page.activeElement === search, finding()]).toEqual([true, true]);
+    search.value = 'rio';
+    search.dispatch('input');
+    press(tile(RIO));
+    expect([page.activeElement === search, finding()]).toEqual([false, false]);
+    expect(scene.setLook.mock.calls).toEqual([[RIO]]);
+    // Enter: on to what was found, nobody shown or played as by it.
+    press(one('#char-find'));
+    expect(finding()).toBe(true);
+    search.dispatch('keydown', { key: 'Enter', preventDefault: none });
+    expect(page.activeElement).toBe(tile(RIO));
+    expect(scene.setLook).toHaveBeenCalledTimes(1);
+    expect(asked.equip).not.toHaveBeenCalled();
+  });
+
+  it('shuts a search left empty, but not before a press elsewhere has gone through', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    try {
+      const search = one('#char-search');
+      press(one('#char-find'));
+      search.blur();
+      expect([search.hidden, ui!.root.classList.contains('c-finding')]).toEqual([false, true]);
+      vi.advanceTimersByTime(300);
+      expect([search.hidden, ui!.root.classList.contains('c-finding')]).toEqual([true, false]);
+      // With words in it, it stays.
+      press(one('#char-find'));
+      search.value = 'rio';
+      search.blur();
+      vi.advanceTimersByTime(300);
+      expect(search.hidden).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('goes from section to section and round, the focus on its first one; the line under it says where', () => {
     expect(says('#char-eras')).toBe('All eras');
     const at: (string | undefined)[] = [];

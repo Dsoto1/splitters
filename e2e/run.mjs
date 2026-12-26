@@ -13081,6 +13081,21 @@ async function mobileMenus(browser) {
       await page.fill('#char-search', '');
       const all = await page.evaluate(() => [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => !t.hidden).length);
       check(none.shown === 0 && none.count === '0 shown' && /No characters match/.test(none.empty) && all === tiles.length, `${label}: the search hides who doesn't match and says so, and clearing it brings everyone back (${JSON.stringify(none)}, ${all} of ${tiles.length})`);
+      // What is found stands right under the field, over a phone's keyboard (upright the stage makes room for it); whoever is tapped is shown, on their stage again.
+      const wanted = tiles.at(-1);
+      await page.fill('#char-search', await page.getAttribute(`.char-tile[data-look="${wanted}"]`, 'title'));
+      const found = await page.evaluate(() => {
+        const first = [...document.querySelectorAll('.char-grid .char-tile')].find((t) => t.offsetParent);
+        return { under: Math.round(first.getBoundingClientRect().top - document.getElementById('char-search').getBoundingClientRect().bottom), stage: document.querySelector('.c-stage').checkVisibility({ visibilityProperty: true }) };
+      });
+      await page.tap(`.char-tile[data-look="${wanted}"]`);
+      const back = await page.evaluate(() => {
+        const [stage, canvas] = ['.c-stage', '#view'].map((q) => document.querySelector(q).getBoundingClientRect());
+        return { shown: window.__front.scene.look, inView: stage.height > 100 && stage.top >= 0 && stage.bottom <= innerHeight + 1 && Math.abs(canvas.height - stage.height) <= 1, typing: document.activeElement?.id === 'char-search' };
+      });
+      check(found.under < 80 && found.stage === !upright && back.shown === wanted && back.inView && !back.typing, `${label}: what the search finds stands right under it, and a tap on it shows them on the stage (${JSON.stringify({ found, back, wanted })})`);
+      await page.fill('#char-search', '');
+      await page.tap('#char-find');
       check(await wide(), `${label}: Character Select doesn't spill sideways`);
       await page.screenshot({ path: `${ARTIFACTS}/mobile-chars-${w}x${h}.png` });
       check(errors.length === 0, `${label}: menus without page errors (${errors.join('; ')})`);

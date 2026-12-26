@@ -36,6 +36,8 @@ export interface CharacterListOptions {
   press(look: string, again: boolean): void;
   /** The pointer or the focus rests on a tile: its files soon, then the ones either side of it. */
   soon(look: string, near: string[]): void;
+  /** Someone types into the search, or is done with it. */
+  finding(on: boolean): void;
   /** The screen its window belongs to. */
   host(): HTMLElement;
 }
@@ -62,6 +64,8 @@ export interface CharacterList {
 
 /** The pointer or the focus rests on a tile this long (ms) before its files are fetched. */
 const REST_MS = 120;
+/** The search, left empty, closes this long (ms) after: whoever pressed something else has pressed it by then, before anything moves under their finger. */
+const SHUT_MS = 200;
 /** A jump to a section takes this long (ms). */
 const GLIDE_MS = 260;
 /** The list's own margin round the tiles (px, collection.css): room for the focus ring. */
@@ -138,7 +142,11 @@ export function characterList(o: CharacterListOptions): CharacterList {
     tile.setAttribute('aria-label', [name.includes(short) ? name : `${short}, ${name}`, look === yours ? 'yours' : '', lock ? `locked: ${lock.how}` : ''].filter(Boolean).join(', '));
     // A click (a tap, Enter, controller A) shows them; nothing happens on hover, so the mouse is free to turn them round.
     // Enter or A again on the one shown, or a double-click, picks them.
-    tile.addEventListener('click', (e) => o.press(look, e.detail === 0));
+    tile.addEventListener('click', (e) => {
+      // (An iPhone leaves the focus in the search, and its keyboard over the page.)
+      if (document.activeElement === search) search.blur();
+      o.press(look, e.detail === 0);
+    });
     tile.addEventListener('dblclick', () => o.press(look, true));
     tile.addEventListener('pointerenter', () => soon(tile));
     tile.addEventListener('pointerleave', () => clearTimeout(resting));
@@ -201,18 +209,26 @@ export function characterList(o: CharacterListOptions): CharacterList {
 
   // ---------------------------------------------------------------- search, Favourites only, how many
 
-  const search = el('input', { type: 'search', class: 'd-search', id: 'char-search', placeholder: 'Search characters', maxLength: 30, autocomplete: 'off', value: o.kept.query, hidden: !o.kept.query });
+  const search = el('input', { type: 'search', class: 'd-search', id: 'char-search', placeholder: 'Search characters', maxLength: 30, autocomplete: 'off', enterKeyHint: 'search', value: o.kept.query, hidden: !o.kept.query });
   search.setAttribute('aria-label', 'Search characters');
   const openSearch = (open: boolean) => {
     search.hidden = !open;
     find.setAttribute('aria-expanded', String(open));
     if (open) search.focus({ preventScroll: true });
+    else o.finding(false);
   };
   const find = signButton('search', 'Search characters', () => openSearch(search.hidden || !!search.value), 'char-find');
   find.setAttribute('aria-expanded', String(!search.hidden));
   // (Pressed with the field open: the press alone decides, not the field losing the focus to it.)
   find.addEventListener('pointerdown', (e) => !search.hidden && e.preventDefault());
-  search.addEventListener('blur', () => !search.value && openSearch(false));
+  search.addEventListener('focus', () => o.finding(true));
+  search.addEventListener('blur', () => setTimeout(() => !search.value && document.activeElement !== search && openSearch(false), SHUT_MS));
+  // Enter: on to what was found (a phone's keyboard goes).
+  search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!move(0, 0)) search.blur();
+  });
   const favsOnly = signButton('star', 'Favourites only', () => {
     o.kept.favsOnly = !o.kept.favsOnly;
     fromTop();

@@ -58,7 +58,7 @@
 
 /* One of them: on a coloured ground (three in turn) or their own painting, a shade under the name, a corner cut. */
 #menu .tt-design :is(.char-tile, .char-unknown) { --c-cut: calc(var(--t) * 14); --c-frame: rgb(200 215 226 / 0.3); position: relative; isolation: isolate; display: block; aspect-ratio: 155.3 / 147.7; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; color: var(--d-text); }
-#menu .tt-design .c-pic { position: absolute; inset: 0; z-index: -1; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c-cut)), calc(100% - var(--c-cut)) 100%, 0 100%); }
+#menu .tt-design .c-pic { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c-cut)), calc(100% - var(--c-cut)) 100%, 0 100%); }
 #menu .tt-design .char-tile:nth-child(3n + 1) .c-pic { background: radial-gradient(ellipse farthest-corner at 50% 100%, rgb(77 133 150), rgb(19 49 69)); }
 #menu .tt-design .char-tile:nth-child(3n + 2) .c-pic { background: linear-gradient(135deg, rgb(40 55 70), rgb(120 100 72)); }
 #menu .tt-design .char-tile:nth-child(3n) .c-pic { background: linear-gradient(135deg, rgb(45 54 86), rgb(57 99 115)); }
@@ -238,7 +238,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
 
 /* ---- Low (a phone on its side), or small and low: no title, the list at the left, scrolling by itself; the stage at the right with who is shown in its lower left. */
 @media (min-width: 680px) and (max-height: 559.98px), (min-width: 680px) and (max-width: 1023.98px) and (max-height: 759.98px) {
-  #menu .tt-design .c-main { --c-side: max(14px, env(safe-area-inset-left)); --c-gap: 6px; --c-row: 6px; --c-list: calc(50vw - 14px - var(--c-side)); --s: calc(min(62vw, (100vh - var(--c-bars, calc(var(--u) * 147))) * 985 / 750) / 985); --c-wide: 236px; padding: 0 max(14px, env(safe-area-inset-right)) 0 var(--c-side); }
+  #menu .tt-design .c-main { --c-side: max(14px, env(safe-area-inset-left)); --c-gap: 6px; --c-row: 6px; --c-list: calc(50vw - 14px - var(--c-side)); --s: calc(min(62vw, (100vh - var(--c-bars, calc(var(--u) * 147))) * 985 / 750) / 985); --c-wide: 236px; padding: 0 max(14px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom) - 8px) var(--c-side); }
   #menu .tt-design .c-top { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #menu .tt-design .c-tabs { height: 44px; margin-top: 4px; }
   #menu .tt-design .c-tabs nav { margin-left: 0; }
@@ -251,7 +251,7 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design .c-fav svg { width: 13px; height: 13px; }
   #menu .tt-design .c-stage { top: 0; height: 100%; }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 58vw); aspect-ratio: 985 / 750; } /* (its face clear of the list) */
-  #menu .tt-design .c-who { left: calc(var(--c-side) + var(--c-list) + 12px); bottom: 8px; min-height: 0; }
+  #menu .tt-design .c-who { left: calc(var(--c-side) + var(--c-list) + 12px); bottom: max(8px, env(safe-area-inset-bottom)); min-height: 0; }
   /* (No room for the plate's first word beside a long section's name: its sign says it, and it is still read out.) */
   #menu .tt-design .c-plate > svg + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #menu .tt-design .c-plate > i { display: none; }
@@ -283,6 +283,9 @@ html.touch:not([data-input='pad']) #menu .tt-design .char-fav:not(.on) { visibil
   #menu .tt-design .c-paint { background: var(--c-phone) no-repeat; }
   #menu .tt-design .c-ring { left: 73.9%; top: 78.9%; width: 36.9%; }
   #menu .tt-design .c-stand { left: 73.9%; bottom: 20.3%; height: 62.6%; }
+  /* While one types into the search, the stage and the slim bar make room (collection.ts, finding). */
+  #menu .tt-design.c-finding .c-stage { height: 0; margin-top: 0; visibility: hidden; }
+  #menu .tt-design.c-finding .d-low { display: none; }
   /* A finger across turns them, up or down scrolls the page. */
   #menu .tt-design .char-spin { touch-action: pan-y; }
   #menu .tt-design .spin-bar { left: 74.1%; top: 90.2%; gap: 1.8px; }

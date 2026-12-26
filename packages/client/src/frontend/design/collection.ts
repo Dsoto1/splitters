@@ -85,6 +85,13 @@ export function collection(o: CollectionOptions): CollectionPage {
     else bar.none();
   };
 
+  /** On a phone's page the stage makes room while one types (collection.css): what is found stands over the keyboard, not under it. A portrait pressed, it is back. */
+  const finding = (on: boolean) => {
+    if (root.classList.contains('c-finding') === on) return;
+    root.classList.toggle('c-finding', on);
+    root.scrollTop = 0;
+  };
+
   const stage = new Stage({ scene, place: o.place, closeUp: (look, wanted) => o.portraits.still(look, wanted) });
   const list = characterList({
     sections: o.sections,
@@ -92,11 +99,16 @@ export function collection(o: CollectionOptions): CollectionPage {
     yours: o.yours,
     lock: o.lock,
     kept: o.kept,
-    press: (look, again) => (again && picked === look ? o.equip(look) : show(look)),
+    press(look, again) {
+      finding(false);
+      if (again && picked === look) o.equip(look);
+      else show(look);
+    },
     soon(look, near) {
       scene.prefetch(look, near);
       stage.warm(look);
     },
+    finding,
     host: () => root,
   });
   const card = characterCard({
