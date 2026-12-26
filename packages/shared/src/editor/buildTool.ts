@@ -10,8 +10,8 @@
  * browser's tool and an agent's step (the queued "MapMaker's actions without the browser").
  */
 import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map/catalog.ts';
-import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, copyLook, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
+import { rotateSide, rotateXZ, type WorldBox } from '../map/geometry.ts';
+import { SET_PIECE_GRID, copyLook, expandSetPieces, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
@@ -21,6 +21,7 @@ import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
 import { STEPS_MAX_RISE, buildingRefusal, pairsCut, windowsRefusal } from './building.ts';
 import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
+import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
@@ -418,6 +419,71 @@ export function onGroundOutside(b: Pick<BuildingData, 'storeys'>, [x, y, z]: rea
   );
 }
 
+/** A point of the map in a building's own frame (metres; its height over the ground floor), a turned or mirrored one's too (as ownBay). */
+function ownPoint({ placement: p, def }: PlacedBuilding, x: number, y: number, z: number): [number, number, number] {
+  const cs = SET_PIECE_GRID.cellSize;
+  const [ox, oy] = p.bay ?? [0, 0];
+  const [mx, mz] = rotateXZ(x - p.x * cs - ox * BAY, z - p.y * cs - oy * BAY, (4 - p.rotation) % 4);
+  return [p.mirror ? 2 * mirrorWidth(def) * BAY - mx : mx, y - structureDatum(p), mz];
+}
+
+/**
+ * The map's own things that go up (or down) with the ground floor of these buildings, each by its `rise`: what stands on
+ * their floors, lies on their roofs or hangs on their walls, as `onGroundOutside` has it for a structure's own; all else
+ * stays, what stands on the ground beside them or in a bay without a floor too. A block, zone or water that reaches out
+ * past the walls stays (a terrace the house stands on); of a zipline only the end that is on the building goes along.
+ * Null when nothing does.
+ */
+export function mapThingsRaised(doc: MapDocument, risen: readonly { b: PlacedBuilding; rise: number }[], library: SetPieceLibrary = builtInSetPieces()): EditCommand | null {
+  // (In the Structure Designer all that is drawn is one structure, whose things go along by themselves: structureDesign.ts carriedThings.)
+  if (doc.metadata.id === DESIGN_MAP || !risen.some((r) => Math.abs(r.rise) > 1e-6)) return null;
+  const up = risen.map((r) => ({ ...r, bays: new Set(r.b.def.building.storeys.flatMap((s) => s.bays)), top: (Math.max(...r.b.def.footprint.levels) + 1) * STOREY + 0.5, walls: null as WorldBox[] | null }));
+  const cm = (v: number) => Math.round(v * 1e6) / 1e6;
+  /** How far the floor under a point goes up (by the first of the buildings it is in): 0 for one that is in none. */
+  const riseAt = (x: number, y: number, z: number): number => {
+    for (const { b, rise, bays, top } of up) {
+      const at = ownPoint(b, x, y, z);
+      if (bays.has(bayKey(Math.floor(at[0] / BAY) + 1, Math.floor(at[2] / BAY) + 1)) && at[1] > -0.3 && at[1] < top && !onGroundOutside(b.def.building, at)) return rise;
+    }
+    return 0;
+  };
+  /** The same for what hangs on a wall outside, by the building's own parts. */
+  const riseOfHung = (e: Extract<MapEntity, { kind: 'prop' }>): number => {
+    const near = up.find(({ b, top }) => {
+      const at = ownPoint(b, ...e.position);
+      return at[1] < top && !onGroundOutside(b.def.building, at);
+    });
+    if (!near) return 0;
+    near.walls ??= supportBoxes(expandSetPieces({ ...doc, classicStructure: { ...doc.classicStructure, tiles: [] }, entities: [], terrain: null, setPieces: [near.b.placement] }, library).map);
+    return hangsThere(near.walls, e) ? near.rise : 0;
+  };
+  const before: MapEntity[] = [];
+  const after: MapEntity[] = [];
+  for (const e of doc.entities) {
+    const [x, y, z] = e.position;
+    let rise = riseAt(x, y, z);
+    if (rise && 'size' in e && Array.isArray(e.size)) {
+      const [w, , d] = e.size as [number, number, number];
+      const [c, s] = 'yaw' in e && e.yaw ? [Math.cos(e.yaw), Math.sin(e.yaw)] : [1, 0];
+      if ([[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([i, k]) => !riseAt(x + ((i! * w) / 2 - 0.01 * i!) * c + ((k! * d) / 2 - 0.01 * k!) * s, y, z - ((i! * w) / 2 - 0.01 * i!) * s + ((k! * d) / 2 - 0.01 * k!) * c))) rise = 0;
+    }
+    if (!rise && e.kind === 'prop') rise = riseOfHung(e);
+    let to: MapEntity = rise ? { ...e, position: [x, cm(y + rise), z] } : e;
+    if (to.kind === 'zipline') {
+      const [ex, ey, ez] = to.end;
+      const far = riseAt(x + ex, y + ey, z + ez) - rise;
+      if (far) to = { ...to, end: [ex, cm(ey + far), ez] };
+    }
+    if (to === e) continue;
+    before.push(e);
+    after.push(to);
+  }
+  return before.length ? { kind: 'updateEntities', before, after } : null;
+}
+
+/** A command with the things that go up beside it, as one step. */
+const withThings = <R extends { command: EditCommand }>(r: R | { error: string }, things: EditCommand | null): R | { error: string } => ('error' in r || !things ? r : { ...r, command: { kind: 'batch', commands: [r.command, things] } });
+
 /**
  * (v68) A building's plinth (the building card): its ground floor raised that far over the ground on a solid base,
  * steps from every ground-storey way out down to it. Every copy rises (or comes down) by the change, so the ground
@@ -437,8 +503,10 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   void _old;
   if (rest.things) rest.things = rest.things.map((t) => (onGroundOutside(rest, t.position) ? { ...t, position: [t.position[0], Math.round((t.position[1] + was - to) * 1e6) / 1e6, t.position[2]] } : t));
   const copies = structureCopies(doc, b.def.id);
-  const raised = (copies.length ? copies : [b.placement]).map((p) => seatAt(p, structureDatum(p) + to - was));
-  return writeBuilding(doc, b, to ? { ...rest, plinth: to } : rest, library, raised);
+  const standing = copies.length ? copies : [b.placement];
+  const raised = standing.map((p) => seatAt(p, structureDatum(p) + to - was));
+  const things = mapThingsRaised(doc, standing.map((placement) => ({ b: { placement, def: b.def }, rise: to - was })), library);
+  return withThings(writeBuilding(doc, b, to ? { ...rest, plinth: to } : rest, library, raised), things);
 }
 
 function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly SetPiecePlacement[], after: readonly SetPiecePlacement[], library: SetPieceLibrary, main = after[0]?.id ?? ''): Result {
@@ -1278,12 +1346,17 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
       return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], noSupports: [...w.noSupports], ...(w.decks.length ? { decks: w.decks } : {}), ...(w.holes.length ? { holes: w.holes } : {}), posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
     }),
   };
-  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library, stood, along.roofs);
+  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library, stood, along.roofs, sources.filter((s) => !s.placement.id && s.placement.z === target.placement.z));
 }
 
 /** writeBuilding for a merge: the target re-derived, the merged placements (and definitions nothing else names) gone. */
-function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>, roofs: readonly DressedRoofs[]): Result {
-  if (!gone.length) return writeBuilding(doc, b, building, library, undefined, roofs);
+function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>, roofs: readonly DressedRoofs[], fresh: readonly PlacedBuilding[] = []): Result {
+  // What stands in them comes onto the joined floor, and what stood on the ground where a new room is drawn (`fresh`) onto that one's.
+  const ontoFloor = (copies: readonly SetPiecePlacement[]): EditCommand | null => {
+    const rise = (g: PlacedBuilding) => (building.plinth ?? 0) - (g.def.building.plinth ?? 0);
+    return mapThingsRaised(doc, [...copies.map((placement) => ({ b: { placement, def: b.def }, rise: rise(b) })), ...[...gone, ...fresh].map((g) => ({ b: g, rise: rise(g) }))], library);
+  };
+  if (!gone.length) return withThings(writeBuilding(doc, b, building, library, undefined, roofs), ontoFloor(structureCopies(doc, b.def.id).length ? structureCopies(doc, b.def.id) : [b.placement]));
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   // (Whichever of them stands on a plinth. Its ground storey is the joined one's: on another level there is a storey under it.)
   if ([b, ...gone].some((g) => g.def.building.plinth && (g.placement.z !== b.placement.z || storeys.some((s) => s.z < 0)))) return { error: PLINTH_ON_BASEMENT };
@@ -1313,7 +1386,7 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
     { kind: 'removeSetPieces', setPieces: gone.map((g) => g.placement) },
     { kind: 'updateSetPieces', before, after },
   ];
-  return { command: { kind: 'batch', commands }, placement: b.placement.id };
+  return withThings({ command: { kind: 'batch', commands }, placement: b.placement.id }, ontoFloor(before));
 }
 
 /**

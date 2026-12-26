@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a building set on a plinth takes along what stands in it: furniture, lights, pickups and player starts go up with the floor instead of staying inside the base.
 - MapMaker: a room that joins the structure you are editing in place to a building beside it goes into that structure every time; before, your copy could vanish into the other building.
 - MapMaker answers sooner on big maps when you place, delete or undo a set piece with rooms in it, or a single room: its own work for that is about half of what it was.
 - MapMaker: Mirror sets a building that stands half a cell off the grid where its mirror image belongs; before, it landed 8 m beside it.
