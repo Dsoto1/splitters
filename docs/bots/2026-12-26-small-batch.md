@@ -30,6 +30,8 @@ the same matches with the same chance numbers on lane B's round 12 (bbb02470e, 2
 | Deaths within 3 s of a start | 1.41 % | 1.45 % |
 
 Match by match, stuck went down in 211, up in 118 and stayed the same in 39: 0.078 fewer a bot-minute, give or take 0.017.
+(Counted over the whole match here. The scorecard counts only the time a bot is alive: 1.02, and 1.10 in last night's run on main
+3a606c4e2.)
 
 The five bots stuck 40 times or more stand at places we know: Reactor's start `spawn_065` (155), three at Iron Tide's niche at
 (-2, 43) behind the parked tank (94, 51, 42); the fifth, on Saltmarsh Harbor (42), was held up in many places, in fights.
