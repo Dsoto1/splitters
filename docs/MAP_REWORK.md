@@ -198,8 +198,8 @@ Inside a wave: brief → owner's sign-off → build in MapMaker → report card 
 
 | Map (id) | Built from | Home | Work | Notes for its rework |
 |---|---|---|---|---|
-| Cradle of Idols (`jungle_steps`) | P46 S15 B32, 270 props, 8 lights, water, its own ground and hour | Jade Empire 1 · wave 1, the pilot | done, the owner's own map (revision 9, 26 December 2026) | a new layout, no longer Aztec's; 6 v 6; flags for Capture the Flag and Fort Wars; on High more to draw than our limit in places (COI01-DRAWS) |
-| Vinefall Sanctum | P125 T70, flat ground | Jade Empire 2 | Refresh | no terrain or plants; bots can't use the four vine ladders (no floor at the top); a bot match was never run; sheet pieces never built (stone gate, spikes, broken ceiling); 2 ziplines |
+| Cradle of Idols (`jungle_steps`) | P46 S15 B32, 270 props, 8 lights, water, its own ground and hour | Jade Empire 1 · wave 1, the pilot | done, the owner's own map (revision 9, 26 December 2026) | a new layout, no longer Aztec's; 6 v 6; flags for Capture the Flag and Fort Wars; on High more to draw than our limit in places (COI01-DRAWS); five props of the old packs (rn_urn, rn_urn_broken, dg_coin_pile), for its next rework |
+| Vinefall Sanctum (`vinefall_sanctum`) | P125 T4 S11 B8, 277 props, 15 lights, 5 waters, its own ground and hour | Jade Empire 2 | done, the owner's own map (revision 4, 26 December 2026) | 104×120 as before; plays the same modes; one prop hangs 0.58 m over the ground; 18 props of the old packs (pot, rn_urn, rn_urn_broken), for its next rework |
 | Step Temple | T46 P12, 419 props | Jade Empire 3 | Reimagine | GoldenEye Temple's layout; a boss altar; the eye-level menu card (owner, 2026-11-05) |
 | Qasr Medina | P57 T138, flat | Sunken Dynasty 1 | Polish only | owner, 2026-11-12: it stays as it is; stand-in props (stall, well, crane); the minaret and dome are landmarks, not climbable; speed never measured |
 | Sunken Kingdom | T55 P67 (three packs), S2 | Sunken Dynasty 2 | Refresh | a real dome from the kit's dome pieces (the dome today is four round arcades); tiers 8 m, not 4; flags 190 m apart and bots never capture; never played by a person |
