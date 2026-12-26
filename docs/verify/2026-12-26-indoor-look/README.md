@@ -1,6 +1,6 @@
 # INDOOR-LOOK: every room a player can stand in, looked at
 
-26 December 2026, Architecture session, for lane B's lead. Nothing is on the map; no list was made.
+26 December 2026, Architecture session, for lane B's lead. Nothing is on the map. The five worst rooms have a list now: [FIVE-ROOMS.md](FIVE-ROOMS.md).
 
 The map: a copy with all lists laid (`halls rest`), then `steps-gatehouse.json` and `steps-aldergrove-landing.json`. A script cut the inside of the campus into rooms from the floor a player can stand on (373 of over 3 m², some
 of them porches), and set one to several cameras in each of the 348 of over 4 m²: 528 pictures, and 134 more of the largest rooms ([1](large-rooms-1.jpg), [2](large-rooms-2.jpg), [3](large-rooms-3.jpg), [4](large-rooms-4.jpg)). High, noon, from this container (software). The label on a tile: room and picture number, then (x, height of the floor, z).
@@ -12,7 +12,7 @@ of them porches), and set one to several cameras in each of the 348 of over 4 m�
 - **The rooms with a purpose are good.** Bedrooms, classrooms, offices, common rooms, the dining hall and the houses hold what they need. Thin: Wexcombe's kitchen and Aldergrove's washrooms.
 - **The stair halls are the gap.** Every hall ends in one, 7 to 9 m wide, on each floor. On the ground most have one small bench; upstairs most have nothing.
 - **Five offices in DeVarne are empty on purpose, their doors shut.** But one, on the ground floor at (48, 0, −56), has ordinary windows, 1.2 m wide with the sill 90 cm up: whoever shoots a pane out can probably climb in and stands in
-  an empty room. The shut bedrooms elsewhere have bulletproof glass, so that nobody does. I measured the panes; I didn't try the climb.
+  an empty room. The shut bedrooms elsewhere have bulletproof glass, so that nobody does. Tried since with the game's own movement: small and standard bodies get in with a plain jump, large ones with a jump and a crouch.
 - **The washstand patch works and frees 50 props:** 1,448 of 1,500 with everything on, 52 free. The five worst rooms below would take about 21 of them.
 
 Bedrooms with a shut door (the closed bays) have a bunk, desks and closets but no chairs and no washstand. That is the piece's own design: they are only seen through their windows, which are bulletproof.
@@ -147,7 +147,7 @@ Not counted: the gym's street lobby, the chapel's aisles, the kitchen, the washr
 | Bots' 1,888 ways | | the same |
 
 - It applies without a change (on b05910c7e, the copy's own state). After it `kitprops.mjs`, `setpieces.mjs`, then Athletics' 35 steps: none refused.
-- Tests: the kit's 21 and `setPieceLighter.test.ts` 33 of 33 pass. The campus session saw 2 of the 33 fail on an older state; here they pass. `pnpm content:rebuild` wasn't run whole.
+- Tests: the kit's 21 and `setPieceLighter.test.ts` 33 of 33 pass. The campus session saw 2 of the 33 fail on an older state; here they pass. `pnpm content:rebuild` has since run whole and clean ([what it changes](FIVE-ROOMS.md#the-washstand-patch-rebuilt-whole)).
 - [Pictures](washstands.jpg): looked at, no difference to be seen. At most 0.01 % of the points differ by more than 8 of 255 levels, in three views each on High and Low.
 - The washstands stand in the cadets' bedrooms; the washrooms proper aren't touched.
 
@@ -173,7 +173,6 @@ rug and paintings together, a landing would cost one prop instead of four, for o
 
 ## Not proven
 
-- The climb through DeVarne's window: only the panes and the sill were measured.
-- The proposals are counted, not placed: no pictures, no ways. Only the offices were tried, for their count.
+- The five proposals above were the first thoughts; [FIVE-ROOMS.md](FIVE-ROOMS.md) holds what was drafted, pictured and checked.
 - Sizes are of the floor a player can stand on, rounded; rooms open to each other were cut by eye.
 - Attics, roofs and the tower above 12 m were not part of this. The pool's changing rooms and the space under the chapel's gallery were seen from one or two sides only.
