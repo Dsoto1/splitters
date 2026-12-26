@@ -3,6 +3,7 @@
 //   [ROUNDS=4] [STEP=0.117] [REAL=3] node middle-time.mjs <built client (VITE_TEST_HOOKS=1)> <low|high> <out.json> <map id> "<place>=x,y,z>x,y,z" … "<walk>=x,y,z;x,y,z…" …
 // (a place: the eye and what it looks at.) The browser's draw calls are empty, so these are the page's own times on this processor, not a phone's and not a graphics chip's.
 // REAL=n: at each place n pictures drawn for real too, by software, waited out with a pixel read back: there triangles and points cost far more than on any graphics chip.
+// SWITCH=kitone times another saving with a switch, off ("zero") and on ("middle"), in the same way.
 // WAYS="<name>=<built client>;<name>=<built client>…" times other builds (the same client with other maps) in turns instead of the switch off and on.
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -21,7 +22,7 @@ const serve = async (dir, port) => {
 /** Every way's page: the switch off and on in one build, or a build each. */
 const WAYS = {};
 if (process.env.WAYS) for (const [i, w] of process.env.WAYS.split(';').entries()) WAYS[w.split('=')[0]] = `${await serve(w.split('=')[1], PORT + i)}/?offline=${id}&test=1&god=1`;
-else { const u = `${await serve(dist, PORT)}/?offline=${id}&test=1&god=1`; WAYS.zero = `${u}&perfoff=middlesquares`; WAYS.middle = u; }
+else { const u = `${await serve(dist, PORT)}/?offline=${id}&test=1&god=1`; WAYS.zero = `${u}&perfoff=${process.env.SWITCH ?? 'middlesquares'}`; WAYS.middle = u; }
 const NAMES = Object.keys(WAYS);
 const xyz = (s) => s.split(',').map(Number), places = [], walks = [];
 for (const w of what) {
