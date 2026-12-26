@@ -4240,7 +4240,56 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       muzzle: { effect: 'none' },
     },
   },
+  // description: Hold to charge, let go: a slow orb whose burst switches off vehicles, turrets and mines, everybody's, and jams an enemy's display. Three charges that come back by themselves.
+  // design: Group 2 (owner, 2026-12-22 and 12-23; docs/weapons/2026-12-22-group2-choices.md, docs/weapons/2026-12-26-emp-plan.md): charged 0.6 s, the burst 3 m wide at a tap and 6 at full. Vehicles 4 s, turrets 6 s, mines off 4 s and then arming again, an enemy's minimap, hit markers and ammo count 3 s; 5 damage; not through walls. Three charges, one back every 10 s. Map pickup only: no class, no loadout, no random spawn.
+  // model: The EMP Pulse Disruptor of the owner's Drive (2026-11-22), recorded as Meshy Community CC0 (the owner's rule for models they haven't said they made). Its muzzle is a closed barrel: the broken ring before it is drawn in code (client game/empFx.ts).
+  // hold: Measured on the model: the pistol grip at z -0.19, the rail under the barrel at y -0.01 from z 0.23 to 0.28 (the capacitor box before it ends at 0.225), the butt at -0.4.
+  'core.emp': {
+    id: 'core.emp',
+    displayName: 'EMP Pulse Disruptor',
+    category: 'special',
+    kind: 'projectile',
+    slot: 9,
+    fireIntervalTicks: 40,
+    range: 0,
+    magazine: 3,
+    reserveMax: 0,
+    pickupAmmo: 3,
+    reloadTicks: 0,
+    raiseTicks: 24,
+    charge: { maxTicks: 36, minScale: 1, reach: 6 },
+    projectile: {
+      speed: 25,
+      gravity: 0,
+      fuseSeconds: 3,
+      splashRadius: 0,
+      splashDamage: 0,
+      splashEdgeDamage: 0,
+      selfDamageScale: 1,
+      visual: 'pulse',
+      emp: { radius: 3, vehicle: 4, turret: 6, mine: 4, display: 3, damage: 5 },
+    },
+    recharge: { every: 10 },
+    handling: { move: 0.94, sprintExit: 11 },
+    botDesirability: 0,
+    damage: 0,
+    pellets: 1,
+    spread: 0,
+    botRange: [3, 30],
+    view: {
+      model: 'guns/emp.glb',
+      held: { medium: 'guns/emp.medium.glb', high: 'guns/emp.high.glb' },
+      fallback: 'procedural/emp',
+      viewOffset: [0.21, -0.29, 0.62],
+      tracer: '#4fb4d8',
+      hold: { style: 'long', grip: [0, -0.06, -0.185], support: [0, -0.01, 0.262], shoulder: [0, 0.01, -0.39] },
+      muzzleAt: [0, 0.047, 0.4],
+      sound: 'fire.emp',
+      wind: { sound: 'emp.hum', loop: true, rate: [1, 1.5], gain: 1 },
+      muzzle: { effect: 'none' },
+    },
+  },
 };
 
 /** Network codes (wire and inventory key): never changed, never reused (content/codes.lock.json). */
-export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81, 'core.laser_cutter': 82, 'core.flechette_launcher': 83, 'core.hunting_rifle': 84, 'core.vector_ssg': 85, 'core.anti_materiel': 86, 'core.revolving_rifle': 87, 'core.blunderbuss': 88, 'core.net_scattergun': 89, 'core.dragon_pistol': 90, 'core.siege_culverin': 91, 'core.scorpio_carbine': 92, 'core.harpoon_bolter': 93, 'core.volley_carbine': 94, 'core.obsidian_rifle': 95, 'core.bamboo_rockets': 96, 'core.frost_bore': 97, 'core.stormvolt': 98, 'core.lumen': 99, 'core.repulsion': 100, 'core.barrier_foam': 101 };
+export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81, 'core.laser_cutter': 82, 'core.flechette_launcher': 83, 'core.hunting_rifle': 84, 'core.vector_ssg': 85, 'core.anti_materiel': 86, 'core.revolving_rifle': 87, 'core.blunderbuss': 88, 'core.net_scattergun': 89, 'core.dragon_pistol': 90, 'core.siege_culverin': 91, 'core.scorpio_carbine': 92, 'core.harpoon_bolter': 93, 'core.volley_carbine': 94, 'core.obsidian_rifle': 95, 'core.bamboo_rockets': 96, 'core.frost_bore': 97, 'core.stormvolt': 98, 'core.lumen': 99, 'core.repulsion': 100, 'core.barrier_foam': 101, 'core.emp': 102 };

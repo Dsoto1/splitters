@@ -79,7 +79,7 @@ describe('change-based selection', () => {
     ['content/props/kenney-survival-kit.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props.lock.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/guns.json', ['arsenal', ...VEHICLE_FLOWS, ...CHARACTER_FLOWS], ['shared']],
-    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6'], ['client']],
+    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6', 'flashingSplit7'], ['client']],
     ['content/gear.json', ['firstperson', ...CHARACTER_FLOWS, 'visual'], ['shared']],
     ['content/sounds.json', ['offline'], ['client']],
   ])('a content manifest (%s) runs the flows that look at it', (p, flows, unit) => {
@@ -144,7 +144,7 @@ describe('change-based selection', () => {
       expect(s.flows, p).toContain('flashing');
     }
     const own = sel('packages/client/src/game/reduceFlashing.ts', 'packages/client/src/game/steadyArcs.ts', 'packages/client/src/game/hurtVignette.ts');
-    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6'], unit: ['client'] });
+    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashing14', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5', 'flashingSplit6', 'flashingSplit7'], unit: ['client'] });
   });
 
   it('what roads and walks are drawn with runs the flows that show them, not everything', () => {
@@ -277,12 +277,12 @@ describe('change-based selection', () => {
     // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
     // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
     const ALL = {
-      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'mountseen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'emp', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'mountseen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
       day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'rewind', 'scope', 'shelffade', 'shelves', 'tunnel'],
       dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
       dayHigh: ['water'],
       fall: ['waterfall'],
-      splitNight: ['arc', 'blast', 'fight', 'mountsplit', 'muzzle', 'nailsplit', 'rewindsplit'],
+      splitNight: ['arc', 'blast', 'empsplit', 'fight', 'mountsplit', 'muzzle', 'nailsplit', 'rewindsplit'],
       splitDay: ['lowhealth', 'turns'],
       quadNight: ['blast', 'muzzle'],
       couch: ['couchjoin', 'couchjoin2', 'couchleave'],

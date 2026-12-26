@@ -1,4 +1,4 @@
-import { BUILT_MOUNT_BASE, airCraftDef, enterReach, MAX_TEAMS, MOUNT_DEFS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_WRECK, SEAT_LEG_DROP, TICK_RATE, resupplyReach, airRoute, getMountDef, mapTeams, mountTint, routePose, type MapDocument, type MountDef, type MountSnapshot, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
+import { BUILT_MOUNT_BASE, airCraftDef, enterReach, MAX_TEAMS, MOUNT_DEFS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_OFF, MOUNT_FLAG_WRECK, SEAT_LEG_DROP, TICK_RATE, resupplyReach, airRoute, getMountDef, mapTeams, mountTint, routePose, type MapDocument, type MountDef, type MountSnapshot, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 import type { RiderSeat } from './riderPlacement.ts';
 import { visionTeams } from './teamColours.ts';
 
@@ -18,6 +18,8 @@ export interface ClientMount {
   wreck: boolean;
   /** On fire (bail out!). */
   burning: boolean;
+  /** Switched off by an EMP: neither drives nor fires. */
+  off: boolean;
   /** An arc sentry winding up on someone, and when that started (ms; 0: not charging). */
   charging: number;
   /** An arc sentry's arc locked on. */
@@ -72,6 +74,16 @@ export class MountState {
     return out;
   }
 
+  /** Mounts an EMP switched off, and those whose power came back, since the last takePower. */
+  private power: { at: Vec3; on: boolean }[] = [];
+
+  /** Whose power left or came back since the last call (where they stand), for its sound: not one already off as you came, nor one that is gone. */
+  takePower(): { at: Vec3; on: boolean }[] {
+    const out = this.power;
+    this.power = [];
+    return out;
+  }
+
   constructor(
     map: MapDocument,
     private readonly physics: PhysicsWorld,
@@ -90,7 +102,7 @@ export class MountState {
       if (plane) physics.setBoxEnabled(body, false);
       const team = e.kind === 'mount' && e.faction ? (teams.find((t) => t.id === e.faction)?.color ?? null) : null;
       const tint = e.kind === 'mount' && def.kind !== 'sentry' ? mountTint(e.skin, team) : null;
-      this.mounts.set(index, { index, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: def.resupply?.uses ?? 0, tint, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null });
+      this.mounts.set(index, { index, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: true, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: def.seats.map(() => -1), supply: def.resupply?.uses ?? 0, tint, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null });
     });
   }
 
@@ -102,6 +114,7 @@ export class MountState {
       if (!m) continue;
       const pos = { x: s[1]!, y: s[2]!, z: s[3]! };
       // Velocity from the server's own clock (ticks), so network jitter doesn't shake it.
+      const known = m.tick >= 0;
       const dt = m.tick >= 0 && tick > m.tick ? (tick - m.tick) / TICK_RATE : 0;
       if (dt > 0 && dt < 0.5) {
         const k = 0.5;
@@ -138,6 +151,9 @@ export class MountState {
       m.alive = alive;
       m.wreck = wreck;
       m.burning = (flags & MOUNT_FLAG_BURNING) !== 0;
+      const off = alive && (flags & MOUNT_FLAG_OFF) !== 0;
+      if (known && alive && off !== m.off) this.power.push({ at: { ...m.pos }, on: !off });
+      m.off = off;
       // An arc sentry starting a wind-up: noted once (its warning sound, see takeCharges).
       const charging = (flags & MOUNT_FLAG_CHARGING) !== 0;
       if (charging && !m.charging) this.charges.push({ ...m.pos });
@@ -175,7 +191,7 @@ export class MountState {
     const pos = { x: s[1]!, y: s[2]!, z: s[3]! };
     const yaw = s[4]!;
     const body = this.physics.createBox({ x: pos.x, y: pos.y + def.half[1], z: pos.z }, { x: def.half[0], y: def.half[1], z: def.half[2] }, yaw);
-    const m: ClientMount = { index: s[0]!, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: false, wreck: false, burning: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: [], supply: 0, tint: null, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null };
+    const m: ClientMount = { index: s[0]!, def, model: def.id, pos, yaw, aimYaw: yaw, aimPitch: 0, health: 100, alive: false, wreck: false, burning: false, off: false, charging: 0, arcing: false, wreckGoneAt: 0, seats: [], supply: 0, tint: null, shown: { pos: { ...pos }, yaw, aimYaw: yaw, aimPitch: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: 0, tick: -1, at: 0, body, susp: null };
     this.mounts.set(m.index, m);
     return m;
   }

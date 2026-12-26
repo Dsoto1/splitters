@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CORE_ITEMS, WEAPONS_BY_SLOT } from '@tiletrigger/shared';
 import { SOUNDS } from '../src/audio/audio.ts';
-import { SYNTH_RATE, SYNTH_RECIPES, synthesize, type SynthRecipe } from '../src/audio/synth.ts';
+import { SYNTH_LOOPS, SYNTH_RATE, SYNTH_RECIPES, synthesize, type SynthRecipe } from '../src/audio/synth.ts';
 
 const publicSounds = fileURLToPath(new URL('../public/sounds/', import.meta.url));
 
@@ -22,11 +22,15 @@ describe('synthesiser', () => {
     expect(peak).toBeLessThanOrEqual(0.9001);
     expect(peak).toBeGreaterThan(0.5);
     expect(Math.sqrt(energy / a.length)).toBeGreaterThan(0.01);
-    // Ends at silence (no click when the buffer stops).
-    expect(Math.abs(a[a.length - 1]!)).toBeLessThan(1e-3);
+    // Ends at silence (no click when the buffer stops); a loop ends where it starts, no bigger a step than within it.
+    if (SYNTH_LOOPS.has(recipe)) {
+      let step = 0;
+      for (let i = 1; i < a.length; i++) step = Math.max(step, Math.abs(a[i]! - a[i - 1]!));
+      expect(Math.abs(a[0]! - a[a.length - 1]!)).toBeLessThanOrEqual(step * 1.01);
+    } else expect(Math.abs(a[a.length - 1]!)).toBeLessThan(1e-3);
     // Same variant, same samples; different variants differ (tonal cues have a single variant).
     expect(synthesize(recipe, 0)).toEqual(a);
-    if (recipe !== 'beep' && recipe !== 'alarm') expect(synthesize(recipe, 1)).not.toEqual(a);
+    if (recipe !== 'beep' && recipe !== 'alarm' && !SYNTH_LOOPS.has(recipe)) expect(synthesize(recipe, 1)).not.toEqual(a);
   });
 });
 

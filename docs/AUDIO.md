@@ -493,6 +493,23 @@ Four are synthesised by the game (`audio/synth.ts`; no recording in the owner's 
 
 A wall that stood before you joined doesn't squeak, and an oldest that makes room for a third goes quietly. A weapon has a pickup sound of its own by having one in content/sounds.json, `pickup.<weapon>` (`pickupSoundOf`, sessionAudio.ts); every other gun keeps `pickup.weapon`. Tests: client/test/foamSounds.test.ts.
 
+## The EMP's sounds (2026-12-26)
+
+Seven are synthesised by the game (`audio/synth.ts`), one is recorded. **Made by measurement and by picture, not by ear.**
+
+| Moment | Sound | Recipe | What it is |
+|---|---|---|---|
+| Charging | `emp.hum` | `emphum` | A steady hum that climbs a fifth as the charge fills (played faster), for everybody near. Caption "EMP charging" |
+| Fired | `fire.emp` | `empshot` | A low, round whum, no crack |
+| The pulse | `emp.burst` | `empburst` | A soft thump, a breath of mains hum cut short, then nothing. Caption "EMP pulse" |
+| A vehicle or turret goes off | `emp.down` | `empdown` | A motor's tone falling and cut short. Caption "Power out" |
+| It runs again | `emp.up` | `empup` | The same tone rising till it holds. Caption "Power back" |
+| Your own display is out | `emp.jam` | `empjam` | A thin steady whine, low, only for the one jammed, for as long as it lasts. No caption: JAMMED stands on the screen |
+| Your display is back | `emp.back` | `empback` | One soft chime, two notes a fifth apart (not after dying). Caption "Systems back" |
+| Picked up | `pickup.emp` | (recorded) | Sonniss 2016, SoundMorph: Future Weapons 2 - Source - ammunition_elements_13, 0.52 s + 0.70, fade 0.15 |
+
+A stopped vehicle's engine loop fades out and starts again with its power (`EngineSounds`). A thing already off when you come, or destroyed while off, makes no sound (`MountState.takePower`). The two loops are the first synthesised ones: whole turns over one second, so the end runs on into the start (`SYNTH_LOOPS`; client/test/audio.test.ts measures the join). On a shared screen each player has their own whine and chime. Tests: client/test/empSounds.test.ts.
+
 ## Sound captions (2026-11-24)
 
 The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-hearing players and phone play with the sound off. **Options → Accessibility → Sound captions**: **Off** (the default), **On** ("Gunfire ×3"), or **On, with direction** ("Gunfire, left ×3", "Grenade! behind", "Footsteps, far right"). Kept in the browser (`tiletrigger.captions`) and, signed in, on the account (the profile's new `prefs` map): Options shows and saves the account's value, and a match brings the browser in step with the account as it starts (`game/prefSync.ts`, in-match code; the menu's first load stays at its budget). An older hub keeps it in the browser only; the hub needs a redeploy for it.

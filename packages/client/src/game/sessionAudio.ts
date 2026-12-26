@@ -2,7 +2,7 @@ import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTR
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
-import { SOUNDS, type AudioSystem, type PlayOptions, type SoundId } from '../audio/audio.ts';
+import { SOUNDS, type AudioSystem, type LoopHandle, type PlayOptions, type SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines, type AnnouncerOut } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import { WindAudio, type Winder } from './windAudio.ts';
@@ -37,6 +37,9 @@ export const FOAM_SOUNDS = { set: 'foam.set', hit: 'foam.hit', foam: 'foam.break
 
 /** What the Rewind Mine says (all ours, synth.ts): each step of its hand, somebody sent back, nowhere to go back to, shot. */
 export const REWIND_SOUNDS = { tick: 'rewind.tick', back: 'rewind.snap', none: 'rewind.fail', pop: 'rewind.break' } as const;
+
+/** The EMP: its pulse, power leaving and coming back; and for the one jammed alone, a thin whine and, whole again, a chime. */
+export const EMP_SOUNDS = { burst: 'emp.burst', down: 'emp.down', up: 'emp.up', jam: 'emp.jam', back: 'emp.back' } as const;
 
 /**
  * What picking up `item` sounds like: its weapon's or grenade's own (content/sounds.json `pickup.<weapon>`, the Barrier
@@ -79,6 +82,7 @@ export function weaponSoundIds(): Set<string> {
   for (const id of Object.values(FLOAT_SOUNDS)) out.add(id);
   for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
   for (const id of Object.values(REWIND_SOUNDS)) out.add(id);
+  for (const id of Object.values(EMP_SOUNDS)) out.add(id);
   out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
@@ -202,6 +206,8 @@ export interface SeatSounds {
   step(local: LocalPlayer, before: Vec3, speedScale: number, mounted?: boolean): void;
   weapon(local: LocalPlayer): void;
   heartbeat(level: number): void;
+  /** Whether an EMP has their display (SessionAudio.jammed), each frame. */
+  jammed(out: boolean, alive: boolean): void;
   /**
    * Their own announcer: their kills, multi-kills, streaks and special kills (docs/AUDIO_MUSIC_ANNOUNCER_PLAN.md),
    * through the one voice the screen's announcers share (one line at a time). Match lines are everyone's, said once.
@@ -434,6 +440,27 @@ export class SessionAudio {
     this.audio.play(FOAM_SOUNDS[what], { at });
   }
 
+  /** Something an EMP switched off (`on` false), or its power back, at `at` (mountState.ts takePower). */
+  power(at: Vec3, on: boolean): void {
+    this.audio.play(on ? EMP_SOUNDS.up : EMP_SOUNDS.down, { at });
+  }
+
+  /** Each frame, for each local player: whether their display is jammed. A thin whine while it is; whole again (not by dying), one chime. */
+  jammed(out: boolean, alive: boolean, who = this.mine): void {
+    const now = this.jams.get(who.whirr);
+    if (out) {
+      if (!now || now.stopped) {
+        const loop = typeof this.audio.loop === 'function' ? this.audio.loop(EMP_SOUNDS.jam, { fadeIn: 0.3 }) : null;
+        this.jams.set(who.whirr, loop);
+      }
+    } else if (now !== undefined) {
+      now?.stop(0.12);
+      this.jams.delete(who.whirr);
+      if (alive) this.audio.play(EMP_SOUNDS.back, { ...who.from() });
+    }
+  }
+  private readonly jams = new Map<unknown, LoopHandle | null>();
+
   /** A Rewind Mine's hand steps back a mark (view.ts, as drawn); the step it arms with is the loudest. */
   rewindTick(at: Vec3, first: boolean): void {
     this.audio.play(REWIND_SOUNDS.tick, { at, gain: first ? 1.6 : 0.7 });
@@ -565,7 +592,9 @@ export class SessionAudio {
       step: (local, before, speedScale, mounted) => this.localStep(local, before, speedScale, mounted, who),
       weapon: (local) => this.localWeapon(local, who),
       heartbeat: (level) => this.heartbeat(level, who),
+      jammed: (out, alive) => this.jammed(out, alive, who),
       leave: () => {
+        this.jammed(false, false, who);
         const i = this.seats.indexOf(who);
         if (i >= 0) this.seats.splice(i, 1);
       },
@@ -746,6 +775,9 @@ export class SessionAudio {
         }
         break;
       }
+      case 'emp':
+        this.audio.play(EMP_SOUNDS.burst, { at: tuple(ev.p), by: ev.s });
+        break;
       case 'rewind': {
         // A Rewind Mine: heard where it lies; and by whoever it sent, as their own (they are elsewhere now).
         const at = tuple(ev.p);
