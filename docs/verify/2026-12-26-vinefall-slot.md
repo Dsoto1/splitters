@@ -49,6 +49,7 @@ The walk counts doors as open.
 | Bots standing still for 25 s or more | 44 / 43 | 0 / 0 | 4 / 1 | 11 / 12 |
 | Bodies out of play | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 
+- **Correction, same day:** these matches were filled with bots in random looks, not with the bots the new file names itself. With those the first side wins Team Deathmatch far more often, 73 of 80, and Capture the Flag 57 of 80, from either end; Capture the Flag then takes about 10 minutes. The cause is in 2026-12-26-side-mix.md.
 - Every match ended by itself, every team match with a winner. **Capture the Flag takes nearly twice as long:** 61 captures from 719 takes, against 67 from 274.
 - **The first side wins Team Deathmatch more often on both maps;** with 16 matches that is a hint, not a proof. In Story's size the first side is the one with ten.
 - Bots standing still: 30 places on the new map, none out of play. Of the seven I followed, six were holding a post. From every place the standard body gets out, the gap above included; only there does a body of 1.4 times the size not.
