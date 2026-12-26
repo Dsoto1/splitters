@@ -4074,6 +4074,7 @@ export class GameSession {
             this.outcome = ev.outcome ?? null;
             this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
             this.winWhy = endReason(ev, this.allied);
+            let hold = false;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
@@ -4088,13 +4089,14 @@ export class GameSession {
               // scoreboard and its awards up a little longer first.
               // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
               // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
-              const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
+              hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
               if (p && this.progressScreen) this.progress = { p, result: summary.result, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
               if (hold) {
                 this.cardHold = true;
                 (this.opts.transport as LocalTransport).holdBetween();
               }
             }
+            if (!hold && !voting && this.opts.transport instanceof LocalTransport) this.opts.transport.heardEnd();
             // Hosting online: vouch for the signed-in friends in the match (player profiles, Phase 4).
             this.vouchForFriends(ev);
           } else if (ev.e === 'round_start') {
