@@ -216,6 +216,7 @@ import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
+import { setCreatureGlow } from '../content/creatureGlow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
 import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
@@ -3407,11 +3408,17 @@ export class GameView {
 
   /** A glow on its figure, and on the blended copies its materials have (seeThrough): right whichever it wears next. */
   private glowBody(a: Avatar, glow: Color3): void {
-    if (!(a.anim instanceof CharacterAnimator)) return;
+    if (!a.anim) return;
+    // (A creature's own shine, its eyes, stays under the glow; one without a gun shares its materials and takes none.)
+    const person = a.anim instanceof CharacterAnimator;
     for (const { material } of a.anim.ch.meshes) {
       if (!material || !('emissiveColor' in material)) continue;
       const own = ghostOf.get(material) ?? material;
-      for (const m of [own, ghostMaterials.get(own)]) if (m) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
+      for (const m of [own, ghostMaterials.get(own)]) {
+        if (!m) continue;
+        if (person) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
+        else setCreatureGlow(m, glow);
+      }
     }
   }
 
@@ -6312,7 +6319,7 @@ export class GameView {
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;
     if (creature) {
-      void madeLater(() => this.creatures.create(creature, `creature_${slot}`), wanted).then((ch) => {
+      void madeLater(() => this.creatures.create(creature, `creature_${slot}`, { glows: !!spec.armed }), wanted).then((ch) => {
         if (!ch) return;
         if (!wanted()) return ch.dispose();
         ch.root.parent = root;
