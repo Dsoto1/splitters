@@ -29,6 +29,7 @@ import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
 import { cloudSwell } from './chemBurst.ts';
 import { cloudReady } from './cloudShadows.ts';
+import { buildOrb } from './empFx.ts';
 import { FOAM_COLOR } from './foamWall.ts';
 
 /**
@@ -120,7 +121,7 @@ function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: n
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
 
-export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['foam', 'bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
+export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['pulse', 'pulseWide', 'foam', 'bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
 
 export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual): TransformNode {
   const node = new TransformNode(`proj_${id}`, scene);
@@ -145,6 +146,10 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
     case 'goo':
       if (SHARED_SHAPES) sharedShape(scene, node, 'goo', 0.28, 8, mat(scene, '#ff5ac8', 0.5));
       else add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
+      break;
+    case 'pulse':
+    case 'pulseWide':
+      buildOrb(scene, node, id, look === 'pulseWide');
       break;
     case 'foam': {
       // The Barrier Foam Cannon's glob: a lumpy off-white clot, its lumps to every side (whoever fired it sees it from
@@ -409,6 +414,11 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
     case 'vortex':
       node.rotation.y += 0.25;
       node.rotation.x = 0.4;
+      break;
+    case 'pulse':
+    case 'pulseWide':
+      // Its ring goes round it, slowly.
+      node.rotation.y = (now - born) * 0.003;
       break;
     case 'foam': {
       along();

@@ -20,6 +20,29 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## EMP Pulse Disruptor (2026-12-26)
+
+`core.emp`, code 102, a map pickup only and on no map yet: no class, no loadout, no supply, never rolled by a random pickup nor dealt as a random starting gun (`rolls: false`). Group 2's third weapon (docs/weapons/2026-12-22-group2-choices.md; docs/weapons/2026-12-26-emp-plan.md has the owner's and the lead's choices one by one).
+
+**What it does.** Hold the trigger to charge for up to 0.6 s, let go to fire a slow orb (25 m/s, 3 s at most). Where it ends it bursts, 3 m wide from a tap, 6 m from a full charge, through no wall. In its reach, on whichever side: vehicles stop for 4 s and turrets for 6 s, planted mines switch off for 4 s and then arm again for their full time; an enemy loses their minimap, ammo count and hit markers for 3 s. Bodies take 5 damage; it is no blast, so vehicles, cover and barrels are unhurt. A second burst sets the time anew, never adds to it. Three charges; one comes back every 10 s, in the hand or not. The end of a round puts everything back.
+
+**How it is built.** The rule is the projectile's `emp` (`{ radius, vehicle, turret, mine, display, damage }`, content/weapons/emp.json; `Match.pulse`), its charge `charge.reach` (`chargedEmp`, sim/weapons.ts). A mount that is off says so in its snapshot flags (`MOUNT_FLAG_OFF`), a jammed player in their own state (`eu`: the tick it ends), the burst is an event (`emp`: where, how wide, which mounts and mines).
+
+**How it looks: the broken ring** (`game/empFx.ts`; docs/reviews/g2-presentation.md). One shape says it all, in one steady cyan (#4fb4d8), and nothing in it flashes, blinks or lights the room.
+- The gun: three dark arcs with a lit inner edge stand open before the muzzle and slide shut as it charges, on your own gun and on everybody's you see. The HUD's pips are its charges.
+- The orb: a dark core with a lit belt, a dashed ring round it (wider for a well charged one) and three thin arcs across.
+- The burst: a dashed ring runs out along the ground to the true reach in 0.5 s, stands a quarter second, and fades.
+- What is off: a dashed halo over it that empties clockwise as its time runs. A stopped vehicle gives a spark at most once a second. An arc sentry's glow is out; a mine lies as one not armed yet, and arms again before your eyes.
+- Your own display: docs/GUNPLAY_SPEC.md and `game/empOut.ts` (step 2): the minimap a still broken ring, JAMMED with its countdown where the rounds were.
+
+**Sounds:** docs/AUDIO.md, "The EMP's sounds".
+
+**In a hosted match, and with the version before it** (played 2026-12-26 through a local hub on Rockfall Canyon: a host, a friend, and a friend on a page from before the EMP). The host's and the friend's shots come out alike on both new pages: the burst, the ring over the buggy, the enemy's JAMMED and its end, the sounds; held 6 m, tapped 3.8 m. The older page plays on and shows none of it (no ring, no JAMMED). A map with the pickup on it is refused by the older code ("uses unknown item"), so an older page is told to reload and an older server doesn't open it; that is what keeps the gun out of an older page's hands, which would end its match ("unknown weapon", tried by handing it one). So it goes on a map only once the site and the servers have it.
+
+**Known:** bots don't pick it up yet (step 4) and don't use the time a thing is off. Whoever comes into a match while something is off sees a whole ring over it until its power is back: nobody has told them how much time is left. The model is recorded as Meshy Community CC0 until the owner says they made it.
+
+**Tests:** shared/test/empWeapon.test.ts (the gun) and the emp tests of steps 1 and 2 (the rule, the display), client/test/empFx.test.ts, empShot.test.ts, empSounds.test.ts; the flicker check's `emp` and `empsplit`; `arsenal` and `warmvariants`.
+
 ## Barrier Foam Cannon (2026-12-23)
 
 `core.barrier_foam`, code 101, a map pickup only: no class, no loadout, never rolled by a random pickup nor dealt as a random starting gun (`rolls: false`; Mixed bag's `setMainGuns` leaves it out). Group 2's first weapon (docs/weapons/2026-12-20-group2-design.md, docs/weapons/2026-12-22-group2-choices.md).

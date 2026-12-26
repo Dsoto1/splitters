@@ -12151,6 +12151,133 @@
     "legs": 0.75,
     "arms": 0.9
    }
+  },
+  {
+   "code": 102,
+   "id": "core.emp",
+   "def": {
+    "id": "core.emp",
+    "displayName": "EMP Pulse Disruptor",
+    "category": "special",
+    "kind": "projectile",
+    "slot": 9,
+    "fireIntervalTicks": 40,
+    "range": 0,
+    "magazine": 3,
+    "reserveMax": 0,
+    "pickupAmmo": 3,
+    "reloadTicks": 0,
+    "raiseTicks": 24,
+    "charge": {
+     "maxTicks": 36,
+     "minScale": 1,
+     "reach": 6
+    },
+    "projectile": {
+     "speed": 25,
+     "gravity": 0,
+     "fuseSeconds": 3,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 1,
+     "visual": "pulse",
+     "emp": {
+      "radius": 3,
+      "vehicle": 4,
+      "turret": 6,
+      "mine": 4,
+      "display": 3,
+      "damage": 5
+     }
+    },
+    "recharge": {
+     "every": 10
+    },
+    "handling": {
+     "move": 0.94,
+     "sprintExit": 11
+    },
+    "botDesirability": 0,
+    "damage": 0,
+    "pellets": 1,
+    "spread": 0,
+    "botRange": [
+     3,
+     30
+    ],
+    "view": {
+     "model": "guns/emp.glb",
+     "held": {
+      "medium": "guns/emp.medium.glb",
+      "high": "guns/emp.high.glb"
+     },
+     "fallback": "procedural/emp",
+     "viewOffset": [
+      0.21,
+      -0.29,
+      0.62
+     ],
+     "tracer": "#4fb4d8",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.06,
+       -0.185
+      ],
+      "support": [
+       0,
+       -0.01,
+       0.262
+      ],
+      "shoulder": [
+       0,
+       0.01,
+       -0.39
+      ]
+     },
+     "muzzleAt": [
+      0,
+      0.047,
+      0.4
+     ],
+     "sound": "fire.emp",
+     "wind": {
+      "sound": "emp.hum",
+      "loop": true,
+      "rate": [
+       1,
+       1.5
+      ],
+      "gain": 1
+     },
+     "muzzle": {
+      "effect": "none"
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.94,
+     "sprintExit": 11
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
   }
  ],
  "bySlot": [
@@ -12247,7 +12374,8 @@
   "core.stormvolt",
   "core.lumen",
   "core.repulsion",
-  "core.barrier_foam"
+  "core.barrier_foam",
+  "core.emp"
  ],
  "throwables": [
   {
