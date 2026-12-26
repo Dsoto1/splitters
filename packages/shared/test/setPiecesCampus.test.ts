@@ -248,6 +248,17 @@ const WALKS: Record<string, Walk[]> = {
     },
     // Its offices with two doors: in at one, between desk and table to the windows, out at the other; the landings furnished.
     { options: { offices: 'double' }, chains: [0, 4, 8].flatMap((y): P3[][] => [[[1, y, 4], [2, y, 7.2], [4.25, y, 7.7], [4.25, y, 10.3], [6, y, 7.2], [6.2, y, 4]], [[1, y, 4], [5.3, y, 0.4], [9.6, y, 1.2]]]) },
+    // A dormitory's floors: the hall straight on from end to end, four cadets' rooms along it over the duty office; past
+    // the lounge beside the ground floor's stair, and up both flights as before.
+    {
+      options: { offices: 'duty', hall: 'open', landing: 'lounge' },
+      chains: [
+        ...[0, 4, 8].map((y): P3[] => [[-3, y, 4], [11, y, 4]]),
+        ...[4, 8].flatMap((y): P3[][] => [-2, 2, 6, 10].map((x): P3[] => [[x, y, 4], [x, y, 7.5], [x + 0.2, y, 8.2]])),
+        [[1, 0, 4], [2, 0, 7.2], [4.25, 0, 7.7], [6, 0, 7.2], [6.2, 0, 4]],
+        [[-2.9, 0, 4], [-2.9, 0, 1.25], [0.4, 0, 1.4], [3.4, 0, 1.2], [4.8, 0, -2.4], [-3, 4, -2.4], [1, 4, 4], [4.8, 4, -2.4], [-3, 8, -2.4], [1, 8, 4]],
+      ],
+    },
   ],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
@@ -437,6 +448,21 @@ describe("the barracks hall's front (core.hall_front)", () => {
       for (const p of spots) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
       nav.destroy();
     }
+  });
+
+  it('across the hall, as chosen: shut doors that cut the view, or nothing from end to end on any floor', () => {
+    // How far one sees along the hall from its west end (16 m), at a crouching and at a standing eye, left, in the
+    // middle and right of it: to the doors, or out at the other end.
+    const views = (options?: Record<string, string>) => {
+      const map = front(0, options);
+      const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+      const out = [0, 4, 8].map((y) => Math.min(...[0.6, 1.6].flatMap((h) => [-0.9, 0, 0.9].map((side) => physics.raycastWorld({ x: -3.9, y: y + h, z: 4 + side }, { x: 1, y: 0, z: 0 }, 15.8) ?? 15.8))));
+      physics.free();
+      return out;
+    };
+    for (const seen of views()) expect(seen).toBeLessThan(3.5);
+    // (`offices` and the lounge bring nothing into it either.)
+    for (const options of [{ hall: 'open' }, { hall: 'open', offices: 'double' }, { hall: 'open', offices: 'duty', landing: 'lounge' }] as Record<string, string>[]) expect(views(options), JSON.stringify(options)).toEqual([15.8, 15.8, 15.8]);
   });
 
   it("with two doors an office is no dead end: a body of any size walks in at one door and out at the other, round the desk and round the table, both ways", { timeout: 60_000 }, () => {
