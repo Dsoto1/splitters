@@ -663,18 +663,21 @@ describe('the Gunsmith', () => {
     });
   });
 
-  it('brings what goes into a place into view, and whatever the arrows come to', () => {
+  it('brings what goes into a place into view, up to six of it and the place itself still there, and whatever the arrows come to', () => {
     const seen: string[] = [];
     const scrolls = vi.spyOn(El.prototype, 'scrollIntoView').mockImplementation(function (this: El) {
-      seen.push(this.id || this.dataset.choice || '');
+      seen.push(this.id || (this.dataset.choice ?? this.dataset.slot ?? ''));
     });
     key('g');
-    seen.length = 0;
-    slot('muzzle');
-    expect(seen).toEqual(['gunsmith-choices']);
+    for (const place of ['sights', 'muzzle']) {
+      seen.length = 0;
+      slot(place);
+      // (The last one asked for wins: the one that is on, which has the focus.)
+      expect(seen).toEqual([all('.gunsmith-choice').slice(0, 6).at(-1)!.dataset.choice, place, page.activeElement!.dataset.choice]);
+    }
     key('ArrowDown');
     expect(seen.at(-1)).toBe(page.activeElement!.dataset.choice);
-    expect(seen).toHaveLength(2);
+    expect(seen).toHaveLength(4);
     for (let i = 0; i < 9 && page.activeElement?.id !== 'armory-try'; i++) key('ArrowDown');
     expect(seen.at(-1)).toBe('armory-try');
     scrolls.mockRestore();

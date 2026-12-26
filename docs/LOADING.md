@@ -537,7 +537,8 @@ recovery part).
 Characters, the Armory, Story, Change Mode and Options' list of keys are files of their own, fetched after the menu is
 up; Profile waits for the weapon table. Where one doesn't come, its place says so in a sentence, with one button, **Try
 again** (`client/src/frontend/menuAgain.ts`; Change Mode's in a small window over Match Setup). It has the focus where
-nothing else has, so Enter and a controller's A press it; an Enter held down since the page was opened doesn't.
+nothing else has, so Enter and a controller's A press it; an Enter held down since the page was opened doesn't. Out of
+view (the list of keys stands under a page of sliders) it takes no focus. Every one of these places keeps its way back.
 
 - A press asks for the file again. A newer browser fetches it anew (Chromium 159 does), and the page opens in place.
 - A browser that keeps a failed import for as long as the page lives (Chromium 141 does) can't have it that way: the

@@ -172,8 +172,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
         tell(d);
       }
       smith.querySelector<HTMLElement>(focus.choice !== undefined ? `.gunsmith-choice[data-choice="${focus.choice}"]` : '.gunsmith-choice.on')?.focus({ preventScroll: true });
-      // (On a phone, and in a low window, what goes into the place just opened lies under the fold.)
-      if (focus.slot) smith.querySelector('.gunsmith-choices')?.scrollIntoView({ block: 'nearest' });
+      // (What goes into the place just opened may lie under the fold: up to six of it into view, the place itself still there; then the one that is on.)
+      if (focus.slot) for (const e of [[...smith.querySelectorAll('.gunsmith-choice')].slice(0, 6).at(-1), smith.querySelector('.gunsmith-slot.on'), smith.querySelector('.gunsmith-choice.on')]) e?.scrollIntoView({ block: 'nearest' });
     });
     choices.id = 'gunsmith-choices';
     note.id = 'gunsmith-hint';
