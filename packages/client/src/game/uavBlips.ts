@@ -27,6 +27,6 @@ export function uavEnemyBlips(
   }
   return enemies.map((p) => {
     const sym = p.slot < NPC_ID_BASE ? teamIndex(p.slot) : -1;
-    return { x: p.x, z: p.z, color: '#ff3b3b', ...(sym >= 0 ? { sym } : {}) };
+    return { x: p.x, z: p.z, color: '#ff3b3b', live: true, ...(sym >= 0 ? { sym } : {}) };
   });
 }

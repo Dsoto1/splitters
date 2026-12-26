@@ -260,6 +260,7 @@ import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
 import { HOSTAGE_SLOT_BASE, ModeHud } from './modeHud.ts';
 import { RING, type MapArrow, type MinimapBlip } from './minimap.ts';
+import { mapBlips } from './empOut.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
@@ -3568,6 +3569,8 @@ export class GameSession {
         if (this.phase === 'countdown' && msg.phase === 'playing') this.sfx.countdownBeep(true);
         const phaseWas = this.phase;
         this.phase = msg.phase;
+        // (Before the message's events: a hit in the same tick shows no marker.)
+        this.hud.emp.told(msg.me?.eu, msg.tick, performance.now());
         // The match's end (a graceful end, owner 2026-11-29): the host takes no more input from here, so prediction stops
         // at once (no move, no shot, the step back to where the host ended you eased, not snapped: LocalPlayer.halt),
         // and starts again with the next round.
@@ -4657,10 +4660,11 @@ export class GameSession {
    */
   private drawCouchPanel(local: LocalPlayer): void {
     const arrows: MapArrow[] = [];
-    if (local.alive) arrows.push({ x: local.eye.x, z: local.eye.z, yaw: this.input.yaw, color: SEAT_COLORS[0], label: '1' });
+    // (One an EMP has jammed: not their own arrow; the others' and the marks belong to everybody.)
+    if (local.alive && !this.hud.emp.out) arrows.push({ x: local.eye.x, z: local.eye.z, yaw: this.input.yaw, color: SEAT_COLORS[0], label: '1' });
     this.others.forEach((o, k) => {
       const l = o.seat.local;
-      if (l?.alive) arrows.push({ x: l.eye.x, z: l.eye.z, yaw: o.seat.input.yaw, color: SEAT_COLORS[k + 1]!, label: String(k + 2) });
+      if (l?.alive && !o.seat.hud.emp.out) arrows.push({ x: l.eye.x, z: l.eye.z, yaw: o.seat.input.yaw, color: SEAT_COLORS[k + 1]!, label: String(k + 2) });
     });
     this.hud.minimap.drawShared(this.couchPanel!.map, this.panelScale, arrows, this.modeHud?.sharedMarks() ?? []);
   }
@@ -5210,7 +5214,7 @@ export class GameSession {
     const plant = alive && !!def?.deploy && local.inventory.size > 1;
     // Its second trigger (a pair in hand: Fire pulls both guns), and its fire modes.
     const trigger2 = alive && !this.seat && !local.paired ? local.altState() : null;
-    const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2 } : null;
+    const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
     return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
@@ -5445,7 +5449,7 @@ export class GameSession {
     const shown = poses.filter((p) => p.slot !== slot && p.slot < NPC_ID_BASE && p.alive && (coop || (mine && hud.team(p.slot)?.id === mine.id)));
     const visible = shown.map((p) => p.slot);
     // Teammates wear their team's symbol (Colour vision: teamSymbols.ts).
-    const blips: MinimapBlip[] = shown.map((p) => ({ x: p.x, z: p.z, color: coop ? '#2ecc71' : mine!.color, ...(coop ? {} : { sym: hud.teamIndex(p.slot) }) }));
+    const blips: MinimapBlip[] = shown.map((p) => ({ x: p.x, z: p.z, live: true, color: coop ? '#2ecc71' : mine!.color, ...(coop ? {} : { sym: hud.teamIndex(p.slot) }) }));
     // Fireteams: your squadmates in the squad's colour (ringed), and its order's place (Part 2).
     if (squad.current) {
       const mates = new Map(poses.map((p) => [p.slot, p] as const));
@@ -5500,7 +5504,7 @@ export class GameSession {
         if (p !== null) picks.set(cat, p);
       }
       this.wheel.keyLabels = this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
-      this.wheel.show(wheelEntries(owned, local.inventory, this.switchingFrom(local)), picks);
+      this.wheel.show(wheelEntries(owned, local.inventory, this.switchingFrom(local), this.hud.emp.out), picks);
       this.wheel.aim(input.wheelAim.x, input.wheelAim.y);
     }
     const closed = input.takeWheelClose();
@@ -5851,7 +5855,7 @@ export class GameSession {
       if (local.alive && !this.seat) {
         const w = local.weapon;
         const ammo = local.inventory.get(local.held);
-        if (w?.magazine && ammo && ammo[0] <= Math.max(1, Math.floor(w.magazine * 0.25)) && ammo[1] > 0 && local.reloadTicks === 0) tips.trigger('reload', t);
+        if (w?.magazine && ammo && !this.hud.emp.out && ammo[0] <= Math.max(1, Math.floor(w.magazine * 0.25)) && ammo[1] > 0 && local.reloadTicks === 0) tips.trigger('reload', t);
         const enter = this.mounts?.enterable(local.state.pos);
         if (enter && enter.mount.def.kind === 'vehicle') tips.trigger('vehicle', t);
         // Hurt and still standing: the dodge-step and roll (sim/moves.ts).
@@ -5885,6 +5889,7 @@ export class GameSession {
   }
 
   private drawFrame(t0: number): void {
+    this.hud.empFrame(t0);
     if (!$('pause').hidden) {
       this.couchPads();
       this.pauseMenu.pollPad();
@@ -6220,7 +6225,7 @@ export class GameSession {
         const second = local.paired ? local.offs.get(local.held) : undefined;
         const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
         this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
-        if (local.weapon?.projectile?.cover) this.view.foamCharges(local.inventory.get(local.held)?.[0] ?? 0);
+        if (local.weapon?.projectile?.cover) this.view.foamCharges(this.hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
       }
       // (With a second gun of the held weapon, the fire-mode key is "both guns" or "one gun".)
       const pairMode = local.pairMode();
@@ -6422,11 +6427,11 @@ export class GameSession {
     if (this.hud.compact) this.drawStrip();
     else this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
-      const blips = this.minimapBlips(this.slot, this.hud, poses, this.uav > 0);
+      const blips = mapBlips(this.minimapBlips(this.slot, this.hud, poses, this.uav > 0), this.hud.emp.out);
       // Jammed by an enemy Counter-UAV: no blips at all.
       this.hud.minimap.update(local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
       // The whole map (M): the same dots, the map entire, north up.
-      if (this.bigMap && !this.bigMap.hidden) this.hud.minimap.drawWhole(this.bigMap, local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips);
+      if (this.bigMap && !this.bigMap.hidden) this.hud.minimap.drawWhole(this.bigMap, local.eye.x, local.eye.z, this.input.yaw, this.jam > 0 ? [] : blips, !this.hud.emp.out);
       if (this.couchPanel) this.drawCouchPanel(local);
       this.updatePings(local, poses, now);
       this.damageNumbers.update((p) => this.view.project(p), now);
