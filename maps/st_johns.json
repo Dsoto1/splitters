@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_vohl4fdxdxaybu3l",
-      "revision": 125,
-      "contentHash": "sha256:a2382f61d1686874c387323487f67fa17c2c2aa633e27fa93988afe8d014c2c3",
+      "versionId": "v_dn3uvcyff2uuvbvr",
+      "revision": 126,
+      "contentHash": "sha256:153879f887cc6298de42abbb6ce97e8ec1ff4aab497613a5e7af0dae0ec2bccc",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:17:26.330Z"
+      "releasedAt": "2026-12-26T17:17:49.684Z"
     },
     "category": "modern"
   },
@@ -17129,6 +17129,43 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "prop_4lntah85ij",
+      "kind": "prop",
+      "position": [
+        43.66,
+        0,
+        16
+      ],
+      "model": "kit.door.arched_leaves",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "block_bgu7ywfkcl",
+      "kind": "block",
+      "position": [
+        51.95,
+        0.6,
+        -3.45
+      ],
+      "yaw": 0,
+      "size": [
+        0.1,
+        3.1,
+        0.108
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     }
   ],
   "factions": [],
@@ -19544,7 +19581,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "south": "cadets_four"
         }
       }
     },
@@ -19560,7 +19598,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "south": "officers"
         }
       }
     },
@@ -19604,7 +19643,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "south": "common"
         }
       }
     },
