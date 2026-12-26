@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: the check names a ladder that hangs too high over the floor for anyone to walk onto it, with a button that sets its foot down; its top stays.
 - A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.

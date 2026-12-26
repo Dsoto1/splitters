@@ -104,7 +104,8 @@ is still there; this says where each one is now.
 - **The issues list**: "1 spawn point" (not "1 spawn points"), and **one-click fixes** beside click-to-locate where a
   problem has one obvious answer (`editor/issueFixes.ts`): Add N spawns spread out (on clear floors and walkable
   ground, furthest from each other and those there, facing the middle), Add a health pickup (where the spawns' middle
-  is), Settle them on the ground (floating props). Each one undo step.
+  is), Settle them on the ground (floating props), Set its foot on the floor (a ladder that hangs more than 0.75 m over
+  what is in front of it, too high to walk onto; in deep water a swimmer's feet count; `map/ladderFeet.ts`). Each one undo step.
 - **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
   a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
 - **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (on wide windows; the top bar tightens before anything is cut), and

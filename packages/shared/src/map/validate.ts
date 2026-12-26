@@ -19,7 +19,9 @@ import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terra
 import { lakeFlood, lakeLevel } from './lakes.ts';
 import { borderRect, hasBorder } from './border.ts';
 import { botHintIssues } from './botHints.ts';
-import { floatingProps, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
+import { floatingProps, supportBoxes, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
+import { hangingLadders } from './ladderFeet.ts';
+import { LADDER_FOOT } from '../sim/movement.ts';
 import { carryReleaseOverCategoryPick, carryReleaseOverGroundLayers, migrateMapDocument, MapMigrationError, withOldGroundEncoding } from './migrate.ts';
 import { MapDocument, type MapEntity } from './schema.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from '../sim/spawns.ts';
@@ -527,7 +529,9 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
   issues.push(...budgetIssues(map));
   for (const x of map.botCast ?? []) if (!isCastId(x)) issues.push({ severity: 'warning', code: 'bots.cast_unknown', message: `bot characters: unknown group or theme "${x}" (left out)` });
   if (map.weaponSet !== undefined && !isWeaponSetId(map.weaponSet)) issues.push({ severity: 'warning', code: 'weapons.set_unknown', message: `weapon set: no set "${map.weaponSet}" (it plays Standard)` });
-  const floating = floatingProps(map);
+  // What things stand on (floors, blocks, props, plants): worked out once, for the props and for the ladders.
+  const stands = map.terrain || map.entities.some((e) => e.kind === 'ladder') ? supportBoxes(map) : [];
+  const floating = floatingProps(map, stands);
   if (floating.length) {
     const worst = floating.reduce((a, b) => (b.gap > a.gap ? b : a));
     issues.push({
@@ -535,6 +539,14 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
       code: 'prop.floating',
       message: `${floating.length} prop${floating.length > 1 ? 's float' : ' floats'} above the ground (worst: ${worst.id}, ${worst.gap} m); MapMaker's "Settle on ground" beds them in`,
       targetId: worst.id,
+    });
+  }
+  for (const l of hangingLadders(map, stands)) {
+    issues.push({
+      severity: 'warning',
+      code: 'ladder.foot_high',
+      message: `${l.id.startsWith('sp_') ? 'a ladder of this structure' : l.id}: ${l.gap === null ? 'there is nothing to stand on in front of its foot' : `its foot hangs ${l.gap} m over the floor in front of it, and players walk onto a ladder from at most ${LADDER_FOOT} m under it`}`,
+      targetId: l.id,
     });
   }
 

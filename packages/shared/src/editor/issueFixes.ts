@@ -4,6 +4,7 @@ import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MapEntity, type MapDocument } from '../map/schema.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
+import { hangingLadders } from '../map/ladderFeet.ts';
 import { isRetiredItem } from '../sim/items.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import type { EditCommand } from './commands.ts';
@@ -14,7 +15,8 @@ import { fitGroundToSelectionCommand, GROUND_FIT_BLEND } from './groundFit.ts';
 /**
  * One-click fixes for the map's checks (MapMaker phase 0: beside click-to-locate in the issues list), for the problems
  * with one obvious answer: spawn points spread out over the floors and ground, a health pickup where the fighting is,
- * floating props bedded in, pickups of an item taken out of the game removed. Each is one undo step, and the issue goes once the checks run again.
+ * floating props bedded in, a ladder's foot set on the floor, pickups of an item taken out of the game removed. Each is one
+ * undo step, and the issue goes once the checks run again.
  */
 
 /** Room a player needs over a standing place (m). */
@@ -110,7 +112,7 @@ export function addHealthPickupCommand(doc: MapDocument, catalog: TileCatalog = 
 }
 
 /** The one-click fix for an issue (null: none), with its button's label. */
-export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' | 'message'>, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { label: string; run: () => { command: EditCommand; note: string } | { error: string } } | null {
+export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' | 'message' | 'targetId'>, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { label: string; run: () => { command: EditCommand; note: string } | { error: string } } | null {
   const spawns = doc.entities.filter((e) => e.kind === 'spawn');
   const want = doc.metadata.recommendedPlayers.max;
   if (issue.code === 'spawn.none' || (issue.code === 'spawn.few' && !spawns.some((s) => s.kind === 'spawn' && s.faction))) {
@@ -150,6 +152,22 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
       run: () => {
         const r = fitGroundToSelectionCommand(doc, { tiles: [], entities: [], setPieces: [id] }, GROUND_FIT_BLEND, catalog, library);
         return 'error' in r ? r : { command: r.command, note: `Fitted the ground to it (${r.raised + r.lowered} points moved, at most ${Math.round(r.most * 100)} cm)` };
+      },
+    };
+  }
+  if (issue.code === 'ladder.foot_high') {
+    // (Only a ladder of the map's own with a floor under it: a structure's is part of it.)
+    const l = hangingLadders(expandSetPieces(doc, library, catalog).map).find((h) => h.id === issue.targetId);
+    const e = doc.entities.find((q) => q.id === issue.targetId);
+    if (!l || l.floor === null || e?.kind !== 'ladder') return null;
+    const floor = l.floor;
+    return {
+      label: 'Set its foot on the floor',
+      run: () => {
+        // Its top stays where it was: it gets longer by what its foot goes down.
+        const height = Math.round((e.height + e.position[1] - floor) * 100) / 100;
+        if (height > 24) return { error: 'a ladder is at most 24 m high: place it lower' };
+        return { command: { kind: 'updateEntities', before: [e], after: [{ ...e, position: [e.position[0], floor, e.position[2]], height }] }, note: `Its foot stands on the floor now, ${l.gap} m lower; its top stayed` };
       },
     };
   }
