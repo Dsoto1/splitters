@@ -39,7 +39,7 @@ export function askAsDrawn(scene: Scene, o: Asking = {}): void {
       scene.meshes = asked;
       const ready = ask(checkRenderTargets) && shadows;
       const batched = batchedReady(o.batched);
-      return unstretchedReady(o.stretched) && batched && ready;
+      return otherWayReady(o.stretched) && batched && ready;
     } finally {
       for (const mesh of lent) mesh.forcedInstanceCount = 0;
       scene.meshes = all;
@@ -54,8 +54,12 @@ export interface Asking {
   dress?: () => void;
   /** Meshes drawn as they stand now, and one of a batch later (a gun in a hand lies there as a pickup): asked for both. */
   batched?: ReadonlySet<Mesh>;
-  /** Meshes stretched as they stand now, and not later (your gun, at the hip and at full aim): asked for both. */
-  stretched?: ReadonlySet<Mesh>;
+  /**
+   * Meshes stretched as they stand now, and not later (your gun, at the hip and at full aim): asked for both. One set
+   * `true` is stretched in play even if it isn't now (nothing in your hands yet, so no lens: a match that starts in the
+   * plane), and is asked for both then too.
+   */
+  stretched?: ReadonlyMap<Mesh, boolean>;
 }
 
 /**
@@ -82,15 +86,16 @@ function batchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
 }
 
 /** (Whether it is stretched, wider than high, is a line of its shader: the light's directions are worked out another way.) */
-function unstretchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
+function otherWayReady(meshes: ReadonlyMap<Mesh, boolean> | undefined): boolean {
   let ready = true;
-  for (const mesh of meshes ?? []) {
-    if (mesh.isDisposed() || !mesh.nonUniformScaling) continue;
-    mesh._updateNonUniformScalingState(false);
+  for (const [mesh, inPlay] of meshes ?? []) {
+    const now = mesh.nonUniformScaling;
+    if (mesh.isDisposed() || (!now && !inPlay)) continue;
+    mesh._updateNonUniformScalingState(!now);
     try {
       ready = askAfresh(mesh) && ready;
     } finally {
-      mesh._updateNonUniformScalingState(true);
+      mesh._updateNonUniformScalingState(now);
     }
   }
   return ready;

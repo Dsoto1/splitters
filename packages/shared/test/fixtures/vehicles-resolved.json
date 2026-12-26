@@ -180,7 +180,6 @@
     "kind": "vehicle",
     "model": "vehicles/cyber_fang.glb",
     "paint": 0.5,
-    "fallback": "vehicles/speeder.glb",
     "health": 300,
     "half": [
      1.2,
@@ -473,7 +472,6 @@
     "kind": "vehicle",
     "model": "vehicles/ironbound_hauler.glb",
     "paint": 0.5,
-    "fallback": "vehicles/hauler.glb",
     "health": 700,
     "half": [
      1.6,
@@ -673,7 +671,6 @@
     "displayName": "Dropship",
     "kind": "vehicle",
     "model": "vehicles/hover_carrier.glb",
-    "fallback": "vehicles/dropship.glb",
     "paint": 0.5,
     "health": 750,
     "half": [
@@ -819,7 +816,6 @@
     "kind": "vehicle",
     "model": "vehicles/tank_wwii.glb",
     "paint": 0.5,
-    "fallback": "vehicles/tank.glb",
     "health": 1200,
     "half": [
      1.47,
@@ -938,7 +934,6 @@
     "kind": "vehicle",
     "model": "vehicles/recon_jeep.glb",
     "paint": 0.5,
-    "fallback": "vehicles/gun_jeep.glb",
     "rideHeight": 0.327,
     "wheels": {
      "model": "vehicles/offroad_tire.glb",
@@ -1092,7 +1087,6 @@
     "kind": "vehicle",
     "model": "vehicles/dust_runner.glb",
     "paint": 0.5,
-    "fallback": "vehicles/armored_rover.glb",
     "rideHeight": 0.373,
     "wheels": {
      "model": "vehicles/offroad_tire.glb",
@@ -1304,7 +1298,6 @@
     "kind": "vehicle",
     "model": "vehicles/tnr_hover_bike.glb",
     "paint": 0.5,
-    "fallback": "vehicles/hover_bike.glb",
     "health": 170,
     "half": [
      0.9,
@@ -1364,7 +1357,6 @@
     "kind": "vehicle",
     "model": "vehicles/sky_cruiser.glb",
     "paint": 0.5,
-    "fallback": "vehicles/gunship.glb",
     "health": 950,
     "half": [
      2.1,
@@ -2259,7 +2251,6 @@
    "displayName": "Dropship",
    "kind": "vehicle",
    "model": "vehicles/hover_carrier.glb",
-   "fallback": "vehicles/dropship.glb",
    "paint": 0.5,
    "health": 1000000,
    "half": [

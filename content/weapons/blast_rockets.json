@@ -32,7 +32,6 @@
   "view": {
     "model": "guns/rpg7.glb",
     "held": { "medium": "guns/rpg7.medium.glb", "high": "guns/rpg7.high.glb" },
-    "fallback": "weapons/rockets.glb",
     "muzzleAt": [0, 0.04, 0.47],
     "viewOffset": [0.24, -0.305, 0.415],
     "tracer": "#ffb347",

@@ -21,7 +21,6 @@
   "view": {
     "model": "guns/jungle_carbine.glb",
     "held": { "medium": "guns/jungle_carbine.medium.glb", "high": "guns/jungle_carbine.high.glb" },
-    "fallback": "weapons/rifle.glb",
     "viewOffset": [0.2, -0.2, 0.57],
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, -0.05, -0.14], "support": [0, 0.03, 0.2], "shoulder": [0, 0.03, -0.49] },
