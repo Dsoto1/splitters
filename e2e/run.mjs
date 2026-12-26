@@ -13113,7 +13113,12 @@ async function mobileMenus(browser) {
       const laid = await page.evaluate(() => {
         const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
         const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => t.getBoundingClientRect());
-        const small = [...document.querySelectorAll('.collection button')].filter((b) => b.checkVisibility()).filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 39.5; }).map((b) => b.id || b.className);
+        // (By where a finger is taken: the header's mark is drawn at 32 px and answers over 44.)
+        const small = [...document.querySelectorAll('.collection button')].filter((b) => b.checkVisibility()).filter((b) => {
+          const r = b.getBoundingClientRect();
+          const takes = (dx, dy) => b.contains(document.elementFromPoint(r.left + r.width / 2 + dx, r.top + r.height / 2 + dy));
+          return Math.min(r.width, r.height) < 39.5 && !(takes(-19.5, 0) && takes(19.5, 0) && takes(0, -19.5) && takes(0, 19.5));
+        }).map((b) => b.id || b.className);
         const stars = [...document.querySelectorAll('.collection .char-fav')].filter((s) => s.checkVisibility({ visibilityProperty: true })).length;
         return { stage: box('.c-stage'), view: box('#view'), list: box('.char-grid'), who: box('#char-info'), tile: Math.round(tiles[0].height), row: tiles.filter((r) => Math.abs(r.top - tiles[0].top) < 1).length, small: [...new Set(small)], stars };
       });
