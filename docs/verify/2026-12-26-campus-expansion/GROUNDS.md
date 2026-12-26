@@ -2,7 +2,7 @@
 
 26 December 2026, St. Jasper's helper session (lane A). Branch `wip/stj-grounds-20261226`, on top of [the five halls](README.md). Nine commits, one a part, laid by `land-parts.sh … rest` after the owner's yes (16:44 UTC); the map after them is commit 1c2b8ea61.
 
-**In short: the map is the rehearsed one, entry for entry; its counts, ways, walks and pictures are right.** The drill course and the red tower still stand at the old place: their new place waits for the owner's word ([two places](COURSE-PLACE.md)).
+**In short: the map is the rehearsed one, entry for entry; its counts, ways, walks and pictures are right.** The drill course and the red tower still stand at the old place: the owner has since chosen the new place, by the north road ([two places](COURSE-PLACE.md)); the move is a part of its own.
 
 | Count | With the halls | With the grounds | Limit |
 |---|---|---|---|
@@ -37,6 +37,10 @@ The four white boards are deeper and the stained window is 4 % smaller. (They be
 
 All 35 test files that read this map: 898 tests green. `rebed.test.ts` was run in its mended form from `wip/repairs-20261226` (3 tests); this branch doesn't carry that file, it comes with main.
 
+## Matches with bots and draws
+
+Since tried: [the table on the halls' page](README.md#matches-with-bots-added-at-2000-utc). Nothing clearly worse than before the halls.
+
 ## Not tried
 
-Matches with bots, vehicles on the changed drives, a phone, a real graphics card, the browser tests.
+Vehicles on the changed drives, a phone, a real graphics card, the browser tests.
