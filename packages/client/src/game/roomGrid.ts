@@ -1,7 +1,7 @@
 import { boxQuat, type WorldBox } from '@tiletrigger/shared';
 
 /**
- * PROTOTYPE (LOW-SUN-INDOORS): where a map is indoors, worked out once from its boxes without a ray. A grid of half-metre
+ * Where a map is indoors, worked out once from its boxes without a ray. A grid of half-metre
  * cells: what a box fills, what sees the sky straight up, and how far everything else is from the open along the floor
  * (through a doorway, not over a window's sill). Under a roof and FULL m or more in from the open counts as indoors (1), up
  * to NONE m not at all (0), so an outer wall under its eaves stays outdoors and a doorway fades over a metre.
@@ -99,11 +99,18 @@ export class RoomGrid {
     // In from the open, a cell a step, along the floor.
     const side = [ny, -ny, ny * nz, -ny * nz];
     // A window's sill keeps it out (a floor higher than on both its sides); a doorway, a porch or an open side lets it in.
+    // (Each column remembers the last free run asked for: in a hall 60 m high every cell would look down all of it again.)
+    const low = new Int32Array(nx * nz).fill(-1), high = new Int32Array(nx * nz).fill(-2), floor = new Float32Array(nx * nz);
     const foot = (i: number): number => {
-      const col = Math.floor(i / ny) * ny;
+      const c = Math.floor(i / ny), col = c * ny;
+      if (i >= low[c]! && i <= high[c]!) return floor[c]!;
       let k = i;
-      while (k > col && g[k - 1]! < SOLID) k--;
-      return k === col ? 0 : k - col - 2 + (g[k - 1]! - SOLID) / TOP;
+      while (k > col && k - 1 !== high[c]! && g[k - 1]! < SOLID) k--;
+      if (k - 1 === high[c]!) k = low[c]!;
+      else floor[c] = k === col ? 0 : k - col - 2 + (g[k - 1]! - SOLID) / TOP;
+      low[c] = k;
+      high[c] = i;
+      return floor[c]!;
     };
     const sill = (i: number, s: number): boolean => {
       const f = foot(i);

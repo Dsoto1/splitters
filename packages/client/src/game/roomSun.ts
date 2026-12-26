@@ -22,11 +22,11 @@ import { phoneMask } from './clusteredLights.ts';
 import { onMaterialMade } from './newInScene.ts';
 
 /**
- * PROTOTYPE (LOW-SUN-INDOORS). Low draws no sun shadows, so the sun lit every room through its walls. As the map is
- * built, a grid learns where it is indoors (roomGrid.ts: under a roof and in from the open, no rays) and goes to the
- * graphics card as a small picture in space (roomSpace.ts). Every pixel of what stands asks it, off its own face; in a
- * room the sun is left out and the sky's light raised by `fill` instead, by the place and no longer by the camera
- * (indoorFill.ts).
+ * Rooms on Low without the sun (LOW-SUN-INDOORS; docs/LOOK.md, "Rooms on Low"). Low draws no sun shadows, so the sun lit
+ * every room through its walls. As the map is built, a grid learns where it is indoors (roomGrid.ts: under a roof and in
+ * from the open, no rays) and goes to the graphics card as a small picture in space (roomSpace.ts). Every pixel of what
+ * stands asks it, off its own face; in a room the sun is left out and the sky's light raised by `fill` instead, by the
+ * place and no longer by the camera (indoorFill.ts).
  * Nothing is kept in the meshes, so what is made or moves later (a broken wall's rest, a door, a lift) is right by itself.
  * People and what you hold ask a few times a second and ease over at indoorFill's own rate. Low only: Medium and High
  * never get the plugin, nor does WebGPU; a card that refuses the picture keeps the sun as it was. `?perfoff=roomsun`: off;

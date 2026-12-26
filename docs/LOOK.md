@@ -344,6 +344,31 @@ left it isn't needed. WebGPU (opt-in, `?renderer=webgpu`) now runs without a ste
 Babylon gives it a 32-bit float depth buffer, and with reverse depth on WebGPU's [0, 1] range that is the precise
 setup at no cost. Not measurable in the container (SwiftShader's depth is float either way); not judged on a GPU.
 
+## Rooms on Low (no sun through the walls; game/roomSun.ts, game/roomSpace.ts, game/roomGrid.ts)
+
+Low draws no sun shadows, so the sun lit every room through its walls and roof: half the indoor walls and nearly every
+indoor floor (docs/verify/2026-12-24-stj-athletics/LOW-SUN-INDOORS.md, with the pictures and the numbers). Low now leaves
+the sun out by the place. Medium and High have their shadows and never get any of this.
+
+- **Where indoors is.** As the map is drawn, `RoomGrid` fills half-metre cells from the map's boxes. A cell under open sky
+  is outdoors, and outdoors reaches in through doorways and open sides (not over a window's sill): not at all indoors up to
+  1 m in, wholly from 2 m. No rays. Breakable walls and doors count as they stand when the match starts.
+- **How the card has it.** `RoomSpace` keeps the grid in blocks of 8 cells; a block that says one thing throughout is one
+  texel. St. Jasper's takes 5 MB, most maps under 4, Sandfall Colosseum and Iron Maw 12.
+- **What a pixel does.** It asks 0.6 m off its own face. Indoors the sun's light and its highlights go; what looks down gets
+  40 % of the sky's light instead of the ground's colour alone (a wall gets half), so white ceilings aren't brown. On
+  phones, which draw no lamps, rooms get the sky's light one and a half times (`ROOM_FILL.phone`); that takes the place of
+  the camera's own fill (indoorFill.ts).
+- **What moves.** A mesh made or moved later (a broken wall's rest, a door, a lift, a vehicle) is right by itself, as its
+  pixels ask by where they are. People, and what each player holds, ask a few times a second at the chest and at the eye and
+  ease over at the fill's rate, so nothing jumps at a door (the flicker check's moment `roomdoor`).
+- **What it doesn't do.** No patches of sun by the windows: the sun that really comes in goes too. A shadow under a canopy
+  has the roof's shape, not the sun's. A wall shot away opens the room to the eye, not to the light.
+- **Where it isn't.** On WebGPU (`?renderer=webgpu`), as the shader is written for WebGL2, and on a card that refuses the
+  picture: both keep the sun as it was. MapMaker's own view has none of it; its Test has.
+- **Switches:** `?perfoff=roomsun` (the sun is back in rooms), `?perfoff=roomceil` (ceilings take the ground's colour again).
+- **Tests:** `test/roomGrid.test.ts`; `flashing11` and `flashingSplit5` hold `roomdoor`.
+
 ## Day cycle (the time of day moves during a match)
 
 Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire day cycle in 24 mins"; picks 1a 2a 3a).

@@ -2,7 +2,7 @@ import { RoomGrid } from './roomGrid.ts';
 import type { WorldBox } from '@tiletrigger/shared';
 
 /**
- * PROTOTYPE (LOW-SUN-INDOORS): where a map is indoors as the graphics card keeps it. Most of a map is wholly outdoors or
+ * Where a map is indoors as the graphics card keeps it. Most of a map is wholly outdoors or
  * deep in a room, so it is kept in blocks of BLOCK cells a side: `index` has a texel a block, which either says the block's
  * one answer (alpha 0, the answer in red) or where in `atlas` its own cells are (alpha 255). Each block there has a rim of
  * its neighbours' cells, so reading between cells never looks into the next block. St. Jasper's: 5 MB, 28 as one picture.
