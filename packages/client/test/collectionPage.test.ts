@@ -379,10 +379,18 @@ describe('the list', () => {
     try {
       const search = one('#char-search');
       press(one('#char-find'));
+      const open = () => [!search.hidden, ui!.root.classList.contains('c-finding')];
+      // (Back in it at once, one goes on.)
       search.blur();
-      expect([search.hidden, ui!.root.classList.contains('c-finding')]).toEqual([false, true]);
+      vi.advanceTimersByTime(100);
+      search.focus();
       vi.advanceTimersByTime(300);
-      expect([search.hidden, ui!.root.classList.contains('c-finding')]).toEqual([true, false]);
+      expect(open()).toEqual([true, true]);
+      search.blur();
+      vi.advanceTimersByTime(100);
+      expect(open()).toEqual([true, true]);
+      vi.advanceTimersByTime(300);
+      expect(open()).toEqual([false, false]);
       // With words in it, it stays.
       press(one('#char-find'));
       search.value = 'rio';
