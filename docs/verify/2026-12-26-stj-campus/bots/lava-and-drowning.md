@@ -127,6 +127,18 @@ Capture the Flag on Norman Shores, six matches: drowned 1.5 → 0, seconds in th
 skipped, none fails. New tests `navBedExits` (3) and `botAshore` (3); points 2 to 6 each fail their test when taken out. Point 1's sliding body has no test of its own, only the matches.
 Not measured: thinking time per tick, and maps where players cross water on purpose other than these two.
 
+**Beside lane A's own cure** (FIGHT-TWO-GOALS, 7f1e1e061 on `wip/bots-water-20261226`, on patches 1 to 3, 5 and the first form of 6; numbers from the lead, 16:08 UTC, not
+measured here). In a fight a bot asked by turns for the way to its enemy and to its goal, and each new route began at the bank's foot.
+
+| Norman Shores, King of the Hill | main | lane A's cure | 6 (new form), 7a, 7b |
+|---|---|---|---|
+| stuck recoveries | 188 | **86** | 158 |
+| of them in the water | 31 | 39 | **14** |
+| drowned | 20.2 | 1.3 | **0.3** |
+| kills | 149 | 161 | 170 |
+
+The two have not been tried together. Lane A measures and chooses; point 5 above (`onBankLeg`) may not be needed beside its cure.
+
 ## Why the bed has no way out: routes stop at 37°, bodies at 50°
 
 This is larger than the lake. A body walks up 50°. The route map leaves out every slope over about 37°: Recast's ledge filter drops a cell whose neighbours
