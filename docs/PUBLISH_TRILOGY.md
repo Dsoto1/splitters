@@ -8,15 +8,20 @@ stay with the place. The screen writes most buttons in capitals. The pictures sh
 | --- | --- | --- | --- |
 | 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | Name "Cradle of Idols", Category "Historic" |
 | 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | Name, if you want another one than the file's |
-| 3 | `StepTemple.json` | Step Temple (step_temple) | the three changes below, and Name as for 2 |
+| 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | Name as for 2. Only from the older `StepTemple.json`: the three changes below first |
 
-## Once: may your account publish?
+## First: may your account publish?
 
 1. Main menu, top right: your name (**Profile**). Sign in there if you aren't.
 2. Press **Back**, then **MapMaker**, then **File**. Is **Publish…** the last line, in orange? Then go on below.
-3. No **Publish…**: go to **Profile** again, press **Copy my account ID**, and in AWS CloudShell run
-   `infra/deploy-multiplayer.sh --owner <that ID>`. **This is a whole deployment:** it also brings the site and the
-   server to the newest build of `main`. Afterwards sign in again and look once more. It is needed only once.
+3. No **Publish…**? **Stop here and tell us.** Nothing is wrong with your maps, and they can wait. Your account isn't on
+   the server's list yet, and nothing on this page puts it there.
+
+> **What is missing then, for information; not a step to take now.** An account gets onto the list by a whole deployment,
+> which also brings the site and the server to the newest build of `main`. Nobody runs it without both: **a fresh backup**,
+> made just before, and **your go for that same day**. It needs the ID that **Profile → Copy my account ID** copies
+> (copying changes nothing; the ID never goes on GitHub). It is needed only once. Described in docs/HOSTING.md,
+> "Publishing maps", "Once".
 
 ## The clicks, for each map
 
@@ -24,7 +29,8 @@ stay with the place. The screen writes most buttons in capitals. The pictures sh
 2. **File → Import file…** and choose the file. The map opens; a line says "Imported …".
 
    ![The File menu, Publish… last](publish-trilogy/file-menu.jpg)
-3. Step Temple only: make its three changes now (next part). Then, for each map, click the map's name beside the logo (with the gear). The **Map card** opens on the right.
+3. (Step Temple from the older file only: its three changes first, see below.) Open the **Map card** on the right: click the
+   map's name beside the logo, with the gear. (Still open from the map before? Leave it: another click closes it.)
    - Under **About**: **Name** is what players will read. For Cradle type `Cradle of Idols` and press Enter.
    - Under **About**, **Category**: for Cradle press **Historic**. The other two need nothing here.
 4. **File → Save**, so that this browser keeps the map as you publish it. The first time it asks the name: press **Save**.
@@ -47,10 +53,13 @@ stay with the place. The screen writes most buttons in capitals. The pictures sh
 
 If it says "No answer from the hub", look at that list, then press again: nothing goes out twice.
 
-## Step Temple first needs three changes
+## Step Temple: the ready file, or three changes in the older one
 
-Without them the check says **Would break**: Capture the Flag and Fort Wars would go, and the map is still
-Experimental. All in MapMaker, with the map imported.
+The ready file is your own `StepTemple.json` with these three changes already made. **Import that one and skip this part.**
+The check in step 6 tells the two apart: with the older file it says **Would break**, because Capture the Flag and Fort
+Wars would go and the map is still Experimental.
+
+Starting from the older file, make them in MapMaker as soon as the map is imported:
 
 1. **A flag stand for each side.** Press **Gameplay**, then **Flag Base**, and click anywhere on the ground. Press
    **Flag Base** and click once more for the second. Then press Esc.
@@ -62,11 +71,12 @@ Experimental. All in MapMaker, with the map imported.
    | Flag Base 1 | Embers | 0 | 0 | -31.5 |
    | Flag Base 2 | Tide | 0 | 0 | 31.5 |
 2. **The two small shrines turned round.** Type `shrine` into the same search. There are two lines, "Summit Shrine", at
-   (32, -24) and (-32, 24). Click one, press **Rotate (R)** under **Properties** twice (180°), then the same with the other.
-3. **Tier.** Click the map's name; on the Map card open **Saves and publishing** and press **Core** beside
+   (32, -24) and (-32, 24). Click one, press **Rotate (R)** under **Properties** twice (180°), then the same with the other. Empty
+   the search again.
+3. **Tier.** Open the Map card (click the map's name), there open **Saves and publishing**, and press **Core** beside
    **Tier**.
 
-Then clear the search and go on with step 4 above.
+Leave the card open and go on with the Name in step 3 above.
 
 ## See that it worked
 
