@@ -107,19 +107,9 @@ index d141e52bf..33d3a6c33 100644
 +      ]
      }
 diff --git a/packages/client/src/materials/patterns.ts b/packages/client/src/materials/patterns.ts
-index e9145c26e..b82977cf7 100644
+index e9145c26e..3d82fb305 100644
 --- a/packages/client/src/materials/patterns.ts
 +++ b/packages/client/src/materials/patterns.ts
-@@ -393,3 +393,3 @@ function zelligePaint(u: number, v: number, b: RGB, a: RGB): RGB {
-   const second = colours[Math.floor(hash(Math.round(u * n) % n, Math.round(v * n) % n, 151) * 3)]!;
--  const glazed = (c: RGB, seed: number) => shade(c, 0.88 + hash(Math.floor(u * 24), Math.floor(v * 24), seed) * 0.18);
-+  const glazed = (c: RGB, seed: number) => shade(c, 0.88 + hash(Math.floor(u * 24), Math.floor(v * 36), seed) * 0.18);
-   if (Math.abs(star - 1) < 0.07) return [118, 110, 98];
-@@ -397,3 +397,3 @@ function zelligePaint(u: number, v: number, b: RGB, a: RGB): RGB {
-   if (cross) return glazed(second, 154);
--  if (fract(u * 24) < 0.08 || fract(v * 24) < 0.08) return shade(b, 0.84);
-+  if (fract(u * 24) < 0.08 || fract(v * 36) < 0.08) return shade(b, 0.84);
-   return glazed(b, 155);
 @@ -978,3 +978,30 @@ function spalledPaint(u: number, v: number, b: RGB, a: RGB): RGB {
  
 +/**
@@ -156,6 +146,49 @@ index e9145c26e..b82977cf7 100644
 -export const patternSize = (def: MaterialDefinition): number => (FINE_PATTERNS.has(def.pattern) ? 256 : 128);
 +export const patternSize = (def: MaterialDefinition): number => (def.pattern === 'worn_boards' ? 512 : FINE_PATTERNS.has(def.pattern) ? 256 : 128);
  
+diff --git a/packages/client/test/patternsWornBoards.test.ts b/packages/client/test/patternsWornBoards.test.ts
+new file mode 100644
+index 000000000..df38884f7
+--- /dev/null
++++ b/packages/client/test/patternsWornBoards.test.ts
+@@ -0,0 +1,37 @@
++/** The Rappelling Tower's worn boards, and zellige's small tiles beside them: square, as many across as up. */
++import { describe, expect, it } from 'vitest';
++import { coreMaterials } from '@tiletrigger/shared';
++import { materialPixels } from '../src/materials/patterns.ts';
++
++describe('patterns: worn boards and zellige', () => {
++  it("zellige's small tiles are square: its joints lie the same turned on their side", () => {
++    const def = coreMaterials.all().find((m) => m.pattern === 'zellige')!;
++    const size = 480;
++    const px = materialPixels(def, size);
++    const joint = [1, 3, 5].map((i) => Math.floor(parseInt(def.base.slice(i, i + 2), 16) * 0.84));
++    const isJoint = (x: number, y: number): boolean => joint.every((c, k) => Math.abs(px[(y * size + x) * 4 + k]! - c) <= 1);
++    let joints = 0;
++    let odd = 0;
++    for (let y = 0; y < size; y++) {
++      for (let x = 0; x < size; x++) {
++        if (!isJoint(x, y)) continue;
++        joints++;
++        if (!isJoint(y, x)) odd++;
++      }
++    }
++    expect(joints).toBeGreaterThan(size * 10);
++    expect(odd / joints).toBeLessThan(0.02);
++  });
++
++  it('worn boards show both the paint and the wood under it', () => {
++    const px = materialPixels(coreMaterials.get('core.worn_red_boards')!, 256);
++    let paint = 0;
++    let wood = 0;
++    for (let i = 0; i < px.length; i += 4) {
++      if (px[i]! > px[i + 1]! * 2) paint++;
++      else if (px[i]! > 70) wood++;
++    }
++    expect(paint / (256 * 256)).toBeGreaterThan(0.4);
++    expect(wood / (256 * 256)).toBeGreaterThan(0.1);
++  });
++});
 diff --git a/packages/shared/src/content/materials.generated.ts b/packages/shared/src/content/materials.generated.ts
 index 1fd689206..9bf25e9fb 100644
 --- a/packages/shared/src/content/materials.generated.ts
