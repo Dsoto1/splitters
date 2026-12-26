@@ -80,8 +80,7 @@ describe.each([0.78, 1, 1.18])('a body of size %f', (size) => {
   /** How far along its way (m) a throw it plans at an enemy `d` m off first comes down, in the match's own flight. */
   function lands(kind: 'frag' | 'smoke', d: number, size: number): number {
     const { m, bot, z, hide } = scene(size);
-    bot.throwable = kind;
-    bot.throwables = 2;
+    bot.throwable = { kind, count: 2 };
     const brain = bot.bot;
     let seen: Any = null;
     const think = brain.think;

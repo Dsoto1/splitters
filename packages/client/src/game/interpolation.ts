@@ -49,10 +49,16 @@ interface Frame {
   spawned?: Set<number>;
 }
 
-/** The slots a snapshot's `spawn` events name (Interpolator.push's `spawned`), or undefined when there are none. */
+/**
+ * The slots a snapshot's `spawn` events name (Interpolator.push's `spawned`), or undefined when there are none; and
+ * those a Rewind Mine sent back (`rewind`): drawn at the new place at once, never sliding there, however near it is.
+ */
 export function spawnedIn(events: readonly GameEvent[] | undefined): number[] | undefined {
   let out: number[] | undefined;
-  if (events) for (const e of events) if (e.e === 'spawn') (out ??= []).push(e.s);
+  if (events) for (const e of events) {
+    if (e.e === 'spawn') (out ??= []).push(e.s);
+    else if (e.e === 'rewind') for (const [slot] of e.t) (out ??= []).push(slot);
+  }
   return out;
 }
 

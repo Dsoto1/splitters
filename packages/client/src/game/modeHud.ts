@@ -19,6 +19,7 @@ import {
   FLAG_CARRIED,
   FLAG_DROPPED,
   FLAG_HOME,
+  FLAG_TOUCH_RADIUS,
   breakthroughSectors,
   sectorLetter,
   type Faction,
@@ -233,6 +234,14 @@ export class ModeHud {
     const me = this.slot();
     const name = (s: number | null) => (s === me ? 'You' : this.hud.name(s));
     this.btWait(ev);
+    // A Rewind Mine under a carrier of under 3 s: the flag stays at the mine (`flag` drop, then `rewind`, in one message).
+    if (ev.e === 'flag' && ev.a === 'drop' && ev.s === me) {
+      this.dropped = ev.team;
+      queueMicrotask(() => (this.dropped = null));
+    } else if (ev.e === 'rewind' && this.dropped !== null && ev.t.some(([slot]) => slot === me)) {
+      this.retake = this.dropped;
+      this.hud.showMessage('Flag dropped: carried under 3 s', 3.5);
+    }
     if (ev.e === 'flag') {
       const ours = ev.team === mine;
       const team = this.teamName(ev.team);
@@ -439,10 +448,31 @@ export class ModeHud {
     this.onHillHeld?.(ours);
   }
 
+  /** The flag this player just dropped at a Rewind Mine (its team), in this very message; and the one they can't take yet. */
+  private dropped: string | null = null;
+  private retake: string | null = null;
+  private retakeShown = false;
+
+  /**
+   * Whoever dropped the flag at a Rewind Mine and still stands at it (they went back less than a step) must step out of
+   * its reach once before they can take it again (ctf.ts `barred`): a dashed ring round it in their own view, until they
+   * have, or it is somebody else's or home.
+   */
+  private showRetake(eye: Vec3 | null): void {
+    if (this.retake === null && !this.retakeShown) return;
+    const row = this.md?.fl?.find((r) => this.teams[r[0]]?.id === this.retake);
+    const at = row && row[1] === FLAG_DROPPED ? { x: row[2], y: row[3], z: row[4] } : null;
+    if (!at || !eye || Math.hypot(eye.x - at.x, eye.z - at.z) > FLAG_TOUCH_RADIUS) this.retake = null;
+    if (this.retake !== null && !this.retakeShown) this.hud.pickup('Step out of the ring to take the flag again');
+    this.retakeShown = this.retake !== null;
+    this.view.retakeRing(this.slot(), this.retakeShown ? at : null, FLAG_TOUCH_RADIUS);
+  }
+
   /** Per frame: world visuals, the status line and objective markers. */
   frame(poses: readonly RemotePose[], eye: Vec3 | null, yaw: number, now: number): void {
     const md = this.md;
     if (!this.first) this.visuals.update(md, poses, this.slot(), eye ? { x: eye.x, y: eye.y - 1.6, z: eye.z } : null, now);
+    this.showRetake(eye);
     if (!md) return;
     const mine = this.myTeam?.id;
     this.flagsAway = [];
@@ -627,6 +657,7 @@ export class ModeHud {
 
   dispose(): void {
     if (!this.first) this.visuals.dispose();
+    if (this.retakeShown) this.view.retakeRing(this.slot(), null);
     this.warning?.remove();
     this.hud.setModeScores(null);
     this.hud.setModeStatus('');
