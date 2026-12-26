@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A map marked Experimental keeps its one card in the map lists when the owner publishes a new version of it; before, a second card for the same map stood beside it.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.

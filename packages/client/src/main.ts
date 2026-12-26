@@ -19,7 +19,7 @@ import { currentFrameCap, loadRenderScale } from './game/graphicsSettings.ts';
 import { watchDisplayScale } from './game/displayScale.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
-import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
+import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, ownEntry, type ArcadeMap } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
 import { ownMapEntry } from './frontend/ownMaps.ts';
 import { suggestedBots } from './frontend/quickPlay.ts';
@@ -213,7 +213,7 @@ function arcadeMaps(): ArcadeMap[] {
 }
 
 /**
- * Maps the owner published (publishedMaps.ts) into the list: our maps take the
+ * Maps the owner published (publishedMaps.ts) into the list: our maps, the Experimental ones too, take the
  * published version's details (the map itself loads published already), and a
  * published map with a new ID joins as one of ours.
  */
@@ -221,7 +221,7 @@ function applyPublished(maps: ArcadeMap[], published: ReadonlyMap<string, Publis
   for (const p of published.values()) {
     const meta = { id: p.id, name: p.name, description: p.description, author: p.author, recommendedPlayers: p.recommendedPlayers };
     const modes = p.modes.filter(isMenuMode);
-    const known = maps.find((m) => m.metadata.id === p.id && !m.group);
+    const known = ownEntry(maps, p.id);
     if (known) {
       known.metadata = { ...known.metadata, ...meta };
       known.blurb = blurbOf(p.description) || known.blurb;
