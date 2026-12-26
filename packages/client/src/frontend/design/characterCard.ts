@@ -64,7 +64,7 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
   const words = el('p', { class: 'c-bio' });
   const variants = el('div', { class: 'c-variants', id: 'char-variants', role: 'group', ariaLabel: 'Variants', hidden: true });
   const acts = el('div', { class: 'c-acts' });
-  const box = el('section', { class: 'c-who', id: 'char-info' }, plate, el('div', { class: 'c-nameline' }, name, more), words, variants, acts);
+  const box = el('section', { class: 'c-who', id: 'char-info' }, plate, el('div', { class: 'c-nameline' }, name, more), words, el('div', { class: 'c-do' }, variants, acts));
   box.setAttribute('aria-labelledby', name.id);
 
   const equip = (look: string, id: string): HTMLElement => {
@@ -102,6 +102,15 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
       return b;
     });
 
+  /** On a phone on its side the variants stand in one row that slides (collection.css): the one shown in view. */
+  const inView = () => {
+    const on = variants.querySelector('.on')?.getBoundingClientRect();
+    if (!on || variants.scrollWidth <= variants.clientWidth) return;
+    const row = variants.getBoundingClientRect();
+    if (on.left < row.left) variants.scrollLeft += on.left - row.left - 3;
+    else if (on.right > row.right) variants.scrollLeft += on.right - row.right + 3;
+  };
+
   const show = (look: string): HTMLElement | null => {
     // (What is pressed here is made anew: the focus stays with it.)
     const focused = box.contains(document.activeElement) ? document.activeElement!.id : '';
@@ -121,6 +130,7 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
     const all = chips(look);
     variants.replaceChildren(...all);
     variants.hidden = !all.length;
+    if (all.length) requestAnimationFrame(inView);
     const play = yours || lock ? null : equip(look, 'char-choose');
     acts.replaceChildren(...(play ? [play] : lock ? [locked(look, lock)] : weapon(look)));
     if (focused) (document.getElementById(focused) ?? acts.querySelector('button'))?.focus({ preventScroll: true });
