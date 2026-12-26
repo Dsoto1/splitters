@@ -32,7 +32,7 @@ export class El extends FakeElement {
   removeAttribute(k: string): void {
     this.attrs.delete(k);
   }
-  /** A list of selectors, each of tags, classes, ids and attributes (with a value or without, or `:not()` them), inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
+  /** A list of selectors, each of tags, classes, ids, attributes (with a value or without) and `:disabled` (or `:not()` them), inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
   querySelectorAll(s: string): El[] {
     const ways = s.split(',').map((w) => w.trim().split(/\s+/));
     // (Not the bare text among the children: that is no element.)
@@ -44,8 +44,8 @@ export class El extends FakeElement {
   private at(way: string[]): boolean {
     const [last, nots] = [way.at(-1)!.replace(/:not\([^)]*\)/g, ''), way.at(-1)!.matchAll(/:not\(([^)]*)\)/g)];
     if ([...nots].some((n) => this.at([n[1]!]))) return false;
-    const own = last.match(/[.#]?[\w-]+|\[[\w-]+(="[^"]*")?\]/g) ?? [''];
-    if (!own.every((p) => (p[0] === '.' ? this.classList.contains(p.slice(1)) : p[0] === '#' ? this.id === p.slice(1) : p[0] === '[' ? this.has(p.slice(1, -1)) : this.tagName === p))) return false;
+    const own = last.match(/[.#:]?[\w-]+|\[[\w-]+(="[^"]*")?\]/g) ?? [''];
+    if (!own.every((p) => (p === ':disabled' ? this.disabled : p[0] === '.' ? this.classList.contains(p.slice(1)) : p[0] === '#' ? this.id === p.slice(1) : p[0] === '[' ? this.has(p.slice(1, -1)) : this.tagName === p))) return false;
     if (way.length === 1) return true;
     for (let up = this.parentElement; up; up = up.parentElement) if (up.at(way.slice(0, -1))) return true;
     return false;
@@ -99,6 +99,15 @@ export class El extends FakeElement {
   prepend(e: El): void {
     e.parent = this;
     this.children.unshift(e);
+  }
+  after(e: El): void {
+    const box = this.parentElement!;
+    box.children.splice(box.children.indexOf(this) + 1, 0, e);
+    e.parent = box;
+  }
+  replaceWith(e: El): void {
+    this.after(e);
+    this.remove();
   }
   insertBefore(e: El, next: El): void {
     e.parent = this;
