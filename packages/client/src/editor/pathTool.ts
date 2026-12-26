@@ -53,6 +53,7 @@ import {
 } from '@tiletrigger/shared';
 import { pathArrows, pathLift, pathLine, pathSurfaceY } from '../pathMeshes.ts';
 import { groundFitRebedNote } from './groundFitPanel.ts';
+import { rebuildKeepingEdit } from './inspectorKeep.ts';
 
 /** What the path tool needs from MapMaker. */
 export interface PathToolHost {
@@ -694,6 +695,10 @@ export class PathTool {
   /** The Paths pane: the list, a new path, and the selected one's uses and settings. */
   renderPane(el: HTMLElement): void {
     this.pane = el;
+    rebuildKeepingEdit(el, () => this.buildPane(el));
+  }
+
+  private buildPane(el: HTMLElement): void {
     el.replaceChildren();
     const path = this.path;
     const note = document.createElement('p');

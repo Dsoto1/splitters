@@ -24,6 +24,7 @@ import { openCommandSearch } from './commandSearch.ts';
 import { PART_AGAIN_PX, cyclePick, partKey, partsUnderPointer, stepPartCycle, type PartCycle, type PartPick } from './partPick.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
+import { keepPresses, nothingTyped } from './inspectorKeep.ts';
 
 /** How near the move gizmo's handle a press grabs it (CSS pixels). */
 const GIZMO_GRAB_PX = 16;
@@ -421,6 +422,7 @@ export class EditorInput {
   }
 
   bindInput(): void {
+    keepPresses();
     const canvas = () => this.app.host.canvas;
     window.addEventListener('pointermove', (e) => {
       if (!this.app.active) return;
@@ -685,7 +687,9 @@ export class EditorInput {
         this.keyActions[b.action](e);
         return;
       }
-      if (isTyping() || document.querySelector('#editor dialog[open]')) return;
+      // Undo and Redo are the map's in a field you only went to (by Tab or a click, after typing in another), and in a list.
+      const undoes = (b?.action === 'undo' || b?.action === 'redo') && nothingTyped();
+      if ((isTyping() && !undoes) || document.querySelector('#editor dialog[open]')) return;
       // Enter on a focused button, tab or panel is theirs: Tile View is Enter with nothing else focused.
       const focused = document.activeElement;
       if (b?.action === 'tileView' && focused && focused !== document.body && focused !== this.app.host.canvas) return;

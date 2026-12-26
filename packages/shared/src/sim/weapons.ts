@@ -2,6 +2,7 @@ import { add, dot, scale, type Vec3, hypot } from '../math.ts';
 import { PLAYER, type Stance } from './constants.ts';
 import { lastHit, rayBody, type HitBody, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import type { AccuracySpec, AkimboSpec, BallisticSpec, FalloffSpec, HandlingSpec, KickSpec, ReloadSpec, WeaponFamily } from './gunplay.ts';
+import type { EmpSpec } from './emp.ts';
 import { THROWABLES, THROWABLE_DEFS } from '../content/equipment.generated.ts';
 
 export type WeaponKind = 'hitscan' | 'projectile' | 'melee';
@@ -221,6 +222,8 @@ export interface ProjectileSpec {
    * many one player may have down; one more takes up their oldest.
    */
   rewind?: { seconds: number; each: number };
+  /** An EMP (sim/emp.ts, Match.pulse): where it bursts, vehicles and turrets stop, mines switch off, an enemy's display goes. */
+  emp?: EmpSpec;
   /** A planted mine a round or a thrown thing can hit: one hit pops it (a mine that goes off goes off; a float or rewind mine just breaks). */
   shootable?: boolean;
   /** Direct-hit damage to the player it strikes, on top of the splash. */
