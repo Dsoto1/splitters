@@ -1926,6 +1926,22 @@
    },
    "category": null,
    "found": true
+  },
+  {
+   "item": {
+    "id": "core.rewind_mines",
+    "displayName": "Rewind Mines",
+    "effect": {
+     "kind": "throwable",
+     "throwable": "rewind",
+     "count": 2
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.45,
+    "rolls": false
+   },
+   "category": null,
+   "found": true
   }
  ],
  "rules": {

@@ -8,7 +8,7 @@
 //   2. tables  tools/content/surfaces.mjs            the prop surface pictures and content/surfaces.lock.json
 //              tools/content/prepare-props.mjs       props.generated.ts and props.lock.json from
 //                                                     content/props/*.json (packs from downloads kept as built)
-//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props, from content/legacy-packs.json
+//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props and tiles, from content/legacy-packs.json
 //              tools/content/character-manifests.mjs characters.generated.ts from content/characters/*.json
 //              tools/content/weapons.mjs             weapons.generated.ts, equipment.generated.ts, weaponFamilies.generated.ts, codes.lock.json
 //              tools/content/vehicles.mjs            mounts.generated.ts from content/vehicles/*.json

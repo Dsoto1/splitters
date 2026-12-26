@@ -82,6 +82,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/repulsion.glb': 'guns_repulsion.webp?v=c3f0702632',
   'guns/revolving_launcher.glb': 'guns_revolving_launcher.webp?v=b722c45971',
   'guns/revolving_rifle.glb': 'guns_revolving_rifle.webp?v=72247282e6',
+  'guns/rewind_mine.glb': 'guns_rewind_mine.webp?v=b22ea12682',
   'guns/ricochet_launcher.glb': 'guns_ricochet_launcher.webp?v=6c6afc88a9',
   'guns/riot_shield.glb': 'guns_riot_shield.webp?v=4a02ae05b9',
   'guns/rotary_minigun.glb': 'guns_rotary_minigun.webp?v=70afb42809',
@@ -114,6 +115,6 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/wooden_smg.glb': 'guns_wooden_smg.webp?v=78a87f517b',
   'guns/zulu_shield.glb': 'guns_zulu_shield.webp?v=08809c8bc2',
   'props/weapons_cache.glb': 'props_weapons_cache.webp?v=37cead728b',
-  'vehicles/speeder.glb': 'vehicles_speeder.webp?v=1d5396734e',
-  'vehicles/tank.glb': 'vehicles_tank.webp?v=2cdb1ff5e1',
+  'vehicles/cyber_fang.glb': 'vehicles_cyber_fang.webp?v=eec5de326c',
+  'vehicles/tank_wwii.glb': 'vehicles_tank_wwii.webp?v=c71a998112',
 };

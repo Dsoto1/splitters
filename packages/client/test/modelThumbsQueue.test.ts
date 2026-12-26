@@ -5,8 +5,13 @@ import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import type { MapDocument, MountDef, TileDefinition } from '@tiletrigger/shared';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { builtInSetPieces, buildMapGeometry, coreCatalog, newMapDocument, picturedFromBehind, type MapDocument, type MountDef, type TileDefinition } from '@tiletrigger/shared';
+import type { EditorApp } from '../src/editor/editorApp.ts';
+import { PaletteBuilder } from '../src/editor/paletteBuilder.ts';
 import { ModelThumbnails } from '../src/frontend/modelThumbs.ts';
+
+vi.mock('virtual:map-index', () => ({ default: [] }));
 
 /**
  * MapMaker's one picture maker draws its pictures one at a time: a picture that fails must fail only for whoever asked
@@ -85,6 +90,44 @@ describe('ModelThumbnails', () => {
     expect([Math.sign(camera.position.z), Math.sign(key.direction.z)]).toEqual([-1, 1]);
     await outcome(thumbs.get('kit/sign.honours.glb'));
     expect([Math.sign(camera.position.z), Math.sign(key.direction.z)]).toEqual([1, -1]);
+  });
+
+  it('a tile that stands with its wall towards the picture (the Side Stair) is turned half round for it, any other one is not', async () => {
+    const { thumbs } = setup();
+    // Where a picture's walls and steps lie, in the mean of all their corners.
+    const middles: number[][] = [];
+    vi.spyOn(ModelThumbnails.prototype as unknown as Record<string, (meshes: AbstractMesh[]) => Promise<string>>, 'renderMeshes').mockImplementation(async (meshes) => {
+      const at = meshes.flatMap((m) => {
+        const p = m.getVerticesData('position')!;
+        return Array.from({ length: p.length / 3 }, (_, i) => [p[i * 3]!, p[i * 3 + 2]!]);
+      });
+      middles.push([0, 1].map((k) => Math.round((at.reduce((sum, v) => sum + v[k]!, 0) / at.length) * 1000) / 1000));
+      return 'png';
+    });
+    const stair = coreCatalog.get('core.stairs_side')!;
+    await thumbs.getTile(stair, 80);
+    await thumbs.getTile({ ...stair, pictured: undefined }, 81);
+    const [turned, asBuilt] = middles;
+    // Its wall and the flights before it stand at -z, where the pictures look from.
+    expect(asBuilt![1]).toBeLessThan(-0.5);
+    expect(turned).toEqual([-asBuilt![0]!, -asBuilt![1]!]);
+    expect(coreCatalog.all().filter((t) => t.pictured).map((t) => t.id)).toEqual(['core.stairs_side']);
+  }, 30_000);
+
+  it('a set piece known by the side behind (the Rappelling Tower: its red wall) is turned half round for its picture too', () => {
+    const library = builtInSetPieces();
+    const palette = new PaletteBuilder({ setPieceLib: library, doc: newMapDocument('a map') } as unknown as EditorApp);
+    /** From the middle of the whole piece to its part of that material, on the ground. */
+    const towards = (id: string, material: string) => {
+      const boxes = buildMapGeometry(palette.setPieceThumbDoc(library.pieces.get(id)!).doc);
+      const middle = (list: typeof boxes, k: 0 | 2) => (Math.min(...list.map((b) => b.min[k])) + Math.max(...list.map((b) => b.max[k]))) / 2;
+      const part = boxes.filter((b) => JSON.stringify(b).includes(material));
+      expect(part.length).toBeGreaterThan(0);
+      return ([0, 2] as const).map((k) => middle(part, k) - middle(boxes, k));
+    };
+    // The pictures look from -z.
+    expect(towards('setpiece.rappel_tower', 'core.worn_red_boards')[1]).toBeLessThan(-0.5);
+    expect([...picturedFromBehind]).toEqual(['setpiece.rappel_tower']);
   });
 
   for (const order of ['body first', 'a tire after the failure'] as const) {

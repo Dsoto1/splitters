@@ -84,6 +84,8 @@ export interface PieceOutline {
   id?: string;
   /** A building's map bays (4 m; footprintOutline.ts buildingBays): its outline goes round them, not its cells. */
   bays?: readonly (readonly [number, number, number])[] | null;
+  /** How far over its level it stands, metres (a building on a slope, a piece with a height of its own): the outline and the ports with it. */
+  lift?: number;
   ports: readonly { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening'; closed: boolean; blocked: boolean }[];
 }
 
@@ -718,6 +720,26 @@ export class EditorView {
   private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
 
+  /**
+   * Another map comes in for a while (the Structure Designer's scratch map): what is worked out for this one is put
+   * aside, to go on from when it is back (`unpark`). Without it, Back to map worked out every hidden face of the map
+   * again and made most of its props again (St. Jasper's: 2.4 s of work, 0.7 s with it).
+   */
+  park(): ParkedView {
+    const kept = { faces: this.faceCache, retiredMax: this.retiredMax };
+    this.faceCache = null;
+    // (Its markers wait among the retired ones, all of them, beside those an undo may want.)
+    this.retiredMax = this.markers.size + RETIRED_MAX;
+    return kept;
+  }
+
+  unpark(kept: ParkedView): void {
+    this.faceCache = kept.faces;
+    this.retiredMax = kept.retiredMax;
+    // (The meshes standing are the other map's: made anew, not patched.)
+    this.builtStyle = '';
+  }
+
   /** Faces of boxes on levels above the one being edited, cut away (drawn by neither styler): by their corners. */
   private cutFaces = new WeakSet<object>();
 
@@ -1270,6 +1292,7 @@ export class EditorView {
    */
   private readonly retired = new Map<string, EntityMarker[]>();
   private retiredCount = 0;
+  private retiredMax = RETIRED_MAX;
 
   private retire(id: string, m: EntityMarker): void {
     if (m.placed?.kind === 'water') return disposePropNode(m.node);
@@ -1284,7 +1307,7 @@ export class EditorView {
     this.retiredCount++;
     if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
     for (const [o, l] of this.retired) {
-      if (this.retiredCount <= RETIRED_MAX) break;
+      if (this.retiredCount <= this.retiredMax) break;
       for (const r of [...l]) this.unretire(o, r.key, true);
     }
   }
@@ -1606,7 +1629,8 @@ export class EditorView {
       const cells = target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? []);
       if (target.kind === 'setpiece' || cells.length > 1) {
         const bays = target.kind === 'setpiece' ? this.pieceBays?.(target.id) : null;
-        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff'));
+        const lift = target.kind === 'setpiece' ? doc.setPieces?.find((p) => p.id === target.id)?.lift : 0;
+        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff', lift));
         return;
       }
       for (const [x, y, z] of cells) {
@@ -1722,10 +1746,15 @@ export class EditorView {
       this.buildGhost?.setEnabled(false);
       return;
     }
-    if (key !== this.buildGhostKey || !this.buildGhost) {
+    if (key !== this.buildGhostKey) {
       this.buildGhost?.dispose();
+      this.buildGhost = undefined;
+      this.buildGhostKey = key;
+      const adds = boxes();
+      // (Nothing the map doesn't show already, as over a door just put in: no mesh. Babylon warns of an empty one.)
+      if (!adds.length) return;
       const mesh = new Mesh('buildGhost', this.scene);
-      boxVertexData([...boxes()]).applyToMesh(mesh);
+      boxVertexData(adds).applyToMesh(mesh);
       mesh.isPickable = false;
       mesh.enableEdgesRendering();
       mesh.edgesWidth = 3;
@@ -1735,8 +1764,8 @@ export class EditorView {
         mesh.renderingGroupId = 1;
       }
       this.buildGhost = mesh;
-      this.buildGhostKey = key;
     }
+    if (!this.buildGhost) return;
     this.buildGhost.setEnabled(true);
     this.buildGhost.material = ok ? this.mat.ghostOk : strong ? this.mat.partPick : this.mat.ghostBad;
   }
@@ -1768,12 +1797,14 @@ export class EditorView {
 
   /**
    * One outline of a footprint per level (editor/footprintOutline.ts) as two meshes: solid lines where they show, and
-   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it.
+   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it. `lift`: how
+   * far over its level the piece stands (m).
    */
-  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string): Mesh[] {
+  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string, lift = 0): Mesh[] {
     if (!boxes.length) return [];
     const mats = this.lineMatsFor(hex);
-    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
+    const up = ([x, y, z]: OutlineBox['min']) => [x, y + lift, z];
+    const world = boxes.map((b) => ({ min: up(b.min), max: up(b.max), kind: 'wall', sourceId: '' }) as unknown as WorldBox);
     return mats.map((mat, i) => {
       const mesh = new Mesh(name, this.scene);
       boxVertexData(world).applyToMesh(mesh);
@@ -1821,7 +1852,7 @@ export class EditorView {
       if (id && meshes.length) this.selLines.set(id, meshes);
       this.outlines.push(...meshes);
     };
-    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
+    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex, p.lift));
     const single: (readonly [number, number, number])[] = [];
     for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
       const tc = placementCells(t) ?? [];
@@ -1835,7 +1866,7 @@ export class EditorView {
       box.isPickable = false;
       this.outlines.push(box);
     }
-    const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] })));
+    const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] + (p.lift ?? 0) / levelHeight })));
     if (ports.length) this.outlines.push(this.portMarks(doc, ports, 'selPorts'));
     // (The one under the pointer stays bright.)
     const hot = this.hotSel;
@@ -2261,6 +2292,11 @@ const PROP_REACH = 6;
  * both revisions of a structure with ten copies (a Save's undo takes 640 away, its redo 180), and each entity's last two looks.
  */
 const RETIRED_MAX = 1024;
+/** What `park` put aside. */
+export interface ParkedView {
+  faces: FaceCache | null;
+  retiredMax: number;
+}
 const RETIRED_EACH = 2;
 
 /** The boxes on the rectangle round a whole region: all that can be over, or under, a point of it. */

@@ -73,7 +73,7 @@ import { $, button, fillWhenOpened, h2, numberInput, plural, row, small, text, t
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
-import { REPLACEMENTS, offeredProps } from './paletteCatalog.ts';
+import { REPLACEMENTS, offeredProps, offeredTiles } from './paletteCatalog.ts';
 import { quickFacings } from './quickFacings.ts';
 import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
@@ -261,7 +261,7 @@ export class Inspector {
       el.append(h2(coreCatalog.get(t.tile)?.displayName ?? t.tile));
     el.append(replaceTilePanel(doc, t.tile, [...piecesFor(doc, this.app.setPieceLib).values()], (tile, piece) => this.app.pieces.replaceTiles(tile, piece)));
     const type = document.createElement('select');
-    for (const def of coreCatalog.all()) if (!def.unlisted || def.id === t.tile) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
+    for (const def of offeredTiles(t.tile)) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
     type.addEventListener('change', () => this.app.run('Replace tile', updateTileCommand(doc, t, { ...t, tile: type.value })));
     el.append(row('Type', type), ...this.cellFields(t.id, [t.x, t.y, t.z], 'Move tile'), row('Rotation', text(`${t.rotation * 90}°`)), this.quickFacings(t.id, (t.rotation * Math.PI) / 2));
     const def = coreCatalog.get(t.tile);
@@ -378,7 +378,7 @@ export class Inspector {
     turn.append(new Option('As placed', '0', true, true), new Option('+90°', '1'), new Option('180°', '2'), new Option('−90°', '3'));
     el.append(row('Turn', turn));
     const go = button(`Replace all ${count}`, () => {
-      const cmd = replacePropsCommand(this.app.doc, model, target.value, size.value as ReplaceSize, Number(turn.value));
+      const cmd = replacePropsCommand(this.app.doc, model, target.value, size.value as ReplaceSize, Number(turn.value), this.app.viewDoc);
       const n = cmd.kind === 'updateEntities' ? cmd.after.length : 0;
       if (!n) return this.app.toast('Nothing to replace');
       const label = target.selectedOptions[0]?.textContent ?? target.value;

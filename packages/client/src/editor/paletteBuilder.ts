@@ -21,6 +21,7 @@ import {
   MOUNT_MODELS,
   newMapDocument,
   NPC_PALETTE,
+  picturedFromBehind,
   SCENARIO_PALETTE,
   setPieceParts,
   styleSampleBuilding,
@@ -621,7 +622,7 @@ export class PaletteBuilder {
   /** Vehicles and turrets in the Entities tab (pictures from the atlas), then parked vehicles (props). */
   buildMountPalette(): void {
     const groups = {
-      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
+      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: () => `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
       turret: this.app.palette.group($('ed-mounts'), 'vehicles:turrets', 'Turrets & Sentries'),
     };
     for (const id of MOUNT_MODELS) {
@@ -928,13 +929,14 @@ export class PaletteBuilder {
 
   /**
    * What a set piece's palette picture is drawn from: the piece alone on an empty map, in its first look (the theme that
-   * look is for), unturned; its props as models (tools/content/palette-items.ts hashes the same inputs).
+   * look is for), unturned, but for one known by the side behind (half round); its props as models (tools/content/palette-items.ts
+   * hashes the same inputs).
    */
   setPieceThumbDoc(def: SetPieceDefinition, given?: SetPiecePlacement, givenTheme?: string, library: SetPieceLibrary = this.app.setPieceLib): { doc: MapDocument; models: { file: string; position: [number, number, number]; yaw: number; scale: number }[] } {
     // A style card (MapMaker 3.2) gives its placement (the sample house in the style) and the theme it is shown in.
     const pack = given ? (given.pack ? library.packs.get(given.pack) : undefined) : def.packs[0] ? library.packs.get(def.packs[0]) : undefined;
     const theme = givenTheme ?? pack?.themes[0] ?? this.app.doc.classicStructure.theme;
-    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
+    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: picturedFromBehind.has(def.id) ? 2 : 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
     const { tiles, entities } = setPieceParts(placement, def, theme, library);
     const base = newMapDocument('thumb');
     const doc: MapDocument = { ...base, terrain: null, classicStructure: { ...base.classicStructure, theme, tiles }, entities: entities.filter((e) => e.kind === 'block') };

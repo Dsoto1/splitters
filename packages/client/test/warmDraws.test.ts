@@ -11,7 +11,7 @@ import { Splats } from '../src/game/splatDecals.ts';
 import { ZoneVisuals } from '../src/game/arsenalVisuals.ts';
 import { SteadyArcs } from '../src/game/steadyArcs.ts';
 import { GlassVisuals } from '../src/game/glassVisuals.ts';
-import { warmOpticGlass } from '../src/game/opticHousing.ts';
+import { attachOptic, standsOnGun, warmOpticBody, warmOpticGlass } from '../src/game/opticHousing.ts';
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
 import { GUN_LENS } from '../src/game/gunLens.ts';
 import { createBoomRing, warmBoomRing } from '../src/game/boomRing.ts';
@@ -19,7 +19,8 @@ import { createPickupVisual, warmDropRing } from '../src/game/pickupVisuals.ts';
 import type { ModelLibrary } from '../src/content/models.ts';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import type { MapEntity } from '@tiletrigger/shared';
+import { WEAPONS_BY_SLOT, getWeapon, type MapEntity } from '@tiletrigger/shared';
+import { opticOf } from '../src/game/optics.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
 // The loading gate's warm-up draws a fight's own pieces as play does (docs/perf/2026-12-18-r03-shaders-after-gate.md;
@@ -243,6 +244,22 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);
   });
+  it('a sight\'s housing: a speck that wears what the sight on your own gun wears, and only for a sight that stands on its gun', () => {
+    const s = scene();
+    const gun = new TransformNode('gun', s);
+    const plasma = getWeapon('core.plasma');
+    expect(standsOnGun(opticOf(plasma))).toBe(true);
+    attachOptic(s, gun, plasma, true);
+    const real = s.getMeshByName('opticBody') as Mesh;
+    const speck = warmOpticBody(s, gun);
+    expect(speck.material).toBe(real.material);
+    expect([speck.renderingGroupId, speck.receiveShadows]).toEqual([real.renderingGroupId, real.receiveShadows]);
+    expect(speck.getVerticesDataKinds().sort()).toEqual(real.getVerticesDataKinds().sort());
+    speck.dispose();
+    expect(real.material).not.toBeNull();
+    expect(standsOnGun(null)).toBe(false);
+    for (const w of WEAPONS_BY_SLOT) if (opticOf(w)?.window || opticOf(w)?.kind.scopeModel) expect(standsOnGun(opticOf(w)), w.id).toBe(false);
+  });
   it('a far player\'s star flash: a speck on the stage, its texture turned as a fired flash\'s is (the same program), gone at the end', () => {
     const s = scene();
     const stage = new TransformNode('stage', s);
@@ -301,7 +318,7 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const [warm] = stage.getChildMeshes() as InstancedMesh[];
     expect(warm!.isAnInstance).toBe(true);
     expect(warm!.alwaysSelectAsActiveMesh).toBe(true);
-    // Before any sweep of new meshes (atmosphere.ts sortPending): one program, not two.
+    // Before any sweep of new meshes (atmosphere.ts sortNew): one program, not two.
     expect(warm!.sourceMesh.receiveShadows).toBe(true);
     warm!.computeWorldMatrix(true);
     expect(Math.max(...warm!.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);

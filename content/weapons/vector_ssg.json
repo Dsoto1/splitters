@@ -23,7 +23,6 @@
   "view": {
     "model": "guns/future_ssg69.glb",
     "held": { "medium": "guns/future_ssg69.medium.glb", "high": "guns/future_ssg69.high.glb" },
-    "fallback": "weapons/sniper.glb",
     "viewOffset": [0.2, -0.2, 0.65],
     "tracer": "#7fe8ff",
     "zoomFov": 0.5,

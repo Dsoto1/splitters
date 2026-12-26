@@ -11,6 +11,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Logger } from '@babylonjs/core/Misc/logger';
 import type { Scene } from '@babylonjs/core/scene';
 import {
   EditHistory,
@@ -36,6 +37,7 @@ import {
   type MapPath,
   type SetPieceDefinition,
   type SetPiecePlacement,
+  type WorldBox,
 } from '@tiletrigger/shared';
 import type { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
 import { handLevel } from '../src/levelDrawing.ts';
@@ -791,6 +793,42 @@ describe('only what an edit changed is made again', () => {
   }, 120_000);
 });
 
+describe('the map put away while a structure is designed (EditorView.park)', () => {
+  it('comes back as a fresh view draws it, its things and most of its faces as they were: untouched, after a Save, after the Save undone', async () => {
+    const show: Show = { level: 0, showAll: false };
+    const start = campus();
+    // (More things than are kept for an undo, as a big map has: without `park` the oldest of them were made again.)
+    const crates = Array.from({ length: 1100 }, (_, i) => ({ id: `crate_${i}`, kind: 'prop', model: 'prop.crate_large', position: [-90 + (i % 40) * 2, 0, 84 - Math.floor(i / 40) * 1.2], yaw: 0, scale: 1, solid: true }) as unknown as MapEntity);
+    const h = new EditHistory({ ...start, entities: [...start.entities, ...crates] });
+    const view = newView();
+    await draw(view, h.doc, show);
+    const all = view.redraws.nodes;
+    expect(all).toBeGreaterThan(1100);
+    const scratch = newMapDocument('A structure on its own ground');
+    // (The same rooms, some 40 m further on, painted alike: they'd stay standing if the map's own walls weren't made anew.)
+    const { tiles, ...rest } = h.doc.classicStructure;
+    const alike = { ...h.doc, entities: [], classicStructure: { ...rest, tiles: tiles.map((t) => ({ ...t, x: t.x + 5 })) } };
+    for (const [name, other, meanwhile, again] of [
+      ['untouched', scratch, () => undefined, 0],
+      ['untouched, from rooms like its own', alike, () => undefined, 0],
+      ['after a Save', scratch, () => h.execute('Save', save(h.doc)), 100],
+      ['after the Save undone', scratch, () => h.undo(), 0],
+    ] as const) {
+      const kept = view.park();
+      await draw(view, other, show);
+      meanwhile();
+      view.unpark(kept);
+      const nodes = view.redraws.nodes;
+      await draw(view, h.doc, show);
+      const fresh = newView();
+      await draw(fresh, h.doc, show);
+      expect(shown(view), name).toEqual(shown(fresh));
+      expect(view.redraws.nodes - nodes, `${name}: things made again`).toBeLessThanOrEqual(again);
+      expect((view as unknown as { faceCache: { full: boolean } }).faceCache.full, `${name}: the whole map's faces worked out again`).toBe(false);
+    }
+  }, 180_000);
+});
+
 describe('what is kept for an undo', () => {
   it('stays the same however long a slider is dragged or the ground beside a lake is sculpted', async () => {
     const d = newMapDocument('Lake');
@@ -849,4 +887,24 @@ describe('what is kept for an undo', () => {
     expect(big, 'a map of 300 crates').toBeGreaterThan(300);
     expect(await blank(), 'a blank map after it').toBe(first);
   }, 120_000);
+});
+
+describe("the Build tool's ghost", () => {
+  it('is no mesh where the click would add nothing (over the door just put in): Babylon warned of an empty one each time', () => {
+    const view = newView();
+    const warned = vi.spyOn(Logger, 'Warn');
+    const wall = { min: [0, 0, 0], max: [4, 3, 0.2], kind: 'wall', sourceId: 'sp_house_0' } as unknown as WorldBox;
+    let made = 0;
+    /** The ghosts in the scene once the tool asks for `key`, with what it would add. */
+    const ghosts = (key: string, adds: WorldBox[]): number => {
+      view.setBuildGhost(key, () => (made++, adds), true);
+      return view.scene.meshes.filter((m) => m.name === 'buildGhost' && m.isEnabled()).length;
+    };
+    expect(ghosts('a door in this wall', [wall]), 'before the click').toBe(1);
+    expect([ghosts('it is in', []), ghosts('it is in', []), ghosts('it is in', [])], 'the pointer still there, three frames').toEqual([0, 0, 0]);
+    expect(made, 'worked out once for each').toBe(2);
+    expect(ghosts('a door in the next wall', [wall]), 'over the next wall').toBe(1);
+    expect(warned.mock.calls.flat()).toEqual([]);
+    warned.mockRestore();
+  });
 });

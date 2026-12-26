@@ -8,6 +8,8 @@ import { EnvMaterials, ENV_TIERS, type EnvTier } from './envMaterials.ts';
 import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
+import { perfOn } from '../game/perfSwitches.ts';
+import { spanOf, squareIn, type Span } from '../squares.ts';
 import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
 
 /**
@@ -42,9 +44,12 @@ const SECTOR = 64;
 const GROWTH = 2;
 const MAX_GROWTH = 8;
 
-/** Side of the squares a level's copies are batched by: the nearest level's `sector`, doubling a level, at most 8 times. */
-export function sectorSize(sector: number, level: number): number {
-  return sector * Math.min(MAX_GROWTH, GROWTH ** Math.max(0, level));
+/**
+ * Side of the squares a level's copies are batched by: the nearest level's `sector`, doubling a level, at most 8 times.
+ * `wide` (Low): the widest from the third level on, which is seen across the map as well and is light there.
+ */
+export function sectorSize(sector: number, level: number, wide = false): number {
+  return sector * (wide && level >= 2 ? MAX_GROWTH : Math.min(MAX_GROWTH, GROWTH ** Math.max(0, level)));
 }
 /** A copy changes level only once it is this share past the boundary (no flicker at the edge). */
 const HYSTERESIS = 0.1;
@@ -125,6 +130,14 @@ export class EnvironmentVisuals {
   private readonly shadowSets: boolean | 'first';
   /** False: no copy casts a shadow at any level (the backdrop's rocks). */
   private readonly shadows: boolean;
+  /** The ground the placements cover, for their squares (null: the world's grid, `?perfoff=middlesquares`). */
+  private span: Span | null = null;
+  /**
+   * Low: every level lies in squares about the map's middle, wide from the third on: its draws cost more than the triangles
+   * beyond the picture's edge. Elsewhere only the farthest level's do (flat stand-ins, a few triangles a tree); the
+   * others keep the world's grid, whose smaller pieces fall out of view. (Set as the placements are: a batch keeps its square.)
+   */
+  private wide = false;
   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
   private shadowMeshes: Mesh[] = [];
 
@@ -170,6 +183,8 @@ export class EnvironmentVisuals {
     if (build !== this.build) return;
     this.groups = [...byFile.values()].filter((g) => this.loaded.has(g.file));
     this.shareLooks();
+    this.span = perfOn('middlesquares') ? spanOf(this.groups.flatMap((g) => g.copies)) : null;
+    this.wide = this.span !== null && this.tier === ENV_TIERS.low;
     this.lastX = this.lastY = this.lastZ = Infinity;
     if (this.shadowSets && this.shadows) this.buildShadowSets();
   }
@@ -196,7 +211,7 @@ export class EnvironmentVisuals {
         const every = shared ? shared.set.groups.flatMap((o) => o.copies) : g.copies;
         const all = set.front === undefined ? every : every.filter((c) => c.front === set.front);
         const size = envShadowSector(set.mask);
-        for (const [sq, copies] of bySquare(all, size)) {
+        for (const [sq, copies] of bySquare(all, size, this.span)) {
           const buffer = new Float32Array(copies.length * 16);
           copies.forEach((c, i) => buffer.set(c.matrix, 16 * i));
           (this.templates.get(g.file)?.[set.level] ?? []).forEach((tpl, pi) => {
@@ -223,6 +238,12 @@ export class EnvironmentVisuals {
    * set's templates: the base look's parts with the others' colours on them. A look alone keeps its own batches.
    */
   private shareLooks(): void {
+    // Not on WebGPU: a mesh with two looks needs a ninth vertex buffer, and browsers there have eight (Chrome never offers
+    // more, whatever the graphics card). It would throw away every frame with such a plant in it.
+    if ((this.scene.getEngine() as { isWebGPU?: boolean }).isWebGPU) {
+      for (const g of this.groups) g.shared = [];
+      return;
+    }
     const bySpecies = new Map<string, Group[]>();
     for (const g of this.groups) {
       const k = speciesOfFile(g.file);
@@ -386,15 +407,14 @@ export class EnvironmentVisuals {
    */
   private batch(g: Group, level: number, c: Copy): Batch {
     // (A plant with one light level at every distance, a flower or a tuft, is batched by the wide squares from the start.)
-    const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level);
-    const sx = Math.floor(c.x / size);
-    const sz = Math.floor(c.z / size);
-    const sector = `${sx}:${sz}`;
+    const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level, this.wide);
+    const span = this.wide || size === this.sector * MAX_GROWTH ? this.span : null;
+    const sector = squareIn(c.x, c.z, size, span);
     const set = g.shared[level]?.set ?? null;
     const key = `${set ? set.key : g.file}|${level}|${sector}`;
     let b = this.batches.get(key);
     if (b) return b;
-    const copies = (set ? set.groups.flatMap((o) => o.copies) : g.copies).filter((o) => Math.floor(o.x / size) === sx && Math.floor(o.z / size) === sz);
+    const copies = (set ? set.groups.flatMap((o) => o.copies) : g.copies).filter((o) => squareIn(o.x, o.z, size, span) === sector);
     const buffer = new Float32Array(copies.length * 16);
     const looks = set ? new Float32Array(copies.length) : null;
     const species = g.file.slice(4, -4);

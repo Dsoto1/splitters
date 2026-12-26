@@ -22,7 +22,6 @@
   "view": {
     "model": "guns/wooden_smg.glb",
     "held": { "medium": "guns/wooden_smg.medium.glb", "high": "guns/wooden_smg.high.glb" },
-    "fallback": "weapons/smg.glb",
     "viewOffset": [0.2, -0.2, 0.5],
     "tracer": "#ffe9a8",
     "hold": { "style": "long", "grip": [0, -0.03, -0.29], "support": [0, 0.035, 0.13], "shoulder": [0, 0.05, -0.36] },

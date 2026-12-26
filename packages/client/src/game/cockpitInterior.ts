@@ -133,9 +133,37 @@ export class CockpitInterior {
       built.root.setEnabled(true);
       this.shown = { index, body, built, cut: [], cutDone: false };
     }
-    // The body model loads in the background: cut it once it is there.
+    // The body model loads in the background: cut it once it is there (and the right one, in after its stand-in).
+    if (this.shown.cut.some((c) => c.mesh.isDisposed())) Object.assign(this.shown, { cut: [], cutDone: false });
     if (!this.shown.cutDone) this.cutBody(this.shown, cockpit);
     this.animate(this.shown.built, drive);
+  }
+
+  /**
+   * The loading screen's warm-up (GameView.prewarm): the cockpits of the vehicles on the map (`ids`) made and drawn under
+   * `stage`. They stay made, so the first one you look out of is only shown: making it and its surfaces' shader took a
+   * frame of play. Returns what ends it.
+   */
+  warmDraw(ids: readonly string[], stage: TransformNode): () => void {
+    const drawn: Built[] = [];
+    for (const id of new Set(ids)) {
+      const def = COCKPITS[id];
+      if (!def) continue;
+      const built = this.build(id, def);
+      if (built === this.shown?.built) continue;
+      built.root.parent = stage;
+      built.root.setEnabled(true);
+      drawn.push(built);
+    }
+    return () => {
+      for (const built of drawn) {
+        for (const m of built.root.getChildMeshes()) m.alwaysSelectAsActiveMesh = false;
+        // (Somebody has got in meanwhile: it is theirs.)
+        if (built === this.shown?.built) continue;
+        built.root.setEnabled(false);
+        built.root.parent = null;
+      }
+    };
   }
 
   private animate(built: Built, drive: CockpitDrive | null): void {

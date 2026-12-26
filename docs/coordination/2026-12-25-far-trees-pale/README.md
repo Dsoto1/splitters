@@ -1,5 +1,7 @@
 # Far trees are pale on a green hill: the haze is mixed two ways (FAR-TREES-PALE)
 
+**Built since then: [what stands on the branch, with pictures and numbers](built.md).** This page is the study before it.
+
 Core-feel session, 25 Dec 2026. The cause, a cure tried on a running page, and what it does to everything else. **Nothing is built.** Pictures from `wip/belt-band` ceb769dc7; main has the same fault.
 
 **In short:** the haze is mixed into land and walls one way and into trees another, so a dark tree 300 m away takes on 36 % of the haze's colour where its hill takes on 5 %. Two lines of shader text in our own tree material cure it, on High and on Low, without touching the engine. With them on trees, bushes, rocks and grass only, nobody gets easier or harder to see before a hill, a wall or a container; before trees and bushes people do look different from about 200 m on (mostly they stand out more). That, and the look of every wood, is the owner's to decide.

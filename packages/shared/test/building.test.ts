@@ -145,8 +145,11 @@ describe('derive', () => {
     // Storey 1's floor only over bay (2, 0) (storey 0 has no roof: storey 1 is over all of it); the roof over storey 1.
     expect(slabs.map((s) => s.kind === 'block' && [s.position[0], s.size[0]])).toEqual([[6, 4]]);
     expect(d.parts.filter((p) => p.kind === 'block' && p.size[1] === 0.5 && p.position[1] === 7.5)).toHaveLength(1);
-    const treads = d.parts.filter((p) => p.kind === 'block' && p.size[0] === 0.469 && p.size[2] === 3);
+    // (The last one a millimetre longer: it ends on the bay line itself, which may be the building's edge.)
+    const treads = d.parts.filter((p) => p.kind === 'block' && (p.size[0] === 0.469 || p.size[0] === 0.47) && p.size[2] === 3);
     expect(treads).toHaveLength(16);
+    const last = treads.filter((p) => p.kind === 'block' && p.size[0] === 0.47);
+    expect(last.map((p) => (p.kind === 'block' ? p.position[0] + p.size[0] / 2 : 0))).toEqual([4]);
     expect(Math.max(...treads.map((t) => (t.kind === 'block' ? t.size[1] : 0)))).toBe(4);
   });
   it('is deterministic and the definition passes as a set piece of parts (footprint, ports, parts always written)', () => {

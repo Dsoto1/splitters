@@ -1186,6 +1186,7 @@ export class GameSession {
     this.input.onNotice = (text) => this.hud.showMessage(text, 6);
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
+    this.view.onRewindTick = (at, first) => this.sfx.rewindTick(at, first);
     this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
     this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
@@ -2620,7 +2621,7 @@ export class GameSession {
     const mode = this.rules?.mode;
     const here = this.map?.metadata.id;
     if (!mode || !here) return;
-    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot && !p.sp).length);
+    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => isPerson(p) && !p.sp).length);
     const next = nextPoolMap(r.pool(mode), here, people);
     const map = next ? await r.load(next) : null;
     if (this.closed || this.travel) return;
@@ -2645,7 +2646,7 @@ export class GameSession {
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
-    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot).length);
+    const people = Math.max(1, (this.lastRoster ?? []).filter(isPerson).length);
     const ahead = r.list.upcomingEntries().flatMap((e) => r.pool(e.mode).filter((c) => c.map === e.map));
     const options = pickVoteOptions({ rotation: ahead, suite: r.pool(this.rules.mode), current: this.map.metadata.id, people });
     if (options.length < 2) return false;
@@ -2741,7 +2742,7 @@ export class GameSession {
     const wait = Math.max(1000, ((this.rules?.intermissionTicks ?? 300) / TICK_RATE) * 1000 - 1500);
     let map = await r.load(up.entry.map);
     // Past maps too small for the people here (the mode's player cap: MapMaker's, else the automatic one).
-    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot && !p.sp).length);
+    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => isPerson(p) && !p.sp).length);
     for (let tries = r.list.entries.length; map && tries > 1 && mapPlayerCaps(map, up.entry.mode).max < people; tries--) {
       r.list.advance();
       up = r.list.peek()!;
@@ -2928,7 +2929,7 @@ export class GameSession {
     const others = ids.map(() => 0);
     let you: number | null = null;
     for (const p of players) {
-      const i = p.bot || p.sp || p.team === null ? -1 : ids.indexOf(p.team);
+      const i = !isPerson(p) || p.sp || p.team === null ? -1 : ids.indexOf(p.team);
       if (i < 0) continue;
       if (p.slot === this.slot) you = i;
       else others[i]!++;
@@ -3447,6 +3448,8 @@ export class GameSession {
         // (game/propShotMeshes.ts); the last map's go.
         this.detachShots?.();
         this.detachShots = attachPropShots(physics, loaded.map);
+        // (Walls that hide a pool keep its mirror from being drawn: waterSight.ts.)
+        this.view.scenario.liquids.world = physics;
         this.local.pads = mapPads(loaded.map.entities, msg.rules.lunar ? LUNAR_PAD_BOOST : 1);
         this.local.ladders = mapLadders(loaded.map.entities);
         this.local.ziplines = mapZiplines(loaded.map.entities);
@@ -3931,6 +3934,12 @@ export class GameSession {
             // A Gravity Inverter went off (or was shot: `pop`): its ring, and the floaters' amber column.
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
             this.eventFx.add(() => this.view.floatLift(at, ev.t, (ev.n / TICK_RATE) * 1000, ev.pop === 1), at, true);
+          } else if (ev.e === 'rewind') {
+            // A Rewind Mine: who went back, and the way they came (or nobody could, or it was shot).
+            const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            const trips = ev.t.map(([slot, a, b]) => ({ slot, from: { x: a[0], y: a[1], z: a[2] }, to: { x: b[0], y: b[1], z: b[2] } }));
+            this.eventFx.add(() => this.view.rewindWent(at, trips, ev.none?.length ?? 0, ev.pop === 1), [at, ...trips.map((t) => t.to)], true);
+            ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
             // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
@@ -4281,6 +4290,8 @@ export class GameSession {
   /** Loaded: the loading screen fades into the countdown, and the pause menu may show again. */
   private endLoading(): void {
     this.loadingUp = false;
+    // From here a gun or vehicle whose file fails shows its stand-in at once.
+    this.view.models.inPlay = true;
     // The board fades with the loading screen (hud.endLoading).
     this.boardUntil = performance.now() + 350;
     this.hud.endLoading();
@@ -5386,7 +5397,7 @@ export class GameSession {
   /** Open the chat box (`team`: on your team's channel), when the host relays chat and someone else is here. */
   private openChat(team?: boolean): void {
     if (!this.chatHost || this.closed) return;
-    const others = this.lastRoster?.some((p) => !p.bot && p.slot !== this.slot) ?? false;
+    const others = this.lastRoster?.some((p) => isPerson(p) && p.slot !== this.slot) ?? false;
     if (!others) return this.hud.showMessage('Nobody else is here to chat with', 2);
     this.input.msgMenu = false;
     this.chatBox.show(team);
@@ -5397,7 +5408,9 @@ export class GameSession {
     if (from >= 0 && from !== this.slot && this.mutedSlot(from)) return;
     // (A team line this browser got for someone else at its screen is not this player's to read.)
     if (from >= 0 && team && !quick && !chatHears(true, this.hud.team(from)?.id, this.hud.team(this.slot)?.id)) return;
-    this.chatBox.add({ from, name: from >= 0 ? this.hud.name(from) : '', color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });
+    // (Someone idle writes under their own name, not as "Name (away)": person.ts ownName.)
+    const name = from >= 0 ? (this.hud.rosterOf(from)?.aw ?? this.hud.name(from)) : '';
+    this.chatBox.add({ from, name, color: from >= 0 ? this.hud.nameColor(from) : '', text, team, quick });
   }
 
   /** Fireteams' news (the 'squad' event): leading a squad, its orders (the HUD's line), the bots' answers, a refusal. */
@@ -6089,6 +6102,7 @@ export class GameSession {
     this.hud.setFrost(solid, reduceFlashing());
     this.hud.tickHurt();
     this.hud.tickHeavy();
+    this.hud.tickRewound();
     const poses = this.interp.sample(now);
     // Riders are drawn on their seats of the vehicle as drawn this frame (not where their own, interpolated pose
     // has them: that runs behind the vehicle's clock, and at speed they drifted out of the back of it).
@@ -6241,6 +6255,7 @@ export class GameSession {
     // sky and effect shaders in one long frame (over a second in software on a busy machine), and the welcome waited
     // behind it: the editor flow's TEST-start flake (2026-11-18). Those shaders build after the map, under the loading screen.
     if (!this.map) return;
+    this.view.behindVeil = this.loadingUp && perfOn('veildraws');
     if (!perfProbe.on) return this.view.render();
     this.view.countDraws();
     const r0 = performance.now();

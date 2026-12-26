@@ -119,6 +119,15 @@ random amount fought at any range. Now a build-time pass works out the faces to 
   (style pack pieces, painted blocks) over a themed one; then the later box. A box wholly inside another draws nothing.
 - Faces of differently turned boxes that still share a plane (the tops of two blocks at different yaws, curved-wall
   joints) are cut as convex polygons by the same priority.
+- A curve made of straight pieces (a bent road's deck, a round wall, an arch, a roof's ridge) has the end of each piece
+  hidden just under the next one's surface. The level's depth bias (below) sets a surface seen flat back by up to a
+  pixel's depth, further than such an end that looks at the viewer, which then came through as a line one pixel wide
+  (`clipInOthers`, December 2026). So a face with an edge that runs for 10 cm or more at most 2 cm under the surface of a
+  box turned another way, and goes down from there, is cut where it enters that box; a face hidden whole, by several
+  boxes together as well, isn't drawn. What else of a face is hidden stays: it shows nowhere, and to cut it all away would
+  cost a big map a fifth more triangles. In twelve pictures of each of 90 maps 48,300 such pixels were left before and
+  10,400 now, with 3.9 % fewer triangles. What is left, where it was looked at, is really there: gaps and grooves of a few
+  millimetres between blocks, and the ends of a vault's strips over its joints.
 - A cut face still reaches 0.5 mm under the face that won (the seam), so no pixel cracks open along the joins; the
   sliver is far below a pixel past arm's length.
 - Where a surface goes on past an edge, in another piece of the same face or in the wall piece beside it, the shorter of
@@ -184,6 +193,8 @@ depth bias is chosen for what else lies near:
   high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+- **How large a paving is drawn:** as the material is on walls and floors, but bricks and setts are half as large on a path
+  (`size` in `PATH_LOOKS`, `pavingRepeat`), about as small as real ones: bricks 27 to 34 cm by 7.5, setts about 17 by 13.5.
 - **Where two run into one another** (map/pathJoins.ts; docs/design/2026-12-24-path-junctions) both are drawn at one
   height. The one that ends comes to the other's edge 1.5 cm under it (1.2 cm more for each path that comes in over it at
   the same place) and runs on for 20 cm, 3 cm under it: no two of them ever lie at the same height at the same place.
@@ -1102,6 +1113,23 @@ night maps barely), added to its lighting:
   added to a pixel). With Reduce flashing on it is weaker and capped lower (0.7 gain, 0.32 cap), and switching the
   setting ramps between the two over a second. No new bright moment for the flicker check: nothing in it changes in time.
 
+### Far trees in their hill's haze
+The engine mixes the haze two ways: into land, walls and floors (its plain material) as display values, and into every
+model (its physical material) in linear light, with the share first put to the power 2.2. On something dark that is seven
+times as much at 300 m, so far trees stood pale blue-grey on a green hill. Trees, bushes, rocks and grass now take the
+haze as the land does (`EnvLandHazePlugin`: mixed as square roots, within 5 of 255 of the land on every shipped map).
+- **What takes part:** everything drawn with the environment's materials: the trees, bushes, rocks and logs placed on a map
+  (`env.*`), the ground's plants, the wood and rocks round a map, near and far looks and the flat far stand-ins alike, so
+  a tree changing its level of detail keeps its colour.
+- **What doesn't:** people, vehicles, houses, crates and every other model, plants from the prop packs among them (hedges,
+  potted plants, the giant fern, the cactus); they keep the engine's mixing.
+- **Smoke, water:** the land's mixing holds up to a haze of 0.022 (a map's own, mist and weather together stay under it), eases
+  out, and is gone from 0.06 (`LAND_HAZE`). Inside smoke (0.42) and under water (0.09) trees are drawn as before, so
+  nobody is seen further there.
+- **Cost:** no draw, picture or shader program more. `?perfoff=landhaze` turns it off for measuring. `test/landHaze.test.ts`
+  runs the engine's own haze lines in both shader languages and fails if an update of the engine moves them.
+- Pictures and numbers: docs/coordination/2026-12-25-far-trees-pale (the cause and the choice; the owner's yes, 2026-12-25).
+
 ### Grass that fades
 The ground's plants (`foliage.ts`: grass, flowers, ferns, bushes, pebbles, eelgrass) fade out one by one toward the edge
 of their range instead of whole 32 m chunks thinning in eighths, so the edge line and the patchy steps go
@@ -1182,6 +1210,21 @@ own; a shader that writes display colours itself and doesn't go through this pla
 
 On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).
 
+**Behind walls (`game/waterSight.ts`; 2026-12-25).** The mirror draws a good part of the scene a second time. It was
+drawn whenever still water within reach stood in the camera's frame, walls or not: on St. Jasper's from most of the
+campus, for a pool inside a closed building. Now a few lines of sight a frame, from the eye and from where it may be in
+a moment, are asked against the collision world, to points all over the water, closer together towards its far and near
+rim, where it shows first (of a sea, one sheet under the whole map, mostly to where no ground stands over it); while
+none gets through, the mirror isn't drawn. Only what is drawn whole and stays stops them: the level's walls, floors and
+blocks, and its ground (`drawnWorld`). The map's unseen edge, bars, fences, railings, glass, doors, breakable walls,
+props, trees and rocks never do, open or shut, so nothing that opens or breaks can show water without its mirror. The
+mirror goes out half a second after the last line of sight did, is there again before the water comes into view, and
+where that is too sudden (a slit no line had met) the reflection eases in over a fifth of a second. While hidden the
+water reflects the dark, not the sky: a hairline gap between two floor pieces over a pool would show it as a bright dot. Its programs are
+still built as the map loads. MapMaker and two or more views are as they were. Test: `client/test/waterSight.test.ts`.
+Whether the mirror keeps up with people walking, over any map's water: `tools/perf/waterWalks.ts` (after a change to the
+rule, hold its counts against the ones it was built with).
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -1256,10 +1299,16 @@ the scenes its moments need:
 | `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
+| `flashing14` | | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
-| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel) | |
+| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |
+
+With the setting on, no single brightening or darkening within 0.25 s may take half of a player's own view by 0.4 of
+relative luminance or more with its bright end at 0.7 or brighter (A, a white-out), or 80 % of it by 0.25 or more (B, a
+wide fade), however rarely it comes (`WHITE_LIMITS`, `e2e/flicker.mjs`). With it off the same is only logged
+(`FLICKER-WHITE` lines).
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
