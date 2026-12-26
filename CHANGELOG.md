@@ -7,6 +7,24 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
+- MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
+- St. Jasper's Military Academy: beside the arches of Harlan Pryce's low west wing the wall ends on one stone foot, no longer on two short ends that looked like loose stubs.
+- St. Jasper's Military Academy: an assault course along the drill field's west side, with hurdles, balancing logs, a climbing wall and a ramp, and at its end a red rappelling tower: stairs inside, a deck to look from, and a drop down the worn red wall onto pebbles.
+- MapMaker: a rappelling tower among the towers: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a bed of pebbles below; and the wall's worn red boards as a material of their own.
+- MapMaker: a set piece without rooms or stairs of its own (a porch, a bandstand, a corner tower) has a Height on its card, so it can stand on a slope or in a dip.
+- MapMaker: the outline round a selected building on a slope stands at the building's own floor, not at its level's.
+- The milky glass in oak doors no longer shows wood grain.
+- MapMaker: the Square Corner Tower's door has a true round arch of stones; St. Jasper's two towers show it.
+- St. Jasper's Military Academy: no stub of pale skirting beside the chapel's two stair towers.
+- St. Jasper's Military Academy: the steps of the halls' stairs can be told apart on Low.
+- MapMaker: the Stair End Bay has a sash window over its door, in line with the one above, instead of one wide bare pane; St. Jasper's halls show it.
+- St. Jasper's Military Academy: the rows in the classrooms stand far enough apart for every body size.
+- St. Jasper's Military Academy: the teacher's desks stand across the corner, with room behind them and to the board.
+- MapMaker: the corridor between an academy hall's cadet rooms takes a colour with one click on its wall, both sides at once.
+- MapMaker: a Row of Old Headstones, three weathered stones in one piece, and an Old Stone Obelisk (Gothic).
+- Stone, wood, cloth and painted pieces no longer carry fine, even lines across their surface when you stand close to them (Medium and High).
+- St. Jasper's Military Academy: Harlan Pryce's three dorm floors have one open hallway from end to end, two furnished cadets' rooms on each upper floor in place of the chart room and the study, and a small lounge by the ground floor's stair.
 - Starting on a mine is rarer: a start within reach of an armed mine that would go off for you now counts as a bad one, as one an enemy can see does.
 - Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
@@ -23,6 +41,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: an idle player, a bot playing for them, counts when the next map or the vote's maps are picked for the number of people here, and in the host's team counts; a map too small for everyone could come up.
 - MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).
 - Fixed: in MapMaker's palette the Side Stair shows its flights, no longer the wall behind them.
+- Fixed: in MapMaker a log lying on other logs, or a thing standing on a boulder, no longer counts as "floating", and "Settle" leaves it there.
 - Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", nor a roof that rests on its walls, and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor, and things on a floor level with the lawn are no longer pressed into it.
 - Fixed: MapMaker's posts along an open side stand in one line with those at its corners, inside the building; and a straight stair or a dug basement no longer leaves "outside the footprint" in the problem list.
 - The card after a match calls a Style Pack you unlocked a Style Pack, as MapMaker does, no longer a tileset.

@@ -165,6 +165,8 @@ const OPEN_SIDED = [
   'setpiece.tunnel_riser',
   'setpiece.tunnel_shaft',
   'setpiece.tunnel_straight',
+  // The rappelling tower: a tower of blocks, its door in its own block walls (rappelTower.test.ts walks it up and down).
+  'setpiece.rappel_tower',
 ].sort();
 
 const library = builtInSetPieces();

@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_tjb45dj6iz77vi6k",
-      "revision": 86,
-      "contentHash": "sha256:4c8207a1546f57ad094c564d533b52479996094d28e7e9d1282cdf4c2bf39648",
+      "versionId": "v_dibj3p3mguywyg2w",
+      "revision": 87,
+      "contentHash": "sha256:55499afb937dc9968fe4069b11c7b8ded70b0ac11ffd27e2abd29c43f21b695f",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-25T04:30:12.657Z"
+      "releasedAt": "2026-12-26T00:45:15.797Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -6011,12 +6011,12 @@
     },
     {
       "id": "prop_l8kdsejq52",
-      "kind": "prop",
       "position": [
         -60,
         -0.15,
         143.5
       ],
+      "kind": "prop",
       "model": "kit.fence.tennis_court",
       "yaw": 1.571,
       "scale": 1,
@@ -8036,6 +8036,15 @@
           "step": "none"
         }
       }
+    },
+    {
+      "id": "setpiece_e640e7rjr7",
+      "piece": "setpiece.rappel_tower",
+      "x": 4,
+      "y": 3,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
     }
   ],
   "lookDefs": [
