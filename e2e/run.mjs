@@ -23,7 +23,7 @@ import { chromium, devices } from 'playwright';
 import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS } from './flowMap.mjs';
 import { assignShards, durationOf, loadTimings } from './shards.mjs';
 import { installFrameClock } from './frameClock.mjs';
-import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteLine } from './flicker.mjs';
+import { FLICKER_LIMITS, analyseFrames, frameStats, oneChange, oneChangeByView, summary as flickerSummary, whiteFaults, whiteLine } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
 import { smokeHides } from './smokeHides.mjs';
@@ -23948,15 +23948,21 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       clockErrors.push(...grabErrors);
       const r = analyseFrames(frames, FPS);
       const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
-      // (One brightening or darkening of a wide part of the screen, however rare: reported, not judged yet.)
+      // (One brightening or darkening of a wide part of the screen, however rare: judged in each player's own view with the
+      // setting on, only reported with it off, which is the player's choice.)
       const views = split ? await page.evaluate(([w, h]) => {
         const all = window.__cs.view.scene.getEngine().getRenderingCanvas().getBoundingClientRect();
         const x = (v) => Math.round(((v - all.left) / all.width) * w);
         const y = (v) => Math.round(((v - all.top) / all.height) * h);
         return [...document.querySelectorAll('.hud-split')].map((e) => e.getBoundingClientRect()).map((r) => [x(r.left), y(r.top), x(r.right) - x(r.left), y(r.bottom) - y(r.top)]);
       }, [W, H]) : [];
-      const whole = oneChange(stats, FPS);
-      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, whole, split ? oneChangeByView(stats, FPS, views) : whole));
+      const byView = oneChangeByView(stats, FPS, views);
+      const whole = split ? oneChange(stats, FPS) : byView.views[0];
+      console.log(whiteLine(`${mo.name}${noUbo ? '-mac' : ''}`, split ? seats : 1, on, whole, split ? byView : whole));
+      if (on) {
+        const faults = whiteFaults(mo.name, byView);
+        check(faults.length === 0, `${mo.name}, Reduce flashing on: no single white-out or wide fade in a player's view${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+      }
       if (split) check(views.length === seats && views.every(([a, b, c, d]) => a >= 0 && b >= 0 && c > 0 && d > 0 && a + c <= W && b + d <= H), `${mo.name}: each player's view has its place in the frame (${JSON.stringify(views)})`);
       // How much of the picture moved at most between two frames (a change of 0.02 or more): the moment happened.
       let activity = 0;

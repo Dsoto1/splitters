@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 // The flicker check's measure (e2e/flicker.mjs): WCAG 2.3.1's general and red flash thresholds on synthetic frames.
 import { describe, expect, it } from 'vitest';
-import { FLICKER_LIMITS, WHITE_AREAS, WHITE_LEVELS, analyseFrames, areaChange, frameStats, luminance, mostInWindow, oneChange, oneChangeByView, redness, transitionsOf, whiteLine } from '../../../e2e/flicker.mjs';
+import { FLICKER_LIMITS, WHITE_AREAS, WHITE_LEVELS, WHITE_LIMITS, analyseFrames, areaChange, frameStats, luminance, mostInWindow, oneChange, oneChangeByView, redness, transitionsOf, whiteFaults, whiteLine } from '../../../e2e/flicker.mjs';
 
 const W = 40;
 const H = 20;
@@ -109,7 +110,7 @@ describe('the flicker measure', () => {
   });
 });
 
-describe("one white-out's measure (reported, not judged)", () => {
+describe("one white-out's measure", () => {
   const of = (frames) => oneChange(frames.map((f) => frameStats(f.px, f.w, f.h)), FPS);
   const white = (seconds, from = 40, where = () => true) => clip(2, (i, x, y) => grey(where(x, y) && i >= 20 && i < 20 + seconds * FPS ? 255 : from));
 
@@ -148,7 +149,7 @@ describe("one white-out's measure (reported, not judged)", () => {
       expect(oneChangeByView(s, FPS, [[0, 0, 40, 10], [0, 10, 40, 10]]).up.share[0]).toBe(0.5);
     }
     const s = stats(white(0.1));
-    expect(oneChangeByView(s, FPS)).toEqual(oneChange(s, FPS));
+    expect(oneChangeByView(s, FPS)).toMatchObject(oneChange(s, FPS));
   });
 
   it('a steady picture has none; the line in the log reads back', () => {
@@ -157,5 +158,51 @@ describe("one white-out's measure (reported, not judged)", () => {
     const line = whiteLine('rocket', 2, true, of(white(0.1)));
     expect(line).not.toContain('\n');
     expect(JSON.parse(line.replace('FLICKER-WHITE ', ''))).toMatchObject({ name: 'rocket', seats: 2, calm: true, up: { share: WHITE_LEVELS.map(() => 1), at: 20 } });
+  });
+});
+
+describe('one white-out, judged (Reduce flashing on, each player\'s own view)', () => {
+  const stats = (frames) => frames.map((f) => frameStats(f.px, f.w, f.h));
+  // The sRGB grey of a luminance.
+  const lum = (v) => { let c = 0; while (c < 255 && luminance(c, c, c) < v) c++; return grey(c); };
+  const pulse = (from, to, seconds, where = () => true) => stats(clip(2, (i, x, y) => lum(where(x, y) && i >= 20 && i < 20 + seconds * FPS ? to : from)));
+  const bottom = (_x, y) => y >= H / 2;
+  const views = [[0, 0, W, H / 2], [0, H / 2, W, H / 2]];
+
+  it('a white-out of 0.1 s or 1 s fails, by day and by night, in one view and in one of two', () => {
+    for (const seconds of [0.1, 1]) for (const from of [0.004, 0.2]) {
+      const one = whiteFaults('made up', oneChangeByView(pulse(from, 1, seconds), FPS));
+      expect(one.some((f) => f.startsWith('A:'))).toBe(true);
+      expect(one[0]).toContain('made up');
+      const two = whiteFaults('made up', oneChangeByView(pulse(from, 1, seconds, bottom), FPS, views));
+      expect(two.some((f) => f.startsWith('A:') && f.includes('view 2'))).toBe(true);
+      expect(two.some((f) => f.includes('view 1'))).toBe(false);
+    }
+  });
+
+  it('A: half a view by 0.4 or more to 0.7 or brighter; less of it, or less bright, passes', () => {
+    const part = (n) => (x) => x < n;
+    expect(whiteFaults('m', oneChangeByView(pulse(0.1, 0.8, 0.5, part(W / 2)), FPS)).map((f) => f[0])).toEqual(['A', 'A']);
+    expect(whiteFaults('m', oneChangeByView(pulse(0.1, 0.8, 0.5, part(W / 2 - 2)), FPS))).toEqual([]);
+    expect(whiteFaults('m', oneChangeByView(pulse(0.1, 0.65, 0.5, part(W / 2)), FPS))).toEqual([]);
+  });
+
+  it('B: a wide fade to half brightness, never near white, fails; a narrower or a slow one passes', () => {
+    const fade = (seconds, where = () => true) => stats(clip(4, (i, x, y) => lum(where(x, y) ? 0.05 + 0.45 * Math.min(1, i / (seconds * FPS)) : 0.05)));
+    const quick = whiteFaults('m', oneChangeByView(fade(0.2), FPS));
+    expect(quick.map((f) => f[0])).toEqual(['B']);
+    expect(quick[0]).toContain('brightening');
+    expect(whiteFaults('m', oneChangeByView(fade(0.2, (x) => x < W * 0.7), FPS))).toEqual([]);
+    expect(whiteFaults('m', oneChangeByView(fade(3), FPS))).toEqual([]);
+  });
+
+  it('every moment of the check as measured on 26 December 2026 passes, with room', () => {
+    const lines = readFileSync(new URL('./fixtures/flicker-white-20261226.txt', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l.replace('FLICKER-WHITE ', '')));
+    expect(lines.length).toBe(66);
+    for (const l of lines) for (const o of Object.values(l.view ?? { up: l.up, down: l.down })) {
+      expect(l.calm).toBe(true);
+      expect(o.share[3]).toBeLessThan(WHITE_LIMITS.a.area / 10);
+      expect(o.by[2][0]).toBeLessThan(WHITE_LIMITS.b.change / 10);
+    }
   });
 });
