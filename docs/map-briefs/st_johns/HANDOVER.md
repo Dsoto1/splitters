@@ -121,6 +121,8 @@ The other two offices, should they go too: ground floor "orders" (184, rug 185, 
 
 `landing.sh` lands each of ours in one command (`OWNER_YES="where and when" bash …/landing.sh <checkout> <name>`); it refuses without the yes. **Own number:** what the lists change; the same on any map they fit on.
 
+**All of rows 1 to 8 in single commits: `scripts/land-parts.sh <checkout> "<where and when>" halls`, and `rest` for gym to churchyard** (one part after another or several by name; about a minute each). It takes the outdoor lists from Architecture's branch and the walks to the front's doors (214) with them. Tried whole on 26 December, 10:24 to 10:38 UTC, on main f2f110fb50 with the bedroom for four, as "rehearsal": 14 commits, every list its own number (`places` 0cce6254cc0f, `yard` with the gate 58ae9c77d453, `gym` with the maples, without the flag), each part under the limits; at the end 2,922 blocks, 1,494 props, 118 kinds, 224 lights, 131 draws, no trap, 1,888 of 1,888 ways. Besides the map and the documents only three test files change: the paint record, the part index and the pool ladder's new place.
+
 **Which yes is there:** the drill course and the tower (25 December, 19:03 and 19:05 UTC). **Which is missing:** the other halls, gym and pool, the outdoor lists, the churchyard. Lane B's lead has asked it as one question.
 
 | # | Landing | Lists (seed) | Own number | Needs before it | Owner's yes |
