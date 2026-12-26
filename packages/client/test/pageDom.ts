@@ -17,6 +17,8 @@ export class El extends FakeElement {
   clientWidth = 0;
   clientHeight = 0;
   scrollHeight = 0;
+  scrollWidth = 0;
+  scrollLeft = 0;
   private attrs = new Map<string, string>();
   setAttribute(k: string, v: string): void {
     this.attrs.set(k, v);

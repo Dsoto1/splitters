@@ -55,6 +55,8 @@ export interface CharacterCard {
 }
 
 const isVariant = (look: string): boolean => !!getLook(look).variantOf;
+/** The sliding row of variants fades over this much at its right end (px, collection.css), beyond the words' edge. */
+const FADE = 27;
 
 export function characterCard(o: CharacterCardOptions): CharacterCard {
   let at = '';
@@ -102,14 +104,23 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
       return b;
     });
 
-  /** On a phone on its side the variants stand in one row that slides (collection.css): the one shown in view. */
+  /** On a phone on its side the variants stand in one row that slides (collection.css), faded at an end where there are more. */
+  const ends = () => {
+    variants.classList.toggle('before', variants.scrollLeft > 4);
+    variants.classList.toggle('after', variants.scrollWidth - variants.clientWidth - variants.scrollLeft > 4);
+  };
+  variants.addEventListener('scroll', ends, { passive: true });
+  /** The one shown, in view in that row. */
   const inView = () => {
     const on = variants.querySelector('.on')?.getBoundingClientRect();
-    if (!on || variants.scrollWidth <= variants.clientWidth) return;
-    const row = variants.getBoundingClientRect();
-    if (on.left < row.left) variants.scrollLeft += on.left - row.left - 3;
-    else if (on.right > row.right) variants.scrollLeft += on.right - row.right + 3;
+    if (on && variants.scrollWidth > variants.clientWidth) {
+      const row = variants.getBoundingClientRect();
+      if (on.left < row.left) variants.scrollLeft += on.left - row.left - 3;
+      else if (on.right > row.right - FADE) variants.scrollLeft += on.right - row.right + FADE;
+    }
+    ends();
   };
+  addEventListener('resize', inView, { signal: o.gone });
 
   const show = (look: string): HTMLElement | null => {
     // (What is pressed here is made anew: the focus stays with it.)

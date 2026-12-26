@@ -4,7 +4,7 @@ import type { CollectionOptions, CollectionPage } from '../src/frontend/design/c
 import type { Lock } from '../src/frontend/design/characterCard.ts';
 import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
 import { PAD } from '../src/inputMode.ts';
-import { body, El, page, pageDom } from './pageDom.ts';
+import { body, El, page, pageDom, win } from './pageDom.ts';
 
 /**
  * Characters' page beyond its looks (design/collection.ts, characterList.ts, characterCard.ts, stage.ts): showing someone never makes them yours, whatever is
@@ -230,6 +230,34 @@ describe('who is shown', () => {
     press(tile(JUNO));
     expect(one('.c-variants').hidden).toBe(true);
     expect(page.activeElement).toBe(tile(JUNO));
+  });
+
+  it('a row of variants wider than its place fades at the end where more of them are, and has the one shown in view', () => {
+    press(tile(ZIGGY));
+    const row = one('.c-variants');
+    const chips = all('.char-variant');
+    const place = { top: 280, height: 50 };
+    /** As a phone on its side has it: the words end at 636, the row 27 px further on, the chips 70 px wide. */
+    const turned = () => {
+      chips.forEach((c, i) => (c.spot = { ...place, left: 403 + i * 74 - row.scrollLeft, width: 70 }));
+      win.dispatchEvent(new Event('resize'));
+      return ['before', 'after'].filter((c) => row.classList.contains(c));
+    };
+    const slid = (px: number) => {
+      row.scrollLeft = px;
+      row.dispatch('scroll');
+      return ['before', 'after'].filter((c) => row.classList.contains(c));
+    };
+    expect(turned()).toEqual([]);
+    Object.assign(row, { spot: { ...place, left: 400, width: 263 }, clientWidth: 263, scrollWidth: 30 + chips.length * 74 });
+    expect(turned()).toEqual(['after']);
+    expect(slid(200)).toEqual(['before', 'after']);
+    expect(slid(row.scrollWidth - 263)).toEqual(['before']);
+    // The sixth one, shown: whole, and before the fade.
+    slid(0);
+    chips.forEach((c, i) => c.classList.toggle('on', i === 5));
+    expect(turned()).toEqual(['before', 'after']);
+    expect(403 + 5 * 74 - row.scrollLeft + 70).toBe(636);
   });
 
   it('has the painting of the one shown last, however the paintings come in', async () => {
