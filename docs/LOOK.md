@@ -1098,7 +1098,7 @@ colour, not only glow with bloom.
 
 The land past the border is one ground picture laid every 3 to 5 m. Snow, dirt, moss and rock have light and dark patches in
 their pictures, so open land showed them in rows. For those the picture is mixed once while the map loads: laid 4 by 4 into a
-1024 picture, 80 shifted copies strewn over it (a fixed seed and whole numbers: the same everywhere), the bumps with the
+1024 picture (2048 on High, where the smaller one is softer than the ground at your feet by the border), 80 shifted copies strewn over it (a fixed seed and whole numbers: the same everywhere), the bumps with the
 same shifts. It then repeats four times as far apart, for one read a pixel and the shader it had.
 
 - **Which grounds:** told by the picture, not by a list. Its 8 by 8 copy on the graphics card is read back; brightness swinging by
@@ -1111,6 +1111,8 @@ same shifts. It then repeats four times as far apart, for one read a pixel and t
   came over hills and sky already painted behind it (12 % of a frame on Low).
 - **Crisp from close by:** a copy's edge is ragged and narrow. With a wide soft one two copies lay half see-through over each other
   and a seventh of the contrast was gone.
+- **After a lost graphics context** the land shows the ground's own picture and is mixed again: the page keeps no copy of the
+  mixed ones (8 MB, 34 on High).
 - `?perfoff=outsidemix`: the ground's own picture, as before.
 
 ## Foliage: light through leaves, grass that fades and bends (environment/envMaterials.ts, environment/grassBend.ts; Look pass 1)

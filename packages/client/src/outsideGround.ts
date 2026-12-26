@@ -16,6 +16,8 @@ import { sliced } from './game/sliced.ts';
 export const MIX_TILES = 4;
 /** The mixed picture's side (texels): the land outside is a few metres off at the nearest. */
 export const MIX_SIZE = 1024;
+/** The same on High: from the border at eye height the smaller one is softer than the ground's own picture. */
+export const MIX_SIZE_HIGH = 2048;
 /** Shifted copies strewn over it. */
 const COPIES = MIX_TILES * MIX_TILES * 5;
 /** How deep a copy's edge is torn, and how wide its rim fades (shares of a tile). */
@@ -128,12 +130,10 @@ export interface MixedGround {
 /** How long the pictures may take to come before the land keeps its own: the loading screen never waits longer for them. */
 const WAIT_MS = 15000;
 
-function come(tex: BaseTexture): Promise<boolean> {
-  if (tex.isReady()) return Promise.resolve(true);
-  return new Promise((done) => {
-    const timer = setTimeout(() => done(false), WAIT_MS);
-    (tex as Texture).onLoadObservable?.addOnce(() => (clearTimeout(timer), done(true)));
-  });
+async function come(tex: BaseTexture, stop: () => boolean): Promise<boolean> {
+  // (Asked, not awaited by its signal: a picture that comes again after a lost context gives none.)
+  for (const end = Date.now() + WAIT_MS; !tex.isReady(); await new Promise((r) => setTimeout(r, 30))) if (stop() || Date.now() > end) return false;
+  return true;
 }
 
 /**
@@ -141,14 +141,14 @@ function come(tex: BaseTexture): Promise<boolean> {
  * come, a page that can't read a picture back, or `stop()` (the land went). The scene isn't ready meanwhile, so the
  * loading screen waits for it.
  */
-export async function mixGround(scene: Scene, mat: StandardMaterial, stop: () => boolean): Promise<MixedGround | null> {
+export async function mixGround(scene: Scene, mat: StandardMaterial, stop: () => boolean, size = MIX_SIZE): Promise<MixedGround | null> {
   const from = [mat.diffuseTexture, mat.bumpTexture] as const;
   if (!from[0]) return null;
   const pending = {};
   scene.addPendingData(pending);
   const made: Texture[] = [];
   try {
-    if (!(await Promise.all(from.map((t) => (t ? come(t) : true)))).every(Boolean) || stop()) return null;
+    if (!(await Promise.all(from.map((t) => (t ? come(t, stop) : true)))).every(Boolean) || stop()) return null;
     const side = from[0].getSize().width;
     if (side < 8 || side !== from[0].getSize().height) return null;
     const small = await from[0].readPixels(0, Math.round(Math.log2(side / 8)));
@@ -159,11 +159,12 @@ export async function mixGround(scene: Scene, mat: StandardMaterial, stop: () =>
       const { width, height } = t.getSize();
       const px = width === height ? await t.readPixels() : null;
       if (!px || stop()) return null;
-      const mix = mixSteps(bytes(px), width);
-      await sliced(mix.steps, (step) => step(), 8, stop, 5);
+      const mix = mixSteps(bytes(px), width, size);
+      await sliced(mix.steps, (step) => step(), 8, stop);
       if (stop()) return null;
-      // (Babylon keeps the bytes and sends them again after a lost context.)
-      const tex = RawTexture.CreateRGBATexture(mix.px, MIX_SIZE, MIX_SIZE, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+      const tex = RawTexture.CreateRGBATexture(mix.px, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+      // Babylon would keep the bytes for a lost context (34 MB on High). That is rare: BackdropVisuals mixes again then.
+      tex.getInternalTexture()!._bufferView = null;
       tex.name = `outside_${t.name}`;
       tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
       tex.anisotropicFilteringLevel = t.anisotropicFilteringLevel;

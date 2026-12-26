@@ -1,3 +1,4 @@
+import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -23,7 +24,7 @@ import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
-import { looseGround, MIX_TILES, mixGround, type MixedGround } from './outsideGround.ts';
+import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround } from './outsideGround.ts';
 
 /**
  * How each sky's `light` (content/skies.json) is turned into the scene's lights under the world grade
@@ -62,7 +63,11 @@ export class BackdropVisuals {
     private readonly styler: MapStyler,
     /** With a model library, the belt past the border is dressed with props (in play, not in MapMaker). */
     private readonly models?: ModelLibrary,
-  ) {}
+    /** The side of the land's mixed pictures (outsideGround.ts). */
+    private readonly mixSize = MIX_SIZE,
+  ) {
+    this.restored = scene.getEngine().onContextRestoredObservable.add(() => this.outside?.again());
+  }
 
   /** Props dressing the belt past the border (dropped with the rest). */
   private nodes: TransformNode[] = [];
@@ -302,10 +307,12 @@ export class BackdropVisuals {
     this.disposeSky();
     this.disposeScenery();
     this.dropOutside();
+    this.scene.getEngine().onContextRestoredObservable.remove(this.restored);
   }
 
   /** The land's mixed pictures (outsideGround.ts) and the material of its own that shows them, kept while the ground stays the same: MapMaker draws the land again with every stroke at its edge. */
-  private outside: { ground: string; made: { mix: MixedGround; mat: StandardMaterial } | null; gone: boolean; land: Mesh; uvs: readonly number[] } | null = null;
+  private outside: { ground: string; made: { mix: MixedGround; mat: StandardMaterial } | null; land: Mesh; uvs: readonly number[]; gone: boolean; again: () => void } | null = null;
+  private readonly restored: Observer<AbstractEngine>;
 
   /**
    * Draws the land past the border in the ground's material as the map has it; where that ground's picture is uneven
@@ -320,10 +327,18 @@ export class BackdropVisuals {
     }
     this.dropOutside();
     if (!perfOn('outsidemix') || !looseGround(material)) return;
-    const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, gone: false, land, uvs };
+    // After a lost context the pictures are empty (their bytes aren't kept): the ground as it is, and mixed again.
+    const again = () => {
+      const { land: now, uvs: at } = own;
+      this.dropOutside();
+      if (now.isDisposed()) return;
+      now.setVerticesData('uv', [...at]);
+      this.paintLand(doc, ground, now, at);
+    };
+    const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, land, uvs, gone: false, again };
     this.outside = own;
     const shared = land.material as StandardMaterial;
-    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed).then((mix) => {
+    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed, this.mixSize).then((mix) => {
       if (!mix) return;
       if (own.gone || this.scene.isDisposed) return mix.dispose();
       const mat = this.styler.ownSurfaceMaterial(doc, material.id, tint, 'backdrop_land');

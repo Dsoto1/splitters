@@ -32,6 +32,7 @@ import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
 import { createViewCamera, poseCamera } from './cameraPose.ts';
 import { canopyHarness, createCanopy, placeCanopy, releaseCanopy, type CanopyHarness } from './canopyVisuals.ts';
 import { BackdropVisuals } from '../backdrop.ts';
+import { MIX_SIZE, MIX_SIZE_HIGH } from '../outsideGround.ts';
 import { BorderVisuals } from '../borderVisuals.ts';
 import { FoliageVisuals } from '../foliage.ts';
 import { EnvironmentVisuals } from '../environment/environmentVisuals.ts';
@@ -2316,7 +2317,7 @@ export class GameView {
     this.eye?.dispose();
     this.eye = null;
     this.seatEyes = [];
-    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
+    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
     const backdrop = backdropVisuals.build(lookDoc, boxes);

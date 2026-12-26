@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { buildMapGeometry, coreMaterials, newTerrain, type BackdropGround, type MapDocument } from '@tiletrigger/shared';
 import { BackdropVisuals } from '../src/backdrop.ts';
 import { MapStyler } from '../src/mapMeshes.ts';
-import { looseGround, MIX_SIZE, MIX_TILES, mixSteps, UNEVEN, unevenness } from '../src/outsideGround.ts';
+import { looseGround, MIX_SIZE, MIX_SIZE_HIGH, MIX_TILES, mixSteps, UNEVEN, unevenness } from '../src/outsideGround.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
 /** A picture `side` wide with one broad dark patch and a fine grain. */
@@ -191,6 +192,37 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
       expect(s.textures.length).toBe(textures);
       expect(s.materials.length).toBe(materials);
     }
+  });
+
+  it('a lost context: the ground as it is, then mixed again; no copy of the bytes is kept meanwhile', async () => {
+    const { s, doc, styler, show, own, uv, backdrop } = open('snow', 20);
+    show(doc);
+    const plain = uv();
+    await done(s);
+    const [mat, mixed, count] = [own(), uv(), s.textures.length];
+    expect(mat.diffuseTexture!.getInternalTexture()!._bufferView).toBeNull();
+    const engine = s.getEngine();
+    engine.onContextRestoredObservable.notifyObservers(engine);
+    expect(own()).toBe(styler.groundMaterial('core.pbr_snow'));
+    expect(uv()).toEqual(plain);
+    await done(s);
+    expect(own()).not.toBe(mat);
+    expect(own().name).toBe('backdrop_land');
+    expect(uv()).toEqual(mixed);
+    expect(s.textures.length).toBe(count);
+    backdrop.dispose();
+    engine.onContextRestoredObservable.notifyObservers(engine);
+    expect(s.isLoading).toBe(false);
+  });
+
+  it('on High the pictures are twice as wide', async () => {
+    const { s, doc, styler, own, backdrop } = open('snow', 20);
+    backdrop.dispose();
+    const made = vi.spyOn(RawTexture, 'CreateRGBATexture');
+    new BackdropVisuals(s, styler, undefined, MIX_SIZE_HIGH).build(doc, buildMapGeometry(doc));
+    await done(s);
+    expect(own().name).toBe('backdrop_land');
+    expect(made.mock.calls.filter((c) => c[1] === 2048 && c[2] === 2048)).toHaveLength(2);
   });
 
   it('a page that can\'t read a picture back keeps the ground as it is', async () => {
