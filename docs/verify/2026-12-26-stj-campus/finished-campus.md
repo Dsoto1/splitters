@@ -9,3 +9,19 @@ How it is judged:
 4. **At once, without waiting for the end:** a way that doesn't stand, a start that shuts anyone in, a flag nobody can take, a match that breaks off.
 
 **Added after seeds 1 to 16, before the fresh ones (07:14 UTC):** seen on them were the west's share of kills in CTF (51.9 to 49.9 %) and, not on the list above but too large to pass over, how often a flag is taken in CTF (1.75 to 5.94 times a match). Both are played again on seeds 17 to 32, CTF on both maps, and count only if the interval leaves out zero there too, in the same direction.
+
+## `washstand-pairs` on the finished copy
+
+Athletics' list for the cadet rooms' washstands (`docs/verify/2026-12-24-stj-athletics/SINKS.md` on `wip/stj-athletics`), laid last. On no landing.
+
+| | Finished copy | With the pairs |
+|---|---|---|
+| Props of 1,500 | 1,494 | **1,444** |
+| Kinds of prop of 120 | 118 | 119 |
+| Draws of 136, the map check's estimate | 131 | 132 |
+| Solid blocks, lights, tiles | 2,922, 224, 258 | the same |
+| Washstands | 123 | 123: 50 pairs and 23 single ones |
+| Bots' 1,888 ways | | not one changes |
+| Map check | 3 warnings | the same 3 |
+
+**The patch no longer applies as written,** because the bedroom for four stands in the same lines. [patches/washstand-pair-with-four-cadets.patch](patches/washstand-pair-with-four-cadets.patch) is the same patch on 071267fc8f, with the change to the kit's list of names in it. After it: `node tools/content/kitprops.mjs`, `node tools/content/setpieces.mjs`, then the 35 steps. The kit's own tests pass (21 of 21). Of `setPieceLighter.test.ts` 31 of 33 pass; the two that fail do so on 071267fc8f without this patch as well. `pnpm content:rebuild` was not run whole.

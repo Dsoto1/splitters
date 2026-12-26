@@ -1,0 +1,315 @@
+diff --git a/content/kitprops/room.json b/content/kitprops/room.json
+index a91eb3b582..60156fdd99 100644
+--- a/content/kitprops/room.json
++++ b/content/kitprops/room.json
+@@ -404,6 +404,67 @@
+           }
+         }
+       ]
++    },
++    {
++      "id": "kit.room.sink_pair",
++      "displayName": "Two Sinks with Mirror Cabinets, One Room Apart",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (2026-12-25, St. Jasper's): the washstands of two dorm rooms beside each other as one prop. The rooms are 4 m wide and each washstand stands at the same place in its own, so the two stand 4 m apart along the way they face. Both are kit.cabinet.sink_mirror white as it is, every level of detail, its own enamel and its own box: nothing looks or stops anything differently. A mirrored bay's two stand the same way, so it needs no mirrored one."
++      },
++      "size": [
++        0.95,
++        1.95,
++        4.652
++      ],
++      "bounds": "within",
++      "surface": "wood",
++      "detail": "glazed",
++      "generator": {
++        "kind": "set"
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 12
++        },
++        {
++          "distance": 35
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "white",
++          "seed": 42003,
++          "look": {},
++          "set": {
++            "of": [
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  0,
++                  0,
++                  -2
++                ]
++              },
++              {
++                "prop": "kit.cabinet.sink_mirror",
++                "variant": 0,
++                "at": [
++                  0,
++                  0,
++                  2
++                ]
++              }
++            ]
++          }
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/content/setpieces/academy.json b/content/setpieces/academy.json
+index 5fb97934fd..b095300b58 100644
+--- a/content/setpieces/academy.json
++++ b/content/setpieces/academy.json
+@@ -10,7 +10,7 @@
+       "packs": ["collegiate", "gothic"],
+       "footprint": {"cells":[[0,0],[0,1]],"levels":[0,0]},
+       "mirror": "free",
+-      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. Their hall side can be painted, the rooms' side stays white (Slim's are painted whole)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"south","label":"South side","choices":[{"value":"cadets","label":"Two cadets' rooms (as built)","blurb":"A room behind either door, a sash window each."},{"value":"study","label":"One room: study","blurb":"Behind one arched window: a long table with its chairs on a blue rug, books along both end walls, a globe, a wall map between the doors."},{"value":"common","label":"One room: common room","blurb":"Behind one arched window: two leather sofas facing each other on a red rug, an armchair, an upright piano under a row of pictures, a trophy case, a plant."},{"value":"officers","label":"One room: cadet officers","blurb":"Behind one arched window: a desk and chair at either end, a long table with four chairs on a red rug between them, a rack of drill rifles, books, an honours board, our flag."},{"value":"cadets_four","label":"One room: four cadets","blurb":"Behind one arched window: two cadets' rooms without the wall between them, each half as furnished as a room of its own: a bunk with its footlocker, two desks with hutches, closets beside the door, a sink with its mirror."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. Their hall side can be painted, the rooms' side stays white (Slim's are painted whole)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"south","label":"South side","choices":[{"value":"cadets","label":"Two cadets' rooms (as built)","blurb":"A room behind either door, a sash window each."},{"value":"study","label":"One room: study","blurb":"Behind one arched window: a long table with its chairs on a blue rug, books along both end walls, a globe, a wall map between the doors."},{"value":"common","label":"One room: common room","blurb":"Behind one arched window: two leather sofas facing each other on a red rug, an armchair, an upright piano under a row of pictures, a trophy case, a plant."},{"value":"officers","label":"One room: cadet officers","blurb":"Behind one arched window: a desk and chair at either end, a long table with four chairs on a red rug between them, a rack of drill rifles, books, an honours board, our flag."},{"value":"cadets_four","label":"One room: four cadets","blurb":"Behind one arched window: two cadets' rooms without the wall between them, each half as furnished as a room of its own: a bunk with its footlocker, two desks with hutches, closets beside the door, a sink with its mirror."}]},{"name":"washstands","label":"Washstands","choices":[{"value":"each","label":"Each room its own","blurb":"Every washstand its own prop, as first built (hide one by its part index)."},{"value":"paired","label":"Paired (lighter)","blurb":"The washstands of two neighbouring rooms are one piece: the same cabinets, basins, taps and mirrors in the same places, one prop instead of two."}]}],
+       "ports": [
+         {"side":"W","cell":[0,0],"level":0,"kind":"opening"},
+         {"side":"W","cell":[0,1],"level":0,"kind":"opening"},
+@@ -41,7 +41,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[-0.637,0.0,10.155],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.295],"yaw":1.570796,"scale":1},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"each"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-3.338,0.0,9.165],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-3.338,0.0,10.565],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,6.18],"yaw":0.0,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -50,7 +50,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[3.363,0.0,10.155],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[0.39,0.0,7.295],"yaw":1.570796,"scale":1},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[0.39,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"each"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[0.662,0.0,9.165],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[0.662,0.0,10.565],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -59,7 +59,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[0.637,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"washstands":"each","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -68,7 +68,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[-3.363,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"washstands":"each","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"light","position":[0.0,3.3,4.0],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9},
+@@ -129,7 +129,9 @@
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"south":"cadets_four"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"south":"cadets_four"}},
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,0.1],"yaw":1.570796,"scale":1,"when":{"south":"cadets_four"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.1],"yaw":-1.570796,"scale":1,"when":{"south":"cadets_four"}}
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.1],"yaw":-1.570796,"scale":1,"when":{"south":"cadets_four"}},
++        {"kind":"prop","model":"kit.room.sink_pair","position":[-1.61,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"paired"}},
++        {"kind":"prop","model":"kit.room.sink_pair","position":[1.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"washstands":"paired","south":"cadets"}}
+       ],
+       "notes": {"design": "Two Rooms open to each other and at both ends; the hall straddles the line between them (z 2.8 to 5.2 m from the anchor cell's centre). Its walls are blocks 0.72 m thick, a closet deep: three piers a side to the doors' heads (2.6 m) and one beam over them, so each room's 2 m doorway is a reveal 0.6 m deep between two built-in closets (2 m: bots keep 0.8 m off walls). The closets are the wall: a Built-in Closet Front (a still prop, 12 mm proud, no collision) in its face either side of the doorway. A partition 0.12 m thick between the two rooms of a side, and half a partition at each end, so two bays side by side make a whole one. Rooms are 3.88 m wide and 6.18 m from the hall wall to the window (5.58 m past the closets). Each: an Oak Door standing open in the reveal (a still prop, no collision), a sink unit on the left 0.9 m past the closet's front (the closet door has room), two desks with hutches along the left wall (the second by the window), a chair pushed in at each (not solid), a bunk on the right by the window (Twin sash windows, one a room). Clear floor: 2.08 m between the desks and the bunk, 1.93 m between a chair's back and the bunk. One light, in the hall. A room's pieces are in one order for the four rooms, so a placement can hide a room's furniture by part index."}
+     },
+@@ -141,7 +143,7 @@
+       "packs": ["collegiate", "gothic"],
+       "footprint": {"cells":[[0,0],[0,1]],"levels":[0,0]},
+       "mirror": "free",
+-      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. Their hall side can be painted, the rooms' side stays white (Slim's are painted whole)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"south","label":"South side","choices":[{"value":"cadets","label":"Two cadets' rooms (as built)","blurb":"A room behind either door, a sash window each."},{"value":"study","label":"One room: study","blurb":"Behind one arched window: a long table with its chairs on a blue rug, books along both end walls, a globe, a wall map between the doors."},{"value":"common","label":"One room: common room","blurb":"Behind one arched window: two leather sofas facing each other on a red rug, an armchair, an upright piano under a row of pictures, a trophy case, a plant."},{"value":"officers","label":"One room: cadet officers","blurb":"Behind one arched window: a desk and chair at either end, a long table with four chairs on a red rug between them, a rack of drill rifles, books, an honours board, our flag."},{"value":"cadets_four","label":"One room: four cadets","blurb":"Behind one arched window: two cadets' rooms without the wall between them, each half as furnished as a room of its own: a bunk with its footlocker, two desks with hutches, closets beside the door, a sink with its mirror."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. Their hall side can be painted, the rooms' side stays white (Slim's are painted whole)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"south","label":"South side","choices":[{"value":"cadets","label":"Two cadets' rooms (as built)","blurb":"A room behind either door, a sash window each."},{"value":"study","label":"One room: study","blurb":"Behind one arched window: a long table with its chairs on a blue rug, books along both end walls, a globe, a wall map between the doors."},{"value":"common","label":"One room: common room","blurb":"Behind one arched window: two leather sofas facing each other on a red rug, an armchair, an upright piano under a row of pictures, a trophy case, a plant."},{"value":"officers","label":"One room: cadet officers","blurb":"Behind one arched window: a desk and chair at either end, a long table with four chairs on a red rug between them, a rack of drill rifles, books, an honours board, our flag."},{"value":"cadets_four","label":"One room: four cadets","blurb":"Behind one arched window: two cadets' rooms without the wall between them, each half as furnished as a room of its own: a bunk with its footlocker, two desks with hutches, closets beside the door, a sink with its mirror."}]},{"name":"washstands","label":"Washstands","choices":[{"value":"each","label":"Each room its own","blurb":"Every washstand its own prop, as first built (hide one by its part index)."},{"value":"paired","label":"Paired (lighter)","blurb":"The washstands of two neighbouring rooms are one piece: the same cabinets, basins, taps and mirrors in the same places, one prop instead of two."}]}],
+       "ports": [
+         {"side":"W","cell":[0,0],"level":0,"kind":"opening"},
+         {"side":"W","cell":[0,1],"level":0,"kind":"opening"},
+@@ -184,7 +186,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[0.637,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"washstands":"each","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -193,7 +195,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[-3.363,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"washstands":"each","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"light","position":[0.0,3.3,4.0],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9},
+@@ -254,7 +256,8 @@
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"south":"cadets_four"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"south":"cadets_four"}},
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,0.1],"yaw":1.570796,"scale":1,"when":{"south":"cadets_four"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.1],"yaw":-1.570796,"scale":1,"when":{"south":"cadets_four"}}
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.1],"yaw":-1.570796,"scale":1,"when":{"south":"cadets_four"}},
++        {"kind":"prop","model":"kit.room.sink_pair","position":[1.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"washstands":"paired","south":"cadets"}}
+       ],
+       "notes": {"design": "The Dorm Bay with its north rooms closed: an Oak Door shut and one ajar (both collide as the doorway's slab), the rooms seen through their windows (the bunk, the two desks and the closets' fronts; no chairs, no sink) behind reinforced glass, so nobody climbs in. Turn a bay half round to shut the other side."}
+     },
+@@ -589,7 +592,7 @@
+       "packs": ["collegiate", "gothic"],
+       "footprint": {"cells":[[0,0],[1,0],[0,1],[1,1]],"levels":[0,0]},
+       "mirror": "free",
+-      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"washstands","label":"Washstands","choices":[{"value":"each","label":"Each room its own","blurb":"Every washstand its own prop, as first built (hide one by its part index)."},{"value":"paired","label":"Paired (lighter)","blurb":"The washstands of two neighbouring rooms are one piece: the same cabinets, basins, taps and mirrors in the same places, one prop instead of two."}]}],
+       "ports": [
+         {"side":"W","cell":[0,0],"level":0,"kind":"opening"},
+         {"side":"W","cell":[0,1],"level":0,"kind":"opening"},
+@@ -626,7 +629,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[-0.637,0.0,10.155],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.295],"yaw":1.570796,"scale":1},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"each"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-3.338,0.0,9.165],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-3.338,0.0,10.565],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,6.18],"yaw":0.0,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -635,7 +638,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[3.363,0.0,10.155],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[0.39,0.0,7.295],"yaw":1.570796,"scale":1},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[0.39,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"each"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[0.662,0.0,9.165],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[0.662,0.0,10.565],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[6.18,0.0,-2.0],"yaw":1.570796,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -688,7 +691,8 @@
+         {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[5.926,0.0,-2.0],"yaw":1.570796,"scale":1,"when":{"furniture":"paired"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,8.7],"yaw":0.0,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,8.7],"yaw":0.0,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[8.7,0.0,-2.0],"yaw":1.570796,"scale":1,"unbreakable":true,"when":{"furniture":"set"}}
++        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[8.7,0.0,-2.0],"yaw":1.570796,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
++        {"kind":"prop","model":"kit.room.sink_pair","position":[-1.61,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"paired"}}
+       ],
+       "notes": {"design":"The hall of a Dorm Bay (2.4 m wide, z 2.8 to 5.2 m, its walls a closet deep) comes in at the west and turns south at x 2.8 to 5.2 m, so the south mouth meets a Dorm Bay turned a quarter (anchored on this piece's anchor cell): the long arm of an L. North of the west leg, the Dorm Bay's two north rooms as they are; east of the south leg, one room (a north room turned a quarter); in the outer corner a lounge (a sofa and two armchairs on a round rug, a fireplace between the windows, a wide cabinet), entered by an Oak Door standing open on the south leg; in the inner corner a washroom (two toilets in stalls, two showers, three basins) through a doorway on the west leg. The inner corner's west and south sides and the north rooms' west end are half partitions, so the bays beside it close them. Two lights: the hall's turn and the lounge."}
+     },
+@@ -700,7 +704,7 @@
+       "packs": ["collegiate", "gothic"],
+       "footprint": {"cells":[[0,0],[0,1]],"levels":[0,0]},
+       "mirror": "free",
+-      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. Their hall side can be painted, the rooms' side stays white (Slim's are painted whole)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"wayIn","label":"Way in","choices":[{"value":"arch","label":"Round arch","blurb":"A round stone arch in the outer wall, a plant either side of it, as first built."},{"value":"open","label":"Open (a door beside it)","blurb":"No wall on the entrance hall's outer side: for a door built by the piece beside it (a Stair End Bay's upper doors, where a hall turns a corner into this one). The two plants are left out."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. Their hall side can be painted, the rooms' side stays white (Slim's are painted whole)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"wayIn","label":"Way in","choices":[{"value":"arch","label":"Round arch","blurb":"A round stone arch in the outer wall, a plant either side of it, as first built."},{"value":"open","label":"Open (a door beside it)","blurb":"No wall on the entrance hall's outer side: for a door built by the piece beside it (a Stair End Bay's upper doors, where a hall turns a corner into this one). The two plants are left out."}]},{"name":"washstands","label":"Washstands","choices":[{"value":"each","label":"Each room its own","blurb":"Every washstand its own prop, as first built (hide one by its part index)."},{"value":"paired","label":"Paired (lighter)","blurb":"The washstands of two neighbouring rooms are one piece: the same cabinets, basins, taps and mirrors in the same places, one prop instead of two."}]}],
+       "ports": [
+         {"side":"W","cell":[0,0],"level":0,"kind":"opening"},
+         {"side":"W","cell":[0,1],"level":0,"kind":"opening"},
+@@ -729,7 +733,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[-0.637,0.0,10.155],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.295],"yaw":1.570796,"scale":1},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"each"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-3.338,0.0,9.165],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[-3.338,0.0,10.565],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,6.18],"yaw":0.0,"scale":1,"when":{"roomDoors":"wide"}},
+@@ -738,7 +742,7 @@
+         {"kind":"prop","model":"kit.bed.bunk_chest","position":[3.363,0.0,10.155],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[0.39,0.0,7.295],"yaw":1.570796,"scale":1},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[0.39,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"each"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[0.662,0.0,9.165],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"kit.seat.chair","position":[0.662,0.0,10.565],"yaw":-1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+         {"kind":"prop","model":"prop.hm_rug","position":[0.0,0.0,-0.7],"yaw":0.0,"scale":1},
+@@ -762,7 +766,8 @@
+         {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"open","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"role":"stone"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"wayIn":"open"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,8.7],"yaw":0.0,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,8.7],"yaw":0.0,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_plaster_white"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}}
++        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_plaster_white"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}},
++        {"kind":"prop","model":"kit.room.sink_pair","position":[-1.61,0.0,7.295],"yaw":1.570796,"scale":1,"when":{"washstands":"paired"}}
+       ],
+       "notes": {"design":"A side entry for a hall's long side (photo 16 of the brief): the south half of a Dorm Bay is an entrance hall, 8 m across, under a Round arch (3.2 m, voussoirs on both faces) in the outer wall, its walls the look's stone inside and out (an arch has no facade to clad it), open to the hall through a 6 m opening between two short piers (the hall's wall is a closet deep, as in a Dorm Bay); benches either side, a rug, two plants. North of the hall, the Dorm Bay's two rooms as they are. Half partitions at its ends, as a Dorm Bay's. Turn it half round for an entry on the other side; a Dorm Bay goes over it on the floor above."}
+     },
+diff --git a/packages/shared/test/setPieceLighter.test.ts b/packages/shared/test/setPieceLighter.test.ts
+index c444c78c95..4a17911d48 100644
+--- a/packages/shared/test/setPieceLighter.test.ts
++++ b/packages/shared/test/setPieceLighter.test.ts
+@@ -141,6 +141,36 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
+   });
+ }
+ 
++/** Two rooms' washstands as one piece (Washstands: Paired): how many pairs each piece has. */
++const PAIRED = { 'setpiece.dorm_bay': 2, 'setpiece.dorm_bay_closed': 1, 'setpiece.dorm_corner_bay': 1, 'setpiece.dorm_entry_bay': 1 } as const;
++
++for (const [piece, pairs] of Object.entries(PAIRED)) {
++  it(`${piece}: its washstands in pairs stand and stop as they did one by one, in every turn and mirrored; one prop less a pair`, () => {
++    // Where each stands and looks: a pair's two are its set's, 2 m before and behind its middle.
++    const stands = (map: MapDocument) =>
++      props(map).flatMap((p) => {
++        const of = p.model === 'kit.room.sink_pair' ? SETS[p.model]!.variants[0]!.set.of : p.model === 'kit.cabinet.sink_mirror' ? [{ at: [0, 0, 0] }] : [];
++        const [c, s] = [Math.cos(p.yaw), Math.sin(p.yaw)];
++        return of.map(({ at: [x, y, z] }) => [p.position[0] + x! * c + z! * s, p.position[1] + y!, p.position[2] - x! * s + z! * c, c, s]);
++      });
++    for (const mirror of [false, true]) {
++      for (const rotation of [0, 1, 2, 3] as const) {
++        const [one, two] = [bay(piece, { washstands: 'each' }, rotation, mirror), bay(piece, { washstands: 'paired' }, rotation, mirror)];
++        const where = `turn ${rotation}${mirror ? ', mirrored' : ''}`;
++        expect([missing(solid(one), solid(two)), missing(solid(two), solid(one))], where).toEqual([[], []]);
++        const [a, b] = [stands(one), stands(two)];
++        expect(b, where).toHaveLength(a.length);
++        for (const p of a) expect(b.some((q) => p.every((v, i) => Math.abs(v - q[i]!) < 0.001)), `${where}: one at ${p.slice(0, 3).join(', ')}`).toBe(true);
++        expect(props(one).length - props(two).length, where).toBe(pairs);
++      }
++    }
++    // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
++    expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
++    const last = library.pieces.get(piece)!.parts.map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
++    expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
++  });
++}
++
+ describe('Two Small Rooms (core.room_pair)', () => {
+   const tile = coreCatalog.get('core.room_pair')!;
+ 
+@@ -307,7 +337,7 @@ describe('rounds sent through the old room and the new one, the same ones from e
+   for (const [piece, { walls }] of Object.entries(PIECES)) {
+     for (const mirror of [false, true]) {
+       it(`${piece}${mirror ? ', mirrored' : ''}`, { timeout: 60_000 }, () => {
+-        const [old, light] = [matchOf(bay(piece, HEAVY, 0, mirror)), matchOf(bay(piece, { roomDoors: walls ? 'slim_room' : 'slim', furniture: 'set' }, 0, mirror))];
++        const [old, light] = [matchOf(bay(piece, HEAVY, 0, mirror)), matchOf(bay(piece, { roomDoors: walls ? 'slim_room' : 'slim', furniture: 'set', washstands: 'paired' }, 0, mirror))];
+         let seed = 7;
+         const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+         let struck = 0;
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 016013cb1f..ca07b748a1 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -27,7 +27,7 @@ describe('kit-prop generator', () => {
+ 
+   it('the content is valid', () => {
+     expect(problems).toEqual([]);
+-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.monument.obelisk', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.monument.obelisk', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.room.sink_pair', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
+   });
+ 
+   // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times
+@@ -459,7 +459,7 @@ describe('kit-prop generator', () => {
+   it('a set is its pieces, each where its place says, at every level; and it takes only pieces it can hold', () => {
+     const raw = () => structuredClone(content);
+     const sets = families.filter((f) => f.generator.kind === 'set');
+-    expect(sets.map((f) => f.id)).toEqual(['kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office']);
++    expect(sets.map((f) => f.id)).toEqual(['kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.room.sink_pair']);
+     for (const f of sets) {
+       for (const v of f.variants) {
+         f.lods.forEach((_, level) => {
