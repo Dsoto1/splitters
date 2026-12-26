@@ -541,7 +541,9 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
 - **Goals kept to** (`OrderGoal.push`, bots/brain.ts): an attacker, escort or responder turns aside only for a noise
   or an enemy that slipped away within 12 m (`PUSH_NOTICE`), takes cover only when hurt, low on ammo or reloading
   (not just for being shot at), leaves cover a second after losing sight of its enemy (2.5–5.5 s otherwise), and
-  fights on the move: an enemy further than 9 m is shot at on the way, not stopped for. A far flag (50 m and more)
+  fights on the move: an enemy further than 9 m is shot at on the way, not stopped for. (It asks for that one way only:
+  asked for the way to the enemy as well, the two took turns, a route planned up to 30 times a second, and the bot
+  zigzagged between them at half the pace: `botOneWay.test.ts`.) A far flag (50 m and more)
   is gone to by a lane of the bot's own (left, right or straight, once per goal and life, on the goal's own part of
   the navmesh), so a team's attackers don't all meet the enemy's head-on in one corridor. It sprints when the goal
   is more than 15 m off. A bot with only a sidearm (CTF starts with knife and pistol) grabs a gun within its detour

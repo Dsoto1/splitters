@@ -3395,10 +3395,19 @@ export class BotBrain {
           }
           break;
         }
-        // In the open.
+        // In the open. On the way to an objective (owner: CTF attackers "hang out"): carry on toward it, shooting as it goes,
+        // rather than stopping to trade shots at range. Up close it's a fight like any other. A flag carrier runs whatever
+        // the range. A hill's keeper, a berserker too: onto it whatever the range, then it fights from it.
+        // (Only one way is asked for: to the enemy when it goes nowhere else. Asked for both, the two took turns: a route
+        // planned every other tick, 9 to 14 a second, and the bot zigzagged between the enemy and its goal.)
+        const g = this.bound === 'cover' ? undefined : view.orderGoal;
+        const there = !g || (horizontalDistance(me.pos, g.pos) <= g.radius + 0.5 && Math.abs(me.pos.y - g.pos.y) <= 2);
+        const keeps = !!g?.stand && def?.kind !== 'melee';
+        const go = g && !there && (keeps || (g.push && !this.berserker && (dist > 9 || g.run))) ? this.followPathTo(view, this.orderTarget(view, g), false) : null;
+        const toFoe = go === null && !(keeps && there);
         if (this.berserker) {
           // Straight at them; sprint the long way in.
-          if (dist > 7) moveYaw = this.followPathTo(view, t.pos, true);
+          if (dist > 7 && toFoe) moveYaw = this.followPathTo(view, t.pos, true);
           if (dist > 18) sprint = true;
           strafe = dist < 10;
         } else {
@@ -3418,7 +3427,7 @@ export class BotBrain {
           if (press && dist > Math.min(preferred, PRESS_RANGE) + 1) this.spacing = 'close';
           this.strafing = this.strafing ? dist < 15.5 : dist < 13;
           if (this.spacing === 'close') {
-            moveYaw = this.followPathTo(view, t.pos, true);
+            if (toFoe) moveYaw = this.followPathTo(view, t.pos, true);
             moveScale = press ? 1 : 0.75;
             if (press && moveYaw !== null) doing = 'closeIn';
           } else if (this.spacing === 'back') backOff = true;
@@ -3437,44 +3446,21 @@ export class BotBrain {
             const look = this.post!.board.lookFrom(this.post!.spot, me.size ?? 1);
             if (look && look.stance < stance) stance = look.stance;
           }
-          // On the way to an objective (owner: CTF attackers "hang out"): carry on toward it, shooting as it goes,
-          // rather than stopping to trade shots at range. Up close it's a fight like any other.
-          // A flag carrier runs whatever the range, sprinting past anyone not right on it.
-          const g = view.orderGoal;
-          if (g?.push && this.bound !== 'cover' && (dist > 9 || g.run) && (horizontalDistance(me.pos, g.pos) > g.radius + 0.5 || Math.abs(me.pos.y - g.pos.y) > 2)) {
-            const go = this.followPathTo(view, this.orderTarget(view, g), false);
-            if (go !== null) {
-              moveYaw = go;
-              moveScale = 0.85;
-              backOff = false;
-              strafe = false;
-              stance = 0;
-              // (A carrier sprints past anyone not close; close ones it shoots on the move.)
-              if (g.run && dist > 12) sprint = true;
-            }
-          }
         }
-        // Standing on it (a hill keeper), a berserker too (it charged in past 7 m and strafed under 10 off the hill: the
-        // keeper's fight had left it out): onto it whatever the range, then fight from it.
-        const keep = view.orderGoal;
-        if (keep?.stand && this.bound !== 'cover' && def?.kind !== 'melee') {
-          if (horizontalDistance(me.pos, keep.pos) > keep.radius + 0.5 || Math.abs(me.pos.y - keep.pos.y) > 2) {
-            const go = this.followPathTo(view, this.orderTarget(view, keep), false);
-            if (go !== null) {
-              moveYaw = go;
-              moveScale = 0.85;
-              backOff = false;
-              strafe = false;
-              sprint = false;
-              stance = 0;
-            }
-          } else if (this.spacing !== 'hold' || moveYaw !== null || sprint) {
-            // (A berserker's sprint in from past 18 m too: on the hill it stands and shoots.)
-            moveYaw = null;
-            backOff = false;
-            strafe = true;
-            sprint = false;
-          }
+        if (go !== null) {
+          moveYaw = go;
+          moveScale = 0.85;
+          backOff = false;
+          strafe = false;
+          stance = 0;
+          // (A carrier sprints past anyone not close; close ones it shoots on the move.)
+          sprint = !keeps && !!g!.run && dist > 12;
+        } else if (keeps && there && (this.berserker || this.spacing !== 'hold')) {
+          // On its hill it stands and shoots: no closing in or backing off past its edge, no berserker's sprint in.
+          backOff = false;
+          strafe = true;
+          sprint = false;
+          stance = 0;
         }
         if (!sprint) aimAtTarget(t);
         break;
