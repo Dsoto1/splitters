@@ -1,8 +1,8 @@
 // BED-EXITS: a way out of a lake whose bed no route leaves (nav/bedExits.ts). Its banks are steeper than the navmesh takes
 // (about 37°), though a body walks up them (50°): a bot that fell into Norman Shores' lake stayed in it until it drowned or was shot.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { initPhysics, newTerrain, type MapDocument, type MapEntity } from '../src/index.ts';
-import { initNavigation, mapNavigation } from '../src/match.ts';
+import { initPhysics, loadMap, newTerrain, rulesForMode, type MapDocument, type MapEntity } from '../src/index.ts';
+import { Match, initNavigation, mapNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -46,5 +46,32 @@ describe('a lake with steep banks', () => {
     expect(nav.escapes({ x: 15.8, y: 0, z: 0 }, { x: 3, y: -3, z: 2 }, () => true)).toEqual([]);
     physics.free();
     nav.destroy();
+  });
+});
+
+describe("a lake's bed that leads back out is in play", () => {
+  // It wasn't before, so nobody started there: a squadmate beside one standing on it, a player on the ring round a full spawn point, a Horde wave.
+  it('but nobody starts on it', () => {
+    const r = loadMap(lake(45, 'water'));
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const m = new Match(r.map, rulesForMode(r.map, 'core.horde'), 1) as any;
+    try {
+      const mate = m.addHuman('mate');
+      for (let i = 0; i < 5; i++) m.step();
+      const [bed, shore] = [{ x: 3, y: -3, z: 2 }, { x: 28, y: 0, z: 0 }];
+      expect(m.inPlay(bed)).toBe(true);
+      mate.move = { pos: { ...bed }, velY: 0, grounded: true };
+      expect(m.besideMate(mate)).toBeNull();
+      expect(m.besideSpot(bed, 0, [], 1)).toBeNull();
+      const spots: { y: number }[] = m.zombies.host.spawnSpots();
+      expect(spots.filter((p) => p.y < -1.3)).toEqual([]);
+      expect(spots.length).toBeGreaterThan(20);
+      mate.move = { pos: { ...shore }, velY: 0, grounded: true };
+      expect(m.besideMate(mate)).not.toBeNull();
+      expect(m.besideSpot(shore, 0, [], 1)).not.toBeNull();
+    } finally {
+      m.destroy();
+    }
   });
 });
