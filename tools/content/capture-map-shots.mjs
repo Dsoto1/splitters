@@ -1,5 +1,9 @@
 // Captures the automatic picture of every shipped map (retired maps excluded) for the map cards:
-//   packages/client/public/maps/shots/<id>.jpg   640×360 JPEG, an in-game look at the map
+//   packages/client/public/maps/shots/<id>.jpg    640×360 JPEG, an in-game look at the map
+//   packages/client/public/maps/story/<id>.webp   1280×720 WebP of the same view, for the Story campaign's maps alone:
+//                                                 Story's page shows it behind the mission (story-maps.mjs)
+// and then the map cards' small copies of the shots (Match Setup: map-cards.mjs), so this one command makes a map's
+// pictures anew after its map changed.
 // (The plan shown beside it is drawn live from the map: frontend/mapPlan.ts. Makers replace the
 // picture with their own from MapMaker → Set thumbnail.)
 //
@@ -16,25 +20,33 @@
 // is used as it is when there is one; else a fixed metadata.thumbnailCamera (position, target); else the
 // automatic choice. The lens (FOV, vertical) and the 16:9 frame are MapMaker's card frame's (shared editor/cardShot.ts).
 //
-// Afterwards run node tools/content/map-cards.mjs: the map cards' small copies (Match Setup).
 // Run against a built client being served (pnpm build, then vite preview):
 //   pnpm --filter @tiletrigger/client exec vite preview --port 4799
 //   node tools/content/capture-map-shots.mjs http://localhost:4799 [map ids…]
-// CHROMIUM=<path> launches that browser. SHOT_JOBS=2 captures maps in parallel; SHOT_MISSING=1 only maps without a picture; SHOT_CANDIDATES=<dir> also saves every rendered candidate there.
-// For pictures elsewhere (a review page; the shipped ones left alone): SHOT_OUT=<dir> (files <id><SHOT_SUFFIX>.jpg),
+// CHROMIUM=<path> launches that browser. SHOT_JOBS=2 captures maps in parallel; SHOT_MISSING=1 only the pictures that aren't there; SHOT_CANDIDATES=<dir> also saves every rendered candidate there.
+// For pictures elsewhere (a review page; the shipped ones left alone): SHOT_OUT=<dir> (files <id><SHOT_SUFFIX>.jpg, Story's in <dir>/story),
 // SHOT_QUALITY=80, SHOT_TEST=1 (the deterministic ?test=1 match), SHOT_RENDERED=1 (render only the best ray-scored
 // view: faster on a busy machine). The frame stays the card's (16:9, MapMaker's card frame).
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
+import { STORY_PICTURE, storyMapIds } from './story-maps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = process.env.SHOT_OUT ? resolve(process.env.SHOT_OUT) : join(ROOT, 'packages/client/public/maps/shots');
+const STORY_OUT = process.env.SHOT_OUT ? join(OUT, 'story') : join(ROOT, 'packages/client/public/maps/story');
+const STORY = new Set(storyMapIds(ROOT));
 const SUFFIX = process.env.SHOT_SUFFIX ?? '';
 const QUALITY = Number(process.env.SHOT_QUALITY) || 74;
+const STORY_QUALITY = 72;
 const QUERY = process.env.SHOT_TEST === '1' ? '&test=1' : '';
+const shotOf = (id) => join(OUT, `${id}${SUFFIX}.jpg`);
+const storyOf = (id) => join(STORY_OUT, `${id}${SUFFIX}.webp`);
+/** SHOT_MISSING=1: only the pictures that aren't there yet (an interrupted run taken up again), the others left as they are. */
+const wanted = (file) => !process.env.SHOT_MISSING || !existsSync(file);
 const base = process.argv[2] ?? 'http://localhost:4799';
 const only = process.argv.slice(3);
 const CANDS = process.env.SHOT_CANDIDATES;
@@ -46,9 +58,9 @@ const ids = readdirSync(join(ROOT, 'maps'))
   .filter((id) => (only.length ? only.includes(id) : !RETIRED.has(id)))
   // Test maps (metadata.testOnly) have no map card.
   .filter((id) => JSON.parse(readFileSync(join(ROOT, 'maps', `${id}.json`), 'utf8')).metadata?.testOnly !== true)
-  // SHOT_MISSING=1: only maps without a picture yet (resuming an interrupted run).
-  .filter((id) => !process.env.SHOT_MISSING || !existsSync(join(OUT, `${id}${SUFFIX}.jpg`)));
+  .filter((id) => wanted(shotOf(id)) || (STORY.has(id) && wanted(storyOf(id))));
 mkdirSync(OUT, { recursive: true });
+if (ids.some((id) => STORY.has(id))) mkdirSync(STORY_OUT, { recursive: true });
 if (CANDS) mkdirSync(CANDS, { recursive: true });
 /** Vertical field of view of the picture (radians). */
 const FOV = 0.9;
@@ -373,8 +385,8 @@ async function captureOne(id) {
       info = `${r.indoor ? 'indoor' : 'outdoor'}, ${r.candidates} eye points`;
     }
     const tLoaded = Date.now();
-    let best = null;
-    for (const [i, v] of views.entries()) {
+    /** The picture of a view, once textures and models have streamed in (looked at up to `most` times). */
+    const take = async (v, most) => {
       await page.evaluate(({ eye, yaw, pitch, fov }) => {
         const cam = window.__photo;
         cam.position.set(eye.x, eye.y, eye.z);
@@ -382,8 +394,7 @@ async function captureOne(id) {
         cam.setTarget(new cam.position.constructor(eye.x + dir.x * 10, eye.y + dir.y * 10, eye.z + dir.z * 10));
         cam.fov = fov;
       }, { ...v, fov: FOV });
-      // Render until textures and models have streamed in (the first view waits longest).
-      for (let n = 0; n < (i === 0 ? 12 : 5); n++) {
+      for (let n = 0; n < most; n++) {
         const ready = await page.evaluate(() => {
           const scene = window.__cs.view.scene;
           scene.render();
@@ -393,7 +404,12 @@ async function captureOne(id) {
         await page.waitForTimeout(600);
       }
       await page.evaluate(() => window.__cs.view.scene.render());
-      const png = await page.screenshot({ type: 'png', timeout: 240000 });
+      return page.screenshot({ type: 'png', timeout: 240000 });
+    };
+    let best = null;
+    for (const [i, v] of views.entries()) {
+      // (The first view waits longest.)
+      const png = await take(v, i === 0 ? 12 : 5);
       const img = await judge(png);
       const total = v.score + 1.6 * img.score;
       if (CANDS) await sharp(png).resize(480, 270).jpeg({ quality: 70 }).toFile(join(CANDS, `${id}-${i}.jpg`));
@@ -401,13 +417,23 @@ async function captureOne(id) {
       if (!best || total > best.total) best = { total, png, v, i, line };
       console.log(`${id}${line}`);
     }
-    const file = join(OUT, `${id}${SUFFIX}.jpg`);
-    await sharp(best.png).resize(640, 360).jpeg({ quality: QUALITY, mozjpeg: true }).toFile(file);
-    const kb = statSync(file).size / 1024;
     const v = best.v;
+    const weights = [];
+    const weigh = (file) => weights.push(`${(statSync(file).size / 1024).toFixed(0)} KB`);
+    if (wanted(shotOf(id))) {
+      await sharp(best.png).resize(640, 360).jpeg({ quality: QUALITY, mozjpeg: true }).toFile(shotOf(id));
+      weigh(shotOf(id));
+    }
+    if (STORY.has(id) && wanted(storyOf(id))) {
+      // The same view again, drawn half as large again as it is kept (as the shot is), so its edges are smooth.
+      await page.setViewportSize({ width: STORY_PICTURE.width * 1.5, height: STORY_PICTURE.height * 1.5 });
+      await page.evaluate(() => window.__cs.view.scene.getEngine().resize());
+      await sharp(await take(v, 6)).resize(STORY_PICTURE.width, STORY_PICTURE.height).webp({ quality: STORY_QUALITY, effort: 6 }).toFile(storyOf(id));
+      weigh(storyOf(id));
+    }
     const cam = camera(v);
     results.push({ id, pick: best.i, cam });
-    console.log(`${id}: ok #${best.i} ${kb.toFixed(0)} KB (${info}; ${((Date.now() - t0) / 1000).toFixed(0)} s, ${((tLoaded - t0) / 1000).toFixed(0)} s to load) camera ${JSON.stringify(cam)}`);
+    console.log(`${id}: ok #${best.i} ${weights.join(' + ')} (${info}; ${((Date.now() - t0) / 1000).toFixed(0)} s, ${((tLoaded - t0) / 1000).toFixed(0)} s to load) camera ${JSON.stringify(cam)}`);
   } catch (e) {
     console.log(`${id}: FAILED ${String(e).slice(0, 200)}`);
   }
@@ -420,3 +446,5 @@ await Promise.all(
   }),
 );
 await browser.close();
+// The cards' small copies of the shots just taken (it fails, naming them, while other maps have no shot).
+if (!process.env.SHOT_OUT) execFileSync(process.execPath, [join(ROOT, 'tools/content/map-cards.mjs')], { stdio: 'inherit' });

@@ -3,7 +3,7 @@ import { emptyProgress, readCampaign, recordWin, type CampaignData, type Campaig
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AtlasKept, AtlasOptions, AtlasPage } from '../src/frontend/design/atlas.ts';
 import { PAD } from '../src/inputMode.ts';
-import { body, El, page, pageDom } from './pageDom.ts';
+import { body, El, made, page, pageDom } from './pageDom.ts';
 
 /**
  * Story's page beyond its looks (design/atlas.ts, atlasList.ts): what is chosen stays chosen, a sealed mission says how it opens and not what it is, one press
@@ -65,6 +65,31 @@ describe('a sector’s missions', () => {
     expect($('#story-mission-2').getAttribute('aria-label')).toBe('Mission 2, sealed. Win mission 1 first.');
     $('#story-mission-2').click();
     expect(words($('.t-name'))).toBe(`Map ${M1}`);
+  });
+
+  it('behind it the open mission’s map, the larger picture, the card’s where that one can’t be had; for a sealed one none is asked for', () => {
+    const pictures = () => made.filter((e) => /^(story|shots)\//.test((e as unknown as { src?: string }).src ?? '')) as (El & { src: string })[];
+    const map: AtlasOptions['map'] = (key) => ({ name: key, modes: ['core.tdm'], picture: `shots/${key}.jpg`, wide: `story/${key}.webp`, hour: 6, recommended: () => 12 });
+    made.length = 0;
+    const p = open(winning(M1), { map });
+    const behind = () => $('.t-scene').querySelectorAll('img').map((i) => (i as unknown as { src: string }).src);
+    expect(pictures().map((i) => i.src)).toEqual([`story/${M2}.webp`]);
+    // (Nothing until it is there.)
+    expect(behind()).toEqual([]);
+    pictures()[0]!.dispatch('load');
+    expect(behind()).toEqual([`story/${M2}.webp`]);
+    // The first mission's can't be had: its card's, and the second's stays till then.
+    press(p, 'ArrowUp');
+    pictures().at(-1)!.dispatch('error');
+    expect(pictures().map((i) => i.src).slice(1)).toEqual([`story/${M1}.webp`, `shots/${M1}.jpg`]);
+    expect(behind()).toEqual([`story/${M2}.webp`]);
+    pictures().at(-1)!.dispatch('load');
+    expect(behind()).toEqual([`shots/${M1}.jpg`]);
+    // Neither of the two: nothing behind the words, no broken picture.
+    press(p, 'ArrowDown');
+    for (let i = 0; i < 2; i++) pictures().at(-1)!.dispatch('error');
+    expect(behind()).toEqual([]);
+    expect(pictures().some((i) => i.src.includes(M3))).toBe(false);
   });
 
   it('one press starts one match, with the difficulty shown, however often it is pressed while the map loads', async () => {

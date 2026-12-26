@@ -18,6 +18,9 @@ export function missionFocus(data: CampaignData, progress: CampaignProgress, own
   return next ? `story-launch-${next.map}` : 'story-back';
 }
 
+/** One of our campaign maps' larger picture (1280 × 720, tools/content/capture-map-shots.mjs), but where its maker gave it a picture of its own. */
+export const storyPicture = (m: { metadata: MapMeta }): string | null => (m.metadata.thumbnail ? null : `${import.meta.env.BASE_URL}maps/story/${m.metadata.id}.webp`);
+
 /** The hour a match on one of our maps begins at: its own once it is loaded, till then what the index says (nothing: by day). Null: no day there. */
 export function startHour(m: { map?: MapDocument; metadata: MapMeta }): number | null {
   if (m.map) return cycleStartHours(m.map, resolveBackdrop(m.map).sky);
