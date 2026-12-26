@@ -820,6 +820,8 @@ const POP_SPLASH_MARGIN = 0.5;
 const INVERTER_CHASED: readonly [number, number] = [7, 14];
 const INVERTER_LAY: readonly [number, number] = [4, 6.5];
 const INVERTER_DROP = 2.6;
+/** How far a slide carries it at most (m): SLIDE.boost × its sprint, slowing, for SLIDE.maxSeconds. */
+const SLIDE_FAR = 6;
 
 /** A remembered firing spot this fresh (ticks) is worth a grenade (considerGrenade). */
 const FIRED_GRENADE_TICKS = TICK_RATE * 10;
@@ -5259,7 +5261,9 @@ export class BotBrain {
       // player would; it lands crouched behind the cover, which is where the hide phase wants it.
       if (sprint && underFire && me.sprinting && me.grounded && d > 3.4 && d < 7 && this.slidFor !== c && (me.stamina ?? 1) >= SLIDE.cost + 0.1) {
         this.slidFor = c;
-        if (this.rng() < 0.4 + this.tactical * 0.4) {
+        // (Not over a mine: a slide neither stops nor turns, and saw it only once it was under way. It goes off the way
+        // it is moving, which after a turn isn't yet the way it wants.)
+        if (this.rng() < 0.4 + this.tactical * 0.4 && !this.mineOnSlide(view, moveYaw) && !this.mineOnSlide(view, Math.atan2(this.moveX, this.moveZ))) {
           this.slideUntil = tick + Math.round(TICK_RATE * SLIDE.maxSeconds);
           return { moveYaw, sprint: false, stance: 1, moveScale: 1, shoot: false };
         }
@@ -8264,6 +8268,22 @@ export class BotBrain {
       if (ex * ex + ez * ez < r * r) return m;
     }
     return null;
+  }
+
+  /** Does a slide along `moveYaw` from here go over a mine it knows of (a Gravity Inverter, a Proximity Mine that goes off for it)? */
+  private mineOnSlide(view: BotWorldView, moveYaw: number): boolean {
+    const me = view.self.pos;
+    const dx = Math.sin(moveYaw);
+    const dz = Math.cos(moveYaw);
+    const over = (pos: Vec3, reach: number) => {
+      const ox = pos.x - me.x;
+      const oz = pos.z - me.z;
+      const along = ox * dx + oz * dz;
+      if (along <= 0 || Math.abs(pos.y - me.y) > 1.5) return false;
+      const past = Math.max(0, along - SLIDE_FAR);
+      return hypot(ox * dz - oz * dx, past) < reach + PLAYER.radius;
+    };
+    return !!view.mines?.some((m) => (m.ours || this.knownMines.has(m.id)) && over(m.pos, m.reach)) || !!view.prox?.some((m) => over(m.pos, m.reach));
   }
 
   /** Stopped by mine `m`, nobody to fight: one that a shot pops it shoots, an enemy's at once, its own side's after a wait. */

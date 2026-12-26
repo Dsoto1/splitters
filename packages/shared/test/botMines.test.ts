@@ -38,6 +38,36 @@ describe('which mines a bot steps round', () => {
   });
 });
 
+describe('sliding into cover under fire', () => {
+  /** A bot at (0, 0) sprinting to cover 6 m on along +z, just shot at: does it slide? (The dice always say yes.) */
+  const slides = (mines: MineView[], prox: Any[] = [], going = 0) => {
+    const b = brain();
+    Object.assign(b, { moveX: Math.sin(going), moveZ: Math.cos(going) });
+    Object.assign(b, { cover: { pos: at(0, 6), yaw: 0, peek: 0 }, underFireTick: 99, rng: () => 0, followPathTo: () => 0 });
+    const v = view(mines);
+    Object.assign(v.self, { grounded: true, sprinting: true, stamina: 1 });
+    return b.inCover({ ...v, prox }, at(0, 30), undefined).stance === 1;
+  };
+  it('not over a mine it knows of: a slide neither stops nor turns', () => {
+    expect(slides([])).toBe(true);
+    // Its side's Gravity Inverter, short of the cover and just past it (a slide goes on for up to 6 m).
+    expect(slides([mine(1, 0, 4, { ours: true })])).toBe(false);
+    expect(slides([mine(1, 1.2, 7, { ours: true })])).toBe(false);
+    // Off to the side, behind it, a floor up, and an enemy's it hasn't noticed.
+    expect(slides([mine(1, 3, 4, { ours: true })])).toBe(true);
+    expect(slides([mine(1, 0, -2, { ours: true })])).toBe(true);
+    expect(slides([mine(1, 0, 4, { ours: true, pos: { x: 0, y: 3, z: 4 } })])).toBe(true);
+    expect(slides([mine(1, 0, 4)])).toBe(true);
+    // It goes off the way it is moving, which a turn just taken lags behind: 40 degrees off, and still the other way.
+    const [side, behind] = [mine(1, 2.6, 3.1, { ours: true }), mine(1, 0, -3.5, { ours: true })];
+    expect([slides([side]), slides([side], [], 0.7)]).toEqual([true, false]);
+    expect([slides([behind]), slides([behind], [], Math.PI)]).toEqual([true, false]);
+    // A Proximity Mine that goes off for it.
+    expect(slides([], [{ id: 9, pos: at(0, 4), reach: 1.5, blast: 5 }])).toBe(false);
+    expect(slides([], [{ id: 9, pos: at(4, 4), reach: 1.5, blast: 5 }])).toBe(true);
+  });
+});
+
 describe('a bot just outside a mine\'s reach', () => {
   it('is stopped from stepping onto it, not from walking away or past (MINE-ABOVE: two stood 39 s and 16 s in Neon Spire)', () => {
     const b = brain();
