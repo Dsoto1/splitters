@@ -342,6 +342,19 @@ export class RewindFx {
     this.person();
   }
 
+  /**
+   * The loading gate's warm-up (GameView.prewarm): an afterimage as `trail` leaves it. Its depth pass (`rewindMaterial`'s
+   * ghost) is a program nothing else draws with, so the first one sent back in a fight built it (e2e warmvariants). At
+   * near-zero visibility on `parent` (the warm-up's stage, under the loading screen); gone at the returned end.
+   */
+  warmDraw(parent: TransformNode): () => void {
+    const g = this.person().clone('rewindGhost_warm', parent);
+    g.setEnabled(true);
+    g.visibility = 0.01;
+    g.alwaysSelectAsActiveMesh = true;
+    return () => g.dispose();
+  }
+
   private add(node: TransformNode, ms: number, update: Moment['update'], delay = 0): void {
     for (const m of [node, ...node.getChildMeshes()]) if (m instanceof Mesh) {
       m.isPickable = false;

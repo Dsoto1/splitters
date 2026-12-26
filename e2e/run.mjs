@@ -15153,6 +15153,28 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   });
   await frames(30);
   check(cracks === null ? map !== 'training_range' : cracks > 0, `a round stopped by a pane leaves its crack (${cracks === null ? 'no glass on this map' : `${cracks} showing`})`);
+  // 8. Rewind Mines: one lying there, armed, its hand turning; then the view's own moments as the match's word starts them:
+  // somebody sent back 4 m (the arrows and the afterimage), one that found no place, one shot to pieces.
+  // (2 m to the side: the arc's bot stands straight ahead, and would set it off.)
+  const lies = ahead(Math.min(3, aim.dist - 1), 0).map((v, i) => v + [Math.cos(aim.yaw), 0, -Math.sin(aim.yaw)][i] * 2);
+  await sim(page, (m, me, a) => void m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec: a.spec, weapon: 'core.rewind', pos: { x: a.at[0], y: me.move.pos.y + 0.06, z: a.at[2] }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 1e9, age: 0, stuck: true, armAt: 0 }), { at: lies, spec: REWIND_SPEC });
+  const laid = await pageUntil(() => window.__cs.view.scene.transformNodes.some((n) => /^rewind_\d+_dial$/.test(n.name)))();
+  await frames(30);
+  // (Its model's own programs are set aside: this map holds no such mine, so its model isn't among those the match readies,
+  // as with a gun outside the loadout below. Its dial and every moment of it are the warm-up's.)
+  await page.evaluate(() => (window.__warmTap.made = window.__warmTap.made.filter((r) => !r.users.length || r.users.some((u) => !u.startsWith('whole_guns/rewind_mine.glb|')))));
+  const rewound = await page.evaluate(([x, y, z, yaw]) => {
+    const v = window.__cs.view;
+    const at = (d, r = 0) => ({ x: x + Math.sin(yaw) * d + Math.cos(yaw) * r, y, z: z + Math.cos(yaw) * d - Math.sin(yaw) * r });
+    v.rewinds.went(at(0), [{ from: at(0, 1), to: at(0, -3) }], 0, false);
+    v.rewinds.went(at(0, 0.6), [], 1, false);
+    v.rewinds.went(at(0, -0.6), [], 0, true);
+    return { ...v.rewinds.counts };
+  }, [lies[0], aim.eye.y - 1.6, lies[2], aim.yaw]);
+  await frames(45);
+  await sim(page, (m) => void (m.projectiles = m.projectiles.filter((p) => !p.spec.rewind)));
+  await frames(20);
+  check(laid && rewound.trails > 0 && rewound.none > 0 && rewound.pop > 0, `Rewind Mines: one lay there, one sent somebody back, one found no place, one was shot (${JSON.stringify({ laid, ...rewound })})`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
