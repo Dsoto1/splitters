@@ -17,10 +17,10 @@ import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapEx
 import { knownNavIssue } from './auditKnown.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
 import { tightStarts } from './tightStarts.ts';
-import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavFloor, type NavTread, type SoloIntermediates } from './solo.ts';
+import { DEEP_AREA, generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavFloor, type NavTread, type SoloIntermediates } from './solo.ts';
 import { windingTreads } from './winding.ts';
 
-export { LOW_AREA, MAX_NAV_CELLS, lastSoloReport, recastWasmBytes, type SoloBuildReport } from './solo.ts';
+export { DEEP_AREA, LOW_AREA, MAX_NAV_CELLS, lastSoloReport, recastWasmBytes, type SoloBuildReport } from './solo.ts';
 
 /** Ledge-drop links at build (NavWorld.build `drops`): the level to trace falls against, and the spawn points that say where the main area is. */
 export interface DropOptions extends FallOptions {
@@ -41,6 +41,8 @@ export interface DropOptions extends FallOptions {
   parapets?: boolean;
   /** The tops of floors that go (crumbling blocks, trapdoors): each gets polygons of its own (nav/solo.ts `goes`). */
   goes?: readonly NavFloor[];
+  /** Where the ground lies under deep water (sim/mapNav.ts deepGround): DEEP_AREA, which routes pay DEEP_COST for. */
+  deep?: readonly NavCarve[];
 }
 
 let initPromise: Promise<void> | undefined;
@@ -175,6 +177,12 @@ const LOW_HEADROOM: LowHeadroom = { height: BODY_SIZES.large.scale * PLAYER.heig
  * the dugouts by the back stairs and its captures fell 13 → 5 over twelve seeds; docs/BOT_AI_PLAN.md, "Part 2".
  */
 export const LOW_ROOF_COST = 4;
+/**
+ * What a metre of ground under deep water (nav/solo.ts DEEP_AREA) costs a route. A swimmer is slow, and one that keeps to
+ * the bottom drowns, so bots walk round where that costs less; where water is the only way, or they are in it already, they
+ * go through it as before.
+ */
+export const DEEP_COST = 3;
 /** Bodies taller than the navmesh's (size over this multiple of the 1.8 m standard) route as tall (findPath `tall`). */
 export const TALL_SIZE = 1.02;
 const FOUR = [
@@ -185,7 +193,7 @@ const FOUR = [
 ];
 
 /** What the navmesh is built with (Recast's settings, the clearance, low headroom), as text: part of a cached navmesh's key (sim/mapNav.ts navInputKey). */
-export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH]);
+export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH, DEEP_AREA]);
 
 /** Recast's settings for the bots' navmesh (NavWorld.build). */
 const RECAST_CONFIG = {
@@ -368,7 +376,7 @@ export class NavWorld {
     // polygon mesh and makes only Detour's tile data again with them (the same polygons: no second voxelisation, which
     // took as long again as the first).
     const relink = !snapped && (links.length > 0 || !!drops);
-    const result = generateSolo(positions, indices, { ...RECAST_CONFIG, offMeshConnections: (snapped ? links : []).map(offMesh) }, relink, LOW_HEADROOM, navThroughCarves(boxes), navTreads(boxes), drops?.goes);
+    const result = generateSolo(positions, indices, { ...RECAST_CONFIG, offMeshConnections: (snapped ? links : []).map(offMesh) }, relink, LOW_HEADROOM, navThroughCarves(boxes), navTreads(boxes), drops?.goes, drops?.deep);
     if (!result.success) throw new Error(`navmesh generation failed: ${result.error}`);
     const lowSpans = result.low;
     const inter = result.intermediates;
@@ -522,6 +530,17 @@ export class NavWorld {
     return this.lowSpans > 0 && this.lowPolys()[i] === 1;
   }
 
+  private deepCache: Set<number> | null = null;
+
+  /** Ground polygons under deep water (DEEP_AREA), by graph index. */
+  deepPolys(): ReadonlySet<number> {
+    if (this.deepCache) return this.deepCache;
+    const g = this.graph();
+    const out = new Set<number>();
+    for (let i = 0; i < g.count; i++) if (g.type[i] === 0 && this.navMesh.getPolyArea(g.base + i).area === DEEP_AREA) out.add(i);
+    return (this.deepCache = out);
+  }
+
   /** Low ground polygons, how many (and their area, m²). */
   lowCount(): { polys: number; area: number } {
     const low = this.lowPolys();
@@ -667,6 +686,8 @@ export class NavWorld {
       if (g.type[i] !== 0 || g.flags[i] === 0) continue;
       // (Not ground under a low roof: it has a roof, and keeps its area for tall bodies' routes.)
       if (this.lowAt(i)) continue;
+      // (Nor ground under deep water: a lake's bed is open too, and swimming costs more than being seen.)
+      if (this.deepPolys().has(i)) continue;
       const o = { x: centre[i * 3]!, y: centre[i * 3 + 1]! + 1, z: centre[i * 3 + 2]! };
       let hit = false;
       for (const d of FOUR) {
@@ -828,7 +849,7 @@ export class NavWorld {
       heavy = !this.lowAt(s.nearestRef - base) && !this.lowAt(e.nearestRef - base) && !this.lowForced.has(lowKey);
     }
     // (Every search with a filter once there are parkour links: their area costs more than walking.)
-    const filtered = shut || open || heavy || (this.parkour.length && !agile);
+    const filtered = shut || open || heavy || (this.parkour.length && !agile) || this.deepPolys().size > 0;
     if (!partial && this.noRoute.has(failKey)) return null;
     const r = this.query.findPath(s.nearestRef, e.nearestRef, start, end, filtered ? { maxPathPolys: MAX_PATH_POLYS, filter: this.filterFor(shut, open, agile, heavy) } : { maxPathPolys: MAX_PATH_POLYS });
     const n = r.polys.size;
@@ -1162,6 +1183,7 @@ export class NavWorld {
       f.setAreaCost(OPEN_AREA, OPEN_COST[open] ?? 1);
       f.setAreaCost(PARKOUR_AREA, agile ? 1 : PARKOUR_COST);
       f.setAreaCost(LOW_AREA, tall ? LOW_ROOF_COST : 1);
+      f.setAreaCost(DEEP_AREA, DEEP_COST);
       if (this.filters.size >= 64) this.filters.clear();
       this.filters.set(key, f);
     }

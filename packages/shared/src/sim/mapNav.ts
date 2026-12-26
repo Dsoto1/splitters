@@ -4,10 +4,10 @@ import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorl
 import type { MapDocument } from '../map/schema.ts';
 import type { Vec3 } from '../math.ts';
 import { NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
-import type { NavFloor } from '../nav/solo.ts';
+import type { NavCarve, NavFloor } from '../nav/solo.ts';
 import { auditNavigation, type NavAudit } from '../nav/audit.ts';
 import type { ValidationIssue } from '../map/validate.ts';
-import { LIQUID_SPECS, SWIM_DEPTH, liquidAt, mapLiquids } from './liquids.ts';
+import { LIQUID_SPECS, SWIM_DEPTH, liquidAt, mapLiquids, type LiquidBox } from './liquids.ts';
 import { navLinks, type ExtraRay } from './movement.ts';
 import { liftLinks } from './movers.ts';
 import { PhysicsWorld } from './physics.ts';
@@ -69,6 +69,26 @@ export function floorsThatGo(map: MapDocument): NavFloor[] {
 /** A ray against boxes physics doesn't hold yet (the scenario's solids), for jump pads' landings; none for none. */
 export const solidsRay = (solids: readonly WorldBox[]): ExtraRay | undefined => (solids.length ? (o, d, max) => boxesRay(solids, o, d, max) : undefined);
 
+/**
+ * Where ground lies under deep water, for the navmesh's build (nav/solo.ts `deep`): each liquid's footprint, and the
+ * ground's heights there. From the depth a body swims in, no deeper: routes run along the edge of what they pay for, and
+ * there they should wade.
+ */
+export function deepGround(liquids: readonly LiquidBox[]): NavCarve[] {
+  return liquids
+    .filter((l) => l.max.y - l.min.y >= SWIM_DEPTH)
+    .map((l) => ({
+      points: [
+        [l.min.x, l.min.z],
+        [l.max.x, l.min.z],
+        [l.max.x, l.max.z],
+        [l.min.x, l.max.z],
+      ],
+      hmin: l.min.y - SWIM_DEPTH,
+      hmax: l.max.y - SWIM_DEPTH,
+    }));
+}
+
 /** What the navmesh's ledge-drop links need from the match (NavWorld.build `drops`). */
 export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: readonly WorldBox[], phys: { gravity: number; fallDamage: boolean }): DropOptions {
   const liquids = mapLiquids(map.entities, map.terrain, map.paths);
@@ -93,6 +113,7 @@ export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: r
     jumps: hintJumps(map),
     parapets: geometry.some(roofWall),
     goes: floorsThatGo(map),
+    deep: deepGround(liquids),
   };
 }
 

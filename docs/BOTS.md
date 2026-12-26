@@ -1893,6 +1893,14 @@ its length, and crouches through it otherwise; a route that goes under (or start
 (`BotBrain.lowRoute`, `mustDuck`). Small and standard bodies route as before. `bot-report` prints stuck recoveries by
 body size, ducking, and tall routes under a low roof. Measured: BOT_AI_PLAN.md, "Part 2" and "The moderate price".
 
+## Deep water (WATER-SHORTCUT)
+The floor under deep water is on the navmesh like any other, and it used to cost a route nothing: bots took the way along a
+harbour's bottom because it was the shortest, and drowned there. Ground under water a body swims in (1 m over it and
+more; `deepGround`, `sim/mapNav.ts`) is marked `DEEP_AREA` while the mesh is cut (`nav/solo.ts` `deep`), so polygons end at
+the shore, and a route pays `DEEP_COST` = 3 a metre for it. So a bot walks round where that costs less, and still goes
+through where water is the only way or it is in the water already. Shallow water costs what dry ground does. Ground under low
+headroom keeps its own area (above), and deep ground is never `OPEN_AREA`.
+
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
 then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the
