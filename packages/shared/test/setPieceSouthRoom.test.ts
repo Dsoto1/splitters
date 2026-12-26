@@ -26,6 +26,8 @@ function bay(piece: string, options: Record<string, string>, rotation: Rotation 
 }
 const props = (map: MapDocument) => map.entities.filter((e): e is Prop => e.kind === 'prop');
 const inRoom = (p: Prop) => p.position[2] < 2.08 && !p.model.startsWith('kit.door.');
+/** What a piece brings: a cadet's half of a room is one piece with a bunk and its footlocker, two desks with hutches and the closets in it. */
+const brings = (p: Prop) => (p.model === 'kit.room.cadet' ? 4 : 1);
 const blocks = (map: MapDocument) => map.entities.filter((e) => e.kind === 'block' && !e.glass).length;
 /** What stands in the room below a player's head: what never breaks, and (`all`) what does. */
 const solids = (map: MapDocument, all = false) =>
@@ -46,8 +48,9 @@ for (const piece of ['setpiece.dorm_bay', 'setpiece.dorm_bay_closed']) {
         const map = bay(piece, { ...LIGHT, south: room });
         const own = props(map).filter(inRoom);
         expect(own.every((p) => p.model.startsWith('kit.')), 'our own pieces only').toBe(true);
-        expect(own.length).toBeGreaterThanOrEqual(6);
-        expect(own.length).toBeLessThanOrEqual(10);
+        const furniture = own.reduce((n, p) => n + brings(p), 0);
+        expect(furniture).toBeGreaterThanOrEqual(6);
+        expect(furniture).toBeLessThanOrEqual(10);
         // The hall's wall, four blocks: the lightest rooms have it in their tile.
         expect(blocks(map) - blocks(two)).toBeLessThanOrEqual(4);
         expect(props(map).filter((p) => p.model === 'kit.door.oak_slim_open' && p.position[2] < 3)).toHaveLength(2);
