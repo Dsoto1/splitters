@@ -34,13 +34,20 @@ put('            await sim(PROFILE, true);\n', `            if (scenario.startsW
                   // Whether the pool's mirror is drawn, picture by picture (1, or 0 once walls have hidden the water long enough).
                   const sc = window.__cs.view.scene, mirror = sc.textures.find((t) => t.name === 'waterMirror');
                   window.__mirror = [];
-                  window.__mirrorWatch = sc.onAfterRenderObservable.add(() => window.__mirror.push(mirror?.refreshRate ?? -1));
+                  const calls = sc.getEngine()._drawCalls, count = calls.addCount;
+                  let n = 0;
+                  calls.addCount = (v, f) => { n += v; return count.call(calls, v, f); };
+                  window.__stand = [];
+                  window.__unhook = () => { calls.addCount = count; };
+                  window.__mirrorWatch = sc.onAfterRenderObservable.add(() => { window.__mirror.push(mirror?.refreshRate ?? -1); window.__stand.push(n); n = 0; });
                 });
                 const stood = await waitFrames(page, ${+(process.env.STAND ?? 0)}, FIXTURE_WAIT_MS);
                 const mirror = await page.evaluate(() => {
                   window.__empty = false;
+                  window.__unhook();
+                  window.__each = [];
                   window.__cs.view.scene.onAfterRenderObservable.remove(window.__mirrorWatch);
-                  return window.__mirror.join('');
+                  return window.__mirror.join('') + ', draws ' + window.__stand.join(' ');
                 });
                 (row.stood ??= {})[scenario] = stood + ', mirror ' + mirror;
               }
@@ -48,10 +55,15 @@ put('            await sim(PROFILE, true);\n', `            if (scenario.startsW
             }
 `);
 put("            if (scenario === 'fixtures') await sim(FIXTURES_END);\n", `            if (scenario.startsWith('start')) {
+              (row.each ??= {})[scenario] = await page.evaluate(() => (window.__each ?? []).splice(0));
               (row.held ??= {})[scenario] = [...(await sim('(m, me) => [me.alive, me.move.pos.x, me.move.pos.z]')), await page.evaluate(() => window.__cs.input.yaw)];
               await sim(FIXTURES_END);
             }
 `);
+// Every picture's draws, not their mean alone: the sun's kept shadow is made afresh in a single picture now and then, and one such among five lifts the mean by dozens.
+const each = '                s.draws.push(frameDraws);\n';
+if (src.split(each).length !== 2) throw new Error('perf96.mjs has changed: draws.push');
+src = src.replace(each, () => `${each}                (window.__each ??= []).push(frameDraws);\n`);
 writeFileSync(copy, src);
 const rows = {};
 try {
@@ -66,7 +78,7 @@ try {
       const [alive, x, z, yaw] = row.held?.[`start${i}`] ?? [];
       if (!alive || Math.hypot(x - p[0], z - p[2]) > 4 || Math.cos(yaw - p[3]) < 0.99) { console.log(`  NOT THIS START'S PICTURE, count it again: ${id} (alive ${alive}, at ${x}, ${z}, yaw ${yaw})`); process.exitCode = 1; }
       const people = (s?.breakdown ?? []).filter(([k]) => /\|(characters|held guns)\|/.test(k)).reduce((n, [, v]) => n + v, 0);
-      return { id, at: p, draws: s?.draws, people: Math.round(people), shown: s?.shown, triangles: s?.tris, frames: s?.frames, stood: row.stood?.[`start${i}`] };
+      return { id, at: p, draws: s?.draws, people: Math.round(people), shown: s?.shown, triangles: s?.tris, frames: s?.frames, each: row.each?.[`start${i}`], stood: row.stood?.[`start${i}`] };
     });
     writeFileSync(out, JSON.stringify(rows));
     const w = rows[basename(dist)], mean = (k) => (w.reduce((n, x) => n + (x[k] ?? 0), 0) / w.length).toFixed(0);
