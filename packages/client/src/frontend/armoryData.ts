@@ -5,7 +5,7 @@ import { arsenalMax } from '../tools/weaponCompare.ts';
 import { weaponStats, type WeaponStats } from '../tools/weaponTuningData.ts';
 
 /**
- * The Armory's data (frontend/armory.ts draws it; docs/ARSENAL.md, "Armory"): every weapon a player can hold, in the
+ * The Armory's data (design/armoryPage.ts draws it; docs/ARSENAL.md, "Armory"): every weapon a player can hold, in the
  * weapon wheel's eight categories (game/wheelCategories.ts: a weapon's category comes from its own data), its role,
  * description and stat bars. The numbers are the sim's own (tools/weaponTuningData.ts, the weapon tuning page's), on
  * the same arsenal-wide scale (weaponCompare.ts arsenalMax). Nothing owner-only: the Weapon Manager's edits and change
@@ -183,7 +183,7 @@ export function armoryTags(def: WeaponDefinition): string[] {
 /** The model the Armory shows: the held (sharpest) copy where one exists, else the shared one. */
 export const armoryModel = (def: WeaponDefinition): string => def.view.held?.high ?? def.view.held?.medium ?? def.view.model;
 
-/** The Armory's favourites (kept in this browser, like Character Select's). */
+/** The Armory's favourites, as its list keeps them in this browser (design/pickList.ts): the range's picker has them first. */
 const FAVS_KEY = 'tiletrigger.armoryFavs';
 export function loadArmoryFavs(store: Pick<Storage, 'getItem'> | null = safe()): string[] {
   try {
@@ -192,17 +192,6 @@ export function loadArmoryFavs(store: Pick<Storage, 'getItem'> | null = safe()):
   } catch {
     return [];
   }
-}
-/** Keep or drop a favourite; whether it's kept now. */
-export function toggleArmoryFav(id: string, store: Pick<Storage, 'getItem' | 'setItem'> | null = safe()): boolean {
-  const favs = loadArmoryFavs(store);
-  const now = !favs.includes(id);
-  try {
-    store?.setItem(FAVS_KEY, JSON.stringify(now ? [...favs, id] : favs.filter((x) => x !== id)));
-  } catch {
-    // Storage unavailable: kept for this visit only.
-  }
-  return now;
 }
 function safe(): Storage | null {
   try {

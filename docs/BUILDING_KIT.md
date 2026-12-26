@@ -104,7 +104,8 @@ is still there; this says where each one is now.
 - **The issues list**: "1 spawn point" (not "1 spawn points"), and **one-click fixes** beside click-to-locate where a
   problem has one obvious answer (`editor/issueFixes.ts`): Add N spawns spread out (on clear floors and walkable
   ground, furthest from each other and those there, facing the middle), Add a health pickup (where the spawns' middle
-  is), Settle them on the ground (floating props). Each one undo step.
+  is), Settle them on the ground (floating props), Set its foot on the floor (a ladder that hangs more than 0.75 m over
+  what is in front of it, too high to walk onto; in deep water a swimmer's feet count; `map/ladderFeet.ts`). Each one undo step.
 - **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
   a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
 - **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (on wide windows; the top bar tightens before anything is cut), and
@@ -1829,9 +1830,10 @@ small and exact.
   with nothing built on it, stands on the ground with its underside. Props standing on the ground Fit moved (within
   0.25 m of it, or sunk up to 1.5 m, and not held up by a floor, block or another prop) are re-bedded on it by the
   settle rule, each on the lowest ground under it, in the same undo step; the ground is not repainted. For a path
-  the ground goes to the path's line across its width (props beside it re-bedded the same way). **Settle onto the ground** is
-  the reverse and leaves the ground alone: blocks and props move straight down or up until their base is on the lowest
-  ground under them (as Settle on ground beds a prop); a selection with tiles or set pieces moves by whole levels to
+  the ground goes to the path's line across its width (props beside it re-bedded the same way). **Settle onto the ground**
+  (of several things: *Settle as one onto the ground*) is the reverse and leaves the ground alone: blocks and props move
+  straight down or up until their base is on the lowest ground under them (as Settle all props on ground beds a prop);
+  a selection with tiles or set pieces moves by whole levels to
   the level nearest the ground; a path's points each go to the ground's height there. One undo step each. What a floor
   or a tunnel does to the ground as played is still worked out from these heights, never stored.
 - **MapMaker, Terrain → Change grid…** (format v32; `editor/changeGrid.ts`).

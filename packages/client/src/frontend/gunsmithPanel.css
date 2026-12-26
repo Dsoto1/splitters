@@ -1,4 +1,4 @@
-/* The Gunsmith's picks (gunsmithPanel.ts): shared by the Armory's Gunsmith and the pause menu's Loadout…; armory.css adds the Armory's layout. */
+/* The Gunsmith's picks (gunsmithPanel.ts): shared by the Armory's Gunsmith and the pause menu's Loadout…; design/armoryPage.css has the Armory's looks. */
 :is(.armory, .pause-gunsmith) .gunsmith-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 :is(.armory, .pause-gunsmith) .gunsmith-slot { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.03); color: var(--text); cursor: pointer; }
 :is(.armory, .pause-gunsmith) .gunsmith-slot .gunsmith-slot-name { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }

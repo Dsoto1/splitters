@@ -71,6 +71,7 @@ picture camera). An `hour` before noon works since 25 December, 15:36 UTC; befor
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in
 `buildMapGeometry`, these scripts add it.
 
+
 ## 3. Ways and the bots' floor
 
 | Script | What it answers | How | Time |
