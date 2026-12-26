@@ -69,3 +69,5 @@ A phone, a real graphics card, the browser tests, and the other classrooms and o
 [Where the drill course and the red tower could go](COURSE-PLACE.md): two places, with plans, pictures and first checks. The owner chose the first, the north road, on 26 December, 18:51 UTC.
 
 [The chapel's open middle aisle and its glass](CHAPEL.md).
+
+[The drill course and the red tower at their new place](MOVE.md).
