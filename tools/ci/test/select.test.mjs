@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths, VEHICLE_FLOWS } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -78,7 +78,7 @@ describe('change-based selection', () => {
     ['content/props.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props/kenney-survival-kit.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props.lock.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
-    ['content/guns.json', ['arsenal', 'vehicles', ...CHARACTER_FLOWS], ['shared']],
+    ['content/guns.json', ['arsenal', ...VEHICLE_FLOWS, ...CHARACTER_FLOWS], ['shared']],
     ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], ['client']],
     ['content/gear.json', ['firstperson', ...CHARACTER_FLOWS, 'visual'], ['shared']],
     ['content/sounds.json', ['offline'], ['client']],
