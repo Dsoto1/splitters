@@ -60,7 +60,8 @@
       "category": "Towers",
       "blurb": "A wooden training tower 10 m high, broad at the foot and narrow at the top: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a gap to go over, a bed of pebbles below.",
       "packs": [
-        "collegiate"
+        "collegiate",
+        "military"
       ],
       "footprint": {
         "cells": [

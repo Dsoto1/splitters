@@ -5149,7 +5149,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     family: 'campus_fronts',
     category: 'Towers',
     blurb: 'A wooden training tower 10 m high, broad at the foot and narrow at the top: a red wall leaning back, worn where boots ran, stairs inside with a landing to wait on, a deck with low rails and a gap to go over, a bed of pebbles below.',
-    packs: ['collegiate'],
+    packs: ['collegiate', 'military'],
     footprint: { cells: [[0, 0], [0, 1]], levels: [0, 2] },
     mirror: 'free',
     ports: [
