@@ -443,7 +443,7 @@ index c53547e34..3fe9d37ab 100644
 +    expect(up).toEqual({ slab: 0, start: 20, gun: 20, bike: 20, high: 0, indoors: 0, flag: 0 });
 +  });
 +
-   it("St. John's as played: every prop MapMaker bedded on the ground is bedded on the ground with the walks laid in", () => {
+   it("St. Jasper's as played: every prop MapMaker bedded on the ground is bedded on the ground with the walks laid in", () => {
      const raw = JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')) as MapDocument;
      const r = loadMap(JSON.stringify(raw));
 diff --git a/packages/shared/test/terrainFloors.test.ts b/packages/shared/test/terrainFloors.test.ts
