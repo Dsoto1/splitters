@@ -1094,13 +1094,17 @@ export class FrontEnd {
     { id: 'nav-mapmaker', label: 'MapMaker', sign: 'grid', tip: 'Make maps of your own', act: () => this.hooks.openEditor(), group: 'more' },
   ];
 
-  private home(): HTMLElement {
-    // Whose painting it is: the one you play as, where they have one, else Balam's.
+  /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
+  homeArt(): { src: string; name: string } {
     const face = CHARACTER_ART[this.look] ? this.look : HOME_LOOK;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${CHARACTER_ART[face]!.backdrop}`, name: this.lookName(face) };
+  }
+
+  private home(): HTMLElement {
     const page = home({
       entries: this.homeEntries,
       kept: this.homeKept,
-      art: { src: `${import.meta.env.BASE_URL}art/characters/${CHARACTER_ART[face]!.backdrop}`, name: this.lookName(face) },
+      art: this.homeArt(),
       player: () => this.player(),
       account: () => {
         const { text, cls } = this.accountState();

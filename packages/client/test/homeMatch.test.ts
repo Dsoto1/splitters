@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
+import { getLook } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DirectMatch } from '../src/frontend/design/home.ts';
+import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
 import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
 import { pageDom } from './pageDom.ts';
 
@@ -15,7 +18,7 @@ const start = vi.fn();
 const go = vi.fn();
 const pick = vi.fn();
 let locked: string | null = null;
-let front: { maps: ArcadeMap[]; directMatch(): DirectMatch };
+let front: { maps: ArcadeMap[]; look: string; directMatch(): DirectMatch; homeArt(): { src: string; name: string } };
 
 beforeAll(async () => {
   pageDom();
@@ -75,5 +78,23 @@ describe('the match one press away', () => {
     expect(start).not.toHaveBeenCalled();
     expect(pick).toHaveBeenCalledWith('disc_arena');
     expect(go).toHaveBeenCalledWith('play');
+  });
+});
+
+describe('the painting Home stands on', () => {
+  it('is the one of the character you play as, where they have one, else Balam’s; every one of them is there', () => {
+    front.look = 'core.tactical';
+    const balam = front.homeArt();
+    expect(balam.name).toMatch(/^Balam/);
+    const seen = new Set<string>();
+    for (const look of Object.keys(CHARACTER_ART)) {
+      front.look = look;
+      const { src, name } = front.homeArt();
+      expect(name).toBe(getLook(look).name);
+      expect(existsSync(new URL(`../public/${src.replace(/^\//, '')}`, import.meta.url)), src).toBe(true);
+      seen.add(src);
+    }
+    expect(seen.size).toBe(Object.keys(CHARACTER_ART).length);
+    expect(seen).toContain(balam.src);
   });
 });
