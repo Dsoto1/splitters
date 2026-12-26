@@ -33,5 +33,5 @@ Noon on pale gravel at 8 m is the one place it still measures under the Proximit
 
 `9-sounds.ogg`, 6 s, one after the other with a second of silence after each: armed (`rewind.tick`), sent back
 (`rewind.snap`), no place free (`rewind.fail`), shot (`rewind.break`). Made by the game's own code (`audio/synth.ts`,
-first variant) at each sound's gain from content/sounds.json, as heard right beside you; without distance, room echo and the
+first variant) at the levels the game plays them (the tick as the first one, when it arms; later ticks are under half that), as heard right beside you; without distance, room echo and the
 player's volume setting.
