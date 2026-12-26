@@ -49,7 +49,7 @@ describe('a start on a mine, scored', () => {
 describe('in a match: which mines count', () => {
   const HERE: Vec3 = { x: 12, y: 0, z: 12 };
   const THERE: Vec3 = { x: 60, y: 0, z: 60 };
-  type Lay = { kind: 'mine' | 'inverter'; by: 'self' | 'mate' | 'foe'; dx?: number; y?: number; armed?: boolean; popped?: boolean; flying?: boolean };
+  type Lay = { kind: 'mine' | 'inverter' | 'rewind'; by: 'self' | 'mate' | 'foe'; dx?: number; dz?: number; y?: number; armed?: boolean; popped?: boolean; flying?: boolean };
 
   /** How many of 24 starts were at HERE, one after the other, with those mines lying there. */
   function starts(lay: Lay[], who: 'person' | 'bot', trace?: string[]): number {
@@ -73,7 +73,7 @@ describe('in a match: which mines count', () => {
       lay.forEach((l, i) => {
         const by = l.by === 'self' ? c : l.by === 'mate' ? mate : foe;
         const spec = THROWABLE_DEFS[l.kind].projectile;
-        inside.projectiles.push({ id: 900 + i, owner: by.slot, by, side: by.faction, spec, weapon: `core.${l.kind}`, pos: { x: HERE.x + (l.dx ?? 0), y: (l.y ?? 0) + 0.06, z: HERE.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5000, age: 0, stuck: !l.flying, armAt: l.armed === false ? inside.tick + 5 : inside.tick - 5, ...(l.popped ? { popped: true } : {}) });
+        inside.projectiles.push({ id: 900 + i, owner: by.slot, by, side: by.faction, spec, weapon: `core.${l.kind}`, pos: { x: HERE.x + (l.dx ?? 0), y: (l.y ?? 0) + 0.06, z: HERE.z + (l.dz ?? 0) }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5000, age: 0, stuck: !l.flying, armAt: l.armed === false ? inside.tick + 5 : inside.tick - 5, ...(l.popped ? { popped: true } : {}) });
       });
       inside.spawn(c);
       if (Math.hypot(c.move.pos.x - HERE.x, c.move.pos.z - HERE.z) < 1) here++;
@@ -84,8 +84,8 @@ describe('in a match: which mines count', () => {
   }
 
   for (const who of ['person', 'bot'] as const) {
-    it(`${who}: an enemy's Proximity Mine and anybody's Gravity Inverter, armed and within reach`, () => {
-      for (const l of [{ kind: 'mine', by: 'foe' }, { kind: 'inverter', by: 'foe' }, { kind: 'inverter', by: 'mate' }, { kind: 'inverter', by: 'self' }] as const) expect(starts([l], who), JSON.stringify(l)).toBe(0);
+    it(`${who}: an enemy's Proximity Mine and anybody's Gravity Inverter or Rewind Mine, armed and within reach`, () => {
+      for (const l of [{ kind: 'mine', by: 'foe' }, { kind: 'inverter', by: 'foe' }, { kind: 'inverter', by: 'mate' }, { kind: 'inverter', by: 'self' }, { kind: 'rewind', by: 'foe' }, { kind: 'rewind', by: 'mate' }, { kind: 'rewind', by: 'self' }] as const) expect(starts([l], who), JSON.stringify(l)).toBe(0);
     });
 
     it(`${who}: not one that wouldn't go off for them`, () => {
@@ -96,6 +96,8 @@ describe('in a match: which mines count', () => {
       const harmless: Lay[] = [
         { kind: 'mine', by: 'self' }, { kind: 'mine', by: 'mate' },
         { kind: 'mine', by: 'foe', armed: false }, { kind: 'inverter', by: 'foe', armed: false },
+        { kind: 'rewind', by: 'foe', armed: false }, { kind: 'rewind', by: 'mate', popped: true }, { kind: 'rewind', by: 'foe', y: 4 },
+        { kind: 'rewind', by: 'foe', dx: THROWABLE_DEFS.rewind.projectile.mine!.triggerRadius + 0.3 },
         { kind: 'mine', by: 'foe', popped: true }, { kind: 'inverter', by: 'foe', flying: true },
         { kind: 'mine', by: 'foe', y: 4 }, { kind: 'inverter', by: 'foe', y: 4 }, { kind: 'inverter', by: 'foe', y: -4 },
         { kind: 'inverter', by: 'foe', dx: reach + 0.3 }, { kind: 'mine', by: 'foe', dx: 2.6 },
@@ -103,6 +105,33 @@ describe('in a match: which mines count', () => {
       for (const l of harmless) expect(starts([l], who), JSON.stringify(l)).toBe(free);
     });
   }
+
+  it('every start on a Rewind Mine: somebody still gets one, and is refused where they stand, not sent to an earlier life', () => {
+    const there = THERE.x - HERE.x;
+    const both: Lay[] = [{ kind: 'rewind', by: 'mate' }, { kind: 'rewind', by: 'foe', dx: there, dz: there }];
+    const [free, mined]: [string[], string[]] = [[], []];
+    starts([], 'bot', free);
+    starts(both, 'bot', mined);
+    expect(mined).toEqual(free);
+
+    const tiles = [];
+    for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    const m = new Match(makeMap(tiles, [[HERE.x, 0, HERE.z]]), { ...DEFAULT_RULES['core.deathmatch'], respawnDelayTicks: 1, scoreLimit: 0 }, 7);
+    const c = m.addHuman('a')!;
+    const inside = m as unknown as { rewinds: boolean; tick: number; projectiles: unknown[]; kill(c: Combatant, by: null, weapon: string): void };
+    inside.rewinds = true;
+    m.step();
+    c.move.pos = { x: 50, y: 0, z: 50 };
+    for (let i = 0; i < 240; i++) m.step();
+    expect(c.past).toBeDefined();
+    inside.projectiles.push({ id: 900, owner: -1, by: c, side: c.faction, spec: THROWABLE_DEFS.rewind.projectile, weapon: 'core.rewind', pos: { x: HERE.x, y: 0.06, z: HERE.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5000, age: 0, stuck: true, armAt: 0 });
+    inside.kill(c, null, 'core.knife');
+    const seen: unknown[] = [];
+    for (let i = 0; i < 600 && !seen.length; i++) for (const e of m.step()) if (e.e === 'rewind') seen.push([e.t, e.none]);
+    expect(seen).toEqual([[[], [c.slot]]]);
+    expect(Math.hypot(c.move.pos.x - HERE.x, c.move.pos.z - HERE.z)).toBeLessThan(1);
+    m.destroy();
+  });
 
   it('with no mine about, the same start and the same random numbers; a harmless one changes nothing either', () => {
     const [none, own]: [string[], string[]] = [[], []];

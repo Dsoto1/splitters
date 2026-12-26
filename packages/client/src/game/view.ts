@@ -39,6 +39,7 @@ import { envBatchedOn } from '../environment/envFlag.ts';
 import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
+import { REWIND_ARM_MS, RewindDial, RewindFx, plainDisc, retakeRing } from './rewindMine.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
@@ -257,17 +258,17 @@ import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts'
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
-import { FirstPersonBodyRig } from './firstPersonBody.ts';
+import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
-import { GUN_LENS, gunLens } from './gunLens.ts';
+import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
 import { SHIELD_BASH_SECONDS, SHIELD_WINDOW_MASK, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
 import { drawShieldWear, scaleShieldModel, shieldDebrisColour, wearStageOf } from './shieldWear.ts';
 import { scaleWeaponModel } from './weaponScale.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
-import { CLIP_NAME, attachOptic, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
+import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
@@ -365,6 +366,11 @@ const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
 /** How a throwable lies in your hands while you line up a throw: held like a pistol's grip, the support hand round it. */
 const THROW_HOLD: WeaponHold = { style: 'pistol', grip: [0, -0.012, -0.012], support: [-0.03, -0.022, 0], rake: 0 };
+/** A Rewind Mine: a disc between the two hands, by its sides, so nothing covers its dial or pokes through the glass; smaller, and leaning to you. */
+const DISC_HOLD: WeaponHold = { style: 'pistol', grip: [0.11, -0.03, -0.03], support: [-0.11, -0.03, 0], rake: 0 };
+const DISC_HAND_SCALE = 0.62;
+const DISC_HAND_LEAN = -0.45;
+const throwHoldOf = (kind: ThrowableKind): WeaponHold => (kind === 'rewind' ? DISC_HOLD : THROW_HOLD);
 /** Where that hold sits in your view (right, up, forward of the eye): low and a little right, as a pistol is held. */
 const THROW_HOLD_AT = [0.14, -0.16, 0.34] as const;
 
@@ -732,6 +738,27 @@ interface PickupVisual {
   outlineKey?: string;
 }
 
+/** Where a first-person gun's muzzle, sights and ends are, in its own model (setViewmodel). */
+interface ViewmodelSize {
+  muzzleX: number;
+  muzzleZ: number;
+  muzzleY: number;
+  sightTop: number;
+  stockZ: number;
+  tipZ: number;
+  rearZ: number;
+  edgeY: boolean;
+  /** Measured on a stand-in (ModelLibrary.whenRight): measured anew on the right model. */
+  standIn: boolean;
+}
+
+/** A first-person gun kept for switching back to. */
+interface KeptViewmodel extends ViewmodelSize {
+  node: TransformNode;
+  optic: CarriedOptic | null;
+  att?: string;
+}
+
 /**
  * One local player's own view (a seat: docs/SPLIT_SCREEN.md): its camera, the gun, arms and shield in its hands, its
  * recoil, shake and haze. GameView keeps one per seat and its "your own" fields read and write the current one's
@@ -808,7 +835,7 @@ class SeatView {
   readonly steadyEye = { pos: new Vector3(), yaw: 0, pitch: 0 };
   viewLoad = 0;
   /** First-person guns built so far, by weapon ID, with their measurements (see setViewmodel). */
-  readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; edgeY: boolean; optic: CarriedOptic | null; att?: string }>();
+  readonly viewmodels = new Map<string, KeptViewmodel>();
   /** The optic the shown first-person gun carries (your loadout's pick: optics.ts opticFor). */
   viewOptic: CarriedOptic | null = null;
   /** The optic choices' version the kept first-person guns were checked at (refreshOptics). */
@@ -1432,7 +1459,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -1645,6 +1672,7 @@ export class GameView {
       gas: (key, o) => this.fires.drift(key, { kind: 'ring', at: o.at, radius: o.radius, seconds: o.seconds, count: o.count, size: o.size, life: [o.seconds, o.seconds], alpha: o.alpha, color: o.color, speed: o.speed }),
     });
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
+    this.rewinds = new RewindFx(this.scene);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     // (The KTX2 maps alive at the loss are the ones its restore brings back: content/characterTextures.ts.)
     const lost = engine.onContextLostObservable.add(() => {
@@ -2474,6 +2502,7 @@ export class GameView {
     this.splats.warm();
     this.fires.warm();
     this.impacts.warm();
+    this.rewinds.warm();
     void GodotVfx.preload(...mappedPacks()).then(() => {
       if (this.scene.isDisposed) return;
       // Every effect content/vfx.json's map can play (impacts, explosions, moments of play, lightning, lasting ones),
@@ -2688,7 +2717,7 @@ export class GameView {
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
+    const warmDraws = [this.cockpitInterior.warmDraw(this.mountsHere, stage), this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), this.rewinds.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -2738,6 +2767,7 @@ export class GameView {
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
+    if (ownBody && this.fpMode === 'body') cutAhead(this.scene, ownBody, this.seats.length);
     const sharpOwn = ownBody && this.charTextures ? this.charTextures.prepare(ownBody.meshes) : Promise.resolve(0);
     // Roulette: outlined and glowing too, so the first outline or jackpot in play builds nothing.
     if (this.auraWarm)
@@ -2751,8 +2781,12 @@ export class GameView {
     // Each gun as the pickup it becomes when somebody drops it, one of a batch (pickupBatch.ts): asked for that shader too
     // (the first molotov on the ground built three).
     for (const g of held) for (const m of g?.getChildMeshes() ?? []) if (m instanceof InstancedMesh) this.pickupsToBe.add(m.sourceMesh);
-    // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both.
-    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.add(m);
+    // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both; the
+    // sight it carries too. (The lens follows the gun in your hands: none yet in a match that starts in the plane.)
+    const lensed = WEAPONS_BY_SLOT.filter((w) => hasGunLens(w) && guns.includes(w.view.model));
+    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.set(m, lensed.some((w) => g.name.startsWith(`prewarm_gun_${guns.indexOf(w.view.model)}_`)));
+    const sight = lensed.some((w) => standsOnGun(opticFor(w, this.pickSlot))) ? warmOpticBody(this.scene, this.viewRoot) : null;
+    if (sight) this.gunsToAim.set(sight, true);
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
     filesIn();
     if (this.scene.isDisposed) return 0;
@@ -2780,6 +2814,7 @@ export class GameView {
     }
     this.pickupsToBe.clear();
     this.gunsToAim.clear();
+    sight?.dispose();
     endAuras();
     for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
@@ -2798,8 +2833,8 @@ export class GameView {
 
   /** The guns' shared meshes while the warm-up runs: asked for the shader of a pickup's batch too (askedAsDrawn.ts). */
   private readonly pickupsToBe = new Set<Mesh>();
-  /** The copies of them held as your own, at the hip: asked for the shader of full aim too. */
-  private readonly gunsToAim = new Set<Mesh>();
+  /** The copies of them held as your own: asked as at the hip and as at full aim (true: the gun's lens is for it). */
+  private readonly gunsToAim = new Map<Mesh, boolean>();
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
   prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;
@@ -2964,6 +2999,39 @@ export class GameView {
     const dust = (s ? impactStyle(s).dust : null) ?? '#8a7f70';
     this.fires.drift(`wave${this.forceWaves}`, { kind: 'fan', at: ground, radius: 0.4, dir: fwd, angle, seconds: 1.1, count: 12, size: [0.6, 1.7], life: [1.1, 1.1], alpha: 0.38, color: dust, speed: range * 0.9 });
     for (let r = 2; r <= range; r += 2) this.environment?.materials.blast(from.x + d.x * r, from.z + d.z * r, 1 + r * 0.3, 0.6);
+  }
+
+  /** The Rewind Mine's moments (rewindMine.ts), and what hears its hand step (the session's sounds). */
+  readonly rewinds: RewindFx;
+  onRewindTick: ((at: Vec3, first: boolean) => void) | null = null;
+
+  /** A Rewind Mine said how it ended (its `rewind` event): drawn there, and the mine itself gone from this frame on. */
+  rewindWent(at: Vec3, trips: readonly { slot: number; from: Vec3; to: Vec3 }[], none: number, pop: boolean): void {
+    // (Whoever went back has no shape of themselves near their own eyes; the other views have all three.)
+    const own = (slot: number): { own?: number } => {
+      const seat = this.seatOfSlot(slot);
+      return seat < 0 ? {} : { own: this.seats.length > 1 ? hideMask(seat) : 0 };
+    };
+    this.rewinds.went(at, trips.map((t) => ({ from: t.from, to: t.to, ...own(t.slot) })), none, pop);
+    for (const p of this.projectiles.values()) if (p.dial && Vector3.DistanceSquared(p.at, new Vector3(at.x, at.y, at.z)) < 0.09) p.node.setEnabled(false);
+  }
+
+  private readonly retakeRings = new Map<number, Mesh>();
+  /** The ring seat `slot` must step out of before the flag at `at` can be theirs again (null: none); only their view has it. */
+  retakeRing(slot: number, at: Vec3 | null, radius = 0): void {
+    const was = this.retakeRings.get(slot);
+    if (!at) {
+      was?.dispose();
+      this.retakeRings.delete(slot);
+      return;
+    }
+    const ring = was ?? retakeRing(this.scene, radius, this.seats.length > 1 ? ownMask(Math.max(0, this.seatOfSlot(slot))) : DEFAULT_MASK);
+    ring.position.set(at.x, at.y, at.z);
+    this.retakeRings.set(slot, ring);
+  }
+  /** Slots with such a ring now (tests). */
+  get retaking(): number[] {
+    return [...this.retakeRings.keys()];
   }
 
   /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
@@ -4148,19 +4216,18 @@ export class GameView {
     const { seat } = this;
     void madeLater(() => this.models.instantiate(def.view.model, `view_${def.id}`), () => !seat.gone && seat.viewLoad === load).then(this.forSeat((node) => {
       if (!node) return;
-      if (this.seat.gone) return node.dispose();
+      // (An earlier copy that comes in after a later one is of no use: it took the gun out of your hands.)
+      if (this.seat.gone || (load !== this.viewLoad && this.viewmodels.has(def.id))) return node.dispose();
       // Measure before parenting, in the model's own space.
-      const bounds = node.getHierarchyBoundingVectors(true);
+      const size = this.measureViewmodel(def, node);
       node.parent = this.viewRoot;
       // Draw on top of the world so the gun never clips into walls.
       for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-      // The muzzle as drawn (muzzlePoint.ts): the weapon's `muzzleAt`, else the middle of the model's front-most geometry.
-      const at = muzzlePoint(node, def.view.muzzleAt, def.view.model);
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, edgeY: edgeAlongY(bounds.max.subtract(bounds.min)), optic: carried, att };
+      const v: KeptViewmodel = { node, ...size, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -4171,7 +4238,17 @@ export class GameView {
       // Medium and High: the sharper copy of the same model for your own hands, swapped in once it has loaded.
       const held = heldModel(def, this.heldTier);
       if (held) this.sharpenViewmodel(def, v, held);
+      // Drawn from a stand-in: the right model comes the same way once its file is in, unless a sharper copy has by then.
+      this.models.whenRight(node, () => !seat.gone && v.node === node && seat.viewmodels.get(def.id) === v, this.forSeat(() => this.sharpenViewmodel(def, v, def.view.model)));
     }));
+  }
+
+  /** A first-person gun's muzzle, sights and ends as its model has them (`node`: not placed yet). */
+  private measureViewmodel(def: WeaponDefinition, node: TransformNode): ViewmodelSize {
+    const { min, max } = node.getHierarchyBoundingVectors(true);
+    // The muzzle as drawn (muzzlePoint.ts): the weapon's `muzzleAt`, else the middle of the model's front-most geometry.
+    const at = muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model);
+    return { muzzleX: at.x, muzzleZ: at.z + muzzleReach(def, this.pickSlot), muzzleY: at.y, sightTop: max.y, stockZ: min.z, tipZ: max.z, rearZ: min.z, edgeY: edgeAlongY(max.subtract(min)), standIn: !!this.models.drawnAs(node) };
   }
 
   /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
@@ -4322,8 +4399,8 @@ export class GameView {
       hold.node = node;
       node.setEnabled(true);
       this.viewmodel?.setEnabled(false);
-      this.fpArms?.anim?.gripExternal(node, THROW_HOLD);
-      if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(node, THROW_HOLD);
+      this.fpArms?.anim?.gripExternal(node, throwHoldOf(kind));
+      if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(node, throwHoldOf(kind));
     }));
   }
 
@@ -4347,9 +4424,21 @@ export class GameView {
           node.parent = root;
           // (The Ammo Box Kit's model is the full-size crate: in the hand it is a small one.)
           if (path === AMMO_BOX_MODEL) node.scaling.setAll(AMMO_BOX_KIT_HAND_SCALE);
+          else if (path === throwableModel('rewind')) {
+            node.scaling.setAll(DISC_HAND_SCALE);
+            node.rotationQuaternion = null;
+            node.rotation.x = DISC_HAND_LEAN;
+          }
           // Drawn over the world like the gun, so it never clips into a wall in front of you.
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
           node.setEnabled(false);
+          // A stand-in is let go once the right model is in: the next one lined up is that (the one in your hands is
+          // thrown as it is).
+          this.models.whenRight(node, () => !node.isDisposed(), () => {
+            if (kept.get(path) !== p) return;
+            kept.delete(path);
+            if (this.seats.every((s) => s.throwHold?.node !== node)) node.dispose();
+          });
           return node;
         },
         // (Forgotten, so the next one lined up asks again.)
@@ -4372,14 +4461,25 @@ export class GameView {
   /**
    * Swap a kept first-person gun for its sharper copy (view.held: the same mesh with bigger maps, docs/ARSENAL.md
    * "Texture tiers"): fetched only for the guns you hold, drawn the moment it is in; until then (or if it fails) the
-   * copy everyone else sees stays in your hands. Same mesh, so the muzzle, sight and hold numbers carry over.
+   * copy everyone else sees stays in your hands. Same mesh, so the muzzle, sight and hold numbers carry over, but for a
+   * gun drawn from a stand-in until now: its right model (`path`: that, or the sharper copy) is measured anew.
    */
-  private sharpenViewmodel(def: WeaponDefinition, v: { node: TransformNode }, path: string): void {
+  private sharpenViewmodel(def: WeaponDefinition, v: KeptViewmodel, path: string): void {
     void this.models.instantiate(path, `view_${def.id}_held`).then(
       this.forSeat((node) => {
         if (this.seat.gone || this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
+        // The sharper file didn't come (what did is everyone's copy, or its stand-in): the gun in hand stays, and that
+        // file is asked for again later.
+        const { seat } = this;
+        if (this.models.drawnAs(node)) {
+          this.models.whenRight(node, () => !seat.gone && seat.viewmodels.get(def.id) === v, this.forSeat(() => this.sharpenViewmodel(def, v, path)));
+          return node.dispose();
+        }
+        // (The sharper copy was quicker than everyone's: it stays.)
+        if (path === def.view.model && !v.standIn) return node.dispose();
+        if (v.standIn) Object.assign(v, this.measureViewmodel(def, node));
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-        attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
+        attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
@@ -4389,6 +4489,7 @@ export class GameView {
         void this.spentFor(def, node);
         if (this.viewmodel === old) {
           this.viewmodel = node;
+          ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
           // Its optic's parts are the new copy's: found again with the aim's placement.
           this.aimAt = null;
           this.fpArms?.anim?.gripExternal(node, this.heldHold(def), this.soloFor(def.id));
@@ -4820,19 +4921,26 @@ export class GameView {
       this.shieldModel = made;
       this.shieldUp = 0;
       const view = this.shieldView!;
-      void this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`).then(
-        this.forSeat((node) => {
-          if (this.seat.gone || this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
-          node.parent = view;
-          scaleShieldModel(node, sdef, true);
-          // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored);
-          // a shield turned round (`faceFlip`: the Zulu's stick side toward you) shows its own back instead.
-          if (!sdef.view.faceFlip) addShieldInside(node, this.scene);
-          for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-          made.node = node;
-          this.shieldStage = -1;
-          this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
-        }),
+      const { seat } = this;
+      const wanted = () => !seat.gone && seat.shieldModel === made && !this.scene.isDisposed;
+      const make = () => this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`);
+      const put = this.forSeat((node: TransformNode) => {
+        if (!wanted()) return node.dispose();
+        const old = made.node;
+        node.parent = view;
+        scaleShieldModel(node, sdef, true);
+        // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored);
+        // a shield turned round (`faceFlip`: the Zulu's stick side toward you) shows its own back instead.
+        if (!sdef.view.faceFlip) addShieldInside(node, this.scene);
+        for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+        made.node = node;
+        this.shieldStage = -1;
+        this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
+        old?.dispose();
+        this.models.whenRight(node, wanted, () => void make().then(put, () => undefined));
+      });
+      void make().then(
+        put,
         this.forSeat(() => {
           if (this.shieldModel === made) this.shieldModel = undefined;
         }),
@@ -5863,7 +5971,7 @@ export class GameView {
       a.weaponSlot = -1;
       a.weaponNode?.dispose();
       a.weaponNode = undefined;
-      fp = { a, rig: new FirstPersonBodyRig(this.scene, anim.ch, anim, a.root), vel: { x: 0, z: 0 } };
+      fp = { a, rig: new FirstPersonBodyRig(this.scene, anim.ch, anim, a.root, this.seats.length), vel: { x: 0, z: 0 } };
       this.fpBody = fp;
       if (this.viewmodel && this.viewWeapon) anim.gripExternal(this.viewmodel, this.heldHold(getWeapon(this.viewWeapon)), this.soloFor(this.viewWeapon));
       // Your own arms aren't needed while the body holds the gun.
@@ -6011,14 +6119,16 @@ export class GameView {
       pair = a.pair = { code: p.weapon, up: 0, at: now, on: true, gate: new PairFlashGate() };
       const made = pair;
       const wanted = () => a.pair === made && !a.root.isDisposed() && a.anim === anim;
-      void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `held2_${p.weapon}`) : this.models.instantiate(def.view.model, `held2_${p.weapon}`)), wanted).then((node) => {
-        if (!node) return;
+      const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `held2_${p.weapon}`) : this.models.instantiate(def.view.model, `held2_${p.weapon}`));
+      const put = (node: TransformNode, old?: TransformNode) => {
         if (!wanted()) return node.dispose();
         castSmall(node);
-        made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
+        made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
         if (!this.crowd) attachOptic(this.scene, node, def, false, opticFor(def, a.slot), this.opticModels);
-        anim.holdPair(node);
-      });
+        if (!old || !anim.swapHeld(old, node)) anim.holdPair(node);
+        this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
+      };
+      void madeLater(make, wanted).then((node) => node && put(node));
     }
     pair.on = want;
     const dt = Math.min(0.1, Math.max(0, (now - pair.at) / 1000));
@@ -6055,17 +6165,21 @@ export class GameView {
     const def = want ? weaponByCode(want) : undefined;
     if (!def || !anim) return;
     const wanted = () => a.shieldAsk === ask && !a.root.isDisposed() && a.anim === anim;
-    void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)), wanted).then((node) => {
-      if (!node) return;
+    const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`));
+    const put = (node: TransformNode, old?: TransformNode) => {
       if (!wanted()) return node.dispose();
       castSmall(node);
       // Grown with its hit shape (docs/GUNPLAY_SPEC.md, "Shields wear down and break": a bit larger).
       scaleShieldModel(node, def);
-      anim.holdShield(node, def.view.hold);
+      if (!old || !anim.swapHeld(old, node)) anim.holdShield(node, def.view.hold);
       a.shieldNode = node;
-      a.shieldStage = stage;
-      if (stage) drawShieldWear(node, stage, a.slot + 1, this.scene, def);
-    });
+      // (Its wear as it is now: a stand-in may have been worn down meanwhile.)
+      const worn = old ? ((a.shieldStage ?? stage) as typeof stage) : stage;
+      a.shieldStage = worn;
+      if (worn) drawShieldWear(node, worn, a.slot + 1, this.scene, def);
+      this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
+    };
+    void madeLater(make, wanted).then((node) => node && put(node));
   }
 
   /** A character's pair ends: the second gun, its muzzle and its flash go. */
@@ -6104,15 +6218,17 @@ export class GameView {
     // (A file that didn't come is asked for again later, as long as they hold this gun: retryLoad.ts. Put away and drawn
     // again meanwhile, the later ask is the one.)
     const wanted = () => a.weaponSlot === slot && a.weaponAsk === ask && !a.root.isDisposed();
-    void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`)), wanted).then((node) => {
-      if (!node) return;
+    const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`));
+    const put = (node: TransformNode, old?: TransformNode) => {
       if (!wanted()) return node.dispose();
+      // Drawn from a stand-in: the right model takes its place once its file is in, in the hands as they are.
+      this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
       // At its drawn size in others' hands (view.modelScale3p: the Spear's shaft a real spear's), before its muzzle is measured.
       scaleWeaponModel(node, def);
       // A held gun's shadow is a speck past a few metres: it casts only near the camera.
       castSmall(node);
       // The muzzle as drawn (muzzlePoint.ts), measured before it's put in a hand: the same point as your own copy's.
-      a.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
+      a.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
       const optic = opticFor(def, a.slot);
       a.optic = avatarOpticKey(def, a.slot);
@@ -6121,14 +6237,17 @@ export class GameView {
       a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
       if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
       if (a.anim) {
+        if (old && a.anim instanceof CharacterAnimator && a.anim.swapHeld(old, node)) return;
         a.anim.hold(node, this.crowd ? def.view.hold : holdWith(def, def.view.hold, a.slot));
         return;
       }
+      old?.dispose();
       node.parent = a.placeholder;
       // Right hand, chest height, pointing where the player faces.
       node.position.set(0.3, 0.25, 0.35);
       a.weaponNode = node;
-    });
+    };
+    void madeLater(make, wanted).then((node) => node && put(node));
   }
 
   /**
@@ -6744,6 +6863,7 @@ export class GameView {
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
         if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: own >= 0, slot: shooter, ...(own > 0 ? { seat: own } : {}) }), now);
+        if (visual === 'rewind') p.dial = new RewindDial(this.scene, id, p.node);
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -6789,6 +6909,15 @@ export class GameView {
         // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
         // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
         if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+      } else if (p.dial) {
+        // A Rewind Mine: flat as it flies, turning; lying, its dial says how far it is (rewindMine.ts).
+        const flying = moved.lengthSquared() > 1e-6;
+        if (flying) p.node.rotation.y -= 0.2;
+        const still = now - (p.movedAt ?? p.born);
+        p.dial.update(flying ? 0 : still, now, calm);
+        const step = still < REWIND_ARM_MS ? -1 : Math.floor((still - REWIND_ARM_MS) / 1000);
+        if (step > (p.step ?? -1) && p.node.isEnabled()) this.onRewindTick?.({ x: pos[0], y: pos[1], z: pos[2] }, step === 0);
+        p.step = step;
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6803,6 +6932,7 @@ export class GameView {
       if (!positions.has(id)) {
         // (Where it ended: oil catching fire now caught there.)
         this.zoneVisuals.hint(p.node.position);
+        if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
         p.node.dispose();
         this.projectiles.delete(id);
       }
@@ -6918,6 +7048,7 @@ export class GameView {
   private thrownProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], model: string): TransformNode {
     const coded = ARSENAL_LOOKS.has(look);
     const node = keepSplatsOff(coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene));
+    if (look === 'rewind') plainDisc(this.scene, `rewindDisc_${id}`, node);
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     if (look === 'inverter') {
       // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
@@ -6960,7 +7091,7 @@ export class GameView {
         // A sheep's position is on the ground (arsenalVisuals SHEEP_LIFT): its model, centred on its bounds, is raised.
         if (look === 'sheep') m.position.y = (THROWABLE_DEFS.sheep.view?.fit ?? 0) / 2;
         // A Gravity Inverter sits on its base (the host has it 6 cm off the surface it stuck to).
-        if (look === 'inverter') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
+        if (look === 'inverter' || look === 'rewind') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
         for (const s of shapes) s.setEnabled(false);
         // The sticky grenade's light sits on the model's top (models are built centred on their bounds).
         const light = node.getChildMeshes().find((c) => c.name.endsWith('_light'));
@@ -7755,6 +7886,19 @@ export class GameView {
   }
 
   private readonly culled = new Map<number, { mesh: AbstractMesh; mat: Material | null }[]>();
+
+  /**
+   * A mount's meshes given other materials (cullCockpit, charMount), or none once its model has been drawn anew (the
+   * right one, in after its stand-in): what is left of the old ones gets its own material back, and it is done again.
+   */
+  private stillDrawn(of: Map<number, { mesh: AbstractMesh; mat: Material | null }[]>, index: number): { mesh: AbstractMesh; mat: Material | null }[] | undefined {
+    const list = of.get(index);
+    if (!list?.some((e) => e.mesh.isDisposed())) return list;
+    for (const { mesh, mat } of list) if (!mesh.isDisposed()) mesh.material = mat;
+    of.delete(index);
+    return undefined;
+  }
+
   private readonly cullMats = new Map<Material, Material>();
 
   /** Set (or clear) the vehicle the cockpit view looks out of; applied with the next updateMounts. */
@@ -7770,7 +7914,7 @@ export class GameView {
    * the shell around your head doesn't. Put back when you leave the cockpit.
    */
   private cullCockpit(index: number, node: TransformNode, on: boolean): void {
-    const done = this.culled.get(index);
+    const done = this.stillDrawn(this.culled, index);
     if (!on) {
       if (!done) return;
       for (const { mesh, mat } of done) mesh.material = mat;
@@ -7819,7 +7963,7 @@ export class GameView {
    * paint), and `visibility` fades it out. Undone when the mount is back.
    */
   private charMount(index: number, node: TransformNode, on: boolean, visibility: number): void {
-    const done = this.charred.get(index);
+    const done = this.stillDrawn(this.charred, index);
     if (!on) {
       if (!done) return;
       for (const { mesh, mat } of done) {
@@ -8429,6 +8573,7 @@ export class GameView {
       this.indoorFill.update(now);
     }
     this.skyEnvironment?.update(now);
+    this.rewinds.update(now);
     this.effects = this.effects.filter((fx) => {
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {

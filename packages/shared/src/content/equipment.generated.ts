@@ -4,7 +4,7 @@ import type { ClassDef } from '../sim/classes.ts';
 import type { ThrowableDefinition } from '../sim/weapons.ts';
 
 /** Thrown equipment (G), in code order: a snapshot sends the code (its index here). */
-export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box', 'inverter'] as const;
+export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box', 'inverter', 'rewind'] as const;
 export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], ThrowableDefinition>> = {
   frag: {
     kind: 'frag',
@@ -338,6 +338,28 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       shootable: true,
     },
     view: { model: 'guns/inverter_cube.glb' },
+  },
+  // group: New weapon kinds, group 2 (docs/weapons/2026-12-24-rewind-mine-plan.md).
+  // design: A floor mine: whoever steps on it once armed (the one who laid it too) is back where they were 3 s ago, with the health they had then. Ammunition, spears and discs stay as they are; the bomb stays with its carrier; a flag only with somebody who has carried it for 3 s. No free place since: the mine is used up and nothing else changes. One hit breaks it. Two down each: a third takes up the oldest.
+  rewind: {
+    kind: 'rewind',
+    displayName: 'Rewind Mine',
+    max: 2,
+    throwIntervalTicks: 45,
+    projectile: {
+      speed: 10,
+      gravity: 14,
+      fuseSeconds: 90,
+      splashRadius: 0,
+      splashDamage: 0,
+      splashEdgeDamage: 0,
+      selfDamageScale: 0,
+      visual: 'rewind',
+      mine: { armSeconds: 1, triggerRadius: 1.5 },
+      rewind: { seconds: 3, each: 2 },
+      shootable: true,
+    },
+    view: { model: 'guns/rewind_mine.glb' },
   },
 };
 

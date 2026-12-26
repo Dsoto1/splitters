@@ -1465,6 +1465,52 @@
       "jitter": 0.05,
       "variants": 3
     },
+    "rewind.tick": {
+      "label": "Rewind Mine: a tick played backwards (synthesised)",
+      "synth": "rewindtick",
+      "gain": 0.3,
+      "range": "near",
+      "jitter": 0.03,
+      "variants": 2
+    },
+    "rewind.snap": {
+      "label": "Rewind Mine: sent back, clockwork run backwards into a bell (synthesised)",
+      "synth": "rewindsnap",
+      "gain": 0.62,
+      "range": "mid",
+      "jitter": 0.03,
+      "variants": 2
+    },
+    "rewind.fail": {
+      "label": "Rewind Mine: nowhere to go back to, a wheel that sticks (synthesised)",
+      "synth": "rewindfail",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.05,
+      "variants": 2
+    },
+    "rewind.break": {
+      "label": "Rewind Mine: shot, its spring lets go (synthesised)",
+      "synth": "rewindbreak",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.05,
+      "variants": 3
+    },
+    "pickup.rewind": {
+      "label": "Rewind Mine: picked up (Mechanism WindUp_003, SoundMorph)",
+      "gain": 1.16,
+      "range": "mid",
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - MECHANISM/Mechanism - WindUp_003.wav",
+          "start": 12.35,
+          "length": 1.15,
+          "fade": 0.12
+        }
+      ]
+    },
     "pickup.barrier_foam": {
       "label": "Barrier Foam: picked up (Designed Mega Steam Lever-001, SoundMorph)",
       "gain": 0.53,

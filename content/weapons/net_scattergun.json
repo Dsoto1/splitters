@@ -24,7 +24,6 @@
   "view": {
     "model": "guns/net_scattergun.glb",
     "held": { "medium": "guns/net_scattergun.medium.glb", "high": "guns/net_scattergun.high.glb" },
-    "fallback": "weapons/shotgun.glb",
     "viewOffset": [0.2, -0.2, 0.6],
     "tracer": "#ffb38a",
     "hold": { "style": "long", "grip": [0, -0.02, -0.25], "support": [0, -0.02, 0.08], "shoulder": [0, -0.03, -0.47] },

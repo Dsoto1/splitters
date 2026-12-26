@@ -31,7 +31,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/combat_knife.glb',
-      fallback: 'weapons/knife.glb',
       held: { medium: 'guns/combat_knife.medium.glb', high: 'guns/combat_knife.high.glb' },
       viewOffset: [0.2, -0.2, 0.42],
       tracer: '#ffffff',
@@ -70,7 +69,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/glock19.glb',
       held: { medium: 'guns/glock19.medium.glb', high: 'guns/glock19.high.glb' },
-      fallback: 'weapons/pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ffe08a',
       hold: {
@@ -132,7 +130,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/ak47_modular.glb',
       held: { medium: 'guns/ak47_modular.medium.glb', high: 'guns/ak47_modular.high.glb' },
-      fallback: 'weapons/rifle.glb',
       viewOffset: [0.2, -0.2, 0.55],
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, -0.02, -0.18], support: [0, 0.055, 0.13], shoulder: [0, 0.03, -0.43] },
@@ -180,7 +177,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/vietnam_shotgun.glb',
       held: { medium: 'guns/vietnam_shotgun.medium.glb', high: 'guns/vietnam_shotgun.high.glb' },
-      fallback: 'weapons/shotgun.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#ffb38a',
       cycle: { sound: 'fire.shotgun.pump', at: 0.3 },
@@ -220,7 +216,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/steyr_ssg69.glb',
       muzzleAt: [0, 0.065, 0.565],
       held: { medium: 'guns/steyr_ssg69.medium.glb', high: 'guns/steyr_ssg69.high.glb' },
-      fallback: 'weapons/sniper.glb',
       viewOffset: [0.2, -0.2, 0.65],
       tracer: '#9ad7ff',
       zoomFov: 0.4,
@@ -263,7 +258,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/revolving_launcher.glb',
       muzzleAt: [0, 0.07, 0.425],
       held: { medium: 'guns/revolving_launcher.medium.glb', high: 'guns/revolving_launcher.high.glb' },
-      fallback: 'weapons/launcher.glb',
       viewOffset: [0.22, -0.23, 0.55],
       tracer: '#c2c9a8',
       hold: { style: 'long', grip: [0, -0.035, -0.18], support: [0, 0.03, 0.25], shoulder: [0, 0.02, -0.4] },
@@ -297,7 +291,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/mp5k_pdw.glb',
       held: { medium: 'guns/mp5k_pdw.medium.glb', high: 'guns/mp5k_pdw.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.2, 0.5],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, -0.015, -0.09], support: [0, 0, 0.128], shoulder: [0, 0.05, -0.28] },
@@ -344,7 +337,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/heavy_rocket_launcher.glb',
       held: { medium: 'guns/heavy_rocket_launcher.medium.glb', high: 'guns/heavy_rocket_launcher.high.glb' },
-      fallback: 'weapons/rockets.glb',
       viewOffset: [0.24, -0.24, 0.5],
       tracer: '#ffb347',
       hold: { style: 'long', grip: [0, -0.05, -0.045], support: [0, -0.06, 0.11], shoulder: [0, 0, -0.22] },
@@ -408,7 +400,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       impactSound: 'fire.arc.c',
       muzzleAt: [0, 0.085, 0.425],
       held: { medium: 'guns/plasma_rifle_orange.medium.glb', high: 'guns/plasma_rifle_orange.high.glb' },
-      fallback: 'weapons/plasma.glb',
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#7dffb0',
       hold: { style: 'long', grip: [0, -0.035, -0.18], support: [0, 0.04, 0.2], shoulder: [0, 0.03, -0.41] },
@@ -468,7 +459,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       },
       reloadSound: 'reload.scifi',
       muzzleAt: [0, 0.05, 0.13],
-      fallback: 'weapons/pulse_pistol.glb',
       sound: 'fire.pulse.c',
       beam: true,
     },
@@ -504,7 +494,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/desert_eagle.glb',
       held: { medium: 'guns/desert_eagle.medium.glb', high: 'guns/desert_eagle.high.glb' },
-      fallback: 'weapons/hand_cannon.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ffd08a',
       hold: {
@@ -556,7 +545,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/gold_ppk.glb',
       held: { medium: 'guns/gold_ppk.medium.glb', high: 'guns/gold_ppk.high.glb' },
-      fallback: 'weapons/gilded_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ffe070',
       hold: {
@@ -613,7 +601,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/flare_pistol.glb',
       held: { medium: 'guns/flare_pistol.medium.glb', high: 'guns/flare_pistol.high.glb' },
-      fallback: 'weapons/flare_gun.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ff7a3a',
       hold: {
@@ -660,7 +647,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/machine_pistol_mod.glb',
       held: { medium: 'guns/machine_pistol_mod.medium.glb', high: 'guns/machine_pistol_mod.high.glb' },
-      fallback: 'weapons/machine_pistol.glb',
       viewOffset: [0.2, -0.2, 0.42],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, 0.01, -0.115], support: [0, 0.02, 0.03], shoulder: [0, 0.06, -0.26] },
@@ -703,7 +689,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, -0.035, -0.172], support: [0, 0.055, 0.13], shoulder: [0, 0.03, -0.425] },
       muzzleAt: [0, 0.1, 0.43],
-      fallback: 'weapons/burst_rifle.glb',
       sound: 'fire.rifle.9',
     },
   },
@@ -732,7 +717,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/neon_pulse.glb',
       held: { medium: 'guns/neon_pulse.medium.glb', high: 'guns/neon_pulse.high.glb' },
-      fallback: 'weapons/laser_rifle.glb',
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#3ef0ff',
       hold: { style: 'long', grip: [0, -0.06, -0.08], support: [0, 0.01, 0.25], shoulder: [0, 0.03, -0.49] },
@@ -776,7 +760,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       tracer: '#bfe4ff',
       hold: { style: 'long', grip: [0, -0.03, -0.235], support: [0, 0.05, 0.17], shoulder: [0, 0.01, -0.5] },
       muzzleAt: [0, 0.072, 0.525],
-      fallback: 'weapons/marksman.glb',
       zoomFov: 0.7,
       sound: 'fire.sniper',
     },
@@ -813,7 +796,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/buffalo_cannon.glb',
       muzzleAt: [0, 0.063, 0.4],
       held: { medium: 'guns/buffalo_cannon.medium.glb', high: 'guns/buffalo_cannon.high.glb' },
-      fallback: 'weapons/sawed_off.glb',
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#ffb38a',
       hold: { style: 'long', grip: [0, -0.008, -0.126], support: [0, 0.017, 0.143], shoulder: [0, -0.034, -0.396] },
@@ -849,7 +831,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/obsidian_pump.glb',
       held: { medium: 'guns/obsidian_pump.medium.glb', high: 'guns/obsidian_pump.high.glb' },
-      fallback: 'weapons/auto_shotgun.glb',
       viewOffset: [0.21, -0.21, 0.56],
       tracer: '#ffb38a',
       hold: { style: 'long', grip: [0, -0.005, -0.215], support: [0, 0.022, 0.19], shoulder: [0, -0.035, -0.48] },
@@ -896,7 +877,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/heavy_flak.glb',
       held: { medium: 'guns/heavy_flak.medium.glb', high: 'guns/heavy_flak.high.glb' },
-      fallback: 'weapons/flak.glb',
       viewOffset: [0.23, -0.25, 0.6],
       tracer: '#ffcf6a',
       hold: { style: 'long', grip: [0, -0.05, -0.29], support: [0, -0.08, 0.06], shoulder: [0, 0.05, -0.38] },
@@ -939,7 +919,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/plasma_sniper_cyan.glb',
       held: { medium: 'guns/plasma_sniper_cyan.medium.glb', high: 'guns/plasma_sniper_cyan.high.glb' },
-      fallback: 'weapons/railgun.glb',
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#5fe0ff',
       hold: { style: 'long', grip: [0, -0.03, -0.195], support: [0, 0.04, 0.2], shoulder: [0, 0.03, -0.51] },
@@ -986,7 +965,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     range: 120,
     view: {
       model: 'guns/ricochet_launcher.glb',
-      fallback: 'weapons/disc_launcher.glb',
       muzzleAt: [0, 0.06, 0.425],
       held: { medium: 'guns/ricochet_launcher.medium.glb', high: 'guns/ricochet_launcher.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
@@ -1037,7 +1015,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     botDesirability: 0.5,
     view: {
       model: 'guns/biohazard_goo_gun.glb',
-      fallback: 'weapons/bubble_blaster.glb',
       muzzleAt: [0, 0.04, 0.42],
       held: { medium: 'guns/biohazard_goo_gun.medium.glb', high: 'guns/biohazard_goo_gun.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
@@ -1092,7 +1069,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#ff6ad0',
       hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
-      fallback: 'weapons/goo_gun.glb',
       sound: 'fire.goo.b',
       explosionSound: 'fire.goo',
     },
@@ -1153,7 +1129,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     range: 120,
     view: {
       model: 'guns/cryo_slick_sprayer.glb',
-      fallback: 'weapons/oil_slicker.glb',
       muzzleAt: [0, 0.075, 0.425],
       held: { medium: 'guns/cryo_slick_sprayer.medium.glb', high: 'guns/cryo_slick_sprayer.high.glb' },
       viewOffset: [0.2, -0.2, 0.42],
@@ -1201,7 +1176,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: { style: 'long', grip: [0, -0.025, -0.315], support: [0, 0, 0.14], shoulder: [0, 0.12, -0.47] },
       impactSound: 'impact.hard.3',
       muzzleAt: [0, 0.075, 0.5],
-      fallback: 'weapons/lmg.glb',
       sound: 'fire.heavy.5.fast',
       reloadSound: 'reload.scifi',
     },
@@ -1244,7 +1218,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/scrapfire.glb',
       held: { medium: 'guns/scrapfire.medium.glb', high: 'guns/scrapfire.high.glb' },
-      fallback: 'weapons/nailgun.glb',
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#d8d8d8',
       hold: { style: 'long', grip: [0, -0.04, -0.14], support: [0, 0, 0.2], shoulder: [0, 0.02, -0.345] },
@@ -1293,7 +1266,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/swarm_launcher.glb',
       held: { medium: 'guns/swarm_launcher.medium.glb', high: 'guns/swarm_launcher.high.glb' },
-      fallback: 'weapons/swarm.glb',
       viewOffset: [0.22, -0.26, 0.62],
       tracer: '#ffb347',
       hold: { style: 'long', grip: [0, -0.07, -0.165], support: [0, -0.09, 0.29], shoulder: [0, 0.11, -0.45] },
@@ -1343,7 +1315,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/rpg7.glb',
       held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
-      fallback: 'weapons/rockets.glb',
       muzzleAt: [0, 0.04, 0.47],
       viewOffset: [0.24, -0.305, 0.415],
       tracer: '#ff4a3a',
@@ -1392,7 +1363,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       viewOffset: [0.27, -0.34, 0.64],
       tracer: '#b07aff',
       hold: { style: 'long', grip: [0, -0.1, -0.24], support: [0, -0.085, 0.14], shoulder: [0, 0.04, -0.43] },
-      fallback: 'weapons/singularity.glb',
       explosionSound: 'fire.vortex.d',
       impactSound: 'fire.vortex.c',
       activeSound: 'explosion.alt.8',
@@ -1426,7 +1396,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/arcstorm.glb',
       held: { medium: 'guns/arcstorm.medium.glb', high: 'guns/arcstorm.high.glb' },
-      fallback: 'weapons/arc_caster.glb',
       viewOffset: [0.22, -0.23, 0.56],
       tracer: '#9fd8ff',
       hold: { style: 'long', grip: [0, -0.07, -0.1], support: [0, -0.01, 0.16], shoulder: [0, 0.07, -0.3] },
@@ -1494,7 +1463,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
         strap: [0, -0.019, -0.108],
         web: [0, 0.026, -0.152],
       },
-      fallback: 'weapons/freeze_ray.glb',
       sound: 'fire.freeze.b',
       impactSound: 'fire.freeze.c',
       beam: true,
@@ -1522,7 +1490,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     view: {
       model: 'guns/tripod_mg.glb',
-      fallback: 'turrets/mg.glb',
       viewOffset: [0, -0.35, 0.7],
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1564,7 +1531,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     range: 120,
     view: {
       model: 'guns/arc_cannon_turret.glb',
-      fallback: 'turrets/rocket.glb',
       viewOffset: [0, -0.35, 0.7],
       tracer: '#ffb347',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1603,7 +1569,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     range: 120,
     view: {
-      model: 'vehicles/tank.glb',
+      model: 'vehicles/tank_wwii.glb',
       viewOffset: [0, -0.9, 1.6],
       tracer: '#ffd27a',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1642,7 +1608,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     range: 120,
     view: {
-      model: 'vehicles/speeder.glb',
+      model: 'vehicles/cyber_fang.glb',
       viewOffset: [0, -0.6, 1.4],
       tracer: '#7dffb0',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1670,7 +1636,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     view: {
       model: 'guns/sentry_turret.glb',
-      fallback: 'turrets/sentry.glb',
       viewOffset: [0, 0, 0],
       tracer: '#ff6a5a',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1698,7 +1663,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/arc_cannon_turret.glb',
-      fallback: 'turrets/rocket.glb',
       viewOffset: [0, 0, 0],
       tracer: '#8f7bff',
       hold: { style: 'long', grip: [0, 0, 0] },
@@ -1766,7 +1730,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
         held: { medium: 'guns/grapple_fired.medium.glb', high: 'guns/grapple_fired.high.glb' },
       },
       hookModel: 'guns/grapple_hook.glb',
-      fallback: 'weapons/flare_gun.glb',
       viewOffset: [0.2, -0.2, 0.46],
       tracer: '#d8d2c0',
       hold: { style: 'long', grip: [0, -0.04, -0.17], support: [0, 0, 0.12], shoulder: [0, 0.01, -0.31] },
@@ -1904,7 +1867,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     view: {
       model: 'guns/disc_crossbow.glb',
-      fallback: 'weapons/disc_launcher.glb',
       muzzleAt: [0, 0.075, 0.45],
       held: { medium: 'guns/disc_crossbow.medium.glb', high: 'guns/disc_crossbow.high.glb' },
       viewOffset: [0.23, -0.25, 0.64],
@@ -1955,7 +1917,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/rpg7.glb',
       held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
-      fallback: 'weapons/rockets.glb',
       muzzleAt: [0, 0.04, 0.47],
       viewOffset: [0.24, -0.305, 0.415],
       tracer: '#ffb347',
@@ -2037,7 +1998,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       },
       impactSound: 'impact.flesh.14',
       muzzleAt: [0, 0.053, 0.17],
-      fallback: 'weapons/revolver.glb',
       sound: 'fire.revolver',
     },
   },
@@ -2088,7 +2048,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/viking_battleaxe.glb',
       held: { medium: 'guns/viking_battleaxe.medium.glb', high: 'guns/viking_battleaxe.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.24, -0.26, 0.42],
       tracer: '#ffd9a0',
       sound: 'fire.knife',
@@ -2142,7 +2101,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     view: {
       model: 'guns/scar_modular.glb',
-      fallback: 'weapons/rifle.glb',
       held: { medium: 'guns/scar_modular.medium.glb', high: 'guns/scar_modular.high.glb' },
       viewOffset: [0.21, -0.21, 0.6],
       tracer: '#ffe2a0',
@@ -2183,7 +2141,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/desert_m4.glb',
       held: { medium: 'guns/desert_m4.medium.glb', high: 'guns/desert_m4.high.glb' },
-      fallback: 'weapons/rifle.glb',
       viewOffset: [0.2, -0.2, 0.53],
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, -0.045, -0.16], support: [0, 0.045, 0.12], shoulder: [0, 0.02, -0.41] },
@@ -2223,7 +2180,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/scoped_tactical.glb',
       held: { medium: 'guns/scoped_tactical.medium.glb', high: 'guns/scoped_tactical.high.glb' },
-      fallback: 'weapons/burst_rifle.glb',
       viewOffset: [0.2, -0.2, 0.52],
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, -0.04, -0.175], support: [0, 0.02, 0.17], shoulder: [0, 0.03, -0.38] },
@@ -2261,7 +2217,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/compact_carbine.glb',
       held: { medium: 'guns/compact_carbine.medium.glb', high: 'guns/compact_carbine.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.2, 0.5],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, -0.03, -0.07], support: [0, 0.06, 0.18], shoulder: [0, 0, -0.32] },
@@ -2298,7 +2253,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/wooden_smg.glb',
       held: { medium: 'guns/wooden_smg.medium.glb', high: 'guns/wooden_smg.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.2, 0.5],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, -0.03, -0.29], support: [0, 0.035, 0.13], shoulder: [0, 0.05, -0.36] },
@@ -2336,7 +2290,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/amarillo.glb',
       held: { medium: 'guns/amarillo.medium.glb', high: 'guns/amarillo.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.2, 0.5],
       tracer: '#fff07a',
       hold: { style: 'long', grip: [0, -0.03, -0.13], support: [0, 0.04, 0.12], shoulder: [0, 0.02, -0.31] },
@@ -2376,7 +2329,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/nova6.glb',
       held: { medium: 'guns/nova6.medium.glb', high: 'guns/nova6.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#ffd84a',
       hold: { style: 'long', grip: [0, -0.06, -0.175], support: [0, -0.02, 0.2], shoulder: [0, 0.03, -0.42] },
@@ -2416,7 +2368,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/lever_repeater.glb',
       held: { medium: 'guns/lever_repeater.medium.glb', high: 'guns/lever_repeater.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.62],
       tracer: '#ffe0a0',
       hold: { style: 'long', grip: [0, 0.02, -0.235], support: [0, 0.04, 0.12], shoulder: [0, -0.05, -0.49] },
@@ -2454,7 +2405,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/runebreaker.glb',
       held: { medium: 'guns/runebreaker.medium.glb', high: 'guns/runebreaker.high.glb' },
-      fallback: 'weapons/shotgun.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#ff9ab0',
       hold: { style: 'long', grip: [0, -0.015, -0.19], support: [0, 0.045, 0.14], shoulder: [0, -0.04, -0.49] },
@@ -2496,7 +2446,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/flintlock_pistol.glb',
       held: { medium: 'guns/flintlock_pistol.medium.glb', high: 'guns/flintlock_pistol.high.glb' },
-      fallback: 'weapons/gilded_pistol.glb',
       viewOffset: [0.2, -0.18, 0.46],
       tracer: '#ffe0a0',
       hold: {
@@ -2553,7 +2502,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/repeating_arbalest.glb',
       held: { medium: 'guns/repeating_arbalest.medium.glb', high: 'guns/repeating_arbalest.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.55],
       tracer: '#e8e2d0',
       hold: { style: 'long', grip: [0, -0.01, -0.185], support: [0, 0, 0.2], shoulder: [0, -0.03, -0.465] },
@@ -2603,7 +2551,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/blaster_x42.glb',
       held: { medium: 'guns/blaster_x42.medium.glb', high: 'guns/blaster_x42.high.glb' },
-      fallback: 'weapons/plasma.glb',
       viewOffset: [0.2, -0.2, 0.52],
       tracer: '#ff8a1e',
       hold: { style: 'long', grip: [0, -0.06, -0.17], support: [0, -0.01, 0.2], shoulder: [0, 0.02, -0.35] },
@@ -2643,7 +2590,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/laser_blaster_pistol.glb',
       held: { medium: 'guns/laser_blaster_pistol.medium.glb', high: 'guns/laser_blaster_pistol.high.glb' },
-      fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#46c8ff',
       hold: {
@@ -2703,7 +2649,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/hornet_needler.glb',
       held: { medium: 'guns/hornet_needler.medium.glb', high: 'guns/hornet_needler.high.glb' },
-      fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.44],
       tracer: '#ffd23a',
       hold: {
@@ -2745,7 +2690,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/katana.glb',
       held: { medium: 'guns/katana.medium.glb', high: 'guns/katana.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.26, -0.28, 0.42],
       tracer: '#ffffff',
       sound: 'weapon.swing.6',
@@ -2780,7 +2724,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/scimitar.glb',
       held: { medium: 'guns/scimitar.medium.glb', high: 'guns/scimitar.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.26, -0.28, 0.42],
       tracer: '#ffffff',
       sound: 'weapon.swing.6',
@@ -2814,7 +2757,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/baseball_bat.glb',
       held: { medium: 'guns/baseball_bat.medium.glb', high: 'guns/baseball_bat.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.26, -0.3, 0.42],
       tracer: '#ffffff',
       sound: 'fire.knife',
@@ -2851,7 +2793,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/space_shield.glb',
       held: { medium: 'guns/space_shield.medium.glb', high: 'guns/space_shield.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.76, -0.47, 0.74],
       tracer: '#ffd36b',
       sound: 'fire.knife',
@@ -2898,7 +2839,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/heart_seeker.glb',
       held: { medium: 'guns/heart_seeker.medium.glb', high: 'guns/heart_seeker.high.glb' },
-      fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ff8fc8',
       hold: {
@@ -2945,7 +2885,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/gladiator_shield.glb',
       held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.75, -0.49, 0.72],
       modelScale: [1.18, 1.18, 1.18],
       tracer: '#d9b25a',
@@ -2987,7 +2926,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/riot_shield.glb',
       held: { medium: 'guns/riot_shield.medium.glb', high: 'guns/riot_shield.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.74, -0.78, 0.78],
       modelScale: [1.1, 1.21, 1.1],
       tracer: '#36d8ff',
@@ -3024,7 +2962,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/zulu_shield.glb',
       held: { medium: 'guns/zulu_shield.medium.glb', high: 'guns/zulu_shield.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.68, -0.76, 0.72],
       modelScale: [1.46, 1.38, 1.38],
       tracer: '#e8e0d0',
@@ -3059,7 +2996,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/gladius.glb',
       held: { medium: 'guns/gladius.medium.glb', high: 'guns/gladius.high.glb' },
-      fallback: 'weapons/knife.glb',
       viewOffset: [0.22, -0.24, 0.42],
       tracer: '#ffffff',
       sound: 'fire.knife',
@@ -3106,7 +3042,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/rpg7.glb',
       held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
-      fallback: 'weapons/rockets.glb',
       muzzleAt: [0, 0.04, 0.47],
       viewOffset: [0.24, -0.305, 0.415],
       tracer: '#ff6a3d',
@@ -3142,7 +3077,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/ppk.glb',
       held: { medium: 'guns/ppk.medium.glb', high: 'guns/ppk.high.glb' },
-      fallback: 'weapons/pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ffe08a',
       hold: {
@@ -3186,7 +3120,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/p229.glb',
       held: { medium: 'guns/p229.medium.glb', high: 'guns/p229.high.glb' },
-      fallback: 'weapons/pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ffe08a',
       hold: {
@@ -3229,7 +3162,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/scorpion_evo.glb',
       held: { medium: 'guns/scorpion_evo.medium.glb', high: 'guns/scorpion_evo.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.22, 0.5],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, 0, -0.08], support: [0, 0.05, 0.16], shoulder: [0, 0.07, -0.3] },
@@ -3264,7 +3196,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/micro_uzi.glb',
       held: { medium: 'guns/micro_uzi.medium.glb', high: 'guns/micro_uzi.high.glb' },
-      fallback: 'weapons/machine_pistol.glb',
       viewOffset: [0.2, -0.21, 0.45],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, 0.01, 0.035], support: [0, 0.06, 0.13], shoulder: [0, 0.07, -0.28] },
@@ -3299,7 +3230,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/p90.glb',
       held: { medium: 'guns/p90.medium.glb', high: 'guns/p90.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.2, 0.48],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, -0.03, 0.05], support: [0, -0.02, 0.16], shoulder: [0, 0.02, -0.24] },
@@ -3336,7 +3266,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/apc9.glb',
       held: { medium: 'guns/apc9.medium.glb', high: 'guns/apc9.high.glb' },
-      fallback: 'weapons/smg.glb',
       viewOffset: [0.2, -0.22, 0.5],
       tracer: '#ffe9a8',
       hold: { style: 'long', grip: [0, 0, -0.06], support: [0, 0.065, 0.17], shoulder: [0, 0.07, -0.3] },
@@ -3371,7 +3300,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/jungle_carbine.glb',
       held: { medium: 'guns/jungle_carbine.medium.glb', high: 'guns/jungle_carbine.high.glb' },
-      fallback: 'weapons/rifle.glb',
       viewOffset: [0.2, -0.2, 0.57],
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, -0.05, -0.14], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.49] },
@@ -3416,7 +3344,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     view: {
       model: 'guns/m1_garand.glb',
-      fallback: 'weapons/rifle.glb',
       held: { medium: 'guns/m1_garand.medium.glb', high: 'guns/m1_garand.high.glb' },
       viewOffset: [0.21, -0.21, 0.62],
       tracer: '#ffe2a0',
@@ -3454,7 +3381,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/squad_rifle.glb',
       held: { medium: 'guns/squad_rifle.medium.glb', high: 'guns/squad_rifle.high.glb' },
-      fallback: 'weapons/rifle.glb',
       viewOffset: [0.22, -0.24, 0.66],
       tracer: '#ffd36b',
       hold: { style: 'long', grip: [0, 0.01, -0.25], support: [0, 0.02, 0.15], shoulder: [0, -0.01, -0.59] },
@@ -3487,7 +3413,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/laser_cutter.glb',
       held: { medium: 'guns/laser_cutter.medium.glb', high: 'guns/laser_cutter.high.glb' },
-      fallback: 'weapons/laser_rifle.glb',
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#ff4a3a',
       hold: { style: 'long', grip: [0, -0.08, -0.1], support: [0, -0.035, 0.2], shoulder: [0, 0, -0.39] },
@@ -3534,7 +3459,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/flechette_launcher.glb',
       held: { medium: 'guns/flechette_launcher.medium.glb', high: 'guns/flechette_launcher.high.glb' },
-      fallback: 'weapons/nailgun.glb',
       viewOffset: [0.22, -0.26, 0.62],
       tracer: '#d8d8d8',
       hold: { style: 'long', grip: [0, -0.06, -0.2], support: [0, 0.03, 0.22], shoulder: [0, 0.05, -0.45] },
@@ -3574,7 +3498,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/hunting_rifle.glb',
       held: { medium: 'guns/hunting_rifle.medium.glb', high: 'guns/hunting_rifle.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.62],
       tracer: '#ffe0a0',
       hold: { style: 'long', grip: [0, -0.01, -0.27], support: [0, 0.025, 0.1], shoulder: [0, -0.02, -0.54] },
@@ -3611,7 +3534,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/future_ssg69.glb',
       held: { medium: 'guns/future_ssg69.medium.glb', high: 'guns/future_ssg69.high.glb' },
-      fallback: 'weapons/sniper.glb',
       viewOffset: [0.2, -0.2, 0.65],
       tracer: '#7fe8ff',
       zoomFov: 0.5,
@@ -3652,7 +3574,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/antimateriel_50.glb',
       held: { medium: 'guns/antimateriel_50.medium.glb', high: 'guns/antimateriel_50.high.glb' },
-      fallback: 'weapons/sniper.glb',
       viewOffset: [0.2, -0.2, 0.72],
       tracer: '#ffd27a',
       zoomFov: 0.35,
@@ -3691,7 +3612,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/revolving_rifle.glb',
       held: { medium: 'guns/revolving_rifle.medium.glb', high: 'guns/revolving_rifle.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.62],
       tracer: '#ffd08a',
       hold: { style: 'long', grip: [0, 0.02, -0.25], support: [0, 0.04, 0.05], shoulder: [0, -0.02, -0.54] },
@@ -3731,7 +3651,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/pirate_blunderbuss.glb',
       held: { medium: 'guns/pirate_blunderbuss.medium.glb', high: 'guns/pirate_blunderbuss.high.glb' },
-      fallback: 'weapons/sawed_off.glb',
       viewOffset: [0.21, -0.21, 0.5],
       tracer: '#ffb38a',
       hold: { style: 'long', grip: [0, 0.01, -0.2], support: [0, 0.01, 0.1], shoulder: [0, -0.03, -0.36] },
@@ -3768,7 +3687,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/net_scattergun.glb',
       held: { medium: 'guns/net_scattergun.medium.glb', high: 'guns/net_scattergun.high.glb' },
-      fallback: 'weapons/shotgun.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#ffb38a',
       hold: { style: 'long', grip: [0, -0.02, -0.25], support: [0, -0.02, 0.08], shoulder: [0, -0.03, -0.47] },
@@ -3806,7 +3724,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/dragon_pistol.glb',
       held: { medium: 'guns/dragon_pistol.medium.glb', high: 'guns/dragon_pistol.high.glb' },
-      fallback: 'weapons/pistol.glb',
       viewOffset: [0.2, -0.18, 0.46],
       tracer: '#ffcf7a',
       hold: {
@@ -3853,7 +3770,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/siege_culverin.glb',
       held: { medium: 'guns/siege_culverin.medium.glb', high: 'guns/siege_culverin.high.glb' },
-      fallback: 'weapons/revolver.glb',
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#ffcf7a',
       hold: { style: 'long', grip: [0, -0.01, -0.22], support: [0, -0.01, 0.08], shoulder: [0, -0.02, -0.47] },
@@ -3902,7 +3818,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/scorpio_carbine.glb',
       held: { medium: 'guns/scorpio_carbine.medium.glb', high: 'guns/scorpio_carbine.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#e8e2d0',
       hold: { style: 'long', grip: [0, -0.02, -0.25], support: [0, 0, 0.15], shoulder: [0, -0.02, -0.5] },
@@ -3956,7 +3871,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/harpoon_bolter.glb',
       held: { medium: 'guns/harpoon_bolter.medium.glb', high: 'guns/harpoon_bolter.high.glb' },
-      fallback: 'weapons/marksman.glb',
       viewOffset: [0.2, -0.2, 0.6],
       tracer: '#e8e2d0',
       hold: { style: 'long', grip: [0, -0.05, -0.17], support: [0, 0.03, 0.15], shoulder: [0, -0.02, -0.52] },
@@ -4005,7 +3919,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/volley_carbine.glb',
       held: { medium: 'guns/volley_carbine.medium.glb', high: 'guns/volley_carbine.high.glb' },
-      fallback: 'weapons/shotgun.glb',
       viewOffset: [0.2, -0.2, 0.58],
       tracer: '#ffb38a',
       hold: { style: 'long', grip: [0, -0.01, -0.24], support: [0, 0, 0.12], shoulder: [0, -0.02, -0.47] },
@@ -4043,7 +3956,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/obsidian_rifle.glb',
       held: { medium: 'guns/obsidian_rifle.medium.glb', high: 'guns/obsidian_rifle.high.glb' },
-      fallback: 'weapons/rifle.glb',
       viewOffset: [0.21, -0.21, 0.6],
       tracer: '#9dffb0',
       hold: { style: 'long', grip: [0, 0, -0.25], support: [0, 0.01, 0.05], shoulder: [0, -0.03, -0.5] },
@@ -4088,7 +4000,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/bamboo_rockets.glb',
       held: { medium: 'guns/bamboo_rockets.medium.glb', high: 'guns/bamboo_rockets.high.glb' },
-      fallback: 'weapons/launcher.glb',
       viewOffset: [0.21, -0.21, 0.58],
       tracer: '#ffcf6a',
       hold: { style: 'long', grip: [0, -0.02, -0.25], support: [0, -0.01, 0.15], shoulder: [0, -0.02, -0.47] },
@@ -4136,7 +4047,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/frost_bore.glb',
       held: { medium: 'guns/frost_bore.medium.glb', high: 'guns/frost_bore.high.glb' },
-      fallback: 'weapons/flak.glb',
       viewOffset: [0.23, -0.24, 0.6],
       tracer: '#9fe6ff',
       hold: { style: 'long', grip: [0, -0.01, -0.28], support: [0, -0.01, 0.2], shoulder: [0, -0.03, -0.5] },
@@ -4195,7 +4105,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/stormvolt.glb',
       held: { medium: 'guns/stormvolt.medium.glb', high: 'guns/stormvolt.high.glb' },
-      fallback: 'weapons/arc_caster.glb',
       viewOffset: [0.21, -0.21, 0.54],
       tracer: '#7fe6ff',
       hold: { style: 'long', grip: [0, -0.07, -0.15], support: [0, -0.04, 0.2], shoulder: [0, 0.04, -0.38] },
@@ -4235,7 +4144,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/lumen.glb',
       held: { medium: 'guns/lumen.medium.glb', high: 'guns/lumen.high.glb' },
-      fallback: 'weapons/railgun.glb',
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#c9a6ff',
       hold: { style: 'long', grip: [0, -0.05, -0.19], support: [0, -0.02, 0.22], shoulder: [0, 0.03, -0.45] },
@@ -4278,7 +4186,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/repulsion.glb',
       held: { medium: 'guns/repulsion.medium.glb', high: 'guns/repulsion.high.glb' },
-      fallback: 'weapons/plasma.glb',
       viewOffset: [0.21, -0.29, 0.62],
       tracer: '#c8d4e0',
       hold: { style: 'long', grip: [0, -0.09, -0.27], support: [0, -0.01, 0.2], shoulder: [0, 0.04, -0.42] },

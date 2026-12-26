@@ -34,7 +34,6 @@
   "view": {
     "model": "guns/repeating_arbalest.glb",
     "held": { "medium": "guns/repeating_arbalest.medium.glb", "high": "guns/repeating_arbalest.high.glb" },
-    "fallback": "weapons/marksman.glb",
     "viewOffset": [0.2, -0.2, 0.55],
     "tracer": "#e8e2d0",
     "hold": { "style": "long", "grip": [0, -0.01, -0.185], "support": [0, 0.0, 0.2], "shoulder": [0, -0.03, -0.465] },
