@@ -3512,6 +3512,7 @@ export class Match {
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
+        ladders: this.ladders.length ? this.ladders : undefined,
         // (Switched off, for measuring: every armed mine a hazard to stop at, or only the enemy's.)
         hazards: armed.length && !(BOT_SWITCHES.minePass && avoid) ? [...hazards, ...(BOT_SWITCHES.minePass ? this.minesAgainst(c, armed) : armed)] : hazards,
         prox: armed.length && BOT_SWITCHES.minePass && avoid ? this.minesAgainst(c, armed) : undefined,

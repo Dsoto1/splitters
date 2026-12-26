@@ -12,6 +12,7 @@ import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/item
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, type PlayerInput } from '../sim/movement.ts';
 import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
+import type { Ladder } from '../sim/movement.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
@@ -310,6 +311,8 @@ export interface BotWorldView {
    * this bot may ride it (team lines are shut to the other teams).
    */
   ziplines?: readonly { start: Vec3; end: Vec3; on: boolean }[];
+  /** The map's ladders (a navmesh link up and down each): where their rungs are, which the link's ends don't say (its foot is as near them as the navmesh gets). */
+  ladders?: readonly Ladder[];
   /**
    * Squad order (NPCs) or co-op goal (Player Bots): when not fighting, go here
    * instead of roaming, and wait within `radius` of it. Objective goals (CTF)
@@ -718,6 +721,12 @@ const SLAB_DRIFT = 0.35;
 const LEDGE_RADIUS = 0.2;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
+/** In front of a ladder's rungs (at least this far out from them, m) and within their width and this much (movement.ts ladderAt takes hold up to 0.2 beside them): from there the way in is the way up. */
+const RUNGS_OUT = 0.3;
+const RUNGS_SIDE = 0.15;
+/** Where a bot heads that isn't: this far out from the middle of the rungs (m), and from this near the foot of its route on. */
+const RUNGS_FRONT = 0.55;
+const RUNGS_NEAR = 1;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
 const SEPARATE_MAX = 0.8;
 /** Ticks between looks for a still hull in the way (pastHulls). */
@@ -781,6 +790,15 @@ const EASE_IN_K = 1 - Math.exp(-TICK_DT / 0.12);
 const BACK_ANGLE = 0.45;
 const BACK_CHECK_TICKS = 12;
 const GROUND_REACH = { x: 0.5, y: 1.2, z: 0.5 };
+
+/** In front of a ladder's rungs and within their width: a body there goes up as it walks in facing them (sim/movement.ts ladderAt). */
+function beforeRungs(l: Ladder, p: Vec3): boolean {
+  const dx = p.x - l.pos.x;
+  const dz = p.z - l.pos.z;
+  const fx = Math.sin(l.yaw);
+  const fz = Math.cos(l.yaw);
+  return dx * fx + dz * fz > RUNGS_OUT && Math.abs(dx * fz - dz * fx) < l.width / 2 + RUNGS_SIDE;
+}
 
 /** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.6 at the spot. */
 const ARRIVE_EASE = 1;
@@ -7037,6 +7055,12 @@ export class BotBrain {
       this.turnToward(a.yaw, clamp(a.pitch * 0.3, -0.4, 0.4));
       return;
     }
+    // Behind a ladder's rungs or beside them, on its way to their front (followPathNow): it turns to them as it goes, so that they take it there.
+    const up = horizontalDistance(me.pos, corner) < RUNGS_NEAR ? this.ladderUpFrom(view, this.pathIndex) : null;
+    if (up && !beforeRungs(up, me.pos)) {
+      this.turnToward(up.yaw + Math.PI, 0);
+      return;
+    }
     // On stairs the look keeps to the way it goes (STAIR_LOOK_RAD): glances and pre-aims stay small.
     const stairs = this.onStairs(view, corner);
     // On the way, an angle where it remembers an enemy close by (seen, a shot from it, a callout: memory.ts) is checked
@@ -7355,6 +7379,15 @@ export class BotBrain {
     return 'down';
   }
 
+  /** The ladder whose foot is corner `i` of the route, the next leg going up its rungs. */
+  private ladderUpFrom(view: BotWorldView, i: number): Ladder | null {
+    const c = this.path[i];
+    const n = this.path[i + 1];
+    if (!view.ladders?.length || !c || !n || n.y - c.y < 1 || n.y - c.y < horizontalDistance(c, n)) return null;
+    for (const l of view.ladders) if (Math.abs(l.pos.y - c.y) < 0.8 && Math.abs(l.pos.y + l.height - n.y) < 0.8 && horizontalDistance(l.pos, c) < 2 && horizontalDistance(l.pos, n) < 2) return l;
+    return null;
+  }
+
   /** On the level leg between a ladder's ledge and the floor behind its rail (NavWorld.ledges), at the rail. */
   private overRail(view: BotWorldView): boolean {
     const c = this.path[this.pathIndex];
@@ -7669,6 +7702,10 @@ export class BotBrain {
       // under the floor above and hangs there.)
       if (!(view.nav.ledges.length && view.nav.ledgeAt(c) ? d < LEDGE_RADIUS : d < CORNER_RADIUS || past)) break;
       if (this.padStillToTake(view, c, this.path[this.pathIndex + 1])) break;
+      // (A ladder's foot, near as it is: not from behind the rungs, under the ledge they lead to, nor from beside them.
+      // Sent for the top from there, a body walks back in under the ledge, or past them, and hangs on there.)
+      const up = this.ladderUpFrom(view, this.pathIndex);
+      if (up && !beforeRungs(up, me.pos)) break;
       this.pathIndex++;
     }
     const corner = this.path[this.pathIndex];
@@ -7704,6 +7741,9 @@ export class BotBrain {
       if (horizontalDistance(me.pos, grab) < 1.1) this.zipPress = true;
       return Math.atan2(grab.x - me.pos.x, grab.z - me.pos.z);
     }
+    // By a ladder's foot, behind its rungs or beside them: to the place in front of them, which the foot of the route can be a metre off.
+    const up = horizontalDistance(me.pos, corner) < RUNGS_NEAR ? this.ladderUpFrom(view, this.pathIndex) : null;
+    if (up && !beforeRungs(up, me.pos)) return Math.atan2(up.pos.x + Math.sin(up.yaw) * RUNGS_FRONT - me.pos.x, up.pos.z + Math.cos(up.yaw) * RUNGS_FRONT - me.pos.z);
     // A parked vehicle, a wreck or a turret on the way (not on the navmesh): round its nearer corner first.
     const aim = this.pastHulls(view, corner);
     if (aim === corner) {
