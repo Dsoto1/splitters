@@ -24,6 +24,7 @@ import { openCommandSearch } from './commandSearch.ts';
 import { PART_AGAIN_PX, cyclePick, partKey, partsUnderPointer, stepPartCycle, type PartCycle, type PartPick } from './partPick.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
+import { settleNames } from './groundFitPanel.ts';
 import { keepPresses, nothingTyped } from './inspectorKeep.ts';
 
 /** How near the move gizmo's handle a press grabs it (CSS pixels). */
@@ -130,7 +131,7 @@ export class EditorInput {
       b.type = 'button';
       b.setAttribute('role', 'menuitem');
       b.disabled = !enabled;
-      b.innerHTML = `<span>${escapeHtml(label)}</span><kbd>${escapeHtml(keys)}</kbd>`;
+      b.innerHTML = `<span>${escapeHtml(label)}</span>${keys && `<kbd>${escapeHtml(keys)}</kbd>`}`;
       b.addEventListener('click', () => {
         close();
         run();
@@ -173,7 +174,10 @@ export class EditorInput {
     item('Build up', '', () => this.app.edits.buildUp(), this.app.selection.tiles.length > 0);
     if (this.app.doc.terrain) {
       item('Fit ground to this', '', () => this.app.edits.fitGround());
-      item('Settle onto the ground', '', () => this.app.edits.settleOnGround());
+      const { entities } = this.app.selection;
+      const names = settleNames(this.app.selCount());
+      if (entities.some((id) => this.app.doc.entities.find((e) => e.id === id)?.kind === 'prop')) item(names.props, '', () => this.app.edits.settleProps(entities));
+      item(names.all, '', () => this.app.edits.settleOnGround());
       item('Cut ground to floors', '', () => this.app.edits.cutGround());
     }
     item('Select none', 'Esc', () => this.app.setSelection(emptySelection()));

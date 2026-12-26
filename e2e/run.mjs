@@ -1608,6 +1608,11 @@ async function editoruxFlow(browser) {
   }, [oldPiece.id, LEGACY_PROPS]);
   await shot('old-piece');
   check(oldCard.drawn && /Oak Barrel/.test(oldCard.title ?? '') && oldCard.model === 'Oak Barrel' && oldCard.models > 500 && oldCard.old.join() === 'prop.dungeon_barrel' && oldCard.ours && oldCard.newOld.length === 0, `a piece of the old packs on a map: its card names it, its Model list holds it and no other of theirs, Replace all offers ours and none of theirs (${JSON.stringify(oldCard)})`);
+  const idLine = await page.$$eval('#ed-inspector > small', (all) => {
+    const id = all.findLast((s) => s.textContent.startsWith('ID '));
+    return { says: id?.textContent, under: id && Math.round(id.getBoundingClientRect().top - id.previousElementSibling.getBoundingClientRect().bottom) };
+  });
+  check(idLine.says === `ID ${oldPiece.id}` && idLine.under >= 0, `its ID stands on a line of its own (${JSON.stringify(idLine)})`);
   const oldOnes = () => page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop' && e.model === 'prop.dungeon_barrel').map((e) => ({ x: e.position[0], yaw: e.yaw })));
   // (The palette's card in hand before has the arrows until something else is picked.)
   await page.evaluate(() => document.activeElement?.blur());
@@ -2055,6 +2060,8 @@ async function editoruxFlow(browser) {
     await page.mouse.click(slabPx.x, slabPx.y, { button: 'right' });
     const menu = await page.waitForSelector('#ed-ctx', { timeout: T(5000) }).then(() => page.$$eval('#ed-ctx button', (bs) => bs.map((b) => b.textContent)), () => []);
     check(menu.some((t) => /Fit ground to this/.test(t)) && menu.some((t) => /Settle onto the ground/.test(t)), `the selection menu has Fit ground to this and Settle onto the ground (${menu.length} items)`);
+    const keys = await page.$$eval('#ed-ctx kbd', (ks) => ks.map((k) => k.textContent));
+    check(keys.length > 4 && keys.every(Boolean), `the menu shows a key only where there is one (${keys.join(' ')})`);
     const levelMeshes = () => page.evaluate(() => window.__editor.view.scene.meshes.filter((m) => m.name.startsWith('edmap_') && !m.name.startsWith('edmap_terrain') && !m.isDisposed()).map((m) => m.uniqueId));
     const meshesBefore = await levelMeshes();
     rev = await revision();
@@ -2205,6 +2212,7 @@ async function editoruxFlow(browser) {
   await editorPhase1aChecks(page, { doc, at, clickAt, settle, shot });
   await editorInspectorKeepChecks(page, { doc, clickAt, settle });
   await editorTypedAcrossChecks(page, { doc, settle });
+  await editorSliderChecks(page, { doc, settle });
   // At 1400 px the top bar keeps File, View, Play test with its ▾ (the bots and skill) and ▶ Here (MapMaker 2a).
   await settle();
   const bar1400 = await page.evaluate(() => {
@@ -3569,6 +3577,56 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
   await page.keyboard.press('Escape');
 }
 
+/** What a field holds typed over, as a hand does it; not saved yet. */
+async function typeOver(page, sel, value) {
+  await page.locator(sel).first().click();
+  await page.keyboard.press('Control+KeyA');
+  await page.keyboard.type(value);
+}
+
+/**
+ * A slider grabbed right after typing in the same panel (called from editoruxFlow, on its page): the typed value is saved and the panel built again while the
+ * slider is held. It was gone a frame later: the drag ended where it began, and one that saves as it is let go saved nothing.
+ */
+async function editorSliderChecks(page, { doc, settle }) {
+  /** Pressed near its left end, drawn to the right, let go: what it showed until then. */
+  const drag = async (sel) => {
+    await page.locator(sel).scrollIntoViewIfNeeded();
+    const r = await page.locator(sel).boundingBox();
+    const y = r.y + r.height / 2;
+    await page.mouse.move(r.x + r.width * 0.3, y);
+    await page.mouse.down();
+    await settle();
+    await page.mouse.move(r.x + r.width * 0.5, y, { steps: 3 });
+    await page.mouse.move(r.x + r.width * 0.8, y, { steps: 3 });
+    const at = Number(await page.inputValue(sel));
+    await page.mouse.up();
+    await settle();
+    return at;
+  };
+  await clickTool(page, '[data-tool="envbrush"]');
+  await typeOver(page, '#ed-env-density', '12');
+  const size = await drag('#ed-env-radius');
+  const brush = await page.evaluate(() => [window.__editor.env.brush.density, Number(document.getElementById('ed-env-radius').value), document.getElementById('ed-env-radius-v').textContent]);
+  check(size > 25 && JSON.stringify(brush) === JSON.stringify([12, size, `${size} m`]), `a density typed, then at once the brush size drawn up: both are set (${size}, ${JSON.stringify(brush)})`);
+  // One that saves as it is let go: each edit its own step back.
+  await openMapSettings(page);
+  await page.check('#ed-tod-on');
+  await settle();
+  const kept = async () => {
+    const d = await doc();
+    return JSON.stringify([d.matchDefaults?.scoreLimit ?? null, d.timeOfDay, Number(await page.inputValue('#ed-tod'))]);
+  };
+  const was = JSON.parse(await kept());
+  await typeOver(page, '#ed-md-score', '30');
+  const hour = await drag('#ed-tod');
+  const set = await kept();
+  await page.evaluate(() => window.__editor.undo());
+  await settle();
+  const back = await kept();
+  check(hour > 15 && hour !== was[1] && set === JSON.stringify([30, hour, hour]) && back === JSON.stringify([30, was[1], was[1]]), `Map settings: a score typed, then at once the time of day drawn on: both are saved, and Ctrl+Z takes the time back alone (${hour}, ${set}, then ${back})`);
+}
+
 /**
  * Typing from field to field in MapMaker's panels, with a person's keys and presses (TAB-NEXT-FIELD, 2026-12-26;
  * editor/inspectorKeep.ts). A saved value builds its panel again, and what was already going on in it went with the old
@@ -3577,11 +3635,7 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
  */
 async function editorTypedAcrossChecks(page, { doc, settle }) {
   const thing = async (id) => (await doc()).entities.find((e) => e.id === id)?.position;
-  const type = async (sel, value) => {
-    await page.locator(sel).first().click();
-    await page.keyboard.press('Control+KeyA');
-    await page.keyboard.type(value);
-  };
+  const type = (sel, value) => typeOver(page, sel, value);
   /** A value, Tab, the next field's, Tab: where the focus is then. */
   const two = async (sel, value, next) => {
     await type(sel, value);
@@ -21522,8 +21576,9 @@ async function fireteamsFlow(browser) {
  * Story (docs/CAMPAIGN.md): the main menu's Story opens the Operations Database (a card per sector, its status in
  * words, an Unknown tile beside each and no convergence named); a sector's maps open one at a time; Launch starts a
  * normal bot match on its first map with the map's own mode and size; the match lost changes nothing, won at its own
- * end it completes the map once and opens the next; with the map locks on (&maplocks=1; tests have them off), Match
- * Setup won't host a map not yet won and Quick Play never picks one.
+ * end it completes the map once and opens the next, to the third, which repairs the sector; with the map locks on
+ * (&maplocks=1; tests have them off), Match Setup won't host a map not yet won and Quick Play never picks one. The same
+ * with versions the owner published in the three places, and with those taken down again.
  */
 async function storyFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
@@ -21671,6 +21726,11 @@ async function storyFlow(browser) {
   await page.click('#setup-sector-jade_empire .map-card[data-map="step_temple"]');
   const picked = await page.evaluate(() => window.__front.setup?.map ?? JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').map);
   check(picked === 'step_temple', `a locked Story map's card still picks it (${picked})`);
+  // (Why not names the map to win first: the one before it.)
+  await page.waitForFunction(() => document.getElementById('setup-map-name')?.textContent === window.__front.maps.find((m) => m.key === 'step_temple')?.metadata.name && !document.querySelector('#match-setup.d-wait'), null, { timeout: T(20000) }).catch(() => {});
+  await page.evaluate(() => document.getElementById('arcade-start').click());
+  const refusedThird = await page.waitForFunction((name) => (document.getElementById('arcade-refused')?.textContent ?? '').startsWith(`Win ${name} in Story to unlock`), nextMap, { timeout: T(10000) }).then(() => true, () => false);
+  check(refusedThird && (await page.evaluate(() => !document.getElementById('menu').hidden)), `the third map can't be hosted before the second is won, and the reason names the second (${refusedThird})`);
   // Back from a Story match (STORY-RETURN): from the card and from the pause menu to its sector's page, the next mission's
   // button in focus; the page and the card say what the match was.
   await menu();
@@ -21698,6 +21758,95 @@ async function storyFlow(browser) {
   await page.evaluate(() => document.getElementById('exitmatch').click());
   const fromPause = await isBack();
   check(fromPause?.focus === 'story-launch-vinefall_sanctum' && !fromPause.home, `leaving a Story match from the pause menu does the same (${JSON.stringify(fromPause)})`);
+  // The second and the third mission, played on from there: each with its own sides, against whatever bots (a win on any
+  // difficulty counts), each win opening the next on the card's way back; after the third the sector is repaired.
+  const mission = async (map, nth, plays) => {
+    if (plays !== undefined) await page.evaluate((n) => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ ...JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? '{}'), plays: n })), plays);
+    const open = await page.evaluate((id) => {
+      const b = document.getElementById(`story-launch-${id}`);
+      const was = b && !b.disabled ? b.textContent : null;
+      b?.click();
+      return was;
+    }, map);
+    // (Off a test page a match first waits for its page, up to 45 s, and says "playing" before the page has heard from it:
+    // it is on once the page knows which side is its own.)
+    await page.waitForFunction((id) => window.__cs?.phase?.() === 'playing' && window.__cs.map === id && window.__story?.map === id && window.__cs.timeLeft() > 0 && !!window.__cs.career()?.me, map, { timeout: T(150000) }).catch(() => {});
+    const run = await page.evaluate(() => ({ map: window.__cs?.map, mode: window.__cs?.rules?.().mode, teams: window.__story?.teams, skill: window.__story?.skill }));
+    const version = await sim(page, (m) => ({ name: m.map.metadata.name, tier: m.map.metadata.tier ?? 'core' })).catch(() => null);
+    const end = await playOut(9, 3, nth);
+    await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false && document.activeElement?.id === 'am-story', null, { timeout: T(30000) }).catch(() => {});
+    await page.keyboard.press('Enter');
+    return { open, run, version, end, back: (await isBack())?.focus ?? null };
+  };
+  const line = (m) => `${m.open} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
+  const second = await mission('vinefall_sanctum', 5, 3);
+  check(
+    line(second) === 'Launch vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
+    `the second mission plays with its own sides against Normal bots; its win unlocks its character and leads on to the third (${JSON.stringify(second)})`,
+  );
+  const JADE = ['core.aztecjaguar', 'core.basaltguardian', 'core.chimp_aztec', 'core.eagleclan', 'core.snakeshaman', 'core.sunpriest'];
+  const third = await mission('step_temple', 6, 0);
+  const whole = await kept();
+  check(
+    line(third) === 'Launch step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
+    `the third mission likewise; its win repairs the sector, unlocks its last characters and leads to the other sectors (${JSON.stringify({ ...third, sectors: whole.story?.sectors })})`,
+  );
+  // All of it after a reload, in Story and for hosting.
+  const jadeRow = async () => {
+    await page.click('#nav-play');
+    await page.waitForSelector('#map-cards');
+    await page.click('#map-filter');
+    await page.click('#map-kind-story');
+    await page.click('#mf-done');
+    await page.waitForSelector('#setup-sector-jade_empire .map-card');
+    return page.evaluate(() => ({ maps: [...document.querySelectorAll('#setup-sector-jade_empire .map-card')].map((c) => `${c.dataset.map}:${c.classList.contains('locked') ? 'locked' : 'open'}`).join(), status: document.querySelector('#setup-sector-jade_empire .sector-status')?.textContent ?? '' }));
+  };
+  const jadePage = async () => {
+    await toSector();
+    await page.waitForSelector('#story-detail-jade_empire');
+    return page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent ?? '', maps: [...document.querySelectorAll('#story-detail-jade_empire .story-maps li')].map((l) => ({ name: l.querySelector('.story-map-text > b')?.textContent, button: l.querySelector('button')?.textContent, off: !!l.querySelector('button')?.disabled })) }));
+  };
+  await menu();
+  const doneRow = await jadeRow();
+  await menu();
+  const donePage = await jadePage();
+  check(
+    doneRow.maps === 'jungle_steps:open,vinefall_sanctum:open,step_temple:open' && /Repaired/.test(doneRow.status) && /Repaired/.test(donePage.status) && donePage.maps.every((m) => m.button === 'Replay' && !m.off),
+    `after a reload the sector is Repaired, its three maps can be replayed and hosted (${JSON.stringify({ doneRow, donePage })})`,
+  );
+  // The owner's versions published in the three places (a hub that lists a next revision of each, marked Experimental),
+  // opened with a save from an older version that holds the first two wins alone: the same missions under the new names,
+  // the third won on the published map; then taken down again: the built-in maps, and every win still there.
+  const hub = 'http://127.0.0.1:9';
+  const files = Object.fromEntries(['jungle_steps', 'vinefall_sanctum', 'step_temple'].map((id, i) => {
+    const map = JSON.parse(readFileSync(new URL(`../maps/${id}.json`, import.meta.url), 'utf8'));
+    const release = { ...map.metadata.release, versionId: `v_e2estoryslot${i + 2}aaa`, revision: map.metadata.release.revision + 1 };
+    return [id, { ...map, metadata: { ...map.metadata, name: `New Place ${i + 1}`, tier: 'experimental', release } }];
+  }));
+  let published = true;
+  await page.context().route(`${hub}/**`, (route) => {
+    const id = /\/api\/v1\/maps(?:\/(\w+))?$/.exec(new URL(route.request().url()).pathname);
+    const answer = !id ? null : id[1] ? files[id[1]] : { maps: published ? Object.entries(files).map(([k, f], i) => ({ id: k, name: f.metadata.name, description: f.metadata.description, author: f.metadata.author, recommendedPlayers: f.metadata.recommendedPlayers, modes: f.metadata.supportedModes, at: Date.now(), hash: `sha256:e2e${i}`, added: false, release: { mapId: f.metadata.release.mapId, versionId: f.metadata.release.versionId, revision: f.metadata.release.revision, current: true } })) : [] };
+    return route.fulfill({ status: answer ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(answer ?? { error: 'not here' }) });
+  });
+  // (No ?test=1 here: a test page plays the built-in maps whatever a hub says.)
+  const live = async (names) => {
+    await page.goto(`${CLIENT}/?name=Tester&maplocks=1&vote=1&unlocks=1&hub=127.0.0.1:9`);
+    await page.waitForFunction((want) => window.__front && !document.getElementById('menu').hidden && ['jungle_steps', 'vinefall_sanctum', 'step_temple'].every((id, i) => window.__front.maps.find((m) => m.key === id)?.metadata.name === want[i]), names, { timeout: T(60000) }).catch(() => {});
+  };
+  await page.evaluate(() => localStorage.setItem('tiletrigger.campaign', JSON.stringify({ maps: ['jade_empire/jungle_steps', 'jade_empire/vinefall_sanctum'] })));
+  await live(['New Place 1', 'New Place 2', 'New Place 3']);
+  const newPage = await jadePage();
+  const onNew = await mission('step_temple', 7);
+  const newSave = (await kept()).story;
+  check(
+    newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay,New Place 2: Replay,New Place 3: Launch' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Launch step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),
+    `versions published in the three places, marked Experimental, take over the same missions: an older save's two wins stand, and the third won on the new map repairs the sector (${JSON.stringify({ newPage, onNew, newSave })})`,
+  );
+  published = false;
+  await live(donePage.maps.map((m) => m.name));
+  const oldPage = await jadePage();
+  check(JSON.stringify(oldPage) === JSON.stringify(donePage), `taken down, the built-in maps are back and every win is kept (${JSON.stringify(oldPage)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -31292,7 +31441,8 @@ async function armoryFlow(browser) {
  * weapon's words, its buttons and its tile are in reach from 2560 x 1080 down to a phone 320 px wide, the Gunsmith and the sheet with its sight and
  * attachments too (at 1024 x 768 the bottom bar lay over them, under 700 px of height the sheet's lists were gone). Enter held down on the main menu's
  * Armory goes no further than the Armory. Characters and the Armory are one place: Back leads to where it was opened from, from either. A weapon whose
- * model doesn't come leaves its own picture there and says so, never the weapon before it, and comes once asked again; so does the page itself.
+ * model doesn't come leaves its own picture there and says so, never the weapon before it, and comes once asked again; so does the page itself (after a
+ * reload, in a browser that keeps a failed import).
  */
 async function armorypageFlow(browser) {
   const pics = process.env.ARMORY_PICS;
@@ -31453,9 +31603,19 @@ async function armorypageFlow(browser) {
     await page.keyboard.press('Escape');
     const home = await page.waitForSelector('#nav-armory', { timeout: T(10000) }).then(() => true, () => false);
     await page.unroute(url);
-    await page.click('#nav-armory').catch(() => {});
-    const there = await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) }).then(() => true, () => false);
-    check(said && home && there, `the Armory's own file missing: a sentence says so, Esc leads back, and it opens once the file is there (${said}, ${home}, ${there})`);
+    const opens = async (ms) => {
+      await page.click('#nav-armory').catch(() => {});
+      return page.waitForSelector('#armory-grid .char-tile', { timeout: ms }).then(() => true, () => false);
+    };
+    // (Asked for again: Chromium 159 fetches the file anew, 141, GitHub's, keeps a failed import for as long as the page lives; there it takes a reload.
+    // docs/QUEUE.md, CHUNK-AGAIN.)
+    let there = (await opens(T(10000))) && 'at once';
+    if (!there) {
+      await page.reload();
+      await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+      there = (await opens(T(30000))) && 'after a reload';
+    }
+    check(said && home && !!there, `the Armory's own file missing: a sentence says so, Esc leads back, and it opens once the file is there (${said}, ${home}, ${there})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
