@@ -132,6 +132,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-26 01:24 UTC, lane B's lead): the next gameplay landing, `wip/play-round-11`
 
+- **01:45 UTC 12-26: whole local check passed on 4bbc2ed4be** (against the drawing round 8872dad22): types, content, 435 test files, 5,186 tests passed, 10 skipped. Six browser flows with idle players, parties and hosts run now (`party`, `chathost`, `intermissionvote`, `hostgame`, `online`, `hostcontrols`).
 - `wip/bots-slide-mine` d391662ac and `wip/idle-count` d754e403e joined on `wip/draw-round-6` 8872dad22 without a conflict. Files: `bots/brain.ts` (the slide into cover, `mineOnSlide`), `sim/match.ts` (one line of the roster), client `session.ts`, `ffaParty.ts`, `hud.ts`. No map, no format, no hub file. Its local check runs; it goes to GitHub after lane A's joined round, with main in it. The Rewind Mine is not in it.
 
 ## Claim (2026-12-26 00:20 UTC, split-screen session, by lane B's lead): IDLE-COUNT, `wip/idle-count` d754e403e
