@@ -1954,6 +1954,16 @@ not when that goal lies in the water itself. As it gets in it drops a route it h
 its head). On its way up a steep bank it finishes the climb before it plans again (`onBankLeg`, as on a ladder: a route planned halfway up began at the bank's foot, and it went
 down and up again). `botAshore.test.ts`.
 
+**The water's edge** (2026-12-26). Where the only way between two sides is a river (Pharaoh's Reach: 24 m wide, 2 m deep), that
+rule by itself made it worse: a step of the bank lies exactly at a bot's depth (1 m), so a bot fighting someone on the far bank
+was out of its depth and not, tick by tick, and turned between "out of the water" and "closer to them" for as long as the fight
+went on; both teams stood there. Now it makes for a place with next to no water (`ASHORE_DRY`) and counts as out only once it stands
+in half a metre or less (`ASHORE_DEPTH`). A foe over the water that its gun reaches (`OVER_WATER` of the gun's good range) it
+fights from the bank: it doesn't close in through deep water, and no strafe or step back takes it in (`deepAhead`,
+`offLiquid`). With a gun too short for that (a shotgun, a blade) it swims over to them, all the way. On its way to an order's goal
+none of this holds. Six matches of 180 s of Team Deathmatch there, before the out-of-the-water rule / with it / now: stuck
+188 / 434 / 184 times, kills 399 / 321 / 421.
+
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
 then the shortest way on, and was back on the main way by the trip's middle (60 % of a team on the busiest way on the

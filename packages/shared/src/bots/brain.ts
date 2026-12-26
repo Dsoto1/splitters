@@ -510,10 +510,20 @@ const RUN_TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2] as const;
 const FALL_HURTS = 5;
 /** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
 const HOLE_AHEAD = [0.6, 1.1] as const;
-/** How far down (m) from half a metre over the feet lava's floor is looked for (BotBrain.offLava). */
+/** How far down (m) from half a metre over the feet lava's floor is looked for (BotBrain.offLiquid). */
 const LAVA_LOOK = 20;
 /** Seconds under water after which a bot swims up for air: drowning starts at BREATH_SECONDS, and from a deep bed the way up takes a few. */
 const UP_FOR_AIR = 8;
+/**
+ * A bot in a fight that comes this near its depth (m) makes out of the water, for a place with next to none (ASHORE_DRY),
+ * until it stands in no more than ASHORE_DEPTH of it; and from there it takes no step back in. (At the very edge of its
+ * depth it went in and out several times a second.)
+ */
+const DEPTH_SPARE = 0.15;
+const ASHORE_DEPTH = 0.5;
+const ASHORE_DRY = 0.25;
+/** Within this share of its gun's good range (botRange) a foe over the water is fought from the bank. */
+const OVER_WATER = 1.3;
 /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
 const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
@@ -3334,7 +3344,9 @@ export class BotBrain {
       wantFire = true;
     };
 
-    const ashore = this.outOfDepth(view) && this.state === 'engage' ? this.wayAshore(view) : null;
+    const ashore = this.outOfDepth(view) && this.state === 'engage' ? this.wayAshore(view, target) : null;
+    // Into deep water on purpose: to its objective, or to a foe its gun doesn't reach from the bank.
+    let wades = this.afloat;
     switch (this.state) {
       case 'engage':
       case 'cover':
@@ -3454,6 +3466,7 @@ export class BotBrain {
         const keeps = !!g?.stand && def?.kind !== 'melee';
         const go = g && !there && (keeps || (g.push && !this.berserker && (dist > 9 || g.run))) ? this.followPathTo(view, this.orderTarget(view, g), false) : null;
         const toFoe = go === null && !(keeps && there);
+        if (go !== null || !this.reachesOver(view, dist)) wades = true;
         if (this.berserker) {
           // Straight at them; sprint the long way in.
           if (dist > 7 && toFoe) moveYaw = this.followPathTo(view, t.pos, true);
@@ -3478,7 +3491,11 @@ export class BotBrain {
           if (this.spacing === 'close') {
             if (toFoe) moveYaw = this.followPathTo(view, t.pos, true);
             moveScale = press ? 1 : 0.75;
-            if (press && moveYaw !== null) doing = 'closeIn';
+            // (Not out of its depth for one its gun reaches from where it stands: it fights them from the bank.)
+            if (moveYaw !== null && !wades && this.deepAhead(view, moveYaw)) {
+              moveYaw = null;
+              strafe = true;
+            } else if (press && moveYaw !== null) doing = 'closeIn';
           } else if (this.spacing === 'back') backOff = true;
           else if (this.strafing) strafe = true;
           // Holding at range: crouch to steady the aim; snipers lie down.
@@ -4172,14 +4189,15 @@ export class BotBrain {
         doing = 'hazard';
       }
     }
-    // Any other step of a fight on foot that would take it into lava (its route's corner cut, closing in): the nearest way
-    // that doesn't, or it holds still this tick. (Not on a route outside a fight: those run 0.8 m off an edge, nearer than
-    // this looks, and turned away from it bots pushed against Sky Islands' parked aircraft.)
-    if (view.burnsAt && this.state === 'engage' && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight && me.grounded !== false) {
+    // Any other step of a fight on foot that would take it into lava (its route's corner cut, closing in), or out of its
+    // depth off the bank it fights from: the nearest way that doesn't, or it holds still this tick. (Not on a route
+    // outside a fight: those run 0.8 m off an edge, nearer than this looks, and turned away from it bots pushed against
+    // Sky Islands' parked aircraft.)
+    if ((view.burnsAt || (view.deepAt && !wades)) && this.state === 'engage' && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight && me.grounded !== false) {
       const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
       const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
       const way = Math.atan2(wx, wz);
-      const to = this.offLava(view, way);
+      const to = this.offLiquid(view, way, !wades);
       if (to !== way) {
         const speed = to === null ? 0 : hypot(wx, wz);
         this.moveX = Math.sin(to ?? 0) * speed;
@@ -8164,8 +8182,8 @@ export class BotBrain {
   private outOfDepth(view: BotWorldView): boolean {
     const me = view.self;
     const was = this.afloat;
-    // (On the rungs of a ladder out of it, still: it finishes the climb before it fights on.)
-    this.afloat = !me.riding && (me.climbing ? !!this.ashore?.to : !!view.deepAt?.(me.pos));
+    // (On the rungs of a ladder out of it, still: it finishes the climb before it fights on. And up its bank, till it stands well out.)
+    this.afloat = !me.riding && (me.climbing ? !!this.ashore?.to : !!view.deepAt?.({ ...me.pos, y: me.pos.y + (this.ashore?.to ? ASHORE_DEPTH - 1 : -DEPTH_SPARE) }));
     if (!this.afloat) this.ashore = null;
     else if (!was && this.path.length && !this.path.slice(Math.max(0, this.pathIndex - 1), this.pathIndex + 1).some((p) => view.deepAt!(p))) {
       this.path = [];
@@ -8175,19 +8193,42 @@ export class BotBrain {
     return this.afloat;
   }
 
-  /** Where a bot fighting out of its depth makes for: its order's goal, else the nearest dry place; null when that goal lies in the water itself, or no route leads out. */
-  private wayAshore(view: BotWorldView): Vec3 | null {
+  /** Whether its gun is good over `dist` m of water: not a melee weapon, nor one much too short. (A berserker goes in after them whatever it holds.) */
+  private reachesOver(view: BotWorldView, dist: number): boolean {
+    const def = this.heldDef(view);
+    return !!def && def.kind !== 'melee' && !this.berserker && dist <= def.botRange[1] * OVER_WATER;
+  }
+
+  /** Water out of its depth, or as good as, a step ahead along `yaw` (what it would stand on there, under what it stands on now). */
+  private deepAhead(view: BotWorldView, yaw: number): boolean {
+    const deep = view.deepAt;
+    const me = view.self.pos;
+    if (!deep) return false;
+    return HOLE_AHEAD.some((d) => {
+      const at = { x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d };
+      // (Any water there, from its feet to 4 m down? The ray only beside some.)
+      if (![1, 2, 3, 4, 5].some((k) => deep({ ...at, y: me.y - k }))) return false;
+      const down = view.physics.raycastWorld(at, { x: 0, y: -1, z: 0 }, LAVA_LOOK);
+      return deep({ ...at, y: at.y - (down ?? LAVA_LOOK) - DEPTH_SPARE });
+    });
+  }
+
+  /** Where a bot fighting out of its depth makes for: its order's goal, a foe on dry ground its gun doesn't reach from here, else the nearest dry place; null when that goal lies in the water itself, or no route leads out. */
+  private wayAshore(view: BotWorldView, foe: CombatantView | undefined): Vec3 | null {
     const goal = view.orderGoal?.pos;
     if (goal && view.deepAt!(goal)) return null;
     if (this.ashore && (view.tick < this.ashore.until || view.self.climbing)) return this.ashore.to;
     const me = view.self.pos;
     let to = goal && view.nav.reachable(me, goal) ? { ...goal } : null;
+    // (Over to a foe it goes all the way, not back to the bank behind it once its gun would reach.)
+    const over = !goal && !!foe && !this.reachesOver(view, horizontalDistance(me, foe.pos)) && !view.deepAt!(foe.pos) && view.nav.reachable(me, foe.pos);
+    if (over) to = { ...foe.pos };
     if (!to) {
-      const dry = view.nav.mainPlaces().filter((p) => horizontalDistance(p, me) < 60 && !view.deepAt!(p));
-      dry.sort((a, b) => horizontalDistance(a, me) - horizontalDistance(b, me));
-      to = dry.find((p) => view.nav.reachable(me, p)) ?? null;
+      const near = view.nav.mainPlaces().filter((p) => horizontalDistance(p, me) < 60 && !view.deepAt!(p));
+      near.sort((a, b) => horizontalDistance(a, me) - horizontalDistance(b, me));
+      to = near.find((p) => !view.deepAt!({ ...p, y: p.y + ASHORE_DRY - 1 }) && view.nav.reachable(me, p)) ?? near.find((p) => view.nav.reachable(me, p)) ?? null;
     }
-    this.ashore = { to, until: view.tick + TICK_RATE * 5 };
+    this.ashore = { to, until: view.tick + TICK_RATE * (over ? 20 : 5) };
     return to;
   }
 
@@ -9169,19 +9210,21 @@ export class BotBrain {
   }
 
   /**
-   * A step along `yaw` off sound ground onto a floor under lava: the way nearest to it that keeps off it (its own
-   * when that does), or null for none. For one burning already any way is right: the shortest out.
+   * A step along `yaw` off sound ground onto a floor under lava, or (`dry`) into water out of its depth: the way nearest
+   * to it that keeps off it (its own when that does), or null for none. For one burning already any way is right: the
+   * shortest out.
    */
-  private offLava(view: BotWorldView, yaw: number): number | null {
+  private offLiquid(view: BotWorldView, yaw: number, dry: boolean): number | null {
     const burns = view.burnsAt;
     const me = view.self.pos;
-    if (!burns || burns(me)) return yaw;
+    if (burns?.(me)) return yaw;
     const ahead = (a: number) =>
-      HOLE_AHEAD.some((d) => {
+      (dry && this.deepAhead(view, a)) ||
+      (!!burns && HOLE_AHEAD.some((d) => {
         const from = { x: me.x + Math.sin(a) * d, y: me.y + 0.5, z: me.z + Math.cos(a) * d };
         const down = view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, LAVA_LOOK);
         return down !== null && burns({ x: from.x, y: from.y - down.dist, z: from.z });
-      });
+      }));
     for (const turn of RUN_TURNS) if (!ahead(yaw + turn)) return yaw + turn;
     return null;
   }
