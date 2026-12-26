@@ -1,0 +1,18 @@
+{
+ "$comment": "Six more bare places furnished, as a proposal, not placed. Goes on top of steps-rooms-five.json and everything that list stands on. Every step's `what` begins with its group: to leave a place out, give its steps \"skip\": true. Group 6 needs the new gym.",
+ "steps": [
+  {"op": "place", "what": "1 DeVarne's stairs: paintings on the first landing", "pick": "prop:kit.school.pictures", "x": 39.6, "z": -35.46, "pos": [39.6, 5.5, -35.46], "facing": 0, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "1 DeVarne's stairs: the officers on the second", "pick": "prop:kit.school.pictures", "x": 48.4, "z": -35.46, "pos": [48.4, 9.5, -35.46], "facing": 0},
+  {"op": "place", "what": "1 DeVarne's stairs: a board of honours on the third", "pick": "prop:kit.sign.honours", "x": 41, "z": -35.45, "pos": [41, 13, -35.45], "facing": 0, "rowSelects": {"Variant": 3}},
+  {"op": "place", "what": "2 Wexcombe: a green sofa on the bare wall", "pick": "prop:kit.sofa.two_seat", "x": 68.9, "z": -88.8, "pos": [68.9, 0, -88.8], "facing": 90, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "2 Wexcombe: the green crest over it", "pick": "prop:kit.sign.crest_wall", "x": 68.54, "z": -88.8, "pos": [68.54, 1.15, -88.8], "facing": 90, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "3 DeVarne's west hall: a board of honours on the north wall", "pick": "prop:kit.sign.honours", "x": 39.9, "z": -68.55, "pos": [39.9, 1.05, -68.55], "facing": 180, "rowSelects": {"Variant": 2}},
+  {"op": "place", "what": "3 DeVarne's west hall: a blue sofa under it", "pick": "prop:kit.sofa.two_seat", "x": 39.9, "z": -68.95, "pos": [39.9, 0, -68.95], "facing": 180, "rowSelects": {"Variant": 2}},
+  {"op": "place", "what": "4 Room over the gate: the sand table where a drill is planned", "pick": "prop:kit.school.table", "x": 6.5, "z": -82.2, "pos": [6.5, 4, -82.2], "facing": 0, "rowSelects": {"Variant": 1}},
+  {"op": "place", "what": "4 Room over the gate: a red rug under it", "pick": "prop:kit.library.rug", "x": 6.5, "z": -81.6, "pos": [6.5, 4, -81.6], "facing": 90},
+  {"op": "place", "what": "4 Room over the gate: the map on the wall", "pick": "prop:kit.school.wall", "x": 11.89, "z": -78.2, "pos": [11.89, 4.95, -78.2], "facing": 270},
+  {"op": "place", "what": "5 Brennock's west hall: a chalkboard on the long wall", "pick": "prop:kit.board.chalk", "x": -36.56, "z": -71.6, "pos": [-36.56, 0.95, -71.6], "facing": 270},
+  {"op": "place", "what": "6 Gym's lobby: the trophy case on the brick", "pick": "prop:kit.cabinet.trophy", "x": 110.3, "z": 18.17, "pos": [110.3, 0, 18.17], "facing": 180},
+  {"op": "place", "what": "6 Gym's lobby: the school's crest in the floor", "pick": "prop:kit.sign.crest_floor", "x": 110.8, "z": 16, "pos": [110.8, 0, 16], "facing": 90}
+ ]
+}

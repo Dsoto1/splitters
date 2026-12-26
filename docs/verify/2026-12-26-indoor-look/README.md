@@ -1,6 +1,6 @@
 # INDOOR-LOOK: every room a player can stand in, looked at
 
-26 December 2026, Architecture session, for lane B's lead. Nothing is on the map. The five worst rooms have a list now: [FIVE-ROOMS.md](FIVE-ROOMS.md).
+26 December 2026, Architecture session, for lane B's lead. Nothing is on the map. The five worst rooms and six more places have lists now: [FIVE-ROOMS.md](FIVE-ROOMS.md).
 
 The map: a copy with all lists laid (`halls rest`), then `steps-gatehouse.json` and `steps-aldergrove-landing.json`. A script cut the inside of the campus into rooms from the floor a player can stand on (373 of over 3 m², some
 of them porches), and set one to several cameras in each of the 348 of over 4 m²: 528 pictures, and 134 more of the largest rooms ([1](large-rooms-1.jpg), [2](large-rooms-2.jpg), [3](large-rooms-3.jpg), [4](large-rooms-4.jpg)). High, noon, from this container (software). The label on a tile: room and picture number, then (x, height of the floor, z).
