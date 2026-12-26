@@ -107,6 +107,13 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `kinds.mts` | how often each kind of prop stands on the map; with a pattern, where | `… kinds.mts <tree> <map> [pattern]` | 4 s |
 | `heights.mts` | does what a list sets down stand on its floor (`**` = no) | `… heights.mts <tree> <map> <list.json>` | 4 s |
 | `aisle.mts` | what the chapel's middle aisle lets people see: the line along it, who sees the start in it, how far one sees in from outdoors | `… aisle.mts <map> …` | 40 s a map |
+| `starts.mts` | can a body of each size stand at every fixed start and walk off | `… starts.mts <map>…` | 20 s a map |
+| `course.mts` | the drill course: over all twelve obstacles on eleven lines, along the balancing logs and over them from the side | `… course.mts <map> <old\|a> <size>` | 25 s |
+| `over.mts` | off the tower's deck, along the footpath through the course's gap (and single obstacles) | `OBST='[]' DROP='[-180.4,7.5,72.8,0]' PATHX=-138.9 … over.mts <map> <size>` | 15 s |
+| `sight.mts` | which of the fixed starts a player on the tower's deck sees (leaves hide nobody) | `… sight.mts <map>=0,-0.4,112` (how far the tower stands from its first place) | 10 s a map |
+| `drives.mts` | a bot at the wheel round the north-west junction, eight drives | `… drives.mts <map> <troop_buggy\|hauler\|speeder>` | 20 s |
+| `drives-home.mts` | a bot at the wheel of each vehicle from where it stands to 14 places | `… drives-home.mts <map>` | 3 min |
+| `course-move.mjs` | writes step 79 from the maps before step 41 and after step 42 | `node course-move.mjs <before> <after> <list out> ['{"line":[[x,y],[x,y]],…}']` | 1 s |
 | `samebag.py` | what differs between two map files, whatever the order | `python3 samebag.py a.json b.json` | 1 s |
 | `phone.sh` | draws, triangles and materials of 34 views on Low at a phone's size, map beside map | build once: `cd <tree>/packages/client && node node_modules/vite/bin/vite.js build --outDir <build>`; then `phone.sh <build> <port> <out folder> today=<map> new=<map>` | build 4 min and 1.3 GB; 8 min a map |
 
