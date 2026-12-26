@@ -295,7 +295,8 @@ html.touch #menu .collection.tt-design :is(.d-back, .d-who) { outline-offset: -2
   #menu .tt-design .c-tab.on { clip-path: polygon(11.3px 0, 100% 0, calc(100% - 11.3px) 100%, 0 100%); }
   /* (Without room its word goes: it wraps, and the second line isn't seen.) */
   #menu .tt-design .c-count { flex: 0 1 auto; height: 1em; overflow: hidden; font-size: 12px; text-align: right; white-space: normal; }
-  #menu .tt-design .c-stage { position: relative; top: auto; right: auto; width: 100vw; height: min(calc(100vw * 317 / 390), 78vh); margin: 9px -13.3px 0; }
+  /* (In a window nearly as wide as high, an opened Fold, it leaves a whole row of portraits in view.) */
+  #menu .tt-design .c-stage { position: relative; top: auto; right: auto; width: 100vw; height: min(calc(100vw * 317 / 390), 78vh); height: min(calc(100vw * 317 / 390), 78vh, max(300px, calc(100svh - 197px - var(--c-tile) * 101.5 / 116.7))); margin: 9px -13.3px 0; }
   #menu .tt-design .c-dusk { inset: 0; -webkit-mask: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); mask: linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); background: linear-gradient(180deg, #051122 58%, #0a1a2a 66%, #0b1423); }
   #menu .tt-design .painted .c-dusk { background: radial-gradient(38% 42% at 77% 40.2%, rgb(100 87 51 / 0.9), rgb(100 87 51 / 0.45) 50%, transparent), linear-gradient(180deg, #051122 58%, #0a1a2a 66%, #0b1423); }
   #menu .tt-design .c-art { -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.84), #000 18%, #000 38%, rgb(0 0 0 / 0.21) 68%, rgb(0 0 0 / 0.19)); mask: linear-gradient(90deg, rgb(0 0 0 / 0.84), #000 18%, #000 38%, rgb(0 0 0 / 0.21) 68%, rgb(0 0 0 / 0.19)); }
