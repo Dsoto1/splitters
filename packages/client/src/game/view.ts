@@ -257,17 +257,17 @@ import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts'
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
-import { FirstPersonBodyRig } from './firstPersonBody.ts';
+import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
-import { GUN_LENS, gunLens } from './gunLens.ts';
+import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
 import { SHIELD_BASH_SECONDS, SHIELD_WINDOW_MASK, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
 import { drawShieldWear, scaleShieldModel, shieldDebrisColour, wearStageOf } from './shieldWear.ts';
 import { scaleWeaponModel } from './weaponScale.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
-import { CLIP_NAME, attachOptic, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
+import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
@@ -2759,6 +2759,7 @@ export class GameView {
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
+    if (ownBody && this.fpMode === 'body') cutAhead(this.scene, ownBody, this.seats.length);
     const sharpOwn = ownBody && this.charTextures ? this.charTextures.prepare(ownBody.meshes) : Promise.resolve(0);
     // Roulette: outlined and glowing too, so the first outline or jackpot in play builds nothing.
     if (this.auraWarm)
@@ -2772,8 +2773,12 @@ export class GameView {
     // Each gun as the pickup it becomes when somebody drops it, one of a batch (pickupBatch.ts): asked for that shader too
     // (the first molotov on the ground built three).
     for (const g of held) for (const m of g?.getChildMeshes() ?? []) if (m instanceof InstancedMesh) this.pickupsToBe.add(m.sourceMesh);
-    // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both.
-    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.add(m);
+    // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both; the
+    // sight it carries too. (The lens follows the gun in your hands: none yet in a match that starts in the plane.)
+    const lensed = WEAPONS_BY_SLOT.filter((w) => hasGunLens(w) && guns.includes(w.view.model));
+    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.set(m, lensed.some((w) => g.name.startsWith(`prewarm_gun_${guns.indexOf(w.view.model)}_`)));
+    const sight = lensed.some((w) => standsOnGun(opticFor(w, this.pickSlot))) ? warmOpticBody(this.scene, this.viewRoot) : null;
+    if (sight) this.gunsToAim.set(sight, true);
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
     filesIn();
     if (this.scene.isDisposed) return 0;
@@ -2801,6 +2806,7 @@ export class GameView {
     }
     this.pickupsToBe.clear();
     this.gunsToAim.clear();
+    sight?.dispose();
     endAuras();
     for (const ch of [...made, arms]) ch?.dispose();
     for (const g of held) g?.dispose();
@@ -2819,8 +2825,8 @@ export class GameView {
 
   /** The guns' shared meshes while the warm-up runs: asked for the shader of a pickup's batch too (askedAsDrawn.ts). */
   private readonly pickupsToBe = new Set<Mesh>();
-  /** The copies of them held as your own, at the hip: asked for the shader of full aim too. */
-  private readonly gunsToAim = new Set<Mesh>();
+  /** The copies of them held as your own: asked as at the hip and as at full aim (true: the gun's lens is for it). */
+  private readonly gunsToAim = new Map<Mesh, boolean>();
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
   prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;
@@ -5919,7 +5925,7 @@ export class GameView {
       a.weaponSlot = -1;
       a.weaponNode?.dispose();
       a.weaponNode = undefined;
-      fp = { a, rig: new FirstPersonBodyRig(this.scene, anim.ch, anim, a.root), vel: { x: 0, z: 0 } };
+      fp = { a, rig: new FirstPersonBodyRig(this.scene, anim.ch, anim, a.root, this.seats.length), vel: { x: 0, z: 0 } };
       this.fpBody = fp;
       if (this.viewmodel && this.viewWeapon) anim.gripExternal(this.viewmodel, this.heldHold(getWeapon(this.viewWeapon)), this.soloFor(this.viewWeapon));
       // Your own arms aren't needed while the body holds the gun.
