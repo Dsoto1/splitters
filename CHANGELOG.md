@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a building that stands half a cell off the grid turns together with the props and buildings picked with it; before, they came out metres apart.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.

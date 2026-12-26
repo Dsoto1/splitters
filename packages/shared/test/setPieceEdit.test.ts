@@ -132,6 +132,35 @@ describe('set pieces: commands and undo', () => {
     expect(gone.classicStructure.tiles.some((t) => t.id === tile.id)).toBe(false);
   });
 
+  it('a structure half a cell off the grid turns as one with what is picked beside it (TURN-TOGETHER)', () => {
+    // Where the anchors stand on the map, in metres: a turn keeps every distance.
+    const at = (p: SetPiecePlacement): [number, number] => [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4];
+    const far = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+    for (const bay of [[1, 0], [0, 1], [1, 1], [0, 0]] as [number, number][]) {
+      const doc = base();
+      const p = (id: string, x: number, y: number, b?: [number, number]): SetPiecePlacement => ({ id, piece: 'setpiece.bus_shelter', x, y, z: 0, rotation: 0, mirror: false, ...(b ? { bay: b } : {}) });
+      doc.setPieces = [p('hut_1', 0, 0, bay), p('hut_2', 3, 1, [1, 0])];
+      doc.entities.push({ id: 'crate_1', kind: 'prop', model: 'kit.crate.wood', position: [9.5, 0, 2], yaw: 0, scale: 1 } as MapEntity);
+      const crate = (d: MapDocument) => { const e = d.entities.find((x) => x.id === 'crate_1')!.position; return [e[0], e[2]]; };
+      for (const setPieces of [['hut_1'], ['hut_1', 'hut_2']]) {
+        const sel = { tiles: [], entities: ['crate_1'], setPieces };
+        const spots = (d: MapDocument) => [crate(d), ...setPieces.map((id) => at(d.setPieces!.find((x) => x.id === id)!))];
+        const before = spots(doc);
+        let d = doc;
+        for (let turn = 1; turn <= 4; turn++) {
+          d = applyCommand(d, ok(rotateCommand(d, sel)));
+          const now = spots(d);
+          for (let i = 0; i < now.length; i++) for (let j = 0; j < i; j++) expect(far(now[i]!, now[j]!), `${bay} ${setPieces} turn ${turn}`).toBeCloseTo(far(before[i]!, before[j]!), 2);
+        }
+        // (Two of them turn about the middle between them, to a half cell: the pair may end a cell further on.)
+        if (setPieces.length === 1) expect(d.setPieces).toEqual(doc.setPieces);
+        // Alone, a structure stays where it stands.
+        const alone = applyCommand(doc, ok(rotateCommand(doc, { tiles: [], entities: [], setPieces: ['hut_1'] }))).setPieces![0]!;
+        expect([at(alone), alone.rotation]).toEqual([at(doc.setPieces![0]!), 1]);
+      }
+    }
+  });
+
   it('explode: the placement becomes its parts, as ordinary pieces with the same ids; one undo puts it back', () => {
     const { doc, placement } = place(base(), 'setpiece.carriageway_2', 4, 4, 0, 3, true);
     const played = expandSetPieces(doc, library).map;

@@ -329,8 +329,12 @@ export function yawStep(kind: MapEntity['kind'] | 'tile', fine = false): number 
 export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, opts: { fine?: boolean; library?: SetPieceLibrary; angle?: number } = {}): EditCommand | { error: string } {
   const { tiles: selTiles, entities, setPieces } = selected(doc, sel);
   if (!selTiles.length && !entities.length && !setPieces.length) return { error: 'nothing selected' };
-  // Set pieces turn like tiles: about a cell, by quarter turns (each about its anchor when it turns alone).
-  const tiles = [...selTiles, ...setPieces.map((p) => ({ id: p.id, tile: '', x: p.x, y: p.y, z: p.z, rotation: p.rotation }) as TilePlacement)];
+  // Set pieces turn like tiles: about a cell, by quarter turns (each about its anchor when it turns alone); a structure's
+  // anchor may stand half a cell east or north of its cell (`bay`, format v60).
+  const anchor = (p: { x: number; y: number; bay?: [number, number] | undefined }): [number, number] => [p.x + (p.bay?.[0] ?? 0) / 2, p.y + (p.bay?.[1] ?? 0) / 2];
+  const tiles = [...selTiles.map(anchor), ...setPieces.map(anchor)];
+  /** Everything picked that takes whole cells only: tiles, and set pieces that no half cell is stored for. */
+  const whole = selTiles.length > 0 || setPieces.some((p) => !p.bay);
   const { cellSize } = doc.classicStructure;
   const ids = new Set(entities.map((e) => e.id));
   const movers = entities.filter((m): m is Extract<MapEntity, { kind: 'mover' }> => m.kind === 'mover' && [...m.blocks, ...(m.props ?? [])].every((id) => ids.has(id)));
@@ -350,12 +354,13 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     if (gridBound && Math.abs(angle - Math.round(angle / (Math.PI / 2)) * (Math.PI / 2)) > 1e-6) return { error: 'tiles, set pieces, zones and liquids turn in quarter turns' };
     if (oneBuild) pivot = [movers[0]!.position[0], movers[0]!.position[2]];
     else if (tiles.length) {
-      // About a cell (or a cell corner) so every tile lands on a whole cell.
-      const xs = tiles.map((t) => t.x);
-      const ys = tiles.map((t) => t.y);
+      // About a cell (or a cell corner) so every tile lands on a whole cell; structures alone, on a half one too.
+      const xs = tiles.map((t) => t[0]);
+      const ys = tiles.map((t) => t[1]);
       let cx = (Math.min(...xs) + Math.max(...xs)) / 2;
       let cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      if (!Number.isInteger(cx * 2) || Number.isInteger(cx) !== Number.isInteger(cy)) [cx, cy] = [Math.floor(cx), Math.floor(cy)];
+      if (whole && (!Number.isInteger(cx * 2) || !Number.isInteger(cy * 2) || Number.isInteger(cx) !== Number.isInteger(cy))) [cx, cy] = [Math.floor(cx), Math.floor(cy)];
+      else if (!whole) [cx, cy] = [Math.floor(cx * 2) / 2, Math.floor(cy * 2) / 2];
       pivot = [cx * cellSize, cy * cellSize];
     } else {
       const xs = entities.map((e) => e.position[0]);
@@ -383,7 +388,14 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     return { x: Math.round(wx / cellSize), y: Math.round(wz / cellSize), rotation: ((((rotation + quarters) % 4) + 4) % 4) as Rotation };
   };
   const rotated = selTiles.map((t) => ({ ...t, ...turn4(t.x, t.y, t.rotation) }));
-  const turnedPieces = setPieces.map((p) => ({ ...p, ...turn4(p.x, p.y, p.rotation) }));
+  const turnedPieces = setPieces.map((p): SetPiecePlacement => {
+    if (!p.bay) return { ...p, ...turn4(p.x, p.y, p.rotation) };
+    const [ax, ay] = anchor(p);
+    const [wx, wz] = about(ax * cellSize, ay * cellSize);
+    const [hx, hy] = [Math.round((wx / cellSize) * 2), Math.round((wz / cellSize) * 2)];
+    const [x, y] = [Math.floor(hx / 2), Math.floor(hy / 2)];
+    return { ...p, x, y, bay: [hx - x * 2, hy - y * 2], rotation: turn4(p.x, p.y, p.rotation).rotation };
+  });
   const check = checkLayout(doc, { tiles: rotated, setPieces: turnedPieces }, [], catalog, opts.library);
   if (!check.ok) return { error: check.reason };
 
