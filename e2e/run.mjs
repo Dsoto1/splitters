@@ -21856,7 +21856,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk', 'roomdoor'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -21883,7 +21883,7 @@ const FLASHING_PARTS = {
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
-  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'] },
+  flashingSplit5: { splitNight: ['nailsplit', 'mountsplit'], splitDay: ['roomdoor'] },
 };
 
 /**
@@ -22275,6 +22275,49 @@ const FLASHING_DAY = {
         seen: () => page.evaluate(() => ({ inside: +window.__eyeOut.inside.toFixed(3), outMax: +Math.max(0, ...window.__eyeOut.out).toFixed(3), outLast: +(window.__eyeOut.out.at(-1) ?? 0).toFixed(3), outFrames: window.__eyeOut.out.length })),
         // Adapted to the room; off: bright for a moment out in the sun; on: never above normal there.
         sees: (on, s) => s.inside > 1.08 && s.outFrames > 15 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
+      },
+      // Rooms leave the sun out on Low (game/roomSun.ts): what you hold, and everybody else, eases between the sun and a
+      // room's light. The worst of it: four times in two seconds through the tunnel's mouth at a sprint (8 m/s, 3 m either
+      // side of it), another person always on the other side going the other way (with two players: the second one too,
+      // looking at the first). Each view's hands go by where that player is.
+      {
+        name: 'roomdoor',
+        label: "running in and out through a tunnel's mouth by day, someone else the other way (the sun leaving hands and people in a room)",
+        weapon: 'core.arc_caster',
+        me: [24, 0, -13],
+        look: { yaw: Math.PI, pitch: 0 },
+        look2: { yaw: 0, pitch: 0 },
+        bots: [[23, 0, -19]],
+        two: [25, 0, -19],
+        before: async () => {
+          await stage({ me: [24, 0, -13], bots: [[23, 0, -19]], two: [25, 0, -19] });
+          await step(45);
+          await page.evaluate(() => (window.__roomDoor = []));
+        },
+        at: Object.fromEntries(
+          Array.from({ length: 60 }, (_, f) => [
+            f,
+            async () => {
+              const t = ((8 * f) / 30) % 12;
+              const z = -13 - (t < 6 ? t : 12 - t);
+              await stage({ me: [24, 0, z], bots: [[23, 0, -32 - z]], two: [25, 0, -32 - z] });
+              await page.evaluate(() => {
+                const v = window.__cs.view;
+                window.__roomDoor.push(v.seats.map((s) => v.roomSun?.valueOf(s.viewRoot) ?? -1));
+              });
+            },
+          ]),
+        ),
+        // The hands' share of the room in each view: it moves, by no more a frame than its rate (0.9 a second), and two views' differ.
+        seen: () =>
+          page.evaluate(() => {
+            const d = window.__roomDoor;
+            const of = (i) => d.map((x) => x[i]);
+            const swing = d[0].map((_, i) => +(Math.max(...of(i)) - Math.min(...of(i))).toFixed(2));
+            const step = Math.max(...d[0].map((_, i) => Math.max(...of(i).slice(1).map((v, k) => Math.abs(v - d[k][i])))));
+            return { views: d[0].length, swing, step: +step.toFixed(3), apart: d[0].length > 1 ? +Math.max(...d.map((x) => Math.abs(x[0] - x[1]))).toFixed(2) : null };
+          }),
+        sees: (_on, s) => s.swing.every((x) => x > 0.2) && s.step < 0.07 && (s.views < 2 || s.apart > 0.2),
       },
       // Pickups' floor glows on white tiles by day, as High graphics draws them, dropped as the recording starts (so it
       // holds them coming up, as the night `loot` moment does). Then the rings must read: each ring's WCAG contrast

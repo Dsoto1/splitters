@@ -5,6 +5,7 @@ import { isSwing } from './eventClip.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
+import { RoomSun } from './roomSun.ts';
 import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
 import { weaponsReflectSky } from './weaponFinish.ts';
 import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
@@ -1530,6 +1531,7 @@ export class GameView {
     if (perfOn('askdrawn')) {
       const dress = () => {
         dressNewMaterials(this.scene);
+        this.roomSun?.dress();
         this.atmosphere?.sortNew();
       };
       askAsDrawn(this.scene, { dress, batched: this.pickupsToBe, stretched: this.gunsToAim });
@@ -1671,6 +1673,9 @@ export class GameView {
     const sun = new DirectionalLight('sun', new Vector3(-0.4, -1, 0.3), this.scene);
     this.sunLight = sun;
     sun.intensity = 0.6;
+    // Low has no sun shadows: rooms leave the sun out by the place instead (roomSun.ts; before any material compiles).
+    const gl = this.scene.getEngine() as { isWebGPU?: boolean; webGLVersion?: number };
+    if (loadGraphicsQuality() === 'low' && (perfOn('roomsun') || perfOn('roomceil')) && !gl.isWebGPU && (gl.webGLVersion ?? 1) >= 2) this.roomSun = new RoomSun(this.scene, sun, hemi, perfOn('roomsun'), perfOn('roomceil'));
 
     // Splats aren't laid on what you hold.
     this.splats.exclude = [this.viewRoot];
@@ -2324,6 +2329,7 @@ export class GameView {
     } catch {
       this.physics = null;
     }
+    this.roomSun?.setLevel([...boxes, ...blockBoxes(doc)]);
     const blood = doc.blood ?? DEFAULT_BLOOD;
     this.blood.setLook(blood.color, blood.amount);
     this.scenario.surface = (m, t) => styler.surfaceMaterial(doc, m, t);
@@ -8396,6 +8402,17 @@ export class GameView {
     }
   }
 
+  /** Rooms without the sun on Low (roomSun.ts). */
+  roomSun: RoomSun | null = null;
+  /** Who moves through rooms: every character at the chest, and what each seat holds, at its own eye. */
+  private *roomMovers(): Generator<readonly [TransformNode, Vec3]> {
+    for (const a of this.avatars.values()) yield [a.root, { x: a.root.position.x, y: a.root.position.y + 0.9, z: a.root.position.z }];
+    for (const s of this.seats) {
+      const eye = s.camera.globalPosition;
+      yield [s.viewRoot, eye];
+      if (s.viewRoot2) yield [s.viewRoot2, eye];
+    }
+  }
   /** Rooms without lamp light (phones on Low): see render. */
   indoorFill: IndoorFill | null = null;
   /** The sky's reflections on metal and glossy surfaces (Medium and High; skyEnvironment.ts). */
@@ -8421,7 +8438,8 @@ export class GameView {
       else this.propBatches.update(cam.globalPosition);
     }
     // Phones on Low draw no lamp light: rooms get a brighter sky light under a roof instead (indoorFill.ts).
-    if (this.scenario.lampsDropped && this.hemi && cam) {
+    if (this.roomSun && cam) this.roomSun.update(now, this.roomMovers());
+    if (this.scenario.lampsDropped && this.hemi && cam && !this.roomSun?.fills) {
       this.indoorFill ??= new IndoorFill(this.hemi, () => {
         const at = cam.globalPosition;
         return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
