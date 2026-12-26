@@ -1898,7 +1898,8 @@ export class NavWorld {
       if (toGoal[i]) return NO_ESCAPE;
       safe = toMain[i] === 1;
     }
-    const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || toMain[poly] === 1);
+    // (Nor from such ground into deep water: a lake with ways out up its banks routes back too, bedExits.ts.)
+    const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || (toMain[poly] === 1 && !this.deepPolys().has(poly)));
     const goalComp = this.routesNow().comp[goalIdx]!;
     const spot = `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`;
     const key = `${on ? s.nearestRef : spot}>${goalComp}${kind ? `:${kind}` : ''}`;

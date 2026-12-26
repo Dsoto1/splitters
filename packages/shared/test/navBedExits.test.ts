@@ -41,4 +41,10 @@ describe('a lake with steep banks', () => {
     expect(ways(lake(45, null))).toEqual({ out: false, into: false });
     expect(ways(lake(45, 'lava'))).toEqual({ out: false, into: false });
   });
+  it('is no place to hop into from the shore, though it leads back out now', () => {
+    const { nav, physics } = mapNavigation(lake(45, 'water'));
+    expect(nav.escapes({ x: 15.8, y: 0, z: 0 }, { x: 3, y: -3, z: 2 }, () => true)).toEqual([]);
+    physics.free();
+    nav.destroy();
+  });
 });
