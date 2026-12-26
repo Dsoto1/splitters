@@ -2620,7 +2620,7 @@ export class GameSession {
     const mode = this.rules?.mode;
     const here = this.map?.metadata.id;
     if (!mode || !here) return;
-    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot && !p.sp).length);
+    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => isPerson(p) && !p.sp).length);
     const next = nextPoolMap(r.pool(mode), here, people);
     const map = next ? await r.load(next) : null;
     if (this.closed || this.travel) return;
@@ -2645,7 +2645,7 @@ export class GameSession {
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
-    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot).length);
+    const people = Math.max(1, (this.lastRoster ?? []).filter(isPerson).length);
     const ahead = r.list.upcomingEntries().flatMap((e) => r.pool(e.mode).filter((c) => c.map === e.map));
     const options = pickVoteOptions({ rotation: ahead, suite: r.pool(this.rules.mode), current: this.map.metadata.id, people });
     if (options.length < 2) return false;
@@ -2741,7 +2741,7 @@ export class GameSession {
     const wait = Math.max(1000, ((this.rules?.intermissionTicks ?? 300) / TICK_RATE) * 1000 - 1500);
     let map = await r.load(up.entry.map);
     // Past maps too small for the people here (the mode's player cap: MapMaker's, else the automatic one).
-    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot && !p.sp).length);
+    const people = Math.max(1, (this.lastRoster ?? []).filter((p) => isPerson(p) && !p.sp).length);
     for (let tries = r.list.entries.length; map && tries > 1 && mapPlayerCaps(map, up.entry.mode).max < people; tries--) {
       r.list.advance();
       up = r.list.peek()!;
@@ -2928,7 +2928,7 @@ export class GameSession {
     const others = ids.map(() => 0);
     let you: number | null = null;
     for (const p of players) {
-      const i = p.bot || p.sp || p.team === null ? -1 : ids.indexOf(p.team);
+      const i = !isPerson(p) || p.sp || p.team === null ? -1 : ids.indexOf(p.team);
       if (i < 0) continue;
       if (p.slot === this.slot) you = i;
       else others[i]!++;
