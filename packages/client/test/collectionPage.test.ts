@@ -244,6 +244,9 @@ describe('who is shown', () => {
 
   it('in a window of another size the list stays at the one shown, or else at who stood first in it', () => {
     const list = one('.char-grid');
+    // (As in a browser: never over its top, and not at all while it isn't laid out.)
+    let down = 0;
+    Object.defineProperty(list, 'scrollTop', { get: () => (list.clientWidth ? down : 0), set: (to: number) => list.clientWidth && (down = Math.max(0, to)) });
     const scrolled = (to: number) => {
       list.scrollTop = to;
       list.dispatch('scroll');
@@ -264,9 +267,30 @@ describe('who is shown', () => {
     press(tile(ZIGGY));
     scrolled(480);
     expect(turned(2, 650, 320)).toBe(tile(ZIGGY).offsetTop - 160);
+    // The menu away for a match, and back: as it was, in a browser that forgets where a hidden list stood too.
+    for (const t of all('.char-tile')) Object.assign(t, { offsetTop: 0, offsetHeight: 0 });
+    Object.assign(list, { clientWidth: 0, clientHeight: 0 });
+    sizes.find((x) => x.of === list)!.tell();
+    down = 0;
+    expect(turned(2, 650, 320)).toBe(160);
     // A phone turned on its side is lower: whole in view all the same.
-    scrolled(160);
     expect(turned(1, 320, 200)).toBe(tile(ZIGGY).offsetTop + 148 + 4 - 200);
+    // Juno searched for, the search cleared again: the list is at its top, and stays there.
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    const searched = (words: string) => {
+      one('#char-search').value = words;
+      one('#char-search').dispatch('input');
+    };
+    searched('juno');
+    tile(JUNO).offsetTop = 4;
+    for (const f of frames.splice(0)) f();
+    searched('');
+    layOut(1);
+    Object.assign(list, { clientHeight: 200 });
+    for (const f of frames.splice(0)) f();
+    vi.stubGlobal('requestAnimationFrame', none);
+    expect(turned(2, 650, 320)).toBe(0);
   });
 
   it('a row of variants wider than its place fades at the end where more of them are, and has the one shown in view', () => {

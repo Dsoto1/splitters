@@ -260,6 +260,7 @@ export function characterList(o: CharacterListOptions): CharacterList {
     empty.textContent = o.kept.favsOnly && !favs.size ? 'No favourites yet: the star on a portrait keeps one here.' : `No characters match${q ? ` "${o.kept.query.trim()}"` : ''}${o.kept.favsOnly ? ' among your favourites' : ''}.`;
     reach();
     say();
+    requestAnimationFrame(keep);
   };
   const fromTop = () => {
     stop();
@@ -407,8 +408,10 @@ export function characterList(o: CharacterListOptions): CharacterList {
   // A window of another size (a turned phone) has other rows: that portrait stays where it was in the list.
   let width = 0;
   let stay: { t: Tile; down: number } | undefined;
+  /** (After whatever moves the list or changes who is in it, once that is laid out.) */
   const keep = () => {
-    const t = box.clientWidth === width ? inSight() : undefined;
+    // (0 wide: the whole menu is away, for a match. Back from it the list stands where it stood, whatever the browser kept.)
+    const t = width && box.clientWidth === width ? inSight() : undefined;
     if (t) stay = { t, down: t.box.offsetTop - box.scrollTop };
   };
   box.addEventListener('scroll', keep, { passive: true });
