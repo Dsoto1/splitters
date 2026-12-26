@@ -1,6 +1,13 @@
 # LADDER-FOOT-HIGH: how far under its foot a ladder should take a person
 
-Core-feel session, 26 December 2026. Measured on main 3a606c4e2; the trial ran in a throwaway copy. No product code is changed.
+Core-feel session, 26 December 2026. The count and the trial ran on main 3a606c4e2, in a throwaway copy.
+
+**Built, 26 December, after the lead's yes: `wip/ladder-foot` dcb246cca, one commit on main 763c8949c. No check yet.** What it showed:
+
+- **Tests:** five new ones failed before and pass now: walking in, walking past, ladders above each other, and the player's page and the host agreeing at 100, 200 and 300 ms (no corrections). 126 tests in ten neighbouring files pass, type checks are clean.
+- **One thing the trial had missed:** in a shaft with one ladder above another, the longer reach could take the upper one. A ladder one stands at now goes before one overhead.
+- **The 157 ladders again:** the 147 on public maps, old mover against new over about 73,000 walks: 141 are the same step for step. The other six are the ones over water on `iron_tide`, and there it helps swimmers: swimming up and forward, 144 of 162 get on deck instead of 143, in 2.0 s instead of 2.2 (median); swimming up for a second, then forward, 144 instead of 134.
+- **Bots:** ten matches of 4 minutes with 16 bots, same seeds (`iron_tide` six, `express_lobby` two, `iron_maw` two, about 1,200 climbs): old and new are identical to the last bit. A row on `flatpack_depot` was cut off by my time limit and is not counted.
 
 **Proposal: 0.75 m instead of 0.2 m, with one more rule: under its foot a ladder takes only a person who walks into it facing it, in the air too.** For MapMaker's warning that means: warn when the ground in front of a ladder lies more than 0.75 m under its foot.
 
@@ -14,7 +21,7 @@ Core-feel session, 26 December 2026. Measured on main 3a606c4e2; the trial ran i
 | 0.2 to 0.7 m | 2, both on the new `jungle_steps` |
 | over water | 6, all on `iron_tide` |
 
-No ladder on a public map hangs over lower ground, so none hangs high on purpose. **The longer reach changes nothing on a public map today.** It is for maps people make from here on.
+No ladder on a public map hangs over lower ground, so none hangs high on purpose. **The longer reach changes nothing for people walking on a public map today.** It is for maps people make from here on.
 
 ## The trial
 
@@ -36,7 +43,7 @@ No ladder on a public map hangs over lower ground, so none hangs high on purpose
 
 ## Swimmers
 
-On `iron_tide`'s six ladders a swimmer who only goes forward passes under the ladder in all sizes: the feet hang about 1.3 m under its foot. Holding jump, which swims up, gets one out in about 2 seconds on all six in all sizes. A reach of 0.8 or 1.2 m did not change going forward at the one ladder I tried. So the proposal does nothing for swimmers, and needn't.
+On `iron_tide`'s six ladders a swimmer who only goes forward passes under the ladder in all sizes: the feet hang about 1.3 m under its foot. Holding jump, which swims up, gets one out in about 2 seconds on all six in all sizes. A reach of 0.8 or 1.2 m did not change going forward at the one ladder I tried. So I expected nothing for swimmers; built, it helps those who swim up as well (above).
 
 ## The bots (lane A's)
 
