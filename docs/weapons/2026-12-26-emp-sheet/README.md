@@ -11,7 +11,8 @@
 4. **Two players**, one of each team, both firing at the buggy: charged; the orbs; the burst; off.
 5. **Four players**, the same. Player 2 is alone against the other three. Their one pulse jams player 1; players 3 and 4
    are not reached (6 m, and the buggy stands between).
-6. (Follows: the night set again with Reduce flashing off.)
+6. **By night with Reduce flashing off**, the nine of sheet 2 again. The red at the edge of the burst's picture is the
+   ordinary hurt sign: your own burst costs you 5 health.
 
 ## 7: the eight sounds
 
