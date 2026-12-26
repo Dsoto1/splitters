@@ -7,3 +7,5 @@ How it is judged:
 2. **A start is named** if at least five who arrived there were killed within 5 s and that is more than 5 % of its arrivals.
 3. **A halting place is named** if bots got stuck there (within 2.5 m) at least ten times in the 48 matches and at least three times as often as today.
 4. **At once, without waiting for the end:** a way that doesn't stand, a start that shuts anyone in, a flag nobody can take, a match that breaks off.
+
+**Added after seeds 1 to 16, before the fresh ones (07:14 UTC):** seen on them were the west's share of kills in CTF (51.9 to 49.9 %) and, not on the list above but too large to pass over, how often a flag is taken in CTF (1.75 to 5.94 times a match). Both are played again on seeds 17 to 32, CTF on both maps, and count only if the interval leaves out zero there too, in the same direction.
