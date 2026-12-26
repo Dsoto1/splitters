@@ -13024,23 +13024,30 @@ async function iphoneRejoin(browser) {
   const mine = () => page.evaluate(() => {
     const me = window.__cs.roster()?.find((p) => p.slot === window.__cs.slot);
     const sc = window.__cs.scores().find((x) => x.s === window.__cs.slot);
-    return { slot: window.__cs.slot, name: me?.name, kills: sc?.k ?? 0, deaths: sc?.d ?? 0 };
+    return { slot: window.__cs.slot, name: me?.name, kills: sc?.k ?? 0, deaths: sc?.d ?? 0, left: Math.round(window.__cs.timeLeft()) };
   });
-  // A score to keep: the server's bots usually find a player standing still within a few seconds.
-  await page.waitForFunction(() => (window.__cs.scores().find((x) => x.s === window.__cs.slot)?.d ?? 0) > 0, null, { timeout: T(30000) }).catch(() => {});
-  const before = await mine();
-  const kept = await page.evaluate(() => sessionStorage.getItem('tiletrigger.liveMatch'));
+  const reloaded = async () => {
+    // A score to keep: the server's bots usually find a player standing still within a few seconds.
+    await page.waitForFunction(() => (window.__cs.scores().find((x) => x.s === window.__cs.slot)?.d ?? 0) > 0, null, { timeout: T(30000) }).catch(() => {});
+    const before = await mine();
+    const kept = await page.evaluate(() => sessionStorage.getItem('tiletrigger.liveMatch'));
+    // The reload lands on the plain address: no ?autojoin, the tab's memory alone brings it back.
+    await page.evaluate(() => history.replaceState(null, '', '/'));
+    await page.reload();
+    const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+    await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
+    // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
+    const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
+    return { before, kept, banner, after: back ? await mine() : null };
+  };
+  // (The flows' server plays match after match, 15 kills each. One that begins between the two looks puts every score back
+  // to nothing; its clock tells, which only runs down within a match. Then the reload is asked for once more.)
+  let seen = await reloaded();
+  if (seen.after && seen.after.left > seen.before.left) seen = await reloaded();
+  const { before, kept, banner, after } = seen;
   check(/"kind":"server"/.test(kept ?? ''), `the tab remembers its online match (${kept})`);
-  // The reload lands on the plain address: no ?autojoin, the tab's memory alone brings it back.
-  await page.evaluate(() => history.replaceState(null, '', '/'));
-  await page.reload();
-  const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(/Rejoining your match/.test(banner ?? '') && /Cancel/.test(banner ?? ''), `the reload goes straight to "Rejoining your match…" with Cancel (${banner})`);
-  await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
-  // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
-  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
-  const after = back ? await mine() : null;
-  check(back && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
+  check(!!after && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoined.png` });
   check(errors.length === 0, `iPhone rejoin: no page errors (${errors.join('; ')})`);
   await ctx.close();
