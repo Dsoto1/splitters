@@ -290,6 +290,17 @@ to the spot gives up at once; each give-up on the same mount leaves it alone twi
 (`climbAssist`) and settle back to their height after, so a bot pilot no longer wedges one. `bot-report` prints
 "boarding: tries, failed, given up on, back to one given up on" per match; `test/vehicleWedge.test.ts`.
 
+**Round a place too narrow for the vehicle** (2026-12-26). The way a driver gets is the navmesh's shortest, a person's; where
+its vehicle doesn't fit (`FitCheck`), it stayed out of it, or got out short of the place, with a road round it open: at St.
+Jasper's, across the school, before a gap 3 m wide between an oak and the obstacle course. Now the check says where there was no
+room (`FitCheck.shut`), and the driver, boarding or just in, asks for the way that keeps off that place (`roundNarrow`:
+`NavWorld.findPathClear`), up to three times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
+(`DRIVE_DETOUR`). At the wheel its route is looked for anew without the slow search between closed places; none found, it keeps
+to the one it has. The ways of that slow search are pulled tight from both ends now (`wayBetween`): over wide open ground their
+corners were the middles of far edges, 140 m where 104 do. On that drive the Troop Buggy arrives after 9.4 s and the Speeder after
+7 s (both got out after 1 s); the Hauler, 3.2 m wide, still finds its three tries used up among the orchard's trees.
+`test/vehicleRound.test.ts`.
+
 **Tactical squads with a leader stood about or went back and forth.** Found
 by measuring (both teams: first contact, progress from the side's base to
 the enemy's, share of time standing still out of a fight, share of time

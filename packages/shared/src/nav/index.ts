@@ -12,7 +12,7 @@ import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/ziplin
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { topAt, type Aabb, type OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
-import { hypot } from '../math.ts';
+import { horizontalDistance, hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
 import { knownNavIssue } from './auditKnown.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
@@ -115,6 +115,8 @@ const MAX_NODES = 65535;
 /** Polygons a route may cross, and corners its straight path may have. */
 const MAX_PATH_POLYS = 8192;
 const MAX_CORNERS = 1024;
+/** Points this far apart (m) along the legs of a way between closed places, to pull it tight by (wayBetween). */
+const WAY_STEP = 4;
 /** How far round a cut-off bot to look for walkable places that do route to its goal (m). */
 const ESCAPE_REACH = 14;
 /**
@@ -917,9 +919,10 @@ export class NavWorld {
   /**
    * findPath with the ground within each of `discs` closed for this one search (an enemy's mines): the shortest way that
    * keeps off every polygon that comes that near one; where that finds none, the way between the discs inside those
-   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it.
+   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it. `between` false: not
+   * that second search, up to 30 ms on a big map (null then means none found, not that there is none).
    */
-  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false): Vec3[] | null {
+  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false, between = true): Vec3[] | null {
     const ext = { x: 2, y: 3, z: 2 };
     const s = this.query.findNearestPoly(a, { halfExtents: ext }).nearestRef;
     const e = this.query.findNearestPoly(b, { halfExtents: ext }).nearestRef;
@@ -941,7 +944,8 @@ export class NavWorld {
       this.closedKey = '';
       for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
     }
-    return p && outside(p, discs) ? p : this.wayBetween(a, b, discs, shut, open, agile, tall);
+    if (p && outside(p, discs)) return p;
+    return between ? this.wayBetween(a, b, discs, shut, open, agile, tall) : null;
   }
 
   /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
@@ -956,20 +960,39 @@ export class NavWorld {
     const way = clearWay(g, s.nearestRef - g.base, { ...s.nearestPoint }, e.nearestRef - g.base, { ...e.nearestPoint }, discs, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
     if (!way) return null;
     const filter = this.filterFor(shut, open, agile, tall);
-    const out = [way[0]!];
-    for (let i = 0; i < way.length - 1; ) {
-      const from = way[i]!;
+    const straight = (from: Vec3, to: Vec3): boolean => {
+      if (Math.abs(to.y - from.y) >= 6 || !outside([from, to], discs)) return false;
       const ref = this.query.findNearestPoly(from, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
-      let j = i + 1;
-      while (ref.success && ref.nearestRef && j + 1 < way.length && Math.abs(way[j + 1]!.y - from.y) < 6 && outside([from, way[j + 1]!], discs)) {
-        const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, way[j + 1]!, { filter });
-        if (!hit.success || hit.t < 1) break;
-        j++;
+      if (!ref.success || !ref.nearestRef) return false;
+      const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, to, { filter });
+      return hit.success && hit.t >= 1;
+    };
+    const cut = (p: readonly Vec3[]): Vec3[] => {
+      const out = [p[0]!];
+      for (let i = 0; i < p.length - 1; ) {
+        let j = i + 1;
+        while (j + 1 < p.length && straight(p[i]!, p[j + 1]!)) j++;
+        out.push(p[j]!);
+        i = j;
       }
-      out.push(way[j]!);
-      i = j;
-    }
-    return out;
+      return out;
+    };
+    // (Over wide open ground a step from one polygon to the next is taken at the middle of their edge, tens of metres out
+    // of the way: so cut once more from each end, over points along the legs.)
+    const dotted = (p: readonly Vec3[]): Vec3[] =>
+      p.flatMap((from, i) => {
+        const to = p[i + 1];
+        const n = to ? Math.floor(horizontalDistance(from, to) / WAY_STEP) : 0;
+        if (!to || n < 2 || !straight(from, to)) return [from];
+        const on = Array.from({ length: n - 1 }, (_, k) => {
+          const f = (k + 1) / n;
+          const at = { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, z: from.z + (to.z - from.z) * f };
+          return this.query.findNearestPoly(at, { halfExtents: { x: 0.3, y: 3, z: 0.3 } });
+        });
+        return [from, ...on.filter((o) => o.success && o.nearestRef).map((o) => ({ ...o.nearestPoint }))];
+      });
+    const forth = cut(dotted(cut(way)));
+    return cut(dotted(forth).reverse()).reverse();
   }
 
   /** While findPathClear searches: what is closed, for the routes known not to exist. */

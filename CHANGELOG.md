@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Bots: one that fights on its way to a flag, a hill or a site keeps to that way instead of zigzagging between it and its enemy.
 - Bots go round deep water where that is shorter to walk, come up for air, and find their way out of a lake with steep banks: on Norman Shores one drowns in a match where twenty did.
 - Bots fight an enemy across a river from the bank where their gun reaches, and swim over where it doesn't.
+- Bot drivers take the road round a gap too narrow for their vehicle instead of getting out before it.
 - Bots no longer step back into lava in a fight.
 - Bots in a fight no longer hang on a ladder's rungs: they climb on, up or down.
 - You breathe when your own character's eyes are out of the water: a large one drowned with its head above it, a small one breathed under it.

@@ -645,6 +645,11 @@ const CLIMB_ONTO = MANTLE.reachGround - 0.1;
 const FIT_CHECK_SECONDS = 3;
 /** At the wheel, the route ahead is checked for fit (routeFits) this far (m) on each new route. */
 const FIT_AHEAD = 80;
+/** Round this many places too narrow for a vehicle a driver looks for a way (roundNarrow), each kept off by the vehicle's half width and this much more (m). */
+const NARROW_TRIES = 3;
+const NARROW_CLEAR = 1;
+/** A drive worth it is at most this many times the straight line long. */
+const DRIVE_DETOUR = 1.5;
 /** At the wheel, a refreshed route's check (mountedFit) is dropped, and the route planned again, once the vehicle is this far (m) from where it was planned. */
 const MOUNTED_FIT_DRIFT = 12;
 /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
@@ -1500,6 +1505,8 @@ export class BotBrain {
    * of its own when it is the same route (GPT audit S04: thinkMounted's entry), else checked over ticks while it holds.
    */
   private boardedFit: { index: number; at: Vec3; goal: Vec3; route: Vec3[]; gone: number; tick: number } | null = null;
+  /** The places found too narrow for the vehicle it means to drive, or drives (FitCheck.shut): its ways keep off them (driveWay). */
+  private narrow: { index: number; discs: { pos: Vec3; r: number }[] } | null = null;
   /**
    * At the wheel, a new route's fit still being checked (GPT audit S04: over ticks on the tick's fit allowance, as
    * boarding's fitCheck, instead of thousands of rays and boxes in one tick). At a refresh it keeps to the route it has
@@ -1871,6 +1878,7 @@ export class BotBrain {
     this.fitCheck = null;
     this.boardedFit = null;
     this.mountedFit = null;
+    this.narrow = null;
     this.memory.clear();
     this.aim.reset();
     this.lastPos = null;
@@ -6159,13 +6167,14 @@ export class BotBrain {
       const miss = this.driveMiss;
       if (miss && miss.index === v.index && view.tick < miss.until && distance(miss.goal, goal) < 8) return;
       const route = view.nav.findPath(v.pos, goal);
-      if ((!route || pathLength(route) > horizontalDistance(v.pos, goal) * 1.5) && !v.floats) {
+      if ((!route || pathLength(route) > horizontalDistance(v.pos, goal) * DRIVE_DETOUR) && !v.floats) {
         this.driveMiss = { index: v.index, goal: { ...goal }, until: view.tick + TICK_RATE * NO_FIT_SECONDS };
         return;
       }
       // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door). Checked
       // over as many ticks as it takes (fix 8: the tick's share of physics calls; carryOnFit), not all at once.
       if (route) {
+        this.narrow = null;
         this.fitCheck = { check: new FitCheck(view.physics, v, route), index: v.index, at: { ...v.pos }, goal: { ...goal }, route, gone: view.nav.goneVersion, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
         this.carryOnFit(view);
         return;
@@ -6185,8 +6194,9 @@ export class BotBrain {
 
   /**
    * A vehicle fit check under way (fix 8): on with it as far as the tick's allowance goes. It fits: off to drive it. It
-   * doesn't: that vehicle is left alone NO_FIT_SECONDS, as before. Dropped when it no longer makes sense (a fight, a
-   * plan of its own, the vehicle gone or moved, taken too long).
+   * doesn't: the next way that keeps off the narrow place is checked (roundNarrow), and with none that vehicle is left
+   * alone NO_FIT_SECONDS. Dropped when it no longer makes sense (a fight, a plan of its own, the vehicle gone or moved,
+   * taken too long).
    */
   private carryOnFit(view: BotWorldView): void {
     const f = this.fitCheck;
@@ -6205,12 +6215,38 @@ export class BotBrain {
     if (fits === undefined) return;
     this.fitCheck = null;
     if (!fits) {
+      const round = this.roundNarrow(view, m, f.goal, f.check.shut.at);
+      if (round) {
+        this.fitCheck = { ...f, check: new FitCheck(view.physics, m, round), route: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
+        return;
+      }
       // (Not a give-up: another goal may give it a route that fits. Looked at again in NO_FIT_SECONDS.)
       this.avoidMounts.set(f.index, tick + TICK_RATE * NO_FIT_SECONDS);
       return;
     }
     this.boardedFit = { index: f.index, at: f.at, goal: f.goal, route: f.route, gone: f.gone, tick };
     this.boardToDrive(tick, f.index, f.goal);
+  }
+
+  /** The way to drive `m` to `goal`: the shortest, but off the places found too narrow for it (narrow; `between`: NavWorld.findPathClear). */
+  private driveWay(view: BotWorldView, m: MountView, goal: Vec3, between: boolean): Vec3[] | null {
+    const discs = this.narrow?.index === m.index ? this.narrow.discs : [];
+    return discs.length ? view.nav.findPathClear(m.pos, goal, discs, 0, 0, false, false, between) : view.nav.findPath(m.pos, goal);
+  }
+
+  /**
+   * The way to `goal` is too narrow for `m` at `at`: the next one, which keeps off that place, or null (there is none,
+   * it is too long a way round, or it has looked for NARROW_TRIES of them). The navmesh's shortest way is a person's:
+   * at St. Jasper's a buggy's driver got out before a gap 3 m wide, the road round it open.
+   */
+  private roundNarrow(view: BotWorldView, m: MountView, goal: Vec3, at: Vec3 | undefined): Vec3[] | null {
+    if (this.narrow?.index !== m.index) this.narrow = { index: m.index, discs: [] };
+    const { discs } = this.narrow;
+    if (!at || discs.length >= NARROW_TRIES) return null;
+    discs.push({ pos: at, r: (m.routeHalfWidth ?? 0) + NARROW_CLEAR });
+    view.nav.spendLongSearch();
+    const way = this.driveWay(view, m, goal, true);
+    return way && way.length > 1 && pathLength(way) <= horizontalDistance(m.pos, goal) * DRIVE_DETOUR ? way : null;
   }
 
   /**
@@ -6276,7 +6312,10 @@ export class BotBrain {
     const fits = this.runMountedFit(view, f.check, left, f.entry ? 'mountFitEntry' : 'mountFitRefresh');
     if (fits === undefined) return;
     this.mountedFit = null;
-    this.settleRoute(f.next, fits, f.resupply, tick);
+    // (No way of its own to keep to: round the narrow place, before it gets out.)
+    const round = !fits && f.entry && !f.resupply ? this.roundNarrow(view, m, f.goal, f.check.shut.at) : null;
+    if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
+    else this.settleRoute(f.next, fits, f.resupply, tick);
   }
 
   /** In a turret or vehicle. */
@@ -6331,12 +6370,15 @@ export class BotBrain {
         this.goal = { ...goal };
         // (A new search supersedes a check under way: GPT audit S04.)
         this.mountedFit = null;
-        let next = view.nav.findPath(m.pos, goal) ?? [];
+        // (On its way round a narrow place: another is looked for by the quick search only, and with none from here it keeps to the one it has.)
+        const round = this.narrow?.index === m.index && this.path.length > 1;
+        const found = this.driveWay(view, m, goal, !round);
+        let next = found ?? [];
         // On water the navmesh has no route (or only the long way round the shore): straight across, then up the bank.
         if (m.floats && (next.length < 2 || pathLength(next) > left * 1.5)) next = [];
         this.lastPathTick = tick;
         // A route through somewhere it doesn't fit (a door, a passage between pillars, stairs under a beam): it keeps
-        // the route it has (that one fitted: where it set off for), or with none, gets out here and goes on foot,
+        // the route it has (that one fitted: where it set off for), or with none, and none round that place, gets out here and goes on foot,
         // rather than steering in and wedging or plugging it. (Getting out wherever a new route didn't fit left
         // vehicles parked at the foot of the narrow bit, in everyone's way.)
         // (An ammo box is a solid crate, sim/resupply.ts: the vehicle refills pulled up beside it, so the route only has to
@@ -6344,7 +6386,9 @@ export class BotBrain {
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
         const boarded = this.boardedFit;
         this.boardedFit = null;
-        if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
+        if (!found && round && !m.floats) {
+          // (None from here: on along the one it has.)
+        } else if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
         else if (this.path.length < 2 && boarded && this.boardedRouteHolds(boarded, view, m, goal, next, tick)) {
           // Just in, on the route boarding checked to its end (the same vehicle, hardly moved, the same goal and route,
           // the ground unchanged): known to fit, not checked again (GPT audit S04).
@@ -6354,7 +6398,7 @@ export class BotBrain {
           // Checked over ticks on the tick's fit allowance (GPT audit S04), not thousands of rays and boxes in this one.
           // A refresh keeps to the route it has meanwhile and takes the new one once it fits; with none to keep to (just
           // in, or none found last time) it holds where it is till the check ends (an unchecked route is never driven),
-          // then takes the route, or, not fitting, gets out (routeTooNarrow).
+          // then takes the route, or, not fitting, one round the narrow place, or gets out (routeTooNarrow).
           const entry = this.path.length < 2;
           this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
         }
