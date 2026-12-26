@@ -44,7 +44,7 @@ The other things a player would notice stand on today's map already, or are matt
 - **The tufts** (`steps-beds-mulch-2.json`): all six at the gym's two corners stand on the ground.
 - **The door stones** (`steps-places.json`): the old church's is left out. Wexcombe's, Brennock's and the health centre's are laid in the rough stone of the walls
   (`core.pbr_collegiate_rubble`), which the map holds already. Five stones tried; flagstone comes out nearly black on a block, concrete is as bright as before.
-  [Before and after](sheet-doors.jpg). The health centre's was not on the table, but was the same pale stone. The rough stone at the doors was looked at on High only.
+  [Before and after](sheet-doors.jpg). The health centre's was not on the table, but was the same pale stone. Looked at on Low too: the same stone as the walls beside it, nothing missing.
 - **New numbers in `landing-outdoors.tsv`: only these two lists,** beds-mulch-2 9717b39837f9 and places c9a18ebefe5f, the same on today's map and in the whole landing. No later list
   changed its number.
 - **The whole rehearsal again** with both in (`halls rest`, on b0fe33e58, the lists from the commit before this page): every list "changes what it was checked to change", 2,921 blocks, 1,494 props,
@@ -56,14 +56,28 @@ The other things a player would notice stand on today's map already, or are matt
 `steps-gatehouse.json` in `docs/verify/2026-12-24-stj-architecture/` (SEED=218), four steps: lamp 4 m west, spruce 3.5 m off the walk, a 3 m cobbled walk from the street's edge to the passage
 (10.7 m) and one from the passage to the court's walk (9.5 m). No prop, block, kind or light more, draws 131 as before, 0 traps. [Before and after](sheet-gatehouse.jpg).
 
-- **Bots' ways:** 1,888 of 1,888, none lost; ways to the flags the same to 5 cm; over all, 9 get more than 5 m shorter (at most 15.9) and one 7.2 m longer. Vehicles' ways were not counted.
+- **Bots' ways:** 1,888 of 1,888, none lost; ways to the flags the same to 5 cm; over all, 9 get more than 5 m shorter (at most 15.9) and one 7.2 m longer. **Vehicles**, a bot at the wheel of each of the five to 14 places: 30 of 70 arrive within 30 seconds, the same drives as without the list.
 - **Flaws:** the passage's paving stands 13 to 17 cm over the end of either walk. That gutter is on today's map in the grass (10 to 14 cm), because the ground dips under the piece's edge; the walk makes it plainer.
+  A further point on the walk can't cure it: five ends tried, from 1 m before the paving's edge to the middle of the passage. The piece presses the ground 52 cm down under its floor, after the walks are laid, and the
+  ground's grid is 2.5 m wide, so the slope begins 90 cm outside whatever the walk does. It would need a change to the piece or the ground's drawing.
   From the south-west, along the street, the lamp now stands before the arch instead.
 
 ## The rooms left open, judged now
 
 [Sheet](sheet-indoors.jpg). The clock tower's ground, second and third floors (not the bell loft) and three of Aldergrove's bedrooms: nothing hanging, nothing in a door's way, furnished as meant.
-**One bare spot:** Aldergrove's upper stair landing at (37…45, 33…43), some 8 by 9 m of floor and white wall with nothing in it. Not outdoors and not mine; furniture there would cost props, and six are left.
+**One bare spot:** Aldergrove's upper stair landing at (37…45, 33…43), some 8 by 9 m of floor and white wall with nothing in it.
+
+## Aldergrove's upper stair landing, a second small list for after the landing
+
+`steps-aldergrove-landing.json` (SEED=219), four props: two sofas like the common room's next door, a red rug, a row of paintings on the bare wall. [Before and after](sheet-landing.jpg).
+
+- **Sofas, not benches:** our bench is 78 cm wide, a seat for one, and lost in that room. A notice board isn't there because ours is an outdoor one with a little roof.
+- **Counts:** 1,498 of 1,500 props (two left), no new kind (118), 2,921 blocks, 131 draws, 224 lights, 0 traps. It goes on with or without the gatehouse list.
+- **Ways:** all 1,888 as before to the centimetre. Between the stair and the hall's opening nothing stands; the nearest thing to that way is the flat rug, then the sofas 5 m off.
+- **Cover:** both sofas stand against the wall, one of them right in the corner, so nobody fits behind them; the first draft, under the west window, would have hidden a crouching player with the stair in view.
+- **Flaw:** the sofa in the corner stands beside its window, not under it, and the wall by the stair stays white.
+- **The Dorm Bay's choices don't reach here:** the landing belongs to the Stair End Bay (arched), whose one choice is the rails. A "landing: bare or furnished" choice there would serve every hall with that stair, but it is lane A's piece
+  and its props would count on the map just the same.
 
 ## Not proven
 
