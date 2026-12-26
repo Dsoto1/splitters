@@ -24,6 +24,8 @@ export interface AtlasListOptions {
 export function atlasList(o: AtlasListOptions): HTMLElement {
   const placeOf = (id: string) => o.all.find((p) => p.id === id);
   const repaired = o.data.sectors.filter((s) => o.progress.sectors.includes(s.id)).length;
+  // (A convergence found stands beside each sector that led to it; the first of them has its id.)
+  const found = new Set<string>();
   const rows = o.data.sectors.map((s) => {
     const p = placeOf(s.id)!;
     const next = p.missions.find((m) => m.state === 'next');
@@ -46,7 +48,9 @@ export function atlasList(o: AtlasListOptions): HTMLElement {
     const tiles = convergenceTiles(o.data, o.progress, s.id).map((t) => {
       if ('unknown' in t) return el('div', { class: 't-tile story-tile unknown', title: 'The database can’t see that logged event yet' }, el('b', { textContent: '?', ariaHidden: 'true' }), el('span', { textContent: 'Unknown' }), el('small', { textContent: 'Not logged yet' }));
       const c = placeOf(t.known.id)!;
-      const b = el('button', { type: 'button', class: 't-tile story-tile known', id: `story-conv-${c.id}`, title: `Open ${c.name}` }, el('span', { textContent: c.name }), el('small', { textContent: 'Convergence found' }));
+      const id = found.has(c.id) ? {} : { id: `story-conv-${c.id}` };
+      found.add(c.id);
+      const b = el('button', { type: 'button', class: 't-tile story-tile known', ...id, title: `Open ${c.name}` }, el('span', { textContent: c.name }), el('small', { textContent: 'Convergence found' }));
       b.addEventListener('click', () => o.open(c));
       return b;
     });

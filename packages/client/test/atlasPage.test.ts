@@ -204,6 +204,24 @@ describe('every sector', () => {
   });
 });
 
+describe('the page', () => {
+  it('has no id twice, however far one has come: the Atlas with its slim bar, the Recovery log over it, LIST VIEW', () => {
+    const doubled = () => body.all().flatMap((e) => (e instanceof El && e.id ? [e.id] : [])).filter((id, i, ids) => ids.indexOf(id) !== i);
+    const all = CAMPAIGN.sectors.reduce((p, s) => s.maps.reduce((q, m) => recordWin(q, CAMPAIGN, s.id, m.map).progress, p), emptyProgress());
+    for (const progress of [emptyProgress(), winning(M1), winning(M1, M2, M3), all]) {
+      kept = module.atlasKept();
+      open(progress);
+      expect(doubled()).toEqual([]);
+      $('#story-log').click();
+      expect(body.querySelector('dialog')).toBeTruthy();
+      expect(doubled()).toEqual([]);
+      body.querySelector('dialog')!.close();
+      $('#story-back').click();
+      expect(doubled()).toEqual([]);
+    }
+  });
+});
+
 describe('the way', () => {
   it('goes through every station, for one mission to six', () => {
     for (const n of [1, 2, 3, 4, 6]) {
