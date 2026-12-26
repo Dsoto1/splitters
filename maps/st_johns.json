@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_tvzyjseyxxawlhou",
-      "revision": 150,
-      "contentHash": "sha256:84f787b44c5f9f54d512fd3f8b0d3949c8ec7dc645d58a395d0f6fe3015263f8",
+      "versionId": "v_3zlzihem4d34ycal",
+      "revision": 151,
+      "contentHash": "sha256:dc1fae484aebabfecde2b57ff380c61693b1da7f1e6660842dfee2c08a3cf9ce",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T18:01:15.220Z"
+      "releasedAt": "2026-12-26T18:01:40.936Z"
     },
     "category": "modern"
   },
@@ -29320,6 +29320,457 @@
       ],
       "width": 3,
       "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_lt99bekakr",
+      "points": [
+        [
+          -137.9,
+          -0.37,
+          126
+        ],
+        [
+          -134,
+          -0.59,
+          126
+        ],
+        [
+          -130.6,
+          -0.8,
+          126
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_2owgc6rc9z",
+      "points": [
+        [
+          -26,
+          0.6,
+          122.4
+        ],
+        [
+          -26,
+          0.25,
+          108
+        ],
+        [
+          -26,
+          0.14,
+          91.9
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_0e638b7kov",
+      "points": [
+        [
+          58,
+          0.95,
+          121.9
+        ],
+        [
+          58,
+          0.8,
+          106
+        ],
+        [
+          58,
+          0.65,
+          89.9
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_7gq67hgwis",
+      "points": [
+        [
+          109.9,
+          0.24,
+          110
+        ],
+        [
+          111.7,
+          0.23,
+          109.4
+        ],
+        [
+          112,
+          0.25,
+          106.6
+        ],
+        [
+          111.2,
+          0.39,
+          102
+        ],
+        [
+          110.95,
+          0.89,
+          97
+        ],
+        [
+          110.95,
+          1.23,
+          88.5
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_miokevibnq",
+      "points": [
+        [
+          154,
+          2.31,
+          118.1
+        ],
+        [
+          154,
+          2.25,
+          113.5
+        ],
+        [
+          153.8,
+          2.2,
+          110.8
+        ],
+        [
+          152.6,
+          2.08,
+          106
+        ],
+        [
+          152.3,
+          2.02,
+          100
+        ],
+        [
+          152.6,
+          1.97,
+          94
+        ],
+        [
+          153.2,
+          2.18,
+          87.1
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_q8bl45hl24",
+      "points": [
+        [
+          178,
+          -6.91,
+          -85.9
+        ],
+        [
+          178.4,
+          -7.18,
+          -90
+        ],
+        [
+          178.7,
+          -7.63,
+          -94.8
+        ],
+        [
+          178.65,
+          -7.88,
+          -98.3
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.8,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_snidedv1ma",
+      "points": [
+        [
+          -54,
+          0.1,
+          -139.7
+        ],
+        [
+          -54.6,
+          0,
+          -138
+        ],
+        [
+          -57.4,
+          0.08,
+          -136.4
+        ],
+        [
+          -61,
+          -0.18,
+          -134.2
+        ],
+        [
+          -65.7,
+          -0.53,
+          -131.7
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_s0gv9qdh5c",
+      "points": [
+        [
+          -86,
+          -0.7,
+          -111.9
+        ],
+        [
+          -86.8,
+          -0.85,
+          -108
+        ],
+        [
+          -88.5,
+          -1.13,
+          -104
+        ],
+        [
+          -88.5,
+          -1.27,
+          -100.4
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_aluzeybbx3",
+      "points": [
+        [
+          -76,
+          -0.7,
+          -111.9
+        ],
+        [
+          -76,
+          -0.87,
+          -106
+        ],
+        [
+          -76,
+          -1.05,
+          -101
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_4irk2j6i4v",
+      "points": [
+        [
+          -86,
+          -0.7,
+          -144.1
+        ],
+        [
+          -85.4,
+          -0.71,
+          -146.2
+        ],
+        [
+          -82,
+          -0.71,
+          -147
+        ],
+        [
+          -78.6,
+          -0.71,
+          -145.6
+        ],
+        [
+          -76,
+          -0.72,
+          -141.5
+        ],
+        [
+          -72.8,
+          -0.73,
+          -136
+        ],
+        [
+          -69.8,
+          -0.6,
+          -132.6
+        ],
+        [
+          -65.7,
+          -0.53,
+          -130.6
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_id617hqnfv",
+      "points": [
+        [
+          -76,
+          -0.7,
+          -128.1
+        ],
+        [
+          -75.9,
+          -0.71,
+          -130.4
+        ],
+        [
+          -74.6,
+          -0.71,
+          -132.6
+        ],
+        [
+          -71.9,
+          -0.68,
+          -134.9
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_617tr8akvp",
+      "points": [
+        [
+          102.4,
+          0.39,
+          -39.2
+        ],
+        [
+          98.6,
+          1.35,
+          -44.5
+        ],
+        [
+          91.6,
+          2.12,
+          -50.5
+        ],
+        [
+          88.6,
+          2.01,
+          -55
+        ],
+        [
+          89.4,
+          2.17,
+          -57.6
+        ],
+        [
+          91.9,
+          2.28,
+          -58
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_q2vfggqwen",
+      "points": [
+        [
+          96.1,
+          2.29,
+          -58
+        ],
+        [
+          98,
+          2.35,
+          -58.7
+        ],
+        [
+          99.8,
+          2.35,
+          -59.9
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "cobble",
       "lay": true
     }
   ],
