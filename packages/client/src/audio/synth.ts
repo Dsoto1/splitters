@@ -15,6 +15,9 @@ export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'l
 
 export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak', 'empshot', 'empburst', 'empdown', 'empup', 'emphum', 'empjam', 'empback', 'rewindtick', 'rewindsnap', 'rewindfail', 'rewindbreak'];
 
+/** Recipes that play as loops: made of whole turns, their end runs on into their start (every variant the same). */
+export const SYNTH_LOOPS: ReadonlySet<SynthRecipe> = new Set(['emphum', 'empjam']);
+
 /** Small seeded PRNG (mulberry32) returning [-1, 1). */
 function noiseSource(seed: number): () => number {
   let a = seed >>> 0;
@@ -441,9 +444,11 @@ function renderEmpPower(seed: number, up: boolean): Float32Array<ArrayBuffer> {
   const b = osc();
   const lp = new Biquad('lowpass');
   const long = up ? 0.75 : 0.6;
-  return render(long, seed, (t) => {
+  let own: number | null = null;
+  return render(long, seed, (t, _u, rnd) => {
+    own ??= 1 + rnd() * 0.05;
     const w = Math.min(1, t / long);
-    const pitch = up ? 70 + 250 * w ** 1.6 : 320 * (1 - w) ** 1.5 + 38;
+    const pitch = (up ? 70 + 250 * w ** 1.6 : 320 * (1 - w) ** 1.5 + 38) * own;
     lp.set(400 + pitch * 5, 0.8);
     const tone = Math.tanh((a(pitch) + 0.5 * b(pitch * 2.01)) * 1.6);
     const level = up ? Math.min(1, t / 0.12) * Math.min(1, (long - t) / 0.16) : Math.min(1, t / 0.01) * (t > 0.5 ? Math.max(0, 1 - (t - 0.5) / 0.03) : 1 - 0.35 * w);
@@ -467,7 +472,11 @@ const renderEmpJam = (): Float32Array<ArrayBuffer> => renderLoop(1, (t) => {
 function renderEmpBack(seed: number): Float32Array<ArrayBuffer> {
   const a = osc();
   const b = osc();
-  return render(0.55, seed, (t) => a(587) * env(t, 0.006, 0.14) * 0.7 + (t > 0.09 ? b(880) * env(t - 0.09, 0.006, 0.16) : 0));
+  let own: number | null = null;
+  return render(0.55, seed, (t, _u, rnd) => {
+    own ??= 1 + rnd() * 0.004;
+    return a(587 * own) * env(t, 0.006, 0.14) * 0.7 + (t > 0.09 ? b(880 * own) * env(t - 0.09, 0.006, 0.16) : 0);
+  });
 }
 
 /** Laser beam pulse: a short, bright, falling tone with a fizz (repeats fast while the beam is held). */
