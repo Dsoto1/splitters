@@ -276,6 +276,10 @@ real bytes on the card):
   (after 1.5 s and 5 s; the first try waits its turn of the download order, a retry goes at once), and one that still
   fails is forgotten, so the next copy
   that needs it tries afresh. `ModelLibrary.loadStats` counts the retries.
+  Each of our tries is up to four requests: with the line down (no answer at all) Babylon repeats a request after 0.5, 1
+  and 2 s by itself; an error the server answers with ends the try at once. A weapon or vehicle whose stand-in is made in
+  code shows it after the first failed try once the loading screen is down (`ModelLibrary.inPlay`), and the right model
+  takes its place when a later try brings it; behind the loading screen all the tries come first.
 - The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
   the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
 

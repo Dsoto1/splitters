@@ -1973,7 +1973,8 @@ under the gun, the gun out in front of the chest, the hands janky; it had been s
   (`LONG_THUMB`), not stood up beside the gun. A pistol held round its grip in first person keeps its own close.
 - **Checked:** the e2e flow `characters4` poses every character in Character Select's pose with the rifle (the
   shotgun on every second, the SMG and the sniper rifle on every eighth) and checks the drawn support hand lies where the animator
-  put it on the handguard, within reach and not off the guard's end (`__grips.support()`); the unit test
+  put it on the handguard, within reach and not off the guard's end (`__grips.support()`; the hands are read off the
+  skeleton, so the flow steps the page's frames and draws nothing: 89 s instead of 506, the same numbers); the unit test
   `guardUnderside.test.ts` finds a guard under every long gun's support point.
 
 A long gun's barrel line keeps

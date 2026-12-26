@@ -20,7 +20,6 @@
   "view": {
     "model": "guns/gladius.glb",
     "held": { "medium": "guns/gladius.medium.glb", "high": "guns/gladius.high.glb" },
-    "fallback": "weapons/knife.glb",
     "viewOffset": [0.22, -0.24, 0.42],
     "tracer": "#ffffff",
     "sound": "fire.knife",

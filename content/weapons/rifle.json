@@ -40,7 +40,6 @@
   "view": {
     "model": "guns/ak47_modular.glb",
     "held": { "medium": "guns/ak47_modular.medium.glb", "high": "guns/ak47_modular.high.glb" },
-    "fallback": "weapons/rifle.glb",
     "viewOffset": [0.2, -0.2, 0.55],
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, -0.02, -0.18], "support": [0, 0.055, 0.13], "shoulder": [0, 0.03, -0.43] },

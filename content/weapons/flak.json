@@ -32,7 +32,6 @@
   "view": {
     "model": "guns/heavy_flak.glb",
     "held": { "medium": "guns/heavy_flak.medium.glb", "high": "guns/heavy_flak.high.glb" },
-    "fallback": "weapons/flak.glb",
     "viewOffset": [0.23, -0.25, 0.6],
     "tracer": "#ffcf6a",
     "hold": { "style": "long", "grip": [0, -0.05, -0.29], "support": [0, -0.08, 0.06], "shoulder": [0, 0.05, -0.38] },

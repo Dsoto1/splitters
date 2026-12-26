@@ -30,7 +30,6 @@
     "hold": { "style": "pistol", "grip": [0, -0.03, -0.09], "support": [-0.02, -0.04, -0.08], "rake": 25, "trigger": [0, 0.007, -0.024], "strap": [0, -0.009, -0.05], "web": [0, 0.02, -0.094] },
     "reloadSound": "reload.scifi",
     "muzzleAt": [0, 0.05, 0.13],
-    "fallback": "weapons/pulse_pistol.glb",
     "sound": "fire.pulse.c",
     "beam": true
   },

@@ -77,10 +77,10 @@ describe('the vehicle table', () => {
     expect(code).toContain("import('@tiletrigger/shared/mountTable')");
   });
 
-  it('the fallbacks loaded on demand are each mount model and the one it replaced', async () => {
+  it('the stand-ins loaded on demand: each vehicle model a hull made from its box, each tire a plain one', async () => {
     const { mountModelFallbacks } = await import('../src/content/models.ts');
     const { MOUNT_DEFS } = await import('@tiletrigger/shared');
-    const want = Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : [])));
+    const want = Object.fromEntries(Object.values(MOUNT_DEFS).filter((d) => d.model.startsWith('vehicles/')).flatMap((d) => [[d.model, `procedural/hull/${d.id}`], ...(d.wheels ? [[d.wheels.model, 'procedural/tire']] : [])]));
     expect(await mountModelFallbacks()).toEqual(want);
   });
 });
