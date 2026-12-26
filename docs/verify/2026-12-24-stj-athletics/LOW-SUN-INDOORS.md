@@ -231,3 +231,50 @@ Not measured at 40 m against the light wall or the stone: at the corridor's far 
 **Tests:** the grid's and the picture's nine pass, and the typecheck. No check branch, no prepush, no other flows. The coverage map's grid takes 1.2 to 2.0 s in the browser; that map runs in many flows, but only a Low one pays for it.
 
 **Still open:** the owner's yes; a real phone's picture time, loading and memory; the e2e pictures on Low; `perf (mapmaker)`; the word of whoever has `view.ts`.
+
+## 6. On `wip/room-sun` (26 December)
+
+Run on `wip/room-sun` 92bffdd4a, in this container: software drawing, no phone. "Off" is the same build with `?perfoff=roomsun,roomceil`.
+
+**In short:** no flow fails and no baseline changes. Moving things go from sun to shade. The three glass blocks need no rule. The grid was over your 2 s on Iron Maw and is under 1 s with `patches/room-sun-words-and-grid.patch`; the whole loading is still about 2 to 2.6 s longer than off on the two largest maps, so most of the cost is no longer the grid.
+
+### 1. Flows
+- **17 of 17 pass** with `CI=1`: visual, flashing11, flashingSplit5, warmvariants, warmvariants2, mobile, editortools, splitsun, splitlamps, splitwater, splitscreen3, blastview, editorux, webgpu, iphone, coverage, sceneretention. **No picture baseline changed**, so there is no list of pairs.
+- **`perf:mapmaker` passes its limits** on its own setting (Medium, where the patch is off) and once more set to Low: an edit 131 ms (limit 200), a structure's edit 96 ms (600), the ground step 4.6 ms (40), Test's match ready 4.6 s (10). Low was set in a scratch copy of the script; there is no run on Low with the patch off beside it.
+- These ran on 92bffdd4a without the words-and-grid patch. With that patch: the typecheck, the nine tests, and the same cells as before on eight maps.
+
+### 2. Moving things (`pictures/51-low-moving-parts.jpg`)
+- **Lifts on our maps:** none goes from open sky into a covered shaft. Those of Iron Maw's headframe and of Neon Spire were looked at on Low at the top, halfway and at the bottom: nothing wrong seen.
+- **So a made case:** on the coverage map in MapMaker, a tunnel with a roof, and a deck set at three places: before it, half in, inside. The deck was placed by hand, not ridden. Its shade follows the edge across its top.
+- **A buggy driven into that tunnel:** the body darkens. From the seat the dashboard goes from 132 to 96 (red, of 255); on Low today it stays between 116 and 140. It eases in, so the picture from the seat is taken partway through.
+- Not done: the garage on Cedar Lane (the game wouldn't take the buggy through its door in my test) and High beside the tunnel (the run broke off).
+- The two columns of the buggy's pictures aren't at the same metre; the captions say by how much.
+
+### 3. Sheet 48's views again
+Garage, Harlan Pryce's corridor, chapel, Cedar Lane's canopy: looked at beside the earlier pictures, no difference seen with the far trees' haze and the middle squares in.
+
+### 4. Words
+`patches/room-sun-words-and-grid.patch`, against 92bffdd4a: PROTOTYPE is gone from the files, `docs/LOOK.md` has its section, and the grid is faster (each column remembers its last free run).
+
+### 5. Loading on the largest maps
+Seconds until the loading screen goes, on Low, three runs each in turns (means). The two halves ran at different times and the machine was faster in the second, so compare only within a row.
+
+| Map | Build | Grid alone | With | Off | Longer by |
+| --- | --- | --- | --- | --- | --- |
+| Iron Maw | as on `wip/room-sun` | 2.4 to 2.6 | 44.5 | 42.2 | 2.3 |
+| Iron Maw | faster grid | 0.83 to 0.86 | 36.8 | 34.8 | 2.0 |
+| Fernwood Moon | as on `wip/room-sun` | 1.1 to 1.2 | 38.2 | 36.6 | 1.6 |
+| Fernwood Moon | faster grid | 0.46 to 0.48 | 28.5 | 25.9 | 2.6 |
+| Sandfall Colosseum | as on `wip/room-sun` | 0.4 to 0.8 | 48.8 | 48.1 | 0.7 |
+
+- The faster grid saves what it should in its own time. **The whole loading doesn't show it:** runs of one kind differ by up to 4 s, and something besides the grid costs 1 to 2 s. The shaders behind the loading screen are my guess (they took 0.4 to 1.7 s longer); I haven't taken it apart.
+- St. Jasper's grid with the faster build: 0.28 s (one run).
+- On a phone with a quarter of this machine Iron Maw's grid would be about 3.5 s, by arithmetic only. If that is too long: make the grid in a worker while the map loads, or save it with the map's build.
+
+### 6. The three glass blocks (`pictures/52-low-glass-blocks.jpg`)
+The glass we lay as blocks is an opaque façade picture, not a pane.
+- **Neon Galleria, both skylights:** they lie on a closed roof; the floor below is indoors with or without them. The shop walls below get their pink and pale blue back, as on High.
+- **Serene City:** a canopy over a raised deck. The deck does lose its sun, and on High the canopy shades it too. The ground below the deck doesn't change with the glass.
+- **My recommendation: no rule.** Leaving glass out by its material would take up to 2.4 % of the indoors away elsewhere (Apex Ring; Express Lobby 1.7 %), and on High this glass throws a shadow.
+
+**Still open:** the owner's yes; a real phone's picture time, loading and memory; what costs the other 1 to 2 s of loading; the flows once more with the words-and-grid patch in.
