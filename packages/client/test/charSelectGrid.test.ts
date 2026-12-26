@@ -3,6 +3,9 @@
  * screen"): from about 1920 across at 16:9 (and ultrawide) the panel widens into the room left of the model and the
  * grid is 10 to a row; narrower windows and phones keep their auto-filled counts. The browser checks the drawn rows
  * (pictures at 1920 × 1080, 2560 × 1080 and a phone in the fix batch's HANDOFF note); this pins the rule itself.
+ *
+ * Characters has its own page and sheet since December 2026 (frontend/design/collection.css, the second part below); the old rules are the Armory's now, which
+ * keeps the page it had.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -54,5 +57,35 @@ describe('Character Select: 10 to a row on a wide screen', () => {
   it('leaves narrower windows and phones on their auto-filled counts', () => {
     expect(css).toContain('.char-sec-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }');
     expect(css).toContain('.char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }');
+  });
+});
+
+describe('Characters, in the design of December 2026 (design/collection.css)', () => {
+  const sheet = readFileSync(fileURLToPath(new URL('../src/frontend/design/collection.css', import.meta.url)), 'utf8');
+  const WIDE = '@media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px)';
+  const [narrow, wide] = [sheet.slice(0, sheet.indexOf(WIDE)), sheet.slice(sheet.indexOf(WIDE), sheet.indexOf('\n}\n', sheet.indexOf(WIDE)))];
+  /** What the list's rule says there, in a window of that size (px): its sums worked out. (`--u`: a unit of the pictures' page, menuDesign.css.) */
+  const said = (rules: string, name: string, [w, h]: readonly [number, number]): number => {
+    const unit = Math.min(1.6, Math.max(0.64, Math.min(w / 1600, h / 900)));
+    const sum = new RegExp(`\\.c-main \\{[^}]*${name}: ([^;]+);`).exec(rules)![1]!;
+    return new Function('min', `return ${sum.replaceAll('calc', '').replaceAll('var(--u)', String(unit)).replaceAll('100vw', String(w))}`)(Math.min) as number;
+  };
+  const tile = (rules: string, size: readonly [number, number]) => (said(rules, '--c-list', size) - (said(rules, '--c-n', size) - 1) * said(rules, '--c-gap', size)) / said(rules, '--c-n', size);
+
+  it("is the pictures' four to a row in their window, 1600 × 900", () => {
+    expect(said(narrow, '--c-n', [1600, 900])).toBe(4);
+    // (1024 × 576 in the pictures: 99.4 px a portrait.)
+    expect(tile(narrow, [1600, 900])).toBeCloseTo(99.4 * 1.5625, 0);
+  });
+
+  it("is ten to a row from about 1920 across, each over 100 px, and leaves the figure and their painted face the window's right", () => {
+    expect(sheet.indexOf(WIDE)).toBeGreaterThan(0);
+    for (const size of [[1920, 1080], [2560, 1080], [2560, 1440], [3440, 1440]] as const) {
+      expect(said(wide, '--c-n', size)).toBe(10);
+      expect(tile(wide, size), String(size)).toBeGreaterThan(100);
+      const unit = Math.min(1.6, Math.min(size[0] / 1600, size[1] / 900));
+      const from = (size[0] - Math.min(size[0], 1600 * unit)) / 2 + 55 * unit;
+      expect((from + said(wide, '--c-list', size)) / size[0], String(size)).toBeLessThanOrEqual(0.6201);
+    }
   });
 });

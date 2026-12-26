@@ -25,6 +25,7 @@ const SIGNS = {
   dice: ['0 0 16 16', 'M1.5 1.5h13v13h-13zM5 5h.1M11 5h.1M8 8h.1M5 11h.1M11 11h.1'],
   swap: ['0 0 18 16', 'M1.5 4.5H16M12.5 1 16 4.5 12.5 8M16.5 11.5H2M5.5 8 2 11.5 5.5 15'],
   down: ['0 0 14 9', 'M1.5 1.5 7 7l5.5-5.5'],
+  check: ['0 0 18 14', 'M1.6 7.4 6.6 12.2 16.4 1.8'],
 } as const satisfies Record<string, readonly [box: string, path: string]>;
 export type Sign = keyof typeof SIGNS;
 
@@ -84,9 +85,9 @@ export function header(o: HeaderOptions): HTMLElement {
   return el('header', { class: 'd-head' }, el('div', { class: 'd-inner' }, mark, el('i', { class: 'd-sep' }), back, playerButton(o.player, `${id}-player`)));
 }
 
-/** The footer: where one is (a line the screen keeps up to date) and what the main keys do here. */
-export function footer(place: HTMLElement, keys: readonly (readonly [key: string, pad: string, does: string])[]): HTMLElement {
-  return el('footer', { class: 'd-footer' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-place' }, sign('grid'), place), el('span', { class: 'd-keys' }, ...keys.map(([key, pad, does]) => el('span', {}, ...glyphs(key, pad), does)))));
+/** The footer: where one is (a line the screen keeps up to date, a sign before it) and what the main keys do here. */
+export function footer(place: HTMLElement, keys: readonly (readonly [key: string, pad: string, does: string])[], mark: Sign = 'grid'): HTMLElement {
+  return el('footer', { class: 'd-footer' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-place' }, sign(mark), place), el('span', { class: 'd-keys' }, ...keys.map(([key, pad, does]) => el('span', {}, ...glyphs(key, pad), does)))));
 }
 
 /** The small amber line over a title, and the title. */
@@ -265,7 +266,7 @@ export function mainButton(label: string, about: HTMLElement, press: () => void,
  * A slim bar at the window's lower edge with the page's main button once more, while the real one is out of view (a phone, where
  * the page is long: menuDesign.css). For a finger or a mouse; the keys and a screen reader have the real one.
  */
-export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, real: Element): void } {
+export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, real: Element): void; none(): void } {
   const bar = el('div', { class: 'd-bar', id, hidden: true, ariaHidden: 'true' });
   const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => (bar.hidden = seen.at(-1)!.intersectionRatio >= 0.9), { threshold: 0.9 });
   return {
@@ -275,6 +276,11 @@ export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, 
       bar.replaceChildren(again);
       inView?.disconnect();
       inView?.observe(real);
+    },
+    none() {
+      inView?.disconnect();
+      bar.hidden = true;
+      bar.replaceChildren();
     },
   };
 }

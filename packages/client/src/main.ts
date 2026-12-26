@@ -444,7 +444,7 @@ class App {
   }
 
   /**
-   * The canvas's one move (the stage trial, frontend/design/stage.ts): into the character page's stage, and back over the whole window (null).
+   * The canvas's one move (frontend/design/stage.ts): into the stage of the menu's Characters, and back over the whole window (null).
    * Its new size empties it, so the menu is drawn on it at once, not at the next frame. Asked again for the same place: only its size is taken anew.
    */
   private placeCanvas(host: HTMLElement | null): void {

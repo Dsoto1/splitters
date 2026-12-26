@@ -1,10 +1,8 @@
-import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { stageWay } from '../src/frontend/design/stage.ts';
 import { stageLens, type Stand } from '../src/frontend/menuScene.ts';
 
-// The character page's stage, a trial behind `?stage=` (frontend/design/stage.ts, docs/design/2026-12-24-collection-brief.md, step 1).
+// Where the live figure stands on the stage of Characters (frontend/design/stage.ts says it, menuScene.ts aims the camera so).
 
 /** Where a point of the scene comes to in the canvas, in its pixels, through the camera menuScene.ts aims with that lens. */
 function seen(p: Vector3, s: Stand): { x: number; y: number } {
@@ -39,33 +37,5 @@ describe("the stage's lens (menuScene.ts)", () => {
     const wide = Math.abs(at(0.6, 0).x - at(-0.6, 0).x);
     const deep = Math.abs(at(0, 0.6).y - at(0, -0.6).y);
     expect(deep / wide).toBeCloseTo(0.157, 1);
-  });
-});
-
-describe('the switch and the sheet (design/stage.ts, stage.css)', () => {
-  it('is off without its word in the address', () => {
-    expect(stageWay('')).toBeNull();
-    expect(stageWay('?stage=')).toBeNull();
-    expect(stageWay('?stage=1')).toBeNull();
-    expect(stageWay('?test=1&stage=move')).toBe('move');
-    expect(stageWay('?stage=under')).toBe('under');
-  });
-
-  it("has no rule that could touch today's page or the Armory's", () => {
-    const css = readFileSync(new URL('../src/frontend/design/stage.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const heads = [...css.matchAll(/([^{};]+)\{/g)].map((m) => m[1]!.trim()).filter((h) => !h.startsWith('@media'));
-    expect(heads.length).toBeGreaterThan(30);
-    expect(heads.filter((h) => !/#menu.*\.staged\b|#menu.*\.staged-under\b/.test(h))).toEqual([]);
-    expect(css).not.toMatch(/@keyframes|\banimation\b|\btransition\b/);
-  });
-
-  it('shares no class name with another sheet of the design', () => {
-    // (Match Setup's `.d-body` has 28 px of padding: the figure stood that far beside its ring.)
-    const names = (file: string) => new Set([...readFileSync(new URL(`../src/frontend/design/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.(d-[a-z-]+)/g)].map((m) => m[1]!));
-    const own = names('stage.css');
-    expect(own.size).toBeGreaterThan(5);
-    const others = readdirSync(new URL('../src/frontend/design/', import.meta.url)).filter((f) => f.endsWith('.css') && f !== 'stage.css');
-    expect(others.length).toBeGreaterThan(0);
-    for (const f of others) expect([...names(f)].filter((n) => own.has(n)), f).toEqual([]);
   });
 });

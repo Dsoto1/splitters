@@ -1,12 +1,22 @@
 import { vi } from 'vitest';
 import { FakeElement } from './fakeDom.ts';
 
+/** Where an element lies: nowhere in particular, unless a test lays it out. */
+const SPOT = { left: 0, top: 0, width: 640, height: 360 };
+
 /** fakeDom's element with what a page of the menu asks beyond it: ids, attributes, simple selectors, a place in the page, the focus, windows. */
 export class El extends FakeElement {
   id = '';
   open = false;
   tabIndex = 0;
   style: Record<string, unknown> = { setProperty: (k: string, v: string) => (this.style[k] = v) };
+  /** Its place in the window, and in the box it scrolls in: set by a test that moves about by them. */
+  spot = SPOT;
+  offsetTop = 0;
+  offsetHeight = 0;
+  clientWidth = 0;
+  clientHeight = 0;
+  scrollHeight = 0;
   private attrs = new Map<string, string>();
   setAttribute(k: string, v: string): void {
     this.attrs.set(k, v);
@@ -20,17 +30,63 @@ export class El extends FakeElement {
   removeAttribute(k: string): void {
     this.attrs.delete(k);
   }
+  /** A list of selectors, each of tags, classes, ids and attributes, inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
   querySelectorAll(s: string): El[] {
-    return (this.all() as El[]).filter((e) => (s[0] === '.' ? e.classList.contains(s.slice(1)) : s[0] === '#' ? e.id === s.slice(1) : e.tagName === s));
+    const ways = s.split(',').map((w) => w.trim().split(/\s+/));
+    return (this.all() as El[]).filter((e) => ways.some((w) => e.at(w)));
   }
   override querySelector(s = ''): El | null {
     return this.querySelectorAll(s)[0] ?? null;
+  }
+  private at(way: string[]): boolean {
+    const own = way.at(-1)!.match(/[.#]?[\w-]+|\[[\w-]+\]/g) ?? [''];
+    if (!own.every((p) => (p[0] === '.' ? this.classList.contains(p.slice(1)) : p[0] === '#' ? this.id === p.slice(1) : p[0] === '[' ? this.has(p.slice(1, -1)) : this.tagName === p))) return false;
+    if (way.length === 1) return true;
+    for (let up = this.parentElement; up; up = up.parentElement) if (up.at(way.slice(0, -1))) return true;
+    return false;
+  }
+  private has(attribute: string): boolean {
+    return this.hasAttribute(attribute) || (this as unknown as Record<string, unknown>)[attribute] === true;
+  }
+  closest(s: string): El | null {
+    for (let e: El | null = this; e; e = e.parentElement) if (e.at([s])) return e;
+    return null;
+  }
+  get parentElement(): El | null {
+    return this.parent as El | null;
+  }
+  get firstChild(): El | null {
+    return (this.children[0] as El | undefined) ?? null;
+  }
+  get lastChild(): El | null {
+    return (this.children.at(-1) as El | undefined) ?? null;
+  }
+  get lastElementChild(): El | null {
+    return this.lastChild;
+  }
+  get previousElementSibling(): El | null {
+    return this.beside(-1);
+  }
+  get nextElementSibling(): El | null {
+    return this.beside(1);
+  }
+  private beside(by: 1 | -1): El | null {
+    const all = this.parentElement?.children ?? [];
+    return (all[all.indexOf(this) + by] as El | undefined) ?? null;
   }
   contains(e: unknown): boolean {
     return e === this || this.all().includes(e as El);
   }
   getBoundingClientRect() {
-    return { left: 0, top: 0, width: 640, height: 360 };
+    const { left, top, width, height } = this.spot;
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  }
+  getClientRects() {
+    return this.closest('[hidden]') || !this.isConnected ? [] : [this.getBoundingClientRect()];
+  }
+  /** (A picture: there at once.) */
+  decode(): Promise<void> {
+    return Promise.resolve();
   }
   prepend(e: El): void {
     e.parent = this;
@@ -80,13 +136,16 @@ export function pageDom(): void {
   const none = () => undefined;
   vi.stubGlobal('document', page);
   vi.stubGlobal('HTMLElement', El);
+  vi.stubGlobal('HTMLButtonElement', { [Symbol.hasInstance]: (e: unknown) => e instanceof El && e.tagName === 'button' });
   vi.stubGlobal('window', win);
   vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
   vi.stubGlobal('removeEventListener', win.removeEventListener.bind(win));
   vi.stubGlobal('innerHeight', 900);
   vi.stubGlobal('requestAnimationFrame', none);
   vi.stubGlobal('matchMedia', () => media);
+  vi.stubGlobal('cancelAnimationFrame', none);
   vi.stubGlobal('ResizeObserver', class {
     observe = none;
+    disconnect = none;
   });
 }

@@ -11336,22 +11336,25 @@ async function smallWindowHudChecks(page) {
 }
 
 /**
- * Character Select: the characters whose Choose a click doesn't reach, or whose Choose stands out of the info panel (every
- * character's panel filled in turn, the one shown put back). Runs in the page.
+ * Character Select: the characters whose EQUIP (yours: the way to their weapon) a click doesn't reach, or whose words run out of their block,
+ * out of the window or over the header (everyone's words in turn, the one shown put back). Runs in the page.
  */
 const chooseMissed = () => {
-  const front = window.__front;
+  const { collection, scene } = window.__front;
   const info = document.getElementById('char-info');
-  const shown = front.scene.look;
+  const name = document.getElementById('char-name');
   const looks = [...document.querySelectorAll('.char-grid .char-tile[data-look]')].map((t) => t.dataset.look);
   const missed = looks.filter((id) => {
-    front.fillInfo(info, id);
-    const b = document.getElementById('char-choose');
+    collection.tell(id);
+    const b = document.getElementById('char-choose') ?? document.getElementById('char-weapon');
+    // (A phone's page scrolls to them.)
+    b.scrollIntoView({ block: 'nearest' });
     const r = b.getBoundingClientRect();
     const p = info.getBoundingClientRect();
-    return r.right > p.right + 1 || r.bottom > p.bottom + 1 || ![0.1, 0.5, 0.9].every((f) => b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
+    const head = document.querySelector('.collection .d-head').getBoundingClientRect();
+    return p.right > innerWidth || p.top < head.bottom || Math.max(r.right, name.getBoundingClientRect().right) > p.right + 1 || r.bottom > p.bottom + 1 || ![0.1, 0.5, 0.9].every((f) => b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
   });
-  front.fillInfo(info, shown);
+  collection.tell(scene.look);
   return { looks: looks.length, missed };
 };
 
@@ -11503,59 +11506,60 @@ async function offlineFlow(browser) {
   await page.selectOption('#profile-fav-class', '');
   const favCleared = await page.evaluate(() => localStorage.getItem('tiletrigger.favClass'));
   check(prof.stats.join() === 'matches,wins,kd,kills,deaths,accuracy,headshots,streak,time,favweapon' && prof.matches === '0' && prof.fav === '"medic"' && favCleared === null && /Favourite weapon/.test(prof.weapon ?? ''), `Profile shows your career and saves a favourite class (${JSON.stringify({ prof, favCleared })})`);
-  // Character Select: whole square tiles row under row, and the grid ends above the info panel (it scrolls).
+  // Character Select (frontend/design/collection.ts): the portraits as the owner's pictures have them, four to a row, row under row, beside who is shown.
   await openChars();
   const charFit = await page.evaluate(() => {
     const t = [...document.querySelectorAll('.char-sec')[0].querySelectorAll('.char-tile')].map((e) => e.getBoundingClientRect());
     const perRow = t.filter((r) => Math.abs(r.top - t[0].top) < 1).length;
     const grid = document.querySelector('.char-grid').getBoundingClientRect();
-    const info = document.querySelector('.char-info').getBoundingClientRect();
-    return { tile: Math.round(t[0].height), wide: Math.round(t[0].width), step: Math.round(t[perRow].top - t[0].top), gridBottom: Math.round(grid.bottom), infoTop: Math.round(info.top) };
+    const info = document.getElementById('char-info').getBoundingClientRect();
+    return { perRow, tile: Math.round(t[0].height), wide: Math.round(t[0].width), step: Math.round(t[perRow].top - t[0].top), gridRight: Math.round(grid.right), infoLeft: Math.round(info.left) };
   });
-  check(Math.abs(charFit.tile - charFit.wide) <= 1 && charFit.step >= charFit.tile && charFit.gridBottom <= charFit.infoTop, `Character Select tiles are square, row under row, above the info panel (${JSON.stringify(charFit)})`);
+  check(charFit.perRow === 4 && Math.abs(charFit.wide / charFit.tile - 155.3 / 147.7) <= 0.03 && charFit.step >= charFit.tile && charFit.gridRight <= charFit.infoLeft, `Character Select's portraits are as in the pictures, four to a row, row under row, beside who is shown (${JSON.stringify(charFit)})`);
   // Every tile in view is what a click at its centre (and near its sides) hits, wide screens too (fix batch 2026-12-02:
-  // at 10 to a row the drag-to-turn zone, placed for the narrower panel, covered the 9th and 10th tiles).
-  const charHits = async () => {
-    await page.waitForFunction(() => { const s = document.querySelector('.char-spin'), g = document.querySelector('.char-grid'); return s && g && s.getBoundingClientRect().left >= g.getBoundingClientRect().right; }, null, { timeout: T(3000) }).catch(() => {});
+  // at 10 to a row the drag-to-turn zone covered the 9th and 10th tiles; now it is the whole stage, and lies under the list).
+  const charHits = async (size) => {
+    await page.waitForFunction((s) => innerWidth === s.width && innerHeight === s.height, size, { timeout: T(5000) }).catch(() => {});
     return page.evaluate(() => {
       const g = document.querySelector('.char-grid').getBoundingClientRect();
-      const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => [t, t.getBoundingClientRect()]).filter(([, r]) => r.top >= g.top + 40 && r.bottom <= g.bottom - 4);
+      const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => [t, t.getBoundingClientRect()]).filter(([, r]) => r.top >= g.top && r.bottom <= g.bottom);
       const missed = [];
-      for (const [t, r] of tiles) for (const fx of [0.1, 0.5, 0.9]) {
+      for (const [t, r] of tiles) for (const fx of [0.02, 0.5, 0.98]) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      return { tiles: tiles.length, missed };
+      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed };
     });
   };
   const charsSize = page.viewportSize();
   const hitBad = [];
   let hitTiles = 0;
-  for (const size of [charsSize, { width: 2560, height: 1080 }, { width: 3440, height: 1440 }]) {
+  for (const [size, row] of [[charsSize, 4], [{ width: 768, height: 1024 }, 3], [{ width: 1920, height: 1080 }, 10], [{ width: 3440, height: 1440 }, 10]]) {
     await page.setViewportSize(size);
-    const h = await charHits();
+    const h = await charHits(size);
     hitTiles += h.tiles;
-    if (h.tiles === 0 || h.missed.length) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, missed ${h.missed.slice(0, 4).join(', ')}`);
+    if (h.tiles === 0 || h.missed.length || h.perRow !== row) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, ${h.perRow} to a row, missed ${h.missed.slice(0, 4).join(', ')}`);
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
-  // So does Choose, inside its panel, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: at 1,280 px
-  // across and under the panel's columns ran out of it, and Choose lay under the strip that turns the model).
+  // So does EQUIP, inside its block, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: at 1,280 px
+  // across and under the old panel's columns ran out of it, and its button lay under the strip that turns the model).
   const chooseBad = [];
   let chooseLooks = 0;
   for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450]]) {
     await page.setViewportSize({ width, height });
-    await charHits();
+    await charHits({ width, height });
     const c = await page.evaluate(chooseMissed);
     chooseLooks = c.looks;
     if (c.looks === 0 || c.missed.length) chooseBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
   }
   await page.setViewportSize(charsSize);
-  check(chooseBad.length === 0, `Choose takes its click inside the panel for every character, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
+  check(chooseBad.length === 0, `EQUIP takes its click inside its block for every character, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
-  await page.waitForSelector('.char-grid:not(.loading)', { timeout: T(30000) });
-  const liveTiles = await page.$$eval('.char-grid .char-tile.loading', (ts) => ts.map((t) => t.dataset.look));
-  check(liveTiles.length === 0, `every built-in character's portrait is shipped, none drawn live (${liveTiles.join(', ') || 'none'})`);
+  await page.waitForFunction(() => [...document.querySelectorAll('.char-grid .c-pic > img')].every((i) => i.naturalWidth > 0), null, { timeout: T(30000) }).catch(() => {});
+  const pictures = await page.$$eval('.char-grid .char-tile', (ts) => ts.map((t) => ({ look: t.dataset.look, img: t.querySelector('.c-pic > img') })).map(({ look, img }) => ({ look, there: img.naturalWidth > 0, live: /^(data|blob):/.test(img.src) })));
+  const badPictures = pictures.filter((p) => !p.there || p.live).map((p) => p.look);
+  check(pictures.length > 100 && badPictures.length === 0, `every built-in character's portrait is shipped, none drawn live (${badPictures.join(', ') || `${pictures.length} there`})`);
   // Drag the hero round to see the whole look; leaving the screen faces them forward again.
   const spin = await page.locator('.char-spin').boundingBox();
   const yaw = () => page.evaluate(() => window.__front.scene.yaw);
@@ -11569,43 +11573,46 @@ async function offlineFlow(browser) {
   await until(async () => Math.abs(await yaw()) < 0.01, T(3000));
   check(Math.abs(await yaw()) < 0.01, 'and leaving Character Select faces them forward again');
   check((await page.evaluate(() => window.__front.screen)) === 'profile', 'Back from Character Select returns to Profile, where it was opened');
-  // One grid in sections by what a character is (the Chrono Crew first since 2026-11-29, after Outer Space from 2026-11-22; Outer Space shown as Otherworldly; an Experimental section only while someone is in it, none since 2026-11-24) (a compact header each), a jump strip that lights the
-  // section in view; Q / E scroll to the next / previous one, and so does scrolling with the wheel.
+  // One grid in sections by what a character is (the Chrono Crew first since 2026-11-29, after Outer Space from 2026-11-22; Outer Space shown as Otherworldly; an Experimental section only while someone is in it, none since 2026-11-24) (a line with its name over each but the first); the line under
+  // the list names the section in view and opens the list of them; Q / E scroll to the next / previous one, and so does scrolling with the wheel.
   await openChars();
   const layout = await page.evaluate(() => ({
     secs: [...document.querySelectorAll('.char-grid .char-sec')].map((s) => s.dataset.section),
-    heads: [...document.querySelectorAll('.char-sec-head')].every((h) => /\d+$/.test(h.textContent.trim())),
-    chips: [...document.querySelectorAll('.char-jump .char-chip')].map((c) => c.dataset.section),
-    tabs: document.querySelectorAll('.characters .tabs .tab').length,
+    heads: [...document.querySelectorAll('.char-sec-head')].every((h, i) => /\d+$/.test(h.textContent.trim()) && h.checkVisibility() === i > 0),
+    line: document.getElementById('char-eras').textContent,
   }));
-  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && layout.chips.join() === layout.secs.join() && layout.heads && layout.tabs === 0, `Character Select is one grid in sections with a jump strip, no tabs (${layout.secs.join(', ')}; chips ${layout.chips.join(', ')})`);
-  const section = () => page.evaluate(() => ({ on: document.querySelector('.char-chip.on')?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
+  await page.click('#char-eras');
+  const chips = await page.$$eval('#char-sections .d-chip', (cs) => cs.map((c) => c.dataset.section ?? 'all'));
+  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && chips.join() === `all,${layout.secs.join()}` && layout.heads && layout.line === 'All eras', `Character Select is one grid in sections, and the line under it opens their list (${layout.secs.join(', ')}; ${layout.line}: ${chips.join(', ')})`);
+  /** The section the line under the list names, and how far down the list is. */
+  const section = () => page.evaluate(() => ({ on: [...document.querySelectorAll('.char-sec')].find((s) => s.getAttribute('aria-label') === document.getElementById('char-eras').textContent)?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
   const settled = async (want) => {
     await page.waitForFunction((w) => {
       const g = document.querySelector('.char-grid');
       const s = document.querySelector(`.char-sec[data-section="${w}"]`);
-      return !window.__front.charJumping && document.querySelector('.char-chip.on')?.dataset.section === w && Math.abs(g.scrollTop - Math.min(s.offsetTop, g.scrollHeight - g.clientHeight)) < 2;
+      return document.getElementById('char-eras').textContent === s.getAttribute('aria-label') && Math.abs(g.scrollTop - Math.min(s.offsetTop, g.scrollHeight - g.clientHeight)) < 2;
     }, want, { timeout: T(5000) }).catch(() => {});
     return section();
   };
-  await page.click('.char-chip[data-section="soldiers"]');
+  await page.click('#char-section-soldiers');
   await settled('soldiers');
   await page.keyboard.press('e');
   await page.keyboard.press('e');
   const twoOn = await settled('animals');
-  check(twoOn.on === 'animals' && twoOn.top > 0, `E E scrolls the grid two sections on and the strip lights it (${JSON.stringify(twoOn)})`);
+  check(twoOn.on === 'animals' && twoOn.top > 0, `E E scrolls the grid two sections on and the line under it names it (${JSON.stringify(twoOn)})`);
   await page.keyboard.press('q');
   const back1 = await settled('folk');
   check(back1.on === 'folk', `Q scrolls back a section (${JSON.stringify(back1)})`);
-  await page.click('.char-chip[data-section="machines"]');
+  await page.click('#char-eras');
+  await page.click('#char-section-machines');
   const chipJump = await settled('machines');
-  check(chipJump.on === 'machines', `a chip in the strip jumps to its section (${JSON.stringify(chipJump)})`);
+  check(chipJump.on === 'machines' && !(await page.$('#char-sections')), `a section in the list of them jumps to it and shuts the list (${JSON.stringify(chipJump)})`);
   const g = await page.locator('.char-grid').boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.wheel(0, -100000);
-  await page.waitForFunction(() => document.querySelector('.char-grid').scrollTop === 0 && document.querySelector('.char-chip.on')?.dataset.section === 'chrono', null, { timeout: T(5000) }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.char-grid').scrollTop === 0 && document.getElementById('char-eras').textContent === document.querySelector('.char-sec').getAttribute('aria-label'), null, { timeout: T(5000) }).catch(() => {});
   const wheeled = await section();
-  check(wheeled.on === 'chrono' && wheeled.top === 0, `the mouse wheel scrolls across sections and the strip follows (${JSON.stringify(wheeled)})`);
+  check(wheeled.on === 'chrono' && wheeled.top === 0, `the mouse wheel scrolls across sections and the line follows (${JSON.stringify(wheeled)})`);
   // Arrows move over the portraits and on across a section's end: Down from the last row of Soldiers lands in Everyday Folk.
   const lastSoldier = await page.$eval('.char-sec[data-section="soldiers"] .char-tile:last-child', (t) => t.dataset.look);
   await page.focus(`.char-tile[data-look="${lastSoldier}"]`);
@@ -11615,7 +11622,7 @@ async function offlineFlow(browser) {
   await page.keyboard.press('ArrowRight');
   const after = await page.evaluate(() => document.activeElement?.closest('.char-sec')?.dataset.section);
   check(below === 'folk' && after === 'folk', `arrow keys cross section boundaries (down: ${below}, right from the last soldier: ${after})`);
-  // Hovering only highlights, a click shows them, and only Choose (Enter / A again, a double-click) makes them
+  // Hovering only highlights, a click shows them, and only EQUIP (Enter / A again, a double-click) makes them
   // yours. Leaving without it keeps your character.
   const front = () => page.evaluate(() => ({ look: window.__front.look, shown: window.__front.scene.look, screen: window.__front.screen }));
   const mine = (await front()).look;
@@ -11629,9 +11636,9 @@ async function offlineFlow(browser) {
   await page.mouse.move(spin.x + spin.width / 2, spin.y + spin.height / 2);
   const shownA = await front();
   const chooseText = await page.textContent('#char-choose');
-  check(shownA.shown === pickA && shownA.look === mine && /^Choose /.test(chooseText ?? '') && (await page.$(`${tileOf(mine)} .chosen-badge`)) !== null, `a click shows the character, moving the mouse after doesn't change it, and it isn't chosen yet (${JSON.stringify(shownA)}, "${chooseText}")`);
+  check(shownA.shown === pickA && shownA.look === mine && /^Equip /.test(chooseText ?? '') && (await page.$(`${tileOf(mine)} .chosen-badge`)) !== null, `a click shows the character, moving the mouse after doesn't change it, and it isn't chosen yet (${JSON.stringify(shownA)}, "${chooseText}")`);
   await page.keyboard.press('e');
-  const stepped = await page.evaluate(() => ({ on: document.querySelector('.char-chip.on')?.dataset.section, shown: window.__front.scene.look }));
+  const stepped = { ...(await section()), shown: (await front()).shown };
   check(stepped.shown === pickA, `E keeps who's shown (${JSON.stringify(stepped)})`);
   await page.keyboard.press('Escape');
   check((await front()).look === mine, 'leaving without choosing keeps your character');
@@ -11640,7 +11647,7 @@ async function offlineFlow(browser) {
   await page.click('#char-choose');
   const chose = await front();
   const profName = await page.textContent('.prof-char h3').catch(() => '');
-  check(chose.look === pickA && chose.screen === 'profile' && !!profName, `Choose makes them yours and returns to Profile, which shows them (${JSON.stringify(chose)}, "${profName}")`);
+  check(chose.look === pickA && chose.screen === 'profile' && !!profName, `EQUIP makes them yours and returns to Profile, which shows them (${JSON.stringify(chose)}, "${profName}")`);
   await openChars();
   check((await page.$(`${tileOf(pickA)} .chosen-badge`)) !== null, 'and their portrait wears the Chosen badge');
   await page.focus(tileOf(pickC));
@@ -11649,7 +11656,7 @@ async function offlineFlow(browser) {
   await page.keyboard.press('Enter');
   const kbChose = await front();
   check(kbShown.shown === pickC && kbShown.look === pickA && kbChose.look === pickC, `keyboard: Enter on a portrait shows them, Enter again chooses (${kbShown.shown} / ${kbChose.look})`);
-  // The chimp's variants (owner, 2026-11-26): one tile; its picker shows each look, Choose takes the one shown, and the
+  // The chimp's variants (owner, 2026-11-26): one tile; its picker shows each look, EQUIP takes the one shown, and the
   // chimp's tile wears the Chosen badge for any of them. Unlocked for now (CHARACTER_LOCKS_ON off).
   await openChars();
   check((await page.$(tileOf('core.chimp_roman'))) === null && (await page.$(tileOf('core.chimp'))) !== null, 'the chimp is one tile (its variants have none of their own)');
@@ -11662,7 +11669,7 @@ async function offlineFlow(browser) {
   await openChars();
   const badged = (await page.$(`${tileOf('core.chimp')} .chosen-badge`)) !== null;
   const shownOn = await page.$$eval('#char-variants .char-variant.on', (bs) => bs.map((b) => b.dataset.look));
-  check(variantBtns.length === 11 && variantBtns[0].look === 'core.chimp' && variantBtns[0].on && variantBtns.every((b) => !b.locked) && roman.shown === 'core.chimp_roman' && choseRoman.look === 'core.chimp_roman' && badged && shownOn.join() === 'core.chimp_roman', `the chimp's variant picker: eleven looks (Chester Knuckleby the eleventh, 2026-11-26), all open, a click shows one, Choose takes it, the tile wears Chosen (${variantBtns.length}, ${roman.shown}, ${choseRoman.look}, ${badged}, ${shownOn})`);
+  check(variantBtns.length === 11 && variantBtns[0].look === 'core.chimp' && variantBtns[0].on && variantBtns.every((b) => !b.locked) && roman.shown === 'core.chimp_roman' && choseRoman.look === 'core.chimp_roman' && badged && shownOn.join() === 'core.chimp_roman', `the chimp's variant picker: eleven looks (Chester Knuckleby the eleventh, 2026-11-26), all open, a click shows one, EQUIP takes it, the tile wears Chosen (${variantBtns.length}, ${roman.shown}, ${choseRoman.look}, ${badged}, ${shownOn})`);
   await page.keyboard.press('Escape');
   await openChars();
   await page.dblclick(tileOf(mine));
@@ -12924,8 +12931,8 @@ async function mobileTouchLayout(browser) {
 /**
  * The menus on phones upright and sideways (docs/MOBILE_AUDIT.md, proposals 2 and 4; docs/design/MENU_REDESIGN.md): Quick
  * Play's Pick a map opens Match Setup: the map and the maps first, the setup under or beside them, Start match always there;
- * Character Select keeps the grid tall with the details as a sheet a tap pulls up, a search and Favourites only; nothing
- * spills sideways.
+ * Character Select has the live figure over the portraits or beside them, who is shown under them or beside, EQUIP always in
+ * reach, a search and Favourites only; nothing spills sideways.
  */
 async function mobileMenus(browser) {
   const phone = devices['Pixel 7'];
@@ -12995,44 +13002,53 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
-      // Character Select.
+      // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
       await page.tap('#nav-characters');
       await page.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6, null, { timeout: T(15000) }).catch(() => {});
-      const down = await page.evaluate(() => {
-        const g = document.querySelector('.char-grid').getBoundingClientRect();
-        const i = document.querySelector('.char-info').getBoundingClientRect();
-        const t = document.querySelector('.char-grid .char-tile').getBoundingClientRect();
-        // On touch the strip's own ‹ › arrows (stripArrows.ts, shown while there's more past an end) stand in for the Q / E caps.
-        const strip = document.querySelector('.char-jump .strip-arrows .strip-arrow');
-        const kbd = document.querySelector('.bumper-btn kbd');
-        return { grid: Math.round(g.height), tile: Math.round(t.height), info: Math.round(i.height), infoBottom: Math.round(i.bottom), gridBottom: Math.round(g.bottom), infoTop: Math.round(i.top), arrows: !!strip && (!kbd || !kbd.offsetParent), choose: !!document.getElementById('char-choose')?.offsetParent };
+      const laid = await page.evaluate(() => {
+        const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+        const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => t.getBoundingClientRect());
+        const small = [...document.querySelectorAll('.collection button, .collection .char-fav')].filter((b) => b.checkVisibility()).filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 39.5; }).map((b) => b.id || b.className);
+        return { stage: box('.c-stage'), view: box('#view'), list: box('.char-grid'), who: box('#char-info'), tile: Math.round(tiles[0].height), row: tiles.filter((r) => Math.abs(r.top - tiles[0].top) < 1).length, small: [...new Set(small)] };
       });
-      check(down.info <= 66 && down.infoBottom <= h && down.gridBottom <= down.infoTop + 1 && down.grid >= down.tile * 1.6 && down.arrows && down.choose, `${label}: Character Select's grid takes the height over a short strip (name, Choose), arrows instead of key caps (${JSON.stringify(down)})`);
+      const { stage, view, list, who, tile, row, small } = laid;
+      const placed = upright ? row === 3 && stage.b <= list.t + 6 && list.b - list.t >= tile * 4 && list.b <= who.t : row === 4 && list.b - list.t >= tile * 1.6 && list.b <= h && list.r <= who.l && who.b <= h;
+      check(placed && JSON.stringify(view) === JSON.stringify(stage) && small.length === 0, `${label}: Character Select has the live figure on its stage, the portraits ${upright ? 'under it, three to a row' : 'beside it, four to a row'}, who is shown ${upright ? 'under them' : 'beside them'}, nothing under 40 px to press (${JSON.stringify(laid)})`);
       const tiles = await page.$$eval('.char-grid .char-tile[data-look]', (ts) => ts.map((t) => t.dataset.look));
-      await page.tap(`.char-tile[data-look="${tiles[2]}"]`);
-      const up = await page.waitForFunction(() => document.querySelector('.char-info.sheet-open')?.getBoundingClientRect().height > 100, null, { timeout: T(5000) }).then(() => page.evaluate(() => {
-        const i = document.querySelector('.char-info').getBoundingClientRect();
-        const c = document.getElementById('char-choose').getBoundingClientRect();
-        return { top: Math.round(i.top), bottom: Math.round(i.bottom), stats: !!document.querySelector('.char-info .char-stats')?.offsetParent, choose: c.bottom <= innerHeight && c.top >= 0 || document.querySelector('.char-info').scrollHeight > document.querySelector('.char-info').clientHeight, shown: window.__front.scene.look };
-      }), () => null);
-      check(!!up && up.top >= 0 && up.bottom <= h && up.stats && up.choose && up.shown === tiles[2], `${label}: a tap on a portrait shows them and pulls the details sheet up (stats, Choose) inside the screen (${JSON.stringify(up)})`);
-      await page.tap('#char-sheet-toggle');
-      const lowered = await page.waitForFunction(() => !document.querySelector(".char-info.sheet-open"), null, { timeout: T(5000) }).then(() => true, () => false);
-      check(lowered, `${label}: the handle lets the sheet down`);
+      // (The last one of the first row, over the stage's edge on a phone on its side: the tap is the portrait's, not the turning's.)
+      const last1 = tiles[row - 1];
+      await page.tap(`.char-tile[data-look="${last1}"]`);
+      const equipInView = () => page.evaluate(() => ['char-choose', 'char-choose-again'].some((id) => {
+        const b = document.getElementById(id);
+        if (!b?.checkVisibility()) return false;
+        const r = b.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      }));
+      const reach = await until(equipInView, T(5000));
+      const tapped = await page.evaluate(() => ({ shown: window.__front.scene.look, yaw: window.__front.scene.yaw, name: document.getElementById('char-name').textContent }));
+      check(reach && tapped.shown === last1 && tapped.yaw === 0, `${label}: a tap on a portrait shows them and turns nothing, EQUIP within reach (${JSON.stringify({ ...tapped, reach })})`);
+      await page.tap('#char-more');
+      const about = await page.evaluate(() => {
+        const r = document.getElementById('char-about').getBoundingClientRect();
+        return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
+      });
+      await page.tap('#char-about-close');
+      const shut = await page.waitForFunction(() => !document.getElementById('char-about'), null, { timeout: T(5000) }).then(() => true, () => false);
+      check(about.inside && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
       // Favourites: the star keeps one; Favourites only shows just it. Search: no match says so.
-      // (A click on the star itself: tapping scrolls it under the section's sticky header.)
-      await page.locator(`.char-tile[data-look="${tiles[4]}"] .char-fav`).dispatchEvent('click');
+      await page.tap(`.char-tile[data-look="${tiles[4]}"] .char-fav`);
       await page.tap('#char-favs-only');
       const favs = await page.evaluate(() => [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => t.offsetParent).map((t) => t.dataset.look));
-      check(favs.length === 1 && favs[0] === tiles[4], `${label}: a portrait's star keeps a favourite, and Favourites only lists just it (${favs.join(', ')})`);
+      check(favs.length === 1 && favs[0] === tiles[4] && (await page.evaluate(() => window.__front.scene.look)) === last1, `${label}: a portrait's star keeps a favourite and shows nobody, and Favourites only lists just it (${favs.join(', ')})`);
       await page.tap('#char-favs-only');
+      await page.tap('#char-find');
       await page.fill('#char-search', 'zzzz');
-      const none = await page.evaluate(() => ({ shown: [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => t.offsetParent).length, empty: document.querySelector('.char-empty')?.offsetParent ? document.querySelector('.char-empty').textContent : '' }));
+      const none = await page.evaluate(() => ({ shown: [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => t.offsetParent).length, count: document.getElementById('char-count').textContent, empty: document.querySelector('.char-empty')?.offsetParent ? document.querySelector('.char-empty').textContent : '' }));
       await page.fill('#char-search', '');
       const all = await page.evaluate(() => [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => !t.hidden).length);
-      check(none.shown === 0 && /No characters match/.test(none.empty) && all === tiles.length, `${label}: the search hides who doesn't match and says so, and clearing it brings everyone back (${JSON.stringify(none)}, ${all} of ${tiles.length})`);
+      check(none.shown === 0 && none.count === '0 shown' && /No characters match/.test(none.empty) && all === tiles.length, `${label}: the search hides who doesn't match and says so, and clearing it brings everyone back (${JSON.stringify(none)}, ${all} of ${tiles.length})`);
       check(await wide(), `${label}: Character Select doesn't spill sideways`);
       await page.screenshot({ path: `${ARTIFACTS}/mobile-chars-${w}x${h}.png` });
       check(errors.length === 0, `${label}: menus without page errors (${errors.join('; ')})`);
@@ -13469,23 +13485,21 @@ async function mobileLamps(browser) {
 }
 
 /**
- * Character Select on a phone sideways (docs/MOBILE_AUDIT.md): the info panel keeps to a short strip, so the grid shows
- * two rows of portraits with their names (before: one row, 109 px, the names cut off, and the panel wider than itself).
+ * Character Select on a phone sideways (docs/MOBILE_AUDIT.md; frontend/design/collection.css): two rows of portraits with their names, and beside them the
+ * live figure and who they are, all of it in view (before the panel had a page of its own: one row, 109 px, the names cut off).
  */
 async function mobileCharacterSelect(page) {
   await page.goto(CLIENT);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.tap('#nav-characters');
-  await page.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile').length > 6 && document.querySelector('.char-info h3'), null, { timeout: T(15000) }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile').length > 6 && document.getElementById('char-name')?.textContent, null, { timeout: T(15000) }).catch(() => {});
   const fit = await page.evaluate(() => {
-    const grid = document.querySelector('.char-grid');
-    const info = document.querySelector('.char-info');
-    const g = grid.getBoundingClientRect();
-    const tile = grid.querySelector('.char-tile')?.getBoundingClientRect();
-    return { grid: Math.round(g.height), info: Math.round(info.getBoundingClientRect().height), tile: Math.round(tile?.height ?? 0), spills: info.scrollWidth > info.clientWidth + 1, name: !!info.querySelector('h3')?.getBoundingClientRect().width };
+    const [list, info, name] = ['.char-grid', '#char-info', '#char-name'].map((q) => document.querySelector(q).getBoundingClientRect());
+    const tile = document.querySelector('.char-tile')?.getBoundingClientRect();
+    return { grid: Math.round(list.height), tile: Math.round(tile?.height ?? 0), beside: info.left >= list.right - 1, inView: name.width > 0 && name.right <= innerWidth && info.top >= 0 && info.bottom <= innerHeight };
   });
   await page.screenshot({ path: `${ARTIFACTS}/mobile-characters.png` });
-  check(fit.grid >= fit.tile * 1.6 && fit.info <= 120 && !fit.spills && fit.name, `Character Select on a phone sideways shows more than a row of characters beside a short info strip (${JSON.stringify(fit)})`);
+  check(fit.grid >= fit.tile * 1.6 && fit.beside && fit.inView, `Character Select on a phone sideways shows more than a row of characters beside who is shown (${JSON.stringify(fit)})`);
 }
 
 async function vaultFlow(browser) {
@@ -24349,7 +24363,7 @@ async function charactersFlow(browser, part = 0) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(60000) });
   await page.evaluate(() => (window.__front.go('characters'), window.__front.scene.setLook('core.elder')));
   const tomo = () => {
-    const a = window.__front.scene.anim;
+    const a = window.__front.scene.body?.anim;
     const g = a?.standing;
     if (!g?.r.footRest || !(a.poseCount > 2)) return null;
     const tw = (child, rest) => {
@@ -30562,11 +30576,11 @@ async function unlocksFlow(browser) {
     await page.waitForSelector('.char-tile[data-look="core.santa"]', { timeout: T(30000) });
     await page.evaluate(() => document.querySelector('.char-tile[data-look="core.santa"]').scrollIntoView({ block: 'center' }));
     await page.click('.char-tile[data-look="core.santa"]');
-    await page.waitForFunction(() => /Kris Kringleton|Locked/.test(document.getElementById('char-choose')?.textContent ?? ''), null, { timeout: T(20000) }).catch(() => {});
+    await page.waitForFunction(() => window.__front.scene.look === 'core.santa' && document.getElementById('char-choose'), null, { timeout: T(20000) }).catch(() => {});
     return page.evaluate(() => {
       const t = document.querySelector('.char-tile[data-look="core.santa"]');
       const b = document.getElementById('char-choose');
-      return { locked: t.classList.contains('locked'), badge: t.querySelector('.lock-badge')?.textContent ?? '', choose: b?.textContent ?? '', disabled: !!b?.disabled };
+      return { locked: t.classList.contains('locked'), badge: t.querySelector('.lock-badge')?.textContent ?? '', choose: b?.textContent ?? '', disabled: b?.getAttribute('aria-disabled') === 'true' };
     });
   };
   const back = () => page.keyboard.press('Escape');
@@ -30661,7 +30675,7 @@ async function unlocksFlow(browser) {
   await menu();
   const ch1 = await santa();
   check(ch1.locked && ch1.badge === 'Reach level 4', `Kris Kringleton is still locked at level 3 (${JSON.stringify(ch1)})`);
-  // A phone sideways: Character Select's locked card fits, its padlock and hint inside the tile.
+  // A phone sideways: Character Select's locked card fits, its padlock inside the tile.
   await page.setViewportSize({ width: 844, height: 390 });
   await menu();
   await santa();
@@ -30670,10 +30684,10 @@ async function unlocksFlow(browser) {
     const b = document.querySelector('.char-tile[data-look="core.santa"] .lock-badge').getBoundingClientRect();
     return { inTile: b.left >= t.left - 1 && b.right <= t.right + 1 && b.bottom <= t.bottom + 1 && b.top >= t.top - 1, scroll: document.documentElement.scrollWidth > innerWidth + 1 };
   });
-  check(phone.inTile && !phone.scroll, `phone 844×390: a locked character's padlock and hint stay inside its tile (${JSON.stringify(phone)})`);
+  check(phone.inTile && !phone.scroll, `phone 844×390: a locked character's padlock stays inside its tile (${JSON.stringify(phone)})`);
   if (pics) await page.screenshot({ path: `${pics}/unlocks-character-phone.png` });
   await context.close();
-  // On a phone upright and a tablet, what a locked character asks for (the longest thing Choose says) stays in the panel.
+  // On a phone upright and a tablet, what a locked character asks for (the longest thing said where EQUIP stands) stays in its block.
   const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const hand = await touch.newPage();
   livePages.add(hand);
@@ -30681,7 +30695,7 @@ async function unlocksFlow(browser) {
   await hand.goto(`${CLIENT}/?test=1&unlocks=1`);
   await hand.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await hand.tap('#nav-characters');
-  await hand.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6 && document.getElementById('char-choose'), null, { timeout: T(30000) });
+  await hand.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6 && window.__front.collection, null, { timeout: T(30000) });
   const handBad = [];
   for (const [width, height] of [[390, 844], [768, 1024], [1024, 768]]) {
     await hand.setViewportSize({ width, height });
@@ -30689,7 +30703,7 @@ async function unlocksFlow(browser) {
     const c = await hand.evaluate(chooseMissed);
     if (c.looks === 0 || c.missed.length) handBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
   }
-  check(handBad.length === 0, `phone and tablet: every locked character's Choose stays in the panel, clear of the turning strip (${handBad.join('; ') || 'all'})`);
+  check(handBad.length === 0, `phone and tablet: how every locked character opens stays in its block, clear to press (${handBad.join('; ') || 'all'})`);
   await touch.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }

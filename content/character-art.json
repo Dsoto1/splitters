@@ -1,5 +1,5 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `sha256`: the painting's own file.",
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the painting's own file.",
   "pack": {
     "id": "astra-character-art",
     "title": "Tile Trigger character paintings",
@@ -33,7 +33,8 @@
     "core.flamingo": {
       "sha256": "07e5d3c6078b3d853945b57a4f710fc5cb40b5b9329b6225e7d039c8a589b7e6",
       "grid": [70.88, 0, 308],
-      "backdrop": [94.42, 2.91, 194]
+      "backdrop": [94.42, 2.91, 194],
+      "low": true
     },
     "core.t350": {
       "sha256": "1e8b38c14d47f02fe924240c27b7a3c41e191983c98945e332a37c207d7346b9",

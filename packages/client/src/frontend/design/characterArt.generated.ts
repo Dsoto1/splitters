@@ -2,13 +2,15 @@
 
 /**
  * A painted character: its square for the grid's tile, the painting for the stage behind the live figure, and what the
- * stage shows of it (a CSS background's position and size; `phone`: on an upright phone).
+ * stage shows of it (a CSS background's position and size; `phone`: on an upright phone). `low`: it reaches down to where the
+ * words beside the figure begin, so they begin lower.
  */
 export interface CharacterArt {
   tile: string;
   backdrop: string;
   at: string;
   phone: string;
+  low?: boolean;
 }
 
 /** By look, the files under public/art/characters/, with a hash of each (so a new picture is fetched, not a cached old one). */
@@ -16,6 +18,6 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.aztecjaguar': { tile: 'core.aztecjaguar.tile.webp?v=039842a603', backdrop: 'core.aztecjaguar.webp?v=0c6a1155b5', at: '75.5% 26% / 242%', phone: '77% 20% / 230%' },
   'core.crewpilot': { tile: 'core.crewpilot.tile.webp?v=1778679546', backdrop: 'core.crewpilot.webp?v=b6fc0254c0', at: '89.44% 8.63% / 215%', phone: '89.44% 8.63% / 215%' },
   'core.crystalalien': { tile: 'core.crystalalien.tile.webp?v=27d7cefca3', backdrop: 'core.crystalalien.webp?v=406975aaa9', at: '86.02% 30.27% / 188%', phone: '86.02% 30.27% / 188%' },
-  'core.flamingo': { tile: 'core.flamingo.tile.webp?v=047b0ceaf8', backdrop: 'core.flamingo.webp?v=11fb13d08e', at: '94.42% 2.91% / 194%', phone: '94.42% 2.91% / 194%' },
+  'core.flamingo': { tile: 'core.flamingo.tile.webp?v=047b0ceaf8', backdrop: 'core.flamingo.webp?v=11fb13d08e', at: '94.42% 2.91% / 194%', phone: '94.42% 2.91% / 194%', low: true },
   'core.t350': { tile: 'core.t350.tile.webp?v=e8a11ee46f', backdrop: 'core.t350.webp?v=ee69ab8f8f', at: '90.35% 17.54% / 198%', phone: '90.35% 17.54% / 198%' },
 };

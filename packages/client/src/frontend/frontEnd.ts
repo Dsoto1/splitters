@@ -1,39 +1,30 @@
 import { dismissFirstLaunchNote, firstLaunchNote, setupLine } from '../firstLaunch.ts';
 import { roomLightsOn, saveRoomLights } from '../game/roomLights.ts';
-import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { unlistedMapNotice } from './mapNotice.ts';
 import {
   COMBAT_RULE_KEYS,
   type CombatRules,
   BREAKTHROUGH_POOL_MAX,
   breakthroughSectors,
-  CHARACTER_BRANCHES,
   CHARACTER_GROUP_LABELS,
-  CHARACTER_PROFILES,
   CORE_LOOKS,
   EXPERIMENTAL_SECTION,
   characterSections,
   characterTier,
-  lookVariants,
   botCastLabel,
   botSetLabel,
   getWeaponSet,
   matchWeaponSet,
   mapWeaponSet,
-  THROWABLE_DEFS,
   weaponSetList,
   WEATHER_PRESETS,
   mapDayCycle,
   isWeatherChoice,
   mapWeather,
   weatherLabel,
-  type BotProfile,
   type BotSet,
   NPC_LOOKS,
   PLAYER_NPC_LOOKS,
-  NPC_ROLE_SPECS,
-  npcLookRole,
-  lookBranch,
   lookGroup,
   validLookId,
   playerLookId,
@@ -45,7 +36,6 @@ import {
   raceTrack,
   MODE_LABELS,
   isTeamMode,
-  LOOK_BIOS,
   AKIMBO_READY,
   BIG_MATCH,
   PARTY_PRESETS,
@@ -90,7 +80,6 @@ import {
   getLook,
   mapTeams,
   WEAPON_CATEGORIES,
-  partInfo,
   type GameMode,
   type Career,
   vouchedLine,
@@ -106,10 +95,6 @@ import {
   regionLabel,
   usernameProblem,
   type Region,
-  STAT_SPECS,
-  classStats,
-  lookStats,
-  type StatKey,
   CLASS_DEFS,
   CLASS_IDS,
   careerAccuracy,
@@ -167,10 +152,10 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs.ts';
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
-import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
+import type { CollectionPage } from './design/collection.ts';
+import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, playerButton, title, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
-import { Stage, stageWay } from './design/stage.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
@@ -185,7 +170,6 @@ import { weaponIcon } from './weaponIcons.ts';
 import { autoReloadOn, damageNumbersOn, noticedCueOn, saveAutoReload, saveDamageNumbers, saveNoticedCue, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
 import type { PortraitRenderer } from './portraits.ts';
-import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
 import { bindFullscreenButton, browserTookEscape, fullscreenSupported, isFullscreen, releasePointer, toggleFullscreen } from '../fullscreen.ts';
 import { PAD, glyphs, hintMode, lastPadIndex, menuPadOk, menuPadOwner, onPadPress, onPadScroll } from '../inputMode.ts';
 import { nextInDirection, type Dir } from './padNav.ts';
@@ -282,8 +266,6 @@ const OWN_GROUP = 'Your';
 const RECENT_MAPS = 12;
 /** '1' while Custom match's bot skill follows a new player's first matches (FrontEnd.followSkill). */
 const SKILL_FOLLOWS_KEY = 'tiletrigger.botSkillFollows';
-/** How long (ms) the pointer or the focus rests on a Character Select tile before its files are fetched. */
-const PREFETCH_DWELL_MS = 120;
 const BROWSE_KEY = 'tiletrigger.mapBrowse';
 function loadBrowsePrefs(): MapBrowsePrefs {
   // Custom (every map) until a tab is picked: the list as it was before the tabs (an owner question).
@@ -480,52 +462,6 @@ const MODE_TIPS: Partial<Record<GameMode, string>> = {
   'core.discs': 'Ricochet-style: everyone starts with three bouncing discs and picks them up again where they land, like ammo (any disc will do). A hit knocks you about without hurting; knock someone into the void to score. Power discs (fast, triple, splitting, freeze) lie about the arena.',
 };
 
-const FAMILY_LABEL = { ranger: 'Ranger', peasant: 'Peasant', athlete: 'Sportswear' } as const;
-
-/**
- * A look's character stats as bars (Character Select, while the setup plays with Character stats): each stat across
- * its whole range (STAT_SPECS), the standard body's mark on it, above standard green and below amber.
- */
-function statBars(look: string, sizes: boolean): HTMLElement {
-  const st = lookStats(look, { sizes, stats: true });
-  const std = classStats('standard');
-  const fmt = (k: StatKey, v: number) => (k === 'health' ? String(Math.round(v)) : k === 'armor' ? `${Math.round(v * 100)}%` : `×${v.toFixed(2)}`);
-  return el(
-    'div',
-    { class: 'char-stats', id: 'char-stats' },
-    el('h4', { textContent: 'Stats' }),
-    ...STAT_SPECS.map((sp) => {
-      const v = st[sp.key];
-      const at = (x: number) => `${Math.round(Math.max(0, Math.min(1, (x - sp.min) / (sp.max - sp.min))) * 100)}%`;
-      const diff = v > std[sp.key] + 1e-9 ? 'up' : v < std[sp.key] - 1e-9 ? 'down' : 'same';
-      const bar = el('span', { class: 'stat-bar' }, el('i', { class: `stat-fill ${diff}` }), el('b', { class: 'stat-mark' }));
-      (bar.firstChild as HTMLElement).style.width = at(v);
-      (bar.lastChild as HTMLElement).style.left = at(std[sp.key]);
-      const row = el('div', { class: 'stat-row', title: sp.help }, el('span', { class: 'stat-label', textContent: sp.label }), bar, el('span', { class: 'stat-val', textContent: fmt(sp.key, v) }));
-      row.dataset.stat = sp.key;
-      return row;
-    }),
-  );
-}
-
-/** Character Select's favourites (kept in this browser). */
-const CHAR_FAVS_KEY = 'tiletrigger.charFavs';
-function loadCharFavs(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAR_FAVS_KEY) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 300) : [];
-  } catch {
-    return [];
-  }
-}
-/** Keep or drop a favourite; whether it's kept now. */
-function toggleCharFav(id: string): boolean {
-  const favs = loadCharFavs();
-  const now = !favs.includes(id);
-  storage(CHAR_FAVS_KEY, JSON.stringify(now ? [...favs, id] : favs.filter((x) => x !== id)));
-  return now;
-}
-
 function storage(key: string, value?: string): string | null {
   try {
     if (value !== undefined) localStorage.setItem(key, value);
@@ -548,6 +484,9 @@ const warmControls = () => import('./controlsPage.ts').then((m) => (controlsMod 
  */
 let storyMod: typeof import('./storyScreen.ts') | null = null;
 const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
+/** Characters (design/collection.ts) likewise: first of the three, as it is the one most likely opened next. */
+let collectionMod: typeof import('./design/collection.ts') | null = null;
+const warmCollection = () => import('./design/collection.ts').then((m) => (collectionMod = m));
 function storyPage(o: StoryScreenOptions): HTMLElement {
   if (storyMod) return storyMod.storyScreen(o);
   const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
@@ -646,24 +585,16 @@ export class FrontEnd {
   }
   server: string;
   look: string;
-  /** Character Select's section in view (its jump strip lights it; Q / E step on from it). */
-  private charSection: string | null = null;
-  /** While a jump scrolls the grid, the strip keeps the section asked for (not each one passed on the way). */
-  private charJumping = false;
-  private charGlide = 0;
   /** Where Character Select was opened from: Back and Choose return there. */
   private charFrom: ScreenId = 'home';
   /** The character shown on Character Select (clicked, not yet chosen): `look` changes only when it's confirmed. */
   private previewed: string | null = null;
-  /** Character Select's search (this visit) and Favourites-only filter. */
-  private charQuery = '';
-  private charFavsOnly = false;
-  /** A phone's Character Select: the details sheet is pulled up (style.css; docs/MOBILE_AUDIT.md, proposal 4). */
-  private charSheet = false;
+  /** Character Select's search (this visit) and its Favourites only: the page writes them. */
+  private readonly charKept = { query: '', favsOnly: false };
   /** The Armory while it's up (armory.ts, its own chunk: it takes its keys and buttons first). */
   private armory: ArmoryPage | null = null;
-  /** Character Select's stage, a trial behind `?stage=` (design/stage.ts); null without it. */
-  private stage: Stage | null = null;
+  /** Character Select while it's up (design/collection.ts, its own chunk: it takes its keys and buttons first too). */
+  private collection: CollectionPage | null = null;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** The footer's fullscreen hint label shown now, and whether the page listener for it is on. */
   private fsLabel: HTMLElement | null = null;
@@ -757,7 +688,7 @@ export class FrontEnd {
     });
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
-    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmControls).then(warmStory).catch(() => undefined), 500);
+    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmControls).then(warmStory).catch(() => undefined), 500);
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -870,18 +801,14 @@ export class FrontEnd {
     // Back on the main menu, one player on this screen again (the Split screen entry or the Players tab makes it two).
     // (Not when the couch screen opens the Play picker, which sits on the main menu: closing it does.)
     if (couchSeats() > 1 && !this.quickOpen && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
-    if (screen !== 'characters') {
-      this.charSheet = false;
-      this.charQuery = '';
-    }
+    if (screen !== 'characters') this.charKept.query = '';
     this.screen = screen;
     this.footer.dataset.screen = screen;
     this.scene.setLook(this.previewed ?? this.look);
     this.scene.setShot(screen === 'home' ? 'home' : 'side');
-    this.stage?.leave();
-    this.stage = null;
+    this.collection?.leave();
+    this.collection = null;
     this.scene.setLoadBar(null);
-    clearTimeout(this.prefetchTimer);
     // The listeners the old screen put on the page (document, window) go with it (M01b).
     this.screenGone.abort();
     this.screenGone = new AbortController();
@@ -898,8 +825,8 @@ export class FrontEnd {
    * (inputMode.ts); each hint that stands for an action is a button doing it.
    */
   private hints(screen: ScreenId): HTMLElement[] {
-    // (Match Setup has a footer of its own: design/matchSetup.ts.)
-    if (screen === 'play') return [];
+    // (Match Setup and Characters have a footer of their own: design/matchSetup.ts, design/collection.ts.)
+    if (screen === 'play' || screen === 'characters') return [];
     const back = () => hintButton('hint-back', glyphs('Esc', 'B', 'b'), 'Back', `Back to ${this.backTarget()} (Esc, controller B)`, () => this.back());
     // (The tab keys and Filter maps' key read the bindings: Options → Controls → Menus.)
     const prev = keyFor('menuPrev');
@@ -923,12 +850,6 @@ export class FrontEnd {
         break;
       case 'couch':
         acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
-        break;
-      case 'characters':
-        moves.push(cycle('Section'));
-        acts = [
-          main('Choose', 'Choose the character shown (Enter, controller A)', () => this.select(this.previewed ?? this.look)),
-        ];
         break;
       case 'armory':
         moves.push(cycle('Category'));
@@ -994,11 +915,12 @@ export class FrontEnd {
       const tabs = FrontEnd.OPTION_TABS;
       this.optionsTab = tabs[(tabs.indexOf(this.optionsTab) + (dir > 0 ? 1 : tabs.length - 1)) % tabs.length]!;
       this.go('options');
-    } else if (this.screen === 'characters') {
-      this.stepSection(dir);
     } else if (this.screen === 'home') {
       if (!this.quickOpen) this.stepNavGroup(dir);
-    } else this.armory?.cycle(dir);
+    } else {
+      this.armory?.cycle(dir);
+      this.collection?.step(dir);
+    }
   }
 
   /**
@@ -1133,7 +1055,7 @@ export class FrontEnd {
 
   /** The right stick: scroll the settings when the ring is in them, else the map grid (or the page, where it scrolls as a whole). */
   private padScroll(px: number): void {
-    if (this.root.hidden || this.screen !== 'play' || this.modePage?.scroll(px)) return;
+    if (this.root.hidden || this.collection?.scroll(px) || this.screen !== 'play' || this.modePage?.scroll(px)) return;
     const inPanel = !!(document.activeElement as HTMLElement | null)?.closest('#match-setup');
     const box = this.body.querySelector<HTMLElement>(inPanel ? '#match-setup .setup-body' : '#map-cards');
     if (box) (box.scrollHeight > box.clientHeight + 1 ? box : (box.closest<HTMLElement>('.screen') ?? box)).scrollTop += px;
@@ -1154,7 +1076,7 @@ export class FrontEnd {
     if (!menuPadOk(pad, this.menuPadOwner()) || this.modePage?.pad(button)) return;
     // The couch screen: Player 1's Menu goes on.
     if (this.screen === 'couch' && !document.querySelector('dialog[open]') && button === PAD.start) return this.couchUp?.go();
-    if (this.root.hidden || (!document.querySelector('dialog[open]') && this.armory?.pad(button))) return;
+    if (this.root.hidden || (!document.querySelector('dialog[open]') && (this.armory?.pad(button) || this.collection?.pad(button)))) return;
     // A window over the menu (the Bots window): B closes what's on top, A presses, the d-pad moves inside it.
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
     if (this.screen === 'play' && !document.getElementById('bm-pick-wrap') && !document.getElementById('bot-manager') && !document.querySelector('dialog[open]') && this.padPlay(button)) return;
@@ -1183,13 +1105,10 @@ export class FrontEnd {
     if (button === PAD.up || button === PAD.down) {
       const dir = button === PAD.down ? 1 : -1;
       if (!top && this.screen === 'home') return this.setNav(this.navIndex + dir);
-      if (!top && this.gridMove(0, dir)) return;
       return move(dir);
     }
     if (button === PAD.left || button === PAD.right) {
-      const dir = button === PAD.right ? 1 : -1;
-      if (!top && this.gridMove(dir, 0)) return;
-      return move(dir);
+      return move(button === PAD.right ? 1 : -1);
     }
     if (top) return;
     if (button === PAD.lb || button === PAD.rb) return this.cycle(button === PAD.rb ? 1 : -1);
@@ -1200,10 +1119,10 @@ export class FrontEnd {
   }
 
   private build(screen: ScreenId): HTMLElement {
-    // Character Select (the loadout) and Profile (optics, favourite and career weapons) show weapons: they wait for the
-    // weapon table, which the menu loads apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait).
-    if ((screen === 'characters' || screen === 'profile') && !weaponTableNow()) {
-      const page = el('div', { class: `screen ${screen}` }, el('p', { class: 'hint', textContent: 'Loading…' }));
+    // Profile (optics, favourite and career weapons) shows weapons: it waits for the weapon table, which the menu loads
+    // apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait). So does Character Select (characters).
+    if (screen === 'profile' && !weaponTableNow()) {
+      const page = el('div', { class: 'screen profile' }, el('p', { class: 'hint', textContent: 'Loading…' }));
       void loadWeaponTable().then(
         () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
         () => page.isConnected && page.replaceChildren(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })),
@@ -3496,456 +3415,50 @@ export class FrontEnd {
   }
 
   /**
-   * Character Select: one grid that scrolls through every section (a compact header each: name and count),
-   * with a jump strip above it that lights the section in view; a chip, or Q / E (LB / RB), scrolls to one.
+   * Character Select (design/collection.ts lays it out as the owner's pictures do): everyone there is, the one shown live before
+   * their painting, and who they are. Here: who is listed, whose look you have, what is still locked and what a pick does.
    */
   private characters(): HTMLElement {
-    const sections = this.charSections();
-    const selected = this.previewed ?? this.look;
-    // The tile a variant look stands under: its base's.
-    const tileOf = (id: string) => lookVariants(CORE_LOOKS, id)[0]?.id ?? id;
-    const mine = tileOf(this.look);
-
-    // Q / E (LB / RB) at the ends of the strip: buttons too.
-    const bumper = (dir: 1 | -1) => {
-      // On a touch screen an arrow instead of the key caps (style.css).
-      const b = el('button', { type: 'button', class: 'bumper-btn', title: `${dir > 0 ? 'Next' : 'Previous'} section (${dir > 0 ? 'E' : 'Q'})` }, ...glyphs(dir > 0 ? 'E' : 'Q', dir > 0 ? 'RB' : 'LB'), el('span', { class: 'bumper-arrow', textContent: dir > 0 ? '▶' : '◀' }));
-      b.setAttribute('aria-label', `${dir > 0 ? 'Next' : 'Previous'} section`);
-      b.addEventListener('click', () => this.cycle(dir));
-      return b;
-    };
-    const chips = el('div', { class: 'char-jump-chips' });
-    for (const s of sections) {
-      const n = s.looks.length;
-      // The count is in the section's header (and the chip's tooltip), so the strip fits on one line.
-      const chip = el('button', { type: 'button', class: 'char-chip', title: `${s.label}: ${n} character${n === 1 ? '' : 's'}`, textContent: s.label });
-      chip.dataset.section = s.id;
-      chip.addEventListener('click', () => this.jumpToSection(s.id));
-      chips.append(chip);
+    const from: Partial<Record<ScreenId, string>> = { play: 'Match setup', profile: 'Profile', online: 'Online' };
+    const frame = { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
+    if (!collectionMod || !weaponTableNow()) {
+      const say = el('p', { class: 'd-note', textContent: 'Loading…' });
+      const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title('Characters'), say))));
+      void Promise.all([warmCollection(), loadWeaponTable()]).then(
+        () => page.isConnected && this.screen === 'characters' && page.replaceWith(this.characters()),
+        () => (say.textContent = 'This screen did not load: check your connection and try again.'),
+      );
+      return page;
     }
-    // Search by name, and Favourites only (the star on a portrait keeps one; docs/MOBILE_AUDIT.md, proposal 4).
-    const search = el('input', { type: 'search', id: 'char-search', class: 'char-search', placeholder: 'Search…', value: this.charQuery, maxLength: 30, autocomplete: 'off' });
-    search.setAttribute('aria-label', 'Search characters');
-    const favsOnly = el('button', { type: 'button', id: 'char-favs-only', class: `char-favs-only${this.charFavsOnly ? ' on' : ''}`, title: 'Favourites only', textContent: '★' });
-    favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
-    favsOnly.setAttribute('aria-label', 'Favourites only');
-    const jump = el('nav', { class: 'char-jump' }, bumper(-1), withStripArrows(chips), bumper(1), el('div', { class: 'char-find' }, search, favsOnly));
-    jump.setAttribute('aria-label', 'Character sections');
-
-    const grid = el('div', { class: 'char-grid loading' });
-    const favs = new Set(loadCharFavs());
-    // The shipped pictures appear together once they're all decoded (not face by face); a portrait drawn live
-    // here (a look new since the last capture) shimmers in its own tile until it's ready,
-    // instead of holding back the whole grid.
-    // Live ones start once the shipped ones are up: drawing one blocks the page (it reads the picture back from the
-    // GPU), which held the whole grid back for seconds.
-    const pending: Promise<void>[] = [];
-    const live: (() => void)[] = [];
-    const makeTile = (c: { id: string; name: string }): HTMLElement => {
-      const img = el('img', { alt: c.name });
-      const tile = el('button', { class: `char-tile${c.id === mine ? ' on' : ''}${c.id === tileOf(selected) ? ' previewing' : ''}`, title: c.name }, img, el('span', { textContent: c.name }));
-      // Your current character wears a badge; the one shown (previewed) is outlined.
-      if (c.id === mine) tile.append(el('em', { class: 'chosen-badge', textContent: 'Chosen' }));
-      // A character still to unlock (net/unlocks.ts): a silhouette with a padlock and how to earn them.
-      const lockedHint = c.id === mine ? null : this.lockHint('character', c.id);
-      if (lockedHint) {
-        tile.classList.add('locked');
-        tile.title = `${c.name}: ${lockedHint}`;
-        tile.append(lockBadge(lockedHint));
-      }
-      // A favourite's star (a span: buttons can't hold buttons), shown on hover, focus, a touch screen, or when kept.
-      const fav = favs.has(c.id);
-      const star = el('span', { class: `char-fav${fav ? ' on' : ''}`, role: 'button', tabIndex: -1, title: fav ? 'Favourite: tap to drop' : 'Keep as a favourite', textContent: fav ? '★' : '☆' });
-      star.setAttribute('aria-pressed', String(fav));
-      star.setAttribute('aria-label', `Favourite: ${c.name}`);
-      const flip = (e: Event) => {
-        e.stopPropagation();
-        e.preventDefault();
-        const now = toggleCharFav(c.id);
-        if (now) favs.add(c.id);
-        else favs.delete(c.id);
-        for (const s of grid.querySelectorAll<HTMLElement>(`.char-tile[data-look="${CSS.escape(c.id)}"] .char-fav`)) {
-          s.classList.toggle('on', now);
-          s.textContent = now ? '★' : '☆';
-          s.setAttribute('aria-pressed', String(now));
-        }
-        if (this.charFavsOnly) filter();
-      };
-      star.addEventListener('click', flip);
-      star.addEventListener('pointerdown', (e) => e.stopPropagation());
-      tile.append(star);
-      const load = () =>
-        this.portraits.get(c.id).then(
-          async (src) => {
-            img.src = src;
-            await img.decode().catch(() => undefined);
-          },
-          () => undefined,
-        );
-      if (SHIPPED_PORTRAITS[c.id]) pending.push(load());
-      else {
-        tile.classList.add('loading');
-        live.push(() => void load().then(() => tile.classList.remove('loading')));
-      }
-      tile.dataset.look = c.id;
-      // A click (tap, Enter, controller A) shows them; nothing happens on hover, so the mouse is free to turn
-      // them round. Enter / A again on the one shown, a double-click or the Choose button picks them.
-      tile.addEventListener('click', (e) => (e.detail === 0 && this.previewed === c.id ? this.select(c.id) : this.preview(c.id)));
-      tile.addEventListener('dblclick', () => this.select(c.id));
-      // Resting on a tile (the pointer, or keyboard / controller focus) fetches that character's files, and its
-      // row neighbours' after it: a pick then has them, or most of them, already.
-      tile.addEventListener('pointerenter', () => this.prefetchSoon(tile));
-      tile.addEventListener('focus', () => this.prefetchSoon(tile));
-      tile.addEventListener('pointerleave', () => clearTimeout(this.prefetchTimer));
-      return tile;
-    };
-    for (const s of sections) {
-      const tiles = el('div', { class: 'char-sec-tiles' }, ...s.looks.map(makeTile));
-      // A place kept for a character the story unlocks (the Chrono Crew's 14th): an Unknown tile until then.
-      for (const _ of vacantCollectionPlaces(s.id, myStoryProgress().characters)) {
-        const unknown = el('div', { class: 'char-unknown', title: 'Unknown: joins the crew when the story is complete' }, el('b', { textContent: '?' }), el('span', { textContent: 'Unknown' }));
-        unknown.setAttribute('aria-label', 'Unknown crew member, locked');
-        tiles.append(unknown);
-      }
-      const sec = el('section', { class: 'char-sec' }, el('h4', { class: 'char-sec-head' }, el('span', { textContent: s.label }), el('b', { textContent: String(s.looks.length) })), tiles);
-      sec.dataset.section = s.id;
-      sec.setAttribute('aria-label', s.label);
-      grid.append(sec);
-    }
-    // The search and Favourites only: tiles that don't match hide, and so do sections (and their chips) left empty.
-    const empty = el('p', { class: 'char-empty', hidden: true });
-    grid.append(empty);
-    const filter = () => {
-      const q = this.charQuery.trim().toLowerCase();
-      let shown = 0;
-      for (const sec of grid.querySelectorAll<HTMLElement>('.char-sec')) {
-        let n = 0;
-        for (const t of sec.querySelectorAll<HTMLElement>('.char-tile[data-look]')) {
-          const name = (t.title || '').toLowerCase();
-          const ok = (!q || name.includes(q)) && (!this.charFavsOnly || favs.has(t.dataset.look!));
-          t.hidden = !ok;
-          if (ok) n++;
-        }
-        for (const u of sec.querySelectorAll<HTMLElement>('.char-unknown')) u.hidden = !!q || this.charFavsOnly;
-        sec.hidden = n === 0 && (!!q || this.charFavsOnly);
-        chips.querySelector<HTMLElement>(`.char-chip[data-section="${CSS.escape(sec.dataset.section!)}"]`)?.toggleAttribute('hidden', sec.hidden);
-        shown += n;
-      }
-      empty.hidden = shown > 0;
-      empty.textContent = this.charFavsOnly && !favs.size ? 'No favourites yet: the star on a portrait keeps one here.' : `No characters match${q ? ` "${this.charQuery.trim()}"` : ''}${this.charFavsOnly ? ' among your favourites' : ''}.`;
-      onScroll();
-    };
-    search.addEventListener('input', () => {
-      this.charQuery = search.value;
-      grid.scrollTop = 0;
-      filter();
+    const story = myStoryProgress();
+    this.collection = collectionMod.collection({
+      ...frame,
+      scene: this.scene,
+      portraits: this.portraits,
+      place: (host) => this.hooks.placeCanvas?.(host),
+      // A place kept for a character the story unlocks (the Chrono Crew's 14th): an Unknown until then.
+      sections: this.charSections().map((s) => ({ ...s, unknown: vacantCollectionPlaces(s.id, story.characters).length })),
+      yours: this.look,
+      shown: this.previewed,
+      kept: this.charKept,
+      name: (id) => this.lookName(id),
+      // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
+      lock: (id) => {
+        const how = this.lockHint('character', id);
+        return how ? { how, why: this.unlockLock('character', id)! } : null;
+      },
+      // (A variant is its own unlock, shared campaign/unlocks.ts, off for now behind CHARACTER_LOCKS_ON: all are open.)
+      open: (id) => characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), story)),
+      match: { setup: this.setup, map: this.currentMap().map ?? null },
+      looked: (id) => (this.previewed = id),
+      equip: (id) => this.select(id),
+      armory: (weapon) => {
+        this.armoryShow = weapon ?? null;
+        this.go('armory');
+      },
+      gone: this.screenGone.signal,
     });
-    favsOnly.addEventListener('click', () => {
-      this.charFavsOnly = !this.charFavsOnly;
-      favsOnly.classList.toggle('on', this.charFavsOnly);
-      favsOnly.setAttribute('aria-pressed', String(this.charFavsOnly));
-      grid.scrollTop = 0;
-      filter();
-    });
-    void Promise.all(pending).then(() => {
-      grid.classList.remove('loading');
-      for (const start of live) start();
-    });
-    // Fade the bottom edge while there's more below; light the section in view.
-    const onScroll = () => {
-      grid.classList.toggle('more', grid.scrollTop + grid.clientHeight < grid.scrollHeight - 4);
-      if (!this.charJumping) this.markSection(this.sectionInView(grid));
-    };
-    grid.addEventListener('scroll', onScroll, { passive: true });
-    // Your own scrolling (wheel, trackpad, touch, the scroll bar) takes over from a jump under way.
-    const takeOver = () => {
-      cancelAnimationFrame(this.charGlide);
-      this.charJumping = false;
-    };
-    for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) grid.addEventListener(ev, takeOver, { passive: true });
-    new ResizeObserver(onScroll).observe(grid);
-    if (this.charQuery || this.charFavsOnly) requestAnimationFrame(filter);
-    // Open on your character (or the one shown): their section scrolled to, unless they're in the first view.
-    this.charSection = null;
-    requestAnimationFrame(() => {
-      const t = grid.querySelector<HTMLElement>(`.char-tile[data-look="${CSS.escape(tileOf(selected))}"]`);
-      if (t && t.offsetTop + t.offsetHeight > grid.clientHeight) grid.scrollTop = (t.closest<HTMLElement>('.char-sec')?.offsetTop ?? 0);
-      this.markSection(this.sectionInView(grid));
-    });
-
-    const info = el('div', { class: `char-info panel${this.charSheet ? ' sheet-open' : ''}`, id: 'char-info' });
-    this.fillInfo(info, selected);
-    // The loading bar under the hero's feet while a pick loads (MenuScene places and fills it).
-    const bar = el('div', { class: 'char-loadbar', id: 'char-loadbar' }, el('i'));
-    bar.setAttribute('aria-hidden', 'true');
-    this.scene.setLoadBar(bar);
-    const page = el('div', { class: 'screen characters' }, this.head('Character <em>Select</em>'), jump, grid, info, this.spinZone(), bar);
-    const way = stageWay();
-    if (way) this.stage = new Stage(way, page, this.scene, (host) => this.hooks.placeCanvas?.(host), selected);
-    return page;
-  }
-
-  private prefetchTimer = 0;
-
-  /** After a short rest on a tile, prefetch its character (and, at low priority, the tiles either side of it). */
-  private prefetchSoon(tile: HTMLElement): void {
-    clearTimeout(this.prefetchTimer);
-    this.prefetchTimer = window.setTimeout(() => {
-      const id = tile.dataset.look;
-      if (!id || !tile.isConnected) return;
-      const near = [tile.previousElementSibling, tile.nextElementSibling].flatMap((t) => (t instanceof HTMLElement && t.dataset.look && !t.hidden ? [t.dataset.look] : []));
-      this.scene.prefetch(id, near);
-    }, PREFETCH_DWELL_MS);
-  }
-
-  /** The section at the top of the grid's view (the last one once the grid is scrolled to its end). */
-  private sectionInView(grid: HTMLElement): string | null {
-    const secs = [...grid.querySelectorAll<HTMLElement>('.char-sec:not([hidden])')];
-    if (!secs.length) return null;
-    if (grid.scrollTop > 0 && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 2) return secs[secs.length - 1]!.dataset.section!;
-    let at = secs[0]!;
-    for (const s of secs) if (s.offsetTop <= grid.scrollTop + 24) at = s;
-    return at.dataset.section!;
-  }
-
-  /** Light a section's chip in the jump strip (and keep the chip in view on a narrow strip). */
-  private markSection(id: string | null): void {
-    if (!id || id === this.charSection) return;
-    this.charSection = id;
-    const strip = this.body.querySelector<HTMLElement>('.char-jump-chips');
-    for (const c of strip?.querySelectorAll<HTMLElement>('.char-chip') ?? []) {
-      const on = c.dataset.section === id;
-      c.classList.toggle('on', on);
-      c.setAttribute('aria-current', on ? 'true' : 'false');
-      if (on && strip && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2;
-    }
-  }
-
-  /** Scroll Character Select's grid to a section; `focus` (Q / E, LB / RB) also moves the focus to its first portrait. */
-  private jumpToSection(id: string, focus = false): void {
-    const grid = this.body.querySelector<HTMLElement>('.char-grid');
-    const sec = grid?.querySelector<HTMLElement>(`.char-sec[data-section="${CSS.escape(id)}"]`);
-    if (!grid || !sec) return;
-    this.markSection(id);
-    this.glideGrid(grid, Math.min(sec.offsetTop, grid.scrollHeight - grid.clientHeight));
-    if (focus) sec.querySelector<HTMLElement>('.char-tile')?.focus({ preventScroll: true });
-  }
-
-  /**
-   * Scroll the grid to `top` over a quarter of a second (at once with reduced motion). Our own easing,
-   * not scrollTo's smooth: a second smooth scrollTo while one is starting (Q, Q) left the grid where it was.
-   */
-  private glideGrid(grid: HTMLElement, top: number): void {
-    cancelAnimationFrame(this.charGlide);
-    const from = grid.scrollTop;
-    const d = top - from;
-    if (Math.abs(d) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      grid.scrollTop = top;
-      this.charJumping = false;
-      return;
-    }
-    this.charJumping = true;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / 260);
-      grid.scrollTop = from + d * (1 - (1 - k) ** 3);
-      if (k < 1) this.charGlide = requestAnimationFrame(step);
-      else this.charJumping = false;
-    };
-    this.charGlide = requestAnimationFrame(step);
-  }
-
-  /** Q / E (LB / RB) on Character Select: the previous or next section (round from the last to the first). */
-  private stepSection(dir: 1 | -1): void {
-    const ids = [...this.body.querySelectorAll<HTMLElement>('.char-sec:not([hidden])')].map((s) => s.dataset.section!);
-    if (!ids.length) return;
-    const i = Math.max(0, ids.indexOf(this.charSection ?? ids[0]!));
-    this.jumpToSection(ids[(i + dir + ids.length) % ids.length]!, true);
-  }
-
-  /**
-   * Arrow keys / d-pad over Character Select's portraits: left and right go to the previous or next one
-   * (on across the end of a row or section), up and down to the nearest one in the row above or below,
-   * in this section or the next. False when the focus isn't on the grid (the caller moves it as usual).
-   */
-  private gridMove(dx: number, dy: number): boolean {
-    if (this.screen !== 'characters') return false;
-    const grid = this.body.querySelector<HTMLElement>('.char-grid');
-    const f = document.activeElement as HTMLElement | null;
-    if (!grid || (f && f !== document.body && !grid.contains(f))) return false;
-    const tiles = [...grid.querySelectorAll<HTMLElement>('.char-tile')].filter((t) => !t.hidden && !t.closest('[hidden]'));
-    const from = f && grid.contains(f) ? f : (grid.querySelector<HTMLElement>('.char-tile.previewing') ?? tiles[0]);
-    if (!from) return false;
-    let to: HTMLElement | undefined;
-    if (!f || !grid.contains(f)) to = from;
-    else if (dx) to = tiles[tiles.indexOf(from) + dx];
-    else {
-      const r = from.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const rows = tiles.map((t) => ({ t, r: t.getBoundingClientRect() })).filter(({ r: o }) => (dy > 0 ? o.top >= r.bottom - 2 : o.bottom <= r.top + 2));
-      if (rows.length) {
-        const rowTop = dy > 0 ? Math.min(...rows.map((o) => o.r.top)) : Math.max(...rows.map((o) => o.r.top));
-        to = rows.filter((o) => Math.abs(o.r.top - rowTop) < 2).sort((a, b) => Math.abs(a.r.left + a.r.width / 2 - cx) - Math.abs(b.r.left + b.r.width / 2 - cx))[0]?.t;
-      }
-    }
-    if (!to) return true;
-    to.focus({ preventScroll: true });
-    // Into view below the section's sticky header.
-    const g = grid.getBoundingClientRect();
-    const t = to.getBoundingClientRect();
-    const head = (to.closest('.char-sec')?.querySelector<HTMLElement>('.char-sec-head')?.offsetHeight ?? 0) + 6;
-    if (t.top < g.top + head) grid.scrollTop -= g.top + head - t.top;
-    else if (t.bottom > g.bottom - 6) grid.scrollTop += t.bottom - g.bottom + 6;
-    return true;
-  }
-
-  /** Over the hero, beside the grid: drag (mouse or touch) to turn them round and see the whole look; or the turn buttons. */
-  private spinZone(): HTMLElement {
-    const zone = el('div', { class: 'char-spin', title: 'Drag to turn' });
-    let last: { x: number; t: number } | null = null;
-    let speed = 0;
-    zone.addEventListener('pointerdown', (e) => {
-      zone.setPointerCapture(e.pointerId);
-      last = { x: e.clientX, t: e.timeStamp };
-      speed = 0;
-      this.scene.spin(0);
-    });
-    zone.addEventListener('pointermove', (e) => {
-      if (!last) return;
-      // A drag across a quarter of the window is about half a turn.
-      const turn = ((e.clientX - last.x) / Math.max(320, window.innerWidth)) * Math.PI * 2 * 1.2;
-      const dt = Math.max(1, e.timeStamp - last.t) / 1000;
-      speed = speed * 0.5 + (turn / dt) * 0.5;
-      this.scene.spin(turn);
-      last = { x: e.clientX, t: e.timeStamp };
-    });
-    const end = (e: PointerEvent) => {
-      if (!last) return;
-      // A flick keeps turning; a drag that stopped before letting go doesn't.
-      this.scene.spin(0, e.timeStamp - last.t < 80 ? Math.max(-12, Math.min(12, speed)) : 0);
-      last = null;
-    };
-    zone.addEventListener('pointerup', end);
-    zone.addEventListener('pointercancel', end);
-    const turn = (dir: number, label: string, text: string) => {
-      const b = el('button', { class: 'spin-btn', title: label, textContent: text });
-      b.setAttribute('aria-label', label);
-      b.addEventListener('pointerdown', (e) => e.stopPropagation());
-      b.addEventListener('click', () => this.scene.spin(0, dir * 5.2));
-      return b;
-    };
-    // The turn keys (, and .) are shown here, by the buttons that do the same, rather than in the bottom bar.
-    zone.append(el('div', { class: 'spin-bar' }, turn(-1, 'Turn left (,)', '⟲'), el('span', { class: 'spin-label' }, 'Drag to turn', el('kbd', { class: 'g-kbm', textContent: ', .' })), turn(1, 'Turn right (.)', '⟳')));
-    return zone;
-  }
-
-  private fillInfo(info: HTMLElement, id: string): void {
-    const l = getLook(id);
-    const name = this.lookName(id);
-    const img = el('img', { alt: '' });
-    void this.portraits.get(id).then((src) => (img.src = src), () => undefined);
-    const outfits = [...new Set(l.parts.map((p) => partInfo(p)?.outfit).filter((x): x is 'ranger' | 'peasant' | 'athlete' => !!x))].map((o) => FAMILY_LABEL[o]).join(' / ');
-    // What you spawn with in the match setup's weapon set (the setup's own, else its map's default; Standard: the mode's).
-    const kitSet = getWeaponSet(matchWeaponSet({ weaponSet: this.setup.weaponSet }, this.currentMap().map ?? null));
-    // A set's grenades are dealt one a life (weaponSets.ts throwableFor): all of them named, or frags.
-    const { getWeapon, setThrowables, withThematic } = weapons();
-    const grenades = (setThrowables(kitSet) ?? ['frag' as const]).map((k) => THROWABLE_DEFS[k].displayName);
-    const grenade = grenades.length > 1 ? `${grenades.join(' / ')}, one each life` : grenades[0]!;
-    const loadout = el(
-      'div',
-      { class: 'loadout' },
-      el('h4', { textContent: kitSet.id === 'standard' ? 'Loadout' : `Loadout · ${kitSet.name}` }),
-      // The character's thematic loadout in place of the kit's weapons in its slots (shared sim/characterLoadouts.ts).
-      ...withThematic(kitSet.spawn ?? DEFAULT_RULES[this.setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons, id).map((w) => {
-        const icon = weaponIcon(w, 'wicon large');
-        const own = thematicLoadout(id)?.includes(w);
-        const span = el('span', { title: own ? `${getWeapon(w).displayName}: ${name}'s own (your class or Try it pick still wins)` : getWeapon(w).displayName }, ...(icon ? [icon] : []), getWeapon(w).displayName);
-        if (own) span.dataset.thematic = w;
-        return span;
-      }),
-      ...(kitSet.randomGun ? [el('span', { title: `A random main gun of the ${kitSet.name} set, a new one each life` }, '＋ A random gun each life')] : []),
-      el('span', { title: `${grenade} (${keyFor('throw')})` }, `● ${grenades.length > 3 ? 'A grenade of the set each life' : grenade}`),
-    );
-    // Character stats (shown while the match setup plays with them): each against everyone's range.
-    const stats = this.setup.stats === false ? null : statBars(id, this.setup.sizes !== false);
-    const chosen = id === this.look;
-    // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
-    const locked = chosen ? null : this.lockHint('character', id);
-    const choose = el('button', { id: 'char-choose', class: `primary${locked ? ' locked' : ''}`, disabled: chosen || !!locked, textContent: chosen ? 'Chosen' : locked ? `Locked: ${locked}` : `Choose ${name}`, title: chosen ? 'Your character now' : locked ? `${this.unlockLock('character', id)}` : `Play as ${name} (Enter, controller A)` });
-    choose.addEventListener('click', () => this.select(id));
-    const role = npcLookRole(id);
-    if (role) {
-      // An NPC skin: their look only; you keep a player's body, health and loadout.
-      const group = lookGroup(id);
-      const kind = group ? CHARACTER_GROUP_LABELS[group] : NPC_ROLE_SPECS[role].creature ? 'Creature' : 'Soldier';
-      info.replaceChildren(this.sheetToggle(), img, el('div', { class: 'who' }, el('h3', { textContent: name }), el('p', { textContent: `Play as the ${name}. Looks only: same hitbox, health and loadout as everyone else.` }), el('div', { class: 'tags' }, el('span', { textContent: 'NPC' }), el('span', { textContent: kind }))), loadout, el('div', { class: 'char-actions' }, choose));
-      return;
-    }
-    const bot = CHARACTER_PROFILES[id];
-    const style = bot ? botStyleLine(bot) : '';
-    // A character with variant looks (the chimp): its picker, each look shown on a click and chosen with Choose. Each
-    // variant is its own unlock (shared campaign/unlocks.ts), off for now behind CHARACTER_LOCKS_ON, so all are open.
-    const variants = lookVariants(CORE_LOOKS, id);
-    const unlocks = variants.length ? unlockState(startingCharacters(CORE_LOOKS), myStoryProgress()) : null;
-    const picker = variants.length
-      ? el(
-          'div',
-          { class: 'char-variants', id: 'char-variants', role: 'group' },
-          ...variants.map((v) => {
-            const open = characterUnlocked(v.id, unlocks!);
-            const b = el('button', { type: 'button', class: `char-variant${v.id === id ? ' on' : ''}${open ? '' : ' locked'}`, title: open ? `${v.variant}: ${v.name}` : `${v.variant}: locked (unlock it in Story or by playing)`, textContent: open ? v.variant! : `🔒 ${v.variant}` });
-            b.dataset.look = v.id;
-            b.setAttribute('aria-pressed', String(v.id === id));
-            b.addEventListener('click', () => this.preview(v.id));
-            return b;
-          }),
-        )
-      : null;
-    picker?.setAttribute('aria-label', 'Variants');
-    info.replaceChildren(
-      this.sheetToggle(),
-      img,
-      el('div', { class: 'who' }, el('h3', { textContent: name }), el('p', { textContent: LOOK_BIOS[id] ?? '' }), ...(style ? [el('p', { class: 'bot-style', textContent: style })] : []), el('div', { class: 'tags' }, ...(lookGroup(id) ? [el('span', { textContent: CHARACTER_GROUP_LABELS[lookGroup(id)!] })] : []), ...(lookBranch(id) ? [el('span', { textContent: CHARACTER_BRANCHES.find((b) => b.id === lookBranch(id))!.label })] : []), ...(l.whole ? [el('span', { textContent: 'Original' })] : [el('span', { textContent: l.body === 'male' ? 'Male' : 'Female' }), el('span', { textContent: outfits })]))),
-      ...(picker ? [picker] : []),
-      ...(stats ? [stats] : []),
-      loadout,
-      el('div', { class: 'char-actions' }, choose),
-    );
-  }
-
-  /**
-   * A phone's details sheet (style.css: Character Select on a phone): its handle pulls it up or lets it down. Down, the
-   * sheet is a strip with the name and Choose; up, everything (stats, loadout).
-   */
-  private sheetToggle(): HTMLElement {
-    const b = el('button', { type: 'button', class: 'char-sheet-toggle', id: 'char-sheet-toggle', title: this.charSheet ? 'Hide the details' : 'Show the details' }, el('span', { textContent: this.charSheet ? '▾' : '▴' }));
-    b.setAttribute('aria-expanded', String(this.charSheet));
-    b.setAttribute('aria-label', this.charSheet ? 'Hide the details' : 'Show the details');
-    b.addEventListener('click', () => this.setCharSheet(!this.charSheet));
-    return b;
-  }
-
-  private setCharSheet(open: boolean): void {
-    this.charSheet = open;
-    const info = this.body.querySelector<HTMLElement>('.char-info');
-    if (!info) return;
-    info.classList.toggle('sheet-open', open);
-    info.querySelector('.char-sheet-toggle')?.replaceWith(this.sheetToggle());
-  }
-
-  private preview(id: string): void {
-    this.previewed = id;
-    // A phone: the details come up with the character shown (a tap on the one already up lets the sheet stay). Not over the stage, which shows them.
-    if (!this.stage) {
-      this.charSheet = true;
-      this.body.querySelector('.char-info')?.classList.add('sheet-open');
-    }
-    this.scene.setLook(id);
-    this.stage?.show(id);
-    const tile = lookVariants(CORE_LOOKS, id)[0]?.id ?? id;
-    for (const t of this.body.querySelectorAll<HTMLElement>('.char-tile[data-look]')) t.classList.toggle('previewing', t.dataset.look === tile);
-    const info = this.body.querySelector('.char-info');
-    if (info) this.fillInfo(info as HTMLElement, id);
+    return this.collection.root;
   }
 
   /** Choose: they're yours, and you're back where Character Select was opened from (Profile shows them). */
@@ -4961,7 +4474,7 @@ export class FrontEnd {
   private onKey(e: KeyboardEvent): void {
     if (this.root.hidden || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return;
     // A window open over the menu (Filter maps) takes the keys: Escape closes it, not the screen under it.
-    if (document.querySelector('dialog[open]') || this.armory?.key(e)) return;
+    if (document.querySelector('dialog[open]') || this.armory?.key(e) || this.collection?.key(e)) return;
     if (e.key === 'Escape') {
       // One level per press, and never a press the browser used (leaving fullscreen, a held Esc repeating).
       if (browserTookEscape(e)) return;
@@ -5003,8 +4516,6 @@ export class FrontEnd {
       this.stepNavGroup(isMenuKey('menuNext', e.code) ? 1 : -1);
     } else if (this.screen === 'profile' && e.key === 'c' && !(e.target instanceof HTMLSelectElement)) {
       this.go('characters');
-    } else if (this.screen === 'characters' && e.key.startsWith('Arrow') && this.gridMove(e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0)) {
-      e.preventDefault();
     } else if (this.screen === 'play' && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || (e.target as HTMLElement | null)?.tagName === 'SUMMARY')) {
       e.preventDefault();
       // (Held down, Enter starts once: never the one that opened this screen.)
@@ -5016,11 +4527,6 @@ export class FrontEnd {
     } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'characters') && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !(this.screen !== 'characters' && e.target instanceof HTMLSelectElement) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // The menus' tab keys (Q / E by default; Options → Controls → Menus).
       this.cycle(isMenuKey('menuNext', e.code) ? 1 : -1);
-    } else if (this.screen === 'characters' && (e.key === ',' || e.key === '.')) {
-      this.scene.spin(0, e.key === '.' ? 5.2 : -5.2);
-    } else if (this.screen === 'characters' && e.key === 'Enter' && this.previewed && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      this.select(this.previewed);
     }
   }
 }
@@ -5038,13 +4544,4 @@ function swatch(color: string): HTMLElement {
   s.className = 'swatch';
   s.style.background = color;
   return s;
-}
-
-/** How a character plays as a bot, in a line: its style, two strongest traits and favourite weapon. */
-function botStyleLine(p: BotProfile): string {
-  const style = p.tags.includes('ARENA') ? 'Arena' : p.tags.includes('TACTICAL') ? 'Tactical' : p.tags.includes('BERSERKER') ? 'Berserker' : p.tags.includes('SNIPER') ? 'Sniper' : 'Balanced';
-  const traits: [keyof BotProfile, string][] = [['aggression', 'aggressive'], ['accuracy', 'accurate'], ['selfPreservation', 'cautious'], ['tacticalAwareness', 'tactical'], ['itemGreed', 'item hunter'], ['exploration', 'explorer'], ['pursuitPersistence', 'relentless'], ['teamLoyalty', 'team player'], ['objectivePriority', 'objective-minded'], ['rangePreference', 'long range']];
-  const top = traits.map(([k, label]) => [p[k] as number, label] as const).filter(([v]) => v >= 70).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, l]) => l);
-  const fav = p.weaponPreferences[0] ? weapons().getWeapon(p.weaponPreferences[0]).displayName : null;
-  return `As a bot: ${style}${top.length ? ` · ${top.join(', ')}` : ''}${fav ? ` · favours the ${fav}` : ''}`;
 }
