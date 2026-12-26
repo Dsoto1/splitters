@@ -127,7 +127,8 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
       expect(before.entities.length - after.entities.length).toBe(rooms * 2 + walls);
       // Every part from before stands at its number, and the new ones come after them.
       const def = library.pieces.get(piece)!;
-      const lighter = def.parts.map((p) => (p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
+      // (The bedroom for four, a look of the south room, is furnished with the same set: it isn't one of the lighter choices.)
+      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
       const added = lighter.filter(Boolean).length;
       expect(added).toBeGreaterThan(0);
       // (What a later choice brings stands behind those.)
