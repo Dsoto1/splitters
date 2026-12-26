@@ -98,15 +98,20 @@ export class StructureDesigner {
     return s?.renamed ?? s?.name ?? s?.prev?.displayName ?? 'My structure';
   }
 
-  /** The inspector's Name row while designing: the structure's name from the next Save on. */
+  /** The inspector's Name row while designing: the structure's name from the next Save on. An undo step like any other. */
   rename(name: string): void {
     const s = this.session;
     const n = name.trim().slice(0, 60);
     if (!s || !n || n === this.givenName) return this.app.inspector.renderInspector();
-    s.renamed = n === s.name ? undefined : n;
-    this.syncBar();
-    this.app.inspector.renderInspector();
-    this.app.outliner.update(true);
+    const was = s.renamed ?? s.name ?? undefined;
+    const call = (to: string | undefined) => {
+      s.renamed = to === s.name ? undefined : to;
+      this.syncBar();
+      this.app.inspector.renderInspector();
+      this.app.outliner.update(true);
+    };
+    this.app.history.execute('Rename structure', { kind: 'batch', commands: [] }, { undo: () => call(was), redo: () => call(n) });
+    call(n);
   }
 
   /** Unsaved changes in the designer (Back to map asks). */

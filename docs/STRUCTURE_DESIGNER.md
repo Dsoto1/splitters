@@ -89,7 +89,8 @@ the mode tabs. It opens:
 - **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
   mirror and turn, and its breakable walls belong to that copy and are set on the map; their rows aren't shown here
   (2026-12-22: they were, and what one set in them was lost).
-- **Undo.** The designer has its own undo history while it is open; **Save** is one undo step on the map
+- **Undo.** The designer has its own undo history while it is open, with a name typed in the inspector as a step of its
+  own (the name is no part of the scratch map: `EditHistory.execute`'s `beside`); **Save** is one undo step on the map
   ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
 
 ## 3. Save, name and thumbnail

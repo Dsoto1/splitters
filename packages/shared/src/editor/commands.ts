@@ -511,9 +511,16 @@ function storedNumbers(cmd: StoredCommand): number {
   return 0;
 }
 
+/** What a step changes beside the document (the name of the structure in the Structure Designer): taken back and done again with it. */
+export interface StepBeside {
+  undo(): void;
+  redo(): void;
+}
+
 export interface HistoryEntry {
   label: string;
   command: StoredCommand;
+  beside?: StepBeside;
   /**
    * The documents on either side, without their terrain (undo by patch, above). Documents are immutable and share
    * structure, so this is cheap and makes undo restore item order exactly.
@@ -608,14 +615,17 @@ export class EditHistory {
     this.stroke = { open: false, entry: null };
   }
 
-  /** Apply and record a command. Throws CommandError (leaving history untouched) if it does not apply. */
-  execute(label: string, command: EditCommand): void {
-    if (isEmptyCommand(command)) return;
+  /**
+   * Apply and record a command. Throws CommandError (leaving history untouched) if it does not apply. `beside`: what the
+   * step has changed beside the document; with that it is a step of its own even where its command changes nothing.
+   */
+  execute(label: string, command: EditCommand, beside?: StepBeside): void {
+    if (isEmptyCommand(command) && !beside) return;
     const before = this.current;
     const after = applyCommand(before, command);
     this.current = after;
     const top = this.undoStack[this.undoStack.length - 1];
-    if (this.stroke.open && this.stroke.entry && top === this.stroke.entry) {
+    if (this.stroke.open && this.stroke.entry && top === this.stroke.entry && !beside) {
       top.command = { kind: 'batch', commands: [top.command, storeCommand(command, before.terrain ?? null).stored] };
       top.after = withoutTerrain(after);
       this.redoStack = [];
@@ -625,8 +635,8 @@ export class EditHistory {
     }
     // (A whole document put in is kept with the document it really replaced, whatever the command's `before` says.)
     const stored: StoredCommand = command.kind === 'setDocument' ? { kind: 'setDocument', before, after: command.after } : storeCommand(command, before.terrain ?? null).stored;
-    const entry: HistoryEntry = { label, command: stored, before: withoutTerrain(before), after: withoutTerrain(after) };
-    if (this.stroke.open) this.stroke.entry = entry;
+    const entry: HistoryEntry = { label, command: stored, before: withoutTerrain(before), after: withoutTerrain(after), ...(beside ? { beside } : {}) };
+    if (this.stroke.open && !beside) this.stroke.entry = entry;
     this.undoStack.push(entry);
     if (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
@@ -644,6 +654,7 @@ export class EditHistory {
     this.redoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: back.command, doc: this.current, undo: true });
+    entry.beside?.undo();
     return entry.label;
   }
 
@@ -656,6 +667,7 @@ export class EditHistory {
     this.undoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: again.command, doc: this.current });
+    entry.beside?.redo();
     return entry.label;
   }
 
