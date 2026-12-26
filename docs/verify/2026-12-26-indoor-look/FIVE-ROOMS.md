@@ -9,7 +9,7 @@ Pictures, before and after: [High](five-rooms-High.jpg), [Low](five-rooms-Low.jp
 | | Room | What it gets | Props |
 |---|---|---|---|
 | 1 | DeVarne's empty office, ground (48, 0, −56) | the bay's own choice: door open, desk, chair, bookcase | 3 |
-| 2 | DeVarne's stair hall east and the strip beside it | the administration's reception: crest in the floor, board of honours, two leather sofas facing each other, an officers' portraits, blue rug | 6 |
+| 2 | DeVarne's stair hall east and the strip beside it | the administration's reception: crest in the floor, board of honours, two leather sofas facing each other, a row of officers' portraits, blue rug | 6 |
 | 3 | Harlan Pryce's stair hall east, ground | a residence's sitting corner: piano, rose sofa and armchair, paintings, red rug | 5 |
 | 4 | Aldergrove's stair hall south-west, upper | a place to read: full bookcase, two green armchairs, globe, blue rug | 5 |
 | 5 | Brennock's entrance hall | a classroom building's collections: case of specimens, wall map, globe, a portrait | 4 |
