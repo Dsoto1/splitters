@@ -24,7 +24,7 @@ import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
-import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround } from './outsideGround.ts';
+import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround, WAIT_AGAIN_MS } from './outsideGround.ts';
 
 /**
  * How each sky's `light` (content/skies.json) is turned into the scene's lights under the world grade
@@ -338,7 +338,7 @@ export class BackdropVisuals {
     };
     const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, land, uvs, gone: false, again };
     this.outside = own;
-    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed, this.mixSize).then((mix) => {
+    void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed, this.mixSize, place === undefined ? undefined : WAIT_AGAIN_MS).then((mix) => {
       if (!mix) return;
       if (own.gone || this.scene.isDisposed) return mix.dispose();
       const mat = this.styler.ownSurfaceMaterial(doc, material.id, tint, 'backdrop_land');

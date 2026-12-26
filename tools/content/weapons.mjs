@@ -61,7 +61,7 @@ export function schemas(root = ROOT, families = []) {
   const projectile = obj({
     speed: num, gravity: num, fuseSeconds: num, splashRadius: num, splashDamage: num, splashEdgeDamage: num, selfDamageScale: num,
     visual: en(list('PROJECTILE_VISUALS')),
-    'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'float?': obj({ seconds: num, height: num }), 'shootable?': bool, 'impactDamage?': num, 'maxBounces?': int,
+    'bounce?': num, 'mine?': obj({ armSeconds: num, triggerRadius: num }), 'float?': obj({ seconds: num, height: num }), 'rewind?': obj({ seconds: num, each: int }), 'shootable?': bool, 'impactDamage?': num, 'maxBounces?': int,
     'sticky?': en(['world', 'any']), 'homing?': obj({ turnRate: num, range: num }), 'drag?': num,
     'zone?': obj({ kind: en(list('ZONE_KINDS')), radius: num, seconds: num }), 'knockback?': num, 'pull?': bool, 'status?': status,
     'ignites?': bool, 'guided?': obj({ turnRate: num }),

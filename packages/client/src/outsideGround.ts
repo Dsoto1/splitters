@@ -18,6 +18,8 @@ export const MIX_TILES = 4;
 export const MIX_SIZE = 1024;
 /** The same on High: from the border at eye height the smaller one is softer than the ground's own picture. */
 export const MIX_SIZE_HIGH = 2048;
+/** After a lost context every picture of the match is loaded again at once, and no loading screen waits: a longer wait (ms). */
+export const WAIT_AGAIN_MS = 120000;
 /** Shifted copies strewn over it. */
 const COPIES = MIX_TILES * MIX_TILES * 5;
 /** How deep a copy's edge is torn, and how wide its rim fades (shares of a tile). */
@@ -130,9 +132,9 @@ export interface MixedGround {
 /** How long the pictures may take to come before the land keeps its own: the loading screen never waits longer for them. */
 const WAIT_MS = 15000;
 
-async function come(tex: BaseTexture, stop: () => boolean): Promise<boolean> {
+async function come(tex: BaseTexture, stop: () => boolean, wait: number): Promise<boolean> {
   // (Asked, not awaited by its signal: a picture that comes again after a lost context gives none.)
-  for (const end = Date.now() + WAIT_MS; !tex.isReady(); await new Promise((r) => setTimeout(r, 30))) if (stop() || Date.now() > end) return false;
+  for (const end = Date.now() + wait; !tex.isReady(); await new Promise((r) => setTimeout(r, 30))) if (stop() || Date.now() > end) return false;
   return true;
 }
 
@@ -141,14 +143,14 @@ async function come(tex: BaseTexture, stop: () => boolean): Promise<boolean> {
  * come, a page that can't read a picture back, or `stop()` (the land went). The scene isn't ready meanwhile, so the
  * loading screen waits for it.
  */
-export async function mixGround(scene: Scene, mat: StandardMaterial, stop: () => boolean, size = MIX_SIZE): Promise<MixedGround | null> {
+export async function mixGround(scene: Scene, mat: StandardMaterial, stop: () => boolean, size = MIX_SIZE, wait = WAIT_MS): Promise<MixedGround | null> {
   const from = [mat.diffuseTexture, mat.bumpTexture] as const;
   if (!from[0]) return null;
   const pending = {};
   scene.addPendingData(pending);
   const made: Texture[] = [];
   try {
-    if (!(await Promise.all(from.map((t) => (t ? come(t, stop) : true)))).every(Boolean) || stop()) return null;
+    if (!(await Promise.all(from.map((t) => (t ? come(t, stop, wait) : true)))).every(Boolean) || stop()) return null;
     const side = from[0].getSize().width;
     if (side < 8 || side !== from[0].getSize().height) return null;
     const small = await from[0].readPixels(0, Math.round(Math.log2(side / 8)));
