@@ -28,7 +28,7 @@ export class RoomSpace {
 
   private constructor(grid: RoomGrid, v: NonNullable<ReturnType<RoomGrid['volume']>>) {
     const t0 = performance.now();
-    const { data, size } = v;
+    const { data, tops, size } = v;
     const [w, h, d] = size;
     this.from = v.origin;
     this.cell = v.cell[0];
@@ -36,11 +36,16 @@ export class RoomSpace {
     const [bw, bh, bd] = (this.indexSize = size.map((n) => Math.ceil(n / BLOCK)) as Three);
     this.index = new Uint8Array(bw * bh * bd * 4);
     const own: number[] = [];
-    for (let z = 0; z < bd; z++) for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
-      const i = ((z * bh + y) * bw + x) * 4;
-      const first = data[((z * h + y) * w + x) * BLOCK]!;
-      if ((first !== 0 && first !== 255) || !one(data, w, h, d, x * BLOCK, y * BLOCK, z * BLOCK, first)) own.push(i);
-      else this.index[i] = first;
+    for (let z = 0; z < bd; z++) for (let y = 0; y < bh; y++) {
+      // How far up these blocks and their rims have anything: all outdoors over it (index 0).
+      let top = 0;
+      for (let k = Math.max(0, z * BLOCK - 1); k <= Math.min(d - 1, (z + 1) * BLOCK); k++) for (let j = Math.max(0, y * BLOCK - 1); j <= Math.min(h - 1, (y + 1) * BLOCK); j++) top = Math.max(top, tops[k * h + j]!);
+      for (let x = 0; x < bw && x * BLOCK - 1 < top; x++) {
+        const i = ((z * bh + y) * bw + x) * 4;
+        const first = data[((z * h + y) * w + x) * BLOCK]!;
+        if ((first !== 0 && first !== 255) || !one(data, w, h, d, x * BLOCK, y * BLOCK, z * BLOCK, first)) own.push(i);
+        else this.index[i] = first;
+      }
     }
     this.blocks = own.length;
     // As near a cube as they go.
