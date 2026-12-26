@@ -8775,7 +8775,8 @@ export class Match {
     const p = c.move.pos;
     const feet = liquidAt(this.liquids, { x: p.x, y: p.y + 0.1, z: p.z });
     if (feet && LIQUID_SPECS[feet.liquid].dps > 0) this.damage(c, LIQUID_SPECS[feet.liquid].dps / TICK_RATE, null, `core.${feet.liquid}`);
-    const head = liquidAt(this.liquids, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z });
+    // (Its own eyes: at a standard body's, a large one drowned with its head out of the water, and a small one breathed under it.)
+    const head = liquidAt(this.liquids, { x: p.x, y: p.y + PLAYER.eyeHeight * eyeScaleOf(c.size, !!c.mount), z: p.z });
     c.breath = head ? c.breath + 1 : 0;
     if (c.alive && c.breath > BREATH_SECONDS * TICK_RATE) this.damage(c, 10 / TICK_RATE, null, 'core.drown');
   }

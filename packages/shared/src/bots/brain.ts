@@ -3841,7 +3841,15 @@ export class BotBrain {
         if (doing === 'noPath') doing = 'goal';
       }
     }
-    if (this.upForAir(view)) this.jumpNext = true;
+    const up = this.upForAir(view);
+    if (up) {
+      this.jumpNext = true;
+      if (up.off !== null) {
+        moveYaw = up.off;
+        moveScale = 1;
+        backOff = strafe = false;
+      }
+    }
     // Just out of the plane, well above where it is going: the canopy straight away (jump, held as a player pulls the
     // cord), so it has the whole way down to steer in. The automatic opener waited until 28 m over whatever was
     // below: over a mesa's edge, that was below its top.
@@ -8027,15 +8035,34 @@ export class BotBrain {
     return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
   }
 
-  /** Long under water: up for air, as a player holds jump, on its way still; until its head is out. (It drowned on the bed: nothing told it to swim up.) */
-  private upForAir(view: BotWorldView): boolean {
+  /**
+   * Long under water: up for air, as a player holds jump, on its way still, until its head is out. (It drowned on the bed:
+   * nothing told it to swim up.) Where there is air: under a jetty or a hull it goes on along the bed until it is out from
+   * under, and beside one it keeps a body's width `off` its edge while it rises. It hung there pressed against the boards.
+   */
+  private upForAir(view: BotWorldView): { off: number | null } | null {
     const me = view.self;
-    if (!view.deepAt?.({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight - 1, z: me.pos.z }) || me.climbing || this.link) {
+    const k = me.size ?? 1;
+    if (!view.deepAt?.({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight * k - 1, z: me.pos.z }) || me.climbing || this.link) {
       this.underSince = -1;
-      return false;
+      return null;
     }
     if (this.underSince < 0) this.underSince = view.tick;
-    return view.tick - this.underSince > UP_FOR_AIR * TICK_RATE;
+    if (view.tick - this.underSince <= UP_FOR_AIR * TICK_RATE) return null;
+    const at = { x: me.pos.x, y: me.pos.y + 1, z: me.pos.z };
+    const roofed = (p: Vec3) => {
+      const roof = view.physics.raycastWorld(p, { x: 0, y: 1, z: 0 }, 12);
+      return roof !== null && view.deepAt!({ x: p.x, y: p.y + roof - (PLAYER.height - PLAYER.eyeHeight) * k - 1.1, z: p.z });
+    };
+    if (roofed(at)) return null;
+    let [x, z] = [0, 0];
+    for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) {
+      const p = { x: at.x + dx, y: at.y, z: at.z + dz };
+      if (!view.physics.lineOfSight(at, p) || !roofed(p)) continue;
+      x -= dx;
+      z -= dz;
+    }
+    return { off: x || z ? Math.atan2(x, z) : null };
   }
 
   /**

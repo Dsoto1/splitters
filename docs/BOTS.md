@@ -542,8 +542,8 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   or an enemy that slipped away within 12 m (`PUSH_NOTICE`), takes cover only when hurt, low on ammo or reloading
   (not just for being shot at), leaves cover a second after losing sight of its enemy (2.5–5.5 s otherwise), and
   fights on the move: an enemy further than 9 m is shot at on the way, not stopped for. (It asks for that one way only:
-  asked for the way to the enemy as well, the two took turns, a route planned up to 30 times a second, and the bot
-  zigzagged between them at half the pace: `botOneWay.test.ts`.) A far flag (50 m and more)
+  asked for the way to the enemy as well, the two took turns, a route planned up to 30 times a second, and a hill's
+  keeper zigzagged between them at half its pace: `botOneWay.test.ts`.) A far flag (50 m and more)
   is gone to by a lane of the bot's own (left, right or straight, once per goal and life, on the goal's own part of
   the navmesh), so a team's attackers don't all meet the enemy's head-on in one corridor. It sprints when the goal
   is more than 15 m off. A bot with only a sidearm (CTF starts with knife and pistol) grabs a gun within its detour
@@ -1913,7 +1913,10 @@ through where water is the only way or it is in the water already. Shallow water
 headroom keeps its own area (above), and deep ground is never `OPEN_AREA`.
 
 **Up for air** (UP-FOR-AIR, 2026-12-26). Nothing told a bot under water to swim up: it walked the bed after its goal until it drowned (17 a match on
-Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`) until its head is out, going on its way meanwhile. `botUpForAir.test.ts`.
+Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`) until its eyes are out, going on its way meanwhile; where a jetty or a
+hull leaves no air it goes on along the bed until it is out from under, and beside one it keeps a body's width off the edge as it rises (one pressed
+against boards with jump held can't move sideways either). `botUpForAir.test.ts`. A body breathes at its own eyes (`Match.stepLiquid`,
+`breath.test.ts`): counted at a standard body's, a large one drowned with its head out of the water.
 
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and
