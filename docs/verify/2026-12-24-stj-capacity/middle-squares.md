@@ -96,37 +96,41 @@ What this table is, and isn't:
 86 maps on Low and High, main 2e59452cc, one build with the switch off and on, about 15 to 65 places a map (28 of them on Low on drawing round 7, which draws the same). Left out of the numbers: what lies or moves there by chance (dropped
 guns, pickups, marks of fights, moving trains). Four of the campaign's maps were left unopened.
 
+**19 of the 86 are retired** (`packages/shared/src/map/retired.ts`: their files stay for tests, nobody is offered them). They are counted because the code is the same; a retired map's line is no finding. They carry a † below.
+
 | | Draws | Triangles | By the phone's cost, mean a map |
 |---|---|---|---|
-| Low | −13.6 % | +1.9 % | −0.59 ms |
-| High | −4.0 % | +0.2 % | −0.30 ms |
+| Low, all 86 | −13.6 % | +1.9 % | −0.59 ms |
+| Low, the 67 not retired | −13.2 % | +1.7 % | −0.61 ms |
+| High, all 86 | −4.0 % | +0.2 % | −0.30 ms |
+| High, the 67 not retired | −3.9 % | +0.2 % | −0.31 ms |
 
 The last column is worked out, not measured: 0.033 ms a draw and 1.22 ms a million triangles, the fit from the owner's phone on St. Jasper's.
 
-- **Low: no map's dearest place rises.** Best: Jade Sanctum −42 %, Concrete Annex −37 %, Sandgate −34 %, Silo Complex −33 %, Cedar Lane −32 %. Two gain nothing: Ironworks (+0.6 draws) and Reactor (+0.3).
-- **High: the dearest place rises on five maps, by 1 to 4 draws:** Dockside Depot 163 → 167, Dustwater 161 → 164, Frost Basin 164 → 166, Reactor 188 → 189, Fort Meadow 254 → 255. Only square edges falling differently. Best: Saltmarsh Harbor −19 %.
-- **More than 5 % more triangles:** 17 maps on Low, two on High. Each has a line here; by the phone's cost every one of them still gets cheaper.
+- **Low: no map's dearest place rises.** Best: Jade Sanctum −42 %, Concrete Annex −37 %, Sandgate −34 %, Silo Complex −33 %, Cedar Lane† −32 %. Two gain nothing: Ironworks (+0.6 draws) and Reactor† (+0.3).
+- **High: the dearest place rises on five maps, one of them retired, by 1 to 4 draws:** Dockside Depot 163 → 167, Dustwater 161 → 164, Frost Basin 164 → 166, Reactor† 188 → 189, Fort Meadow 254 → 255. Only square edges falling differently. Best: Saltmarsh Harbor −19 %.
+- **More than 5 % more triangles:** 17 maps on Low, 13 of them not retired; two on High, one of them retired. Each has a line here; by the phone's cost every one of them still gets cheaper.
 
 | Map | Triangles | Which | Place with the largest rise | Draws, mean | ms by the phone |
 |---|---|---|---|---|---|
 | backwoods (low) | 322k → 344k (+7.0 %) | plants, level 3 +4 %, plants, level 2 +2 % | start 3, 357k → 428k | 246 → 187 | −1.95 |
-| cedar_lane (low) | 239k → 252k (+5.4 %) | plants, level 2 +3 %, plants, level 3 +2 % | into the sun 3, 238k → 272k | 151 → 102 | −1.61 |
+| cedar_lane† (low) | 239k → 252k (+5.4 %) | plants, level 2 +3 %, plants, level 3 +2 % | into the sun 3, 238k → 272k | 151 → 102 | −1.61 |
 | concrete_annex (low) | 109k → 119k (+9.3 %) | joined furniture +4 %, plants, level 3 +3 % | start 5, 111k → 133k | 71 → 45 | −0.88 |
 | fort_meadow (low) | 79k → 90k (+13.9 %) | plants, level 2 +8 %, plants, level 3 +6 % | eye, far spawn, 76k → 97k | 94 → 69 | −0.80 |
 | jade_sanctum (low) | 170k → 180k (+5.8 %) | plants, level 2 +3 %, plants, level 3 +2 % | start 12, 158k → 182k | 91 → 53 | −1.27 |
 | market_town (low) | 208k → 221k (+5.8 %) | plants, level 3 +3 %, plants, level 2 +2 % | start 9, 174k → 204k | 127 → 90 | −1.21 |
-| phase0_arena (low) | 46k → 53k (+15.1 %) | plants, level 2 +11 %, plants, level 3 +3 % | start 7, 41k → 61k | 41 → 28 | −0.41 |
+| phase0_arena† (low) | 46k → 53k (+15.1 %) | plants, level 2 +11 %, plants, level 3 +3 % | start 7, 41k → 61k | 41 → 28 | −0.41 |
 | practice_range (low) | 69k → 77k (+11.0 %) | plants, level 3 +10 %, other +1 % | start 1, 66k → 78k | 109 → 91 | −0.59 |
 | pump_tower (low) | 99k → 108k (+8.9 %) | plants, level 2 +4 %, plants, level 3 +4 % | into the sun 2, 86k → 103k | 78 → 61 | −0.57 |
 | qasr_medina (low) | 136k → 150k (+10.2 %) | walls and floors +6 %, plants, level 3 +3 % | start 9, 78k → 124k | 79 → 59 | −0.64 |
 | ravenscroft_hall (low) | 108k → 121k (+12.0 %) | plants, level 3 +7 %, plants, level 2 +3 % | start 12, 66k → 95k | 165 → 125 | −1.32 |
-| sandsweep (low) | 117k → 127k (+8.3 %) | plants, level 3 +9 %, plants, level 1 +1 % | into the sun 3, 107k → 125k | 72 → 53 | −0.60 |
+| sandsweep† (low) | 117k → 127k (+8.3 %) | plants, level 3 +9 %, plants, level 1 +1 % | into the sun 3, 107k → 125k | 72 → 53 | −0.60 |
 | silo_complex (low) | 65k → 71k (+9.1 %) | plants, level 2 +5 %, plants, level 3 +4 % | start 2, 59k → 74k | 67 → 45 | −0.72 |
 | the_spillway (low) | 207k → 221k (+7.0 %) | plants, level 1 +6 %, plants, level 3 +1 % | into the sun 2, 129k → 188k | 116 → 83 | −1.08 |
 | training_range (low) | 74k → 80k (+8.1 %) | plants, level 3 +8 %, walls and floors +1 % | at the water 1, 69k → 85k | 223 → 201 | −0.73 |
-| verdant_ziggurat (low) | 322k → 339k (+5.1 %) | plants, level 3 +3 %, plants, level 2 +2 % | into the sun 2, 276k → 318k | 196 → 135 | −2.02 |
+| verdant_ziggurat† (low) | 322k → 339k (+5.1 %) | plants, level 3 +3 %, plants, level 2 +2 % | into the sun 2, 276k → 318k | 196 → 135 | −2.02 |
 | vinefall_sanctum (low) | 261k → 275k (+5.4 %) | plants, level 3 +2 %, plants, level 2 +2 % | into the sun 2, 229k → 281k | 202 → 149 | −1.76 |
-| obsidian_orb (high) | 87k → 94k (+7.7 %) | walls and floors +10 % | start 3, 74k → 98k | 109 → 99 | −0.31 |
+| obsidian_orb† (high) | 87k → 94k (+7.7 %) | walls and floors +10 % | start 3, 74k → 98k | 109 → 99 | −0.31 |
 | qasr_medina (high) | 249k → 263k (+5.6 %) | walls and floors +6 %, plants, level 4 +0 % | into the sun 3, 206k → 254k | 112 → 107 | −0.17 |
 
 "Which" is the share of the map's triangles by kind; level 1 is the nearest look of a plant, level 4 the flat stand-in.
