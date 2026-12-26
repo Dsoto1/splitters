@@ -74,12 +74,14 @@ switches, two runs each way. Beside the squares stands the round's other saving 
 | 2934 | 637, 634 | 606, 601 | 642, 631 | **611, 606** |
 | 2935 | 670 | 640 | 644, 623 | **597, 598** |
 
-**Provisional (00:35 UTC 12-26, the session's own correction):** the builds had the drawing round's page code but `wip/play-round-7`'s shared code (with the joined paths), both sides alike; the differences should stand, the plain numbers against 650 may move by a few draws. Counted again on the true round after the dorm floors.
-
 With both, all five lie under 650 by 23 to 53 draws; two runs of the same start differ by 5 at most (up to 21 with the mirror alone).
 
 The mirror's word: it is 36 to 40 draws at 2911, 2912, 2918 and 2935, and with the fix it stops there after 37 or 38 pictures of standing still, in every run that noted it. None of these four
 keeps the water in view. At 2934 it isn't drawn at all, fix or no fix.
+
+**Counted again on the true round.** The build behind this table, and behind Backwoods' times above, had the round's page but the shared code of play-round-7 (with the joined
+paths): a wrong link in my scratch copy, found on 26 December. On a build of exactly b031d34057 with this change, "both" gives 618 and 622 at 2911, 620 and 624 at 2912, 615 and 619 at 2918
+and 616 (one run) at 2934; "neither" gives 696, 698 and 693 at the first three. So the finding stands, by 26 to 35 draws. Backwoods' times weren't taken again; both sides had the same mixture.
 
 What this table is, and isn't:
 
