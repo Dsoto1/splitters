@@ -1,0 +1,7 @@
+{
+ "$comment": "St. Jasper's step 78 (SEED=240): the chapel's open middle aisle and its glass (owner, 26 December 2026, 17:40 UTC).",
+ "steps": [
+  {"op": "option", "id": "setpiece_7nabq2wroh", "name": "screen", "value": "aisle", "what": "a way through the middle of the wall under the gallery, three shield windows either side of it, a dark wooden gallery rail with pointed arches and a clock; the crest on the hall's outer wall"},
+  {"op": "option", "id": "setpiece_saxhtca78h", "name": "glass", "value": "figured", "what": "the tall window over the entrance: pictures, borders and shields, from inside only"}
+ ]
+}

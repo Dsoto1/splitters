@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_lpv3osky3kbb4bhf",
-      "revision": 153,
-      "contentHash": "sha256:fee73bcfab57019965cd87b047aee0e1fca1bea67ac0d6eba57cdf9110fcb91c",
+      "versionId": "v_k6o2vckrnq3l5buu",
+      "revision": 154,
+      "contentHash": "sha256:8e36e77681878a11bcc94ce06c4771be5642549538b96da4268eea2a108be9cc",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T18:02:06.318Z"
+      "releasedAt": "2026-12-26T20:02:16.467Z"
     },
     "category": "modern"
   },
@@ -26908,12 +26908,12 @@
     },
     {
       "id": "prop_97l747mq09",
-      "kind": "prop",
       "position": [
         196,
         1.35,
         79.151
       ],
+      "kind": "prop",
       "model": "kit.fence.iron",
       "yaw": 1.571,
       "scale": 1.3,
@@ -26922,12 +26922,12 @@
     },
     {
       "id": "prop_zmbh19ynwk",
-      "kind": "prop",
       "position": [
         196,
         1.35,
         81.517
       ],
+      "kind": "prop",
       "model": "kit.fence.iron",
       "yaw": 1.571,
       "scale": 1.3,
@@ -26936,12 +26936,12 @@
     },
     {
       "id": "prop_5b7i9huath",
-      "kind": "prop",
       "position": [
         196,
         1.35,
         83.883
       ],
+      "kind": "prop",
       "model": "kit.fence.iron",
       "yaw": 1.571,
       "scale": 1.3,
@@ -26950,12 +26950,12 @@
     },
     {
       "id": "prop_wkm8qc8y0o",
-      "kind": "prop",
       "position": [
         196,
         1.35,
         86.249
       ],
+      "kind": "prop",
       "model": "kit.fence.iron",
       "yaw": 1.571,
       "scale": 1.3,
@@ -26964,18 +26964,18 @@
     },
     {
       "id": "block_9umn3sqyik",
-      "kind": "block",
       "position": [
         195.8,
         1.3,
         93.95
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.5,
         1.3,
         9.1
       ],
+      "yaw": 0,
       "material": "core.pbr_collegiate_rubble",
       "tint": "#c8cad2",
       "behaviour": "solid",
@@ -26986,18 +26986,18 @@
     },
     {
       "id": "block_009mxpxz10",
-      "kind": "block",
       "position": [
         195.8,
         1.3,
         71.45
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.5,
         1.3,
         9.1
       ],
+      "yaw": 0,
       "material": "core.pbr_collegiate_rubble",
       "tint": "#c8cad2",
       "behaviour": "solid",
@@ -27008,18 +27008,18 @@
     },
     {
       "id": "block_lus2fqh2br",
-      "kind": "block",
       "position": [
         195.8,
         2.6,
         94
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.66,
         0.14,
         9.3
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": "#d8d3c6",
       "behaviour": "solid",
@@ -27030,18 +27030,18 @@
     },
     {
       "id": "block_qhcun8vfrn",
-      "kind": "block",
       "position": [
         195.8,
         2.6,
         71.4
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.66,
         0.14,
         9.3
       ],
+      "yaw": 0,
       "material": "core.stone_trim",
       "tint": "#d8d3c6",
       "behaviour": "solid",
@@ -31716,7 +31716,12 @@
       "y": 6,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "glass": "figured"
+        }
+      }
     },
     {
       "id": "setpiece_7nabq2wroh",
@@ -31752,7 +31757,8 @@
         "options": {
           "inside": "gallery",
           "south": "west_end",
-          "north": "west_end"
+          "north": "west_end",
+          "screen": "aisle"
         }
       }
     },
