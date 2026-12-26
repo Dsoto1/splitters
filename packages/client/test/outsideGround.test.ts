@@ -201,6 +201,7 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
     await done(s);
     const [mat, mixed, count] = [own(), uv(), s.textures.length];
     expect(mat.diffuseTexture!.getInternalTexture()!._bufferView).toBeNull();
+    const place = mat.uniqueId;
     const engine = s.getEngine();
     engine.onContextRestoredObservable.notifyObservers(engine);
     expect(own()).toBe(styler.groundMaterial('core.pbr_snow'));
@@ -209,6 +210,7 @@ describe('the land outside in the scene (BackdropVisuals)', () => {
     expect(own()).not.toBe(mat);
     expect(own().name).toBe('backdrop_land');
     expect(uv()).toEqual(mixed);
+    expect(own().uniqueId).toBe(place);
     expect(s.textures.length).toBe(count);
     backdrop.dispose();
     engine.onContextRestoredObservable.notifyObservers(engine);

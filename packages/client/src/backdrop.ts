@@ -318,8 +318,8 @@ export class BackdropVisuals {
    * Draws the land past the border in the ground's material as the map has it; where that ground's picture is uneven
    * enough to show rows, in one of its own with the mixed pictures as soon as they are done (the loading screen waits).
    */
-  private paintLand(doc: MapDocument, ground: string, land: Mesh, uvs: readonly number[]): void {
-    land.material = this.styler.groundMaterial(ground);
+  private paintLand(doc: MapDocument, ground: string, land: Mesh, uvs: readonly number[], place?: number): void {
+    const shared = (land.material = this.styler.groundMaterial(ground));
     const { material, tint } = groundStyle(ground);
     if (this.outside?.ground === ground) {
       Object.assign(this.outside, { land, uvs });
@@ -328,16 +328,16 @@ export class BackdropVisuals {
     this.dropOutside();
     if (!perfOn('outsidemix') || !looseGround(material)) return;
     // After a lost context the pictures are empty (their bytes aren't kept): the ground as it is, and mixed again.
+    const order = place ?? shared.uniqueId; // (The shared one may be made anew by then: MapStyler.merge lets go of what nothing draws with.)
     const again = () => {
       const { land: now, uvs: at } = own;
       this.dropOutside();
       if (now.isDisposed()) return;
       now.setVerticesData('uv', [...at]);
-      this.paintLand(doc, ground, now, at);
+      this.paintLand(doc, ground, now, at, order);
     };
     const own: NonNullable<BackdropVisuals['outside']> = { ground, made: null, land, uvs, gone: false, again };
     this.outside = own;
-    const shared = land.material as StandardMaterial;
     void mixGround(this.scene, shared, () => own.gone || this.scene.isDisposed, this.mixSize).then((mix) => {
       if (!mix) return;
       if (own.gone || this.scene.isDisposed) return mix.dispose();
@@ -346,7 +346,7 @@ export class BackdropVisuals {
       mat.bumpTexture = mix.bump;
       // Solid things are drawn in the order of their materials' numbers (RenderingGroup.PainterSortCompare). This one's is taken
       // right behind the shared one's: drawn last, the land would come over the hills and the sky already painted behind it.
-      mat.uniqueId = shared.uniqueId + 0.5;
+      mat.uniqueId = order + 0.5;
       own.made = { mix, mat };
       this.showMix();
     });
