@@ -3,14 +3,15 @@
 Written 25 December 2026 by the campus session (lane B, `claude/cool-allen-ckicpb`), for somebody who has never seen this campus. **The owner's direction, 25 December, 19:56 UTC** (oversight list,
 `wip/gpt-engine-audit`, MASTER.md, "Lane coordination"): lane A takes the next campus work, beginning with the dorm floors; lane B finishes what is under way.
 
-> **State of 26 December, 04:04 UTC (lane A).** The map and this folder are lane A's since 00:11:08 UTC (main `ebd931bd0`, content `de9c985e4a38`: steps 37 to 39 are on it, section 2 is done).
+> **State of 26 December, 08:36:46 UTC (lane A).** The map and this folder are lane A's since 00:11:08 UTC. **On main since 08:36:46 UTC (`f2f110fb50`): our campus round, map content `eb8097f434b6`.** (Before it `ebd931bd0`, content `de9c985e4a38`, steps 37 to 39: section 2 is done.)
 > The scripts, the lists that still wait and the two pages they lean on (`CAPACITY.md`, `BUILDINGS.md`) lie in this folder now, as they were on `claude/cool-allen-ckicpb` at `65f501027`.
-> **Our campus round, `wip/campus-pieces-3`** (behind the two lanes' drawing rounds), holds the third set of pieces, the tower's piece and four steps on the map:
+> **The campus round** holds the third set of pieces (section 5 is done), the tower's piece and four steps on the map:
 > 40 `dorm-floors` (seed 235), 41 `drill-course` (205), 42 `rappel-tower` (206), 43 `west-wing-foot` (236: one stone foot over the two short ends beside the low west wing's arch), and `steps-42-coverage.json` (207) on the coverage map. The next free step number is 44, the next free seed 237.
 > **The dorm floors are played** (lane B's campus session, 128 matches beside today's map, docs/verify/2026-12-26-stj-campus/dorm-floors.md on `claude/cool-allen-ckicpb`): nothing worse, land them as they are. **For the day the lowered starts are asked about:** the two starts in the ground-floor hall, `spawn_2902` and `spawn_2903`, 23 m apart, see each other now; it matters in deathmatch only (7 of 108 killed there within 5 s, 4 of 124 before). `spawn_2903` in the nearest bedroom would settle it. The campus session's page on all 41 starts (`starts.md` there) finds a worse place: the five round x 172 to 192, z −20 to 1 (10 of 187 arrivals killed within 5 s; `spawn_2935` stands 2 m from `spawn_2911`), and most early deaths in a full match's first moment. **Since then (04:02 UTC 26 December):** spreading those five gains nothing and is dropped, `spawn_2903` stays, and the four starts that hang about a metre are being asked again on 64 fresh deathmatches, because more players died early with them set down (`starts-draft.md` there). Nothing is laid, nobody is asked before that run is over; no start moves without the owner's yes.
-> With them: 2,857 solid blocks of 3,000, 1,447 props of 1,500, 120 kinds of 120, 220 lights of 256, 132 draws of 136. Rows 1 to 8 of section 4 still need the owner's yes; row 9 is done with this round, without list 208 (out for good, lane B 26 December, 00:28 UTC).
-> **Nobody presses "Settle all props on ground" on this map until the campus round is on main** (LOGS-ON-LOGS and BED in docs/QUEUE.md, HUNG-FLOATS): today's button lifts some twenty furnishings off their floors. With the round it leaves them where they stand.
+> Main's map now: 2,857 solid blocks of 3,000, 1,447 props of 1,500, 120 kinds of 120, 220 lights of 256, 132 draws of 136. Rows 1 to 8 of section 4 still need the owner's yes; row 9 is on main with this round, without list 208 (out for good, lane B 26 December, 00:28 UTC).
+> **"Settle all props on ground" may be pressed on this map again** (LOGS-ON-LOGS and BED are on main with the round): it leaves the furnishings on their floors where they stand. Until then it lifted some twenty of them.
 > **The lists that wait give their own numbers with the round's rules as well, but the churchyard's:** one row of headstones stands 1 cm higher (`landing-own.tsv` has both numbers).
+> **Everything that waits, laid in a row on today's main** (26 December, 09:31 UTC, main f2f110fb5 with the bedroom for four; the halls by `landing.sh` with `OWNER_YES=rehearsal`, the rest by `join-all.sh` from `gym` to `gate`): every step finds its piece; after the halls 2,840 solid blocks, 1,493 props, 118 kinds, 222 lights, 130 draws, after the gate 2,922, 1,494, 118, 224 and 131, all under their limits; 1,888 of 1,888 ways stand after the halls and at the end. Walked on the copy with the five halls (10:20 UTC): a small, a standard and a large body between 20 places in Aldergrove's upper hallway, bedroom, common room and officers' room, 760 walks each, all arrive; bodies moving at random 40 s each, none that couldn't leave. Its rooms, front and hallway looked at on Low, the bedroom and the front on High: right. Before the gym lands, the bots' ladder mend (LADDER-FROM-BEHIND, QUEUE) has to be on main.
 > **All five halls laid on a copy of the round joined with lane B's gameplay round 12** (26 December, 06:31 UTC, `landing.sh` with `OWNER_YES=rehearsal`): every list its own number, at the end 2,840 solid blocks, 1,493 props (three fewer than with the study), 118 kinds, 222 lights, 130 draws; 1,888 of 1,888 ways, no trap, the map check OK. Nothing of it is on the map: it waits for the owner's yes.
 > **The halls' stair landings** show plaster on their open side with the round, a floor's edge of 10 cm on it, and stop shots as before (STAIR-STRIP). The window before the upper flight at Harlan Pryce's ends stays (STAIR-AT-WINDOW).
 
@@ -20,7 +21,7 @@ Written 25 December 2026 by the campus session (lane B, `claude/cool-allen-ckicp
 
 ## 1. What is on main
 
-Main `811eeb23ce`, map content `92cfaa1dd884`: 2,784 solid blocks of 3,000, 1,444 props of 1,500, 120 kinds of 120, 221 lights of 256, 131 draws of 136. All of it has been looked at on main and is right.
+Main `f2f110fb50`, map content `eb8097f434b6`: 2,857 solid blocks of 3,000, 1,447 props of 1,500, 120 kinds of 120, 220 lights of 256, 132 draws of 136. Steps 20 to 36 have been looked at on main and are right; steps 37 to 43 were looked at before they landed, on main's own build not yet.
 
 | Steps | What | Landed |
 |---|---|---|
@@ -32,6 +33,8 @@ Main `811eeb23ce`, map content `92cfaa1dd884`: 2,784 solid blocks of 3,000, 1,44
 | 34 | small mends: chapel, Harlan Pryce's pier, the court's lines | with it |
 | 35 | what a walk through the first buildings found | `b4d00ab589` |
 | 36 | one lamp post, with lane A's joined paths | `811eeb23ce` |
+| 37 to 39 | the houses' back doors, Harlan Pryce's walk and the belfry's front | `ebd931bd0` |
+| 40 to 43 | Harlan Pryce's open dorm floors, the drill course, the red rappelling tower, the west wing's stone foot ([page](../../verify/2026-12-26-campus-round/README.md)) | `f2f110fb50` |
 
 ## 2. What is still ours to land: steps 37 to 39
 
@@ -117,6 +120,8 @@ The other two offices, should they go too: ground floor "orders" (184, rug 185, 
 - The drill course and the tower (row 9) are on that branch, steps 41 and 42; `drill` of the outdoor lists is not laid again.
 
 `landing.sh` lands each of ours in one command (`OWNER_YES="where and when" bash …/landing.sh <checkout> <name>`); it refuses without the yes. **Own number:** what the lists change; the same on any map they fit on.
+
+**All of rows 1 to 8 in single commits: `scripts/land-parts.sh <checkout> "<where and when>" halls`, and `rest` for gym to churchyard** (one part after another or several by name; about a minute each). It takes the outdoor lists from Architecture's branch and the walks to the front's doors (214) with them. Tried whole on 26 December, 10:24 to 10:38 UTC, on main f2f110fb50 with the bedroom for four, as "rehearsal": 14 commits, every list its own number (`places` 0cce6254cc0f, `yard` with the gate 58ae9c77d453, `gym` with the maples, without the flag), each part under the limits; at the end 2,922 blocks, 1,494 props, 118 kinds, 224 lights, 131 draws, no trap, 1,888 of 1,888 ways. Besides the map and the documents only three test files change: the paint record, the part index and the pool ladder's new place.
 
 **Which yes is there:** the drill course and the tower (25 December, 19:03 and 19:05 UTC). **Which is missing:** the other halls, gym and pool, the outdoor lists, the churchyard. Lane B's lead has asked it as one question.
 

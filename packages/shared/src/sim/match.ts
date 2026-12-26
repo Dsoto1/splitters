@@ -3418,6 +3418,10 @@ export class Match {
     // (Horde holds out the same way: the squad together against the waves.)
     const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
+    // What stands still and solid that the bots' map doesn't know of: the mounts, and the ammo boxes (walked round, but
+    // for the one a bot is going to: hullDetour).
+    const standing = this.boxes.filter((b) => b.body);
+    const hulls = standing.length ? [...(mounts ?? []), ...standing.map((b): MountView => ({ index: -100 - b.id, kind: 'sentry', pos: b.pos, yaw: b.yaw, health: 1, alive: true, enterRadius: 0, seats: [], half: AMMO_BOX_HALF }))] : mounts;
     const noises = this.noises.length ? this.noises : undefined;
     const steps = this.steps.length ? this.steps : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
@@ -3524,6 +3528,7 @@ export class Match {
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
+        ladders: this.ladders.length ? this.ladders : undefined,
         // (Switched off, for measuring: every armed mine a hazard to stop at, or only the enemy's.)
         hazards: armed.length && !(BOT_SWITCHES.minePass && avoid) ? [...hazards, ...(BOT_SWITCHES.minePass ? this.minesAgainst(c, armed) : armed)] : hazards,
         prox: armed.length && BOT_SWITCHES.minePass && avoid ? this.minesAgainst(c, armed) : undefined,
@@ -3545,7 +3550,7 @@ export class Match {
         // Bots that may not take a vehicle right now (carrying the bomb, leading hostages) don't see any to get in.
         mounts: aware < Infinity ? undefined : mounts && !c.mount && this.mode?.blocksVehicle(c) ? mounts.filter((m) => m.kind !== 'vehicle') : mounts,
         // Every mount's hull, for walking round the ones standing still (BotBrain.pastHulls), even for a focused bot.
-        hulls: c.mount ? undefined : mounts,
+        hulls: c.mount ? undefined : hulls,
         deepAt: this.liquids.length ? this.deepAt : undefined,
         seat: c.mount ? this.seatView(c) : null,
         guides: this.guides,
@@ -11048,7 +11053,7 @@ export { BOT_NAMES };
 /** Keeps a match at a target player count by adding or removing Player Bots around the humans. */
 export class BotFiller {
   /** Random bots' base profiles, dealt per side (profile.ts ProfileDealer: every team the same mix). */
-  private readonly dealer = new ProfileDealer();
+  private readonly dealer: ProfileDealer;
   /** The host's bot set (sim/botSet.ts): its bots come first, in order; null: every bot random. */
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
@@ -11067,6 +11072,7 @@ export class BotFiller {
      */
     private readonly opts: { takeBack?: boolean; botSet?: BotSet | null } = {},
   ) {
+    this.dealer = new ProfileDealer(match.seed);
     this.chosen = botSetInUse(opts.botSet);
     this.set = this.chosen ? opts.botSet! : mapBotSet(match.map);
   }
@@ -11122,6 +11128,20 @@ export class BotFiller {
     return i === undefined ? undefined : this.match.teams?.[i]?.id;
   }
 
+  /**
+   * The set's bot `index` by its place among its own side's bots (among those without a side: by the round they come in),
+   * which deals its character: both sides get the same mix whatever their size and the list's order (SIDE-MIX, 2026-12-26:
+   * by the place in the whole list, sides taking turns gave one all the Berserkers and the other all the Marksmen).
+   */
+  private placeOnSide(index: number): number {
+    const sides = this.match.teams?.length;
+    if (!sides) return index;
+    const entries = this.set!.entries;
+    const side = this.teamAt(entries[index]!.team);
+    const before = entries.slice(0, index).filter((e) => this.teamAt(e.team) === side).length;
+    return side === undefined ? Math.floor(before / sides) : before;
+  }
+
   /** The set's bots not in the match now, in order. */
   private waiting(): { entry: BotEntry; index: number }[] {
     const set = this.set;
@@ -11166,7 +11186,7 @@ export class BotFiller {
       return !!this.match.addBot((look) => this.nameFor(look), this.nextProfile(this.match.nextBotTeam()), this.difficulty, true);
     }
     const e = p.entry;
-    const profile = CORE_BOT_PROFILES[p.index % CORE_BOT_PROFILES.length]!;
+    const profile = CORE_BOT_PROFILES[this.placeOnSide(p.index) % CORE_BOT_PROFILES.length]!;
     const botSet = { index: p.index, ...(e.skill ? { skill: e.skill } : {}), ...(e.style ? { style: e.style } : {}), ...(e.squad ? { squad: e.squad } : {}) };
     return !!this.match.addBot(e.name, profile, this.difficulty, true, { ...(p.team ? { team: p.team } : {}), ...(e.look ? { look: e.look } : {}), botSet });
   }

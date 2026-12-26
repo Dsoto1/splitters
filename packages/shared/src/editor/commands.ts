@@ -511,9 +511,19 @@ function storedNumbers(cmd: StoredCommand): number {
   return 0;
 }
 
+/**
+ * What a step changes beside the document (the name of the structure in the Structure Designer): taken back and done
+ * again with it. Either may give words for what is said of it (a designer's Save undone: My structures keeps it).
+ */
+export interface StepBeside {
+  undo?(): string | void;
+  redo?(): string | void;
+}
+
 export interface HistoryEntry {
   label: string;
   command: StoredCommand;
+  beside?: StepBeside;
   /**
    * The documents on either side, without their terrain (undo by patch, above). Documents are immutable and share
    * structure, so this is cheap and makes undo restore item order exactly.
@@ -565,6 +575,8 @@ export class EditHistory {
    * stroke: each edit as it joins), or the document replaced (`reset`). MapMaker's budget bar counts from it.
    */
   onChange: ((change: HistoryChange) => void) | null = null;
+  /** The words of the step last taken back or done again on what it changed beside the document (StepBeside). */
+  saysBeside: string | undefined;
 
   constructor(
     private current: MapDocument,
@@ -608,14 +620,17 @@ export class EditHistory {
     this.stroke = { open: false, entry: null };
   }
 
-  /** Apply and record a command. Throws CommandError (leaving history untouched) if it does not apply. */
-  execute(label: string, command: EditCommand): void {
-    if (isEmptyCommand(command)) return;
+  /**
+   * Apply and record a command. Throws CommandError (leaving history untouched) if it does not apply. `beside`: what the
+   * step has changed beside the document; with that it is a step of its own even where its command changes nothing.
+   */
+  execute(label: string, command: EditCommand, beside?: StepBeside): void {
+    if (isEmptyCommand(command) && !beside) return;
     const before = this.current;
     const after = applyCommand(before, command);
     this.current = after;
     const top = this.undoStack[this.undoStack.length - 1];
-    if (this.stroke.open && this.stroke.entry && top === this.stroke.entry) {
+    if (this.stroke.open && this.stroke.entry && top === this.stroke.entry && !beside) {
       top.command = { kind: 'batch', commands: [top.command, storeCommand(command, before.terrain ?? null).stored] };
       top.after = withoutTerrain(after);
       this.redoStack = [];
@@ -625,8 +640,8 @@ export class EditHistory {
     }
     // (A whole document put in is kept with the document it really replaced, whatever the command's `before` says.)
     const stored: StoredCommand = command.kind === 'setDocument' ? { kind: 'setDocument', before, after: command.after } : storeCommand(command, before.terrain ?? null).stored;
-    const entry: HistoryEntry = { label, command: stored, before: withoutTerrain(before), after: withoutTerrain(after) };
-    if (this.stroke.open) this.stroke.entry = entry;
+    const entry: HistoryEntry = { label, command: stored, before: withoutTerrain(before), after: withoutTerrain(after), ...(beside ? { beside } : {}) };
+    if (this.stroke.open && !beside) this.stroke.entry = entry;
     this.undoStack.push(entry);
     if (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
@@ -636,6 +651,7 @@ export class EditHistory {
 
   undo(): string | undefined {
     this.endStroke();
+    this.saysBeside = undefined;
     const entry = this.undoStack.pop();
     if (!entry) return undefined;
     const back = replayStored(entry.command, this.current.terrain ?? null, false);
@@ -644,11 +660,13 @@ export class EditHistory {
     this.redoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: back.command, doc: this.current, undo: true });
+    this.saysBeside = entry.beside?.undo?.() || undefined;
     return entry.label;
   }
 
   redo(): string | undefined {
     this.endStroke();
+    this.saysBeside = undefined;
     const entry = this.redoStack.pop();
     if (!entry) return undefined;
     const again = replayStored(entry.command, this.current.terrain ?? null, true);
@@ -656,6 +674,7 @@ export class EditHistory {
     this.undoStack.push(entry);
     this.revision++;
     this.onChange?.({ command: again.command, doc: this.current });
+    this.saysBeside = entry.beside?.redo?.() || undefined;
     return entry.label;
   }
 

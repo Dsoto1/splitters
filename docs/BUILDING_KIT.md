@@ -1007,7 +1007,7 @@ Temple sheet folded in. One registry (`STYLE_PACKS`, in pack-number order). A St
 Pack is a themed selection of the kit: the **Style Pack** picker under the
 MapMaker palette's search box narrows the tiles, props, gameplay pieces
 (Entities → Scenario), vehicles and pickups to one pack (headings left empty
-hide), shows its blurb, facades and demo map, gives its gameplay pieces
+hide), shows its blurb, facades and demo map (two lines, the rest behind More), gives its gameplay pieces
 tooltips saying what they are for in that pack, and **Use theme** sets the
 pack's theme. Packs only group content: everything in a pack mixes with
 anything else, and *All pieces* shows the lot. Box-built pack tiles are

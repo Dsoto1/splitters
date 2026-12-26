@@ -1,19 +1,24 @@
 # DRY-GRASS-GRID: the land outside a map repeats in a plain pattern (core-feel, 26 Dec, a trial; nothing is built)
 
-## Built, 26 Dec: `wip/outside-ground` (first commit fe94a7b9f; crisp rims and draw order 19f444d9b)
+## Built, 26 Dec: `wip/outside-ground` c58a773ac (main 0a1c9dbe3 taken in)
 
-Snow, dirt, moss and stone outside a map no longer lie in rows, on Low and High. What is below this section is the trial.
+Snow, dirt, moss and stone outside a map no longer lie in rows: 2048 on High, 1024 on Medium, Low and in MapMaker (the lead, 07:01 UTC). What is below this section is the trial.
 
 ![Low: Whiteout Station, Jade Sanctum close, Sandgate from above; before and after](built-low.jpg)
 
-- **Which grounds:** told by the picture (its 8 by 8 copy swings by 4.5 of 255 or more), only ground that lies as it fell.
-- **A frame:** Whiteout Station on Low, five pairs: 3 % longer at the median (between 2 % shorter and 5 % longer), on software drawing.
-- **Loading:** 130 to 250 ms for both pictures, in small steps, behind the loading screen.
-- **Memory:** 11 MB on the card and 8 in the page (worked out). Made three times over, the texture count stays the same.
-- **A lost graphics context** gives back the same picture.
+![High at the border, 2048; a touch screen on Low, Flavius Rule; before and after](built-high-touch.jpg)
 
-**Open, for the lead: 2048 on High.** From the border at eye height 1024 is plainly softer than today; 2048 is not.
-It costs 540 to 840 ms while loading, and 45 MB on the card and 34 in the page.
+![Night, High: Glasswork Office, before and after](built-night.jpg)
+
+- **Which grounds:** told by the picture (its 8 by 8 copy swings by 4.5 of 255 or more), only ground that lies as it fell.
+- **A frame,** medians of five pairs, software drawing: High 1475 to 1491 ms (1 %); Low 325 to 339 ms (4 %; an earlier run 3 %; other work ran beside part of this one); touch on Low, merged level, 78 to 80 ms (3 %).
+- **Loading:** 130 to 250 ms for both pictures at 1024, 455 to 591 ms at 2048, in small steps behind the loading screen.
+- **Memory (worked out):** 11 MB on the card at 1024, 45 at 2048; the page keeps no copy. Made three times over, the texture count stays the same.
+- **A lost graphics context,** twice in a row on Low and High: the land shows its ordinary picture, then the very same mixed one (same checksum), after 5 s on Low and 26 to 29 s on High here, where every picture of the match loads again. It waits up to two minutes for that; the 15 s of the loading screen were too few on High.
+- **WebGPU:** the same bytes as WebGL (Low, 1024).
+- **Run on c58a773ac:** 142 neighbouring unit tests, types, and `visual`, `scenery`, `canyon`, `webgpu`, `editorground`, all green. No prepush, no check.
+
+Why 2048 on High:
 
 ![High, from the border: today, 1024, 2048](built-high-close.jpg)
 

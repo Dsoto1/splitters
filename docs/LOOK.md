@@ -1094,6 +1094,27 @@ colour, not only glow with bloom.
   client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
   map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
 
+## The land outside (backdrop.ts, outsideGround.ts)
+
+The land past the border is one ground picture laid every 3 to 5 m. Snow, dirt, moss and rock have light and dark patches in
+their pictures, so open land showed them in rows. For those the picture is mixed once while the map loads: laid 4 by 4 into a
+1024 picture (2048 on High, where the smaller one is softer than the ground at your feet by the border), 80 shifted copies strewn over it (a fixed seed and whole numbers: the same everywhere), the bumps with the
+same shifts. It then repeats four times as far apart, for one read a pixel and the shader it had.
+
+- **Which grounds:** told by the picture, not by a list. Its 8 by 8 copy on the graphics card is read back; brightness swinging by
+  4.5 of 255 or more there (`UNEVEN`) is uneven. Grass, gravel and sand have 0.4 to 1.5, dirt 5, moss 6, mossy rock 7, snow 20.
+  Only ground that lies as it fell (`looseGround`): strewing pieces over paving, tiles or planks would break their pattern.
+- **When:** the scene counts as loading until it is done, so the loading screen waits. A picture that hasn't come after 15 s
+  leaves the land as it was. MapMaker keeps the one mix through every stroke at the map's edge, until the ground changes.
+- **Not the map's own ground:** it keeps its picture and its material; the land outside has a material of its own (`backdrop_land`).
+  It is drawn right behind the shared one: solid things are drawn in the order their materials were made, and drawn last the land
+  came over hills and sky already painted behind it (12 % of a frame on Low).
+- **Crisp from close by:** a copy's edge is ragged and narrow. With a wide soft one two copies lay half see-through over each other
+  and a seventh of the contrast was gone.
+- **After a lost graphics context** the land shows the ground's own picture and is mixed again: the page keeps no copy of the
+  mixed ones (8 MB, 34 on High).
+- `?perfoff=outsidemix`: the ground's own picture, as before.
+
 ## Foliage: light through leaves, grass that fades and bends (environment/envMaterials.ts, environment/grassBend.ts; Look pass 1)
 
 Owner, 2026-12-09: the last two Look pass 1 items (docs/TECH_ROADMAP.md, Foliage 1-3). All three are in the environment's
@@ -1265,7 +1286,7 @@ What flickered, and what the setting does to each:
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
-| Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling. As the body falls a power-up's colour and the spawn shield's blue go out, and a see-through one (Phantom, a cloaked Shade) turns solid (`GameView.asMade`) | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
+| Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | On a person and on a fighter in a creature's skin alike: a creature's glow is laid over its own shine, its eyes, by `content/creatureGlow.ts`, on materials of its own (creatures without a gun share theirs and take none). Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling. As the body falls a power-up's colour and the spawn shield's blue go out, and a see-through one (Phantom, a cloaked Shade) turns solid (`GameView.asMade`) | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
 | Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v64) | soft-edged shadows (95 % of the sun's light, 35 % of the sky's) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 | Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |

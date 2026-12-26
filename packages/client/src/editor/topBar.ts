@@ -245,13 +245,15 @@ export class TopBar {
   /** Undo `n` steps at once (the history list). */
   undoSteps(n: number): void {
     let last: string | undefined;
+    let says: string | undefined;
     let done = 0;
     for (; done < n; done++) {
       const label = this.app.history.undo();
       if (!label) break;
       last = label;
+      says ??= this.app.history.saysBeside;
     }
-    this.app.toast(done ? `Undid ${done} step${done === 1 ? '' : 's'}: back to before “${last}” · Ctrl+Y redoes` : 'Nothing to undo');
+    this.app.toast(done ? `Undid ${done} step${done === 1 ? '' : 's'}: back to before “${last}”${says ? ` · ${says}` : ''} · Ctrl+Y redoes` : 'Nothing to undo');
   }
 
   /** Map settings, at its Ground theme row. */
