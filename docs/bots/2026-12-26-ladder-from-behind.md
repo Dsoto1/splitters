@@ -35,7 +35,12 @@ Tide's second the route from behind goes round by the stairs, over 25 s; on Fern
 else first. Both as before.)
 
 ## Matches on the finished campus
-The old code: 29 bots hung behind a ladder in 27 of 80 matches (the campus session's count). With the mend: being played.
+The old code: 29 bots hung behind a ladder in 27 of 80 matches (the campus session's count).
+With the mend, 16 matches of three minutes (Capture the Flag and Team Deathmatch, seeds 1 to 8): **none**. 19 times a bot came to a
+ladder's foot; once one passed through behind the rungs, for 0.13 s.
+
+`underSlab` (LADDER-BEHIND, [24 December](2026-12-24-ladder-behind.md)) stays: it frees a bot that did get on from behind and meets
+the edge of the floor above.
 
 ## Tests
 `botLadderBehind.test.ts`: a scene of its own, a ledge on posts and a ladder with a pillar half a metre beside it, so that the
