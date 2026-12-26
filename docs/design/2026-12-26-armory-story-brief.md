@@ -32,7 +32,7 @@ The brief was read whole beside the two pictures; a sample of what it says was l
 - **Question 3, sealed missions: as drawn.** No name, picture or prize of a sealed mission on the Atlas or in its list (GPT: "future details hidden"). Match Setup keeps what the owner approved there.
 - **Question 5, EQUIPPED:** only on the weapon your character starts with. No new button.
 - **Question 6, larger weapon pictures:** yes. They are pictures of our own models made with our own tool: no new artwork and no credits.
-- **Questions 1, 2 and 4** (the painting, a reward for a difficulty, the Recovery Log) are with GPT and Astra: STORY-PAGE under "GPT review requests" in docs/QUEUE.md. The Armory doesn't wait for them.
+- **Questions 1, 2 and 4** (the painting, a reward for a difficulty, the Recovery Log): **answered by GPT, 08:19 UTC 26 Dec, as recommended here.** The open mission's own picture, dimmed, until the sector's painting exists by itself; "Win on any difficulty" with the real character, and the difficulty sets the bots only; the Recovery Log is a window to read, with the missions won, the sectors repaired and the characters unlocked. Rewards by difficulty, Echo tracking and any change of the save stay with ATLAS01. To prove in the landing: changing the difficulty never promises an unlock the game doesn't give.
 - **The Gunsmith as a mode of the page has no picture.** It is shown to the lead at step A4 and to the owner with the landing's pictures.
 - **Contrast before likeness:** the words that miss 4.5 : 1 in the drawing get a halo, and the difference is said.
 
@@ -215,10 +215,10 @@ Today's code: `storyScreen.ts` (178 lines, a chunk of its own), `../campaign/sto
 
 | Drawn | What stands there |
 |---|---|
-| The painting | the chosen open mission's own map picture, dimmed as drawn, until the painting's source is published (question 1) |
-| A reward for Normal | each mission unlocks one character at the first win, at any difficulty (campaign.ts 53–58, progress.ts 142–154): WIN ON ANY DIFFICULTY, their portrait and name; once won, UNLOCKED (question 2) |
+| The painting | the chosen open mission's own map picture, dimmed as drawn, until the sector's painting exists by itself (question 1, answered) |
+| A reward for Normal | each mission unlocks one character at the first win, at any difficulty (campaign.ts 53–58, progress.ts 142–154): WIN ON ANY DIFFICULTY, their portrait and name; once won, UNLOCKED (question 2, answered) |
 | Time of day, the sun sign | the hour the match's clock starts at, from the map's sky (`cycleStartHours`, shared/src/map/dayCycle.ts 70–89, with `resolveBackdrop(map).sky`, as game/session.ts 3338): DAWN, DAY, SUNSET, DUSK, NIGHT; under a starfield nothing. The sign a sun, at night a moon. The menu's index doesn't carry it (../mapIndex.ts 16–28): one short field in packages/client/mapIndexPlugin.ts 57–72 |
-| RECOVERY LOG | nothing behind it (question 4) |
+| RECOVERY LOG | a window to read: missions won, sectors repaired, characters unlocked, from the save as it is (question 4, answered) |
 | DISPATCH 01 | the mission's place in its sector |
 | The objective | "<the mode's goal> to open the next mission." or "… to repair the sector.": a small table of goals by mode, Team Deathmatch's words as drawn (`MODE_LINES`, frontEnd.ts 431–446, isn't in that form) |
 | The emblem | the data has none: one small line sign of our own for each class of sector, in the same rays |
@@ -271,10 +271,10 @@ Documents: MENU_REDESIGN.md (Order, two sections, sizes), UI.md, ARSENAL.md 909�
 
 ## Questions
 
-1. (With GPT and Astra.) **Story's painting** is in no file, only inside the two pictures, and shows one sector. *Recommended:* ask Astra for its source as with the five characters' (266e854186); until then, and for the other sectors, the open mission's map picture (640 x 360, fixed by tools/content/build.mjs 686–726: soft at this size; a larger capture of our own maps would need a folder of its own).
-2. (With GPT and Astra.) **A reward for a difficulty.** The game gives one unlock a mission, saves no difficulty and lets it be changed in the match (game/hostPanel.ts 690). *Recommended:* the choice sets the bots only, the block names the real unlock; tier rewards with ATLAS01 (they need the save and the hub).
+1. (Answered: as recommended.) **Story's painting** is in no file, only inside the two pictures, and shows one sector. *Recommended:* ask Astra for its source as with the five characters' (266e854186); until then, and for the other sectors, the open mission's map picture (640 x 360, fixed by tools/content/build.mjs 686–726: soft at this size; a larger capture of our own maps would need a folder of its own).
+2. (Answered: as recommended.) **A reward for a difficulty.** The game gives one unlock a mission, saves no difficulty and lets it be changed in the match (game/hostPanel.ts 690). *Recommended:* the choice sets the bots only, the block names the real unlock; tier rewards with ATLAS01 (they need the save and the hub).
 3. (Decided: as drawn.) **Sealed missions.** Today Story shows their names, pictures, prizes and the boss from the start (the owner's word of 25 Nov was "dimmed until won", STORY_CAMPAIGN.md 101); the drawing shows "0n SEALED". *Recommended:* as drawn, on the Atlas and in the list; Match Setup stays as approved.
-4. (With GPT and Astra.) **RECOVERY LOG.** *Recommended:* a small window with what the save holds (missions won, sectors repaired, characters unlocked); or no button until ATLAS01, if Astra wants the name kept for its rewards (MASTER, "ATLAS01 / ECHO01").
+4. (Answered: the small window, to read only.) **RECOVERY LOG.** *Recommended:* a small window with what the save holds (missions won, sectors repaired, characters unlocked); or no button until ATLAS01, if Astra wants the name kept for its rewards (MASTER, "ATLAS01 / ECHO01").
 5. (Decided: as recommended.) **EQUIPPED in the Armory.** *Recommended:* only on the weapon your character starts with.
 6. (Decided: yes.) **Larger weapon pictures** from our own models by our own tool: does that count as new artwork? *Recommended:* it doesn't; do it.
 
