@@ -11,6 +11,9 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Barracks Centre has new choices: one open hallway on every floor instead of shut fire doors across it, cadets' rooms in place of the two upper offices, and a small lounge by the ground floor's stair. Barracks already on a map stay as they are.
 - St. Jasper's Military Academy: small mends in Harlan Pryce: cobbles up to its arch, the officers' living rooms no longer show a sofa's back to the door and their kitchens and bedrooms and the washroom are lighter, and stone piers close the corners of the low west wing. The old parish church's belfry posts cover the ends of their plinth.
 - St. Jasper's Military Academy: the back doors of the six houses have their door leaves, standing open; the doorways were bare.
+- Bots under fire no longer slide into cover over a mine they know of (Gravity Inverter, Proximity Mine).
+- Fixed: a party mate who goes idle in a free-for-all keeps the friendly name, marker and scoreboard mark.
+- Fixed: an idle player, a bot playing for them, counts when the next map or the vote's maps are picked for the number of people here, and in the host's team counts; a map too small for everyone could come up.
 - MapMaker: Back to map from the Structure Designer is quicker on big maps (St. Jasper's: 0.7 s of work instead of 2.4).
 - Fixed: in MapMaker's palette the Side Stair shows its flights, no longer the wall behind them.
 - Fixed: MapMaker's problem list no longer calls banners, boards and lamps hung on a wall or from a ceiling "floating", nor a roof that rests on its walls, and "Settle" leaves them there; what does float comes down onto the floor under it instead of the ground below that floor, and things on a floor level with the lawn are no longer pressed into it.

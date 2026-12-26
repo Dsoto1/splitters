@@ -1849,7 +1849,7 @@ export class Hud {
     const people = [...this.roster.values()].filter(isPerson).length;
     // Your party (net/party.ts): the people who came with you, when there are any.
     const myParty = this.roster.get(localSlot)?.py;
-    const inParty = myParty ? [...this.roster.values()].filter((p) => !p.bot && p.py === myParty).length > 1 : false;
+    const inParty = myParty ? [...this.roster.values()].filter((p) => isPerson(p) && p.py === myParty).length > 1 : false;
     // Fireteams: the teams' rows grouped by squad, with a points column.
     const squads = this.teams && this.squadsRaw ? readSquads(this.squadsRaw) : null;
     // You (each split-screen seat) and the other people, highlighted as on the awards (game/awardWho.ts).
@@ -1867,7 +1867,7 @@ export class Hud {
         em: p && isPerson(p) ? (p.em ?? null) : null,
         bot: !!p && !isPerson(p),
         ...(p && isPerson(p) ? (p.acct ? { who: 'acct' as const } : people > 1 ? { who: 'guest' as const } : {}) : {}),
-        ...(inParty && p && !p.bot && p.py === myParty ? { party: true } : {}),
+        ...(inParty && p && isPerson(p) && p.py === myParty ? { party: true } : {}),
         ...(p && isPerson(p) && s.s !== localSlot && this.isMuted?.(ownName(p)) ? { muted: true } : {}),
         color: this.nameColor(s.s, localSlot),
         sym: this.teamIndex(s.s),

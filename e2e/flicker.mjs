@@ -175,7 +175,7 @@ export function fieldPerSecond(stats, fps, limits = FLICKER_LIMITS) {
 }
 
 /**
- * FLICKER-WHITE's measure (reported, not judged): one brightening of a wide part of the screen, or one darkening,
+ * FLICKER-WHITE's measure (judged by `whiteFaults`, with Reduce flashing on): one brightening of a wide part of the screen, or one darkening,
  * however rare. The rule above counts flashes a second, and a single white-out is one flash. Between any two frames at
  * most `windowMs` apart:
  * - `up`: per share of the screen in WHITE_AREAS, the largest rise that share made, and how bright the dimmest of it
@@ -238,7 +238,31 @@ export function oneChangeByView(stats, fps, boxes = [], windowMs = WHITE_WINDOW_
     share: a.share.map((x, j) => Math.max(x, b.share[j])),
     at: b.by[1].change > a.by[1].change ? b.at : a.at,
   }));
-  return { up: most((r) => r.up), down: most((r) => r.down) };
+  return { up: most((r) => r.up), down: most((r) => r.down), views: all };
+}
+
+/**
+ * The lines one brightening or darkening may not cross within WHITE_WINDOW_MS in a player's own view, Reduce flashing on
+ * (beside WCAG's flashes a second, which let a single white-out through):
+ * - `a`, a white-out: `area` of the view by `change` or more, its bright end at `to` or brighter;
+ * - `b`, a wide fade however bright: `area` of the view by `change` or more.
+ */
+export const WHITE_LIMITS = Object.freeze({ a: { area: 0.5, change: 0.4, to: 0.7 }, b: { area: 0.8, change: 0.25 } });
+const LINE_A = WHITE_LEVELS.findIndex(([c, to]) => c === WHITE_LIMITS.a.change && to === WHITE_LIMITS.a.to);
+const LINE_B = WHITE_AREAS.indexOf(WHITE_LIMITS.b.area);
+
+/** What crosses WHITE_LIMITS in an `oneChangeByView` result, a sentence each: moment, view, share and change. None: []. */
+export function whiteFaults(name, r) {
+  const { a, b } = WHITE_LIMITS;
+  const faults = [];
+  r.views.forEach((v, i) => {
+    for (const [way, o] of [['brightening', v.up], ['darkening', v.down]]) {
+      const where = `${name}, view ${i + 1}, one ${way} within ${WHITE_WINDOW_MS} ms`;
+      if (o.share[LINE_A] >= a.area) faults.push(`A: ${where}: ${(o.share[LINE_A] * 100).toFixed(0)} % of the view by ${a.change} or more, ${a.to} or brighter at its bright end (under ${a.area * 100} %)`);
+      if (o.by[LINE_B].change >= b.change) faults.push(`B: ${where}: ${b.area * 100} % of the view by ${o.by[LINE_B].change.toFixed(2)} (under ${b.change})`);
+    }
+  });
+  return faults;
 }
 
 function cropped({ L, w }, [x, y, bw, bh]) {
