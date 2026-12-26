@@ -214,6 +214,13 @@ export const CLIMB_SPEED = 3.2;
 export const LADDER_FACING = 0.5;
 /** On its rungs a ladder holds you this much further out from its face and to its sides than it takes you from (m). */
 export const LADDER_HOLD = 0.12;
+/**
+ * How far under its foot a ladder still takes a body (m): one steps up onto the first rung. More than LADDER_LEVEL under
+ * it, only a body that walks into it facing it (LADDER_FACING), in the air too: a bump on the way past it is no climb.
+ */
+export const LADDER_FOOT = 0.75;
+/** Feet this near its foot's height (m) are at the ladder, not under it. */
+const LADDER_LEVEL = 0.2;
 /** How fast a jump pushes you off the bottom of deep water (m/s); from there you swim up at your own pace. */
 const SWIM_PUSH_OFF = 1;
 
@@ -223,12 +230,14 @@ export function mapLadders(entities: readonly { kind: string; position: [number,
 }
 
 /**
- * The ladder a player standing at `feet` is on (within reach of its face), if any. `on`: already on a ladder, which
- * holds a little further out and to the sides (LADDER_HOLD), so a body hanging at the very edge of its reach doesn't
- * drop off and catch it again as it drifts.
+ * The ladder a player standing at `feet` is on (within reach of its face), if any: one whose rungs they are at before
+ * one whose foot is over them (LADDER_FOOT; a shaft's next ladder). `on`: already on a ladder, which holds a little
+ * further out and to the sides (LADDER_HOLD), so a body hanging at the very edge of its reach doesn't drop off and catch
+ * it again as it drifts.
  */
 export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): Ladder | null {
   const hold = on ? LADDER_HOLD : 0;
+  let over: Ladder | null = null;
   for (const l of ladders) {
     const fx = Math.sin(l.yaw);
     const fz = Math.cos(l.yaw);
@@ -237,10 +246,11 @@ export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): La
     const out = dx * fx + dz * fz;
     const side = dx * fz - dz * fx;
     if (out < -0.3 || out > 0.75 + hold || Math.abs(side) > l.width / 2 + 0.2 + hold) continue;
-    if (feet.y < l.pos.y - 0.2 || feet.y > l.pos.y + l.height + 0.5) continue;
-    return l;
+    if (feet.y < l.pos.y - LADDER_FOOT || feet.y > l.pos.y + l.height + 0.5) continue;
+    if (feet.y >= l.pos.y - LADDER_LEVEL) return l;
+    over ??= l;
   }
-  return null;
+  return over;
 }
 
 /**
@@ -342,10 +352,11 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // the water; St. Jasper's pool, 2026-12-12).
   let chest = env.liquids?.length ? liquidAt(env.liquids, { x: state.pos.x, y: state.pos.y + SWIM_DEPTH, z: state.pos.z }) : null;
   let ladder = env.ladders?.length ? ladderAt(env.ladders, state.pos, !!state.climb) : null;
-  // Standing on the ground at one, or swimming by one, it is only yours by going into it facing it (LADDER_FACING):
-  // otherwise you walk, or swim, on. (Just off its rungs, a foot on the ground at its foot or its top's lip, you are
-  // still on it until you walk on; in deep water, until you head away from it or down.)
-  if (ladder && (state.grounded || chest)) {
+  // Standing on the ground at one, under its foot, or swimming by one, it is only yours by going into it facing it
+  // (LADDER_FACING): otherwise you walk, or swim, on. (Just off its rungs, a foot on the ground at its foot or its top's
+  // lip, you are still on it until you walk on; in deep water, until you head away from it or down.)
+  const under = !!ladder && !state.climb && state.pos.y < ladder.pos.y - LADDER_LEVEL;
+  if (ladder && (state.grounded || chest || under)) {
     const facing = -(Math.sin(input.yaw) * Math.sin(ladder.yaw) + Math.cos(input.yaw) * Math.cos(ladder.yaw));
     const climbsUp = input.forward > 0.3 && input.pitch > -0.6 && facing > -0.2;
     const off = chest !== null && Math.abs(input.forward) > 0.3;
