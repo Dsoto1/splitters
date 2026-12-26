@@ -400,6 +400,8 @@ turn signs at 473. Portraits three across, 116.7 × 101.5, 6.6 between; four row
 SET FAVOURITE 962–970. The plate 1003–1028, the name's capitals 1041–1065, the text from 1080 (lines 21 apart), EQUIP 1109–1160 or the card 1136–1200. What is smaller
 than 12 px in the picture (tabs' and tiles' names, the count, the foot line, the plate, the card's words) is 12 with us, as everywhere on a touch screen.
 While one types into the search, the stage and the slim bar make room, so that what is found stands over the keyboard; a portrait tapped, they are back.
+**The list runs on under the window's edge and the slim bar.** What shows of it ends where the page's `scroll-padding-bottom` begins (64 px and the phone's own lower edge): it opens on
+yours over that line, and whoever is tapped comes whole over it. The two taps of a double tap count only on one and the same portrait, for the list may have moved in between.
 
 ### How the live figure stands on a still painting
 
@@ -423,9 +425,10 @@ While one types into the search, the stage and the slim bar make room, so that w
 | 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: the five begin at 15 to 23 % of their picture, Rio's beak first. Who is shown stands under the list in two columns, the words and what there is to do. |
 | 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, its painting 55 %; who is shown stands under the stage, a long name on two lines. |
 | 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
-| Under 680 px wide | The phone's page, down to 320. |
+| Under 680 px wide | The phone's page, down to 320. Under 350 px the tabs and the two signs stand closer; where the count still has no room, its word goes ("195"). |
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
 | Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
+| Under 1024 px wide, with a mouse | Letters 11 px or more, but in the header and the footer. From 1024 on they are as drawn. |
 | A touch screen | Everything to press at least 44 px high (the two turn signs 40 across), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
 
 **A painting for another look:** its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>` (its head says where

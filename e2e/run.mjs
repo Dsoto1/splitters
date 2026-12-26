@@ -11385,7 +11385,7 @@ async function smallWindowHudChecks(page) {
 /**
  * Character Select, everyone's words in turn (the one shown put back): who has an EQUIP (yours: the way to their weapon) that a click doesn't reach, or
  * words that run out of their block or the window, or lie over the header, over a sign that turns the figure, or on one another (the weapon's line and
- * ARMORY, the variants and the button under them). Runs in the page.
+ * ARMORY, the variants and the button under them); and whether the line over the portraits (tabs, signs, the count) keeps to their width. Runs in the page.
  */
 const chooseMissed = () => {
   const { collection, scene } = window.__front;
@@ -11420,6 +11420,8 @@ const chooseMissed = () => {
     return wrong.length ? [`${id} ${wrong.join(', ')}`] : [];
   });
   collection.tell(scene.look);
+  const past = Math.round(words(at('#char-count')).right - box(at('.char-grid')).right);
+  if (past > 2) missed.unshift(`the count ends ${past} px past the portraits`);
   return { looks: looks.length, missed };
 };
 
@@ -31677,7 +31679,7 @@ async function unlocksFlow(browser) {
   await hand.tap('#nav-characters');
   await hand.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6 && window.__front.collection, null, { timeout: T(30000) });
   const handBad = [];
-  for (const [width, height] of [[390, 844], [844, 390], [768, 1024], [1024, 768]]) {
+  for (const [width, height] of [[390, 844], [320, 568], [844, 390], [768, 1024], [1024, 768]]) {
     await hand.setViewportSize({ width, height });
     await hand.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const c = await hand.evaluate(chooseMissed);
