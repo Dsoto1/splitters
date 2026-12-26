@@ -1553,7 +1553,7 @@ export class GameView {
         dressNewMaterials(this.scene);
         this.atmosphere?.sortNew();
       };
-      askAsDrawn(this.scene, { dress, batched: this.pickupsToBe, stretched: this.gunsToAim, sharper: this.gunsSharper });
+      askAsDrawn(this.scene, { dress, batched: this.pickupsToBe, stretched: this.gunsToAim });
     }
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
@@ -2776,16 +2776,7 @@ export class GameView {
     // And as your own gun, which the gun's lens stretches at the hip and not at full aim (gunLens.ts), for both; the
     // sight it carries too. (The lens follows the gun in your hands: none yet in a match that starts in the plane.)
     const lensed = WEAPONS_BY_SLOT.filter((w) => hasGunLens(w) && guns.includes(w.view.model));
-    const sharper = WEAPONS_BY_SLOT.filter((w) => guns.includes(w.view.model) && heldModel(w, this.heldTier));
-    for (const g of held) {
-      if (g?.parent !== this.viewRoot) continue;
-      const one = (list: readonly WeaponDefinition[]) => list.some((w) => g.name.startsWith(`prewarm_gun_${guns.indexOf(w.view.model)}_`));
-      const [lens, sharp] = [one(lensed), one(sharper)];
-      for (const m of g.getChildMeshes<Mesh>()) {
-        this.gunsToAim.set(m, lens);
-        if (sharp) this.gunsSharper.add(m);
-      }
-    }
+    for (const g of held) if (g?.parent === this.viewRoot) for (const m of g.getChildMeshes<Mesh>()) this.gunsToAim.set(m, lensed.some((w) => g.name.startsWith(`prewarm_gun_${guns.indexOf(w.view.model)}_`)));
     const sight = lensed.some((w) => standsOnGun(opticFor(w, this.pickSlot))) ? warmOpticBody(this.scene, this.viewRoot) : null;
     if (sight) this.gunsToAim.set(sight, true);
     // Everything it draws is in: what is left is building shaders (the gate gives that a time of its own).
@@ -2815,7 +2806,6 @@ export class GameView {
     }
     this.pickupsToBe.clear();
     this.gunsToAim.clear();
-    this.gunsSharper.clear();
     sight?.dispose();
     endAuras();
     for (const ch of [...made, arms]) ch?.dispose();
@@ -2837,8 +2827,6 @@ export class GameView {
   private readonly pickupsToBe = new Set<Mesh>();
   /** The copies of them held as your own: asked as at the hip and as at full aim (true: the gun's lens is for it). */
   private readonly gunsToAim = new Map<Mesh, boolean>();
-  /** Those with a sharper copy for your own hands: asked for its shader too. */
-  private readonly gunsSharper = new Set<Mesh>();
 
   /** What the loading gate's warm-up did (tests and perf96): how long it took, shader programs by then, samples. */
   prewarmed: { ms: number; shaders: number; characters: number; effects: number; guns: number; rows: Record<string, string[]> } | null = null;

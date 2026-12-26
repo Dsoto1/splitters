@@ -280,36 +280,6 @@ describe('the loading screen asks each mesh for the shader it is drawn with', ()
     expect(ways()).toEqual([false, true]);
   });
 
-  it('a gun whose sharper copy has more points than 16 bits count: its shaders too, at the hip and at full aim, the gun as it was', async () => {
-    const s = scene(false);
-    const stretched = new Map<Mesh, boolean>();
-    const sharper = new Set<Mesh>();
-    askAsDrawn(s, { stretched, sharper });
-    const gun = CreateBox('view_core.plasma', { size: 1 }, s);
-    gun.material = new StandardMaterial('meshy', s);
-    gun.alwaysSelectAsActiveMesh = true;
-    stretched.set(gun, true);
-    sharper.add(gun);
-    s.render();
-    await wait(s);
-    const made = () => Object.keys((s.getEngine() as unknown as { _compiledEffects: object })._compiledEffects).filter((k) => k.startsWith('default+'));
-    const ways = () => made().map((k) => [k.includes('#define NONUNIFORMSCALING\n'), k.includes('#define VERTEX_PULLING_INDEX_BUFFER_32BITS\n')].map(Number).join('')).sort();
-    expect(ways()).toEqual(['00', '01', '10', '11']);
-    expect([gun.nonUniformScaling, gun.geometry!.getIndexBuffer()!.is32Bits]).toEqual([false, false]);
-    s.render();
-    // The sharper copy itself, in your hands: nothing to build, at the hip or at full aim.
-    // (The test engine doesn't count its indices' bits, a real one says so of a mesh this large.)
-    const sharp = CreateBox('view_core.plasma_held', { size: 1 }, s);
-    sharp.geometry!.getIndexBuffer()!.is32Bits = true;
-    sharp.material = new StandardMaterial('meshy', s);
-    sharp.alwaysSelectAsActiveMesh = true;
-    for (const [x, y] of [[1.35, 1.35], [1, 1]] as const) {
-      sharp.scaling.set(x, y, 1);
-      s.render();
-    }
-    expect(made().length).toBe(4);
-  });
-
   it('everything else is asked as it stands, a hidden plain mesh too (it may be shown any moment)', async () => {
     const s = scene();
     const flash = CreateBox('muzzleFlash', { size: 1 }, s);
