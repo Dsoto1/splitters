@@ -96,7 +96,22 @@ Team Deathmatch is level. In King of the Hill side 1 wins far more often as plac
 
 **Starts.** None tight, for a normal and a large body. Starts of the two sides in sight of each other: today 3 of 36 pairs (35 to 37 m), new none.
 
-**Draws and a picture's time:** being measured.
+**Draws and a picture's time**, at every start, six ways round, 12 in the match:
+
+| | Views | Draws, median | Most | Views over 650 | A picture, median |
+|---|---|---|---|---|---|
+| Low, one player, today | 168 | 212 | 318 | 0 | 205 ms |
+| Low, one player, new | 144 | 196 | 365 | 0 | 266 ms |
+| Low, two players, today | 168 | 412 | 560 | 0 | 282 ms |
+| Low, two players, new | 144 | 466 | 694 | 4 | 451 ms |
+| High, one player, today | 168 | 455 | 612 | 0 | 723 ms |
+| High, one player, new | 144 | 365 | 936 | 1 | 835 ms |
+| High, two players, today | 162 of 168 | 1,062 | 1,295 | 162 | 1.1 s |
+| High, two players, new | 30 of 144 | 1,146 | 1,462 | 30 | **6.4 s** |
+
+The one view over with one player on High is (-8, 0, 32) towards 300°; the next is 617. On Low with two players: (-38, 0, -10) towards 60° (694), (-10, 0, 33) towards 120°, (38, 0, -10) towards 240°.
+
+**Two players on High: the second view's shadows, our drawing and not a fault of the map.** With shadows switched off, the new map's picture falls from about 7.1 s to 0.65 s, today's from 1.3 s to 0.45 s. The first view keeps the shadows of what stands still and draws only the rest (about 190 draws a picture on either map). The second view has no such store (`atmosphere.ts`, "the static shadow cache is the first map's alone") and draws all of it for every picture: 1,032 draws on today's map, 866 on the new one, which is most of what puts two players over 650. The new map suffers more in time because trees with full leaves are among the heaviest things drawn there (about 4 of its 7.8 million triangles in two pictures); that this is why is a conclusion, not measured. How much of it is left on a real graphics card is open. `jungle_steps` shows the same jump (4.3 s against 1.6 s); its shadows weren't looked at by themselves.
 
 **Not proven:** a person playing it, a real graphics card, Capture the Flag and Fort Wars.
 
@@ -107,4 +122,4 @@ Team Deathmatch is level. In King of the Hill side 1 wins far more often as plac
 - `modes.ts --mode=core.tdm <id> zz_<id> --seeds=1,…,16 --out=<folder>`, then `sum.py <folder> <id>` for the table; `--story=10,12` plays Story's sizes.
 - `_flood.ts <id> <seconds>` (`OUT=<folder>`): every place a body reaches and the way back. Only a run that says `left 0` counts; 26 minutes for this map.
 - `_starts.ts <id> [flood's file]`: starts in sight of one another, tight starts, what happens on out-of-play places. `_forts.ts <id> <seeds…>`: Fort Wars, side by side.
-- `draws.mjs <address> <id> <low|high> <1|2>` on a served build with the replacement in it (`START`, `CAP`: seconds it may take); `start.mjs` shows how a match comes up, `what.mjs` what a picture is made of. Alone on the machine, or the times are worth nothing.
+- `draws.mjs <address> <id> <low|high> <1|2>` on a served build with the replacement in it (`START`, `CAP`: seconds it may take); `start.mjs` shows how a match comes up, `what.mjs` what a picture is made of, `prof.mjs` its time with parts switched off, `cast.mjs` what goes into the shadow maps. Alone on the machine, or the times are worth nothing.

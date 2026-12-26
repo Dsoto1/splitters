@@ -1,0 +1,15 @@
+// cast.mjs <base> <map> <1|2>: what is drawn into the sun's shadow maps on High: maps, casters, triangles, the heaviest
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright'); const [base, map, seats] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 640, height: 360 } }); await ctx.addInitScript((n) => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('tiletrigger.sim', 'main'); if (n > 1) { const pad = { id: 'pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad, null, null, null]; } }, +seats);
+const page = await ctx.newPage(); await page.goto(`${base}/?offline=${map}&gamemode=core.tdm&test=1&god=1&sim=main${+seats > 1 ? '&seats=2' : ''}`, { timeout: 120000 });
+await page.waitForFunction(() => window.__cs?.view?.scene?.getFrameId() > 12, null, { timeout: 400000 });
+console.log(map, base.slice(-4), seats, JSON.stringify(await page.evaluate(async () => {
+  const s = window.__cs.view.scene, out = [];
+  for (const l of s.lights) { const gens = l.getShadowGenerators ? [...(l.getShadowGenerators()?.values() ?? [])] : [l.getShadowGenerator?.()].filter(Boolean); for (const g of gens) { const m = g.getShadowMap(), seen = {}; let draws = 0; const layers = {}; const o = m.customRenderFunction; 
+    const hook = (sub) => { const q = sub.getMesh(), n = Math.max(1, q.hasThinInstances ? q.thinInstanceCount : (q._instanceDataStorage?.visibleInstances?.[q._instanceDataStorage?.renderPasses ? 0 : 0]?.length ?? 1)); const k = (q.name || '?').replace(/[0-9]+/g, '#').slice(0, 30); (seen[k] ??= [0, 0]); seen[k][0]++; seen[k][1] += (sub.indexCount / 3) * n; draws++; };
+    const cf = m.customRenderFunction; m.customRenderFunction = function (op, al, tr, de, ...r) { for (const L of [op, al, tr, de]) for (let i = 0; i < (L?.length ?? 0); i++) hook(L.data[i]); return cf.call(this, op, al, tr, de, ...r); };
+    let layersDrawn = 0; const h = m.onBeforeRenderObservable.add(() => layersDrawn++);
+    await new Promise((d) => { let k = 0; const w = s.onAfterRenderObservable.add(() => { if (++k >= 2) { s.onAfterRenderObservable.remove(w); d(); } }); }); m.onBeforeRenderObservable.remove(h); m.customRenderFunction = cf;
+    out.push({ light: l.name, size: m.getSize(), cascades: g.numCascades, list: m.renderList?.length, own: m.renderList ? null : 'whole scene', filter: g.filter, layersIn2: layersDrawn, drawsIn2: draws, triIn2: Math.round(Object.values(seen).reduce((a, x) => a + x[1], 0)), top: Object.entries(seen).sort((a, b) => b[1][1] - a[1][1]).slice(0, 8).map(([k, v]) => `${k} ${v[0]}x ${Math.round(v[1])}`) }); } }
+  return out; })).slice(0, 2600)); await b.close();
