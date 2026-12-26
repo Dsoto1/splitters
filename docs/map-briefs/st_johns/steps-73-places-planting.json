@@ -1,0 +1,60 @@
+{
+ "$comment": "St. Jasper's step 73 (SEED=208), list 2 of 3 of the outdoor landing \"places\". Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture on wip/stj-architecture). The owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {
+   "op": "paint",
+   "id": "block_vqkik1n6qa",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "Tamarack Street's east end"
+  },
+  {
+   "op": "paint",
+   "id": "block_jfklwxzggi",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "The middle road's east end"
+  },
+  {
+   "op": "paint",
+   "id": "block_kgwm9gpwlu",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "The west cross street's north end"
+  },
+  {
+   "op": "paint",
+   "id": "block_u1d2ghtvnb",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "The east cross street's north end"
+  },
+  {
+   "op": "paint",
+   "id": "block_1h0svgxfv1",
+   "surface": "solids",
+   "scope": "surface",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "The west street's north end"
+  },
+  {
+   "op": "move",
+   "id": "mount_2860",
+   "to": [
+    93.7,
+    0.935,
+    -34.913
+   ],
+   "what": "The troop buggy west of the old parish church, 1.5 m west: a bot at its wheel reaches the farmhouse again (20 s) and now the north road too (12 s)"
+  }
+ ]
+}

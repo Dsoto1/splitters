@@ -85,10 +85,15 @@ export function header(o: HeaderOptions): HTMLElement {
   return el('header', { class: 'd-head' }, el('div', { class: 'd-inner' }, mark, el('i', { class: 'd-sep' }), back, playerButton(o.player, `${id}-player`)));
 }
 
+/** A main key, what it is on a controller, and what it does. */
+export type FootKey = readonly [key: string, pad: string, does: string];
+const footKeys = (keys: readonly FootKey[]): HTMLElement[] => keys.map(([key, pad, does]) => el('span', {}, ...glyphs(key, pad), does));
 /** The footer: where one is (a line the screen keeps up to date, a sign before it) and what the main keys do here. */
-export function footer(place: HTMLElement, keys: readonly (readonly [key: string, pad: string, does: string])[], mark: Sign = 'grid'): HTMLElement {
-  return el('footer', { class: 'd-footer' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-place' }, sign(mark), place), el('span', { class: 'd-keys' }, ...keys.map(([key, pad, does]) => el('span', {}, ...glyphs(key, pad), does)))));
+export function footer(place: HTMLElement, keys: readonly FootKey[], mark: Sign = 'grid'): HTMLElement {
+  return el('footer', { class: 'd-footer' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-place' }, sign(mark), place), el('span', { class: 'd-keys' }, ...footKeys(keys))));
 }
+/** Other keys in it, where they do something else for a while. */
+export const setFootKeys = (foot: HTMLElement, keys: readonly FootKey[]): void => foot.querySelector('.d-keys')!.replaceChildren(...footKeys(keys));
 
 /** The small amber line over a title, and the title. */
 export const kicker = (text: string): HTMLElement => el('p', { class: 'd-kicker', textContent: text });
