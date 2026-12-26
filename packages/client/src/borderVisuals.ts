@@ -36,7 +36,7 @@ import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
-import { buildCoast } from './borderCoast.ts';
+import { buildCoast, seaAroundWater, seaReflectsSky } from './borderCoast.ts';
 import { cloudReady } from './game/cloudShadows.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
@@ -568,7 +568,7 @@ export class BorderVisuals {
 
   /** The coast sides (borderCoast.ts): the shore carried on past the line, headlands and dunes, the forest only inland. */
   private async coast(ctx: Ctx, build: number): Promise<void> {
-    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, terrain: ctx.doc.terrain });
+    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, entities: ctx.doc.entities, terrain: ctx.doc.terrain });
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
@@ -623,6 +623,8 @@ export class BorderVisuals {
         }
       }
       s.grid(2, 3);
+      seaAroundWater(s, sea0, ctx.doc.entities);
+      s.uv = s.p.flatMap((_, k) => (k % 3 ? [] : [0, 0]));
       s.orient(new Vector3(0, 1, 0));
       sea.append(s);
     }
@@ -630,6 +632,7 @@ export class BorderVisuals {
     this.add(beach.mesh('border_beach', this.scene, sand));
     const water = this.material('sea', { spec: 0.6 });
     water.specularPower = 96;
+    seaReflectsSky(water);
     this.add(sea.mesh('border_sea', this.scene, water));
   }
 }

@@ -3,9 +3,18 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { COAST_BEACH, COAST_DEPTH, borderNoise, coastHeight, coastHeightAt, type BorderEdge, type BorderStyle, type CoastSide, type TerrainData } from '@tiletrigger/shared';
+import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
+import type { Material } from '@babylonjs/core/Materials/material';
+import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
+import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
+import { COAST_BEACH, COAST_DEPTH, borderNoise, coastHeight, coastHeightAt, type BorderEdge, type BorderStyle, type CoastSide, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
 import { cloudReady } from './game/cloudShadows.ts';
+import { loadGraphicsQuality } from './game/graphicsSettings.ts';
+import { perfOn } from './game/perfSwitches.ts';
 
 /**
  * The "coast" border side drawn (map format v32; the layout: shared map/borderCoast.ts): one mesh of land past each
@@ -21,6 +30,166 @@ export interface CoastMade {
   forest: { edge: BorderEdge; ends: [BorderStyle, BorderStyle] }[];
   /** The ground past the line where the coast's land is (the forest stands on it), else `fallback`. */
   ground: (x: number, z: number) => number;
+}
+
+/**
+ * The sea past the border reflects the sky, as the map's own water does (game/waterVisuals.ts: the same picture along the
+ * same ray, the same strength against the angle one looks at it). Without it a map's sea, seen flat, was a pale sheet with a
+ * hard edge beside a dark ocean (SEA-MEETS-SEA). Medium and High: on Low neither reflects.
+ */
+class SeaSkyPlugin extends MaterialPluginBase {
+  constructor(material: Material) {
+    super(material, 'SeaSky', 310, { SEASKY: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string {
+    return 'SeaSkyPlugin';
+  }
+
+  override isCompatible(shaderLanguage: ShaderLanguage): boolean {
+    return shaderLanguage === ShaderLanguage.GLSL || shaderLanguage === ShaderLanguage.WGSL;
+  }
+
+  /** The backdrop's sky picture of the moment (it is made anew with the backdrop). */
+  private sky(): BaseTexture | null {
+    const m = this._material.getScene().getMaterialByName('backdrop_skyMat') as StandardMaterial | null;
+    return m?.reflectionTexture ?? null;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines['SEASKY'] = !!this.sky();
+  }
+
+  override isReadyForSubMesh(): boolean {
+    return this.sky()?.isReady() ?? true;
+  }
+
+  override getSamplers(samplers: string[]): void {
+    samplers.push('seaSkySampler');
+  }
+
+  override getActiveTextures(active: BaseTexture[]): void {
+    const sky = this.sky();
+    if (sky) active.push(sky);
+  }
+
+  override hasTexture(texture: BaseTexture): boolean {
+    return texture === this.sky();
+  }
+
+  override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+    return { ubo: [{ name: 'seaSky', size: 4, type: 'vec4' }], fragment: '#ifdef SEASKY\nuniform vec4 seaSky;\n#endif\n' };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer): void {
+    const sky = this.sky();
+    if (!sky) return;
+    ubo.updateFloat4('seaSky', sky.level, SEA_SHINE, 0, 0);
+    ubo.setTexture('seaSkySampler', sky);
+  }
+
+  override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): { [pointName: string]: string } | null {
+    if (shaderType !== 'fragment') return null;
+    const wgsl = shaderLanguage === ShaderLanguage.WGSL;
+    const v2 = wgsl ? 'vec2f' : 'vec2';
+    const let3 = wgsl ? 'let' : 'vec3';
+    const let1 = wgsl ? 'let' : 'float';
+    const eye = wgsl ? 'scene.vEyePosition.xyz' : 'vEyePosition.xyz';
+    const at = wgsl ? 'fragmentInputs.vPositionW' : 'vPositionW';
+    const own = wgsl ? 'uniforms.seaSky' : 'seaSky';
+    const uv = `${v2}(atan${wgsl ? '2' : ''}(-seaV.z, -seaV.x) / ${(2 * Math.PI).toFixed(6)} + 0.5, acos(clamp(seaV.y, -1.0, 1.0)) / ${Math.PI.toFixed(6)})`;
+    const read = wgsl ? `textureSample(seaSkySampler, seaSkySamplerSampler, ${uv})` : `texture2D(seaSkySampler, ${uv})`;
+    // (The sea lies flat: the ray back off it is the ray to the eye turned round, but for its height. From below: nothing.)
+    const lines = `#ifdef SEASKY
+${let3} seaV = normalize(${eye} - ${at});
+${let1} seaF = (0.02 + 0.98 * pow(1.0 - clamp(seaV.y, 0.0, 1.0), 5.0)) * ${own}.y * step(0.0, seaV.y);
+color = ${wgsl ? 'vec4f' : 'vec4'}(mix(color.rgb, ${read}.rgb * ${own}.x, seaF), color.a);
+#endif
+`;
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: wgsl ? '#ifdef SEASKY\nvar seaSkySamplerSampler: sampler;\nvar seaSkySampler: texture_2d<f32>;\n#endif\n' : '#ifdef SEASKY\nuniform sampler2D seaSkySampler;\n#endif\n',
+      CUSTOM_FRAGMENT_BEFORE_FOG: lines,
+    };
+  }
+}
+
+RegisterClass('BABYLON.SeaSkyPlugin', SeaSkyPlugin);
+
+/** How much of the sky the sea reflects where one looks along it (waterVisuals.ts SURFACE.water.reflect). */
+const SEA_SHINE = 0.85;
+
+/** Whether the sea outside is drawn to match the map's own water: Medium and High (`?perfoff=seasky`: as before). */
+const matched = (): boolean => loadGraphicsQuality() !== 'low' && perfOn('seasky');
+
+/** Let a sea past the border reflect the sky (right after its material is made). */
+export function seaReflectsSky(material: StandardMaterial): void {
+  if (matched()) new SeaSkyPlugin(material);
+}
+
+/** How far under the map's own water the sea outside goes on (m): deep enough to be no shore to it. */
+const UNDER = 3;
+
+/**
+ * The sea outside (triangles, `y` up, all at `level`) and the map's own water that carries on past the line into it: the two
+ * lay 2 cm apart there, so on High the map's water took the other for a shore and foamed all over, and from above the two
+ * showed through each other in patches. So the sea is cut along that water's sides: outside them as high as its surface,
+ * beneath it well down.
+ */
+export function seaAroundWater(sea: { p: number[]; c: number[]; i: number[] }, level: number, entities: MapDocument['entities']): void {
+  if (!matched()) return;
+  for (const w of entities) {
+    if (w.kind !== 'water' || w.liquid !== 'water' || Math.abs(w.position[1] + w.size[1] - 0.05 - level) > 0.01) continue;
+    const [x, , z] = w.position;
+    const [hx, hz] = [w.size[0] / 2, w.size[2] / 2];
+    const surface = w.position[1] + w.size[1] - 0.03;
+    const p: number[] = [];
+    const c: number[] = [];
+    const out: number[] = [];
+    // A corner: x, z, height, colour.
+    type Corner = number[];
+    const put = (piece: Corner[], y: number | null) => {
+      const base = p.length / 3;
+      for (const q of piece) {
+        p.push(q[0]!, y ?? q[2]!, q[1]!);
+        c.push(q[3]!, q[4]!, q[5]!, 1);
+      }
+      for (let k = 1; k < piece.length - 1; k++) out.push(base, base + k, base + k + 1);
+    };
+    for (let k = 0; k < sea.i.length; k += 3) {
+      let inside: Corner[] = [0, 1, 2].map((n) => {
+        const v = sea.i[k + n]!;
+        return [sea.p[v * 3]!, sea.p[v * 3 + 2]!, sea.p[v * 3 + 1]!, sea.c[v * 4]!, sea.c[v * 4 + 1]!, sea.c[v * 4 + 2]!];
+      });
+      // (Under another of the map's waters already: left there.)
+      if (inside.some((q) => q[2]! < level - 1)) {
+        put(inside, null);
+        continue;
+      }
+      // Past each side of the water in turn: what lies outside it is done, the rest is looked at against the next.
+      for (const [axis, way, at] of [[0, 1, x + hx], [0, -1, hx - x], [1, 1, z + hz], [1, -1, hz - z]] as const) {
+        const past = (q: Corner) => q[axis]! * way - at;
+        const keep: Corner[] = [];
+        const cut: Corner[] = [];
+        inside.forEach((q, n) => {
+          const r = inside[(n + 1) % inside.length]!;
+          const [a, b] = [past(q), past(r)];
+          if (a <= 0) keep.push(q);
+          if (a >= 0) cut.push(q);
+          if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
+            const m = q.map((v, s) => v + (r[s]! - v) * (a / (a - b)));
+            keep.push(m);
+            cut.push(m);
+          }
+        });
+        if (cut.length > 2 && cut.some((q) => past(q) > 1e-6)) put(cut, surface);
+        inside = keep.length > 2 && keep.some((q) => past(q) < -1e-6) ? keep : [];
+        if (!inside.length) break;
+      }
+      if (inside.length) put(inside, level - UNDER);
+    }
+    [sea.p, sea.c, sea.i] = [p, c, out];
+  }
 }
 
 /** Rows out from the line (m): close together near it, where the shapes change most. The first is the map's own edge. */
@@ -62,9 +231,9 @@ function places(c: CoastSide, terrain: TerrainData | null): Place[] {
   return [...even(c.u0, 0), ...along, ...even(e.length, c.u1), { u: c.u1, out: true }];
 }
 
-export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly CoastSide[], opts: { snowy: boolean; terrain: TerrainData | null; ground: (x: number, z: number) => number; neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle] }): CoastMade {
+export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly CoastSide[], opts: { snowy: boolean; entities: MapDocument['entities']; terrain: TerrainData | null; ground: (x: number, z: number) => number; neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle] }): CoastMade {
   const land = { p: [] as number[], c: [] as number[], uv: [] as number[], i: [] as number[] };
-  const sea = { p: [] as number[], c: [] as number[], i: [] as number[] };
+  const seas = { p: [] as number[], c: [] as number[], i: [] as number[] };
   const scale = styler.groundScale('sand');
   const dry = Color3.FromHexString(opts.snowy ? '#c4c8cc' : '#e2cc96');
   const wet = Color3.FromHexString(opts.snowy ? '#7d8288' : '#a08a5e');
@@ -160,6 +329,7 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
       }
     }
     // ---- the sea past each shore: deep away from the land, shallow along the shoreline
+    const sea = { p: [] as number[], c: [] as number[], i: [] as number[] };
     for (const [a, b] of c.shore) {
       const atA = a <= 0;
       const atB = b >= e.length;
@@ -187,6 +357,10 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
         }
       }
     }
+    seaAroundWater(sea, c.sea, opts.entities);
+    for (const k of sea.i) seas.i.push(k + seas.p.length / 3);
+    for (const n of sea.p) seas.p.push(n);
+    for (const n of sea.c) seas.c.push(n);
     // ---- the forest's stretches: inland only
     const [prev, next] = opts.neighbours(e);
     for (const [p0, q0] of c.inland) {
@@ -236,7 +410,8 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
   water.specularPower = 96;
   water.backFaceCulling = false;
   cloudReady(water);
+  seaReflectsSky(water);
   materials.push(water);
-  make('border_coast_sea', sea, water);
+  make('border_coast_sea', seas, water);
   return { meshes, materials, forest, ground: (x, z) => coastHeightAt(sides, x, z) ?? opts.ground(x, z) };
 }
