@@ -61,6 +61,7 @@ By the Architecture session, page on `wip/stj-architecture`; no map file, no sha
 - BACKUP-MODELS below waits behind it.
 
 ## Claim (08:10 UTC 12-26, the perf session, on the lead's word, taken over from Capacity): COI01-DRAWS, the busiest High view of the three replacement maps taken apart
+- **10:17 UTC: the finding stands, docs/perf/2026-12-26-coi01-draws; no code before the lead has read it.** Over a third of the busiest views' draws go into side passes (the water's depth map, light shafts, shadows, mirror). Two changes for every map, no detail lost: side passes ask each copy, and light things lie in one square instead of four. Estimates: `jungle_steps` 765 to about 505, `vinefall_sanctum` 802 to 505, Primeval Park (in the game today) 965 to 600. Would touch core-feel's `waterVisuals.ts`, `environmentVisuals.ts`, `foliage.ts`.
 - Finding with an estimate first, no code before the lead has read it. Copies outside the repository from `wip/gpt-jade-empire-handoff` (never merged, never committed); ids, numbers, coordinates and our kit's piece kinds only, no picture. `propSurfaces.ts`, `levelDrawing.ts`, `levelMerge.ts` are lane A's and Capacity's: proposals only.
 
 ## Ended, nothing built (lead, 08:09 UTC). Finding (08:08 UTC 12-26, the perf session): trees and ground plants through a scope, no code
