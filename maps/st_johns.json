@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_r2lyzwrykddu47il",
-      "revision": 115,
-      "contentHash": "sha256:cb209aa6755600f5ad6b5b063773b6012b65ee58768d8b243dc5f67bfd337137",
+      "versionId": "v_zukr6kr4axcbtgou",
+      "revision": 116,
+      "contentHash": "sha256:591f6a96da6044d5a6a4598a5f66c72989a9d73bee140a32653fccd2be1ba182",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-25T21:12:52.696Z"
+      "releasedAt": "2026-12-26T00:21:48.408Z"
     },
     "category": "modern"
   },
@@ -20778,7 +20778,9 @@
           130
         ],
         "options": {
-          "offices": "double"
+          "offices": "duty",
+          "hall": "open",
+          "landing": "lounge"
         }
       }
     },
