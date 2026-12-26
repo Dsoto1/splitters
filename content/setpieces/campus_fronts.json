@@ -79,6 +79,7 @@
         ]
       },
       "mirror": "free",
+      "pictured": "back",
       "ports": [
         {
           "side": "W",

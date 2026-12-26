@@ -7342,6 +7342,12 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
   },
 ];
 
+/**
+ * The pieces known by their side at +z, away from where the palette pictures look at one from (`pictured: "back"` in their
+ * file, as a tile's: map/catalog.ts): pictured turned half round.
+ */
+export const SET_PIECES_FROM_BEHIND: readonly string[] = ['setpiece.rappel_tower'];
+
 /** The role packs (content/styles/<id>.json): what each role is in one look, and the themes it is the default for. */
 export const SET_PIECE_PACKS: readonly SetPieceRolePackInput[] = [
   // design: St. Jasper's (theme Castle Keep), in the materials its halls are built of (maps/st_johns.json: 922 wall blocks of warm grey Grey Stone Blocks, 865 of dressed stone): grey lannonstone walls (dolomite, laid as rubble ashlar), dressed limestone trim, granite setts under the arches, oak floors, doors and beams, slate roofs, battlements (the Collegiate stone facade: lannonstone with a dressed limestone plinth, string course, hood moulds and pinnacles; the Coldbrook Gate is castellated).
