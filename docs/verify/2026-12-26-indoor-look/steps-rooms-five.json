@@ -1,13 +1,12 @@
 {
- "$comment": "The five worst rooms furnished, as a proposal, not placed. Goes on top of washstand-pair-with-four-cadets.patch and its 35 steps, steps-gatehouse.json and steps-aldergrove-landing.json. Every step's `what` begins with its group: to leave a room out, give its steps \"skip\": true. Group 6 (blinds in DeVarne's two shut offices upstairs) is skipped: from the ground they change next to nothing.",
+ "$comment": "The five worst rooms furnished, approved by the owner on 26 December 2026 as pictured, not placed yet. After the halls, the gym and the grounds. Goes on top of washstand-pair-with-four-cadets.patch and its 35 steps, steps-gatehouse.json and steps-aldergrove-landing.json. Every step's `what` begins with its group: to leave a room out, give its steps \"skip\": true.",
  "steps": [
   {"op": "options", "what": "1 DeVarne's office: opened, with desk, chair and bookcase", "id": "setpiece_crm2m21nqd", "options": {"offices": "open", "north": "office"}},
   {"op": "place", "what": "2 DeVarne's hall: the school's crest in the floor inside the door", "pick": "prop:kit.sign.crest_floor", "x": 47.6, "z": -32, "pos": [47.6, 0, -32], "facing": 0},
   {"op": "place", "what": "2 DeVarne's hall: the board of honours on the white wall", "pick": "prop:kit.sign.honours", "x": 48.4, "z": -35.45, "pos": [48.4, 1, -35.45], "facing": 0, "rowSelects": {"Variant": 1}},
   {"op": "place", "what": "2 DeVarne's hall: a leather sofa to wait on", "pick": "prop:kit.sofa.two_seat", "x": 48.6, "z": -36.95, "pos": [48.6, 0, -36.95], "facing": 180, "rowSelects": {"Variant": 3}},
   {"op": "place", "what": "2 DeVarne's hall: its pair, opposite", "pick": "prop:kit.sofa.two_seat", "x": 48.6, "z": -43.05, "pos": [48.6, 0, -43.05], "facing": 0, "rowSelects": {"Variant": 3}},
-  {"op": "place", "what": "2 DeVarne's hall: an officer's portrait over the first sofa", "pick": "prop:kit.school.wall", "x": 48.6, "z": -36.71, "pos": [48.6, 1.25, -36.71], "facing": 180, "rowSelects": {"Variant": 2}},
-  {"op": "place", "what": "2 DeVarne's hall: another over the second, at the same height", "pick": "prop:kit.school.wall", "x": 48.6, "z": -43.29, "pos": [48.6, 1.25, -43.29], "facing": 0, "rowSelects": {"Variant": 3}},
+  {"op": "place", "what": "2 DeVarne's hall: the officers' portraits over the first sofa", "pick": "prop:kit.school.pictures", "x": 48.6, "z": -36.54, "pos": [48.6, 1.5, -36.54], "facing": 180},
   {"op": "place", "what": "2 DeVarne's hall: a blue rug between the sofas", "pick": "prop:kit.library.rug", "x": 49, "z": -40, "pos": [49, 0, -40], "facing": 0, "rowSelects": {"Variant": 1}},
   {"op": "place", "what": "3 Harlan Pryce: the piano in the corner", "pick": "prop:kit.school.cabinet", "x": -82.0, "z": -82.8, "pos": [-82.0, 0, -82.8], "facing": 0, "rowSelects": {"Variant": 4}},
   {"op": "place", "what": "3 Harlan Pryce: a rose sofa on the long wall", "pick": "prop:kit.sofa.two_seat", "x": -83.1, "z": -79.7, "pos": [-83.1, 0, -79.7], "facing": 90},
@@ -22,10 +21,6 @@
   {"op": "place", "what": "5 Brennock: the case of specimens in the corner", "pick": "prop:kit.school.cabinet", "x": -19.2, "z": -69.6, "pos": [-19.2, 0, -69.6], "facing": 90, "rowSelects": {"Variant": 1}},
   {"op": "place", "what": "5 Brennock: the globe in the other corner", "pick": "prop:kit.library.globe", "x": -12.8, "z": -69.1, "pos": [-12.8, 0, -69.1], "facing": 0},
   {"op": "place", "what": "5 Brennock: the map on the west wall", "pick": "prop:kit.school.wall", "x": -19.73, "z": -72.8, "pos": [-19.73, 0.95, -72.8], "facing": 90},
-  {"op": "place", "what": "5 Brennock: a portrait opposite", "pick": "prop:kit.school.wall", "x": -12.27, "z": -72.8, "pos": [-12.27, 0.95, -72.8], "facing": 270, "rowSelects": {"Variant": 2}},
-  {"op": "place", "what": "6 blinds, optional: a drawn blind behind the pane (north office, south window)", "pick": "scenario:block:solid", "x": 51.7, "z": -58, "pos": [51.7, 4.92, -58], "facing": 0, "fields": {"Width": 0.04, "Thickness": 2.06, "Depth": 1.19}, "rowSelects": {"Material": "core.canvas"}, "skip": true},
-  {"op": "place", "what": "6 blinds, optional: a drawn blind behind the pane (north office, north window)", "pick": "scenario:block:solid", "x": 51.7, "z": -54, "pos": [51.7, 4.92, -54], "facing": 0, "fields": {"Width": 0.04, "Thickness": 2.06, "Depth": 1.19}, "rowSelects": {"Material": "core.canvas"}, "skip": true},
-  {"op": "place", "what": "6 blinds, optional: a drawn blind behind the pane (south office, south window)", "pick": "scenario:block:solid", "x": 51.7, "z": -42, "pos": [51.7, 4.92, -42], "facing": 0, "fields": {"Width": 0.04, "Thickness": 2.06, "Depth": 1.19}, "rowSelects": {"Material": "core.canvas"}, "skip": true},
-  {"op": "place", "what": "6 blinds, optional: a drawn blind behind the pane (south office, north window)", "pick": "scenario:block:solid", "x": 51.7, "z": -38, "pos": [51.7, 4.92, -38], "facing": 0, "fields": {"Width": 0.04, "Thickness": 2.06, "Depth": 1.19}, "rowSelects": {"Material": "core.canvas"}, "skip": true}
+  {"op": "place", "what": "5 Brennock: a portrait opposite", "pick": "prop:kit.school.wall", "x": -12.27, "z": -72.8, "pos": [-12.27, 0.95, -72.8], "facing": 270, "rowSelects": {"Variant": 2}}
  ]
 }
