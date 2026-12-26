@@ -36,6 +36,9 @@ const CLAY = 'core.red_clay';
 const SILT = 'core.river_silt';
 /** ART01's grounds in the order they were appended to the library. */
 const ADDED = [ID, CLAY, SILT];
+/** How many materials and patterns there were before them: nothing may be put in further up. */
+const LIBRARY_BEFORE = 156;
+const PATTERNS_BEFORE = 52;
 /** What each Ground theme gained (appended in this order); the others gained nothing. */
 const THEME_ADDED: Readonly<Record<string, readonly string[]>> = {
   'ground.desert': [ID, CLAY, SILT],
@@ -65,9 +68,9 @@ describe('ART01: Rippled Sand in the library', () => {
   it('is a Ground material painted by its own pattern, appended to the library and the pattern list', () => {
     expect(def).toMatchObject({ displayName: 'Rippled Sand', category: 'Ground', pattern: 'ripples', base: '#b98f56', accent: '#93703f', scale: 3 });
     expect(def.texture).toBeUndefined();
-    // ART02's Jade Stepped Band and Lapis Fan Tile (patterns stepped_band, fan_tile) were appended after them.
-    expect(CORE_MATERIALS.slice(-5).map((m) => m.id)).toEqual([...ADDED, 'core.jade_band', 'core.lapis_fan']);
-    expect(PATTERN_IDS.slice(-5)).toEqual(['ripples', 'clay', 'silt', 'stepped_band', 'fan_tile']);
+    // What came later stands behind them, in the order it came: ART02's Jade Stepped Band and Lapis Fan Tile first.
+    expect(CORE_MATERIALS.slice(LIBRARY_BEFORE, LIBRARY_BEFORE + 5).map((m) => m.id)).toEqual([...ADDED, 'core.jade_band', 'core.lapis_fan']);
+    expect(PATTERN_IDS.slice(PATTERNS_BEFORE, PATTERNS_BEFORE + 5)).toEqual(['ripples', 'clay', 'silt', 'stepped_band', 'fan_tile']);
     expect(isGroundMaterial(ID)).toBe(true);
     expect(GROUND_MATERIALS.slice(-3)).toEqual(ADDED);
   });
