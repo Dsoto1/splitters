@@ -20,8 +20,8 @@ export function entryCategory(e: WheelEntry): WheelCategory | null {
   return def ? wheelCategoryOf(def) : null;
 }
 
-/** The wheel's entries for an inventory (code → [magazine, reserve, alt ammo, heat]), in the order given. */
-export function wheelEntries(codes: readonly number[], inventory: ReadonlyMap<number, readonly [number, number, number, number]>, held: number): WheelEntry[] {
+/** The wheel's entries for an inventory (code → [magazine, reserve, alt ammo, heat]), in the order given (`jammed`: an EMP has the player's display, so no rounds, nor which are empty). */
+export function wheelEntries(codes: readonly number[], inventory: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, jammed = false): WheelEntry[] {
   const out: WheelEntry[] = [];
   for (const code of codes) {
     const def = weaponByCode(code);

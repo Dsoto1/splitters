@@ -389,6 +389,8 @@ export interface PrivateState {
   jm?: number;
   /** An enemy's EMP has your minimap, hit markers and ammo count: the tick they come back. Older clients ignore it. */
   eu?: number;
+  /** The vehicle or turret you sit in is off, stopped by an EMP: the last tick it stands still, to predict it by. Older clients ignore it. */
+  eo?: number;
   /** Seconds until the respawn key works again (an enemy hit you: RESPAWN_KEY_CALM_SECONDS), while it doesn't. Older clients ignore it. */
   rw?: number;
   /** Your kill streak (kills since you last died), when above zero. */

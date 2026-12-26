@@ -58,12 +58,14 @@ interface LagResult {
   behind: { p50: number; max: number };
   airTicks: number;
   maxRoll: number;
+  /** With an EMP: the worst error of the inputs the page sent knowing of it (m), its end and the driving on included; and how fast it stood and drove on (m/s). */
+  known: { inputs: number; err: number; stood: number; after: number };
 }
 
 const pct = (a: number[], p: number) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0;
 
 /** Drive the course for `ticks` with `script` over a link of `rttMs` (each way half, plus 0..jitterMs). */
-function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number, ticks: number, script: (t: number) => Partial<PlayerInput>, pick?: (m: { def: { id: string }; pos: { x: number; z: number } }[]) => number): LagResult {
+function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number, ticks: number, script: (t: number) => Partial<PlayerInput>, pick?: (m: { def: { id: string }; pos: { x: number; z: number } }[]) => number, empAt?: number): LagResult {
   const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0, respawnDelayTicks: 100_000 }, 1);
   const c = match.addHuman('driver')! as Combatant;
   match.step();
@@ -92,7 +94,12 @@ function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number,
   const oneWay = () => rttMs / 2 + rand() * jitterMs + (rand() < loss ? rttMs + 48 : 0);
   // In flight: inputs to the host, snapshots to the client, each with its arrival time (ms).
   const toHost: { at: number; input: PlayerInput }[] = [];
-  const toClient: { at: number; ack: number; vp: number[]; mt: ReturnType<Match['mountSnapshots']>; tick: number; truth: { x: number; y: number; z: number } }[] = [];
+  const toClient: { at: number; ack: number; vp: number[]; mt: ReturnType<Match['mountSnapshots']>; tick: number; eo?: number; truth: { x: number; y: number; z: number } }[] = [];
+  // As LocalPlayer keeps them: the host tick of the last input predicted, and the last tick the vehicle is off.
+  let predTick = match.tick;
+  let until = 0;
+  let knownFrom = 0;
+  const known = { inputs: 0, err: 0, stood: Infinity, after: 0 };
   let lastIn = 0;
   let lastOut = 0;
   const pending: PlayerInput[] = [];
@@ -113,12 +120,16 @@ function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number,
       const s = toClient.shift()!;
       ms.apply(s.mt, s.tick);
       while (pending.length && pending[0]!.seq <= s.ack) pending.shift();
-      pred.reconcile(s.vp, pending);
+      until = s.eo ?? 0;
+      if (until && !knownFrom) knownFrom = seq + 1;
+      pred.reconcile(s.vp, pending, (i) => s.tick + 1 + i <= until);
+      predTick = s.tick + pending.length;
       // Without prediction this is what you'd see now: the host's pose when it sent this, against where it is now.
       behind.push(Math.hypot(s.truth.x - host.pos.x, s.truth.z - host.pos.z));
     }
     const input = now({ yaw: c.yaw, ...script(t) });
-    pred.step(input);
+    pred.step(input, predTick + 1 <= until);
+    predTick++;
     pending.push(input);
     predicted.set(input.seq, { ...pred.state.pos });
     // Ordered delivery (reliable channel): never before the one sent earlier.
@@ -137,7 +148,14 @@ function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number,
     const arrived: PlayerInput[] = [];
     while (toHost.length && toHost[0]!.at <= clock) arrived.push(toHost.shift()!.input);
     if (arrived.length) match.queueInputs(c.slot, arrived);
+    // (The rule itself is packages/shared/test/emp.test.ts's: here only what the page makes of it.)
+    if (t === empAt) (host as unknown as { offUntil: number }).offUntil = match.tick + 240;
     match.step();
+    if (empAt !== undefined && t > empAt) {
+      const speed = Math.abs((host as unknown as { speed: number }).speed);
+      if (t < empAt + 240) known.stood = Math.min(known.stood, speed);
+      else known.after = Math.max(known.after, speed);
+    }
     truth.set(c.lastSeq, { ...host.pos });
     if (host.rigid) {
       const ypr = yawPitchRoll(host.rigid.q);
@@ -146,12 +164,17 @@ function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number,
     if ((host as unknown as { airborne: boolean }).airborne) airTicks++;
     if (match.tick % SNAPSHOT_INTERVAL_TICKS === 0) {
       lastOut = Math.max(lastOut, clock + oneWay());
-      toClient.push({ at: lastOut, ack: c.lastSeq, vp: match.privateState(c.slot)!.vp!, mt: match.mountSnapshots(), tick: match.tick, truth: { ...host.pos } });
+      toClient.push({ at: lastOut, ack: c.lastSeq, vp: match.privateState(c.slot)!.vp!, mt: match.mountSnapshots(), tick: match.tick, eo: match.privateState(c.slot)!.eo, truth: { ...host.pos } });
     }
   }
   for (const [s, p] of predicted) {
     const h = truth.get(s);
-    if (h) errs.push(Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z));
+    if (!h) continue;
+    const e = Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z);
+    errs.push(e);
+    if (!knownFrom || s < knownFrom) continue;
+    known.inputs++;
+    known.err = Math.max(known.err, e);
   }
   return {
     rttMs,
@@ -163,6 +186,7 @@ function lagRun(map: MapDocument, rttMs: number, jitterMs: number, loss: number,
     behind: { p50: pct(behind, 0.5), max: Math.max(...behind) },
     airTicks,
     maxRoll,
+    known,
   };
 }
 
@@ -200,6 +224,16 @@ describe('rigid vehicle prediction over a lagged link', () => {
       if (rtt >= 100) expect(r.behind.p50).toBeGreaterThan(r.err.p50 * 4);
     });
   }
+
+  it.each([[0, 0], [150, 0], [150, 20]])('T1 on the driver\'s page at %i ms (%i ms jitter): an EMP stops it in full drive, 4 s later it drives on, no correction beyond what the page could not know yet', (rtt, jitter) => {
+    const r = lagRun(course(), rtt, jitter, 0, 420, () => ({ forward: 1 }), undefined, 60);
+    expect(r.known.inputs).toBeGreaterThan(300);
+    expect(r.known.stood).toBeLessThan(0.05);
+    expect(r.known.after).toBeGreaterThan(2);
+    // From the first input sent knowing of it: standing, the end and driving on are where the host has them.
+    expect(r.known.err).toBeLessThan(jitter ? 0.3 : 0.15);
+    expect(r.drawnJump).toBeLessThan(0.15);
+  });
 
   it.each([[150, 20]])('canyon at %i ms (%i ms jitter): terrain', (rtt, jitter) => {
     const map = canyon();

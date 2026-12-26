@@ -922,3 +922,19 @@ describe('a bot in what has stopped', () => {
     expect(seen()).toBeUndefined();
   });
 });
+
+it("whoever sits in what is stopped is told its last tick off, to predict it by; nobody else, and nothing once it runs", () => {
+  const p = play([mount('gun_jeep', 15, 20)]);
+  p.board(p.foe);
+  const told = (c: Combatant) => p.m.privateState(c.slot)?.eo;
+  expect(told(p.foe)).toBeUndefined();
+  p.burst(v(15, 20, 1.5));
+  const last = p.m.tick + VEHICLE;
+  expect(told(p.foe)).toBe(last);
+  expect(told(p.me)).toBeUndefined();
+  p.run(VEHICLE - 1);
+  expect(p.m.tick).toBe(last - 1);
+  expect(told(p.foe)).toBe(last);
+  p.run(1);
+  expect(told(p.foe)).toBeUndefined();
+});

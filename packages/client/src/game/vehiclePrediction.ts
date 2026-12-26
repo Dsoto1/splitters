@@ -85,7 +85,7 @@ export class VehiclePrediction {
   }
 
   /** One predicted tick with this input (as the host turns it into the drive: Match.applyInputs). */
-  step(input: PlayerInput): void {
+  step(input: PlayerInput, off = false): void {
     this.prev = cloneRigid(this.state);
     this.advance(this.state, input);
   }
@@ -97,7 +97,7 @@ export class VehiclePrediction {
   }
 
   /** The host's state (PrivateState.vp), with the inputs it hasn't seen yet stepped again on top. */
-  reconcile(wire: readonly number[], pending: readonly PlayerInput[]): void {
+  reconcile(wire: readonly number[], pending: readonly PlayerInput[], off: (i: number) => boolean = () => false): void {
     const fresh = rigidFromWire(this.setup, wire);
     if (!fresh) return;
     const before = this.state;
