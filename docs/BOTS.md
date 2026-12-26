@@ -149,6 +149,12 @@ and a route over it goes by the ledge: hop the rail (`overRail`), stand on it to
 route asked for from the ledge itself starts there (`fromLedge`). Before, bots walked at the rail under the ceiling and
 hopped on the spot. A bot held on any ladder's rungs by the edge of the floor above for a third of a second pushes itself
 off the wall with a press of jump (`underSlab`).
+**A ladder from behind (2026-12-26, LADDER-FROM-BEHIND; docs/bots/2026-12-26-ladder-from-behind.md).** A route's corner
+counts as reached within 0.45 m from any side, and a ladder's foot in the route is the nearest place on the navmesh, up to a
+metre off the rungs. So a ladder's foot counts only from in front of the rungs and within their width (`beforeRungs`; the
+map's ladders come with the view, `BotWorldView.ladders`). Until then a bot within 1 m of it heads for the middle of the
+rungs, 0.55 m out, and turns to them as it goes. Before, one that came from behind was sent for the top at once, walked back
+in under the ledge and hung there.
 On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
 ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
 only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
