@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: a cobbled walk leads past Harlan Pryce Hall's east door to the street and another over its front lawn between four maples, stone slabs lie before three doors, Lantern Hall's porch is built of the hall's own stone, and the cannon by the chapel stands on a base.
+- St. Jasper's Military Academy: the walls round the drill field are the halls' rough stone.
 - St. Jasper's Military Academy: the six houses have gardens, drives that end at them and a hedge or two, low stone walls close the streets' ends, and there is an orchard on the north-west lawn and more trees by DeVarne and the gym.
 - St. Jasper's Military Academy: the post office is a new brick building with a public hall, a counter and a sorting room.
 - St. Jasper's Military Academy: the white concrete is gone. The middle road and the loop round the cairn are brick, the houses' drives brown gravel.
