@@ -39,6 +39,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **For the owner, no hurry:** a controller has no button for the fire mode. Hold R3 is free (docs/CONTROLS.md); nothing is built.
 - **Blockers: none of ours.** No check run, no prepush, no helpers running.
 
+## Claim (09:43 UTC 12-26, core-feel session, on the lead's go of 07:01 and 07:13): CREATURE-GLOW, a player in a creature's skin shows Overdrive's gold and the spawn shield's blue
+
+- Branch `wip/creature-glow` from `wip/webgpu-fade` 94356a0f3 (which holds the finished ground c58a773ac).
+- Files: `content/creatures.ts` (materials of its own for a creature body that carries a gun), the body's glow in `game/view.ts` (the lines after `a.shieldStep`, and where a creature body comes in), their tests, docs/LOOK.md, CHANGELOG.
+- Not touched: `prepareMatch`, `prewarm`, `createAvatar`'s stand-in, `toCorpse` beyond the glow lines, `characterAnimator.ts`.
+
 ## Claim (05:20 UTC 12-26, core-feel session, on the lead's go of 05:12): DRY-GRASS-GRID, the rows in the land outside
 - Branch `wip/outside-ground` from `wip/draw-round-7` fdf9a56ac. The ground's picture mixed once while loading, repeating every 16 m instead of 4, for the land outside only, only for uneven grounds (chosen by a number measured from the picture). Page: docs/coordination/2026-12-26-outside-rows.
 - Files: `packages/client/src/backdrop.ts` (`buildGround`), a new `outsideGround.ts` with its test, one switch in `game/perfSwitches.ts`, one job in the loading gate (`game/view.ts`, `game/session.ts`: a line each; not `prepareMatch` or `prewarm`), docs/LOOK.md, CHANGELOG. `mapMeshes.ts` only read.
