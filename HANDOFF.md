@@ -98,6 +98,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Branch `wip/rail-light-fog` on `wip/rail-light-join` a7541d786: `railLight.ts` (`air`, whose the beam is), its test, two sentences in docs/LOOK.md. Written and pushed (e03913a1c); 67 tests of the light pass. Pictures and `flashing10`, `flashingSplit5` follow; then the split-screen session joins it.
 - **Stands (19:25 UTC 12-25): `wip/rail-light-fog` 5c7a2765b,** pictures and both flicker flows done; one file more than claimed, a line in `session.ts` (docs/coordination/2026-12-25-light-in-fog/README.md, at its end). For the split-screen session to join.
 
+## Claim (2026-12-26 04:02 UTC, split-screen session, on the lead's word of 02:53): COUCH-MIDMATCH, step 1, a second player joins and leaves a running match
+Branch `wip/couch-midmatch` from `wip/play-round-11` 7c1c091a7; not checked yet. Page: docs/design/2026-12-26-couch-midmatch.md; pictures: docs/design/couch-midmatch/. State: join, leave and the held picture stand (72df6efc1); the host's tests and the docs are to come.
+- Files: `game/session.ts` (`sitCouch`, `dropCouch`, the pause row, the held picture round `view.render()`), new `game/couchJoin.ts` and `game/heldPicture.ts`, `game/padOwners.ts`, `game/pauseMenu.ts` (`pollPad`), `couchSeats.ts`, `couchGuests.ts`, `index.html` (one row), `style.css` (one rule), `game/view.ts` (`setSeats`, `laySeats`) and `game/atmosphere.ts` (`setCameras` with `keep`, `oneViewAgain`: perf reads these), `e2e/run.mjs` and `e2e/flowMap.mjs` (new flows `couchmid`, `flashingSplit6`).
+
 ## Claim (2026-12-26 03:39 UTC, lane B's lead for the weapons session): SPAWN-ON-MINE, a start inside an armed mine's reach costs 35 points
 
 - `wip/spawn-on-mine`, from `wip/play-round-11`. Files: `packages/shared/src/sim/spawns.ts` (`pickSpawn`) and the place in `packages/shared/src/match.ts` that hands the choice over; tests of its own. The owner's yes: MASTER 08cfe305c1, 03:09 UTC 12-26. No map, no start and no distance changes. A landing of its own.
