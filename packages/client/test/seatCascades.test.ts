@@ -29,8 +29,13 @@ function engineWithCascades(): NullEngine {
 }
 
 /** A scene at High with the first seat's camera and the sun, and a second seat's camera. */
-function high() {
+function high(msaa = false) {
   const engine = engineWithCascades();
+  // (A NullEngine has no multisampling, so one view would look like two; a WebGL2 card has 4x.)
+  if (msaa) {
+    Object.defineProperty(engine, 'webGLVersion', { value: 2 });
+    engine.getCaps().maxMSAASamples = 4;
+  }
   const scene = new Scene(engine);
   const first = new FreeCamera('first', new Vector3(0, 2, 0), scene);
   const second = new FreeCamera('second', new Vector3(200, 2, 0), scene);
@@ -59,6 +64,23 @@ describe('split screen at High: each seat its own cascades', () => {
     expect(atmosphere.seatCascadeCount).toBe(0);
     expect(sun.getShadowGenerator(second)).toBeNull();
     expect(sun.getShadowGenerator()).toBe(main);
+  });
+
+  it('a player leaves in the middle of a match: one view keeps two views\' anti-aliasing until the next map', () => {
+    const { first, second, atmosphere } = high(true);
+    const p = (atmosphere as unknown as { pipeline: { samples: number; fxaaEnabled: boolean } }).pipeline;
+    const own = [p.samples, p.fxaaEnabled];
+    atmosphere.setCameras([first, second]);
+    const split = [p.samples, p.fxaaEnabled];
+    expect(split).toEqual([1, true]);
+    expect(own).toEqual([4, false]);
+    atmosphere.setCameras([first], true);
+    expect([p.samples, p.fxaaEnabled]).toEqual(split);
+    // (Told twice as the views are laid out again: still kept.)
+    atmosphere.setCameras([first], true);
+    expect([p.samples, p.fxaaEnabled]).toEqual(split);
+    atmosphere.oneViewAgain();
+    expect([p.samples, p.fxaaEnabled]).toEqual(own);
   });
 
   it("the seat's map draws the first map's casters (sorted once a frame by the nearest seat), never a list of its own", () => {

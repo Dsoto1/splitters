@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { couchMaxHere, couchOthers, couchSeats, couchSide, couchTeams, setCouchSeats, setCouchSide, seatsAfterMenuMove } from '../src/couchSeats.ts';
+import { couchMaxHere, couchOthers, couchSeats, couchLineup, couchSide, couchTeams, seatName, seatSecond, setCouchSeats, setCouchSide, unseatSecond, seatsAfterMenuMove } from '../src/couchSeats.ts';
 import { BROWSER_MAX_PLAYERS } from '@tiletrigger/shared';
 import { who } from '../src/frontend/design/teams.ts';
 import { COUCH_FOUR_MAX_PLAYERS, deviceMaxPlayers } from '../src/touchDevice.ts';
@@ -77,5 +77,18 @@ describe('the players of one screen on different sides (COUCH-SIDES)', () => {
     expect([who(4, true, 3), who(1, false, 1), who(2, true, 1)]).toEqual(['you + 3', '1 player', 'you + 1']);
     expect([who(4, true), who(1, true), who(4, false), who(2, true)]).toEqual(['3 bots + you', '0 bots + you', '4 bots', '1 bot + you']);
     expect([who(4, true, 1), who(4, false, 1), who(4, true, 2), who(4, false, 2)]).toEqual(['2 bots + you + 1', '3 bots + 1 player', '1 bot + you + 2', '2 bots + 2 players']);
+  });
+});
+
+describe('a second player in a running match (COUCH-MIDMATCH)', () => {
+  it('sits down as player 2 with their own card, on player 1\'s side; leaving, the screen is player 1\'s alone', () => {
+    setCouchSeats(2);
+    setCouchSide(1, 1);
+    setCouchSeats(1);
+    seatSecond('none', { pad: 1, name: 'Robin', look: 'core.knight' } as Parameters<typeof seatSecond>[1]);
+    expect([couchSeats(), couchSide(1), seatName(1)]).toEqual([2, 0, 'Robin']);
+    expect(couchLineup()?.map((s) => s.pad)).toEqual(['none', 1]);
+    unseatSecond();
+    expect([couchSeats(), couchLineup()]).toEqual([1, null]);
   });
 });
