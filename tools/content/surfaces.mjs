@@ -55,7 +55,7 @@ export function loadSurfaces() {
   const defs = new Map();
   for (const s of file.surfaces) {
     const where = `content/surfaces.json: ${s.id}`;
-    const keys = Object.keys(s).filter((k) => !['id', 'name', 'texture', 'tile', 'roughness', 'metallic', 'detail', 'grime', 'notes'].includes(k));
+    const keys = Object.keys(s).filter((k) => !['id', 'name', 'texture', 'tile', 'roughness', 'metallic', 'detail', 'grime', 'even', 'notes'].includes(k));
     if (keys.length) throw new Error(`${where}: unknown fields ${keys.join(', ')}`);
     if (!/^[a-z][a-z_]*$/.test(s.id) || s.id === 'none') throw new Error(`${where}: an id is lower case letters and _ (not "none")`);
     if (defs.has(s.id)) throw new Error(`${where}: listed twice`);
@@ -66,6 +66,7 @@ export function loadSurfaces() {
       if (!s.detail || !['albedo', 'roughness', 'bump'].every((k) => s.detail[k] >= 0 && s.detail[k] <= 1)) throw new Error(`${where}: detail needs albedo, roughness and bump, 0-1`);
       if (!(s.grime >= 0 && s.grime <= 1)) throw new Error(`${where}: grime is 0-1`);
     }
+    if (s.even !== undefined && !(s.texture && s.even.length === 2 && s.even.every((v) => v >= 0 && v < s.tile))) throw new Error(`${where}: even is a spot of its picture, [right, down] in metres, inside one tile`);
     defs.set(s.id, s);
   }
   const surface = (where, v) => {

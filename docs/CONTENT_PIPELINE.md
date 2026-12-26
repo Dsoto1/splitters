@@ -1024,7 +1024,8 @@ barrels and boxes first; fences and walls, then containers, come next.
 - **Outputs:** `packages/client/public/kit/<type>.<name>.<variant>.glb`: one material (the family's surface: roughness,
   metalness and material extras `{ surface, tile, uv, detail }` that `client/content/propSurfaces.ts` turns into the
   shared detail map, as for the Kenney props), vertex colours for everything else, box-projected detail coordinates in
-  TEXCOORD_1 (whole millimetres), lighter levels as nodes with glTF extras `{ lod, distance }` (ModelLibrary and the prop
+  TEXCOORD_1 (whole millimetres; glass and the like in a wooden piece all read one spot without grain: the generator
+  draws it inside `bare(m, …)` and the surface names the spot, `even` in content/surfaces.json), lighter levels as nodes with glTF extras `{ lod, distance }` (ModelLibrary and the prop
   batches read them; one material keeps every level one mesh). `content/kitprops.lock.json` (sha, bytes, triangles per
   level, bounds, generator and asset versions) and `packages/shared/src/content/kitProps.generated.ts` (`KIT_PROPS`:
   each family as a PropDefinition; `KIT_FAMILIES`: surface, level distances, each variant's file; `KIT_ALIASES`).

@@ -34,6 +34,16 @@ export function quad(m, a, b, c, d, colour) {
   m.quad(i[0], i[1], i[2], i[3]);
 }
 
+/**
+ * What `draw` puts on `m` is bare of the family's grain (the glass in a wooden door): all of it reads the one even spot of
+ * the surface's picture (`even`, content/surfaces.json; kit/glb.mjs).
+ */
+export function bare(m, draw) {
+  const from = m.vertexCount;
+  draw();
+  (m.bare ??= []).push([from, m.vertexCount]);
+}
+
 /** A flat quad facing `want` (a direction): its corners are taken in whichever order faces that way. */
 export function quadN(m, a, b, c, d, want, colour) {
   const n = cross(sub(b, a), sub(d, a));

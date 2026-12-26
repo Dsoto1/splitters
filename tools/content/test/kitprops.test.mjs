@@ -8,10 +8,15 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { NodeIO } from '@gltf-transform/core';
+import { KHRMeshQuantization } from '@gltf-transform/extensions';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
 import { coplanarLayers } from '../kit/coplanar.mjs';
+import { detailCoords } from '../kit/glb.mjs';
+import { loadSurfaces } from '../surfaces.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
 
@@ -414,6 +419,36 @@ describe('kit-prop generator', () => {
     expect(hung.length).toBeGreaterThan(0);
     expect(hung).not.toContain(0);
     expect(new Set(hung).size).toBe(hung.length);
+  });
+
+  // (Harlan Pryce's hall doors, 2026-12-25: the oak's grain ran over their milky glass.)
+  it('the glass in an oak door carries no wood grain: all of a pane reads one even spot of the picture, the wood as it always has', async () => {
+    const wood = loadSurfaces().defs.get('wood');
+    const { data, info } = await sharp(join(ROOT, 'packages/client/public/surfaces/wood.webp')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const px = (metres, size) => Math.floor((metres / wood.tile) * size);
+    // (A coordinate is a whole millimetre, a picture point 3.5 of them.)
+    for (const dx of [-5e-4, 5e-4]) for (const dy of [-5e-4, 5e-4]) for (let c = 0; c < 4; c++) expect(Math.abs(data[(px(wood.even[1] + dy, info.height) * info.width + px(wood.even[0] + dx, info.width)) * 4 + c] - 127.5), `channel ${c} at the even spot`).toBeLessThan(4);
+    const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
+    const doors = families.filter((f) => f.generator.kind === 'door' && f.detail === 'wood');
+    expect(doors.length).toBeGreaterThan(7);
+    for (const f of doors) {
+      for (const v of f.variants) {
+        const file = `${f.id.slice(4)}.${v.name}`;
+        const prim = (await io.read(join(ROOT, `packages/client/public/kit/${file}.glb`))).getRoot().listMeshes()[0].listPrimitives()[0];
+        const [at, facing, reads] = ['POSITION', 'NORMAL', 'TEXCOORD_1'].map((k) => prim.getAttribute(k));
+        let bare = 0;
+        for (let i = 0; i < at.getCount(); i++) {
+          const [x, y, z] = at.getElement(i, []);
+          const [nx, ny, nz] = facing.getElement(i, []);
+          const uv = reads.getElement(i, []);
+          if (uv.every((t, k) => t === Math.round(wood.even[k] * 1000))) bare++;
+          // (The file's x is the game's, mirrored.)
+          else detailCoords(-x, y, z, [-nx, ny, nz]).forEach((t, k) => expect(Math.abs(uv[k] - (k ? -t : t) * 1000), `${file}, corner ${i}`).toBeLessThan(1.01));
+        }
+        // One pane, seen from both sides.
+        expect(bare, file).toBe(v.name === 'glazed' ? 8 : 0);
+      }
+    }
   });
 
   it('never uses Math.random (seeded streams only)', () => {

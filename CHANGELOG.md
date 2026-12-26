@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - MapMaker: a set piece without rooms or stairs of its own (a porch, a bandstand, a corner tower) has a Height on its card, so it can stand on a slope or in a dip.
 - MapMaker: the outline round a selected building on a slope stands at the building's own floor, not at its level's.
+- The milky glass in oak doors no longer shows wood grain.
 - MapMaker: the Square Corner Tower's door has a true round arch of stones; St. Jasper's two towers show it.
 - St. Jasper's Military Academy: no stub of pale skirting beside the chapel's two stair towers.
 - St. Jasper's Military Academy: the steps of the halls' stairs can be told apart on Low.
