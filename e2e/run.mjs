@@ -2203,6 +2203,7 @@ async function editoruxFlow(browser) {
   check((await doc()).entities.length === before, 'a stroke undoes in one step');
   await editorPhase1aChecks(page, { doc, at, clickAt, settle, shot });
   await editorInspectorKeepChecks(page, { doc, clickAt, settle });
+  await editorTypedAcrossChecks(page, { doc, settle });
   // At 1400 px the top bar keeps File, View, Play test with its ▾ (the bots and skill) and ▶ Here (MapMaker 2a).
   await settle();
   const bar1400 = await page.evaluate(() => {
@@ -3565,6 +3566,113 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
   const undone = (await doc()).entities.find((e) => e.id === 'gate_keep_a');
   check(JSON.stringify(shown) === JSON.stringify(['pack', ['Pack effect', 'Painted']]) && painted === 'painted' && undone && !('swirl' in undone), `a portal's inspector picks its swirl (pack effect or painted), one undo step (${JSON.stringify({ shown, painted, undone: undone?.swirl ?? null })})`);
   await page.keyboard.press('Escape');
+}
+
+/**
+ * Typing from field to field in MapMaker's panels, with a person's keys and presses (TAB-NEXT-FIELD, 2026-12-26;
+ * editor/inspectorKeep.ts). A saved value builds its panel again, and what was already going on in it went with the old
+ * one: the field Tab had gone to (the next key was the map's: Backspace deleted the thing), the second digit of a number,
+ * a button held for a tenth of a second (a script's click holds it 0 ms, so no flow saw it), a list just opened.
+ */
+async function editorTypedAcrossChecks(page, { doc, settle }) {
+  const thing = async (id) => (await doc()).entities.find((e) => e.id === id)?.position;
+  const type = async (sel, value) => {
+    await page.locator(sel).first().click();
+    await page.keyboard.press('Control+KeyA');
+    await page.keyboard.type(value);
+  };
+  /** A value, Tab, the next field's, Tab: where the focus is then. */
+  const two = async (sel, value, next) => {
+    await type(sel, value);
+    await page.keyboard.press('Tab');
+    await settle();
+    await page.keyboard.type(next);
+    await page.keyboard.press('Tab');
+    await settle();
+    return page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+  };
+  const place = (...at) => page.evaluate((at) => window.__editor.run('Place spawns', { kind: 'addEntities', entities: at.map((x) => ({ id: `spawn_type_${x}`, kind: 'spawn', position: [x, 0, 4], yaw: 0 })) }), at);
+  await place(4);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['spawn_type_4'] }));
+  await settle();
+  let on = await two('#ed-insp-x', '9', '1.5');
+  const both = await thing('spawn_type_4');
+  check(both?.[0] === 9 && both[1] === 1.5 && on === 'ed-insp-z', `a value, Tab, the next one, Tab: the inspector saves both and waits at the third (${JSON.stringify(both)}, ${on})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  let p = await thing('spawn_type_4');
+  check(both?.[1] === 1.5 && p?.[0] === 9 && p[1] === 0, `in a field only gone to, Ctrl+Z takes the map's last edit back (${JSON.stringify(both)}, then ${JSON.stringify(p)})`);
+  await type('#ed-insp-x', '7');
+  await page.keyboard.press('Tab');
+  await settle();
+  await page.keyboard.press('Backspace');
+  await settle();
+  p = await thing('spawn_type_4');
+  check(p?.[0] === 7, `a value, Tab, Backspace: the field is emptied, not the map (${JSON.stringify(p)})`);
+  if (!p) {
+    await page.evaluate(() => window.__editor.undo());
+    await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['spawn_type_4'] }));
+    await settle();
+  }
+  await type('#ed-insp-x', '1');
+  await place(12);
+  await settle();
+  const half = (await thing('spawn_type_4'))?.[0];
+  await page.keyboard.type('2');
+  await page.keyboard.press('Enter');
+  await settle();
+  p = await thing('spawn_type_4');
+  check(half === 7 && p?.[0] === 12, `another edit between the 1 and the 2 of a 12: 12 is saved, and no 1 on the way (${half}, then ${p?.[0]})`);
+  const focus = () => page.evaluate(() => [document.activeElement?.tagName, document.getElementById('ed-insp-x')?.value]);
+  const entered = await focus();
+  await type('#ed-insp-x', '4');
+  await page.keyboard.press('Escape');
+  await settle();
+  const escaped = await focus();
+  check(entered[0] === 'BODY' && escaped[0] === 'BODY' && escaped[1] === '12' && (await thing('spawn_type_4'))?.[0] === 12, `Enter saves and lets go of the field, Escape puts its number back and lets go (${entered}; ${escaped})`);
+  const count = async () => (await doc()).entities.length;
+  const before = await count();
+  await type('#ed-insp-x', '3');
+  await page.locator('#ed-inspector button', { hasText: /^Duplicate/ }).first().click({ delay: 100 });
+  await settle();
+  check((await count()) === before + 1 && (await thing('spawn_type_4'))?.[0] === 3, `Duplicate, held a tenth of a second right after typing, makes one copy (${before} → ${await count()})`);
+  await type('#ed-insp-x', '5');
+  await page.locator('#ed-inspector select').first().click({ delay: 100 });
+  check(await page.waitForFunction(() => document.activeElement?.matches('#ed-inspector select:open'), null, { timeout: T(3000) }).then(() => true, () => false), 'a list pressed right after typing opens and stays open');
+  await page.keyboard.press('Escape');
+
+  // The panels built by code of their own: two fields each, one after the other.
+  await clickTool(page, '[data-tool="envbrush"]');
+  on = await two('#ed-env-density', '9', '77');
+  const brush = await page.evaluate(() => window.__editor.env.brush);
+  check(brush.density === 9 && brush.seed === 77 && on !== 'BODY', `the Environment brush: density, Tab, seed, Tab (${brush.density}, ${brush.seed}, ${on})`);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.run('Path', { kind: 'setPaths', before: ed.doc.paths ?? null, after: [...(ed.doc.paths ?? []), { id: 'path_type', points: [[-10, 0, -10], [10, 0, -10]], uses: ['route'], style: 'dirt', width: 4, closed: false }] });
+    ed.paths.edit('path_type');
+    ed.showPane('paths');
+  });
+  await settle();
+  on = await two('#ed-path-width', '6', '');
+  const width = (await doc()).paths.find((x) => x.id === 'path_type')?.width;
+  check(width === 6 && on === 'ed-path-speed', `Paths: the width, Tab past One-way, Tab: at the speed (${width}, ${on})`);
+  if (!(await doc()).terrain) await page.evaluate(() => document.getElementById('ed-tr-new').click());
+  await settle();
+  await clickTool(page, '#ed-tr-materials [data-ground="base"]');
+  await page.click('#ed-tr-rules-starter');
+  await settle();
+  on = await two('#ed-tr-rules [data-rule="0"] [data-field="slope0"]', '20', '60');
+  const slope = (await doc()).terrain.paintRules[0].slope;
+  check(JSON.stringify(slope) === '[20,60]' && on !== 'BODY', `Ground rules: the least slope, Tab, the most, Tab (${JSON.stringify(slope)}, ${on})`);
+  await page.evaluate(() => {
+    window.__editor.logic.open();
+    [...document.querySelectorAll('#ed-logic button')].find((b) => b.textContent === '+ Timer').click();
+  });
+  await settle();
+  on = await two('#ed-logic .lg-row:has(.num) input[placeholder="Name"]', 'Fuse', '45');
+  const timer = (await doc()).logic.timers[0];
+  check(timer?.name === 'Fuse' && timer.seconds === 45 && on !== 'BODY', `Logic: a timer's name, Tab, its seconds, Tab (${timer?.name}, ${timer?.seconds}, ${on})`);
+  await page.evaluate(() => window.__editor.logic.close());
 }
 
 /**
