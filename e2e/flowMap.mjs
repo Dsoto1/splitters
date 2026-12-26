@@ -369,7 +369,7 @@ const RULES = [
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
   // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
   [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/(backdrop|foliage|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|foliage|lightSquares|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.

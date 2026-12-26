@@ -1,4 +1,5 @@
 import { copiesChanged, placedBox, tellCopies, tellThinCopies } from './sideCopies.ts';
+import { isLight } from '../lightSquares.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { EyesMoved, nearestDist } from './viewSeats.ts';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -159,6 +160,8 @@ interface Copy {
   group: Group;
   /** Its square of merged copies (null until placed in one). */
   cell: Cell | null;
+  /** Its parts of light materials are drawn with the whole map's (`whole`), not with its square's. */
+  inWhole: boolean;
   /** Fading (`fade`): the level it is leaving (-2: none, it is coming in from nothing), or -1 when not fading. */
   fadeFrom: number;
   /** When its fade began or turned (ms, the update clock), and its progress then (0-1). */
@@ -378,6 +381,14 @@ export class PropBatches {
   /** Each placed root's copy, for `shown` and `copyState`. */
   private readonly byRoot = new Map<TransformNode, { g: Group; copy: Copy }>();
   private readonly cells = new Map<string, Cell>();
+  /**
+   * Every merged copy again, for the materials there is little of on the map (lightSquares.ts): one mesh each, whatever
+   * the square, instead of one a square. A copy that came in after the start stays with its square, whole: the light
+   * ones are never all made again in play.
+   */
+  private whole: Cell | null = null;
+  /** Which materials (`partKey`) are light, worked out as squares are made and settled once the start is past. */
+  private readonly light = new Map<string, boolean>();
   /** Copies still joining (their models loading): merged squares are made once none is. */
   private joining = 0;
   private seq = 0;
@@ -421,9 +432,10 @@ export class PropBatches {
      * through their shared sources). `instanceLod`: levels switch where the model's GPU instances switch theirs (sized by
      * the model as written, content/models.ts), not by each copy's own size: the backdrop's look as it was.
      * `mergeBreakable` false: copies that can break aren't merged (`?perfoff=breakmerge`).
+     * `lightLimit`: a material with no more triangles than this over the map's merged copies isn't cut by squares.
      * `kitOne`: a square's merged furniture of our own kit shares one material (kitOne.ts, `kitOneOn`: a match on Low).
      */
-    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean; kitOne?: boolean } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean; kitOne?: boolean; lightLimit?: number } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
@@ -432,6 +444,7 @@ export class PropBatches {
     this.instanceLod = opts.instanceLod ?? false;
     this.mergeBreakable = opts.mergeBreakable ?? true;
     this.kitOne = opts.kitOne ?? false;
+    this.lightLimit = opts.lightLimit ?? 0;
     // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
     // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
     const engine = scene.getEngine();
@@ -464,6 +477,8 @@ export class PropBatches {
   private readonly instanceLod: boolean;
   private readonly mergeBreakable: boolean;
   private readonly kitOne: boolean;
+  /** The most triangles all copies' parts of one material may have to be drawn whole (0: none is). */
+  private readonly lightLimit: number;
   /** What `kitOneFinish` said of each material, while the squares of one update are made (`buildCell`). */
   private readonly finishes = new Map<Material | null, KitFinish | null>();
 
@@ -514,7 +529,7 @@ export class PropBatches {
     if (!g) this.groups.set(path, (g = { model, copies: [], tinted: false, stale: false, batches: new Map(), shadows: [], breakShadows: [], fades: null, fading: [] }));
     const r = model.radius * s;
     const edges = propLodEdges(model.levels.map((l) => l.distance), this.instanceLod ? model.radius : r);
-    const copy: Copy = { root, matrix, color, x: c.x, y: c.y, z: c.z, r, level: -1, edges, small, indoor, nearIn: false, quiet: small || indoor, breakable, merged, group: g, cell: null, fadeFrom: -1, fadeT0: 0, fadeP0: 0, fadeLowIsTarget: true, seen: false, late: this.live && this.fade };
+    const copy: Copy = { root, matrix, color, x: c.x, y: c.y, z: c.z, r, level: -1, edges, small, indoor, nearIn: false, quiet: small || indoor, breakable, merged, group: g, cell: null, inWhole: false, fadeFrom: -1, fadeT0: 0, fadeP0: 0, fadeLowIsTarget: true, seen: false, late: this.live && this.fade };
     g.copies.push(copy);
     this.byRoot.set(root, { g, copy });
     if (tint && !merged) g.tinted = true;
@@ -578,8 +593,9 @@ export class PropBatches {
       }
       for (const g of groups) for (const b of g.batches.values()) if (b.dirty) this.fill(b);
       if (cell?.levels && !cell.stale) this.showLevels(cell);
-      if (performance.now() - start >= LATER_MS) return;
+      if (performance.now() - start >= LATER_MS) break;
     }
+    if (this.whole?.levels && !this.whole.stale) this.showLevels(this.whole);
   }
 
   /** After a scope: the copies that would change, but for those in `sight` if it changes at once (`seenNow`), go into `later`, by square or model; what was still there from the last one is dropped. */
@@ -615,17 +631,23 @@ export class PropBatches {
     // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
     // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
     if (g.fades && fade && !gone(c)) {
-      const drawnSquare = !c.merged || (!!c.cell && !c.cell.stale && c.cell.meshes.length > 0);
+      const drawnSquare = !c.merged || (!!c.cell && !c.cell.stale && (c.cell.meshes.length > 0 || (c.inWhole && !!this.whole && !this.whole.stale)));
       if (c.level >= 0 ? drawnSquare : !c.merged && c.late && !c.seen) this.beginFade(g, c, c.level >= 0 ? c.level : -2, now);
     }
     if (!c.merged) c.seen = true;
     if (c.merged) {
-      if (c.cell) c.cell.levels = true;
+      this.levelsOf(c);
     } else {
       if (c.level >= 0) this.batch(g, c.level, c).dirty = true;
       this.batch(g, level, c).dirty = true;
     }
     c.level = level;
+  }
+
+  /** A merged copy changed how it is drawn: the index lists it is in are made again. */
+  private levelsOf(c: Copy): void {
+    if (c.cell) c.cell.levels = true;
+    if (c.inWhole && this.whole) this.whole.levels = true;
   }
 
   update(camera: Vector3, now = performance.now(), eyes?: readonly Vector3[]): void {
@@ -698,6 +720,7 @@ export class PropBatches {
     // Merged squares: made once every copy is in (props load in a burst), then only their index lists as levels change.
     // After the start (`live`) a square is made as soon as a late model's copies join it: its other copies are drawn
     // already, and the newcomers dither in (buildCell), where the whole square waited for the last model on the map.
+    if (this.joining === 0 || this.live) this.weigh();
     for (const cell of this.cells.values()) {
       if (cell.stale && (this.joining === 0 || this.live)) this.buildCell(cell, now);
       else if (cell.levels && !cell.stale) this.showLevels(cell);
@@ -710,6 +733,13 @@ export class PropBatches {
 
   /** A merged copy into the cell of its square, out of the one it was in (merged meshes cast nothing: cast or quiet alike). */
   private place(k: Copy): void {
+    if (this.lightLimit && !this.live && !k.inWhole) {
+      k.inWhole = true;
+      if (!this.whole) this.cells.set(WHOLE, (this.whole = { key: WHOLE, copies: [], meshes: [], stale: true, levels: false }));
+      this.whole.copies.push(k);
+    }
+    // (After the start nobody joins it: a copy placed again, as a late one of its model came, stands where it stood.)
+    if (k.inWhole && !this.live) this.whole!.stale = true;
     const key = sectorKey(k, MERGE_CELL * this.squares);
     if (k.cell?.key === key) {
       k.cell.stale = true;
@@ -724,6 +754,44 @@ export class PropBatches {
     cell.copies.push(k);
     cell.stale = true;
     k.cell = cell;
+  }
+
+  /** Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now. */
+  private finishOf(m: Material | null): KitFinish | null {
+    let f = this.finishes.get(m);
+    if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
+    return f;
+  }
+
+  /** Which materials are light, before squares are made: over every copy drawn whole, each part at its heaviest level. */
+  private weigh(): void {
+    if (!this.whole?.stale) return;
+    const all = new Map<string, { triangles: number; copies: number }>();
+    for (const k of this.whole.copies) {
+      const mine = new Map<string, number>();
+      for (const lv of k.group.model.levels) {
+        const here = new Map<string, number>();
+        for (const part of lv.parts) {
+          const key = partKey(this.finishOf(part.material)?.material ?? part.material, part);
+          here.set(key, (here.get(key) ?? 0) + (part.data.indices?.length ?? 0) / 3);
+        }
+        for (const [key, n] of here) mine.set(key, Math.max(mine.get(key) ?? 0, n));
+      }
+      for (const [key, n] of mine) {
+        const t = all.get(key);
+        if (t) (t.triangles += n), t.copies++;
+        else all.set(key, { triangles: n, copies: 1 });
+      }
+    }
+    let turned = false;
+    for (const [key, t] of all) {
+      const light = isLight(t.triangles, t.copies, this.lightLimit);
+      if (this.light.get(key) === light) continue;
+      turned ||= this.light.has(key);
+      this.light.set(key, light);
+    }
+    // One that was light and isn't any more (more copies came in): every square is made again.
+    if (turned) for (const c of this.cells.values()) c.stale = true;
   }
 
   /**
@@ -741,19 +809,14 @@ export class PropBatches {
     for (const m of cell.meshes) m.mesh.dispose(false, false);
     cell.meshes = [];
     type Part = Level['parts'][number];
-    // Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now.
-    const finishOf = (m: Material | null): KitFinish | null => {
-      let f = this.finishes.get(m);
-      if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
-      return f;
-    };
     const byPart = new Map<string, { part: Part; material: Material | null; items: { copy: Copy; level: number; part: Part; finish: KitFinish | null }[] }>();
     for (const k of cell.copies) {
       k.group.model.levels.forEach((lv, l) => {
         for (const part of lv.parts) {
-          const finish = finishOf(part.material);
+          const finish = this.finishOf(part.material);
           const material = finish?.material ?? part.material;
-          const key = `${materialId(material)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
+          const key = partKey(material, part);
+          if ((k.inWhole && this.light.get(key) === true) !== (cell === this.whole)) continue;
           let e = byPart.get(key);
           if (!e) byPart.set(key, (e = { part, material, items: [] }));
           e.items.push({ copy: k, level: l, part, finish });
@@ -852,6 +915,7 @@ export class PropBatches {
     const { g, copy } = at;
     if (copy.merged) {
       if (copy.cell) this.brokenCells.add(copy.cell);
+      if (copy.inWhole && this.whole) this.brokenCells.add(this.whole);
       for (const b of g.breakShadows) if (b.copies.includes(copy)) this.brokenShadows.add(b);
     }
     // Batches still to be made (copies joined since the last update) are filled from the roots when they are.
@@ -867,7 +931,7 @@ export class PropBatches {
     if (!at) return null;
     const { g, copy } = at;
     if (copy.merged) {
-      const mine = copy.cell?.meshes.filter((q) => q.items.some((it) => it.copy === copy && it.level === copy.level)) ?? [];
+      const mine = [...(copy.cell?.meshes ?? []), ...(copy.inWhole ? (this.whole?.meshes ?? []) : [])].filter((q) => q.items.some((it) => it.copy === copy && it.level === copy.level));
       const drawn = mine[0]?.mesh.isEnabled() ? mine[0].items.filter((it) => draws(it.copy, it.level)).length : 0;
       return { breakable: copy.breakable, meshes: mine.map((q) => q.mesh.name), drawn, drawnHere: drawn > 0 && draws(copy, copy.level), level: copy.level, fading: copy.fadeFrom !== -1 };
     }
@@ -1064,7 +1128,7 @@ export class PropBatches {
         }
         c.fadeFrom = -1;
         if (c.merged) {
-          if (c.cell) c.cell.levels = true;
+          this.levelsOf(c);
         } else if (c.level >= 0) this.batch(g, c.level, c).dirty = true;
       }
       g.fading.length = left;
@@ -1198,7 +1262,7 @@ export class PropBatches {
       if (this.later.length) out.waiting = this.later.length;
     }
     if (this.cells.size) {
-      out.merged = [...this.cells.values()].reduce((n, c) => n + c.copies.length, 0);
+      out.merged = [...this.cells.values()].reduce((n, c) => n + (c === this.whole ? 0 : c.copies.length), 0);
       out.mergedMeshes = [...this.cells.values()].reduce((n, c) => n + c.meshes.length, 0);
     }
     return out;
@@ -1220,6 +1284,7 @@ export class PropBatches {
     this.byRoot.clear();
     for (const c of this.cells.values()) for (const m of c.meshes) m.mesh.dispose(false, false);
     this.cells.clear();
+    this.whole = null;
     for (const n of this.near.values()) for (const m of n.meshes) m.dispose(false, false);
     this.near.clear();
   }
@@ -1278,6 +1343,12 @@ function materialName(m: Material | null): string {
 }
 
 /** A copy's square at a given size, as a key. */
+/** What a square's parts are drawn together by: one material, and which side of a face is drawn. */
+const partKey = (m: Material | null, part: { sideOrientation: number; hasVertexAlpha: boolean }): string => `${materialId(m)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
+
+/** The key of the cell that isn't a square: the light materials' (PropBatches.whole). */
+const WHOLE = 'whole';
+
 function sectorKey(c: { x: number; z: number }, size: number): string {
   return `${Math.floor(c.x / size)}:${Math.floor(c.z / size)}`;
 }

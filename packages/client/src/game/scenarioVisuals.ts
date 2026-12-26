@@ -1,3 +1,4 @@
+import { isLight, lightLimit } from '../lightSquares.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import type { LastingFx, LastingPlace } from './lastingFx.ts';
 import { LIGHT_AREA_KEY, areaPlace, gravityLift } from './areaFx.ts';
@@ -412,10 +413,16 @@ export class ScenarioVisuals {
 
   private mergeStill(meshes: Mesh[]): void {
     const groups = new Map<string, Mesh[]>();
+    // A material there is little of is one mesh, not one a square (lightSquares.ts). Its shadow is cut by squares all the
+    // same: the shadow proxies sort by triangle (shadowProxy.ts).
+    const limit = lightLimit(loadGraphicsQuality());
+    const much = new Map<number, number>();
+    for (const m of meshes) if (!m.isDisposed()) much.set(m.material?.uniqueId ?? -1, (much.get(m.material?.uniqueId ?? -1) ?? 0) + m.getTotalIndices() / 3);
     for (const m of meshes) {
       if (m.isDisposed() || m.skeleton || m.morphTargetManager || m.hasInstances || m.hasThinInstances || m.billboardMode !== Mesh.BILLBOARDMODE_NONE || !m.getTotalVertices()) continue;
       const c = m.computeWorldMatrix(true).getTranslation();
-      const key = `${m.material?.uniqueId ?? -1}|${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`;
+      const whole = isLight(much.get(m.material?.uniqueId ?? -1)!, 0, limit);
+      const key = `${m.material?.uniqueId ?? -1}|${whole ? 'whole' : `${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`}`;
       let list = groups.get(key);
       if (!list) groups.set(key, (list = []));
       list.push(m);
