@@ -43,6 +43,7 @@ export class Stage {
   /** A standard body's room, feet to head: the scene stands the figure in it. */
   private readonly body = el('div', { class: 'c-stand' });
   private sizes: ResizeObserver | null = null;
+  private sight: IntersectionObserver | null = null;
   private size = '';
   private gone = false;
   private look = '';
@@ -62,6 +63,9 @@ export class Stage {
     // A turned phone, a window made smaller: the canvas has the stage's new size and its picture before that is drawn.
     this.sizes = new ResizeObserver(() => this.fit());
     this.sizes.observe(this.view);
+    // (A phone's page scrolled on, or searched: nothing is drawn that nobody sees. Told once more after the page has gone, the next one's scene goes on.)
+    this.sight = new IntersectionObserver((seen) => this.gone || this.o.scene.cover(!seen.at(-1)!.isIntersecting));
+    this.sight.observe(this.view);
   }
 
   /** The canvas into the stage, or again at the stage's new size. */
@@ -77,6 +81,7 @@ export class Stage {
     if (this.gone) return;
     this.gone = true;
     this.sizes?.disconnect();
+    this.sight?.disconnect();
     this.o.place(null);
   }
 

@@ -208,6 +208,42 @@ export class MenuScene {
 
   /** Settles when the hero being shown (or the latest one asked for) is standing there with its gun, or failed to load. */
   private hero: Promise<unknown> = Promise.resolve();
+  /** How many of them are still on their way. */
+  private coming = 0;
+
+  private countHero(): void {
+    const here = () => void this.coming--;
+    this.coming++;
+    this.hero.then(here, here);
+  }
+
+  /** Pictures drawn since nobody can see the scene and nobody is on their way any more; -1: it is seen. */
+  private covered = -1;
+  /** The canvas's size then: another size empties it. */
+  private drawnAt = '';
+
+  /**
+   * Nobody sees it now (an opaque page lies over all of it, Match Setup or Change Mode; the stage of Characters is out of view on a phone), or
+   * it is seen again. Out of sight it draws until whoever is on their way stands there, then it rests: what it took of the machine is the
+   * page's. Seen again, the very next frame is drawn.
+   */
+  cover(on: boolean): void {
+    this.covered = on ? 0 : -1;
+  }
+
+  private rests(): boolean {
+    if (this.covered < 0) return false;
+    const engine = this.scene.getEngine();
+    const size = `${engine.getRenderWidth()}x${engine.getRenderHeight()}`;
+    // (The loading bar, where there is one, ends its own way too.)
+    this.covered = this.coming || this.fading || this.leaving.length || (this.bar && this.loading) || size !== this.drawnAt ? 0 : this.covered + 1;
+    this.drawnAt = size;
+    if (this.covered < 3) return false;
+    // (The camera is where it was going: seen again, it glides back from there, as ever.)
+    Object.assign(this.framing, this.goal);
+    this.baseYaw = this.baseGoal;
+    return true;
+  }
 
   /** The hero and everything the scene draws are ready: the menu's 3D can fade in without popping. */
   async ready(): Promise<void> {
@@ -325,6 +361,7 @@ export class MenuScene {
 
   /** A pick that failed to load ends its loading bar too. */
   private settle(token: number): void {
+    this.countHero();
     this.hero.catch(() => {
       if (this.loading?.token === token) this.loading.doneAt = performance.now();
     });
@@ -433,6 +470,7 @@ export class MenuScene {
     this.camera.fov = FOV;
     this.camera.getProjectionMatrix(true);
     this.hero = Promise.allSettled([this.hero, this.arm().then(settle)]);
+    this.countHero();
   }
 
   /** The stage's shot, still (a drifting camera would slide the feet over the page's ring). */
@@ -450,6 +488,7 @@ export class MenuScene {
   }
 
   frame(dt: number): void {
+    if (this.rests()) return;
     this.t += Math.max(0, Math.min(dt, STILL_AT - this.t));
     const f = this.framing;
     const k = 1 - Math.exp(-dt * 4);

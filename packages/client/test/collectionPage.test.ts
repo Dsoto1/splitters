@@ -27,7 +27,7 @@ const SECTIONS = [
 
 const none = () => undefined;
 const settled = () => new Promise((r) => setTimeout(r));
-const scene = { setLook: vi.fn(), setShot: vi.fn(), setLoadBar: vi.fn(), prefetch: vi.fn(), spin: vi.fn(), ready: () => Promise.resolve() };
+const scene = { setLook: vi.fn(), setShot: vi.fn(), cover: vi.fn(), setLoadBar: vi.fn(), prefetch: vi.fn(), spin: vi.fn(), ready: () => Promise.resolve() };
 const asked = { looked: vi.fn(), equip: vi.fn(), armory: vi.fn(), place: vi.fn() };
 let make: typeof import('../src/frontend/design/collection.ts').collection;
 let ui: CollectionPage | null = null;
@@ -44,6 +44,15 @@ vi.stubGlobal('Image', class {
   decode(): Promise<void> {
     return new Promise((r) => paintings.push({ src: this.src, there: r }));
   }
+});
+/** Who asked whether an element is in view, to be told by a test. */
+let sights: { of: El; tell: (seen: boolean) => void }[] = [];
+vi.stubGlobal('IntersectionObserver', class {
+  constructor(private readonly told: (es: { isIntersecting: boolean }[]) => void) {}
+  observe(of: El): void {
+    sights.push({ of, tell: (isIntersecting) => this.told([{ isIntersecting }]) });
+  }
+  disconnect(): void {}
 });
 page.getElementById = ((id: string) => body.querySelector(`#${id}`)) as never;
 
@@ -62,6 +71,7 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
   body.replaceChildren();
   page.activeElement = null;
   paintings = [];
+  sights = [];
   const o = {
     home: none,
     back: { label: 'Home', tip: '', go: none },
@@ -266,6 +276,18 @@ describe('who is shown', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the stage', () => {
+  it('has nothing drawn while a phone shows another part of the page', async () => {
+    await settled();
+    const { tell } = sights.find((s) => s.of === one('.c-view'))!;
+    for (const seen of [true, false, true]) tell(seen);
+    // (Out of sight because the page has gone: the next page's scene is not to rest.)
+    ui!.leave();
+    tell(false);
+    expect(scene.cover.mock.calls).toEqual([[false], [true], [false]]);
   });
 });
 

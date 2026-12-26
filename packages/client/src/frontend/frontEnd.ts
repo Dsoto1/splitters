@@ -808,6 +808,7 @@ export class FrontEnd {
     this.footer.dataset.screen = screen;
     this.scene.setLook(this.previewed ?? this.look);
     this.scene.setShot(screen === 'home' ? 'home' : 'side');
+    this.scene.cover(screen === 'play');
     this.collection?.leave();
     this.collection = null;
     this.scene.setLoadBar(null);
