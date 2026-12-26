@@ -84,28 +84,30 @@ export class VehiclePrediction {
     if (this.chassis) this.physics.removeChassisBody(this.chassis);
   }
 
-  /** One predicted tick with this input (as the host turns it into the drive: Match.applyInputs). */
+  /** One predicted tick with this input (as the host turns it into the drive: Match.applyInputs); `off`: an EMP has the vehicle stopped in it. */
   step(input: PlayerInput, off = false): void {
     this.prev = cloneRigid(this.state);
-    this.advance(this.state, input);
+    this.advance(this.state, input, off);
   }
 
-  private advance(s: RigidState, input: PlayerInput): void {
+  private advance(s: RigidState, input: PlayerInput, off: boolean): void {
+    // (Stopped by an EMP, as the host has it: a step all the same, as with nobody at the wheel.)
+    if (off) return void stepRigid(s, this.setup, this.world, { forward: 0, right: 0, brake: false, piloted: false }, TICK_DT);
     const yaw = yawPitchRoll(s.q).yaw;
     const right = input.buttons & BUTTON_STEER_LOOK ? lookSteer(input.right, input.yaw, yaw, rigidSpeeds(s).forward) : input.right;
     stepRigid(s, this.setup, this.world, { forward: input.forward, right, brake: !!(input.buttons & BUTTON_JUMP), piloted: true }, TICK_DT);
   }
 
-  /** The host's state (PrivateState.vp), with the inputs it hasn't seen yet stepped again on top. */
+  /** The host's state (PrivateState.vp), with the inputs it hasn't seen yet stepped again on top (`off`: whether an EMP has the vehicle stopped in the i-th of them). */
   reconcile(wire: readonly number[], pending: readonly PlayerInput[], off: (i: number) => boolean = () => false): void {
     const fresh = rigidFromWire(this.setup, wire);
     if (!fresh) return;
     const before = this.state;
     let prev = cloneRigid(fresh);
-    for (const input of pending) {
+    pending.forEach((input, i) => {
       prev = cloneRigid(fresh);
-      this.advance(fresh, input);
-    }
+      this.advance(fresh, input, off(i));
+    });
     const d = { x: before.pos.x - fresh.pos.x, y: before.pos.y - fresh.pos.y, z: before.pos.z - fresh.pos.z };
     const err = Math.hypot(d.x, d.y, d.z);
     this.state = fresh;

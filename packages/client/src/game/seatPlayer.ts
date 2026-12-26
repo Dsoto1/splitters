@@ -12,6 +12,7 @@ import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
+import { mapBlips } from './empOut.ts';
 import { PingBoard } from './pings.ts';
 import { ChatBox } from './chatBox.ts';
 import { chatHears } from '@tiletrigger/shared/chat';
@@ -457,6 +458,7 @@ export class SeatPlayer {
     if (!local || !s || !me || s.slot !== this.slot || tick <= this.paired) return;
     this.paired = tick;
     this.teamPending = s.me?.tm ?? -1;
+    this.seat.hud.emp.told(s.me?.eu, tick, performance.now());
     this.ride = s.me?.mo ?? null;
     this.trackVehicle(local, s.me?.vp);
     this.holdUse = s.me?.hu ? { kind: HOLD_KINDS[s.me.hu[0]] ?? 'resupply', done: s.me.hu[1], total: s.me.hu[2], at: performance.now() } : null;
@@ -804,6 +806,7 @@ export class SeatPlayer {
     const input = this.seat.input;
     const hud = this.seat.hud;
     const local = this.seat.local;
+    hud.empFrame(now);
     if (!local || this.slot < 0) return;
     this.reconcile();
     // Their size as the match plays it, as the first player's is kept (session.ts): their character, known only once
@@ -1031,7 +1034,7 @@ export class SeatPlayer {
       const second = local.paired ? local.offs.get(local.held) : undefined;
       const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
       hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
-      if (local.weapon?.projectile?.cover) view.foamCharges(local.inventory.get(local.held)?.[0] ?? 0);
+      if (local.weapon?.projectile?.cover) view.foamCharges(hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
     }
     const pairMode = local.pairMode();
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
@@ -1055,9 +1058,9 @@ export class SeatPlayer {
     // Their own minimap, the mode's objectives and markers, the scenario's marker and their damage numbers, all
     // placed in their own view (GameView.project works in the seat in use).
     const poses = host.poses();
-    const blips = this.jam > 0 ? [] : host.minimapBlips(this.slot, hud, poses, this.uav > 0, this.pings, this.squadHud);
+    const blips = this.jam > 0 ? [] : mapBlips(host.minimapBlips(this.slot, hud, poses, this.uav > 0, this.pings, this.squadHud), hud.emp.out);
     hud.minimap.update(eye.x, eye.z, input.yaw, blips);
-    if (this.bigMap && !this.bigMap.hidden) hud.minimap.drawWhole(this.bigMap, eye.x, eye.z, input.yaw, blips);
+    if (this.bigMap && !this.bigMap.hidden) hud.minimap.drawWhole(this.bigMap, eye.x, eye.z, input.yaw, blips, !hud.emp.out);
     hud.setPingMarkers(this.pings.markers({ me: this.slot, hud, eye, yaw: input.yaw, poses, project: (p) => view.project(p), now: clock }));
     this.modeHud?.frame(poses as Parameters<ModeHud['frame']>[0], local.alive ? eye : null, input.yaw, now);
     hud.showRole(this.modeHud?.role ?? null);
@@ -1104,7 +1107,7 @@ export class SeatPlayer {
       }
       // (A controller has no category keys: no key labels on their wheel.)
       this.wheel.keyLabels = WHEEL_CATEGORIES.map(() => '');
-      this.wheel.show(wheelEntries(owned, local.inventory, current), picks);
+      this.wheel.show(wheelEntries(owned, local.inventory, current, this.seat.hud.emp.out), picks);
       this.wheel.aim(input.wheelAim.x, input.wheelAim.y);
     }
     const closed = input.takeWheelClose();

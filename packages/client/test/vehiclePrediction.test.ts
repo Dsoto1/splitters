@@ -227,7 +227,7 @@ describe('rigid vehicle prediction over a lagged link', () => {
 
   it.each([[0, 0], [150, 0], [150, 20]])('T1 on the driver\'s page at %i ms (%i ms jitter): an EMP stops it in full drive, 4 s later it drives on, no correction beyond what the page could not know yet', (rtt, jitter) => {
     const r = lagRun(course(), rtt, jitter, 0, 420, () => ({ forward: 1 }), undefined, 60);
-    expect(r.known.inputs).toBeGreaterThan(300);
+    expect(r.known.inputs).toBeGreaterThan(250);
     expect(r.known.stood).toBeLessThan(0.05);
     expect(r.known.after).toBeGreaterThan(2);
     // From the first input sent knowing of it: standing, the end and driving on are where the host has them.

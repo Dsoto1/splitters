@@ -4258,7 +4258,7 @@ export class GameView {
   }
 
   /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
-  foamCharges(charges: number): void {
+  foamCharges(charges: number | null): void {
     if (this.viewmodel && this.viewWeapon === 'core.barrier_foam') showCharges(this.viewmodel, charges);
   }
 

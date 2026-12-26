@@ -10811,6 +10811,7 @@ export class Match {
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
       ...(c.alive && this.tick < (c.emp ?? 0) ? { eu: c.emp } : {}),
+      ...(c.mount && this.tick < (this.mounts[c.mount.index]?.offUntil ?? 0) ? { eo: this.mounts[c.mount.index]!.offUntil } : {}),
       ...(this.respawnKeyIn(c) ? { rw: Math.ceil(this.respawnKeyIn(c) / TICK_RATE) } : {}),
       ...(c.streak ? { ks: c.streak } : {}),
       ...((this.uavUntil.get(this.uavSide(c)) ?? 0) > this.tick ? { uv: Math.ceil((this.uavUntil.get(this.uavSide(c))! - this.tick) / TICK_RATE) } : {}),

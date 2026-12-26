@@ -14,19 +14,22 @@ import { uavEnemyBlips } from '../src/game/uavBlips.ts';
 import { wheelEntries } from '../src/game/weaponWheel.ts';
 
 /** A stand-in element: its classes, its children and its text are all an EmpOut touches. */
-function el() {
+interface El {
+  className: string; textContent: string; innerHTML: string; style: Record<string, string>; kids: El[]; on: Set<string>;
+  classList: { contains(c: string): boolean; toggle(c: string, v: boolean): unknown; add(...c: string[]): void; remove(...c: string[]): void };
+  append(...k: El[]): void;
+  setAttribute(): void;
+}
+function el(): El {
   const on = new Set<string>();
-  const kids: ReturnType<typeof el>[] = [];
-  const e = {
+  const kids: El[] = [];
+  return {
     className: '', textContent: '', innerHTML: '', style: {} as Record<string, string>, kids, on,
     classList: { contains: (c: string) => on.has(c), toggle: (c: string, v: boolean) => (v ? on.add(c) : on.delete(c)), add: (...c: string[]) => c.forEach((x) => on.add(x)), remove: (...c: string[]) => c.forEach((x) => on.delete(x)) },
-    append: (...k: ReturnType<typeof el>[]) => void kids.push(...k),
+    append: (...k) => void kids.push(...k),
     setAttribute: () => undefined,
-    querySelector: (s: string): unknown => kids.find((k) => k.className.split(' ').includes(s.slice(1))) ?? null,
   };
-  return e;
 }
-type El = ReturnType<typeof el>;
 function display() {
   vi.stubGlobal('document', { createElement: () => el() });
   const [root, box, gone] = [el(), el(), vi.fn()];
