@@ -88,6 +88,38 @@ describe('an idle player is still a person', () => {
     q.end();
   });
 
+  it('the chat box opens for them too: the only other person idle is not nobody (CHAT-TO-IDLE)', () => {
+    const q = quiet();
+    const open = (roster: RosterEntry[]) => {
+      const said: string[] = [];
+      let shown = 0;
+      const { s } = sessionOf(roster, 0);
+      Object.assign((s as unknown as { seats: object[] }).seats[0]!, { input: { msgMenu: true }, hud: { showMessage: (t: string) => void said.push(t) } });
+      Object.assign(s, { chatHost: true, lastRoster: roster, chatBox: { show: () => void shown++ } });
+      (s as unknown as { openChat(): void }).openChat();
+      return { shown, said };
+    };
+    const others = q.roster.filter((p) => p.slot !== q.friend);
+    expect(open(q.roster)).toEqual({ shown: 1, said: [] });
+    // Bots, and somebody whose link is gone: nobody reads it.
+    expect(open(others)).toEqual({ shown: 0, said: ['Nobody else is here to chat with'] });
+    q.end();
+  });
+
+  it('a line they wrote has their name as it is, without "(away)" (AWAY-CHAT)', () => {
+    const q = quiet();
+    const { s } = sessionOf(q.roster, 0);
+    const said: string[] = [];
+    const seat = (s as unknown as { seats: { hud: object }[] }).seats[0]!;
+    Object.assign(seat.hud, { name: (slot: number) => q.roster.find((p) => p.slot === slot)!.name, nameColor: () => '#fff', team: () => null });
+    const chat = Object.assign(s as unknown as { chatLine(from: number, text: string, team: boolean, quick?: boolean): void }, { chatBox: { add: (l: { name: string }) => void said.push(l.name) } });
+    chat.chatLine(q.friend, 'hi', false);
+    chat.chatLine(q.friend, 'Good game', false, true);
+    chat.chatLine(-1, 'an answer of the host', false);
+    expect(said).toEqual([LONG, LONG, '']);
+    q.end();
+  });
+
   it('they are among the people a restart asks about, and highlighted as a person', () => {
     const q = quiet();
     expect(sessionOf(q.roster, 0).s.peopleIn(q.roster)).toEqual([{ slot: q.friend, name: LONG }]);
