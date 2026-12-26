@@ -63,7 +63,7 @@ On this map joined with its drawing round 7, 64 players at night, somebody stand
 24 views in a running match, the clock held at 15:00: the three hallways, the lounge, the new rooms, the top landing and the stair's arch; the field from the flagpole and from above, the course from both ends, a hurdle; the tower from four sides, its door, stairs, waiting landing, deck and edge; the west wing's corner.
 
 - **On Low:** all 24 looked at, right.
-- **On High:** taken once the machine was free of the round's own check, and looked at before it lands.
+- **On High:** 15 of them, right: the red wall without a flicker at its edges, stairs, waiting landing and deck, the course from the south and from above, the three dorm floors, the west wing's corner. The tower's side showed one light point, a single pixel where two of its boards touch.
 - **The pieces that came with it:** the oak doors' glass close up on Medium and High, the stair landings in ten places on High and Low: right.
 
 ## Seen, and left as it is
