@@ -30,6 +30,11 @@ vi.doMock('../src/frontend/storyScreen.ts', file('story', () => ({ storyScreen: 
 vi.doMock('../src/frontend/design/modeBrowser.ts', file('modes', () => ({ modeBrowser: ({ host }: { host: El }) => host.append(Object.assign(new El('div'), { textContent: 'Every mode' })), warmModes: () => undefined })));
 // (The account's own progress would draw Story anew once more: not here.)
 vi.doMock('../src/campaign/storyProgress.ts', async (actual) => ({ ...(await actual<object>()), syncStoryProgress: () => new Promise(() => undefined) }));
+// (The weapon table, which Profile, Characters and the Armory wait for.)
+vi.doMock('../src/weaponTableLoader.ts', async (actual) => {
+  const real = await actual<typeof import('../src/weaponTableLoader.ts')>();
+  return { ...real, weaponTableNow: () => (missing.has('weapons') ? undefined : real.weaponTableNow()), loadWeaponTable: async () => (missing.has('weapons') ? Promise.reject(new TypeError('Failed to fetch')) : real.loadWeaponTable()) };
+});
 vi.doMock('../src/frontend/controlsPage.ts', file('keys', () => ({ controlsPage: () => Object.assign(new El('div'), { textContent: 'Every key' }) })));
 
 const none = () => undefined;
@@ -167,6 +172,15 @@ it.each(PAGES)('%s: a sentence and a button in its place, and the button brings 
   expect(again.screen).toBe('home');
 });
 
+it('Profile has its head, with Back in it, while its weapons are on the way and when they do not come', async () => {
+  missing.add('weapons');
+  const f = Object.assign(menu(), { head: () => Object.assign(new El('div'), { textContent: 'Back' }) });
+  f.go('profile');
+  expect(says()).toMatch(/^\s*Back Loading…/);
+  await settled();
+  expect(says()).toMatch(/^\s*Back This screen did not load/);
+});
+
 describe('the button', () => {
   const late = (load: () => Promise<unknown>, open = vi.fn()) => {
     const { line, button: b } = mod.didNotLoad({ what: 'This screen', load, open, place: () => ({}) }) as unknown as Record<'line' | 'button', El>;
@@ -183,6 +197,20 @@ describe('the button', () => {
       return e.preventDefault.mock.calls.length > 0;
     };
     expect([prevented(true), prevented(false)]).toEqual([true, false]);
+  });
+
+  it('takes the focus only where it is seen: the list of keys stands under a page of sliders', () => {
+    const f = menu() as unknown as { missing(line: El, what: string, load: () => Promise<unknown>, open: () => void): void };
+    for (const [top, seen] of [[300, true], [1333, false]] as const) {
+      const spot = vi.spyOn(El.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top, width: 99, height: 36, right: 99, bottom: top + 36 });
+      const line = new El('p');
+      body.append(line);
+      page.activeElement = body;
+      f.missing(line, 'The list of keys', () => Promise.reject(new Error()), none);
+      expect(page.activeElement === button(), `at ${top} of 900`).toBe(seen);
+      spot.mockRestore();
+      button()!.closest('.late')!.remove();
+    }
   });
 
   it('asks once however often it is pressed, and loads nothing anew for a player who went elsewhere meanwhile', async () => {
