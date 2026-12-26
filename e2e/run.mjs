@@ -1041,7 +1041,8 @@ async function editorFlow(browser) {
   await page.keyboard.press('Control+KeyZ');
   check((await doc()).metadata.thumbnail === pic, 'undo brings it back');
   // It is kept with the map (the draft store saves the whole document, as Save and Export do).
-  const kept = await page.waitForFunction(async (p) => ((await window.__editor.draftText(window.__editor.doc.metadata.id)) ?? '').includes(p.slice(0, 200)), pic ?? '-', { timeout: T(10000) }).then(() => true, () => false);
+  // (Asked again from here: waitForFunction takes an async function's promise itself for a yes.)
+  const kept = await until(() => page.evaluate(async (p) => ((await window.__editor.draftText(window.__editor.doc.metadata.id)) ?? '').includes(p.slice(0, 200)), pic ?? '-'), T(10000));
   check(kept, 'the picture is saved with the map');
   // Map properties → Bots → Bot characters: the eleven bot types (Toys since 2026-11-26, Holiday since that evening, Historical since 2026-11-27, Pirates folded into it 2026-11-28), all ticked; None, then Soldiers: the map keeps it (one undo step).
   await openMapSettings(page);
