@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { STORY_PICTURE, mapsOf, storyMapIds, storyPictureProblems } from '../story-maps.mjs';
+import { STORY_PICTURE, exposed, mapsOf, storyMapIds, storyPictureProblems } from '../story-maps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const campaign = { sectors: [{ maps: [{ map: 'one' }, { map: 'two' }] }], convergences: [{ maps: ['two', 'three'] }] };
@@ -22,6 +22,20 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 it('the maps of a campaign: the sectors’ and the convergences’, each once; ours are maps we have', () => {
   expect(mapsOf(campaign)).toEqual(['one', 'two', 'three']);
   for (const id of storyMapIds(ROOT)) expect(() => readFileSync(join(ROOT, 'maps', `${id}.json`))).not.toThrow();
+});
+
+it('a dark picture is taken lighter, black and white and the colours as they were; one light enough stays as it is', () => {
+  const [black, white, green, dim] = [[0, 0, 0], [255, 255, 255], [30, 60, 15], [8, 8, 8]];
+  const shot = (...points) => Buffer.from(points.flat());
+  const dark = exposed(shot(black, white, green, dim, dim, dim, dim, dim), { channels: 3 });
+  const at = (i) => [...dark.subarray(i * 3, i * 3 + 3)];
+  expect([at(0), at(1)]).toEqual([black, white]);
+  const [r, g, b] = at(2);
+  expect(g).toBeGreaterThan(90);
+  expect(r / g).toBeCloseTo(0.5, 1);
+  expect(b / g).toBeCloseTo(0.25, 1);
+  const light = shot(white, [120, 130, 110], [90, 100, 80]);
+  expect(exposed(light, { channels: 3 }).equals(light)).toBe(true);
 });
 
 it('the content check wants one picture for each, of the size and within its weight, and nothing else beside them', async () => {

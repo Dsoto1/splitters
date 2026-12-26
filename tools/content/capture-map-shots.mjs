@@ -1,7 +1,8 @@
 // Captures the automatic picture of every shipped map (retired maps excluded) for the map cards:
 //   packages/client/public/maps/shots/<id>.jpg    640×360 JPEG, an in-game look at the map
 //   packages/client/public/maps/story/<id>.webp   1280×720 WebP of the same view, for the Story campaign's maps alone:
-//                                                 Story's page shows it behind the mission (story-maps.mjs)
+//                                                 Story's page shows it behind the mission (story-maps.mjs), so it is
+//                                                 lighter than the match, as a longer exposure takes it
 // and then the map cards' small copies of the shots (Match Setup: map-cards.mjs), so this one command makes a map's
 // pictures anew after its map changed.
 // (The plan shown beside it is drawn live from the map: frontend/mapPlan.ts. Makers replace the
@@ -33,7 +34,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
-import { STORY_PICTURE, storyMapIds } from './story-maps.mjs';
+import { STORY_PICTURE, exposed, storyMapIds } from './story-maps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = process.env.SHOT_OUT ? resolve(process.env.SHOT_OUT) : join(ROOT, 'packages/client/public/maps/shots');
@@ -428,7 +429,9 @@ async function captureOne(id) {
       // The same view again, drawn half as large again as it is kept (as the shot is), so its edges are smooth.
       await page.setViewportSize({ width: STORY_PICTURE.width * 1.5, height: STORY_PICTURE.height * 1.5 });
       await page.evaluate(() => window.__cs.view.scene.getEngine().resize());
-      await sharp(await take(v, 6)).resize(STORY_PICTURE.width, STORY_PICTURE.height).webp({ quality: STORY_QUALITY, effort: 6 }).toFile(storyOf(id));
+      const { data, info } = await sharp(await take(v, 6)).resize(STORY_PICTURE.width, STORY_PICTURE.height).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const { width, height, channels } = info;
+      await sharp(exposed(data, info), { raw: { width, height, channels } }).webp({ quality: STORY_QUALITY, effort: 6 }).toFile(storyOf(id));
       weigh(storyOf(id));
     }
     const cam = camera(v);

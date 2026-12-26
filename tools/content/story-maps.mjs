@@ -6,6 +6,30 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 export const STORY_PICTURE = { width: 1280, height: 720, maxBytes: 160 * 1024 };
+/** How light a picture is on average for Story's page (0 to 255), and how far its middle is lifted at most. */
+const LIGHT = 95;
+const MOST = 1.7;
+
+/**
+ * A picture as a longer exposure takes it: Story's page lies dark over it, so a jungle as it looks in a match would be all but black there. A curve
+ * through black and white lifts what is between them, by the brightest of a point's three colours, so that they keep their strength. One light enough
+ * stays as it is. Raw pixels in and out (sharp's `raw`, `info`).
+ */
+export function exposed(data, info) {
+  const n = info.channels;
+  let sum = 0;
+  for (let i = 0; i < data.length; i += n) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+  const mean = Math.min(254, Math.max(1, sum / (data.length / n)));
+  const power = Math.max(1 / MOST, Math.min(1, Math.log(LIGHT / 255) / Math.log(mean / 255)));
+  const out = Buffer.from(data);
+  if (power === 1) return out;
+  for (let i = 0; i < data.length; i += n) {
+    const top = Math.max(data[i], data[i + 1], data[i + 2]);
+    const times = top ? (255 * (top / 255) ** power) / top : 1;
+    for (let c = 0; c < 3; c++) out[i + c] = Math.min(255, Math.round(data[i + c] * times));
+  }
+  return out;
+}
 
 /** The ids of the maps in a campaign, each once. */
 export const mapsOf = (campaign) => [...new Set([...campaign.sectors.flatMap((s) => s.maps.map((m) => m.map)), ...campaign.convergences.flatMap((c) => c.maps)])];
