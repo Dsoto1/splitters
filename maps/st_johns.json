@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_poysq4xrlqphu7xe",
-      "revision": 157,
-      "contentHash": "sha256:0a6559eaea3404e60adf09de122aeab598fb99b24fab1bf620fa62751ced9620",
+      "versionId": "v_m5whwp2fx2rt5vxe",
+      "revision": 158,
+      "contentHash": "sha256:dcb68293dd5c14e6f4df264e37329110d751bb8267d32c413afe36c4faa53a8f",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T21:47:45.923Z"
+      "releasedAt": "2026-12-26T21:54:42.642Z"
     },
     "category": "modern"
   },
@@ -27050,6 +27050,65 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "prop_orkmbkd1cm",
+      "kind": "prop",
+      "position": [
+        40,
+        4,
+        43.15
+      ],
+      "model": "kit.sofa.two_seat",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_v98eeg40s3",
+      "kind": "prop",
+      "position": [
+        36.8,
+        4,
+        42.6
+      ],
+      "model": "kit.sofa.two_seat",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_7ovsyqphvf",
+      "kind": "prop",
+      "position": [
+        40,
+        4,
+        40.6
+      ],
+      "model": "kit.library.rug",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ihk3wru4qd",
+      "kind": "prop",
+      "position": [
+        43.46,
+        5.5,
+        40.35
+      ],
+      "model": "kit.school.pictures",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
     }
   ],
   "factions": [],
