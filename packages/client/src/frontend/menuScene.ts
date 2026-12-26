@@ -7,6 +7,7 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import type { Light } from '@babylonjs/core/Lights/light';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -31,6 +32,8 @@ const HERO_YAW = 0.45;
  * (every character, the rig's own Farmhand too). Turned, the gun runs across the screen and the grip shows.
  */
 const HERO_YAW_SELECT = 0.85;
+/** On the character page's stage they stand nearly square to the viewer, 20 degrees to the viewer's left, as its pictures have them. */
+const HERO_YAW_STAGE = 0.35;
 /** A pick still loading this long (ms) shows the loading bar: never for a character already here. */
 const BAR_AFTER = 150;
 /** The bar's share for the download; building the body fills the rest, slowly, never going back. */
@@ -60,6 +63,13 @@ export function stageLens(s: Stand): { fov: number; x: number; y: number } {
   return { fov: 2 * Math.atan(s.height / (2 * s.metre * STAGE_BACK)), x: (2 * s.x) / s.width - 1, y: 1 - (2 * (s.y - STAGE_EYE * s.metre)) / s.height };
 }
 
+/** The hero as they stand there: whose body it is, what moves it, and all that is drawn of it, what it holds included. */
+interface Hero {
+  look: string;
+  anim: CharacterAnimator | CreatureAnimator;
+  meshes: AbstractMesh[];
+}
+
 /**
  * The live backdrop behind the main menu: your own character, rifle in hand,
  * on a lit plinth against a deep-space haze, with the camera drifting slowly.
@@ -70,7 +80,7 @@ export class MenuScene {
   readonly characters: CharacterLibrary;
   private readonly models: ModelLibrary;
   private readonly camera: FreeCamera;
-  private anim: CharacterAnimator | CreatureAnimator | null = null;
+  private body: Hero | null = null;
   private creatures: CreatureLibrary | null = null;
   private look = '';
   private token = 0;
@@ -86,7 +96,7 @@ export class MenuScene {
   /** How far the viewer has turned the hero (radians) and how fast it is still turning after a flick (radians/s). */
   private yaw = 0;
   private yawSpeed = 0;
-  /** The shot's own turn (HERO_YAW or HERO_YAW_SELECT), eased toward `baseGoal` with the camera. */
+  /** The shot's own turn (HERO_YAW, HERO_YAW_SELECT or, at once, HERO_YAW_STAGE), eased toward `baseGoal` with the camera. */
   private baseYaw = HERO_YAW;
   private baseGoal = HERO_YAW;
   /** The Armory (armory.ts) shows a weapon on the plinth: the heroes (the one shown and any fading out) are hidden meanwhile. */
@@ -98,6 +108,8 @@ export class MenuScene {
   private stand: (() => Stand | null) | null = null;
   private readonly lens = new Matrix();
   private readonly vignette: number;
+  /** The lights, and how strong each is in the scene's own shots and on the stage (measured there: the bodies as bright as its pictures draw them). */
+  private readonly lights: readonly (readonly [light: Light, own: number, stage: number])[];
 
   constructor(engine: AbstractEngine) {
     this.scene = new Scene(engine);
@@ -113,14 +125,11 @@ export class MenuScene {
     this.camera.inputs.clear();
 
     const hemi = new HemisphericLight('menuHemi', new Vector3(0, 1, 0.3), this.scene);
-    hemi.intensity = 0.75;
     hemi.diffuse = new Color3(0.55, 0.65, 0.9);
     hemi.groundColor = new Color3(0.08, 0.1, 0.16);
     const key = new DirectionalLight('menuKey', new Vector3(-0.6, -0.7, -0.9), this.scene);
-    key.intensity = 2.6;
     // Soft fill from the camera side (PBR characters have no environment map to light them).
     const fill = new DirectionalLight('menuFill', new Vector3(0.4, -0.2, -1), this.scene);
-    fill.intensity = 0.9;
     fill.diffuse = new Color3(0.7, 0.8, 1);
     fill.specular = Color3.Black();
     key.diffuse = new Color3(1, 0.86, 0.7);
@@ -128,13 +137,13 @@ export class MenuScene {
     const rimL = new PointLight('menuRimCyan', new Vector3(-1.6, 2.1, -1.2), this.scene);
     rimL.diffuse = Color3.FromHexString('#00d1ff');
     rimL.specular = Color3.Black();
-    rimL.intensity = 2.2;
     rimL.range = 4;
     const rimR = new PointLight('menuRimOrange', new Vector3(1.8, 1.7, -1.1), this.scene);
     rimR.diffuse = Color3.FromHexString('#ffb347');
     rimR.specular = Color3.Black();
-    rimR.intensity = 1.6;
     rimR.range = 4;
+    this.lights = [[hemi, 0.75, 1.5], [key, 2.6, 3.2], [fill, 0.9, 2], [rimL, 2.2, 2.2], [rimR, 1.6, 1.6]];
+    for (const [light, own] of this.lights) light.intensity = own;
 
     const plinth = CreateDisc('menuPlinth', { radius: 1.25, tessellation: 64 }, this.scene);
     plinth.rotation.x = Math.PI / 2;
@@ -217,75 +226,101 @@ export class MenuScene {
     const token = ++this.token;
     this.loading = { token, since: performance.now(), files: this.filesOf(look), fill: 0, opacity: 0, builtFor: 0, doneAt: null };
     const role = npcLookRole(look);
+    // (What they hold comes from the weapon table, which the menu loads apart: weaponTableLoader.ts.)
     if (role && isCreature(role)) {
       this.creatures ??= new CreatureLibrary(this.scene);
-      // The hero's gun comes from the weapon table, which the menu loads apart (weaponTableLoader.ts).
-      this.hero = Promise.all([this.creatures.create(role, `menuHero_${token}`), loadWeaponTable()]).then(([ch, { getWeapon }]) => {
+      this.hero = Promise.all([this.creatures.create(role, `menuHero_${token}`), loadWeaponTable()]).then(([ch]) => {
         if (token !== this.token) return ch.dispose();
         // As the game draws a player in this skin: about a player's height.
         fitPlayerSkin(ch, PLAYER.height);
-        ch.root.rotation.y = this.baseYaw + this.yaw;
-        this.heroRoot = ch.root;
-        ch.root.parent = this.stage;
-        this.hide(ch.meshes);
-        this.retire();
-        const anim = new CreatureAnimator(this.scene, ch, true);
-        this.anim = anim;
-        this.heroT = 0;
-        // Players in creature skins carry guns, like everyone else.
-        const w = getWeapon('core.rifle');
-        return this.models.instantiate(w.view.model, `menuHeroRifle_${token}`).then(
-          (node) => (token === this.token ? (anim.hold(node, w.view.hold), this.appear([...ch.meshes, ...node.getChildMeshes()])) : node.dispose()),
-          () => this.appear(ch.meshes),
-        );
+        return this.enter(token, look, ch, () => new CreatureAnimator(this.scene, ch, true));
       });
       this.settle(token);
       return;
     }
-    this.hero = Promise.all([this.characters.create({ look }, `menuHero_${token}`), loadWeaponTable()]).then(async ([ch, { getWeapon }]) => {
+    this.hero = Promise.all([this.characters.create({ look }, `menuHero_${token}`), loadWeaponTable()]).then(([ch]) => {
       if (token !== this.token) return ch.dispose();
       const { min, max } = ch.root.getHierarchyBoundingVectors(true);
       // At the look's body size, as a match draws it (small 0.78, large 1.18): Character Select showed every body at
       // the standard height, so a small goblin stood as tall as a large one (owner, 2026-11-03).
       ch.root.scaling.scaleInPlace((PLAYER.height * lookStats(look).size) / Math.max(0.5, max.y - min.y));
-      ch.root.rotation.y = this.baseYaw + this.yaw;
-      this.heroRoot = ch.root;
-      ch.root.parent = this.stage;
-      this.hide(ch.meshes);
-      this.retire();
-      const anim = new CharacterAnimator(this.scene, ch);
-      // Shown close (the pistol hold's skin guard between the fingers on, as in first person).
-      anim.closeUp = true;
-      this.anim = anim;
-      this.heroT = 0;
-      // What they start a match with in hand (a thematic loadout's last weapon: shared sim/characterLoadouts.ts), else
-      // the rifle; a shield on the left arm (the shield arm: the shield in hand, or one beside the blade in hand).
-      const own = thematicLoadout(look);
-      const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
-      const shield = offhandShield(w, (own ?? []).map((id) => getWeapon(id)));
-      const [node, shieldNode, scaleWeaponModel] = await Promise.all([
-        w.offhand ? null : this.models.instantiate(w.view.model, `menuHeroRifle_${token}`).catch(() => null),
-        shield ? this.models.instantiate(shield.view.model, `menuHeroShield_${token}`).catch(() => null) : null,
-        // A melee weapon is held in its guard (a blade up at the side, a spear low in both hands), not in the gun's aim
-        // pose; a blade beside a shield low at the side as in a match. The holds load on demand (shieldArm3p.ts: kept out
-        // of the menu's first load, docs/LOADING.md).
-        // The draw-time scale (weaponScale.ts) comes with them: only melee weapons and shields have one (weaponScale's
-        // test keeps it so).
-        w.kind === 'melee' || shield ? import('../game/shieldArm3p.ts').then((m) => (useShieldArm3p(m.SHIELD_ARM_3P), m.scaleWeaponModel)).catch(() => null) : null,
-      ]);
-      if (token !== this.token) {
-        node?.dispose();
-        return shieldNode?.dispose();
-      }
-      // At the size a match draws them in a hand (view.modelScale, modelScale3p: the shields grown with their hit
-      // shapes, the Spear's shaft a real spear's).
-      if (node) scaleWeaponModel?.(node, w);
-      if (shieldNode && shield) scaleWeaponModel?.(shieldNode, shield);
-      if (node) anim.hold(node, w.view.hold);
-      if (shieldNode && shield) anim.holdShield(shieldNode, shield.view.hold);
-      return this.appear([...ch.meshes, ...(node?.getChildMeshes() ?? []), ...(shieldNode?.getChildMeshes() ?? [])]);
+      return this.enter(token, look, ch, () => {
+        const anim = new CharacterAnimator(this.scene, ch);
+        // Shown close (the pistol hold's skin guard between the fingers on, as in first person).
+        anim.closeUp = true;
+        return anim;
+      });
     });
     this.settle(token);
+  }
+
+  /** A body just built: the hero from now on, out of sight until it holds what it holds and is ready to be drawn; the one shown stays meanwhile. */
+  private async enter(token: number, look: string, ch: { root: TransformNode; meshes: AbstractMesh[] }, animate: () => Hero['anim']): Promise<void> {
+    ch.root.rotation.y = this.baseYaw + this.yaw;
+    this.heroRoot = ch.root;
+    ch.root.parent = this.stage;
+    this.hide(ch.meshes);
+    this.retire();
+    const body: Hero = { look, anim: animate(), meshes: [...ch.meshes] };
+    this.body = body;
+    this.heroT = 0;
+    if (!this.stand) await this.arm();
+    if (token !== this.token) return;
+    await this.appear(body.meshes);
+    if (this.stand) void this.arm();
+  }
+
+  /** Counts what the hero's hands were asked to do: a weapon that comes for an earlier asking is dropped. */
+  private asked = 0;
+
+  /**
+   * Into the hero's hands what they start a match with (a thematic loadout's last weapon: shared sim/characterLoadouts.ts), else
+   * the rifle; a shield on the left arm (the shield arm: the shield in hand, or one beside the blade in hand). In a creature's skin
+   * the rifle: players in one carry guns, like everyone else. On the stage the hands stay empty, as its pictures have them: there it
+   * is only fetched, so that it is in them at once back on Home.
+   */
+  private async arm(): Promise<void> {
+    const asked = ++this.asked;
+    const { body } = this;
+    if (!body) return;
+    const { anim } = body;
+    const { getWeapon } = await loadWeaponTable();
+    const own = anim instanceof CharacterAnimator ? thematicLoadout(body.look) : null;
+    const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
+    const shield = offhandShield(w, (own ?? []).map((id) => getWeapon(id)));
+    if (this.stand) return void (await Promise.allSettled([w, shield].map((d) => d && this.models.load(d.view.model))));
+    const [node, shieldNode, scaleWeaponModel] = await Promise.all([
+      w.offhand ? null : this.models.instantiate(w.view.model, `menuHeroRifle_${asked}`).catch(() => null),
+      shield ? this.models.instantiate(shield.view.model, `menuHeroShield_${asked}`).catch(() => null) : null,
+      // A melee weapon is held in its guard (a blade up at the side, a spear low in both hands), not in the gun's aim
+      // pose; a blade beside a shield low at the side as in a match. The holds load on demand (shieldArm3p.ts: kept out
+      // of the menu's first load, docs/LOADING.md).
+      // The draw-time scale (weaponScale.ts) comes with them: only melee weapons and shields have one (weaponScale's
+      // test keeps it so).
+      w.kind === 'melee' || shield ? import('../game/shieldArm3p.ts').then((m) => (useShieldArm3p(m.SHIELD_ARM_3P), m.scaleWeaponModel)).catch(() => null) : null,
+    ]);
+    if (asked !== this.asked) {
+      node?.dispose();
+      return shieldNode?.dispose();
+    }
+    // At the size a match draws them in a hand (view.modelScale, modelScale3p: the shields grown with their hit
+    // shapes, the Spear's shaft a real spear's).
+    if (node) scaleWeaponModel?.(node, w);
+    if (shieldNode && shield) scaleWeaponModel?.(shieldNode, shield);
+    if (node) anim.hold(node, w.view.hold);
+    if (shieldNode && shield && anim instanceof CharacterAnimator) anim.holdShield(shieldNode, shield.view.hold);
+    // (As visible as the body is by now: out of sight yet, or fading in with it.)
+    const held = [...(node?.getChildMeshes() ?? []), ...(shieldNode?.getChildMeshes() ?? [])];
+    for (const m of held) m.visibility = body.meshes[0]?.visibility ?? 1;
+    body.meshes.push(...held);
+  }
+
+  /** Empty hands: what the hero holds is put away, and what is still on its way to them is dropped. */
+  private disarm(): void {
+    this.asked++;
+    const anim = this.body?.anim;
+    anim?.hold(null);
+    if (anim instanceof CharacterAnimator) anim.holdShield(null, null);
   }
 
   /** A pick that failed to load ends its loading bar too. */
@@ -296,14 +331,14 @@ export class MenuScene {
   }
 
   /** Heroes on their way out: the one shown stays until its successor fades in (never an empty plinth while it loads its gun). */
-  private leaving: (CharacterAnimator | CreatureAnimator)[] = [];
+  private leaving: Hero['anim'][] = [];
 
   private retire(): void {
-    if (this.anim) this.leaving.push(this.anim);
-    this.anim = null;
+    if (this.body) this.leaving.push(this.body.anim);
+    this.body = null;
   }
 
-  /** Meshes fading in, and how far along (0..1). */
+  /** Meshes fading in, and how far along (0..1). (The hero's own list: what comes into their hands meanwhile fades in with them.) */
   private fading: { meshes: AbstractMesh[]; t: number } | null = null;
 
   /** A new hero stays out of sight while it loads its gun: never a bind-pose T for a frame, never a gun popping into empty hands. */
@@ -325,7 +360,7 @@ export class MenuScene {
       if (++ticks < 2) return;
       this.scene.onAfterAnimationsObservable.remove(obs);
       this.fading = { meshes, t: 0 };
-      for (const m of meshes) m.visibility = 0.001;
+      for (const m of meshes) if (!m.isDisposed()) m.visibility = 0.001;
       for (const a of this.leaving.splice(0)) a.dispose();
       if (this.loading?.token === token) this.loading.doneAt = performance.now();
     });
@@ -373,7 +408,7 @@ export class MenuScene {
   setShot(shot: 'home' | 'side' | 'armory' | 'stage', stand: (() => Stand | null) | null = null): void {
     this.setStage(shot === 'stage' ? stand : null);
     if (shot === 'stage') {
-      this.baseYaw = this.baseGoal = HERO_YAW_SELECT;
+      this.baseYaw = this.baseGoal = HERO_YAW_STAGE;
       return;
     }
     // Looking down -Z, screen right is world -X: a positive target x puts the hero right of centre (the Armory: closer, at a weapon's height).
@@ -381,7 +416,7 @@ export class MenuScene {
     this.baseGoal = shot === 'home' ? HERO_YAW : HERO_YAW_SELECT;
   }
 
-  /** On and off the stage: nothing of the scene but the body, no darker corners (they are the canvas's, not the page's), its own lens; then all as it was. */
+  /** On and off the stage: nothing of the scene but the body, its hands empty, no darker corners (they are the canvas's, not the page's), its own lens and lights; then all as it was. */
   private setStage(stand: (() => Stand | null) | null): void {
     const was = !!this.stand;
     this.stand = stand;
@@ -389,10 +424,15 @@ export class MenuScene {
     this.scene.clearColor = stand ? new Color4(0, 0, 0, 0) : BACKDROP;
     this.scene.imageProcessingConfiguration.vignetteWeight = stand ? 0 : this.vignette;
     for (const m of this.floor) m.setEnabled(!stand);
-    if (stand) return;
+    for (const [light, own, stage] of this.lights) light.intensity = stand ? stage : own;
+    // (Other hands, another pose: it settles once more, in a test too, where the idle stops.)
+    const settle = () => (this.heroT = 0);
+    settle();
+    if (stand) return this.disarm();
     this.camera.unfreezeProjectionMatrix();
     this.camera.fov = FOV;
     this.camera.getProjectionMatrix(true);
+    this.hero = Promise.allSettled([this.hero, this.arm().then(settle)]);
   }
 
   /** The stage's shot, still (a drifting camera would slide the feet over the page's ring). */
@@ -430,10 +470,10 @@ export class MenuScene {
     }
     if (this.heroRoot && !this.heroRoot.isDisposed()) this.heroRoot.rotation.y = this.baseYaw + this.yaw;
     this.stage.setEnabled(!this.hideHero);
-    if (this.anim) {
+    if (this.body) {
       const step = Math.max(0, Math.min(dt, STILL_AT - this.heroT));
       this.heroT += step;
-      if (step > 0) this.anim.update(step, this.state);
+      if (step > 0) this.body.anim.update(step, this.state);
     }
     this.drawBar(dt);
     if (this.fading) {
@@ -489,7 +529,7 @@ export class MenuScene {
 
   dispose(): void {
     for (const a of this.leaving.splice(0)) a.dispose();
-    this.anim?.dispose();
+    this.body?.anim.dispose();
     this.scene.dispose();
   }
 }
