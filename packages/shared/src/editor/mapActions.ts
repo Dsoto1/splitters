@@ -25,7 +25,7 @@ import { BOT_HINT_KINDS, LIGHT_AREAS, LIGHT_FIXTURES, type BotHintKind, type Liq
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
-import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
+import { bedsOn, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
 import { newLake } from '../map/lakes.ts';
@@ -209,8 +209,7 @@ export class MapActions {
   /** The ground as shown (paths laid in, kept under every floor): what the pointer meets (EditorApp.groundShownFor). */
   shownGround(view = this.viewDoc()): TerrainData | null {
     if (!this.doc.terrain) return null;
-    const doc = { ...view, terrain: this.doc.terrain };
-    return terrainUnderFloors(withPathsLaid(doc, mapGroundBores(doc).cuts), buildMapGeometry(view, this.catalog), this.catalog);
+    return terrainUnderFloors(withPathsLaid(view, mapGroundBores(view).cuts), buildMapGeometry(view, this.catalog), this.catalog);
   }
 
   /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above; `all`: Show all levels. */
@@ -234,7 +233,7 @@ export class MapActions {
     const drop = propDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), ground, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ);
     if (drop) {
       const p = drop.position;
-      if (drop.on === 'ground' && this.doc.terrain) p[1] = settledPropY(this.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+      if (drop.on === 'ground') p[1] = bedsOn(view, this.catalog)({ model, position: p, yaw, scale }) ?? p[1];
       return p;
     }
     return [snapXZ(x), this.level * this.doc.classicStructure.levelHeight, snapXZ(z)];

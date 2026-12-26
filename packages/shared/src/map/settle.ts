@@ -64,8 +64,47 @@ export function settledPropY(t: TerrainData, e: Pick<PropEntity, 'model' | 'posi
     const h = terrainHeightAt(t, x, z);
     if (h !== null) low = Math.min(low, h);
   }
-  // A hair lower still, so the edge never shows a gap on bumpy ground.
-  return Math.round((low - 0.03) * 100) / 100;
+  return bedded(low);
+}
+
+/** The base of a thing bedded into ground at `y`: a hair lower still, so the edge never shows a gap on bumpy ground. */
+const bedded = (y: number): number => Math.round((y - 0.03) * 100) / 100;
+
+/** Where a prop beds at its x and z (its base's height), or null off the terrain. */
+export type Beds = (e: Pick<PropEntity, 'model' | 'position' | 'yaw' | 'scale'>) => number | null;
+const bedsKept = new WeakMap<MapDocument, { catalog: TileCatalog; beds: Beds }>();
+
+/**
+ * Where props bed on a map with its set pieces expanded (MapMaker's view of it), as its document keeps their heights:
+ * on the ground with the pads its buildings level round them in it (a crate set down beside a house on a hill sank half
+ * a metre into the pad), and where the ground as made comes up through a floor and play keeps it under that floor
+ * (terrainUnderFloors), just under the floor's top: the floor carries them, as any other does (an armchair dragged
+ * across its room climbed onto ground nobody sees). The paths stay out: rebedProps moves props with those at every load.
+ */
+export function bedsOn(map: MapDocument, catalog: TileCatalog = coreCatalog): Beds {
+  const kept = bedsKept.get(map);
+  if (kept?.catalog === catalog) return kept.beds;
+  const t = map.terrain;
+  let play: { floors: BoxesByPlace; ground: TerrainData } | null = null;
+  const beds: Beds = (e) => {
+    const bed = t && settledPropY(t, e);
+    if (!t || bed === null) return null;
+    if (!play) {
+      const boxes = buildMapGeometry(map, catalog);
+      play = { floors: new BoxesByPlace(floorsOverGround(boxes, mapGroundBores(map, catalog).tiles)), ground: terrainUnderFloors(map, boxes, catalog)! };
+    }
+    // What is higher there in play: the ground, or the floor it was kept under. (A slab too small to hold a point of the
+    // terrain pulls no ground down: it lies buried, and things stand on the lawn over it.)
+    const shown = settledPropY(play.ground, e)!;
+    if (shown >= bed) return bed;
+    const [x, , z] = e.position;
+    const made = terrainHeightAt(t, x, z)!;
+    let top = -Infinity;
+    for (const b of play.floors.at(x, z)) if (b.max[1] > shown + OVER_BED && b.max[1] < made + FLOOR_GAP && isOver(b, x, z)) top = Math.max(top, b.max[1]);
+    return top === -Infinity ? bed : Math.min(bed, bedded(top - FLOOR_GAP));
+  };
+  bedsKept.set(map, { catalog, beds });
+  return beds;
 }
 
 /** Ground normal under a point (from the slope across `span` metres), leaning at most `maxTilt`; null off the terrain. */
@@ -354,16 +393,15 @@ export function hangsThere(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' 
  * deliberate (hung lamps, signs) and left alone, and so is what hangs on
  * something (`hung`: that too).
  */
-export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map), hung = false): { id: string; gap: number }[] {
-  const t = map.terrain;
-  if (!t) return [];
+export function floatingProps(map: MapDocument, boxes: readonly WorldBox[] = supportBoxes(map), hung = false, beds: Beds = bedsOn(map)): { id: string; gap: number }[] {
+  if (!map.terrain) return [];
   const places = new BoxesByPlace(boxes);
   const out: { id: string; gap: number }[] = [];
   for (const e of map.entities) {
     if (e.kind !== 'prop') continue;
     // A set piece's parts stand where the piece puts them (a board hung on a classroom's wall); MapMaker can't settle them.
     if (e.id.startsWith('sp_')) continue;
-    const ground = settledPropY(t, e);
+    const ground = beds(e);
     if (ground === null) continue;
     const gap = e.position[1] - (ground + 0.03);
     if (gap <= FLOAT_TOLERANCE || gap > 3) continue;
@@ -515,6 +553,18 @@ export function hungPropLift(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id
  * was.
  */
 export const FLOOR_REACH = 3;
+/** How far under a floor's top the ground stays along its edges (under the rest of it: under the slab). */
+const FLOOR_GAP = 0.05;
+
+/**
+ * The floors play keeps the ground under, highest first: ground lowered under an upper floor may then reach a lower
+ * one, and goes under that too in the same pass (so a second pass changes nothing). `buried`: a buried tunnel's own
+ * floors pull no ground down (the hill stays over them).
+ */
+function floorsOverGround(boxes: readonly WorldBox[], buried: ReadonlySet<string>): WorldBox[] {
+  return boxes.filter((b) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && !buried.has(b.sourceId)).sort((a, b) => b.max[1] - a.max[1]);
+}
+
 export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] = buildMapGeometry(map), catalog: TileCatalog = coreCatalog): TerrainData | null {
   if (!map.terrain) return map.terrain;
   // Buried tunnels (groundBore.ts): the ground comes down at their mouths, and their own floors pull no ground under
@@ -524,9 +574,7 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
   let heights: number[] | null = null;
   const s = t.spacing;
   const cm = (y: number) => Math.floor((y - t.baseY) * 100);
-  // Highest floors first: ground lowered under an upper floor may then reach a lower one, and goes under that
-  // too in the same pass (so a second pass changes nothing).
-  const floors = boxes.filter((b) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && !bores.tiles.has(b.sourceId)).sort((a, b) => b.max[1] - a.max[1]);
+  const floors = floorsOverGround(boxes, bores.tiles);
   // (A buried piece's own low parts are no steps to bring the ground up to.)
   const foot = stepFootVertices(t, bores.tiles.size ? boxes.filter((b) => !bores.tiles.has(b.sourceId)) : boxes);
   for (const b of floors) {
@@ -546,9 +594,9 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
         const y = t.baseY + h / 100;
         // The edge at a step's foot (a flight starting on the floor's edge) stays only STEP_GAP under the top.
         const footBase = edge ? foot.get(i) : undefined;
-        const gap = footBase !== undefined && Math.abs(top - footBase) < 0.06 ? STEP_GAP : 0.05;
+        const gap = footBase !== undefined && Math.abs(top - footBase) < 0.06 ? STEP_GAP : FLOOR_GAP;
         if (y <= top - gap + 1e-6 || y > top + FLOOR_REACH) continue;
-        const want = cm(edge ? top - gap : Math.min(top - 0.05, b.min[1] - 0.02));
+        const want = cm(edge ? top - gap : Math.min(top - FLOOR_GAP, b.min[1] - 0.02));
         if (h > want) {
           heights ??= [...t.heights];
           heights[i] = want;
