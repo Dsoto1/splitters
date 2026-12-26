@@ -57,18 +57,37 @@ Named by the rule: **`spawn_2915`**, which the gym's landing brings to the pool'
 
 **Played again, written down before (07:35 UTC):** DM on the finished copy, seeds 17 to 32. Arrivals at the opening (the first 5 s of the match) and later ones are counted apart. `spawn_2915` counts as a poor start in DM if at least 5 of its arrivals there are killed within 5 s and its share is at least three times that of all other starts, opening against opening and later against later.
 
+**Result (16 matches, 07:47 UTC):** it isn't a poor start by that rule.
+
+| DM, killed within 5 s | `spawn_2915` | All other starts |
+|---|---|---|
+| Opening, seeds 17 to 32 | 3 of 8 | 46 of 515 (8.9 %) |
+| Later, seeds 17 to 32 | 0 of 13 | 39 of 3,985 (1.0 %) |
+| Opening, seeds 1 to 16 | 5 of 8 | 51 of 521 (9.8 %) |
+| Later, seeds 1 to 16 | 1 of 7 | 34 of 4,020 (0.8 %) |
+
+Three of eight is still often, but too few to tell, and neighbours do as badly in single sets (`spawn_2910` 3 of 4, `spawn_2918` 3 of 7). The opening itself is hard everywhere, today as well (37 of 518, 7.1 %): 32 bots arrive at once.
+
 ## Where bots halt
 
 36 places meet the rule. Taken together they hardly add up: the stuck moments of a match are not found to be more. The ones worth a look:
 
 | Place | Today | Finished | What is seen |
 |---|---|---|---|
-| Gym, foot of the ladder and on it (153, 0 to 4, 5.4) | 7 | 73 | the same ladder as today; far more bots come by. 20 bots at its foot, none more than 7 times |
+| Gym, foot of the ladder and on it (153, 0 to 4, 5.4) | 7 | 73 | the same ladder as today. Explained below: bots' code |
 | Red tower's stair and deck (-182, -40) | 0 | 62 | the tower isn't on today's map; approved, seen with the drill course |
-| Wexcombe's east end outside (73, 0.1, -72) | 1 | 22 | bots creep along at half a metre a second for about 3 s and go on. Not explained, not looked into |
+| Wexcombe's east end outside (73, 0.1, -72) | 1 | 22 | bots creep along at half a metre a second for about 3 s and go on. Explained below: bots' code |
 | Brennock, hall door (-19.6, 0, -77.8) | 4 | 26 | 24 of them one bot in one TDM match for 41 s (seed 12), at a door that is the same today |
 
 **Holding still for over 20 s:** fewer than today, 8.4 to 6.3 times a match. New are the gym's gallery, at the west end (114.5, 3, 7: 27 times, 21 to 48 s) and at the ladder's head (153, 4.7, 5.4: 16 times, 20 to 48 s): defenders over the flag.
+
+### Two of them explained: the bots' code, not a list
+
+**Wexcombe's east end: a sniper crawls back to its post.** A sniper that has reached its post and then leaves it for a moment (to look into a noise, say) goes back lying down, at half pace: 5.2 x 0.22 x 0.5 = 0.57 m/s. The stuck counter wants 0.6 m in a second. So each second counts as stuck, the route is thrown away, and after the third the post is given up for two minutes. It also goes straight at the post, not by a route. Code: `brain.ts`, `actPost` (last lines) and `checkStuck`. To see it: TDM seed 5, bot 17, 219 to 223 s; the same kind in DM seed 13, bot 9, 18 to 21 s.
+
+No list brings it. The bots choose 72 posts over the whole map, on every map here, and any change shuffles the choice. A post at this end is there already after Aldergrove's landing, before Wexcombe or the walks change, gone after the walks, and back at the end. Over the whole map it is a small part of the stuck moments and no more than today: 46 of 862 today, 47 of 950 on the finished copy (12 matches each, TDM and CTF, seeds 1 to 6).
+
+**The gym's ladder: a bot takes it from the wrong side.** Not traffic: in the 19 moments of those 12 matches nobody else stood within 1.3 m. A bot that comes from beneath the gallery passes beside the ladder, counts its foot as reached while it stands next to it (152.16, not yet at 151.75), turns to the top of the ladder and walks through under the ledge to 153.6. There it stands below the place it wants. The new route leads back through the ladder, so it gets on from behind and hangs at 1.0 and 1.7 m until it gives up. Over all 80 matches on the finished copy: 29 bots in 27 matches, half of them for 3 s or less. Today's map shows the same once in 64 matches (TDM seed 15, bot 3, 14 s). The flag in the gym only sends more bots that way. To see it: CTF seed 3, bot 1, 147 to 159 s.
 
 ## `washstand-pairs` on the finished copy
 
@@ -88,4 +107,4 @@ Athletics' list for the cadet rooms' washstands (`docs/verify/2026-12-24-stj-ath
 
 ## What this doesn't show
 
-Bots, not players. No pictures, no browser, no other modes. The map's own test files were not run on the finished copy. Scripts: `comb-matches.mts` (one match), `fin-table.mjs` (the tables), `fin-stuck.mjs` (who halts where).
+Bots, not players. No pictures, no browser, no other modes. The map's own test files were not run on the finished copy. Scripts: `comb-matches.mts` (one match), `fin-table.mjs` (the tables), `fin-stuck.mjs` (who halts where), `start-dm.mjs` (one start in DM), `trace.mts` (one bot, step by step), `posts.mts` (the bots' posts near a place).
