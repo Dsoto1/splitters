@@ -55,6 +55,8 @@ Seeds 1 to 16, all three modes: share of everyone's living time, bots of 32 who 
 
 Named by the rule: **`spawn_2915`**, which the gym's landing brings to the pool's side (166, -4): 7 of 121 arrivals killed within 5 s, 5.8 %. Six of the seven are in DM (6 of 15 arrivals there), five of them in the first seconds, when all 32 arrive at once. In TDM it is 1 of 26, in CTF 0 of 80. Today's named start, `spawn_2933`, goes from 5.7 to 4.2 %.
 
+**Played again, written down before (07:35 UTC):** DM on the finished copy, seeds 17 to 32. Arrivals at the opening (the first 5 s of the match) and later ones are counted apart. `spawn_2915` counts as a poor start in DM if at least 5 of its arrivals there are killed within 5 s and its share is at least three times that of all other starts, opening against opening and later against later.
+
 ## Where bots halt
 
 36 places meet the rule. Taken together they hardly add up: the stuck moments of a match are not found to be more. The ones worth a look:
