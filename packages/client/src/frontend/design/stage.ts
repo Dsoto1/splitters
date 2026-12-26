@@ -19,6 +19,8 @@ export interface StageOptions {
 
 /** The figure waits this long (ms) for its painting, so that the painting is there first; then it stands on the navy. */
 const PAINTING_MS = 600;
+/** Two paintings come at least this long (ms) apart: going through many of them fast is no flicker (docs/LOOK.md, "Reduce flashing"). */
+const CALM_MS = 400;
 /** A look without a painting is looked at this long (ms) before its close-up is drawn: going through many draws none. */
 const REST_MS = 350;
 /** How fast a turn button or key turns the figure (radians/s, slowing to a stop); a flick turns it at most this fast. */
@@ -44,6 +46,8 @@ export class Stage {
   private size = '';
   private gone = false;
   private look = '';
+  /** When the last painting came. */
+  private came = -CALM_MS;
 
   constructor(private readonly o: StageOptions) {
     this.box = el('div', { class: 'c-stage' }, el('div', { class: 'c-dusk' }), el('div', { class: 'c-art' }, this.paint, this.still), el('div', { class: 'c-ring' }), this.view, this.body, this.turning());
@@ -102,8 +106,12 @@ export class Stage {
     const img = new Image();
     img.src = url;
     const ready = img.decode().then(
-      () => {
-        if (this.look === look) this.paint.style.backgroundImage = `url("${url}")`;
+      async () => {
+        const early = this.came + CALM_MS - performance.now();
+        if (early > 0) await new Promise((r) => setTimeout(r, early));
+        if (this.look !== look) return;
+        this.came = performance.now();
+        this.paint.style.backgroundImage = `url("${url}")`;
       },
       () => undefined,
     );

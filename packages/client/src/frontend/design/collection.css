@@ -17,6 +17,7 @@
 }
 #menu .tt-design .c-main > :is(.c-top, .c-tabs, .c-foot) { position: relative; z-index: 1; flex: none; width: var(--c-list); }
 #menu .tt-design .c-top { height: calc(var(--u) * 120.8); }
+#menu .tt-design .c-top .d-kicker { position: relative; top: calc(var(--u) * 1.6); }
 #menu .tt-design .c-top .d-title { font-size: min(calc(var(--u) * 71.1), 4.7vw); }
 
 /* ---- Characters and Armory; at the line's end the search, Favourites only, how many are listed */
@@ -26,7 +27,7 @@
 #menu .tt-design .c-tab + .c-tab { padding-left: calc(var(--u) * 22.9); }
 #menu .tt-design .c-tab:hover { color: var(--d-text); }
 #menu .tt-design .c-tab.on { color: var(--d-navy); background: var(--d-cyan); clip-path: polygon(calc(var(--u) * 10.4) 0, 100% 0, calc(100% - var(--u) * 10.4) 100%, 0 100%); cursor: default; }
-#menu .tt-design .c-tab > span { position: relative; top: calc(var(--d-low) * 0.5); }
+#menu .tt-design .c-tab > span { position: relative; top: calc(var(--d-low) * 0.5 - var(--u) * 1.7); }
 #menu .tt-design .c-tabs .d-find { margin: 0 calc(var(--u) * 4) 0 auto; }
 #menu .tt-design .c-tabs .d-search + .d-find { padding-left: calc(var(--u) * 6); }
 #menu .tt-design .c-count { order: 3; flex: none; font: 700 max(var(--d-min), calc(var(--u) * 18.5)) / 1 var(--d-cond); letter-spacing: 0.046em; margin-right: -0.046em; text-transform: uppercase; white-space: nowrap; color: var(--d-quiet); }
@@ -125,7 +126,7 @@
 #menu .tt-design .c-early .c-view { visibility: hidden; }
 /* Turning it: the whole stage takes the drag (the list lies over its left side); the words and the two signs stand under the ring. */
 #menu .tt-design .char-spin { position: absolute; inset: 0; display: block; }
-#menu .tt-design .spin-bar { position: absolute; left: 76.2%; top: 92.4%; translate: -50% -50%; display: flex; align-items: center; gap: calc(var(--s) * 24 + 14px - 21px); padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; }
+#menu .tt-design .spin-bar { position: absolute; left: 76.2%; top: 92.2%; translate: -50% -50%; display: flex; align-items: center; gap: calc(var(--s) * 30.5 - 7px); padding: 0; border: 0; border-radius: 0; background: none; opacity: 1; }
 #menu .tt-design .spin-label { display: block; font: 700 max(12px, calc(var(--s) * 18)) / 1 var(--d-cond); letter-spacing: 0.085em; text-transform: uppercase; white-space: nowrap; color: var(--d-text); }
 #menu .tt-design .spin-btn { display: grid; place-items: center; width: 42px; height: 42px; color: var(--d-cyan); }
 #menu .tt-design .spin-btn:hover { color: var(--d-text); }
@@ -242,6 +243,7 @@ html.touch #menu .tt-design .char-fav.on { opacity: 1; }
 @media (max-width: 679.98px) {
   #menu .tt-design .c-main { --c-n: 3; --c-gap: 6.6px; --c-row: 6.8px; --c-list: calc(100vw - 26.6px); --s: calc(100vw / 390 * 0.62); --c-wide: calc(100vw - 28px - 46px); display: block; padding: 21.6px 13.3px 0; }
   #menu .tt-design .c-top { height: 67.4px; }
+  #menu .tt-design .c-top .d-kicker { top: 0; }
   #menu .tt-design .c-top .d-title { margin-top: 7px; font-size: 35.3px; }
   #menu .tt-design .c-tabs { height: 44px; }
   #menu .tt-design .c-tabs nav { margin-left: 0; }

@@ -227,6 +227,28 @@ describe('who is shown', () => {
     expect(behind()).toBe('');
     expect(one('.c-stage').classList.contains('painted')).toBe(false);
   });
+  it('goes from painting to painting without a flicker, however fast: the next one 0.4 s after the last at the soonest', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      const behind = () => one('.c-paint').style.backgroundImage;
+      const came: number[] = [];
+      // (Ten changes in a second, for three; each painting is there the moment it is asked for.)
+      for (let t = 0; t < 3000; t += 10) {
+        if (t % 100 === 0) {
+          press(tile(t % 200 ? JUNO : RIO));
+          expect(behind()).toBe('');
+          paintings.at(-1)!.there();
+        }
+        const dark = !behind();
+        await vi.advanceTimersByTimeAsync(t % 100 === 0 ? 0 : 10);
+        if (dark && behind()) came.push(performance.now());
+      }
+      expect(came.length).toBeGreaterThan(3);
+      expect(Math.min(...came.slice(1).map((t, i) => t - came[i]!))).toBeGreaterThanOrEqual(400);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('the list', () => {
