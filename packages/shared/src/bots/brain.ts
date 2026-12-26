@@ -473,6 +473,15 @@ const CONCEAL_SPOT = 4;
 const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
+/** Moved less than this (m) over that window while going somewhere: stuck. */
+const STUCK_M = 0.6;
+/**
+ * Lying down or crouched it goes slower than that on purpose (a sniper crawls back to its post at 0.57 m/s): stuck only
+ * under this share of the pace it means to go (the rest is room for a slope, or a wall it brushes along).
+ */
+const STUCK_LOW_SHARE = 0.25;
+/** Further than this (m) off the post it holds (a fight, a grenade), it walks back by its route; nearer it creeps straight back. */
+const POST_CREEP_M = 4;
 /** How long a place where a bot jammed again and again is closed to it (s), and how wide when nothing it knows of stands there (m). */
 const JAM_SHUT = 30;
 const JAM_R = 1.1;
@@ -2569,6 +2578,12 @@ export class BotBrain {
         return { moveYaw, stance: 0, moveScale: 1 };
       }
     }
+    // Well off the spot it holds, or with something between them (a wall it fought round): on its feet, by its route.
+    // (Straight back on its belly it pushed along the wall, or crawled for a minute.)
+    if (d > POST_CREEP_M || (d > 1.2 && !view.nav.walkable(me, spot.pos))) {
+      const moveYaw = this.followPathTo(view, spot.pos, false);
+      if (moveYaw !== null) return { moveYaw, stance: 0, moveScale: 1 };
+    }
     const sweepWide = p.kind === 'sniper' ? 0.35 : 0.7;
     // (A shot at it from anywhere, and for a camper a remembered enemy within the spot's view: watched instead
     // (memory.ts). A sniper otherwise keeps to its lane: looking off it at old sightings cost its scoped kills.)
@@ -4275,7 +4290,7 @@ export class BotBrain {
     // foot, a hop is what gets you on or off it.)
     // (Strafing on the spot in a fight isn't being stuck: its runs reverse when something stops them, updateStrafe; a
     // stuck recovery there only threw away its cover and route. Going somewhere, or backing off, is judged.)
-    if ((this.checkStuck(view, this.meantToMove && (moveYaw !== null || backOff)) && (!me.climbing || me.grounded)) || this.jumpNext) {
+    if ((this.checkStuck(view, this.meantToMove && (moveYaw !== null || backOff), STANCES[stance].speed * PLAYER.runSpeed * Math.min(1, hypot(forward, right))) && (!me.climbing || me.grounded)) || this.jumpNext) {
       buttons |= BUTTON_JUMP;
       this.jumpNext = false;
     }
@@ -8705,8 +8720,8 @@ export class BotBrain {
     return splash <= 0 || horizontalDistance(view.self.pos, at) > splash + PLAYER.radius + POP_SPLASH_MARGIN;
   }
 
-  /** Detect lack of progress while trying to move; repath and hop when stuck. */
-  private checkStuck(view: BotWorldView, moving: boolean): boolean {
+  /** Detect lack of progress while trying to move at `pace` (m/s, in its stance); repath and hop when stuck. */
+  private checkStuck(view: BotWorldView, moving: boolean, pace: number): boolean {
     const pos = view.self.pos;
     if (!moving) {
       this.stuckCheck = null;
@@ -8718,7 +8733,9 @@ export class BotBrain {
       return false;
     }
     if (view.tick - this.stuckCheck.tick < STUCK_WINDOW_TICKS) return false;
-    const progressed = horizontalDistance(pos, this.stuckCheck.pos) > 0.6 || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
+    const low = (view.self.stance ?? 0) > 0;
+    const enough = low ? Math.min(STUCK_M, Math.max(UNWEDGE_STILL_M, (pace * STUCK_LOW_SHARE * STUCK_WINDOW_TICKS) / TICK_RATE)) : STUCK_M;
+    const progressed = horizontalDistance(pos, this.stuckCheck.pos) > enough || Math.abs(pos.y - this.stuckCheck.pos.y) > 0.5;
     // Not slowed but held: it pushed for the whole window and moved next to nothing.
     const held = horizontalDistance(pos, this.stuckCheck.pos) < UNWEDGE_STILL_M && Math.abs(pos.y - this.stuckCheck.pos.y) < UNWEDGE_STILL_M;
     this.frozenWindows = held ? this.frozenWindows + 1 : 0;
