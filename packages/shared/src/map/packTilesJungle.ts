@@ -548,9 +548,9 @@ function otherTiles(): TileDefinition[] {
         [-3.8, -3.6, -3.6, 3.6],
         [3.6, -3.6, 3.8, 3.6],
       ].map(([x0, z0, x1, z1]) => plank(b(x0!, 7.0, z0!, x1!, 8.1, z1!))),
-      // Rope lashings at the joints, cross braces (visual).
+      // Rope lashings at the joints; X-braces between the posts on the north and south sides, above head height (the Medieval Watchtower's) (visual).
       ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([sx, sz]) => [3.4, 6.8].map((y) => ropeT(sx! * 3.6 - 0.26, y, sz! * 3.6 - 0.26, sx! * 3.6 + 0.26, y + 0.25, sz! * 3.6 + 0.26))),
-      ...[-1, 1].map((s) => ({ ...trim(-3.5, 1.0, s * 3.62 - 0.06, 3.5, 6.0, s * 3.62 + 0.06, 'pbr_walnut', '#8a7458'), roll: s * 0.7 })),
+      ...[-1, 1].flatMap((s) => [-1, 1].map((d) => bark(tilted(0, 4.8, s * 3.6, [Math.hypot(7.2, 3.2), 0.2, 0.12], { roll: d * Math.atan2(3.2, 7.2), kind: 'trim' })))),
       // The thatch: courses stepping in to a peak.
       ...Array.from({ length: 6 }, (_, i) => {
         const r = 3.95 - i * 0.62;
