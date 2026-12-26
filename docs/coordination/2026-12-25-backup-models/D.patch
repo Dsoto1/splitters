@@ -220,7 +220,7 @@ index b5a19f7ea..0a7347c39 100644
 +  }
    if (path === 'procedural/frag') {
 diff --git a/packages/client/src/content/standInShapes.ts b/packages/client/src/content/standInShapes.ts
-index a20043112..ec850d11f 100644
+index a8db0846b..dfbff7b5b 100644
 --- a/packages/client/src/content/standInShapes.ts
 +++ b/packages/client/src/content/standInShapes.ts
 @@ -1,2 +1,2 @@
@@ -239,7 +239,7 @@ index a20043112..ec850d11f 100644
 -export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c' };
 +export const SHAPE_TONES: Readonly<Record<ShapeBox['tone'], string>> = { body: '#3a3e44', metal: '#5a6068', grip: '#26282c', hull: '#8f959c', dark: '#30343a' };
  
-@@ -127 +129,44 @@ export function weaponShape(def: Shaped): ShapeBox[] {
+@@ -139 +141,44 @@ export function weaponShape(def: Shaped): ShapeBox[] {
  }
 +
 +/** A vehicle's stand-in: its boxes, and where its turning gun turns (MountDef.turret). */
@@ -325,7 +325,7 @@ index 9f40d27e6..ee81ae9c6 100644
 +        .map((c) => /(?:guns|vehicles|turrets)\/[\w.]+glb|procedural\/(?:shape\/core\.[a-z0-9]+(?:_(?:shield|rockets))?|hull\/\w+?(?=_(?:hull|nose|skirt|lamp|tail|fin|turretBody|gun$))|\w+)/.exec(`${c.name} ${(c as { sourceMesh?: { name: string } }).sourceMesh?.name ?? ''}`)?.[0] ?? '')
          .filter(Boolean),
 diff --git a/packages/client/test/standInShapes.test.ts b/packages/client/test/standInShapes.test.ts
-index 93cfe8891..94eaa4d78 100644
+index c2886c622..81748f205 100644
 --- a/packages/client/test/standInShapes.test.ts
 +++ b/packages/client/test/standInShapes.test.ts
 @@ -6,7 +6,9 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -341,7 +341,7 @@ index 93cfe8891..94eaa4d78 100644
 +import { mountShape, weaponShape } from '../src/content/standInShapes.ts';
 +import { createMountNode, mountTurret } from '../src/game/mountVisuals.ts';
  import { muzzlePoint } from '../src/game/muzzlePoint.ts';
-@@ -120 +122,62 @@ describe("a weapon's stand-in is made in code", () => {
+@@ -122 +124,62 @@ describe("a weapon's stand-in is made in code", () => {
  });
 +
 +describe("a vehicle's stand-in is a hull made from its own box", () => {

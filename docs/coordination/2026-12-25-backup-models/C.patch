@@ -788,6 +788,38 @@ index ae8bbeea0..b5a19f7ea 100644
 +    box('lever', [0.014, 0.075, 0.006], [0, 0.016, 0.04], steel);
 +  }
    if (path === 'procedural/spear') {
+diff --git a/packages/client/src/content/standInShapes.ts b/packages/client/src/content/standInShapes.ts
+index a20043112..a8db0846b 100644
+--- a/packages/client/src/content/standInShapes.ts
++++ b/packages/client/src/content/standInShapes.ts
+@@ -25,3 +25,10 @@ const SIGHT = 0.022;
+ type P3 = readonly [number, number, number];
+-type Shaped = Pick<WeaponDefinition, 'category' | 'kind' | 'guard'> & { view: Pick<WeaponDefinition['view'], 'hold' | 'muzzleAt' | 'modelScale'> };
++type Shaped = Pick<WeaponDefinition, 'category' | 'kind' | 'guard'> & { view: Pick<WeaponDefinition['view'], 'model' | 'hold' | 'muzzleAt' | 'modelScale'> };
++
++/** A gun on a stand has no hands or muzzle to go by: how low, high, far back and far forward its own model reaches, and half its width (m). */
++const STANDS: Readonly<Record<string, readonly [low: number, high: number, back: number, front: number, side: number]>> = {
++  'guns/arc_cannon_turret.glb': [-0.61, 0.61, -0.59, 0.9, 0.41],
++  'guns/sentry_turret.glb': [-0.31, 0.31, -0.74, 0.55, 0.37],
++  'guns/tripod_mg.glb': [-0.32, 0.32, -0.47, 1.02, 0.5],
++};
+ 
+@@ -60,6 +67,11 @@ export function weaponShape(def: Shaped): ShapeBox[] {
+     // A gun on a stand (turrets, sentries).
+-    add('body', 'body', [0.16, 0.17, 0.36], [0, 0.04, -0.12]);
+-    tube('barrel', 'metal', 0.05, 0.05, 0.05, 0.54);
+-    add('post', 'metal', [0.06, 0.26, 0.06], [0, -0.17, -0.1]);
+-    add('foot', 'grip', [0.3, 0.03, 0.3], [0, -0.29, -0.1]);
++    const [low, high, back, front, side] = STANDS[def.view.model] ?? [-0.3, 0.13, -0.3, 0.54, 0.15];
++    const tall = high - low;
++    const thick = tall * 0.38;
++    const line = high - thick / 2;
++    const nose = back + (front - back) * 0.6;
++    add('body', 'body', [side * 0.8, thick, nose - back], [0, line, (nose + back) / 2]);
++    tube('barrel', 'metal', thick * 0.36, line, nose - 0.02, front);
++    add('post', 'metal', [side * 0.4, tall - thick, side * 0.4], [0, low + (tall - thick) / 2, 0]);
++    add('foot', 'grip', [side * 1.8, tall * 0.08, Math.min(side * 1.8, -2 * back)], [0, low + tall * 0.04, 0]);
+     return out;
 diff --git a/packages/client/test/pieceRefused.test.ts b/packages/client/test/pieceRefused.test.ts
 index f96a9a358..67c7d53d3 100644
 --- a/packages/client/test/pieceRefused.test.ts
@@ -859,6 +891,15 @@ index 2639a1e17..9f40d27e6 100644
 +    ),
 +  ];
    const nodes = (start: string) => scene.transformNodes.filter((t) => t.name.startsWith(start) && !t.parent?.name.startsWith(start)).length;
+diff --git a/packages/client/test/standInShapes.test.ts b/packages/client/test/standInShapes.test.ts
+index 93cfe8891..c2886c622 100644
+--- a/packages/client/test/standInShapes.test.ts
++++ b/packages/client/test/standInShapes.test.ts
+@@ -86,2 +86,4 @@ describe("a weapon's stand-in is made in code", () => {
+       if (w.view.muzzleAt && w.view.hold.style !== 'melee' && max.z - min.z < (own.max.z - own.min.z) * 0.8) wrong.push(`${w.id}: ${(max.z - min.z).toFixed(2)} m long, ours ${(own.max.z - own.min.z).toFixed(2)}`);
++      // A gun on a stand is as tall and as long as ours, near enough: one finds it, and what one shoots at is there.
++      if (!w.view.muzzleAt && w.view.hold.style !== 'melee' && !w.guard) for (const k of ['y', 'z'] as const) if (max[k] - min[k] < (own.max[k] - own.min[k]) * 0.8) wrong.push(`${w.id} ${k}: ${(max[k] - min[k]).toFixed(2)} m, ours ${(own.max[k] - own.min[k]).toFixed(2)}`);
+       const triangles = node.getChildMeshes().reduce((n, m) => n + m.getTotalIndices() / 3, 0);
 diff --git a/packages/shared/src/content/weapons.generated.ts b/packages/shared/src/content/weapons.generated.ts
 index 2181a3647..96eb8f747 100644
 --- a/packages/shared/src/content/weapons.generated.ts

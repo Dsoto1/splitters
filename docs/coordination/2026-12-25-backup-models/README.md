@@ -1,6 +1,6 @@
 # Backup models of weapons and vehicles: what the two old packs still do
 
-25 December 2026, Architecture session, for lane B's lead. A list only: no model built, no code or content changed.
+25 December 2026, Architecture session, for lane B's lead. This page is the list from before the work; what was built since is in [BUILT.md](BUILT.md).
 Read on main `811eeb23c` (content tables resolved by a script; loader read), and counted on a build of it: Iron Tide in software Chromium.
 
 ## In short
