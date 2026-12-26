@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: a party mate who goes idle in a free-for-all keeps the friendly name, marker and scoreboard mark.
 - Fixed: an idle player, a bot playing for them, counts when the next map or the vote's maps are picked for the number of people here, and in the host's team counts; a map too small for everyone could come up.
 - St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.
 - MapMaker: the Painted Doors are in smooth gloss paint; on High the old one looked like scratched velvet.
