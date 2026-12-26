@@ -161,6 +161,49 @@ describe('what rests on things to either side of it, with nothing under its midd
   });
 });
 
+describe('what a solid plant carries (LOGS-ON-LOGS, 2026-12-26: the hurdles of a drill course)', () => {
+  const LOG = 'env.deadwood.log';
+  /** On the open ground; each log lies as deep in the one under it as round logs do. */
+  const stack = (scale: number, x = 20): PropEntity[] =>
+    [0, 1, 2].map((i) => ({ ...prop(`log_${i}`, LOG, [x, -0.18 + i * 0.44 * scale, 0], i % 2 ? Math.PI : 0), scale }));
+  const across = (y: number, ...z: number[]): PropEntity[] => [...z.map((at, i) => ({ ...prop(`foot_${i}`, LOG, [30, -0.18, at], Math.PI / 2), scale: 0.7 })), { ...prop('beam', LOG, [30, y, 0]), scale: 1.35 }];
+
+  it('logs on logs, small and big, and one across two others do not float; neither button moves them', () => {
+    for (const d of [house(...stack(1)), house(...stack(1.2)), house(...stack(2.5)), house(...across(0.12, -0.95, 0.95))]) {
+      expect(floats(d)).toEqual([]);
+      expect(settlePropsCommand(d, undefined, supportBoxes(played(d)))).toMatchObject({ after: [] });
+      expect(settlePropsCommand(d, d.entities.map((e) => e.id), supportBoxes(played(d)))).toMatchObject({ after: [] });
+    }
+  });
+
+  it('nor does a crate on a boulder, wherever the boulder is turned', () => {
+    const rock = getProp('env.rock.slab')!;
+    for (const yaw of [0, 0.7, 2]) {
+      const base = { ...prop('rock', rock.id, [20, -0.18, 0], yaw), scale: 1.5 };
+      const top = supportBoxes(played(house(base))).find((b) => b.sourceId === 'rock')!.max[1];
+      expect(top).toBeGreaterThan(0.1);
+      expect(floats(house(base, prop('crate', 'kit.crate.wood', [20, top, 0])))).toEqual([]);
+    }
+  });
+
+  it('beside it, too high over it, or over what one walks through (a fern), a thing floats and comes down', () => {
+    const d = house(...stack(1), prop('beside', 'kit.crate.wood', [21.2, 0.3, 0]), prop('end', 'kit.crate.wood', [20, 0.3, 2]), prop('fern', 'env.fern.bracken', [40, -0.18, 0]), prop('over', 'kit.crate.wood', [40, 0.3, 0]), ...across(0.9, -0.95, 0.95));
+    expect(floats(d)).toEqual(['beside', 'end', 'over', 'beam']);
+    const after = settled(d);
+    for (const id of ['beside', 'end', 'over']) expect(at(after, id)[1], id).toBe(-0.18);
+    for (const id of ['log_1', 'log_2']) expect(at(after, id), id).toEqual(at(d, id));
+  });
+
+  it('a log across one other alone would tip: it floats', () => {
+    expect(floats(house(...across(0.12, -0.95)))).toEqual(['beam']);
+  });
+
+  it('the trunk of a tree carries nothing beside it, and its crown holds nothing up', () => {
+    const d = house(prop('oak', 'env.broadleaf.oak', [20, -0.18, 0]), prop('crate', 'kit.crate.wood', [21.5, 1, 0]));
+    expect(floats(d)).toEqual(['crate']);
+  });
+});
+
 describe('what floats comes down onto what is under it', () => {
   it('not onto what lies buried there: a crate a little over the lawn is bedded into the lawn', () => {
     for (const top of [-0.17, -0.25]) {

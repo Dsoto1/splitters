@@ -1,8 +1,9 @@
 import { getProp } from '../content/props.ts';
-import { envTilts, getEnvSpecies, isEnvModel } from '../content/environment.ts';
+import { envTilts, envVariant, getEnvSpecies, isEnvModel, type EnvSpeciesData, type EnvVariantData } from '../content/environment.ts';
 import type { Vec3 } from '../math.ts';
 import { coreCatalog, type TileCatalog } from './catalog.ts';
-import { blockBoxes, boxFootprint, buildMapGeometry, propBoxes, type WorldBox } from './geometry.ts';
+import { environmentPlacements, placementShapes } from './environment.ts';
+import { blockBoxes, boxFootprint, buildMapGeometry, propBoxes, yawXZ, type WorldBox } from './geometry.ts';
 import { withPathsLaid } from './paths.ts';
 import { PLAYER } from '../sim/constants.ts';
 import type { LightEntity, LightFixture, MapDocument, PropEntity } from './schema.ts';
@@ -143,9 +144,67 @@ export function underfoot(boxes: readonly WorldBox[], e: Pick<PropEntity, 'id' |
     .sort((a, b) => off(a) - off(b));
 }
 
-/** Everything a prop can stand on: floors, blocks and other props (a set piece's floors: only of the map with its set pieces expanded). */
+/** Everything a prop can stand on: floors, blocks, other props and solid plants (a set piece's floors: only of the map with its set pieces expanded). */
 export function supportBoxes(map: MapDocument): WorldBox[] {
-  return [...buildMapGeometry(map), ...blockBoxes(map), ...blockBoxes(map, true), ...propBoxes(map), ...propBoxes(map, true)];
+  return [...buildMapGeometry(map), ...blockBoxes(map), ...blockBoxes(map, true), ...propBoxes(map), ...propBoxes(map, true), ...plantBoxes(map)];
+}
+
+/** A box about a plant's own place, before its scale and turn. */
+type Stand = Pick<WorldBox, 'min' | 'max'>;
+const stands = new WeakMap<EnvVariantData, readonly Stand[]>();
+
+/** How high a round-shaped body of these corners (flat xyz) is over a place: the highest triangle between any three of them there. */
+function heightOver(p: readonly number[], x: number, z: number): number {
+  let best = -Infinity;
+  for (let i = 0; i < p.length; i += 3) {
+    for (let j = i + 3; j < p.length; j += 3) {
+      for (let k = j + 3; k < p.length; k += 3) {
+        const [ax, az, bx, bz] = [p[j]! - p[i]!, p[j + 2]! - p[i + 2]!, p[k]! - p[i]!, p[k + 2]! - p[i + 2]!];
+        const area = ax * bz - bx * az;
+        if (Math.abs(area) < 1e-9) continue;
+        const u = ((x - p[i]!) * bz - bx * (z - p[i + 2]!)) / area;
+        const v = (ax * (z - p[i + 2]!) - (x - p[i]!) * az) / area;
+        if (u >= 0 && v >= 0 && u + v <= 1) best = Math.max(best, p[i + 1]! + u * (p[j + 1]! - p[i + 1]!) + v * (p[k + 1]! - p[i + 1]!));
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * What a species' solid shapes (map/environment.ts) offer to stand on: a box round each, as high as the shape is over the
+ * box's middle, for a log is thicker at one end and a boulder is round. Not limbs, which only stop shots, nor a cliff.
+ */
+function plantStands(species: EnvSpeciesData, v: EnvVariantData): readonly Stand[] {
+  const kept = stands.get(v);
+  if (kept) return kept;
+  const out: Stand[] = [];
+  for (const sh of placementShapes({ id: '', kind: 'prop', model: species.id, variant: v.index, position: [0, 0, 0], yaw: 0, scale: 1, solid: true, tint: null }, species)) {
+    if (sh.blocks !== 'all' || sh.kind === 'mesh') continue;
+    const points = sh.kind === 'hull' ? sh.points : [sh.a, sh.b].flatMap(([x, y, z]) => [x - sh.r, y - sh.r, z - sh.r, x + sh.r, y + sh.r, z + sh.r]);
+    const along = (axis: number) => points.filter((_, i) => i % 3 === axis);
+    const [xs, ys, zs] = [along(0), along(1), along(2)];
+    const min: Stand['min'] = [Math.min(...xs), Math.min(...ys), Math.min(...zs)];
+    const max: Stand['max'] = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
+    if (sh.kind === 'hull') max[1] = Math.max(min[1], heightOver(points, (min[0] + max[0]) / 2, (min[2] + max[2]) / 2));
+    out.push({ min, max });
+  }
+  stands.set(v, out);
+  return out;
+}
+
+/** The solid plants of a map as boxes, scaled and turned with them. */
+function plantBoxes(map: MapDocument): WorldBox[] {
+  return environmentPlacements(map).flatMap(({ e, species }) =>
+    plantStands(species, envVariant(species, e.variant)).map(({ min, max }): WorldBox => {
+      const [px, py, pz] = e.position;
+      const s = e.scale;
+      const [x, z] = yawXZ(((min[0] + max[0]) / 2) * s, ((min[2] + max[2]) / 2) * s, e.yaw);
+      const hw = ((max[0] - min[0]) / 2) * s;
+      const hd = ((max[2] - min[2]) / 2) * s;
+      return { min: [px + x - hw, py + min[1] * s, pz + z - hd], max: [px + x + hw, py + max[1] * s, pz + z + hd], kind: 'prop', sourceId: e.id, yaw: e.yaw };
+    }),
+  );
 }
 
 /** Side of a cell of the lookup below (metres). */
@@ -223,7 +282,7 @@ function shared(shape: readonly [number, number][], into: readonly [number, numb
  */
 export function restsAcross(places: BoxesByPlace, e: Pick<PropEntity, 'id' | 'model' | 'position' | 'scale'>, bed: number): boolean {
   const def = getProp(e.model);
-  if (!def?.collision) return false;
+  if (!def || (!def.collision && !isEnvModel(e.model))) return false;
   const [x, , z] = e.position;
   const boxes = places.round(x, z, (Math.hypot(def.size[0], def.size[2]) * e.scale) / 2 + 0.1);
   // (What slopes carries nothing here: a box's top and underside are read as if it lay level.)
