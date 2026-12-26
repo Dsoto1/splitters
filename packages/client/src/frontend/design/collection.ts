@@ -188,6 +188,7 @@ export function collection(o: CollectionOptions): CollectionPage {
       stage.leave();
       list.leave();
       bar.none();
+      o.portraits.rest();
     },
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;

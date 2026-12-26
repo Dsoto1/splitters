@@ -33,6 +33,8 @@ const SIZE = 256;
  * portrait's middle where the paintings have their faces: so far from the picture's own middle, in halves of it (43 % across, 40 % down).
  */
 const STILL = { width: 960, height: 731, x: -0.14, y: 0.2 };
+/** Close-ups drawn before what they have loaded goes again. A look's model is about 8 MB on the graphics card, and a library never lets go of one. */
+const STILLS = 6;
 
 /**
  * A look's own portrait framing, where the default (head and shoulders, three-quarter from its left, framed from the
@@ -131,6 +133,9 @@ export class PortraitRenderer {
   private queue: Promise<unknown> = Promise.resolve();
   private models: Promise<ModelLibrary> | null = null;
   private stageToken = 0;
+  /** Draws the close-ups (still) in a scene of its own, which can be thrown away, and how many it has drawn. */
+  private closeUps: PortraitRenderer | null = null;
+  private drawn = 0;
 
   constructor(engine: AbstractEngine) {
     this.scene = new Scene(engine);
@@ -195,16 +200,30 @@ export class PortraitRenderer {
 
   /**
    * A look's close-up for behind its live figure on the character page's stage (design/stage.ts), where it has no painting: posed and seen as
-   * in its portrait, in the wide picture STILL says. Drawn anew each time, and nothing of it kept. Null: no longer `wanted` (asked before
-   * each step that takes a while), or a device whose memory a second copy of the model would strain (an iPhone, 2 GB and less).
+   * in its portrait, in the wide picture STILL says. Drawn anew each time. Null: no longer `wanted` (asked before each step that takes a
+   * while), or a device whose memory a second copy of the model would strain (an iPhone, 2 GB and less).
    */
   still(look: string, wanted: () => boolean): Promise<Blob | null> {
     if (thisDevice().gpuBudgetMB === IPHONE_BUDGET_MB) return Promise.resolve(null);
     return this.run(async () => {
       if (!wanted()) return null;
       await loadFramings();
-      return this.render(look, savedFraming(look) ?? undefined, async (meshes) => (wanted() ? this.wide(meshes, wanted) : null));
+      if (this.drawn >= STILLS) this.clear();
+      this.drawn++;
+      const r = (this.closeUps ??= new PortraitRenderer(this.scene.getEngine()));
+      return r.render(look, savedFraming(look) ?? undefined, async (meshes) => (wanted() ? r.wide(meshes, wanted) : null));
     });
+  }
+
+  /** The character page goes: nothing its close-ups loaded stays on the graphics card. */
+  rest(): void {
+    void this.run(async () => this.clear());
+  }
+
+  private clear(): void {
+    this.closeUps?.dispose();
+    this.closeUps = null;
+    this.drawn = 0;
   }
 
   /** `framing`: the owner's (or a tried one); left out, the automatic framing. `draw`: what makes the picture once the camera stands (the portrait's square). */
@@ -504,6 +523,7 @@ export class PortraitRenderer {
   }
 
   dispose(): void {
+    this.clear();
     this.scene.dispose();
   }
 }

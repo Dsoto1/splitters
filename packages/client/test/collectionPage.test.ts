@@ -67,7 +67,7 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
     back: { label: 'Home', tip: '', go: none },
     player: { name: 'Player', level: 1, picture: Promise.resolve(''), open: none },
     scene,
-    portraits: { get: (look: string) => Promise.resolve(`portrait:${look}`), still: () => Promise.resolve(null) },
+    portraits: { get: (look: string) => Promise.resolve(`portrait:${look}`), still: () => Promise.resolve(null), rest: none },
     sections: SECTIONS,
     yours: BALAM,
     shown: null,
