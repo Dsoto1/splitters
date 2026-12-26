@@ -9,6 +9,7 @@ import { loadEnvModel, partMesh, type EnvModel } from './envModels.ts';
 import { lookSets, speciesOfFile } from './envLooks.ts';
 import { ENV_LOOK_KIND } from './envMaterials.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { copiesChanged, tellThinCopies, WIND_PAD } from '../game/sideCopies.ts';
 import { spanOf, squareIn, type Span } from '../squares.ts';
 import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
 
@@ -382,6 +383,7 @@ export class EnvironmentVisuals {
       }
       for (const mesh of b.meshes) {
         mesh.setEnabled(count > 0);
+        copiesChanged(mesh);
         if (!count) continue;
         mesh.thinInstanceCount = count;
         mesh.thinInstanceBufferUpdated('matrix');
@@ -427,6 +429,7 @@ export class EnvironmentVisuals {
       const mesh = tpl.clone(`env_${species}${set ? set.files.slice(1).map((f) => `+${f.slice(f.lastIndexOf('.', f.length - 5) + 1, -4)}`).join('') : ''}_l${level}_p${pi}_${sector}`, null, true)!;
       mesh.makeGeometryUnique();
       mesh.thinInstanceSetBuffer('matrix', buffer, 16, false);
+      tellThinCopies(mesh, buffer, WIND_PAD);
       if (looks) mesh.thinInstanceSetBuffer(ENV_LOOK_KIND, looks, 1, false);
       mesh.freezeWorldMatrix();
       mesh.doNotSyncBoundingInfo = true;

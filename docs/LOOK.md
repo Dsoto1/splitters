@@ -1320,7 +1320,7 @@ the scenes its moments need:
 | `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
-| `flashing14` | | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak |
+| `flashing14` | | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak; and `loadfade` (`cover`, loadingFadeScene): the loading screen's fade into the view of a white wall in the sun, the whole page as seen, held to the limits and to lines A and B with the setting on |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
@@ -1331,6 +1331,13 @@ With the setting on, no single brightening or darkening within 0.25 s may take h
 relative luminance or more with its bright end at 0.7 or brighter (A, a white-out), or 80 % of it by 0.25 or more (B, a
 wide fade), however rarely it comes (`WHITE_LIMITS`, `e2e/flicker.mjs`). With it off the same is only logged
 (`FLICKER-WHITE` lines).
+
+**The loading screen into the first view.** With the setting on it fades out in 0.8 s (0.35 s off), on a curve no quarter
+second of which holds half the change (`ease-out`; style.css `html.calm #loading-screen.ls-out`, `LOADING_FADE_MS`): in
+0.35 s, out of near black into Mercy Ward's white corridor on Low, it took 80 % of the view 0.32 brighter, over line B.
+**Respawns and rounds that start** cut straight to the new view and need no easing: every start of the 67 public maps was
+counted against that map's dark views (2,096 starts, High and Low, 2026-12-26) and none crosses line A or B in play; Mercy
+Ward on Low comes closest, 0.24 of B's 0.25 (docs/coordination/2026-12-26-flicker-starts).
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
