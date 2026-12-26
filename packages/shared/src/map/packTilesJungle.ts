@@ -743,7 +743,7 @@ function otherTiles(): TileDefinition[] {
       carved(b(2.35, 0.4, -2.65, 3.05, 2.6, -1.95)),
       stone(tilted(0.6, 0.4, -1.8, [1.6, 0.8, 0.8], { yaw: 0.5 }), '#b8b8a0'),
       // An overgrown beam from the west wall to the north wall's high end, vines and roots.
-      paint(tilted(-2.3, 3.3, 1.2, [3.6, 0.35, 0.35], { yaw: -0.7, kind: 'trim' }), 'oak_beam', '#5a5a40'),
+      paint(tilted(-2.3, 3.3, 1.2, [3.6, 0.35, 0.35], { yaw: -0.7, kind: 'trim' }), 'mossy_planks', '#a09684'),
       ...vines('x', 1.25, -3.0, -1.6, 3.2, 81, 3, 0.08),
       bark(tilted(-2.6, 0.3, 2.4, [2.4, 0.4, 0.5], { yaw: 0.8, roll: 0.15, kind: 'trim' })),
       bark(tilted(-3.2, 0.3, -2.4, [0.4, 0.35, 2.2], { yaw: 0.3, kind: 'trim' })),

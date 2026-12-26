@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The wooden beam over the Overgrown Ruins, a piece of the jungle kit, looks like dark weathered wood. It came out as a black plate.
 - MapMaker: a tile's card offers paint only for the surfaces the tile shows; before, most tiles listed walls, pillars or trim they don't have, and a stairwell's rails were missing.
 - MapMaker: publishing an older copy of an official map really puts it live; before, it said "Published" while the game went on with its newer version.
 - MapMaker: a house whose basement you drew first takes no plinth, like one with a dug basement; before, the base was laid under the basement and its doors stood in the air.

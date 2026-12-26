@@ -77,6 +77,18 @@ describe('Jungle Ruins refresh tiles', () => {
     for (const m of ['core.carved_stone', 'core.relief_stone', 'core.mossy_stone', 'core.temple_inlay']) expect(mats.has(m), m).toBe(true);
   });
 
+  it('the beam over the overgrown ruins reads as weathered wood, not as a black plate', () => {
+    const beam = coreCatalog.get('jungle.overgrown_ruin')!.solids.filter((b) => b.kind === 'trim' && b.yaw === -0.7);
+    expect(beam).toHaveLength(1);
+    const { material, tint } = beam[0]!.surface!;
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    expect(coreMaterials.get(material)!.surface).toMatch(/wood/);
+    const [r, g, b] = rgb(coreMaterials.get(material)!.base).map((v, i) => Math.round((v * rgb(tint!)[i]!) / 255));
+    // (As dark oak under a dark tint its brightest part was 26 of 255.)
+    expect(r!).toBeGreaterThan(60);
+    expect(r!).toBeLessThan(110);
+    expect(r! > g! && g! > b!).toBe(true);
+  });
   it('terraces stack: a terrace stair and terraces one level up stand on the ones below', () => {
     const map = makeMap([t('s', 'jungle.terrace_stair', 0, 0), t('a', 'jungle.terrace', 0, 2), t('u', 'jungle.terrace_stair', 0, 1, 1)], [[0, 0, -10]]);
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);
