@@ -9,6 +9,10 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - The box that says who downed you goes away when you are back in play even if you went down and came back while the game was behind another tab or window (before, it could stay up for the whole next life).
 - A map marked Experimental keeps its one card in the map lists when the owner publishes a new version of it; before, a second card for the same map stood beside it.
+- MapMaker: a room that joins the structure you are editing in place to a building beside it goes into that structure every time; before, your copy could vanish into the other building.
+- MapMaker answers sooner on big maps when you place, delete or undo a set piece with rooms in it, or a single room: its own work for that is about half of what it was.
+- MapMaker: Mirror sets a building that stands half a cell off the grid where its mirror image belongs; before, it landed 8 m beside it.
+- MapMaker: a building that stands half a cell off the grid turns together with the props and buildings picked with it; before, they came out metres apart.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
