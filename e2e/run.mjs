@@ -34031,10 +34031,14 @@ async function chathostFlow(browser) {
     check(opened && still === 'Friend' && (await sees(friend, 'Hosty: are you there', T(opened ? 90000 : 0))), `chat: Enter opens the box for an idle friend, the only other person, and they get the line (${opened}, ${still}, ${await lines(friend)})`);
     // The host's Kick on the friend's card (the Players card's kick).
     const fslot = await friend.evaluate(() => window.__cs.slot);
+    // (The pause menu, as in `chat`: a page with no touch screen looks at its menu only when it hears of the mouse. A host
+    // that had drawn a frame since touch play came on counted as in play, so Esc opened nothing: run 51881054459. One that
+    // hadn't has not been in play yet, and there Esc brings the menu.)
     await host.evaluate(() => {
       if (document.pointerLockElement) document.exitPointerLock();
       window.__cs.input.setTouchEngaged(true);
       window.__cs.input.setTouchEngaged(false);
+      document.dispatchEvent(new Event('pointerlockchange'));
     });
     if (await host.evaluate(() => document.getElementById('pause').hidden)) await host.keyboard.press('Escape');
     await host.waitForFunction(() => !document.getElementById('pause').hidden && document.querySelector('#pause .pause-tabs [data-tab="match"]'), null, { polling: 200, timeout: T(30000) }).catch(() => {});
