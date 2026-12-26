@@ -84,6 +84,8 @@ export interface PieceOutline {
   id?: string;
   /** A building's map bays (4 m; footprintOutline.ts buildingBays): its outline goes round them, not its cells. */
   bays?: readonly (readonly [number, number, number])[] | null;
+  /** How far over its level it stands, metres (a building on a slope, a piece with a height of its own): the outline and the ports with it. */
+  lift?: number;
   ports: readonly { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening'; closed: boolean; blocked: boolean }[];
 }
 
@@ -1627,7 +1629,8 @@ export class EditorView {
       const cells = target.kind === 'setpiece' ? pieceCells : ((t && placementCells(t)) ?? []);
       if (target.kind === 'setpiece' || cells.length > 1) {
         const bays = target.kind === 'setpiece' ? this.pieceBays?.(target.id) : null;
-        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff'));
+        const lift = target.kind === 'setpiece' ? doc.setPieces?.find((p) => p.id === target.id)?.lift : 0;
+        this.pickBoxes.push(...this.footprintLines('pickHi', bays ? bayOutline(bays, levelHeight) : footprintOutline(cells, cellSize, levelHeight), style === 'erase' ? '#ff4d4d' : '#00d1ff', lift));
         return;
       }
       for (const [x, y, z] of cells) {
@@ -1794,12 +1797,14 @@ export class EditorView {
 
   /**
    * One outline of a footprint per level (editor/footprintOutline.ts) as two meshes: solid lines where they show, and
-   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it.
+   * the same lines faint over everything, so the outline reads where walls or roofs stand in front of it. `lift`: how
+   * far over its level the piece stands (m).
    */
-  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string): Mesh[] {
+  private footprintLines(name: string, boxes: readonly OutlineBox[], hex: string, lift = 0): Mesh[] {
     if (!boxes.length) return [];
     const mats = this.lineMatsFor(hex);
-    const world = boxes.map((b) => ({ min: b.min, max: b.max, kind: 'wall', sourceId: '' }) as unknown as WorldBox);
+    const up = ([x, y, z]: OutlineBox['min']) => [x, y + lift, z];
+    const world = boxes.map((b) => ({ min: up(b.min), max: up(b.max), kind: 'wall', sourceId: '' }) as unknown as WorldBox);
     return mats.map((mat, i) => {
       const mesh = new Mesh(name, this.scene);
       boxVertexData(world).applyToMesh(mesh);
@@ -1847,7 +1852,7 @@ export class EditorView {
       if (id && meshes.length) this.selLines.set(id, meshes);
       this.outlines.push(...meshes);
     };
-    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex));
+    for (const p of pieces) lined(p.id && `setpiece:${p.id}`, this.footprintLines('outline', p.bays ? bayOutline(p.bays.map(([x, y, z]) => [x + offset[0] * k, y + offset[1] * k, z + offset[2]] as const), levelHeight) : footprintOutline(p.cells.map(shift), cellSize, levelHeight), hex, p.lift));
     const single: (readonly [number, number, number])[] = [];
     for (const t of doc.classicStructure.tiles.filter((t) => ids.has(t.id))) {
       const tc = placementCells(t) ?? [];
@@ -1861,7 +1866,7 @@ export class EditorView {
       box.isPickable = false;
       this.outlines.push(box);
     }
-    const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] })));
+    const ports = pieces.flatMap((p) => p.ports.map((q) => ({ ...q, x: q.x + offset[0], y: q.y + offset[1], z: q.z + offset[2] + (p.lift ?? 0) / levelHeight })));
     if (ports.length) this.outlines.push(this.portMarks(doc, ports, 'selPorts'));
     // (The one under the pointer stays bright.)
     const hot = this.hotSel;

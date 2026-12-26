@@ -2,6 +2,7 @@
 // Height (m) with a field and a slider, one undo step a change; a piece with rooms or stairs stands on whole levels and has
 // none; a building keeps its Placing. The card (SetPieceTools) and what runs its commands (EditorApp) are MapMaker's own.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { EditHistory, buildingDefinition, builtInSetPieces, expandSetPieces, loadMap, newMapDocument, serializeMap, structureDatum, type BuildingData, type MapDocument, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
 import type { EditorApp as App } from '../src/editor/editorApp.ts';
 import { SetPieceTools } from '../src/editor/setPieceTools.ts';
@@ -46,6 +47,7 @@ vi.stubGlobal('Option', class extends El {
 vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
 const { EditorApp } = await import('../src/editor/editorApp.ts');
+const { EditorView } = await import('../src/editor/editorView.ts');
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -96,7 +98,7 @@ function maker(doc: MapDocument) {
     c.value = String(v);
     c.dispatch('change', { target: c });
   };
-  return { history, said, card, set };
+  return { app, tools, history, said, card, set };
 }
 /** How high each part of the piece stands. */
 const heights = (doc: MapDocument) => expandSetPieces(doc, lib).map.entities.filter((e) => e.id.startsWith(`sp_${ID}_`)).map((e) => e.position[1]);
@@ -129,5 +131,26 @@ describe('a height of its own on a set piece\'s card', () => {
     const building = maker(map(house.id, [house])).card();
     expect(building.byId('ed-sp-insp-height')).toBeNull();
     expect(building.byId('ed-struct-insp-seat')).not.toBeNull();
+  });
+
+  it('its outline stands where it stands, selected and under the pointer, a door\'s mark with it', () => {
+    const engine = new NullEngine();
+    const view = new EditorView(engine);
+    /** The lowest point of the meshes of this name. */
+    const foot = (name: string) => Math.min(...view.scene.meshes.filter((m) => m.name === name).map((m) => (m.computeWorldMatrix(true), m.refreshBoundingInfo({}).getBoundingInfo().boundingBox.minimumWorld.y)));
+    for (const [piece, own, at] of [['setpiece.porch', [], -1.1], ['setpiece.porch', [], 5.25], [house.id, [house], 2.4]] as const) {
+      const m = maker(map(piece, [...own]));
+      const placement = { ...placed(m.history.doc), z: Math.floor(at / 4), lift: at - 4 * Math.floor(at / 4) };
+      const doc: MapDocument = { ...m.history.doc, setPieces: [placement] };
+      const outline = m.tools.pieceOutline(placement)!;
+      const door = { x: 1, y: 1, z: placement.z, side: 'E', kind: 'door', closed: false, blocked: false } as const;
+      view.setOutlines(doc, [], undefined, false, [{ ...outline, ports: [door] }]);
+      expect(foot('outline'), `${piece} selected`).toBeCloseTo(at + 0.02, 1);
+      expect(foot('selPorts'), `${piece}: a door's mark`).toBeCloseTo(at + 0.06, 1);
+      view.setOutlines(doc, []);
+      view.setPickHighlight(doc, { kind: 'setpiece', id: ID }, 'pick', at, outline.cells);
+      expect(foot('pickHi'), `${piece} under the pointer`).toBeCloseTo(at + 0.02, 1);
+    }
+    engine.dispose();
   });
 });
