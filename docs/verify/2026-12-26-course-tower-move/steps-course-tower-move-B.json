@@ -1,0 +1,510 @@
+{
+ "$comment": "St. Jasper's: the obstacle course and the red tower off the far sideline, onto the grass between the drill field and the road to its north (the owner, 26 December 2026, 16:48 UTC). Every step moves what steps 41 and 42 placed; nothing new, nothing left behind.",
+ "steps": [
+  {
+   "op": "note",
+   "text": "St. Jasper's: the obstacle course and the red tower off the far sideline, onto the grass between the drill field and the road to its north (the owner, 26 December 2026, 16:48 UTC). Every step moves what steps 41 and 42 placed; nothing new, nothing left behind."
+  },
+  {
+   "op": "note",
+   "text": "The red tower onto the grass by the road junction: the same turn, its red wall and pebbles to the campus, its rear to the boundary"
+  },
+  {
+   "op": "spmove",
+   "what": "the red tower, whole",
+   "find": {
+    "piece": "setpiece.rappel_tower",
+    "at": [
+     -23,
+     -5,
+     -1
+    ]
+   },
+   "to": [
+    -23,
+    8,
+    null
+   ]
+  },
+  {
+   "op": "seat",
+   "what": "down onto the lawn, which lies up to 17 cm lower at its rear than at its door",
+   "find": {
+    "piece": "setpiece.rappel_tower",
+    "at": [
+     -23,
+     8,
+     -1
+    ]
+   },
+   "at": "free",
+   "y": -1.6
+  },
+  {
+   "op": "move",
+   "what": "the grenades back to the field's corner, where they lay before the tower",
+   "id": "pickup_2885",
+   "to": [
+    -176.037,
+    -1.09,
+    -38.102
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Three plants make room: none is lost"
+  },
+  {
+   "op": "move",
+   "what": "the street oak behind the tower, ten metres south in its row",
+   "id": "prop_street_084",
+   "to": [
+    -187.5,
+    -1.74,
+    58
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the maple that stands on the track, to its north",
+   "id": "prop_2750",
+   "to": [
+    -156,
+    -1.554,
+    75.5
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the laurel at the track's edge, to its two neighbours' side",
+   "id": "prop_3315",
+   "to": [
+    -163.4,
+    -1.487,
+    58.6
+   ]
+  },
+  {
+   "op": "note",
+   "text": "The course, turned a quarter: its two halves along the chapel's line, the footpath between them"
+  },
+  {
+   "op": "move",
+   "id": "block_j6ssory4no",
+   "what": "the track, west half",
+   "fields": {
+    "Pitch": 0.309
+   },
+   "to": [
+    -154.0,
+    -1.691,
+    64.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_47ihvu03g3",
+   "to": [
+    -164.21,
+    -1.46,
+    62.99
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_ehzoejzk59",
+   "to": [
+    -164.21,
+    -0.94,
+    62.99
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_j2ka8bmffq",
+   "to": [
+    -164.18,
+    -1.46,
+    65.25
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_z7943qyi4q",
+   "to": [
+    -164.18,
+    -0.94,
+    65.25
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_jcwcpibkfc",
+   "to": [
+    -160.1,
+    -1.496,
+    64.1
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_oo0a6s2we8",
+   "to": [
+    -156.22,
+    -1.489,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_0929b2tghe",
+   "to": [
+    -155.27,
+    -1.189,
+    65.6
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_5rrtzfl5fl",
+   "to": [
+    -154.32,
+    -1.489,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_2reaizp6li",
+   "to": [
+    -153.02,
+    -1.489,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_2ydwq0oo0r",
+   "to": [
+    -152.07,
+    -1.189,
+    65.6
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_t9rqghah8u",
+   "to": [
+    -151.12,
+    -1.489,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_68ck5s3lq2",
+   "to": [
+    -147.34,
+    -1.776,
+    61.95
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_rfx3bdd729",
+   "to": [
+    -147.3,
+    -1.576,
+    64.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_h88wbt0ify",
+   "to": [
+    -147.26,
+    -1.776,
+    66.25
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_lq6tm6r512",
+   "to": [
+    -141.72,
+    -1.371,
+    62.97
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_bz2o8bmovx",
+   "to": [
+    -141.72,
+    -0.851,
+    62.97
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_segbquoezy",
+   "to": [
+    -141.68,
+    -1.371,
+    65.23
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_93orndurvx",
+   "to": [
+    -141.68,
+    -0.851,
+    65.23
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "block_9siquzz4yy",
+   "what": "the track, east half",
+   "fields": {
+    "Pitch": 0.72
+   },
+   "to": [
+    -119.2,
+    -1.336,
+    64.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_ocwqr8j2b0",
+   "to": [
+    -132.22,
+    -1.25,
+    62.97
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_9yetwkwqnf",
+   "to": [
+    -132.22,
+    -0.73,
+    62.97
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_kuihz724yc",
+   "to": [
+    -132.18,
+    -1.25,
+    65.23
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_oy49hy30wb",
+   "to": [
+    -132.18,
+    -0.73,
+    65.23
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "block_5r7z7i5179",
+   "to": [
+    -126.99,
+    -0.505,
+    64.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "block_lu3rinsb0w",
+   "to": [
+    -125.41,
+    -0.505,
+    64.1
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_fs8p3q71q6",
+   "to": [
+    -120.73,
+    -1.14,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_gll7ph5456",
+   "to": [
+    -119.78,
+    -0.84,
+    65.6
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_tzb0o4sb0f",
+   "to": [
+    -118.83,
+    -1.14,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_rn0ofudn8o",
+   "to": [
+    -117.53,
+    -1.14,
+    65.61
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_iil5xdwlmt",
+   "to": [
+    -116.58,
+    -0.84,
+    65.6
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_t4d0m3rji7",
+   "to": [
+    -115.63,
+    -1.14,
+    65.6
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_c9m8ancn2r",
+   "to": [
+    -111.65,
+    -1.362,
+    61.5
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_v892wmc6oe",
+   "to": [
+    -111.62,
+    -1.022,
+    62.97
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_8w4wco4gmd",
+   "to": [
+    -111.62,
+    -0.502,
+    62.97
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_56mirhiopl",
+   "to": [
+    -111.62,
+    0.008,
+    62.97
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_xml7brx8sl",
+   "to": [
+    -111.58,
+    -1.022,
+    65.23
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "prop_aav3v7maas",
+   "to": [
+    -111.58,
+    -0.502,
+    65.23
+   ],
+   "facing": 0
+  },
+  {
+   "op": "move",
+   "id": "prop_2nvdv3sbwt",
+   "to": [
+    -111.58,
+    0.008,
+    65.23
+   ],
+   "facing": 180
+  },
+  {
+   "op": "move",
+   "id": "block_gu5qra6hja",
+   "to": [
+    -111.56,
+    -1.362,
+    66.7
+   ],
+   "facing": 90
+  },
+  {
+   "op": "move",
+   "id": "prop_rkgt9hy9f6",
+   "to": [
+    -106.8,
+    -1.008,
+    64.1
+   ],
+   "facing": 180
+  }
+ ]
+}
