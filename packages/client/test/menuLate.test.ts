@@ -72,7 +72,7 @@ function menu(over: object = {}): Front {
     scene: { setLook: none, setShot: none, cover: none, setLoadBar: none, resetSpin: none },
     portraits: { get: () => Promise.resolve('') },
     maps: [entry],
-    setup: mapDefaultSetup('sandgate', ['core.tdm'], undefined, 'normal', undefined, undefined, 24),
+    setup: mapDefaultSetup('sandgate', ['core.tdm'], 11, 'normal', undefined, undefined, 24),
     starting: { leave: none },
     screenGone: new AbortController(),
     folds: new Set(['setup-combat']),
