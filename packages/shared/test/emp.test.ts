@@ -28,7 +28,7 @@ const v = (x: number, z: number, y = 0): Vec3 => ({ x, y, z });
 interface Shot { id: number; owner: number; by: Combatant; side: string | null; spec: ProjectileSpec; weapon: string; pos: Vec3; vel: Vec3; ticksLeft: number; age: number; stuck?: boolean; armAt?: number; popped?: boolean }
 interface Rt {
   index: number; pos: Vec3; yaw: number; speed: number; slide: number; velY: number; health: number; alive: boolean; airborne: boolean; afloat: boolean; burning: boolean; seats: (number | null)[];
-  guns: ({ heat?: number; shells?: number } | null)[]; stall: number; wedged?: unknown; wreckUntil: number; respawnAt: number; aimYaw: number; arc?: { charge: number; target: number | null; lockTicks: number; vent: number }; rigid?: { tipped: number; q: { x: number; y: number; z: number; w: number }; vel: Vec3 };
+  guns: ({ heat?: number; shells?: number } | null)[]; stall: number; wedged?: unknown; wreckUntil: number; respawnAt: number; aimYaw: number; arc?: { charge: number; target: number | null; lockTicks: number; vent: number }; rigid?: { tipped: number; q: { x: number; y: number; z: number; w: number }; vel: Vec3; contact: number; hull: boolean };
 }
 interface Inner {
   tick: number; projectiles: Shot[]; nextProjectileId: number; mounts: Rt[]; covers: { hp?: number; health?: number }[]; phase: string;
@@ -118,7 +118,7 @@ describe('vehicles', () => {
       p.held.set(c, { forward: 1, yaw: 0 });
     });
     p.run(3);
-    const ev = p.burst(v(15, 20, 1), p.me, { radius: 9 });
+    const ev = p.burst(v(15, 20, 5), p.me, { radius: 9 });
     expect(emps(ev)).toHaveLength(1);
     expect(emps(ev)[0]!.m).toHaveLength(3);
     const from = [0, 1, 2].map((i) => rt(p.m, i).pos.z);
@@ -140,10 +140,14 @@ describe('vehicles', () => {
     p.board(p.foe);
     p.held.set(p.foe, { forward: 1, yaw: 0 });
     let steps = 0;
+    // (The tick of the first burst still drove: that much rolls out, and nothing is ever added.)
+    let was = Infinity;
     const watch = () => {
       steps++;
       expect(p.off()).toBe(true);
-      expect(rt(p.m).speed).toBe(0);
+      expect(rt(p.m).speed).toBeLessThanOrEqual(was);
+      was = rt(p.m).speed;
+      if (steps > 3) expect(was).toBe(0);
     };
     for (let k = 0; k < 3; k++) {
       p.burst(v(15, 20, 1.5));
@@ -245,23 +249,25 @@ describe('vehicles', () => {
       p.board(p.foe);
       p.run(2);
       const m = rt(p.m);
-      m.pos = { x: 15, y: 9, z: 6 };
+      m.pos = { x: 15, y: 18, z: 6 };
       m.speed = 12;
       m.airborne = true;
+      m.velY = -20;
       p.held.set(p.foe, { forward: hit ? 1 : 0, right: hit ? 1 : 0, yaw: 0 });
-      if (hit) p.burst(v(15, 6, 9.5));
+      if (hit) p.burst(v(15, 6, 18.5));
       else p.run(1);
+      const yaw = m.yaw;
       let landed = -1;
-      p.run(100, (t) => {
+      p.run(140, (t) => {
         if (landed < 0 && !m.airborne) landed = t;
       });
-      return { landed, z: m.pos.z, yaw: m.yaw, health: m.health, full: MOUNT_DEFS[model as 'gun_jeep'].health };
+      return { landed, z: m.pos.z, turned: m.yaw - yaw, health: m.health, full: MOUNT_DEFS[model as 'gun_jeep'].health };
     };
     const plain = drop(false);
     const off = drop(true);
     expect(plain.landed).toBeGreaterThan(20);
     expect(off.landed).toBe(plain.landed);
-    expect(off.yaw).toBeCloseTo(0, 6);
+    expect(off.turned).toBe(0);
     expect(plain.health).toBeLessThan(plain.full);
     expect(off.health).toBe(plain.health);
     expect(off.z).toBeGreaterThan(12);
@@ -390,10 +396,10 @@ describe('turrets', () => {
     const auto = Object.values(MOUNT_DEFS).find((d) => d.kind === 'sentry' && !d.sentry!.arc)!;
     const p = play([mount(auto.id, 20, 20, { yaw: Math.PI / 2 })]);
     put(p.foe, v(30, 20));
+    p.foe.health = 1e6;
     let seen = 0;
     p.run(120, (_, ev) => (seen += fired(ev, -1)));
     expect(seen).toBeGreaterThan(0);
-    p.foe.health = 1e6;
     p.burst(v(20, 20, 2));
     const yaw = rt(p.m).aimYaw;
     put(p.foe, v(20, 30));
@@ -605,27 +611,47 @@ describe('the reach', () => {
 
   it('the event: place, radius, the mounts and mines caught; never the players', () => {
     const p = play([mount('gun_jeep', 20, 20)]);
-    const s = p.plant(p.foe, v(20, 23), 'mine');
-    put(p.foe, v(22, 21));
-    const [e] = emps(p.burst(v(20, 21.5, 1.2), p.me, { radius: 6 }));
-    expect(e).toEqual({ e: 'emp', s: p.me.slot, p: [20, 1.2, 21.5], r: 6, m: [rt(p.m).index], n: [s.id] });
+    const s = p.plant(p.foe, v(20, 26), 'mine');
+    put(p.foe, v(23, 24));
+    const [e] = emps(p.burst(v(20, 24, 1.2), p.me, { radius: 6 }));
+    expect(e).toEqual({ e: 'emp', s: p.me.slot, p: [20, 1.2, 24], r: 6, m: [rt(p.m).index], n: [s.id] });
     expect(p.dark(p.foe)).toBeDefined();
   });
 
   it('Q9: the transport plane is not touched; a track\'s own car stops and is not sent back to the pit for standing', () => {
     const p = play([mount('gun_jeep', 20, 20)]);
     const m = inner(p.m).mounts[0]! as Rt & { ambient?: boolean; route?: unknown };
+    // (A track's car: its driver asks for full throttle every tick; over 8 s of standing is "stuck", and it goes home.)
     m.ambient = true;
-    m.speed = 6;
-    p.burst(v(20, 20, 2));
-    p.run(60);
+    const car = { mount: 0, driver: { drive: () => ({ forward: 1, right: 0 }) }, stuck: 0 };
+    const track = p.m as unknown as { ambient: unknown[]; road: unknown };
+    track.ambient.push(car);
+    track.road = { onRoad: () => true, nearest: () => ({ dist: 0 }), width: 10 };
+    p.run(40);
+    expect(m.speed).toBeGreaterThan(3);
+    p.burst({ ...m.pos, y: 2 });
+    // It brakes as an empty one does (10 m/s² and more), not at the easier rate of a car let roll.
+    let ticks = 1;
+    for (let v0 = m.speed; m.speed > 0 && ticks < 200; ticks++) {
+      p.run(1);
+      if (m.speed > 0) expect(v0 - m.speed).toBeGreaterThan(9.9 / TICK_RATE);
+      v0 = m.speed;
+    }
+    for (let k = 0; k < 3; k++) {
+      p.run(VEHICLE - 20);
+      p.burst({ ...m.pos, y: 2 });
+    }
     expect(m.speed).toBe(0);
+    expect(m.pos.z).toBeGreaterThan(21);
+    expect(car.stuck).toBe(0);
+    track.ambient.length = 0;
     m.route = {};
     const fly = p.m as unknown as { flyPlane(m: unknown): void };
     fly.flyPlane = () => {};
+    m.ambient = false;
     p.run(VEHICLE);
     expect(p.off()).toBe(false);
-    p.burst(v(20, 20, 2));
+    p.burst({ ...m.pos, y: 2 });
     expect(p.off()).toBe(false);
   });
 });
@@ -694,7 +720,7 @@ describe('the display', () => {
         const p = play([mount(model, 20, 20)]);
         p.board(p[who]);
         p.run(2);
-        p.burst(v(20, 20 + MOUNT_DEFS[model].half[2] + 1, 1));
+        p.burst(v(20, 20 + MOUNT_DEFS[model].half[2] + 1, 1), p.me, { radius: model === 'tank' ? 3 : 6 });
         expect(p.off()).toBe(true);
         expect(p.dark(p[who]) !== undefined, `${model} ${who}`).toBe(who === 'foe');
         if (model === 'tank') expect(p[who].health).toBe(100);
@@ -710,10 +736,14 @@ describe('the display', () => {
     p.board(p.foe);
     p.run(1);
     (p.foe as Combatant & { shieldUntil?: number }).shieldUntil = inner(p.m).tick + 60;
-    p.burst(v(20, 23, 1));
+    p.burst(v(20, 23, 2), p.me, { radius: 6 });
     expect(p.dark(p.foe)).toBeUndefined();
     expect(p.foe.health).toBe(100);
     expect(p.off()).toBe(true);
+    // (The same burst once it has run out: jammed.)
+    p.run(60);
+    p.burst(v(20, 23, 2), p.me, { radius: 6 });
+    expect(p.dark(p.foe)).toBeDefined();
   });
 
   it('E8: it ends with the life', () => {
@@ -741,7 +771,7 @@ describe('the display', () => {
   it('E12: with a Counter-UAV each runs its own time', () => {
     const p = play();
     put(p.foe, v(20, 20));
-    const side = inner(p.m).uavSide(p.foe);
+    const side = inner(p.m).uavSide(p.me);
     const jam = (n: number) => inner(p.m).jamUntil.set(side, inner(p.m).tick + n);
     const jm = () => p.m.privateState(p.foe.slot)?.jm;
     jam(400);
@@ -819,6 +849,55 @@ describe('a bot in what has stopped', () => {
     }
     expect(far).toBeGreaterThan(3);
   });
+  it('about to get out (it has arrived) when the EMP hits: it stays until the power is back, then gets out', () => {
+    const leaves = (hitAt: number) => {
+      const { m, bot, emp } = ride();
+      for (let t = 0; t < 600; t++) {
+        if (t === hitAt) emp();
+        m.step();
+        if (!bot.mount) return t;
+      }
+      return -1;
+    };
+    const plain = leaves(-1);
+    expect(plain).toBeGreaterThan(40);
+    const hit = plain - 5;
+    const late = leaves(hit);
+    expect(late).toBeGreaterThanOrEqual(hit + VEHICLE);
+    expect(late).toBeLessThan(hit + VEHICLE + 90);
+  });
+  it('a bot riding along, its driver gone: at once without the EMP, else once the power is back', () => {
+    const leaves = (off: boolean) => {
+      const m = new Match(yard([mount('gun_jeep', 20, 20)]), rules, 4);
+      const i = inner(m);
+      const driver = m.addHuman('d', undefined, E!.id)!;
+      const all = [0, 1].map((k) => m.addBot(`b${k}`, Object.values(CORE_BOT_PROFILES)[0]!)!);
+      const bot = all.find((c) => c.faction === E!.id)!;
+      for (const c of all) if (c !== bot) m.remove(c.slot);
+      m.step();
+      m.step();
+      for (const c of [driver, bot]) {
+        put(c, v(21, 20));
+        expect(i.enterMount(c)).toBe(true);
+      }
+      for (let t = 0; t < 70; t++) m.step();
+      expect(bot.mount).toBeDefined();
+      if (off) i.projectiles.push({ id: i.nextProjectileId++, owner: driver.slot, by: driver, side: driver.faction, spec: spec({ radius: 6 }), weapon: 'core.laser_rifle', pos: v(20, 20, 3), vel: v(0, 0), ticksLeft: 1, age: 0 });
+      m.step();
+      i.leaveMount(driver, true);
+      for (let t = 0; t < 400; t++) {
+        if (!bot.mount) return t;
+        m.step();
+      }
+      return -1;
+    };
+    const plain = leaves(false);
+    expect(plain).toBeGreaterThanOrEqual(0);
+    expect(plain).toBeLessThan(120);
+    const late = leaves(true);
+    expect(late).toBeGreaterThanOrEqual(VEHICLE - 1);
+    expect(late).toBeLessThan(VEHICLE + 120);
+  });
   it('gets out when it burns', () => {
     const { m, bot, i, emp } = ride();
     for (let t = 0; t < 70; t++) m.step();
@@ -838,6 +917,8 @@ describe('a bot in what has stopped', () => {
     const r = i.mounts[0]!.rigid!;
     r.q = { x: 0, y: 0, z: 1, w: 0 };
     r.vel = v(0, 0);
+    r.contact = 0;
+    r.hull = true;
     expect(seen()).toBeUndefined();
   });
 });
