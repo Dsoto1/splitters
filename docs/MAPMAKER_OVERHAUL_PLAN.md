@@ -220,7 +220,7 @@ Already done from the owner's earlier ask: **the real buildable area.**
    - **As built, the owner's answer (2026-11-09, `wip/mapmaker-fixes2`):** `PASTE_ACROSS_THEMES` is on: a copy goes
      into a map of another theme, its pieces wearing that theme wherever they wore their old map's, their own paint
      kept (a surface painted by hand, a set piece's own role pack); `pasteNote` puts it in the toast. Unit test in
-     `mapmakerEditing.test.ts`; e2e `editortools` → `editorPartBChecks` (pasted into a Factory map).
+     `mapmakerEditing.test.ts`; e2e `editorground` → `editorPartBChecks` (pasted into a Factory map).
 5. **Templates.** Start a new map from an official starter layout: arena, symmetric CTF, assault, open terrain.
    - **As built:** `maps/templates/<id>.json` (arena, ctf, assault, open_terrain), built in MapMaker (its tools in the
      plan view; CTF's east half made with Mirror…) and exported. They sit outside `maps/*.json`, so the map index, the
@@ -247,7 +247,7 @@ Already done from the owner's earlier ask: **the real buildable area.**
      the triangles the terrain draws) and every cell there the paint and plant cover of the cell its mirrored middle
      lies in; paths wholly on the near half are copied (`mirrorPathCopy`: new ids; the track stays the map's one, so
      a copy is a road or route), and a path on the far half then counts as something there. One undo step. Unit tests
-     in `mapmakerEditing.test.ts`; e2e `editortools` → `editorPartBChecks`.
+     in `mapmakerEditing.test.ts`; e2e `editorground` → `editorPartBChecks`.
 7. **Note pins:** notes left on the map for its makers.
    - They show in MapMaker, never in play.
    - They are stored in the map as editor notes (a format bump).
@@ -386,7 +386,7 @@ last, once the interface has settled.
   - **Terrain → Change grid…** (`shared/editor/changeGrid.ts`, `client/editor/changeGridDialog.ts`): one command, one
     undo step, a preview of vertices, triangles and the file against its budget;
   - the **coast** border side (`shared/map/borderCoast.ts`, `client/borderCoast.ts`), per side in Sky → Border;
-  - e2e `editortools` → `editorTerrainGridChecks`; unit `terrainGrid.test.ts`, `borderCoast.test.ts`.
+  - e2e `editorground` → `editorTerrainGridChecks`; unit `terrainGrid.test.ts`, `borderCoast.test.ts`.
   - **As built, the owner's answer (2026-11-09, `wip/mapmaker-fixes2`):** plants on a grid finer than 2 m grow as many
     to the square metre as a 2.5 m grid (`terrain.ts` `plantShare`, `FINE_GRID_PLANTS_AS`; was 2 m).
 

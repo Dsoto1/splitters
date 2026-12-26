@@ -29,7 +29,7 @@ export const MAX_NAMED_MAPS = 6;
 export const COVERAGE_MAP = 'test_coverage';
 
 /** MapMaker's checks, split by area (they were one `editorux` flow, too long for a retry on CI). */
-export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress'];
+export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorground', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'editordress'];
 
 /** A phone's touch play; its HUD in a match and the left-handed layout; its menus and a map's lamps (one `mobile` flow until 2026-12-25: 570 s on CI). */
 export const MOBILE_FLOWS = ['mobile', 'mobilehud', 'mobilemenus'];
