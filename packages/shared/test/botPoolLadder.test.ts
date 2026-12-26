@@ -49,7 +49,7 @@ describe("bots get out of St. Jasper's pool", () => {
   }, 90_000);
 
   it('up the pool ladder when that is the way: from its foot to the deck behind it', () => {
-    const r = outOfThePool({ x: 170, y: 0.05, z: 30.5 }, { x: 170, y: 1.5, z: 33.6 }, 45);
+    const r = outOfThePool({ x: 169, y: 0.05, z: 29.5 }, { x: 165.6, y: 1.5, z: 29.5 }, 45);
     expect(r.climbed).toBe(true);
     expect(r.arrived).toBeGreaterThanOrEqual(0);
     expect(r.arrived).toBeLessThan(TICK_RATE * 30);

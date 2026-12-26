@@ -1,0 +1,6 @@
+{
+ "$comment": "St. Jasper's step 55 (SEED=123), list 1 of 4 of the landing of the gym and the pool. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {"op": "delete", "what": "The pool's locker rooms: the stalls that stood in for the old showers", "ids": ["prop_zo1s0otdkb", "block_z4fcyhg13h", "block_6fdjapoahq", "block_fb8xt79snt", "prop_8dusirlqpm", "block_83tdlu8tr0", "block_qxl4e929r4", "block_hkwkxyi34u"]}
+ ]
+}

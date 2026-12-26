@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_lltuclxewrfec4td",
-      "revision": 130,
-      "contentHash": "sha256:591691b2a0391b69b33bbf46266b58ff3430e0d943701397c0820f6ac0ecbeab",
+      "versionId": "v_nrdzyb5d7jm7bhyb",
+      "revision": 134,
+      "contentHash": "sha256:e34a75e3d744a796cba7639ee988a3a67cd1d28553cba374b16b3adfb8a34893",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T17:18:42.820Z"
+      "releasedAt": "2026-12-26T17:57:47.385Z"
     },
     "category": "modern"
   },
@@ -2746,7 +2746,7 @@
     {
       "id": "prop_2755",
       "position": [
-        172.8,
+        177,
         0.1,
         -1.5
       ],
@@ -3668,7 +3668,7 @@
     {
       "id": "pickup_2871",
       "position": [
-        165.75,
+        166.15,
         1.8,
         20
       ],
@@ -6789,9 +6789,9 @@
     {
       "id": "prop_street_109",
       "position": [
-        167.42,
-        -1.18,
-        -7.36
+        159,
+        0.1,
+        -1.5
       ],
       "kind": "prop",
       "model": "env.broadleaf.maple",
@@ -8952,7 +8952,7 @@
       "position": [
         163.1,
         0,
-        21.4
+        23.6
       ],
       "kind": "prop",
       "model": "prop.hh_toilet",
@@ -15985,168 +15985,6 @@
       "health": 120
     },
     {
-      "id": "prop_zo1s0otdkb",
-      "position": [
-        162.9,
-        0,
-        6.25
-      ],
-      "kind": "prop",
-      "model": "kit.sport.fittings",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "variant": 12,
-      "tint": null
-    },
-    {
-      "id": "block_z4fcyhg13h",
-      "position": [
-        163.02,
-        0.12,
-        5.335
-      ],
-      "kind": "block",
-      "size": [
-        0.05,
-        1.82,
-        0.94
-      ],
-      "yaw": -1.571,
-      "material": "core.paint_matte",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_6fdjapoahq",
-      "position": [
-        163.02,
-        0.12,
-        6.25
-      ],
-      "kind": "block",
-      "size": [
-        0.05,
-        1.82,
-        0.94
-      ],
-      "yaw": -1.571,
-      "material": "core.paint_matte",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_fb8xt79snt",
-      "position": [
-        163.02,
-        0.12,
-        7.165
-      ],
-      "kind": "block",
-      "size": [
-        0.05,
-        1.82,
-        0.94
-      ],
-      "yaw": -1.571,
-      "material": "core.paint_matte",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "prop_8dusirlqpm",
-      "position": [
-        162.9,
-        0,
-        25.75
-      ],
-      "kind": "prop",
-      "model": "kit.sport.fittings",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "variant": 12,
-      "tint": null
-    },
-    {
-      "id": "block_83tdlu8tr0",
-      "position": [
-        163.02,
-        0.12,
-        24.835
-      ],
-      "kind": "block",
-      "size": [
-        0.05,
-        1.82,
-        0.94
-      ],
-      "yaw": -1.571,
-      "material": "core.paint_matte",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_qxl4e929r4",
-      "position": [
-        163.02,
-        0.12,
-        25.75
-      ],
-      "kind": "block",
-      "size": [
-        0.05,
-        1.82,
-        0.94
-      ],
-      "yaw": -1.571,
-      "material": "core.paint_matte",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_hkwkxyi34u",
-      "position": [
-        163.02,
-        0.12,
-        26.665
-      ],
-      "kind": "block",
-      "size": [
-        0.05,
-        1.82,
-        0.94
-      ],
-      "yaw": -1.571,
-      "material": "core.paint_matte",
-      "tint": null,
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
       "id": "block_khct3kdykz",
       "position": [
         168,
@@ -19514,6 +19352,31 @@
       "id": "path_ma51gjwda3",
       "points": [
         [
+          168,
+          -0.02,
+          1.2
+        ],
+        [
+          168,
+          -0.26,
+          -0.7
+        ],
+        [
+          166.3,
+          -0.01,
+          -2.8
+        ],
+        [
+          161.5,
+          -0.83,
+          -6.6
+        ],
+        [
+          156.5,
+          -1.03,
+          -10.6
+        ],
+        [
           154,
           -0.95,
           -13.85
@@ -21004,9 +20867,6 @@
             "tint": null
           }
         },
-        "options": {
-          "plan": "rounded"
-        },
         "paint": {
           "39": {
             "solids": {
@@ -21014,6 +20874,9 @@
               "tint": "#84464a"
             }
           }
+        },
+        "options": {
+          "plan": "rounded"
         }
       }
     },
@@ -21032,12 +20895,6 @@
             "tint": null
           }
         },
-        "options": {
-          "door": "east",
-          "plan": "rounded",
-          "bench": "east",
-          "annex": "north"
-        },
         "paint": {
           "105": {
             "solids": {
@@ -21051,6 +20908,12 @@
               "tint": "#84464a"
             }
           }
+        },
+        "options": {
+          "door": "east",
+          "plan": "rounded",
+          "bench": "east",
+          "annex": "north"
         }
       }
     },
@@ -21280,7 +21143,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "upper": "door"
+          "upper": "door",
+          "doors": "lockers"
         }
       }
     },
@@ -21294,7 +21158,7 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "entry": "west",
+          "entry": "street",
           "fit": "matches"
         }
       }
@@ -21325,7 +21189,101 @@
         "hide": [
           118,
           119
-        ]
+        ],
+        "paint": {
+          "5": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "6": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "7": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "8": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "9": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "10": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "11": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "12": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "15": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "16": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "17": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "18": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "19": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "20": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "30": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "31": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "32": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "54": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "55": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "56": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "57": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "73": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          },
+          "145": {
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#c8cad2"
+          }
+        }
       }
     },
     {
@@ -21343,8 +21301,13 @@
           26,
           35,
           36,
-          37
-        ]
+          37,
+          59,
+          68
+        ],
+        "options": {
+          "ways": "doors"
+        }
       }
     },
     {
@@ -21863,6 +21826,15 @@
       "y": -3,
       "z": 0,
       "rotation": 2,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_g9dci5bne2",
+      "piece": "setpiece.stone_portal",
+      "x": 21,
+      "y": 0,
+      "z": 0,
+      "rotation": 0,
       "mirror": false
     }
   ],
