@@ -1,0 +1,7 @@
+{
+ "$comment": "St. Jasper's step 58 (SEED=134), list 4 of 4 of the landing of the gym and the pool. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {"op": "move", "id": "prop_street_109", "to": [159, null, -1.5], "what": "The smaller maple out of the view from the street, left of the door"},
+  {"op": "move", "id": "prop_2755", "to": [177, null, -1.5], "what": "The larger maple four metres on, right of the door, as far from it as the other"}
+ ]
+}

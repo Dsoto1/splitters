@@ -1,0 +1,8 @@
+// sight.mts <map>=<x,y,z of the deck> …: which of the fixed starts a player on the deck sees (eye 1.62 over the deck, three spots along the drop; chest and head of a standard body)
+import { readFileSync } from 'node:fs';
+const S: any = await import('../../../../packages/shared/src/index.ts'); await S.initPhysics();
+for (const a of process.argv.slice(2)) { const [file, p] = a.split('=') as [string, string]; const [dx, dy, dz] = p.split(',').map(Number) as [number, number, number]; const map = S.loadMap(readFileSync(file, 'utf8')).map;
+  const W = new S.PhysicsWorld([...S.buildMapGeometry(map), ...S.propBoxes(map, true), ...S.blockBoxes(map, true)], S.mapTerrainMesh(map), S.environmentShapes(map)); const seen: [number, string][] = [];
+  const free = (a: number[], b: number[]) => { const d = b.map((v, i) => v - a[i]!), l = Math.hypot(...d); const h: any = W.raycastWorld({ x: a[0], y: a[1], z: a[2] }, { x: d[0]! / l, y: d[1]! / l, z: d[2]! / l }, l); const t = h === null || h === undefined ? null : typeof h === 'number' ? h : h.distance ?? h.toi; return t === null || t > l - 0.05; };
+  const spawns = map.entities.filter((e: any) => e.kind === 'spawn'); for (const e of spawns) { const [x, y, z] = e.position; let ok = false; for (const o of [-1.5, 0, 1.5]) for (const h of [1.1, 1.6]) if (free([dx, dy + 1.62, dz + o], [x, y + h, z])) ok = true; if (ok) seen.push([Math.hypot(x - dx, z - dz), e.id]); }
+  seen.sort((a, b) => a[0] - b[0]); console.log(file.split('/').pop(), `sees ${seen.length} of ${spawns.length}:`, seen.map(([d, i]) => `${i.replace('spawn_', '')} ${d.toFixed(0)} m`).join(', ')); }

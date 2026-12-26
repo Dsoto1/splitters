@@ -460,6 +460,23 @@ describe('the stage', () => {
     expect(place().metre * 1.4).toBeLessThan(400);
   });
 
+  it('keeps clear of the turn signs that stand beside it, and pays those under it no heed', async () => {
+    await settled();
+    await models[0]!.comes();
+    const place = scene.setShot.mock.calls.at(-1)![1] as () => { metre: number };
+    one('.c-stand').spot = { left: 1000, top: 60, width: 400, height: 300 };
+    one('.c-stage').spot = { left: 600, top: 0, width: 1000, height: 750 };
+    models[0]!.reach = 0.6;
+    const signs = all('.spin-btn');
+    const at = (top: number) => signs.forEach((s, i) => (s.spot = { left: i ? 1400 : 960, top, width: 40, height: 40 }));
+    // Its middle is 210 down; it is 0.3 m tall there, 126 at its full size. The signs' inner edges are 200 from its middle.
+    at(290);
+    expect(place().metre).toBeCloseTo(400 / 0.95);
+    at(190);
+    expect(place().metre * 0.6).toBeGreaterThan(185);
+    expect(place().metre * 0.6).toBeLessThan(200);
+  });
+
   it("stays as it is while a phone's page searches, and gives its weapon up while the menu is away for a match", async () => {
     await settled();
     await models[0]!.comes();
@@ -644,6 +661,23 @@ describe('the Gunsmith', () => {
       expect(one('#gunsmith').hidden).toBe(true);
       expect(ui!.pad(PAD.b)).toBe(false);
     });
+  });
+
+  it('brings what goes into a place into view, and whatever the arrows come to', () => {
+    const seen: string[] = [];
+    const scrolls = vi.spyOn(El.prototype, 'scrollIntoView').mockImplementation(function (this: El) {
+      seen.push(this.id || this.dataset.choice || '');
+    });
+    key('g');
+    seen.length = 0;
+    slot('muzzle');
+    expect(seen).toEqual(['gunsmith-choices']);
+    key('ArrowDown');
+    expect(seen.at(-1)).toBe(page.activeElement!.dataset.choice);
+    expect(seen).toHaveLength(2);
+    for (let i = 0; i < 9 && page.activeElement?.id !== 'armory-try'; i++) key('ArrowDown');
+    expect(seen.at(-1)).toBe('armory-try');
+    scrolls.mockRestore();
   });
 
   it('turns by itself there and nowhere else, never where less motion is asked for; a drag holds it', async () => {

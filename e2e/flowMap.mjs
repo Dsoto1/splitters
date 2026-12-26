@@ -76,7 +76,10 @@ const MAP_USERS = {
   twin_spires: ['classes', 'ctf'],
   grid_rings: ['classes'],
   apex_ring: ['traffic'],
+  // Story's first sector: its flow plays the first mission and reads all three on the menu.
   jungle_steps: ['story'],
+  vinefall_sanctum: ['story'],
+  step_temple: ['story'],
   atomic_court: ['hostcontrols', 'hostfriend'],
   void_yard: ['hostcontrols', 'hostfriend', 'slidepeek', 'dodgeroll'],
   [COVERAGE_MAP]: ['coverage'],

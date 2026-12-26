@@ -172,6 +172,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
         tell(d);
       }
       smith.querySelector<HTMLElement>(focus.choice !== undefined ? `.gunsmith-choice[data-choice="${focus.choice}"]` : '.gunsmith-choice.on')?.focus({ preventScroll: true });
+      // (On a phone, and in a low window, what goes into the place just opened lies under the fold.)
+      if (focus.slot) smith.querySelector('.gunsmith-choices')?.scrollIntoView({ block: 'nearest' });
     });
     choices.id = 'gunsmith-choices';
     note.id = 'gunsmith-hint';
@@ -207,7 +209,8 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
     const below = card.box.contains(at);
     if (dy > 0 && !below && (!choices.length || at === choices.at(-1))) card.box.querySelector<HTMLElement>('#armory-try')?.focus({ preventScroll: true });
     else if (dy < 0 && below) choices.at(-1)?.focus({ preventScroll: true });
-    else if (!below || dx) return gunsmithMove(smith, dx, dy);
+    else if (!below || dx) gunsmithMove(smith, dx, dy);
+    if (dy) document.activeElement?.scrollIntoView({ block: 'nearest' });
     return true;
   };
 

@@ -485,7 +485,7 @@ picture on the stage is as large as the model that follows it. The Arc Caster is
 | 1800 px wide or more, 16 : 9 or wider, 700 px high or more | Five weapons across; the stage stands in the middle of what the list leaves. |
 | 680 to 1023 px wide and at least 760 high, or higher than wide | The stage in the right half, the words under it; in the Gunsmith the stats under those, slots two across, choices one. |
 | A phone on its side, a small and low window | The weapon between its two turn signs, the words under it, no title and no footer. |
-| Under 680 px wide | The phone's page: stage, five rows of weapons, the words, the buttons. While one searches, the stage makes room. |
+| Under 680 px wide | The phone's page: stage, five rows of weapons, the words, the buttons. While one searches, the stage makes room. In the Gunsmith the stage is two thirds as high, its turn signs in its lower corners, and stays at the window's upper edge while the places and what goes there scroll under it: what one changes is always in view. A place tapped, what goes there comes into view whole. |
 
 `E2E_ONLY=armorypage` opens the page and its Gunsmith at eighteen sizes, and at each looks whether every button, number and select stands in the window, whole and uncovered.
 

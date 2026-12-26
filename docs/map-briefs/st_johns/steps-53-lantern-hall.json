@@ -1,0 +1,6 @@
+{
+ "$comment": "St. Jasper's step 53 (SEED=42), list 1 of 2 of Lantern Hall's landing. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {"op": "option", "what": "Lantern Hall's annex: a round arch of pale stone, closed behind, on its blank west wall", "id": "setpiece_hgx183rbia", "name": "west", "value": "arch"}
+ ]
+}
