@@ -700,6 +700,8 @@ the causes, each fixed where it starts:
 - **Stuck on the same spot** (a dropship parked on the route, the corner of Fernwood's landing pad): after three
   stuck recoveries in 10 s within 4 m, the bot takes a few steps to one side (3–5 m, on a short route) before going
   on (`planSidestep`); before, a bot sent somewhere had nothing to give up and walked into the obstacle for minutes.
+  On water a craft has no road round a dock: once it has had to back out it first takes the open way nearest the goal's for 14 m,
+  then the goal again (`roundOnWater`; before, it ran into the same place and its bot got out into the water: Norman Shores' berths).
   Vehicles: a plan to get in that runs out leaves that vehicle alone for 30 s, and bots press E within the match's
   whole enter radius (a big hull kept them from getting within 80 % of it).
 - **Holding a spot looks alive** (`keepWatch`): a bot on station (a defender by its flag, an escort, a bot told to

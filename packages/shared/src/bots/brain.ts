@@ -636,6 +636,9 @@ const FIT_AHEAD = 80;
 const MOUNTED_FIT_DRIFT = 12;
 /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
 const EXIT_GROUND_WAIT = 8;
+/** Round something in the way on water (roundOnWater): this far (m) on an open heading, for this long at most (s). */
+const WATER_ROUND = 14;
+const WATER_ROUND_SECONDS = 5;
 /** A pickup a bot got stuck going for is left alone this long (s). */
 const PICKUP_GIVE_UP_SECONDS = 90;
 /** High ground (fix 6): a taste for it from which a bot claims its perch and holds it on arrival, and how long (s, before its aggression). */
@@ -6206,6 +6209,7 @@ export class BotBrain {
       this.boardFails.delete(seat.mount);
       this.giveUps.delete(seat.mount);
       this.drive = freshDrive();
+      this.waterRound = { tries: 0, to: null, until: 0 };
       this.useLatch = true;
       this.path = [];
       this.goal = null;
@@ -6277,7 +6281,7 @@ export class BotBrain {
       while (this.pathIndex < this.path.length - 1 && horizontalDistance(m.pos, this.path[this.pathIndex]!) < 6) this.pathIndex++;
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
       const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
-      const aimPt = guided?.aim ?? this.path[this.pathIndex] ?? goal;
+      const aimPt = guided?.aim ?? this.roundOnWater(view, m, this.path[this.pathIndex] ?? goal, tick) ?? this.path[this.pathIndex] ?? goal;
       // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
       const holding = !!this.mountedFit?.entry;
       if (holding) {
@@ -6420,6 +6424,44 @@ export class BotBrain {
   }
 
   private nextMountTick = 0;
+  /** At the wheel on water: the back-outs answered so far, and the point steered for to get round what was in the way. */
+  private waterRound: { tries: number; to: Vec3 | null; until: number } = { tries: 0, to: null, until: 0 };
+
+  /**
+   * On water there is no road round a dock on the way: straight for the goal, back out, and straight into it again, then
+   * out into the water. So after a back-out the open way nearest the one it was going comes first, for WATER_ROUND m
+   * (`to`: its route's next point, or the goal; rays at the hull's middle and sides), then on as before. Null: nothing in
+   * the way so far, or that point is reached.
+   */
+  private roundOnWater(view: BotWorldView, m: MountView, to: Vec3, tick: number): Vec3 | null {
+    const w = this.waterRound;
+    if (!m.floats) return null;
+    if (this.drive.unstick > w.tries && tick >= this.drive.reverseUntil) {
+      w.tries = this.drive.unstick;
+      w.to = null;
+      const ahead = Math.atan2(to.x - m.pos.x, to.z - m.pos.z);
+      const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
+      const wide = hx + 0.3;
+      // (From outside its own hull; at its foot and near its top: a dock's deck stands on posts, with water under it.)
+      const skip = Math.hypot(hx, hz) + 0.2;
+      const open = (yaw: number) => {
+        const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+        return [-wide, 0, wide].every((s) =>
+          [0.4, hy * 2 - 0.1].every((up) => !view.physics.raycastHit({ x: m.pos.x + dir.x * skip + dir.z * s, y: m.pos.y + up, z: m.pos.z + dir.z * skip - dir.x * s }, dir, WATER_ROUND - skip)),
+        );
+      };
+      for (let off = 30; off <= 150 && !w.to; off += 15)
+        for (const yaw of [ahead + (off * Math.PI) / 180, ahead - (off * Math.PI) / 180])
+          if (open(yaw)) {
+            w.to = { x: m.pos.x + Math.sin(yaw) * WATER_ROUND, y: m.pos.y, z: m.pos.z + Math.cos(yaw) * WATER_ROUND };
+            w.until = tick + TICK_RATE * WATER_ROUND_SECONDS;
+            break;
+          }
+    }
+    if (w.to && (tick > w.until || horizontalDistance(m.pos, w.to) < 4)) w.to = null;
+    return w.to;
+  }
+
   /**
    * A drive looked at and turned down (no route from the vehicle, or a long detour): the same vehicle for about the
    * same goal isn't searched for again until `until`. (Before, a far goal up on a roof or an upper floor, fix 6, had
