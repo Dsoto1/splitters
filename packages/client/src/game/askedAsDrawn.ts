@@ -39,7 +39,7 @@ export function askAsDrawn(scene: Scene, o: Asking = {}): void {
       scene.meshes = asked;
       const ready = ask(checkRenderTargets) && shadows;
       const batched = batchedReady(o.batched);
-      return otherWayReady(o.stretched) && batched && ready;
+      return otherWayReady(o.stretched, o.sharper) && batched && ready;
     } finally {
       for (const mesh of lent) mesh.forcedInstanceCount = 0;
       scene.meshes = all;
@@ -60,6 +60,11 @@ export interface Asking {
    * plane), and is asked for both then too.
    */
   stretched?: ReadonlyMap<Mesh, boolean>;
+  /**
+   * Those of them whose sharper copy (Medium, High: your own hands') may have more points than 16 bits count: Babylon
+   * writes that into its shader, though only WebGPU reads it, so the copy needs one of its own. Asked for that way too.
+   */
+  sharper?: ReadonlySet<Mesh>;
 }
 
 /**
@@ -86,16 +91,32 @@ function batchedReady(meshes: ReadonlySet<Mesh> | undefined): boolean {
 }
 
 /** (Whether it is stretched, wider than high, is a line of its shader: the light's directions are worked out another way.) */
-function otherWayReady(meshes: ReadonlyMap<Mesh, boolean> | undefined): boolean {
+function otherWayReady(meshes: ReadonlyMap<Mesh, boolean> | undefined, sharper: ReadonlySet<Mesh> | undefined): boolean {
   let ready = true;
   for (const [mesh, inPlay] of meshes ?? []) {
+    if (mesh.isDisposed()) continue;
     const now = mesh.nonUniformScaling;
-    if (mesh.isDisposed() || (!now && !inPlay)) continue;
-    mesh._updateNonUniformScalingState(!now);
+    const both = now || inPlay;
+    const other = () => {
+      mesh._updateNonUniformScalingState(!now);
+      try {
+        return askAfresh(mesh);
+      } finally {
+        mesh._updateNonUniformScalingState(now);
+      }
+    };
+    if (both) ready = other() && ready;
+    const index = sharper?.has(mesh) ? mesh.geometry?.getIndexBuffer() : null;
+    if (!index || index.is32Bits) continue;
+    // (Only asked, never drawn so: the buffer is what it says it is again before anything draws.)
+    index.is32Bits = true;
+    mesh._markSubMeshesAsMiscDirty();
     try {
       ready = askAfresh(mesh) && ready;
+      if (both) ready = other() && ready;
     } finally {
-      mesh._updateNonUniformScalingState(now);
+      index.is32Bits = false;
+      mesh._markSubMeshesAsMiscDirty();
     }
   }
   return ready;
