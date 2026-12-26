@@ -53,7 +53,7 @@ describe('the Rewind Mine lying there', () => {
       let settle = () => {};
       const view = Object.assign(Object.create(GameView.prototype) as object, {
         scene: s,
-        models: { instantiate: () => new Promise((yes, no) => (settle = () => (comes ? yes(model) : no(new Error('no file'))))) },
+        models: { instantiateWhole: () => new Promise((yes, no) => (settle = () => (comes ? yes(model) : no(new Error('no file'))))) },
       }) as unknown as { thrownProjectile(id: number, look: string, model: string): TransformNode };
       const node = view.thrownProjectile(7, 'rewind', 'guns/rewind_mine.glb');
       const discs = () => node.getChildMeshes().filter((m) => m.isEnabled() && m.getBoundingInfo().boundingBox.extendSize.x > 0.12);
