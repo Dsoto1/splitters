@@ -13536,7 +13536,8 @@ async function vaultFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  await page.goto(`${CLIENT}/?offline=vault`);
+  // (Only you: with bots, one of them could press the vault's control before a slow page took its first look.)
+  await page.goto(`${CLIENT}/?offline=vault&bots=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
   await page.waitForFunction(() => (document.getElementById('objectives')?.textContent ?? '').includes('Find the vault control'), null, { timeout: T(10000) }).catch(() => {});
   const objectives = await page.textContent('#objectives');

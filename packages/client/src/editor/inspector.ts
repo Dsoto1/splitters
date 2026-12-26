@@ -378,7 +378,7 @@ export class Inspector {
     turn.append(new Option('As placed', '0', true, true), new Option('+90°', '1'), new Option('180°', '2'), new Option('−90°', '3'));
     el.append(row('Turn', turn));
     const go = button(`Replace all ${count}`, () => {
-      const cmd = replacePropsCommand(this.app.doc, model, target.value, size.value as ReplaceSize, Number(turn.value));
+      const cmd = replacePropsCommand(this.app.doc, model, target.value, size.value as ReplaceSize, Number(turn.value), this.app.viewDoc);
       const n = cmd.kind === 'updateEntities' ? cmd.after.length : 0;
       if (!n) return this.app.toast('Nothing to replace');
       const label = target.selectedOptions[0]?.textContent ?? target.value;

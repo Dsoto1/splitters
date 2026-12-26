@@ -27,6 +27,7 @@ import {
   seatCommand,
   serializeMap,
   snapHeight,
+  standsAtAnyHeight,
   structureCopyRows,
   structureDatum,
   structureIssues,
@@ -180,6 +181,36 @@ describe('placing: Snap and Free', () => {
     expect(structureDatum(doc.setPieces![0]!)).toBe(20);
     doc = applyCommand(doc, ok(seatCommand(doc, p.id, { mode: 'snap', at: 'average' }, undefined, lib)));
     expect(structureDatum(doc.setPieces![0]!)).toBeCloseTo(snapHeight(doc.terrain!, doc.setPieces![0]!, gatehouse() as never, 'average')!.datum, 1);
+  });
+});
+
+describe('a placed piece that is no building, at a height of its own', () => {
+  const at = (piece: string): MapDocument => ({ ...newMapDocument('Heights'), setPieces: [{ id: 'placed_1', piece, x: 2, y: 2, z: 0, rotation: 1, mirror: false }] });
+  const parts = (doc: MapDocument) => {
+    const x = expandSetPieces(doc, lib);
+    const mine = (q: { id: string }) => x.partOf.get(q.id) === 'placed_1';
+    return { tiles: x.map.classicStructure.tiles.filter(mine), entities: x.map.entities.filter(mine) };
+  };
+
+  it('every shipped piece without a tile rises whole: each part by the same, on a slope or in a dip', () => {
+    const whole = [...lib.pieces.values()].filter(standsAtAnyHeight);
+    expect(whole.map((d) => d.id)).toEqual(expect.arrayContaining(['setpiece.porch', 'setpiece.bandstand', 'setpiece.corner_tower_square']));
+    for (const def of whole)
+      for (const y of [-1.1, 0.35, 6.2]) {
+        const doc = at(def.id);
+        const after = applyCommand(doc, ok(seatCommand(doc, 'placed_1', { mode: 'free' }, y, lib)));
+        expect(structureDatum(after.setPieces![0]!)).toBeCloseTo(y, 6);
+        const [was, now] = [parts(doc), parts(after)];
+        expect(was.tiles).toEqual([]);
+        expect(now.entities.map((e) => [e.id, Math.round((e.position[1] - y) * 1e4) / 1e4 + 0])).toEqual(was.entities.map((e) => [e.id, Math.round(e.position[1] * 1e4) / 1e4 + 0]));
+      }
+  });
+
+  it('one with rooms or stairs stays on its level (its tiles would stay behind), and only a building snaps to the ground', () => {
+    const tiled = [...lib.pieces.values()].filter((d) => !standsAtAnyHeight(d));
+    expect(tiled.length).toBeGreaterThan(50);
+    for (const def of tiled.slice(0, 8)) expect(seatCommand(at(def.id), 'placed_1', { mode: 'free' }, 0.35, lib)).toEqual({ error: expect.stringContaining('whole levels') });
+    for (const how of ['average', 'lowest'] as const) expect(seatCommand({ ...at('setpiece.porch'), terrain: hill() }, 'placed_1', { mode: 'snap', at: how }, undefined, lib)).toEqual({ error: expect.stringContaining('only a building') });
   });
 });
 

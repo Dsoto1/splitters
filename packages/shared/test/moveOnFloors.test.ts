@@ -162,8 +162,7 @@ describe("a set piece's floor carries props like any other", () => {
 
   it('Settle, the checks’ own fix and Fit ground leave it on the floor', () => {
     const d = hall();
-    const boxes = supportBoxes(expandSetPieces(d, lib).map);
-    expect(settlePropsCommand(d, ['desk'], boxes)).toMatchObject({ after: [] });
+    expect(settlePropsCommand(d, ['desk'], expandSetPieces(d, lib).map)).toMatchObject({ after: [] });
     // Something does float outside: the fix settles that one alone.
     const float: MapDocument = { ...d, entities: [...d.entities, prop('kite', [20, 2, 20])] };
     expect(floatingProps(expandSetPieces(float, lib).map).map((f) => f.id)).toEqual(['kite']);

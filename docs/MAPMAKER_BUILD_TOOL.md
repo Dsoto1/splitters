@@ -547,7 +547,8 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   isn't is refused: a list is typed by hand, and a map in a material the game hasn't got doesn't open again.
 - `seat` and `ground`: the card's Placing and Ground. `at` is `"average"` or `"lowest"` (snapped to the ground under it, which
   it follows from then on) or `"free"` (at `y` metres, or where it stands); `ground` is `"fit"`, `"cut"` or `"none"`. A
-  shipped piece has neither: its tiles would stay behind.
+  shipped piece without a tile (a porch, a bandstand, a corner tower) takes `"free"`, the Height (m) on its card; one with
+  rooms or stairs has neither: its tiles would stay behind.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

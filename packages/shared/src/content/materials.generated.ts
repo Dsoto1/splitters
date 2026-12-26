@@ -106,6 +106,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.pbr_concrete_dark', displayName: 'Dark Concrete', category: 'Stone', pattern: 'plain', base: '#6c6964', accent: '#6c6964', scale: 4, shine: 0.08, texture: 'Concrete042A', surface: 'concrete' },
   { id: 'core.pbr_plaster', displayName: 'Rough Plaster', category: 'Stone', pattern: 'plain', base: '#d8d4cc', accent: '#d8d4cc', scale: 3, shine: 0.08, texture: 'Plaster001', surface: 'plaster' },
   { id: 'core.pbr_plaster_white', displayName: 'White Plaster', category: 'Stone', pattern: 'plain', base: '#d2d0cb', accent: '#d2d0cb', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'plaster' },
+  // design: White Plaster's own picture on masonry: it stops bullets as stone does, for a landing or a wall that has to be cover.
+  { id: 'core.pbr_plaster_on_stone', displayName: 'White Plaster on Stone', category: 'Stone', pattern: 'plain', base: '#d2d0cb', accent: '#d2d0cb', scale: 3, shine: 0.08, texture: 'PaintedPlaster017', surface: 'plaster', ballistic: 'stone' },
   { id: 'core.pbr_rock', displayName: 'Mossy Rock', category: 'Stone', pattern: 'plain', base: '#76765a', accent: '#76765a', scale: 3, shine: 0.08, texture: 'Rock064', surface: 'rock' },
   { id: 'core.pbr_marble_black', displayName: 'Black Marble', category: 'Stone', pattern: 'plain', base: '#2a2826', accent: '#2a2826', scale: 3, shine: 0.6, texture: 'Marble006', surface: 'stone' },
   { id: 'core.pbr_onyx', displayName: 'Onyx Swirl', category: 'Stone', pattern: 'plain', base: '#bdbab6', accent: '#bdbab6', scale: 3, shine: 0.5, texture: 'Onyx015', surface: 'stone' },
@@ -194,6 +196,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   // section: ART02 Architecture & Interiors
   // design: Ivory tiles 0.5 m square in rows offset half a tile, each with a seven-blade lapis fan opening upward from its foot. Meant for a band (trim or accent role) over and inside a doorway; as a whole wall it is the loudest thing in a room and as a floor it competes with the walking strip, so styles use it as the band only (study 3.5, ART02-Q5). Painted in-house at 128 px. Base: the ivory (#F1DAB2); accent: the lapis (#204584), both PLAN.md, ART02 Sunken Dynasty (docs/design/art/2026-12-19-art02-art03-study.md, 3.3; 2026-12-21-art02-prep.md).
   { id: 'core.lapis_fan', displayName: 'Lapis Fan Tile', category: 'Tile', pattern: 'fan_tile', base: '#f1dab2', accent: '#204584', scale: 1, shine: 0.5, surface: 'stone' },
+  // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
+  { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

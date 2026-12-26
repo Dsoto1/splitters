@@ -1689,15 +1689,14 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
       .map(({ box: { center, half } }) => [center.z, center.y, half.z * 2, half.y * 2].map((n) => Math.round(n * 100) / 100))
       .sort((a, b) => a[1]! - b[1]! || a[0]! - b[0]!);
   const sash = (z: number, floor: number) => [z, floor * 4 + 1.95, 1.2, 2.1];
-  const WIDE = [8, 5.7, 2.6, 1.6];
 
-  it('solid as first built; windows on every floor; in pairs; over the lobby door only (no wide window where a first-floor door stands)', () => {
+  it('solid as first built; windows on every floor; in pairs; over the lobby door only (none on the first floor where a door stands)', () => {
     for (const upperDoor of DOORS) {
       const door = upperDoor !== 'none';
-      const over = [...(door ? [] : [WIDE]), sash(8, 2)];
+      const over = [...(door ? [] : [sash(8, 1)]), sash(8, 2)];
       expect(panesOf(BAY, { upperDoor }), `${upperDoor}: a bay as it comes`).toEqual([sash(0, 2)]);
       expect(panesOf(BAY, { upperDoor, front: 'solid' })).toEqual([sash(0, 2)]);
-      expect(panesOf(BAY, { upperDoor, front: 'windows' })).toEqual([sash(0, 0), ...(door ? [] : [WIDE]), sash(0, 1), sash(0, 2), sash(8, 2)]);
+      expect(panesOf(BAY, { upperDoor, front: 'windows' })).toEqual([sash(0, 0), sash(0, 1), ...(door ? [] : [sash(8, 1)]), sash(0, 2), sash(8, 2)]);
       expect(panesOf(BAY, { upperDoor, front: 'over_door' })).toEqual(over);
       expect(panesOf(BAY, { upperDoor, front: 'paired' })).toEqual([0, 1, 2].flatMap((f) => [-2, 2, ...(f === 2 || (f === 1 && !door) ? [6, 10] : [])].map((z) => sash(z, f))));
     }
@@ -1705,12 +1704,13 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
     for (const front of FRONTS) expect(panesOf(BAY, { topDoor: 'end', front }).some(([z, y]) => y! > 8 && Math.abs(z!) < 4), front).toBe(false);
   });
 
-  it('its sister with the roof stair has the same windows, in both sets', () => {
+  it('its sister with the roof stair has the same windows, in both sets; only over the door hers is a wide one, of three lights', () => {
+    const inLine = (pane: number[]) => (pane[2] === 2.6 ? sash(8, 1) : pane);
     for (const upperDoor of ['none', 'end']) {
       for (const front of ['windows', 'paired']) {
         const sister = panesOf(ROOF, { upperDoor, front });
         expect(sister.length, `${upperDoor}, ${front}`).toBeGreaterThan(3);
-        expect(panesOf(BAY, { upperDoor, front }), `${upperDoor}, ${front}`).toEqual(sister);
+        expect(panesOf(BAY, { upperDoor, front }), `${upperDoor}, ${front}`).toEqual(sister.map(inLine).sort((a, b) => a[1]! - b[1]! || a[0]! - b[0]!));
       }
     }
   });

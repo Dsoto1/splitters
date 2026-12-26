@@ -88,11 +88,23 @@ function updateOne(doc: MapDocument, before: SetPiecePlacement, after: SetPieceP
 
 const placementOf = (doc: MapDocument, id: string) => (doc.setPieces ?? []).find((p) => p.id === id);
 
+/**
+ * Whether a placed piece can stand at a height of its own. Its blocks, props and lights rise with it (`lift`), a tile
+ * stays on its level: a piece with a tile in it would come apart. A building has none, nor have a porch or a bandstand.
+ */
+export const standsAtAnyHeight = (def: SetPieceDefinition | undefined): boolean => !!def && !def.parts.some((p) => p.kind === 'tile');
+
 /** Change a copy's seat (Snap average / lowest, or Free at a height): one undo step. */
 export function seatCommand(doc: MapDocument, id: string, seat: StructureSeat, datum?: number, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
   const p = placementOf(doc, id);
   if (!p) return { error: `no copy ${id}` };
-  return updateOne(doc, p, withSeat(doc, p, piecesFor(doc, library).get(p.piece), seat, datum), library);
+  const def = piecesFor(doc, library).get(p.piece);
+  if (def && !isBuilding(def)) {
+    if (!standsAtAnyHeight(def)) return { error: 'its rooms and stairs stand on whole levels: move it a level up or down' };
+    // (Snap reads the ground under a building's bays, and only a building follows the ground from then on.)
+    if (seat.mode === 'snap') return { error: 'only a building snaps to the ground: give it a height' };
+  }
+  return updateOne(doc, p, withSeat(doc, p, def, seat, datum), library);
 }
 
 /** Change how the ground meets a copy (Fit, Cut, Leave): one undo step. */
