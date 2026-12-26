@@ -46,6 +46,10 @@ A different person stood there at each distance, so the rows cannot be compared 
 
 **WEBGPU-9-BUFFERS, not from this change, older than it.** A plant that carries two looks in one mesh (summer and autumn oak, spruce, palm: `environment/envLooks.ts`) needs nine vertex buffers: position, normal, two uvs, colour, wind, the second look's colours, the copies' places and the copies' look. WebGPU promises eight and `engine.ts` asks for no more. The browser then throws away every frame with such a plant in it, so the picture is only the background or stays as it was. More looks would need more buffers still. Only with `?renderer=webgpu` in the address; the game never chooses WebGPU by itself. In the code at least since 8 Dec (this checkout's history begins there). The `webgpu` flow runs on GitHub and passes: where it stops looking, 3.0 to 3.7 s after opening here, both bad pipelines are already asked for and no error has been reported yet.
 
+**Mended on its own branch** (`wip/fix-webgpu-buffers` 0ae5c2ef6, 02:32 UTC 12-26). Asking the adapter for more buffers can't help: Chrome's own source caps them at 8 on every graphics card (Dawn, `kMaxVertexBuffers`); Firefox allows 16. So on WebGPU a plant's looks keep a mesh each, one early return in `environmentVisuals.ts`; WebGL shares as before. The `webgpu` flow now waits for the device before it counts errors: it fails without the mend and passes with it. The lab stood 100 s, twice, about 5,650 frames, no error (before: 519). The price, on WebGPU only: 161 batches in place of 114 in this view.
+
+![WebGPU before and with the mend](webgpu-mended.jpg)
+
 ## Four real maps
 
 ![Four maps, before and after](built-maps.jpg)

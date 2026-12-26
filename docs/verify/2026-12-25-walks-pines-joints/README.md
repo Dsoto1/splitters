@@ -37,4 +37,8 @@ The level is drawn a hair behind whatever lies in its planes, and the more edge-
 
 Counted by exact rays in twelve pictures of each of 90 maps (960 × 540): 48,300 such pixels before, 10,400 now; those of another material than the wall they show in, 8,500 → 4,600; no map worse; triangles 3.9 % fewer in all (St. Jasper's 423,115 → 407,310). The pass itself takes less time than before: Sandfall Colosseum, the slowest, 15.0 → 12.6 s, St. Jasper's 5.1 → 3.9 s (in turns, on a busy machine). What is left, where it was looked at, is really there: gaps and grooves of a few millimetres between blocks.
 
+![A round tower and an arch at St. Jasper's before and now, Low, enlarged](joints-low.jpg)
+
+Looked at in pairs on 26 December: on Low Undergate, Reactor, St. Jasper's, Citadel, Saltmarsh Harbor and Neon Spire, on High Reactor, Undergate, Market Town and Saltmarsh Harbor. The lines are gone or down to single dots, nothing else changed.
+
 *Tests:* `packages/shared/test/hiddenEdges.test.ts` (five curves, joints of two boxes, slivers, thrown-together blocks, partial updates), beside the older ones for doubled faces, holes and paint.

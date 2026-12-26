@@ -17,7 +17,7 @@ After D nothing the game runs on names an old weapon, turret or vehicle file, bu
 
 All on High unless said, software Chromium, our models refused in the browser.
 
-- guns-10m.jpg (on `wip/stj-architecture`): ten weapons from 10 m, today, new, and our model.
+- [guns-10m.jpg](guns-10m.jpg): ten weapons from 10 m, today, new, and our model.
 - [guns-near.jpg](guns-near.jpg): the same from near.
 - [hulls.jpg](hulls.jpg): fourteen vehicles and four turrets.
 
@@ -26,7 +26,7 @@ I looked at every one of them, and at the guns, the turrets and an earlier round
 ## What B found
 
 - In the browser, with our files refused and then let through, no stand-in was left 12 to 36 s after the line was back, and the gun didn't jump in the hands.
-- **Hands stay empty for 20 to 25 s when a file is refused**, on main and with these patches alike (software browser): the file is tried three times before a stand-in is shown. That wait made sense while the stand-in was a file too. Now it needs none, so it could show after the first failed try, with the retries going on behind it. My recommendation, as a step of its own; not built.
+- **Hands stay empty for 20 to 25 s when a file is refused**, on main and with these patches alike (software browser): the file is tried three times before a stand-in is shown. That wait made sense while the stand-in was a file too. Now it needs none, so it could show after the first failed try, with the retries going on behind it. Built since: step E below.
 
 ## Measured, nothing refused
 
@@ -55,5 +55,29 @@ Tests on all four together: 4,764 passed, 1 skipped (the whole client, and the s
 ## Not proven
 
 - A real graphics card, a real bad line, a half-loaded file; only refused files were tried.
-- MapMaker and the Armory: same loader, not played.
 - Ten of the weapons were looked at. The others are held to their own model's size, muzzle, grip and shoulder by a test.
+
+## Step E: the stand-in after the first failed try
+
+`E.patch`, on `wip/backup-models` f9308bef9 (A to D on the drawing round). `F.patch` beside it mends one test there: `pickupsDealt.test.ts` had a fake model library without `whenRight`; its tests passed, but the run ended with 6,039 unhandled errors, so red.
+
+- Once the loading screen is down, a gun or vehicle whose stand-in is made in code shows it after the file's first failed try. The other tries go on behind it, and the right model takes its place once. Nobody asks twice, nothing goes back to the box.
+- While the loading screen is up, and for pieces whose stand-in is a file, all three tries come first, as before.
+- **One try is up to four requests.** With the line down, Babylon repeats a request by itself after 0.5, 1 and 2 s. So a hiccup shorter than that never shows the box, and hands are empty for about 6 s here, not at once. An error the server answers with shows it within about a second.
+
+A gun first asked for in play, St. Jasper's, Low, software browser, one run each:
+
+| | Main 811eeb23c | With E |
+|---|---|---|
+| Line down for 12 requests | hands empty 26.8 s, then the right gun | empty 6.0 s, then the box; the right gun at 38.1 s |
+| One server error | not run | empty 1.0 s, box, right gun at 5.9 s |
+
+The right gun comes later in the first row because the file is asked for again only 10 s after its last try, as with any stand-in since B.
+
+**With the drawing round's new parts** (the buggy's file refused while loading, let through while I sat in it): the hull became the buggy, one body, the cockpit cut again on the right model, on Low and High ([buggy-late.jpg](buggy-late.jpg)). Low had `kit_one` on. Shaders built in play by the buggy: none; main builds two on Low and four on High.
+
+**One shader main doesn't build, and it isn't from these patches:** on High, the sight of a gun first taken up in play (`opticBody`, with `NONUNIFORMSCALING`). It comes with nothing refused too, and goes with `?perfoff=askdrawn` (SHADERS-LATE). One run each way.
+
+**Armory and MapMaker** ([mapmaker-armory.jpg](mapmaker-armory.jpg)): the plain gun and hull while refused, the right ones after. The Armory has no vehicles, and there the gun has to be picked again to change. The palette's vehicle picture is a ready-made one and asks for no model.
+
+**Tests:** five new cases, four of them red before. The whole client with E and F: 4,848 passed, 1 skipped, no unhandled error; types clean. Flows, all green: traffic, vehicles, firstperson, arsenal, weaponsets, warmvariants, warmvariants2, armory, splitdrive, offline, coverage. None of these flows refuses a file; the refusals are my own runs above.
