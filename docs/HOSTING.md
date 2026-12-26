@@ -1031,6 +1031,7 @@ remix, or anew): it goes out **under the official map's ID**, its slot, so
 everything that goes by the ID stays with it: favourites, Story's wins and
 unlocks, the rotations and playlists, links, the card's place in the list.
 Publishing it as a new map would add a second map beside the old one.
+The first trilogy's three maps, click by click with pictures: docs/PUBLISH_TRILOGY.md.
 
 1. MapMaker, signed in: **File → Import file…**, the exported file (or **Open…**,
    your map), then **File → Publish…**.
