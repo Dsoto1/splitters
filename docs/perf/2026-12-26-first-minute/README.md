@@ -1,6 +1,6 @@
 # The first minute of a match: its frames over 50 ms (perf session, 26 Dec 2026)
 
-A finding; nothing is built. `wip/draw-round-6` 4591b7758, one player, 11 bots, St. Jasper's, Market Town, Frost Basin, Backwoods, Skyward
+A finding, then three mends on the lead's word ("Built", at the end). `wip/draw-round-6` 4591b7758, one player, 11 bots, St. Jasper's, Market Town, Frost Basin, Backwoods, Skyward
 Yard, Low and High, three starts each (seeds 1 to 3): 30 minutes of play, from the moment the loading screen goes. The player runs
 about, looks round, fires, aims, reloads, jumps and throws by a script, and can't be hurt (a fall off the map still kills). Draw calls are
 left out, so a frame is what the page itself does; a usual one takes 17 ms (18 to 24 on High on Backwoods and Skyward Yard). Every frame over 50 ms
@@ -68,3 +68,37 @@ come in (`environmentVisuals` `batch`, up to 46 ms). A player who walks up to it
 
 And, as it is my own gap: the plasma gun's shader on Frost Basin, warmed like the other guns'. The blast comes after these: its frames are
 long, but the cure (lamps kept ready instead of made) touches the lights, which are core-feel's to see as well.
+
+## Built (`wip/first-minute`, from `wip/draw-round-6` 8872dad22; the lead's order of 00:38 UTC)
+
+Measured as above (software, draws left out, the same scripted player).
+
+1. **Still materials freeze a few a frame** (`meshSelection.ts`, 0957c0c63). 2 ms of a frame, one material at the least; the ready ones wait in
+   a line, a new mesh takes its material out of it, and each look (every 60 frames) makes the line again from what the scene then holds. The cap is by
+   time, because one freeze costs as much as the scene has meshes (a count that suits Breakyard would hold St. Jasper's). Before, in every start, one frame
+   of 126 to 211 ms (St. Jasper's Low), 211 to 247 (High), 120 to 165 (Backwoods High), 57 to 88 (Market Town High); after, two
+   starts each, freezing takes 12 ms at the most in any frame over 50. Test: 90 materials, two a frame, each once, the same end state; a prop that comes in
+   and a wall that goes meanwhile.
+2. **The gun at the hip where you start in the plane** (`askedAsDrawn.ts`, `view.ts`, `opticHousing.ts`, 9faf6a56f). Not the plasma gun's fault and not the
+   weapon set's: the lens that stretches guns at the hip follows the gun in your hands, and with `airdrop: start` your hands are empty while the
+   match loads, so **every** gun was warmed unstretched. By data, two of 90 maps: Frost Basin (plasma gun) and Eagle Spires (pistol, seen: one shader 3.3 s
+   in on Low and High). Every gun with a lens is now asked for both ways whatever is in your hands, and so is the sight on it. After: no shader built in
+   the first nine seconds on either map, Low or High (before: one each, two on Frost Basin's High).
+3. **Your own body's cut kept between lives** (`firstPersonBody.ts`, `view.ts`, 7fde4d211). An ordinary death first (Breakyard, five deaths and returns each): the
+   body took 24 to 33 ms on Low, 26 to 42 on High at every return, so it was built. After: 2 ms or less at every return. The first life's is cut
+   behind the loading screen: on Frost Basin 40 to 50 ms before, 7 ms on High and too little to be listed on Low after.
+   - Kept are the two shapes (the body without its head, the forearms), not the body: material, team colour, marks and skeleton are the present
+     body's, so they can't be an old one's. The shape is compared by its own buffers and triangles and by the skeleton's rest pose; anything changed is cut again.
+   - A lost graphics context lets go of the shapes nobody wears (Babylon doesn't bring those back); worn ones come back with everything else.
+   - Memory: 3.8 MB for a look (Dale), one look a player at the screen: what the body took while you lived; now also while you are dead.
+     Four players with four looks: about 15 MB, as while all four live.
+   - The body others see in the death camera is untouched: whole, with its head, as before.
+   - A character put together from parts (not one whole model) has a shape of its own each time: it is cut again unless the same body comes back.
+
+## The end of the warm-up: it is behind the loading screen already
+
+The lead's question: can its work be done before the fade begins? **It is.** In all 19 cases the long frame ends 10 to 20 ms after the
+screen is told to go, so its 54 to 446 ms lie before that, under a full loading screen; the fade starts with the next frame. "In the frame in
+which the screen begins to fade", above, was true and misleading. What a player sees is the loading screen standing still for that
+long. Nothing to move, and loading would get no shorter by it. In the fade itself (350 ms) there are one to three frames of 51 to 95 ms in 9 of
+the 19, the first ones that draw everything.
