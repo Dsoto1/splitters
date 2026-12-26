@@ -1,0 +1,7 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: the two maples before the pool's new street door stand aside, one to each side of it. The first two steps of the Architecture session's steps-gym-portal.json (grounds, seed 148), brought forward; when that list comes, they move nothing more. After draft-gym-ways.json. SEED=134, though nothing new is made.",
+ "steps": [
+  {"op": "move", "id": "prop_street_109", "to": [159, null, -1.5], "what": "The smaller maple out of the view from the street, left of the door"},
+  {"op": "move", "id": "prop_2755", "to": [177, null, -1.5], "what": "The larger maple four metres on, right of the door, as far from it as the other"}
+ ]
+}

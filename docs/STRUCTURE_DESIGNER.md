@@ -479,11 +479,12 @@ the map's file, test and mode controls hide (only Build and Props stay).
   are in its panel), the Outliner lists the structure's things without the scratch spawn (`designerOutline`), and the
   map's Logic panel closes as the designer opens and stays shut there.
 - A basement level is named "Basement" (one basement level), not "Basement 1".
-- Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
-  designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
-  the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again near
-  them, redrawn); Back to map's time is reported (`design_back_ms`). Keeping the map's meshes parked while designing
-  would make Back to map a small redraw: a follow-up (QUEUE).
+- Back to map draws the map again in place of the scratch one, from what the view had worked out for it before
+  (`EditorView.park` and `unpark`): the hidden faces are worked out again only where a Save changed something, and the
+  map's things, kept hidden while designing, come back as they were. On St. Jasper's that is 0.7 s of work; before,
+  when everything was made anew, 2.4 s (software browser, 25 December 2026). The gate (section 9, "Save … redrawn") is
+  timed on the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again
+  near them, redrawn); Back to map's time is reported (`design_back_ms`).
 
 **The lead's review of part A (2026-12-05), folded in here:** basements always sink, whatever the copy's ground (Leave
 and baked copies kept a ground sheet across the basement, and a bot moving coarsely in a big match was stood up on it:
@@ -705,7 +706,9 @@ its four bays inside); not along a straight wall or at an inside corner. Its cor
 look grows from it (square 0.1 m, timber 0.06 m, a pillar's plinth and capital 0.2 m round a 0.08 m shaft, quoins:
 stones long along one wall then the other, the wall's own stone between). **The walls stop at the post** (no two faces
 on one plane), and a post never stands past the piece's outline (what collides stays inside the footprint): on the
-outline it is flush with the outside, standing out from the walls inside. A post over full walls under a slab stops at
+outline it is flush with the outside, standing out from the walls inside. The same with no wall at it: over the bays the
+building has there, so those along an open side stand in one line with the ones at its ends (POST-OUTSIDE; a house saved
+before 2026-12-25 keeps the ones that stood half outside until its next edit). A post over full walls under a slab stops at
 the slab; with nothing over it, it stands 0.14 m over the wall (never over the piece's top level); over half walls or
 railings, 0.14 m over their cap. A round column needs room all round: on the outline, where it has none, it is drawn
 square. Openings keep clear of posts as of a wall across. Posts are capped at 320 parts a building (a look of many
