@@ -24,7 +24,7 @@ Pictures, all looked at, all from this container (software), noon: [from above, 
 
 ## The list
 
-51 steps: 46 moves and settings, 5 notes. **Nothing is placed and nothing deleted:** the 41 pieces of step 41 and the tower of step 42 keep their ids, so nothing stays at the old place. It goes on after walks, beds and planting; it also applies on main as it is now (5bca1d9e8). It needs no seed.
+51 steps: 47 moves and settings, 4 notes. **Nothing is placed and nothing deleted:** the 41 pieces of step 41 and the tower of step 42 keep their ids, so nothing stays at the old place. It goes on after walks, beds and planting; it also applies on main as it is now (5bca1d9e8). It needs no seed.
 
 Also moved: the grenades, back to the field's corner where they lay before the tower; one street oak (−186, 68) ten metres south in its row; one maple (−162, 66) to (−156, 75.5); one laurel by 4 m. The three oaks of step 41 stay behind the field's north wall.
 
@@ -50,7 +50,7 @@ The lawn isn't level. The east half of the track is tilted 0.7° and the west ha
 | Down the red wall, walking (standard) | 0.6 s, onto the pebbles | the same |
 | Off the edge, sprinting | clear of the pebbles, as at today's place | the same |
 | The course from end to end, five lines, both ways, three bodies | 57 of 60 (today 58 of 60) | the same course |
-| 60 bodies of each size at random round the tower, and as many on the course | none caught in 2,510 checks | none in 2,508 |
+| 60 bodies of each size at random round the tower, and as many on the course | none caught in 2,510 checks | none in 2,505 |
 | Bots' ways | 1,888 of 1,888, average +3 cm | the same |
 | Starts the platform sees | 14 of 41, today 19 | 14 of 41 |
 
