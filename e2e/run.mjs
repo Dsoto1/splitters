@@ -2205,6 +2205,7 @@ async function editoruxFlow(browser) {
   await editorPhase1aChecks(page, { doc, at, clickAt, settle, shot });
   await editorInspectorKeepChecks(page, { doc, clickAt, settle });
   await editorTypedAcrossChecks(page, { doc, settle });
+  await editorSliderChecks(page, { doc, settle });
   // At 1400 px the top bar keeps File, View, Play test with its ▾ (the bots and skill) and ▶ Here (MapMaker 2a).
   await settle();
   const bar1400 = await page.evaluate(() => {
@@ -3569,6 +3570,56 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
   await page.keyboard.press('Escape');
 }
 
+/** What a field holds typed over, as a hand does it; not saved yet. */
+async function typeOver(page, sel, value) {
+  await page.locator(sel).first().click();
+  await page.keyboard.press('Control+KeyA');
+  await page.keyboard.type(value);
+}
+
+/**
+ * A slider grabbed right after typing in the same panel (called from editoruxFlow, on its page): the typed value is saved and the panel built again while the
+ * slider is held. It was gone a frame later: the drag ended where it began, and one that saves as it is let go saved nothing.
+ */
+async function editorSliderChecks(page, { doc, settle }) {
+  /** Pressed near its left end, drawn to the right, let go: what it showed until then. */
+  const drag = async (sel) => {
+    await page.locator(sel).scrollIntoViewIfNeeded();
+    const r = await page.locator(sel).boundingBox();
+    const y = r.y + r.height / 2;
+    await page.mouse.move(r.x + r.width * 0.3, y);
+    await page.mouse.down();
+    await settle();
+    await page.mouse.move(r.x + r.width * 0.5, y, { steps: 3 });
+    await page.mouse.move(r.x + r.width * 0.8, y, { steps: 3 });
+    const at = Number(await page.inputValue(sel));
+    await page.mouse.up();
+    await settle();
+    return at;
+  };
+  await clickTool(page, '[data-tool="envbrush"]');
+  await typeOver(page, '#ed-env-density', '12');
+  const size = await drag('#ed-env-radius');
+  const brush = await page.evaluate(() => [window.__editor.env.brush.density, Number(document.getElementById('ed-env-radius').value), document.getElementById('ed-env-radius-v').textContent]);
+  check(size > 25 && JSON.stringify(brush) === JSON.stringify([12, size, `${size} m`]), `a density typed, then at once the brush size drawn up: both are set (${size}, ${JSON.stringify(brush)})`);
+  // One that saves as it is let go: each edit its own step back.
+  await openMapSettings(page);
+  await page.check('#ed-tod-on');
+  await settle();
+  const kept = async () => {
+    const d = await doc();
+    return JSON.stringify([d.matchDefaults?.scoreLimit ?? null, d.timeOfDay, Number(await page.inputValue('#ed-tod'))]);
+  };
+  const was = JSON.parse(await kept());
+  await typeOver(page, '#ed-md-score', '30');
+  const hour = await drag('#ed-tod');
+  const set = await kept();
+  await page.evaluate(() => window.__editor.undo());
+  await settle();
+  const back = await kept();
+  check(hour > 15 && hour !== was[1] && set === JSON.stringify([30, hour, hour]) && back === JSON.stringify([30, was[1], was[1]]), `Map settings: a score typed, then at once the time of day drawn on: both are saved, and Ctrl+Z takes the time back alone (${hour}, ${set}, then ${back})`);
+}
+
 /**
  * Typing from field to field in MapMaker's panels, with a person's keys and presses (TAB-NEXT-FIELD, 2026-12-26;
  * editor/inspectorKeep.ts). A saved value builds its panel again, and what was already going on in it went with the old
@@ -3577,11 +3628,7 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
  */
 async function editorTypedAcrossChecks(page, { doc, settle }) {
   const thing = async (id) => (await doc()).entities.find((e) => e.id === id)?.position;
-  const type = async (sel, value) => {
-    await page.locator(sel).first().click();
-    await page.keyboard.press('Control+KeyA');
-    await page.keyboard.type(value);
-  };
+  const type = (sel, value) => typeOver(page, sel, value);
   /** A value, Tab, the next field's, Tab: where the focus is then. */
   const two = async (sel, value, next) => {
     await type(sel, value);
