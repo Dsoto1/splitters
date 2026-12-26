@@ -23,7 +23,6 @@
     "model": "guns/steyr_ssg69.glb",
     "muzzleAt": [0, 0.065, 0.565],
     "held": { "medium": "guns/steyr_ssg69.medium.glb", "high": "guns/steyr_ssg69.high.glb" },
-    "fallback": "weapons/sniper.glb",
     "viewOffset": [0.2, -0.2, 0.65],
     "tracer": "#9ad7ff",
     "zoomFov": 0.4,

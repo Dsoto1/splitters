@@ -1,3 +1,4 @@
+import type { Material } from '@babylonjs/core/Materials/material';
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -25,22 +26,29 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
   body.parent = root;
   // (A file that didn't come is asked for again later, as long as the mount stands: retryLoad.ts.)
   const wanted = () => !root.isDisposed();
-  void madeLater(() => models.instantiate(def.model, `${name}_model`), wanted).then((node) => {
-    if (!node) return;
+  // The paint made for this mount's model (its own copies), let go with a stand-in.
+  const painted: Material[] = [];
+  const make = () => models.instantiate(def.model, `${name}_model`);
+  const put = (node: TransformNode) => {
     if (!wanted()) return node.dispose();
-    node.parent = body;
     // Drawn larger or smaller than it was built (MountDef.scale), before it is stood on the ground below.
     const scale = def.scale ?? 1;
     if (scale !== 1) node.scaling.scaleInPlace(scale);
     // Its lower levels of detail (content/guns.json `lod`), per part, before the paint goes on: as much further off
     // as it is drawn larger.
     models.attachLods(def.model, `${name}_model`, node, scale);
+    // (Measured before it goes on the body: one that comes in while the vehicle is driven up a slope stands on its
+    // wheels, not on the lowest corner of a tilted box.)
     const { min } = node.getHierarchyBoundingVectors(true);
     const ride = def.rideHeight ?? (def.vehicle?.hover ? 0.35 : 0);
-    node.position.y -= min.y - root.position.y - ride;
+    node.position.y -= min.y - ride;
+    node.parent = body;
     for (const m of node.getChildMeshes()) {
       m.isPickable = false;
-      if (tint) paint(m, tint, def.paint);
+      if (tint) {
+        const mat = paint(m, tint, def.paint);
+        if (mat) painted.push(mat);
+      }
       else if (def.glow) glowsOf(root).push(...energise(m, def.glow));
     }
     // A model with wheels of its own (meshes named wheel-front-left and so on, or a model's wheel_* parts) on a vehicle with
@@ -60,9 +68,22 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
         mesh.setParent(pivot);
         if (mesh instanceof Mesh) for (const l of mesh.getLODLevels()) l.mesh?.setParent(pivot);
         wheelsOf(root).push({ pivot, rest: c.y, front: c.z > 0, slot: nearestWheel(def, c.x, c.z) });
+        node.onDisposeObservable.addOnce(() => pivot.dispose());
       }
     }
-  });
+    // A stand-in goes once the right model is in (ModelLibrary.whenRight), with what was made for it: the wheels taken
+    // off it, its paint.
+    models.whenRight(node, wanted, () => {
+      void make().then((right) => {
+        if (!wanted()) return right.dispose();
+        node.dispose();
+        if (!def.wheels) wheelsOf(root).length = 0;
+        for (const mat of [...painted.splice(0), ...glowsOf(root).splice(0)]) mat.dispose();
+        put(right);
+      }, () => undefined);
+    });
+  };
+  void madeLater(make, wanted).then((node) => node && put(node));
   // Wheels on a body without its own: placed in the mount's frame, the axle across the body (the tire's model is
   // built with its axle along Z), the outside face out on each side. Under the body node so they ride with it.
   const wheels = def.wheels;
@@ -73,8 +94,8 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
       pivot.parent = body;
       pivot.position.set(x, y, z);
       wheelsOf(root).push({ pivot, rest: y, front: z > 0, slot: nearestWheel(def, x, z) });
-      void madeLater(() => models.instantiate(wheels.model, `${name}_wheel${i}`), wanted).then((wheel) => {
-        if (!wheel) return;
+      const make = () => models.instantiate(wheels.model, `${name}_wheel${i}`);
+      const put = (wheel: TransformNode) => {
         if (!wanted()) return wheel.dispose();
         // Its size as drawn (`wheels.radius`, `wheels.width`), from the model's own (measured here, at the origin,
         // its axle along Z).
@@ -85,7 +106,9 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
         wheel.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2;
         // Rubber stays black: no skin or team paint on the tires.
         for (const m of wheel.getChildMeshes()) m.isPickable = false;
-      });
+        models.whenRight(wheel, wanted, () => void make().then((right) => (wheel.dispose(), put(right)), () => undefined));
+      };
+      void madeLater(make, wanted).then((wheel) => wheel && put(wheel));
     });
   }
   return root;
@@ -144,16 +167,17 @@ export function paintColor(tint: string, strength = 1): Color3 {
 }
 
 /** Give a mesh its own copy of its material, tinted (pale skins also glow a little, so snow paint reads white). */
-function paint(mesh: { material: PBRMaterial | StandardMaterial | null | unknown }, tint: string, strength = 1): void {
+function paint(mesh: { material: PBRMaterial | StandardMaterial | null | unknown }, tint: string, strength = 1): Material | null {
   const src = mesh.material as PBRMaterial | StandardMaterial | null;
-  if (!src) return;
+  if (!src) return null;
   const c = paintColor(tint, strength);
   const mat = src.clone(`${src.name}_${tint}`) as PBRMaterial | StandardMaterial | null;
-  if (!mat) return;
+  if (!mat) return null;
   if ('albedoColor' in mat) mat.albedoColor = (mat.albedoColor ?? Color3.White()).multiply(c);
   else if ('diffuseColor' in mat) mat.diffuseColor = mat.diffuseColor.multiply(c);
   if (c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.85) mat.emissiveColor = c.scale(0.18);
   mesh.material = mat;
+  return mat;
 }
 
 /**

@@ -105,6 +105,11 @@ export function neverChangesMaterial(m: AbstractMesh): boolean {
 const SETTLE_FRAMES = 120;
 /** Materials are looked at for freezing this often (frames). */
 const FREEZE_EVERY = 60;
+/**
+ * Milliseconds of a frame spent freezing. Babylon walks every mesh of the scene for each material it freezes, so all of
+ * them at once held one frame of a big map 100 to 250 ms, two seconds into play (docs/perf/2026-12-26-first-minute).
+ */
+export const FREEZE_BUDGET_MS = 2;
 
 interface Freezable {
   isFrozen: boolean;
@@ -118,22 +123,24 @@ interface Freezable {
  * defines and most of its uniforms on every draw. Frozen are the materials that only static meshes (`isStatic`: the
  * level and the props) use, once those have been in the scene SETTLE_FRAMES; nothing changes those materials after
  * they are made, and every map light is in the clustered container, so each mesh sees the same lights. A new mesh
- * drawn with a frozen material thaws it; it freezes again once that mesh has settled.
+ * drawn with a frozen material thaws it; it freezes again once that mesh has settled. Those found ready wait in a line
+ * and freeze a few a frame (FREEZE_BUDGET_MS, one at the least); a new mesh takes its material out of the line, and each
+ * look makes the line again from what the scene then holds.
  */
-export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) => boolean): () => void {
+export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) => boolean, now: () => number = () => performance.now()): () => void {
   const born = new WeakMap<AbstractMesh, number>();
   const frozen = new Set<Freezable>();
+  const waiting = new Set<Freezable>();
   const added = scene.onNewMeshAddedObservable.add((m) => {
     born.set(m, scene.getFrameId());
     const mat = m.material as Freezable | null;
+    if (mat) waiting.delete(mat);
     if (mat && frozen.has(mat)) {
       mat.unfreeze();
       frozen.delete(mat);
     }
   });
-  const tick = scene.onAfterRenderObservable.add(() => {
-    const frame = scene.getFrameId();
-    if (frame % FREEZE_EVERY !== 0) return;
+  const look = (frame: number) => {
     const ok = new Map<Freezable, boolean>();
     for (const m of scene.meshes) {
       const mat = m.material as Freezable | null;
@@ -142,10 +149,20 @@ export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) 
       const fine = (kind === 'StandardMaterial' || kind === 'PBRMaterial') && isStatic(m) && frame - (born.get(m) ?? -Infinity) > SETTLE_FRAMES;
       ok.set(mat, (ok.get(mat) ?? true) && fine);
     }
-    for (const [mat, fine] of ok) {
-      if (!fine) continue;
+    waiting.clear();
+    for (const [mat, fine] of ok) if (fine) waiting.add(mat);
+  };
+  const tick = scene.onAfterRenderObservable.add(() => {
+    const frame = scene.getFrameId();
+    if (frame % FREEZE_EVERY === 0) look(frame);
+    if (!waiting.size) return;
+    const start = now();
+    for (const mat of waiting) {
+      waiting.delete(mat);
+      if (mat.isFrozen) continue;
       mat.freeze();
       frozen.add(mat);
+      if (now() - start >= FREEZE_BUDGET_MS) break;
     }
   });
   return () => {
@@ -153,6 +170,7 @@ export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) 
     tick.remove();
     for (const m of frozen) m.unfreeze();
     frozen.clear();
+    waiting.clear();
   };
 }
 
