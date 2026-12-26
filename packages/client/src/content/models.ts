@@ -14,7 +14,7 @@ import '@babylonjs/core/Meshes/instancedMesh';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { LoadOrder } from './loadOrder.ts';
 import { freeIfSceneGone } from './sceneGone.ts';
-import { madeLater, retrying } from './retryLoad.ts';
+import { RETRY_DELAYS_MS, madeLater, retrying } from './retryLoad.ts';
 // Side-effect import: registers the glTF 2.0 loader plugin.
 import './gltf.ts';
 import { THROWABLE_DEFS } from '@tiletrigger/shared';
@@ -69,9 +69,10 @@ export class ModelLibrary {
 
   /**
    * Files that failed every try and what is drawn for them instead (`load`): the stand-in is kept under its own name,
-   * never under the right one's, so the right file can still come in (`whenRight`). `error`: how it failed.
+   * never under the right one's, so the right file can still come in (`whenRight`). `error`: how it failed; `coming`:
+   * the file's own later tries, still going on behind a stand-in that showed before them (`inPlay`).
    */
-  private readonly standing = new Map<string, { as: string; error: unknown }>();
+  private readonly standing = new Map<string, { as: string; error: unknown; coming?: Promise<AssetContainer> }>();
   /** The path each loaded container was built from: a copy of a stand-in knows it is one. */
   private readonly fileOf = new WeakMap<AssetContainer, string>();
   /** Copies drawn from a stand-in: the file asked for, and the one they were made from. */
@@ -86,6 +87,13 @@ export class ModelLibrary {
   order: Pick<LoadOrder, 'other'> | null = null;
 
   constructor(private readonly scene: Scene) {}
+
+  /**
+   * The loading screen is down: a stand-in made in code (it can't fail) shows as soon as a try of its file has failed,
+   * with the other tries going on behind it, instead of empty hands for 20 s and more. Behind the loading screen, and
+   * for a stand-in that is a file too, all the tries come first.
+   */
+  inPlay = false;
 
   /** The scene its models are for has gone: nothing more is made (retryLoad.ts madeLater). */
   get over(): boolean {
@@ -103,11 +111,17 @@ export class ModelLibrary {
       // Its stand-in is up: that one, until the right file has come in (whenRight).
       const standing = this.standing.get(path);
       if (standing) return this.load(standing.as, soon);
-      p = this.own(path, soon);
+      let early!: (c: AssetContainer) => void;
+      const first = new Promise<AssetContainer>((r) => (early = r));
+      let over = false;
+      const file = this.own(path, soon, (error) => void this.standInNow(path, error, file, () => !over && this.containers.get(path) === mine).then((c) => c && early(c), () => undefined));
       // Models from pack downloads (content/guns.json) fall back to the ones they replaced (a weapon's: from the
       // weapon table, which the menu loads apart: weaponTableLoader.ts).
-      p = p.catch(async (e: unknown) => {
-        const fallback = (await loadWeaponTable().catch(() => null))?.MODEL_FALLBACKS[path] ?? (await mountModelFallbacks().catch(() => null))?.[path];
+      const right = file.finally(() => (over = true)).catch(async (e: unknown) => {
+        // (Its stand-in is up since an earlier try.)
+        const up = this.standing.get(path);
+        if (up) return this.load(up.as);
+        const fallback = await this.standInFor(path);
         if (!fallback) throw e;
         const c = await this.load(fallback);
         this.standing.set(path, { as: fallback, error: e });
@@ -115,15 +129,44 @@ export class ModelLibrary {
         return c;
       });
       // Still failing: forgotten, so the next ask (a respawn, a pickup, a later copy) tries it afresh.
-      const mine = p;
+      const mine = (p = Promise.race([right, first]));
       p.catch(() => (this.loadStats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
       this.containers.set(path, p);
     }
     return p;
   }
 
-  /** The file itself, with its own tries (retryLoad.ts); no stand-in. */
-  private own(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
+  /**
+   * A try of `path` failed and more are to come (`file`): in play, its stand-in from now on if that is made in code,
+   * else null. The file is put in its place the moment one of them brings it. `waiting`: they still go on, for `load`.
+   */
+  private async standInNow(path: string, error: unknown, file: Promise<AssetContainer>, waiting: () => boolean): Promise<AssetContainer | null> {
+    if (!this.inPlay) return null;
+    const as = await this.standInFor(path);
+    if (!as?.startsWith('procedural/')) return null;
+    const c = await this.load(as);
+    if (this.scene.isDisposed || this.standing.has(path) || !waiting()) return null;
+    const coming = file.then((right) => (this.rightIsIn(path, right), right));
+    coming.catch(() => undefined);
+    this.standing.set(path, { as, error, coming });
+    this.containers.delete(path);
+    return c;
+  }
+
+  /** What is drawn for `path` when it can't be had: a weapon's stand-in, or a vehicle's. */
+  private async standInFor(path: string): Promise<string | undefined> {
+    return (await loadWeaponTable().catch(() => null))?.MODEL_FALLBACKS[path] ?? (await mountModelFallbacks().catch(() => null))?.[path];
+  }
+
+  /** The file a stand-in stood for has come: every copy from now on is made from it. */
+  private rightIsIn(path: string, c: AssetContainer): void {
+    if (!this.standing.delete(path)) return;
+    this.containers.set(path, Promise.resolve(c));
+    if (!this.loadStats.recovered.includes(path)) this.loadStats.recovered.push(path);
+  }
+
+  /** The file itself, with its own tries (retryLoad.ts); no stand-in. `failed`: told of each failed try but the last. */
+  private own(path: string, soon: boolean | 'spawn' = false, failed?: (e: unknown) => void): Promise<AssetContainer> {
     const known = (c: AssetContainer) => (this.fileOf.set(c, path), c);
     if (path.startsWith(SHAPE)) return loadWeaponTable().then(({ getWeapon }) => known(proceduralModel(this.scene, path, { boxes: weaponShape(getWeapon(path.slice(SHAPE.length))) })));
     if (path.startsWith(HULL)) return import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => known(proceduralModel(this.scene, path, mountShape((MOUNT_DEFS as Readonly<Record<string, MountDef>>)[path.slice(HULL.length)]!))));
@@ -138,7 +181,13 @@ export class ModelLibrary {
     // (it has had its turn; queued again, it waited behind every character still loading).
     let tries = 0;
     const stats = this.loadStats;
-    return retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+    const attempt = () => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start());
+    const told = () =>
+      attempt().catch((e: unknown) => {
+        if (tries <= RETRY_DELAYS_MS.length) failed?.(e);
+        throw e;
+      });
+    return retrying(told, () => !this.scene.isDisposed).then(async (c) => {
       if (tries > 1) stats.recovered.push(path);
       // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
       if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
@@ -173,16 +222,16 @@ export class ModelLibrary {
     s.asking = true;
     const wanted = () => !this.scene.isDisposed && (s.list = s.list.filter((x) => x.wanted())).length > 0;
     const standing = this.standing.get(path);
-    // (The first of madeLater's tries is the one that failed already: the stand-in is up since.)
-    const c = standing ? await madeLater((n) => (n ? this.own(path) : Promise.reject(standing.error)), wanted).catch(() => null) : null;
+    // (The first of madeLater's tries is the one that failed already, or the file's own that still go on: the stand-in
+    // is up since.)
+    const c = standing ? await madeLater((n) => (n ? this.own(path) : (standing.coming ?? Promise.reject(standing.error))), wanted).catch(() => null) : null;
     s.asking = false;
     if (this.scene.isDisposed) return;
     // (Nobody wants it any more: let go, with the memory of a sharper copy's maps.)
-    if (c && !wanted()) c.dispose();
-    else if (c) {
-      this.standing.delete(path);
-      this.containers.set(path, Promise.resolve(c));
-      if (!this.loadStats.recovered.includes(path)) this.loadStats.recovered.push(path);
+    // (One that its own tries brought is in its place already, and stays like any other.)
+    if (c && this.standing.has(path)) {
+      if (wanted()) this.rightIsIn(path, c);
+      else c.dispose();
     }
     // Still missing: the stand-in stays, and the next copy made from it has the file asked for once more, for all.
     if (this.standing.has(path)) return void (s.list.length || this.swaps.delete(path));

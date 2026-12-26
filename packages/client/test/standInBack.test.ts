@@ -10,7 +10,7 @@ import type { GameView as View } from '../src/game/view.ts';
 
 // Every model comes in as one box. `refuse`: how many more times a file is refused, as Babylon's loader says it;
 // `asked`: every request; `waits`: the pauses asked for (none is waited out, but the later ones while `late.held`).
-const { refuse, asked, waits, late } = vi.hoisted(() => ({ refuse: new Map<string, number>(), asked: [] as string[], waits: [] as number[], late: { held: false, go: [] as (() => void)[] } }));
+const { refuse, asked, waits, late } = vi.hoisted(() => ({ refuse: new Map<string, number>(), asked: [] as string[], waits: [] as number[], late: { held: false, all: false, go: [] as (() => void)[] } }));
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
   ...((await orig()) as object),
   LoadAssetContainerAsync: async (src: string, scene: Scene) => {
@@ -33,7 +33,7 @@ vi.mock('../src/content/retryLoad.ts', async (orig) => {
   const real = (await orig()) as typeof import('../src/content/retryLoad.ts');
   const wait = async (ms: number) => {
     waits.push(ms);
-    if (ms >= 10_000 && late.held) await new Promise<void>((r) => late.go.push(r));
+    if ((ms >= 10_000 || late.all) && late.held) await new Promise<void>((r) => late.go.push(r));
   };
   return {
     ...real,
@@ -72,7 +72,7 @@ describe('a stand-in goes once the right model is in', () => {
   /** The later tries wait from here on; `lineBack`: they go ahead. */
   const holdLate = () => void (late.held = true);
   const lineBack = () => {
-    late.held = false;
+    late.held = late.all = false;
     for (const go of late.go.splice(0)) go();
   };
   /** How many meshes with a shape hang on it. */
@@ -208,6 +208,84 @@ describe('a stand-in goes once the right model is in', () => {
     await settle(() => files(next).includes(file) && files(never).includes(file));
     expect([files(next), files(never)].map((f) => f.filter((x) => x === standIn(file)))).toEqual([[], []]);
     expect(unhandled).toEqual([]);
+  });
+
+  describe('in play, one made in code shows after the first failed try', () => {
+    /** The file's own later tries wait from here on, till `lineBack`. */
+    const holdAll = () => void (late.held = late.all = true);
+    const jeep = getMountDef('gun_jeep')!.model;
+    const loads = (node: TransformNode) => files(node).filter((f) => f === jeep || f === standIn(jeep));
+
+    it.each([[1], [2], [3]])('refused %i times: the box, then the right one, once; asked for no oftener than without it', async (failures) => {
+      const { createMountNode } = await import('../src/game/mountVisuals.ts');
+      models.inPlay = true;
+      refuse.set(jeep, failures);
+      holdAll();
+      const root = createMountNode(scene, models, 'gun_jeep', 'jeep');
+      await settle(() => loads(root).length > 0);
+      expect(loads(root)).toEqual([standIn(jeep)]);
+      expect(times(jeep)).toBe(1);
+      // Another one that comes meanwhile: the box at once, and nothing asked for twice.
+      const other = createMountNode(scene, models, 'gun_jeep', 'other');
+      await settle(() => loads(other).length > 0);
+      expect(loads(other)).toEqual([standIn(jeep)]);
+      expect(times(jeep)).toBe(1);
+      const seen: string[] = [];
+      const watch = scene.onNewTransformNodeAddedObservable.add((t) => void (/_model$/.test(t.name) && seen.push(t.name)));
+      lineBack();
+      await settle(() => loads(root).includes(jeep) && loads(other).includes(jeep));
+      scene.onNewTransformNodeAddedObservable.remove(watch);
+      expect([loads(root), loads(other)]).toEqual([[jeep], [jeep]]);
+      expect(times(jeep)).toBe(failures + 1);
+      expect(waits).toEqual([1500, 5000, 10_000].slice(0, failures));
+      expect(seen.filter((x) => x === 'jeep_model').length).toBe(1);
+      // From then on the right one, for good.
+      const next = createMountNode(scene, models, 'gun_jeep', 'next');
+      await settle(() => loads(next).length > 0);
+      expect(loads(next)).toEqual([jeep]);
+      expect(times(jeep)).toBe(failures + 1);
+      expect(models.loadStats.recovered).toEqual([jeep]);
+      expect(unhandled).toEqual([]);
+    });
+
+    it('behind the loading screen the file has its three tries first; one that fails again after it is up shows the box', async () => {
+      const { createMountNode } = await import('../src/game/mountVisuals.ts');
+      refuse.set(jeep, 2);
+      holdAll();
+      const root = createMountNode(scene, models, 'gun_jeep', 'jeep');
+      await settle(() => late.go.length > 0);
+      expect(loads(root)).toEqual([]);
+      models.inPlay = true;
+      late.go.shift()!();
+      await settle(() => loads(root).length > 0);
+      expect(loads(root)).toEqual([standIn(jeep)]);
+      expect(times(jeep)).toBe(2);
+      lineBack();
+      await settle(() => loads(root).includes(jeep));
+      expect(times(jeep)).toBe(3);
+    });
+
+    it('a piece with no stand-in made in code keeps its tries; one that nobody waits for any more is kept for the next', async () => {
+      models.inPlay = true;
+      refuse.set('props/none.glb', 1);
+      holdAll();
+      let came = false;
+      void models.load('props/none.glb').then(() => (came = true));
+      await settle(() => late.go.length > 0);
+      expect(came).toBe(false);
+      refuse.set(jeep, 1);
+      const { createMountNode } = await import('../src/game/mountVisuals.ts');
+      const root = createMountNode(scene, models, 'gun_jeep', 'jeep');
+      await settle(() => loads(root).length > 0);
+      root.dispose();
+      lineBack();
+      await settle(() => came && times(jeep) === 2);
+      const next = createMountNode(scene, models, 'gun_jeep', 'next');
+      await settle(() => loads(next).includes(jeep));
+      expect(loads(next)).toEqual([jeep]);
+      expect(times(jeep)).toBe(2);
+      expect(unhandled).toEqual([]);
+    });
   });
 
   it('nothing failed: no pause, each file asked for once, no stand-in', async () => {
