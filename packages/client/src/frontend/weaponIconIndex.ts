@@ -114,6 +114,6 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/wooden_smg.glb': 'guns_wooden_smg.webp?v=78a87f517b',
   'guns/zulu_shield.glb': 'guns_zulu_shield.webp?v=08809c8bc2',
   'props/weapons_cache.glb': 'props_weapons_cache.webp?v=37cead728b',
-  'vehicles/speeder.glb': 'vehicles_speeder.webp?v=1d5396734e',
-  'vehicles/tank.glb': 'vehicles_tank.webp?v=2cdb1ff5e1',
+  'vehicles/cyber_fang.glb': 'vehicles_cyber_fang.webp?v=eec5de326c',
+  'vehicles/tank_wwii.glb': 'vehicles_tank_wwii.webp?v=c71a998112',
 };

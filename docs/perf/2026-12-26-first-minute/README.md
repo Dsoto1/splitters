@@ -102,3 +102,28 @@ screen is told to go, so its 54 to 446 ms lie before that, under a full loading 
 which the screen begins to fade", above, was true and misleading. What a player sees is the loading screen standing still for that
 long. Nothing to move, and loading would get no shorter by it. In the fade itself (350 ms) there are one to three frames of 51 to 95 ms in 9 of
 the 19, the first ones that draw everything.
+
+## Once more, the whole drawing round against main (05:44 UTC 26 Dec)
+
+`wip/draw-round-7` fdf9a56ac against main 6ebe05003a, which differ in the drawing round only. Measured as at the top (software, draws left out), a minute each, two
+starts. Left out: the frame in which the loading screen goes (behind it, see above), and frames that stand idle or wait in one trivial graphics call (the software
+renderer's queue; 12 frames, 10 of them on main).
+
+| | longest frame, main → round (ms) | frames over 50 ms, main → round |
+|---|---|---|
+| St. Jasper's Low | 139, 121 → 51, 51 | 4, 1 → 1, 1 |
+| St. Jasper's High | 256, 244 → 78, 59 | 4, 5 → 5, 5 |
+| Backwoods High | 772, 138 → 97, 71 | 8, 2 → 4, 4 |
+| Frost Basin Low | 72, 155 → 57, none | 2, 3 → 1, 0 |
+| Frost Basin High | 101, 94 → 69, 63 | 3, 5 → 4, 2 |
+| Skyward Low | 59, 54 → none, 57 | 4, 2 → 0, 1 |
+
+- The three causes are gone: no frame over 50 ms in the round's 12 minutes holds the freeze of the still materials (main: every start on St. Jasper's and Backwoods, 121 to 256
+  ms) or the own body made anew (main: 30 to 40 ms at Frost Basin's first body and Skyward's falls), and Frost Basin's gun builds no shader any more (main: one on Low, two on High).
+- On High the number of frames just over 50 ms is as before; it is their length that fell.
+- The 772 ms on Backwoods is one shader built in play, 55 s in, and the time is the software compiler's. The round built one in play too, once in 12 minutes: Frost Basin High, 53 s
+  in, 69 ms. Neither was named.
+- The loading screen goes as soon as before: 8 to 29 s here, the round 1.5 s sooner to 1.3 s later, no direction in it.
+- **Those two shaders, two tries each to name them** (05:52 UTC, main 2e59452cc's code, same seeds, a hook on every shader made after the screen): neither came back, and none other was
+  built. Left there. What the first recordings still say: on both maps it was built in the very frame in which a character was made in play and a gun copied beside it
+  (`characters.ts` `build`, `models.ts` `instantiate`), so it hangs on who joins or changes then, not on the map. Whoever meets it again looks there first.

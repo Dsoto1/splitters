@@ -158,6 +158,22 @@ export function warmOpticGlass(scene: Scene, parent: TransformNode): () => void 
   };
 }
 
+/** Whether this sight stands on its gun in a housing built here (attachOptic): not a model of its own, not one in the gun's own window. */
+export function standsOnGun(optic: CarriedOptic | null): boolean {
+  return builtHousing(optic) && !!optic?.mount && !optic.window;
+}
+
+/** The warm-up's speck of a sight's housing as your own gun carries it, under `parent` (the view's root, with the guns warmed there). */
+export function warmOpticBody(scene: Scene, parent: TransformNode): Mesh {
+  const body = CreateBox('opticBody_warm', { size: 0.002 }, scene);
+  body.material = bodyMaterial(scene);
+  body.parent = parent;
+  body.position.y = -10000;
+  body.isPickable = false;
+  body.renderingGroupId = 1;
+  return body;
+}
+
 /** A box from its low corner's middle: `w` across, `h` up from `y`, `d` along, centred on x and on `z`. */
 function box(scene: Scene, w: number, h: number, d: number, x: number, y: number, z: number): Mesh {
   const b = CreateBox('opticPart', { width: w, height: h, depth: d }, scene);

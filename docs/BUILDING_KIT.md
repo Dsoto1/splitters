@@ -947,7 +947,7 @@ one undo step. Selected pieces get the same from **Build up** in the selection m
   (Ways up)"; View ▾ → Walkable shows it cut off in orange. No map format number: it places ordinary tiles.
 
 Tested in `test/buildUp.test.ts` (the owner's room in every turn, sides as built, one undo step, a Long Room, a
-neighbour's choice, a High wall, the refusals, ways up) and the `editortools` e2e flow (the owner's case on Level 1,
+neighbour's choice, a High wall, the refusals, ways up) and the `editorground` e2e flow (the owner's case on Level 1,
 then a window and a wall on the new storey).
 
 ## City kit (Quaternius Downtown City MegaKit, 4/3 scale)
