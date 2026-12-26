@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: with your full body in first person, the picture caught for a moment each time you came back into the match.
 - Fixed: on maps where you start in the plane (Frost Basin, Eagle Spires) the picture caught for a moment as you first had your gun in your hands.
 - Fixed: about two seconds into a match on a big map, the picture stood still for a moment (St. Jasper's Military Academy, Backwoods, Market Town).
 - Far trees, bushes and rocks have the colours of the hill they stand on; in haze they looked pale and bluish. People and vehicles look as they did.

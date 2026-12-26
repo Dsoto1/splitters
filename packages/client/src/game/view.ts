@@ -257,7 +257,7 @@ import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts'
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
-import { FirstPersonBodyRig } from './firstPersonBody.ts';
+import { FirstPersonBodyRig, cutAhead } from './firstPersonBody.ts';
 import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens, hasGunLens } from './gunLens.ts';
@@ -2738,6 +2738,7 @@ export class GameView {
     // Your own body wears its sharp maps (characterTextures.ts) from its first frame: made now, with the warm-up's
     // shaders, not in the first frames of play. (Only your own: a body near you sharpens as it comes near, a map a frame.)
     const ownBody = warmOn && o.own ? made[warmed.findIndex((s) => s.look === o.own)] : undefined;
+    if (ownBody && this.fpMode === 'body') cutAhead(this.scene, ownBody, this.seats.length);
     const sharpOwn = ownBody && this.charTextures ? this.charTextures.prepare(ownBody.meshes) : Promise.resolve(0);
     // Roulette: outlined and glowing too, so the first outline or jackpot in play builds nothing.
     if (this.auraWarm)
@@ -5868,7 +5869,7 @@ export class GameView {
       a.weaponSlot = -1;
       a.weaponNode?.dispose();
       a.weaponNode = undefined;
-      fp = { a, rig: new FirstPersonBodyRig(this.scene, anim.ch, anim, a.root), vel: { x: 0, z: 0 } };
+      fp = { a, rig: new FirstPersonBodyRig(this.scene, anim.ch, anim, a.root, this.seats.length), vel: { x: 0, z: 0 } };
       this.fpBody = fp;
       if (this.viewmodel && this.viewWeapon) anim.gripExternal(this.viewmodel, this.heldHold(getWeapon(this.viewWeapon)), this.soloFor(this.viewWeapon));
       // Your own arms aren't needed while the body holds the gun.

@@ -4,6 +4,7 @@ import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Geometry } from '@babylonjs/core/Meshes/geometry';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -56,6 +57,8 @@ export class FirstPersonBodyRig {
   private readonly forearms: Mesh[];
   /** The head taken off (cutHead): meshes not drawn while seen from inside, and the headless copies drawn instead (the ball casts the head's shadow). */
   private readonly headless: { hidden: AbstractMesh[]; cuts: Mesh[]; shrink: boolean };
+  /** The shapes the copies wear, kept for your next life (keptCut). */
+  private readonly cut: BodyCut;
   private readonly headShadow: Mesh;
   private readonly neck?: TransformNode;
   private readonly headSize: number;
@@ -67,11 +70,15 @@ export class FirstPersonBodyRig {
     private readonly anim: CharacterAnimator,
     /** The node the character hangs from (placed and turned by the rig). */
     private readonly holder: TransformNode,
+    /** How many bodies' cut shapes stay for a next life: one a player at this screen. */
+    private readonly keep = 1,
   ) {
     this.neck = ch.joints.get('neck_01') ?? ch.joints.get('Head');
     this.headSize = 0.24;
-    this.forearms = forearmMeshes(ch);
-    this.headless = this.neck ? cutHead(ch, this.neck) : { hidden: [], cuts: [], shrink: true };
+    this.cut = keptCut(scene, ch, this.neck, keep);
+    this.cut.users++;
+    this.forearms = this.cut.shapes.flatMap((c) => (c.arms ? [wearing(ch.meshes[c.index] as Mesh, c.arms, 'fpForearms', true)] : []));
+    this.headless = this.neck ? headless(ch, this.neck, this.cut) : { hidden: [], cuts: [], shrink: true };
     for (const m of this.headless.hidden) m.setEnabled(false);
     // The head's shadow: a ball drawn into the shadow map only (no camera draws layer mask 0, shadowSelf.ts; writing no
     // colour and no depth it was still drawn every frame, with shaders of its own).
@@ -137,8 +144,13 @@ export class FirstPersonBodyRig {
 
   dispose(): void {
     this.anim.setFirstPerson(null);
-    for (const m of this.forearms) m.dispose();
-    for (const m of this.headless.cuts) m.dispose();
+    for (const m of [...this.forearms, ...this.headless.cuts]) {
+      // (Its shape stays: a mesh thrown away takes a shape nobody else wears with it.)
+      m.geometry?.releaseForMesh(m, false);
+      m.dispose();
+    }
+    this.cut.users--;
+    keepCuts(this.headShadow.getScene(), this.keep);
     for (const m of this.headless.hidden) if (!m.isDisposed()) m.setEnabled(true);
     this.headShadow.material?.dispose();
     this.headShadow.dispose();
@@ -185,12 +197,10 @@ function boneShares(m: Mesh, on: (joint: TransformNode | null, name: string) => 
   return share;
 }
 
-/** A copy of some of a skinned mesh's triangles, on the same skeleton and material, in its place. */
-function copyTriangles(m: Mesh, kept: number[], suffix: string): Mesh {
-  const vd = VertexData.ExtractFromMesh(m, false, true);
-  vd.indices = kept;
+/** A mesh on the same skeleton and material as `m`, in its place, wearing `shape` (some of its triangles). */
+function wearing(m: Mesh, shape: Geometry, suffix: string, overWorld: boolean): Mesh {
   const fm = new Mesh(`${m.name}_${suffix}`, m.getScene());
-  vd.applyToMesh(fm);
+  shape.applyToMesh(fm);
   fm.parent = m.parent;
   fm.position.copyFrom(m.position);
   if (m.rotationQuaternion) fm.rotationQuaternion = m.rotationQuaternion.clone();
@@ -205,37 +215,39 @@ function copyTriangles(m: Mesh, kept: number[], suffix: string): Mesh {
   fm.receiveShadows = m.receiveShadows;
   fm.isPickable = false;
   fm.alwaysSelectAsActiveMesh = true;
-  fm.renderingGroupId = m.renderingGroupId;
+  fm.renderingGroupId = overWorld ? 1 : m.renderingGroupId;
+  if (overWorld) fm.metadata = { castsNoShadow: true };
   return fm;
+}
+
+/** A skinned mesh's shape with only the triangles `kept`. */
+function shapeOf(m: Mesh, kept: number[]): Geometry {
+  const vd = VertexData.ExtractFromMesh(m, false, true);
+  vd.indices = kept;
+  const shape = new Geometry(`${m.name}_cut`, m.getScene());
+  vd.applyToGeometry(shape);
+  // The scene's from the start, worn or not: it goes with it.
+  m.getScene().pushGeometry(shape);
+  return shape;
 }
 
 const usable = (m: AbstractMesh): m is Mesh => m instanceof Mesh && !m.isDisposed() && !m.isBlocked && !!m.skeleton && !m.morphTargetManager && m.getTotalVertices() > 0 && !!m.getIndices();
 
 /**
- * Copies of a character's forearm, hand and finger triangles (the skin mostly
- * on those joints), on the same skeleton and material, drawn in rendering
- * group 1 (over the world, with the viewmodel). The body keeps its own copy
- * in group 0: where both draw they are the same pixels.
+ * A mesh's forearm, hand and finger triangles (the skin mostly on those joints), drawn on the same skeleton and
+ * material in rendering group 1 (over the world, with the viewmodel). The body keeps its own copy in group 0: where
+ * both draw they are the same pixels.
  */
-export function forearmMeshes(ch: CharacterInstance): Mesh[] {
-  const out: Mesh[] = [];
-  for (const m of ch.meshes) {
-    if (!usable(m)) continue;
-    const share = boneShares(m, (_j, name) => FOREARM.test(name));
-    const indices = m.getIndices()!;
-    if (!share) continue;
-    const kept: number[] = [];
-    for (let t = 0; t < indices.length; t += 3) {
-      const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
-      if (share[a]! + share[b]! + share[c]! > 1.5) kept.push(a, b, c);
-    }
-    if (!kept.length) continue;
-    const fm = copyTriangles(m, kept, 'fpForearms');
-    fm.renderingGroupId = 1;
-    fm.metadata = { castsNoShadow: true };
-    out.push(fm);
+function forearmShape(m: Mesh): Geometry | null {
+  const share = boneShares(m, (_j, name) => FOREARM.test(name));
+  if (!share) return null;
+  const indices = m.getIndices()!;
+  const kept: number[] = [];
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    if (share[a]! + share[b]! + share[c]! > 1.5) kept.push(a, b, c);
   }
-  return out;
+  return kept.length ? shapeOf(m, kept) : null;
 }
 
 /** A vertex this much on the neck and head goes with the head (a collar's top edge, a hat brim). */
@@ -319,6 +331,26 @@ function shoulderPads(m: Mesh): Uint8Array | null {
   return out;
 }
 
+/** The joints of the neck and head. */
+function headJoints(neck: TransformNode): Set<TransformNode> {
+  return new Set<TransformNode>([neck, ...neck.getDescendants(false).filter((n): n is TransformNode => n instanceof TransformNode && !(n instanceof AbstractMesh))]);
+}
+
+/** A mesh without the triangles that touch the head: 'whole' if none does, null if all do or nothing is left. */
+function headlessShape(m: Mesh, onHead: ReadonlySet<TransformNode>): Geometry | 'whole' | null {
+  const share = boneShares(m, (j) => !!j && onHead.has(j))!;
+  const high = aboveNeck(m);
+  const pads = shoulderPads(m);
+  const off = (v: number) => share[v]! >= HEAD_SHARE || (!!high && high[v] === 1) || (!!pads && pads[v] === 1);
+  const indices = m.getIndices()!;
+  const kept: number[] = [];
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    if (!off(a) && !off(b) && !off(c)) kept.push(a, b, c);
+  }
+  return kept.length === indices.length ? 'whole' : kept.length ? shapeOf(m, kept) : null;
+}
+
 /**
  * Take the head off a character seen from inside it: meshes wholly on the
  * neck and head (or hung from them) are hidden; a mesh partly on them is
@@ -327,34 +359,127 @@ function shoulderPads(m: Mesh): Uint8Array | null {
  * cut (morph targets, no skin weights) touches the head, so the neck is
  * shrunk away as well.
  */
-function cutHead(ch: CharacterInstance, neck: TransformNode): { hidden: AbstractMesh[]; cuts: Mesh[]; shrink: boolean } {
-  const onHead = new Set<TransformNode>([neck, ...neck.getDescendants(false).filter((n): n is TransformNode => n instanceof TransformNode && !(n instanceof AbstractMesh))]);
+function headless(ch: CharacterInstance, neck: TransformNode, cut: BodyCut): { hidden: AbstractMesh[]; cuts: Mesh[]; shrink: boolean } {
+  const onHead = headJoints(neck);
   const hidden: AbstractMesh[] = [];
   const cuts: Mesh[] = [];
   let shrink = false;
-  for (const m of ch.meshes) {
+  for (const [i, m] of ch.meshes.entries()) {
     if (m.isDisposed() || (m instanceof Mesh && m.isBlocked)) continue;
     if (!m.skeleton) {
       if (m.parent && onHead.has(m.parent as TransformNode)) hidden.push(m);
       continue;
     }
-    const share = usable(m) ? boneShares(m, (j) => !!j && onHead.has(j)) : null;
-    if (!share) {
+    const body = cut.shapes.find((c) => c.index === i)?.body;
+    if (body === undefined) {
       shrink = true;
       continue;
     }
-    const high = aboveNeck(m as Mesh);
-    const pads = shoulderPads(m as Mesh);
-    const off = (v: number) => share[v]! >= HEAD_SHARE || (!!high && high[v] === 1) || (!!pads && pads[v] === 1);
-    const indices = m.getIndices()!;
-    const kept: number[] = [];
-    for (let t = 0; t < indices.length; t += 3) {
-      const [a, b, c] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
-      if (!off(a) && !off(b) && !off(c)) kept.push(a, b, c);
-    }
-    if (kept.length === indices.length) continue;
+    if (body === 'whole') continue;
     hidden.push(m);
-    if (kept.length) cuts.push(copyTriangles(m as Mesh, kept, 'fpBody'));
+    if (body) cuts.push(wearing(m as Mesh, body, 'fpBody', false));
   }
   return { hidden, cuts, shrink };
+}
+
+/** What one of a character's meshes was cut into, and what it looked like then. */
+interface MeshCut {
+  /** Which of the character's meshes. */
+  readonly index: number;
+  /** Its own shape as it was cut: another shape, or this one with other triangles or vertices, is cut afresh. */
+  readonly from: Geometry;
+  readonly drawn: readonly unknown[];
+  readonly arms: Geometry | null;
+  readonly body: Geometry | 'whole' | null;
+}
+
+/** A character's shapes for full-body first person. Only shapes: materials, skeleton and places are the body's of the moment. */
+interface BodyCut {
+  readonly bones: string;
+  readonly shapes: readonly MeshCut[];
+  /** Bodies wearing them now. */
+  users: number;
+}
+
+/**
+ * The cut shapes kept from one life to the next, the last used first. Reading a character's skin and picking its
+ * triangles took 24 to 58 ms, in one frame, each time you came back (docs/perf/2026-12-26-first-minute); every body of a
+ * look is one shape (content/characters.ts), so the next one wears what the last one did.
+ */
+const kept = new WeakMap<Scene, BodyCut[]>();
+
+/** What is drawn of a shape: its buffers and its triangles, new objects whenever they are changed. */
+const drawnOf = (g: Geometry): unknown[] => [g.getIndices(), ...g.getVerticesDataKinds().map((k) => g.getVertexBuffer(k))];
+const sameDrawn = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Everything about a skeleton the cut reads: which joints are the head's, and where the neck, hips and arms rest. */
+function bonesOf(m: Mesh, onHead: ReadonlySet<TransformNode>): string {
+  return m.skeleton!.bones
+    .map((b) => {
+      const node = b.getTransformNode();
+      const name = node?.name ?? b.name;
+      const rest = /^(neck_01|Head|pelvis|(upper|lower)arm_[lr])$/.test(name) ? Array.from(b.getAbsoluteInverseBindMatrix().asArray(), (x) => x.toFixed(4)).join() : '';
+      return `${name}${node && onHead.has(node) ? '^' : ''}${rest}`;
+    })
+    .join('|');
+}
+
+const cuttable = (m: AbstractMesh): m is Mesh => usable(m) && !!m.getVertexBuffer(VertexBuffer.MatricesIndicesKind) && !!m.getVertexBuffer(VertexBuffer.MatricesWeightsKind);
+
+/** A character's cut shapes: the ones kept from before if it is the same shape still, else cut now. */
+function keptCut(scene: Scene, ch: CharacterInstance, neck: TransformNode | undefined, keep: number): BodyCut {
+  let list = kept.get(scene);
+  if (!list) {
+    list = [];
+    kept.set(scene, list);
+    // A lost graphics context takes every buffer along. Babylon brings back a shape's triangles only while something
+    // wears it, so the ones nobody wears are let go, and cut again for the next life.
+    const engine = scene.getEngine();
+    const lost = engine.onContextLostObservable.add(() => keepCuts(scene, 0));
+    scene.onDisposeObservable.addOnce(() => engine.onContextLostObservable.remove(lost));
+  }
+  const onHead = neck ? headJoints(neck) : new Set<TransformNode>();
+  const meshes = ch.meshes.flatMap((m, index) => (cuttable(m) ? [{ m, index }] : []));
+  const bones = [...new Set(meshes.map((x) => x.m.skeleton!))].map((sk) => bonesOf(meshes.find((x) => x.m.skeleton === sk)!.m, onHead)).join('/');
+  const same = (c: BodyCut) =>
+    c.bones === bones &&
+    c.shapes.length === meshes.length &&
+    c.shapes.every((x, i) => {
+      const { m, index } = meshes[i]!;
+      return x.index === index && x.from === m.geometry && sameDrawn(x.drawn, drawnOf(x.from)) && ![x.arms, x.body].some((g) => g instanceof Geometry && g.isDisposed());
+    });
+  let cut = list.find(same);
+  if (cut) list.splice(list.indexOf(cut), 1);
+  else
+    cut = {
+      bones,
+      users: 0,
+      shapes: meshes.map(({ m, index }) => ({ index, from: m.geometry!, drawn: drawnOf(m.geometry!), arms: forearmShape(m), body: neck ? headlessShape(m, onHead) : 'whole' })),
+    };
+  list.unshift(cut);
+  keepCuts(scene, keep);
+  return cut;
+}
+
+/** Let go of the shapes nobody wears past the last `keep`, and of those whose character is gone. */
+function keepCuts(scene: Scene, keep: number): void {
+  const list = kept.get(scene) ?? [];
+  let n = 0;
+  for (const c of [...list]) {
+    const gone = c.shapes.some((x) => x.from.isDisposed());
+    if (!gone) n++;
+    if (c.users > 0 || (!gone && n <= keep)) continue;
+    list.splice(list.indexOf(c), 1);
+    for (const x of c.shapes) for (const g of [x.arms, x.body]) if (g instanceof Geometry) g.dispose();
+  }
+}
+
+/**
+ * Your own body's shapes cut ahead, behind the loading screen, so your first life costs what the next ones do. Only for a
+ * character whose bodies are all one shape (its file's own still wears it): a body put together from parts is a new one
+ * each time.
+ */
+export function cutAhead(scene: Scene, ch: CharacterInstance, keep: number): void {
+  const meshes = ch.meshes.filter(cuttable);
+  if (meshes.length && meshes.every((m) => (m.geometry?.meshes.length ?? 0) > 1)) keptCut(scene, ch, ch.joints.get('neck_01') ?? ch.joints.get('Head'), keep);
 }
