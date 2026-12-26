@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { stageLens, type Stand } from '../src/frontend/menuScene.ts';
+import { STAGE_BACK, STAGE_EYE, stageLens, type Stand } from '../src/frontend/menuScene.ts';
 
 // Where the live figure stands on the stage of Characters (frontend/design/stage.ts says it, menuScene.ts aims the camera so).
 
 /** Where a point of the scene comes to in the canvas, in its pixels, through the camera menuScene.ts aims with that lens. */
 function seen(p: Vector3, s: Stand): { x: number; y: number } {
   const { fov, x, y } = stageLens(s);
-  const view = Matrix.LookAtLH(new Vector3(0, 0.7, 4.4), new Vector3(0, 0.7, 0), Vector3.Up());
+  const view = Matrix.LookAtLH(new Vector3(0, STAGE_EYE, STAGE_BACK), new Vector3(0, STAGE_EYE, 0), Vector3.Up());
   const lens = Matrix.PerspectiveFovLH(fov, s.width / s.height, 0.05, 100).multiply(Matrix.Translation(x, y, 0));
   const c = Vector3.TransformCoordinates(p, view.multiply(lens));
   return { x: ((c.x + 1) / 2) * s.width, y: ((1 - c.y) / 2) * s.height };

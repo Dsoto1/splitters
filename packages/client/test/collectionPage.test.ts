@@ -223,19 +223,27 @@ describe('who is shown', () => {
   });
 
   it('has the painting of the one shown last, however the paintings come in', async () => {
-    const behind = () => String(one('.c-paint').style.backgroundImage ?? '');
-    for (const look of [JUNO, QUARTZ, ZIGGY, RIO]) press(tile(look));
-    expect(behind()).toBe('');
-    expect(paintings).toHaveLength(4); // (Balam's too, from the page's opening; Ziggy has none.)
-    for (const p of paintings.reverse()) {
-      p.there();
-      await settled();
-      expect(behind()).toBe(`url("/art/characters/${CHARACTER_ART[RIO]!.backdrop}")`);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      const behind = () => String(one('.c-paint').style.backgroundImage ?? '');
+      for (const look of [JUNO, QUARTZ, ZIGGY, RIO]) press(tile(look));
+      expect(behind()).toBe('');
+      expect(paintings).toHaveLength(4); // (Balam's too, from the page's opening; Ziggy has none.)
+      for (const p of paintings.reverse()) {
+        p.there();
+        // (Time enough for the rest between two paintings to be over.)
+        for (const ms of [0, 1000]) {
+          await vi.advanceTimersByTimeAsync(ms);
+          expect(behind()).toBe(`url("/art/characters/${CHARACTER_ART[RIO]!.backdrop}")`);
+        }
+      }
+      // On to somebody without one: nothing of Rio stays behind them, not for a moment.
+      press(tile(ZIGGY));
+      expect(behind()).toBe('');
+      expect(one('.c-stage').classList.contains('painted')).toBe(false);
+    } finally {
+      vi.useRealTimers();
     }
-    // On to somebody without one: nothing of Rio stays behind them, not for a moment.
-    press(tile(ZIGGY));
-    expect(behind()).toBe('');
-    expect(one('.c-stage').classList.contains('painted')).toBe(false);
   });
   it('goes from painting to painting without a flicker, however fast: the next one 0.4 s after the last at the soonest', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
@@ -348,6 +356,8 @@ describe('the list', () => {
   it('the Tab key stops in it once: at the one shown, then at the one last in focus', () => {
     const stops = () => all('.char-tile').filter((t) => t.tabIndex === 0).map((t) => t.dataset.look);
     expect(stops()).toEqual([BALAM]);
+    open({ yours: QUARTZ });
+    expect(stops()).toEqual([QUARTZ]);
     tile(RIO).focus();
     expect(stops()).toEqual([RIO]);
     one('#char-search').value = 'juno';

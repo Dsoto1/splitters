@@ -52,8 +52,8 @@ export interface Stand {
   height: number;
 }
 /** That page's camera: straight before the body, so far off and so high (metres). It sees the floor at 9 degrees, as the pictures draw the ring. */
-const STAGE_BACK = 4.4;
-const STAGE_EYE = 0.7;
+export const STAGE_BACK = 4.4;
+export const STAGE_EYE = 0.7;
 
 /**
  * The stage's lens: how wide it opens, and how far the picture is moved (in clip space), so that the feet come to `x`, `y` and a metre there
