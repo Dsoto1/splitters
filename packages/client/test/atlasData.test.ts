@@ -4,9 +4,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GAME_MODES, emptyProgress, loadMap, mapPlayerCaps, playableModes, playerCap, readCampaign, recordWin, rulesFromSetup, type CampaignData, type CampaignProgress, type MapDocument, type StageMatch } from '@tiletrigger/shared';
+import { GAME_MODES, cycleStartHours, emptyProgress, loadMap, mapPlayerCaps, playableModes, playerCap, readCampaign, recordWin, resolveBackdrop, rulesFromSetup, type CampaignData, type CampaignProgress, type MapDocument, type StageMatch } from '@tiletrigger/shared';
 import { stageMode, stageSize, storyStageSetup } from '../src/campaign/storyMatch.ts';
 import { matchSize } from '../src/frontend/quickPlay.ts';
+import { startHour } from '../src/frontend/storyScreen.ts';
 import { missionToShow, objective, placeToOpen, places, sealedBy, sizeWord, timeWord, type Mission } from '../src/frontend/design/atlasData.ts';
 
 const root = new URL('../../../', import.meta.url);
@@ -57,6 +58,13 @@ describe('a mission’s match', () => {
     expect([{ players: 12, teams: [6, 6] }, { players: 36, teams: [14, 22] }, { players: 8 }].map(sizeWord)).toEqual(['6v6', '14v22', '8 players']);
     expect([0, 6.5, 12, 17.75, 19, 23].map((h) => timeWord(h)!.word)).toEqual(['Night', 'Dawn', 'Day', 'Sunset', 'Dusk', 'Night']);
     expect(timeWord(null)).toBeNull();
+  });
+
+  it('begins at the hour its map says once that is loaded; till then at the index’s, by day where that says nothing', () => {
+    const card = (hour?: number | null) => ({ metadata: { id: 'x', name: 'X', description: '', author: '', recommendedPlayers: { min: 2, max: 8 }, ...(hour === undefined ? {} : { hour }) } });
+    expect([card(), card(6.5), card(null)].map(startHour)).toEqual([12, 6.5, null]);
+    const map = mapOf(CAMPAIGN.sectors[0]!.maps[0]!.map);
+    expect(startHour({ ...card(1), map })).toBe(cycleStartHours(map, resolveBackdrop(map).sky));
   });
 });
 

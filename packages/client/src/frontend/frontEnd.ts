@@ -161,7 +161,7 @@ import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
-import { MAP_INDEX, type MapMeta } from '../mapIndex.ts';
+import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
@@ -1298,8 +1298,7 @@ export class FrontEnd {
       name: m.metadata.name,
       modes: m.modes,
       picture: pictureSource(m, isBuiltInEntry(m)),
-      // (By day where the index says nothing: mapIndex.ts.)
-      hour: ((i) => (i && 'hour' in i ? i.hour : 12))(MAP_INDEX.find((x) => x.key === key)),
+      hour: storyMod?.startHour(m),
       recommended: (mode) => (m.map ? mapPlayerCaps(m.map, mode).recommended : m.recommended?.[mode]) ?? m.metadata.recommendedPlayers.max,
     };
   }

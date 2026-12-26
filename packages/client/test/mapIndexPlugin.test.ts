@@ -16,7 +16,7 @@ describe('map index', () => {
     expect(entries.some((e) => e.key === 'test_breakthrough')).toBe(false);
     expect(entries.find((e) => e.key === 'iron_coast')?.modes).toContain('core.breakthrough');
     // The hour a match begins at, for Story's page: said where it isn't by day, null where there is no day.
-    const hours = entries.map((e) => (e as { hour?: number | null }).hour);
+    const hours = entries.map((e) => (e as { metadata: { hour?: number | null } }).metadata.hour);
     expect(hours.filter((h) => h === undefined).length).toBeGreaterThan(10);
     expect(hours.filter((h) => typeof h === 'number').length).toBeGreaterThan(3);
     expect(hours.every((h) => h === undefined || h === null || h < 8 || (h >= 17 && h < 24))).toBe(true);

@@ -11,7 +11,10 @@ import { publishedMapJson } from './publishedMaps.ts';
  */
 
 /** What a map card shows before the map itself has loaded. */
-export type MapMeta = Pick<MapDocument['metadata'], 'id' | 'name' | 'description' | 'author' | 'recommendedPlayers' | 'thumbnail' | 'tier' | 'category'>;
+export type MapMeta = Pick<MapDocument['metadata'], 'id' | 'name' | 'description' | 'author' | 'recommendedPlayers' | 'thumbnail' | 'tier' | 'category'> & {
+  /** Of a built-in map: the hour a match on it begins at (shared map/dayCycle.ts cycleStartHours); absent, by day; null, a map among the stars. */
+  hour?: number | null;
+};
 
 export interface MapIndexEntry {
   /** The file name without .json. */
@@ -23,8 +26,6 @@ export interface MapIndexEntry {
   caps?: number[];
   /** The players Team Deathmatch, Deathmatch and Capture the Flag recommend here (mapPlayerCaps; 0: not played): the Play picker's sizes. */
   rec?: [number, number, number];
-  /** The hour a match on it begins at (shared map/dayCycle.ts cycleStartHours): absent, by day; null, a map among the stars. */
-  hour?: number | null;
   /** The map's match defaults (v78, map/matchDefaults.ts), when it has any: what Custom match starts from on it. */
   defaults?: MatchDefaults;
 }

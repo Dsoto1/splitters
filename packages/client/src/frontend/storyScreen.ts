@@ -1,4 +1,5 @@
-import { stageStates, type CampaignData, type CampaignProgress } from '@tiletrigger/shared';
+import { cycleStartHours, resolveBackdrop, stageStates, type CampaignData, type CampaignProgress, type MapDocument } from '@tiletrigger/shared';
+import type { MapMeta } from '../mapIndex.ts';
 
 /**
  * Story's page (docs/CAMPAIGN.md; docs/design/MENU_REDESIGN.md, "Story"): the Rift Atlas, a sector's missions on the open one's map (design/atlas.ts),
@@ -15,4 +16,10 @@ export function missionFocus(data: CampaignData, progress: CampaignProgress, own
   if (!page) return null;
   const next = stageStates(page, progress).find((m) => m.state === 'next');
   return next ? `story-launch-${next.map}` : 'story-back';
+}
+
+/** The hour a match on one of our maps begins at: its own once it is loaded, till then what the index says (nothing: by day). Null: no day there. */
+export function startHour(m: { map?: MapDocument; metadata: MapMeta }): number | null {
+  if (m.map) return cycleStartHours(m.map, resolveBackdrop(m.map).sky);
+  return m.metadata.hour === undefined ? 12 : m.metadata.hour;
 }
