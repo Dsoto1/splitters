@@ -29,9 +29,9 @@ Killed within 5 s of arriving, deathmatch, 32 bots, five minutes:
 | 33 to 64, fresh | all | 122 of 8,953, 1.36 % | 130 of 9,027, 1.44 % | -0.23 to +0.38 |
 
 - **The rise in the second row did not repeat.** It was one of many groups looked at, most of it at starts the list doesn't touch. So the question was asked once more, alone, on fresh seeds, and what counts as repeated was written down before that run ended (commit `082ca9eafc`): the interval of the fresh seeds by themselves above zero. It isn't. A rise smaller than about 0.4 points cannot be ruled out.
-- **Team modes,** 16 matches each: captures 6 and 6; kills in CTF 265.4 and 265.8, in TDM 124.7 and 143.1 (+18.4 ± 18.5, just inside chance; not run again on fresh seeds). Neither side gains: TDM won 7 to 9 today and 8 to 8 then, CTF 11 to 4 with one even and 12 to 4.
+- **Team modes,** 16 matches each: captures 6 and 6; kills in CTF 265.4 and 265.8, in TDM 124.7 and 143.1 (+18.4 ± 18.5, asked again below). Neither side gains: TDM won 7 to 9 today and 8 to 8 then, CTF 11 to 4 with one even and 12 to 4.
 
-**Open, written down before its end (04:31 UTC):** TDM once more on fresh seeds 17 to 32, both maps. It counts as repeated if the kills are higher with the four set down and the 95 % interval of the difference on these seeds by themselves lies above zero.
+**TDM once more on fresh seeds 17 to 32:** kills 131.2 today, 138.2 with the four set down, +7.0 ± 15.9. The rule, written down before the run ended (commit `4c20344250`), asked for an interval above zero on these seeds alone: not repeated, so the first +18.4 was chance. Matches won 9 to 7 today, 7 to 9 with the four down.
 
 ## What was dropped
 
