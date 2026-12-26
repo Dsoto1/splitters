@@ -48,7 +48,7 @@ made only on a commit that passed CI on a check branch.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
 - The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
 - New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
-- Several players on one screen: every player reads their own radar sweep, jammed minimap, power-ups, jetpack fuel and kill streak, no longer player 1 alone; a map's countdowns and objectives stand once in the middle, for everyone; the results after a match are no longer covered by the score strip, nor "Watching …" by the box about your death.
+- Several players on one screen: every player reads their own radar sweep, jammed minimap, power-ups, jetpack fuel, kill streak, power disc and class ability, no longer player 1 alone; a map's countdowns and objectives stand once in the middle, for everyone; the results after a match are no longer covered by the score strip, nor "Watching …" by the box about your death.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.

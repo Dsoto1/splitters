@@ -12,8 +12,6 @@ import {
   BUILT_MOUNT_BASE,
   CLASS_DEFS,
   CLASS_IDS,
-  DISC_POWERS,
-  DISC_POWER_LABELS,
   classesInPlay,
   QUICK_MESSAGES,
   RECAP_SECONDS,
@@ -315,6 +313,7 @@ import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
+import { statusLines } from './statusLines.ts';
 import { streakLabel } from './streakLabel.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
@@ -5180,25 +5179,6 @@ export class GameSession {
     });
   }
 
-  /** Your class and its ability (G), and a power disc you hold, for the HUD. */
-  private classStatusLines(): { text: string; color: string }[] {
-    const out: { text: string; color: string }[] = [];
-    const disc = this.myDisc;
-    if (disc) out.push({ text: `${DISC_POWER_LABELS[DISC_POWERS[disc[0]!] ?? 'fast'].toUpperCase()} ×${disc[1]}`, color: '#5ff2ff' });
-    const cl = this.myClass;
-    if (!cl) return out;
-    const def = CLASS_DEFS[CLASS_IDS[cl[0]!] ?? 'rocketeer'];
-    const pct = cl[2]!;
-    const active = cl[3] === 1;
-    let ability = '';
-    if (def.ability === 'sentry') ability = this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY (${hintKey('throw')})` : `SENTRY ${pct}%`;
-    else if (def.ability === 'overcharge') ability = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY (${hintKey('throw')})` : `OVERCHARGE ${pct}%`;
-    else if (def.ability === 'cloak') ability = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}% (${hintKey('throw')})`;
-    const next = cl[1] !== cl[0] ? ` → ${CLASS_DEFS[CLASS_IDS[cl[1]!] ?? 'rocketeer'].name.toUpperCase()} NEXT` : '';
-    out.push({ text: `${def.name.toUpperCase()}${ability ? ` · ${ability}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
-    return out;
-  }
-
   private npcLook(id: number): { color: string; scale: number; size: number; label: string; creature?: CreatureModel; zombie?: boolean; look?: string } | undefined {
     const info = this.npcInfo.get(id);
     if (!info || !this.map) return undefined;
@@ -6262,7 +6242,7 @@ export class GameSession {
       this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
-      this.hud.setStatusLines(this.classStatusLines());
+      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: hintKey }));
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));

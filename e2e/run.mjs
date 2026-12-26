@@ -30179,7 +30179,7 @@ async function couchHuds(browser, n, looks) {
   // Each player's own five, in their own view alone: only the second's run, and then the radar sweep, which is the side's.
   await sim(page, (m, me, slots) => {
     const c = m.combatants().find((c) => c.slot === slots[1]);
-    globalThis.__five = setInterval(() => { c.streak = 4; c.speedTicks = 600; c.jetFuel = 40; }, 5);
+    globalThis.__five = setInterval(() => { c.streak = 4; c.speedTicks = 600; c.jetFuel = 40; c.discPower = { kind: 'freeze', shots: 3 }; }, 5);
     m.scenario.objectives.set('obj_uplink', 'active');
     m.scenario.timers.set('timer_uplink', m.tick + 60 * 3000);
   }, slots);
@@ -30187,7 +30187,16 @@ async function couchHuds(browser, n, looks) {
   await until(() => window.__couch.seats[0].seat.local.jetFuel !== null && window.__couch.seats[0].seat.local.speedTicks > 0);
   await until(() => /SPEED/i.test(document.querySelector('.hud-seat #powerups').innerText));
   const own = await lines();
-  check([/STREAK 4/, /JETPACK/, /SPEED/i].every((r) => r.test(own[1])) && own.every((t, i) => i === 1 || !/STREAK|JETPACK|SPEED/i.test(t)), `${who} players: player 2 reads their own streak, jetpack and power-up, and nobody else does (${JSON.stringify(own)})`);
+  check([/STREAK 4/, /JETPACK/, /SPEED/i, /FREEZE DISCS ×3/].every((r) => r.test(own[1])) && own.every((t, i) => i === 1 || !/STREAK|JETPACK|SPEED|DISCS/i.test(t)), `${who} players: player 2 reads their own streak, jetpack, power-up and power disc, and nobody else does (${JSON.stringify(own)})`);
+  // Classes: each one's class with its ability, in the word of their own controller (the longest there is, put in their hands here).
+  const classed = await page.evaluate(() => new Promise((done) => {
+    for (const o of window.__couch.seats) Object.defineProperty(o, 'myClass', { configurable: true, get: () => window.__classes ?? null, set() {} });
+    window.__classes = [5, 1, 100, 0];
+    const from = window.__cs.view.scene.getFrameId() + 2;
+    const look = () => (window.__cs.view.scene.getFrameId() < from ? requestAnimationFrame(look) : done([...document.querySelectorAll('.hud-seat #powerups')].map((e) => e.innerText)));
+    requestAnimationFrame(look);
+  }));
+  check(classed.length === n - 1 && classed.every((t) => /MECHANIC · SENTRY READY \(LB\) → ROCKETEER NEXT/.test(t)), `${who} players: in Classes everyone after the first reads their class, its ability and its button, and the class to come (${JSON.stringify(classed)})`);
   await sim(page, (m, me) => m.uavUntil.set(m.uavSide(me), m.tick + 60 * 600));
   await until(() => [...document.querySelectorAll('#hud')].every((h) => /UAV \d/.test(h.querySelector('#powerups').innerText)));
   const swept = await lines();
