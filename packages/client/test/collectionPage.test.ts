@@ -253,11 +253,13 @@ describe('who is shown', () => {
     expect(turned()).toEqual(['after']);
     expect(slid(200)).toEqual(['before', 'after']);
     expect(slid(row.scrollWidth - 263)).toEqual(['before']);
-    // The sixth one, shown: whole, and before the fade.
-    slid(0);
-    chips.forEach((c, i) => c.classList.toggle('on', i === 5));
-    expect(turned()).toEqual(['before', 'after']);
-    expect(403 + 5 * 74 - row.scrollLeft + 70).toBe(636);
+    // The one shown stands whole before the fade: the sixth from out of sight, the fourth from under the fade alone.
+    for (const [n, from] of [[5, 0], [3, 40]] as const) {
+      slid(from);
+      chips.forEach((c, i) => c.classList.toggle('on', i === n));
+      expect(turned()).toEqual(['before', 'after']);
+      expect(403 + n * 74 - row.scrollLeft + 70).toBe(636);
+    }
   });
 
   it('has the painting of the one shown last, however the paintings come in', async () => {
