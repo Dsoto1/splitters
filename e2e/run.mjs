@@ -11927,15 +11927,21 @@ async function offlineFlow(browser) {
   await openChars();
   await page.dblclick(tileOf(mine));
   check((await front()).look === mine, 'a double-click on a portrait chooses them');
-  // Keys: Esc from Profile goes home; P opens Profile there, C opens Character Select from Profile.
+  // Keys: Esc from the characters goes home; P opens them there again (Collection, as Home's footer says); the player's card
+  // opens Profile, C there opens Character Select.
   await page.keyboard.press('Escape');
   await page.keyboard.press('p');
   const viaP = (await front()).screen;
+  await page.keyboard.press('Escape');
+  await page.click('#profile-badge');
+  const viaCard = (await front()).screen;
   await page.keyboard.press('c');
   const viaC = (await front()).screen;
   await page.keyboard.press('Escape');
+  const backTo = (await front()).screen;
   await page.keyboard.press('Escape');
-  check(viaP === 'profile' && viaC === 'characters' && (await front()).screen === 'home', `P opens Profile, C there opens Character Select, Esc steps back (${viaP} / ${viaC})`);
+  const home = (await front()).screen;
+  check(viaP === 'characters' && viaCard === 'profile' && viaC === 'characters' && backTo === 'profile' && home === 'home', `P opens the characters from Home, the player's card Profile, C there Character Select, Esc steps back (${[viaP, viaCard, viaC, backTo, home].join(' / ')})`);
   await page.click('#nav-play');
   await page.waitForSelector('.map-card');
   const cards = () =>
