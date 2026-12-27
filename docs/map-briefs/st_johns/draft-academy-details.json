@@ -1,0 +1,164 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "Academy details: one set of artwork, used many times. Class photographs, season cases, the honor roll, name plates by the main doors. No new kind of prop; everything but the five plates takes the place of what hung or stood there"
+  },
+  {
+   "op": "option",
+   "what": "DeVarne, basement corridor by the meeting room: class photographs",
+   "id": "setpiece_brqcimfk71",
+   "name": "pictures",
+   "value": "classes"
+  },
+  {
+   "op": "option",
+   "what": "DeVarne, first floor by the registrar: class photographs, later years",
+   "id": "setpiece_w8iuxq0kyb",
+   "name": "pictures",
+   "value": "classes_later"
+  },
+  {
+   "op": "option",
+   "what": "DeVarne, first floor by the records: class photographs",
+   "id": "setpiece_fy2ntlhscm",
+   "name": "pictures",
+   "value": "classes"
+  },
+  {
+   "op": "set",
+   "what": "class photographs in place of the officers",
+   "id": "prop_t8s37bsnb0",
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "set",
+   "what": "class photographs, later years",
+   "id": "prop_kl0p97tajj",
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "set",
+   "what": "DeVarne's north lobby: class photographs",
+   "id": "prop_cu2g5lobkm",
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "set",
+   "what": "the season's trophy case",
+   "id": "prop_uq6ivjlwhp",
+   "rowSelects": {
+    "Variant": 1
+   }
+  },
+  {
+   "op": "set",
+   "what": "the honor roll",
+   "id": "prop_qygz9k6y9v",
+   "rowSelects": {
+    "Variant": 4
+   }
+  },
+  {
+   "op": "place",
+   "what": "Brennock Hall's name over its north door",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": -16,
+   "z": -67.813,
+   "pos": [
+    -16,
+    2.985,
+    -67.813
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 1.5
+   },
+   "rowSelects": {
+    "Variant": 2
+   }
+  },
+  {
+   "op": "place",
+   "what": "DeVarne Hall's name by the tower door",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": 32.262,
+   "z": -44.1,
+   "pos": [
+    32.262,
+    1.0,
+    -44.1
+   ],
+   "facing": 270,
+   "fields": {
+    "Scale": 1.2
+   },
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "Harlan Pryce Hall's name by its arch",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": -105.03,
+   "z": -59.838,
+   "pos": [
+    -105.03,
+    1.23,
+    -59.838
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.65
+   },
+   "rowSelects": {
+    "Variant": 4
+   }
+  },
+  {
+   "op": "place",
+   "what": "Aldergrove Hall's name over its main door",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": 43.813,
+   "z": 16,
+   "pos": [
+    43.813,
+    3.175,
+    16
+   ],
+   "facing": 270,
+   "fields": {
+    "Scale": 1.5
+   },
+   "rowSelects": {
+    "Variant": 5
+   }
+  },
+  {
+   "op": "place",
+   "what": "Wexcombe Hall's name under the clock tower",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": 15.5,
+   "z": -72.062,
+   "pos": [
+    15.5,
+    1.0,
+    -72.062
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 1.2
+   },
+   "rowSelects": {
+    "Variant": 6
+   }
+  }
+ ]
+}
