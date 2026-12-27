@@ -33331,6 +33331,7 @@ async function firstlaunchFlow(browser) {
   });
   {
     // The start waits for what Home shows, not for the 3D scene with your character behind it: with that one's bodies held back the loading screen goes all the same, long before the 8 s it would give them.
+    // Nor for everyone's portrait: of those only your own has been asked for by then. The others are fetched ahead once Play has what it needs (the match's code, held back too); a page opened before that asks for those it shows.
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     await context.addInitScript(() => {
       const at = (window.__start = {});
@@ -33354,12 +33355,33 @@ async function firstlaunchFlow(browser) {
       await held;
       await route.continue().catch(() => undefined);
     });
+    let codeFree = () => undefined;
+    const code = new Promise((r) => (codeFree = r));
+    await page.route(/\/matchCode-[^/]*\.js/, async (route) => {
+      await code;
+      await route.continue().catch(() => undefined);
+    });
+    const faces = new Set();
+    const ahead = new Set();
+    page.on('request', (r) => /\/portraits\//.test(r.url()) && (r.resourceType() === 'fetch' ? ahead : faces).add(r.url()));
     // (Not a test page: those have no loading screen.)
     await page.goto(CLIENT);
     await page.waitForFunction(() => window.__start.gone, null, { timeout: T(60000) });
     const start = await page.evaluate(() => window.__start);
+    const first = faces.size;
     free();
     check(bodies > 0 && start.painting && start.gone - start.game < 7000, `the loading screen goes once Home's painting stands, the 3D scene behind it still loading (${Math.round(start.gone - start.game)} ms after Home was there, ${JSON.stringify({ ...start, bodies })})`);
+    await page.click('#nav-characters');
+    const shown = await page.waitForFunction(() => {
+      const list = document.querySelector('.char-grid:not([aria-busy])')?.getBoundingClientRect();
+      const inView = list && [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => ((r) => r.height > 0 && r.top < list.bottom && r.bottom > list.top)(t.getBoundingClientRect()));
+      return inView?.length > 5 && inView.every((t) => t.querySelector('img')?.naturalWidth > 0) && inView.length;
+    }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
+    const early = ahead.size;
+    codeFree();
+    const everyone = readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').match(/\.webp\?v=/g).length;
+    const all = await until(async () => ahead.size === everyone, T(60000));
+    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and everyone's are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
     await context.close();
   }
   {

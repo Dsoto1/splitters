@@ -509,7 +509,6 @@ class App {
         bootStep('fonts', document.fonts ? document.fonts.ready.then(() => undefined) : Promise.resolve()),
         bootStep('the menu', this.init().then(() => capped(preloadImage(this.front!.homeArt().src), 8000))),
         bootStep('your character', this.init().then(() => capped(this.portraits!.get(this.front!.look).then(preloadImage), 8000))),
-        bootStep('characters', capped(Promise.all(Object.values(SHIPPED_PORTRAITS).map((f) => preloadImage(`${import.meta.env.BASE_URL}portraits/${f}`))), 8000)),
         // Home's match one press away shows its full picture; Match Setup's first cards their small ones.
         bootStep('maps', capped(Promise.all([preloadImage(shippedPicture('sandgate')), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
       ];
@@ -555,16 +554,31 @@ class App {
   private prefetchPlay(): void {
     void this.front?.preloadCurrentMap();
     const code = loadMatchCode();
-    void code.catch(() => undefined);
-    if (!perfOn('playpreload') || !this.front) return;
-    void Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
+    const play = !perfOn('playpreload') || !this.front ? code : Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
       if (!next || this.mode !== 'menu') return;
       m.prewarmSimWorker({ map: next.map, rules: next.rules });
       return m.prefetchMatchModels(next.map, next.rules).then((models) => {
         // Browser tests: what the preload did (e2e oneplay).
         if (TEST) (window as unknown as { __playPreload: unknown }).__playPreload = { map: next.key, mode: next.mode, models };
       });
-    }).catch(() => undefined);
+    });
+    void play.catch(() => undefined).then(() => this.prefetchPortraits());
+  }
+
+  /**
+   * Everyone's portrait into the browser's cache, for the pages that show them all: after what Play needs, and three at a
+   * time, so one that a page asks for itself comes before the rest. The menu gone, or one of them not coming, ends it: a
+   * page asks for what it shows whether it was fetched here or not.
+   */
+  private async prefetchPortraits(): Promise<void> {
+    const files = Object.values(SHIPPED_PORTRAITS);
+    const some = async () => {
+      for (let f = files.shift(); f && this.mode === 'menu'; f = files.shift()) {
+        const r = await fetch(`${import.meta.env.BASE_URL}portraits/${f}`, { priority: 'low' } as RequestInit);
+        await r.arrayBuffer();
+      }
+    };
+    await Promise.all([some(), some(), some()]).catch(() => (files.length = 0));
   }
 
   /**
