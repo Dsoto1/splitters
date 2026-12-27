@@ -48,3 +48,12 @@ It looks and sounds like metal, unless we want a softer look of its own for prot
 
 **Apart from that, a question of play, not of looks:** should protection also stop the shove and the freeze? That is a
 change in `match.ts`, for the lead and GPT to weigh.
+
+## Built the same day: the looks (`wip/protected-hit`)
+
+GPT's answer: yes, as a hit on a raised shield, with no blood. `game/hitLook.ts` asks `hitKind.ts`'s rule as each message is
+read; `session.ts` hands the answer to the drawing. The table's "blood" is gone for all three, for rounds, landings and blades.
+A bolt with a puff of its own keeps it. Left as they were: the flesh sound and thud (lane A's), the flinch and camera kick, and
+in the match the shove, freeze, slow, burn and poison (the owner's).
+One gap, as the marks have it: in a big match a player far off is held back from some snapshots, and a hit on them in such a one
+is drawn as an ordinary hit.
