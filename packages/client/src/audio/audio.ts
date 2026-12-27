@@ -336,6 +336,16 @@ const PLACE: Vec3 = { x: 0, y: 0, z: 0 };
 /** A sound played with no options. */
 const PLAIN: PlayOptions = {};
 
+/** What of the world's sound gets through to ears under water (Hz): thuds and rumble, no crack and no hiss. */
+export const UNDER_WATER_HZ = 520;
+/** An ear's way to the speakers: its filter, and whether that is set to under water. */
+interface EarWay {
+  f: BiquadFilterNode;
+  under: boolean;
+}
+/** Sounds that aren't out in the world: the interface's, messages, and your own breath and blood under water. */
+const inside = (id: string): boolean => /^(ui|dive|cue|message|objective|announce)(\.|$)/.test(id);
+
 /**
  * Game audio on the Web Audio API. Sound buffers are loaded once and shared by
  * every match. World sounds are positioned with HRTF panners relative to the
@@ -360,6 +370,15 @@ export class AudioSystem {
   private earPitch = 0;
   /** Split screen: the screen's other players' ears (setEars); none with one player. */
   private others: readonly Ear[] = [];
+  /**
+   * What each player's ears let through (0 the listener's, then setEars' order): the world's sounds go to the speakers
+   * past the ear that hears them, and under water only their low end does. Dry they pass untouched. The interface, the
+   * announcer, the music and your own breath don't come from the world: they go straight on (`inside`).
+   */
+  private readonly ears: EarWay[] = [];
+  /** The echoes' way to the speakers: muffled when every ear on this screen is under water. */
+  private echoOut: EarWay | null = null;
+  private under = false;
   /** Sound captions listen here (null: off; costs nothing). */
   onSound: SoundHook | null = null;
   /**
@@ -440,7 +459,7 @@ export class AudioSystem {
     ir.copyToChannel(r, 1);
     conv.normalize = false;
     conv.buffer = ir;
-    conv.connect(this.master);
+    conv.connect((this.echoOut ??= this.earWay(this.allUnder())).f);
     this.echoBus[place] = conv;
   }
 
@@ -674,6 +693,7 @@ export class AudioSystem {
   setEars(others: readonly Ear[]): void {
     const had = this.others.length > 0;
     this.others = others;
+    this.tuneEars();
     const ctx = this.ctx;
     if (!ctx || (!had && !others.length)) return;
     const listener = this.listenerEar();
@@ -693,6 +713,48 @@ export class AudioSystem {
 
   private listenerEar(): Ear {
     return { pos: this.earAt, yaw: this.earYaw, pitch: this.earPitch };
+  }
+
+  /** Whether the listener's ears are under water (game/dive.ts); a shared screen's other players say it with theirs (Ear.under). */
+  setUnder(under: boolean): void {
+    if (under === this.under) return;
+    this.under = under;
+    this.tuneEars();
+  }
+
+  /** Whether ear `k`'s world is muffled (tests, the e2e flow). */
+  isUnder(k = 0): boolean {
+    return k ? !!this.others[k - 1]?.under : this.under;
+  }
+  private allUnder(): boolean {
+    return this.under && this.others.every((o) => o.under);
+  }
+
+  /** Ear `k`'s way to the speakers, made when it first hears something. */
+  private earOut(k: number): AudioNode {
+    return (this.ears[k] ??= this.earWay(this.isUnder(k))).f;
+  }
+  private earWay(under: boolean): EarWay {
+    const f = this.ctx!.createBiquadFilter();
+    f.type = 'lowpass';
+    // (At half the sample rate a low-pass lets everything through as it is.)
+    f.frequency.value = under ? UNDER_WATER_HZ : this.ctx!.sampleRate / 2;
+    f.connect(this.master!);
+    return { f, under };
+  }
+  private tuneEars(): void {
+    this.ears.forEach((e, k) => this.muffle(e, this.isUnder(k)));
+    if (this.echoOut) this.muffle(this.echoOut, this.allUnder());
+  }
+  /** Going under and coming up: within a tenth of a second, no click. */
+  private muffle(e: EarWay, under: boolean): void {
+    if (e.under === under) return;
+    e.under = under;
+    const t = this.ctx!.currentTime;
+    const open = this.ctx!.sampleRate / 2;
+    e.f.frequency.cancelScheduledValues(t);
+    e.f.frequency.setTargetAtTime(under ? UNDER_WATER_HZ : open, t, under ? 0.05 : 0.08);
+    if (!under) e.f.frequency.setValueAtTime(open, t + 0.9);
   }
 
   /** The ear a sound at `at` is heard by: the listener's place, or on a shared screen the nearest player's (setEars). */
@@ -780,7 +842,9 @@ export class AudioSystem {
       tail.connect(pan);
       tail = pan;
     }
-    tail.connect(opts.announcer && this.announcerBus ? this.announcerBus : master);
+    // (Another player's own sound, made where they stand: their ears'.)
+    const by = near ? near.ear : told && this.others.length ? nearestEar(told, this.earAt, this.others).ear : 0;
+    tail.connect(opts.announcer && this.announcerBus ? this.announcerBus : inside(id) ? master : this.earOut(by));
     let send: GainNode | null = null;
     let echo = opts.echo ?? 0;
     let room: EchoPlace = opts.room ?? 'small';
@@ -913,10 +977,10 @@ export class AudioSystem {
     // Where it is in the world (a positioned loop), and where that is put for the listener: there, or on a shared
     // screen where the nearest player hears it from (setEars; audio/ears.ts), by whose distance it is muffled.
     const where: Vec3 | null = opts.at ? { x: opts.at.x, y: opts.at.y, z: opts.at.z } : null;
-    const hear = (): { p: Readonly<Vec3>; dist: number } => {
+    const hear = (): { p: Readonly<Vec3>; dist: number; ear: number } => {
       const near = nearestEar(where!, this.earAt, this.others);
       const hearer = near.ear > 0 ? this.others[near.ear - 1] : undefined;
-      return { p: hearer ? heardAs(where!, hearer, this.listenerEar(), PLACE) : where!, dist: near.dist };
+      return { p: hearer ? heardAs(where!, hearer, this.listenerEar(), PLACE) : where!, dist: near.dist, ear: near.ear };
     };
     if (where) {
       lp = ctx.createBiquadFilter();
@@ -927,7 +991,8 @@ export class AudioSystem {
       lp.connect(panner);
       tail = panner;
     }
-    tail.connect(master);
+    let out = this.earOut(where ? hear().ear : 0);
+    tail.connect(out);
     // Start somewhere into it, so two fires lit together don't crackle in step.
     src.start(t0, Math.random() * src.buffer.duration);
     const muffle = (d: number) => {
@@ -937,6 +1002,7 @@ export class AudioSystem {
     let stopped = false;
     let dead = false;
     const loops = this.loops;
+    const outFor = (ear: number): AudioNode => this.earOut(ear);
     const kill = () => {
       if (dead) return;
       dead = stopped = true;
@@ -972,7 +1038,13 @@ export class AudioSystem {
       place() {
         if (stopped || !panner || !where) return;
         const t = ctx.currentTime;
-        const { p, dist } = hear();
+        const { p, dist, ear } = hear();
+        const now = outFor(ear);
+        if (now !== out) {
+          // (Another player's ears have it now.)
+          panner.disconnect();
+          panner.connect((out = now));
+        }
         panner.positionX.setTargetAtTime(p.x, t, 0.05);
         panner.positionY.setTargetAtTime(p.y, t, 0.05);
         panner.positionZ.setTargetAtTime(-p.z, t, 0.05);

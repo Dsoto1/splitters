@@ -95,7 +95,10 @@ Last come the portraits Characters shows (`prefetchPortraits`, 2026-12-27): afte
 match starts with ("One-tap Play" below), three at a time and at low priority, as long as the menu is up. A painted
 character's isn't among them: its tile there is a square of its painting. A page asks for the ones it shows itself, and
 they go ahead of the rest; one that didn't come here is asked for there. The portrait of the character you choose is
-fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not.
+fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not. In a match with
+fireteams the squad list's (your side's) are asked for as soon as the players are known, before the bodies
+(`portraitsFirst`, game/unlockPicture.ts; 8 kB each): behind them a painted squad mate's place stood empty for 5 s on
+3 Mbit/s.
 
 ## Numbers
 
@@ -293,6 +296,10 @@ real bytes on the card):
   and 2 s by itself; an error the server answers with ends the try at once. A weapon or vehicle whose stand-in is made in
   code shows it after the first failed try once the loading screen is down (`ModelLibrary.inPlay`), and the right model
   takes its place when a later try brings it; behind the loading screen all the tries come first.
+  The character in the menu, whose files Characters fetches ahead, is tried from those bytes as often, since what decodes
+  its textures comes apart (docs/CONTENT_PIPELINE.md, "The page fetches the decoder's script itself"), and after that is
+  made again as a match makes one: after 10, 30 and 60 s, while it is still the one picked (`menuScene.ts`, 2026-12-27).
+  Where the weapon table didn't come they stand there with empty hands, and take the weapon once it does.
 - The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
   the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
 

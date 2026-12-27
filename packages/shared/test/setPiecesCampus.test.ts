@@ -344,8 +344,8 @@ const WALKS: Record<string, Walk[]> = {
       closed: { from: [0, 0, -5.5], to: [0, 0, -2.6], min: 10 },
     },
   ],
-  // The stone portal (2026-12-24): over its step and through the arch.
-  'setpiece.stone_portal': [{ chains: [[[0, 0, -7], [0, 0.2, 3], [0, 0, 7]]] }, { options: { step: 'none' }, chains: [[[0, 0, -7], [0, 0, 3], [0, 0, 7]]] }],
+  // The stone portal (2026-12-24): over its step and through the arch; with its gable (2026-12-27) between the piers.
+  'setpiece.stone_portal': [{ chains: [[[0, 0, -7], [0, 0.2, 3], [0, 0, 7]]] }, { options: { step: 'none' }, chains: [[[0, 0, -7], [0, 0, 3], [0, 0, 7]]] }, { options: { step: 'none', top: 'gable' }, chains: [[[0, 0, -7], [0, 0, 3], [0, 0, 7]]] }],
 };
 
 describe('the campus pieces: every way through, every room, every stair, in every turn', () => {
@@ -1231,6 +1231,7 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 3, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.stone_portal')).toMatchObject({ tiles: 0, blocks: 6, lights: 2 });
     expect(made('setpiece.stone_portal', { step: 'none' })).toMatchObject({ tiles: 0, blocks: 5, lights: 2 });
+    for (const foot of ['stone', 'red']) expect(made('setpiece.stone_portal', { step: 'none', top: 'gable', foot })).toMatchObject({ tiles: 0, blocks: 17, props: 2, lights: 2 });
   });
   it("the pool's water fills its basin (turned with the piece) and the deck stands over it", () => {
     for (const rotation of ROTATIONS) {

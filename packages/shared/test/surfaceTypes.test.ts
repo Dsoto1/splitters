@@ -15,6 +15,7 @@ import {
   DEFAULT_DEATHMATCH_RULES,
   MATERIAL_BALLISTICS,
   PLAYER,
+  RICOCHET_MAX_ANGLE,
   SURFACE_TYPES,
   SURFACE_TYPE_IDS,
   entityMaterial,
@@ -209,5 +210,70 @@ describe('surface types: trunks, bushes and boulders under fire', () => {
     expect(shootThrough('prop.oak')).toBe(0);
     expect(shootThrough('prop.boulder_jagged')).toBe(0);
     expect(shootThrough('prop.bush_large')).toBe(open);
+  });
+});
+
+/**
+ * The two cast-iron lamp posts of our own (kit.lamp.post, kit.lamp.post_double; 27 December 2026) stop a round exactly as
+ * the old ones did: those were `energy` by the word "light" in their names, so nothing went through them and nothing
+ * glanced off. `cast_iron` keeps that, and gives the hit plate's mark and sound.
+ */
+describe('surface types: the cast-iron lamp posts under fire', () => {
+  beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+  const read = (file: string) => readFileSync(new URL(`../../client/public/${file}`, import.meta.url));
+  /** One rifle round from the origin at a post 5 m off, its shaft at z 0, through the live match with the pieces' drawn shapes. */
+  function round(model: string, z: number, aim: number, seed: number) {
+    const tiles = [];
+    for (let x = 0; x < 3; x++) for (let y = -1; y <= 1; y++) tiles.push({ id: `p_${x}_${y}`, tile: 'core.platform', x, y, z: 0, rotation: 0 as const });
+    const base = makeMap(tiles, [[0, 0, 0]]);
+    const post = { id: 'post', kind: 'prop', model, position: [5, 0, z], yaw: 0, scale: 1, solid: true, tint: null } as unknown as MapEntity;
+    const match = new Match({ ...base, entities: [...base.entities, post] } as MapDocument, DEFAULT_DEATHMATCH_RULES, seed, { lean: true, propMeshes: read });
+    const a = match.addHuman('a')!;
+    a.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
+    const def = getWeapon('core.rifle');
+    a.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0 });
+    a.current = weaponCode(def);
+    a.raiseTicks = 0;
+    a.fireCooldown = 0;
+    match.queueInputs(a.slot, [{ seq: 1, forward: 0, right: 0, buttons: BUTTON_FIRE, ...lookAngles({ x: 0, y: PLAYER.eyeHeight, z: 0 }, { x: 5, y: 1.3, z: aim }) }]);
+    const shot = [match.step(), match.step(), match.step()].flat().find((e) => e.e === 'shot');
+    if (shot?.e !== 'shot') throw new Error(`${model}: no round left the gun`);
+    const [from, to] = [shot.from, shot.to[0]!];
+    const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]] as const;
+    const len = Math.hypot(...d);
+    const dir = { x: d[0] / len, y: d[1] / len, z: d[2] / len };
+    const n = match.physics.raycastNormal({ x: from[0], y: from[1], z: from[2] }, dir, 7)?.normal;
+    // (`pn`: where a round went through something or glanced off it.)
+    return { to, struck: to[0] < 6, passed: shot.pn, grazing: n ? Math.asin(Math.min(1, Math.abs(dir.x * n.x + dir.y * n.y + dir.z * n.z))) : Math.PI / 2 };
+  }
+
+  it.each([['prop.lightpost', 'kit.lamp.post', 0.3], ['prop.lightpost_double', 'kit.lamp.post_double', 0]] as const)('%s and %s: straight and grazing rounds end at the same place, none goes through, none glances off', (old, ours, z) => {
+    expect(propClass(ours)).toBe(propClass(old));
+    expect(MATERIAL_BALLISTICS[propClass(ours)].ricochet).toBe(0);
+    let both = 0;
+    let grazed = 0;
+    for (const seed of [1, 2, 3]) for (let k = -32; k <= 32; k++) {
+      const [a, b] = [round(old, z, k * 0.003, seed), round(ours, z, k * 0.003, seed)];
+      const where = `aimed ${(k * 0.3).toFixed(1)} cm beside the middle, seed ${seed}`;
+      expect(a.passed, `${old}, ${where}`).toBeUndefined();
+      expect(b.passed, `${ours}, ${where}`).toBeUndefined();
+      if (b.struck && b.grazing < RICOCHET_MAX_ANGLE) grazed++;
+      if (!a.struck || !b.struck) continue;
+      both++;
+      expect(Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1], a.to[2] - b.to[2]), where).toBeLessThan(0.03);
+    }
+    // (As armour plate, one in five of the grazing ones glanced off.)
+    expect(both).toBeGreaterThan(120);
+    expect(grazed).toBeGreaterThan(10);
+  });
+
+  it('a hit on one leaves the mark, the sparks and the sound of plate, where the old one was drawn as concrete', () => {
+    for (const id of ['kit.lamp.post', 'kit.lamp.post_double']) expect(propSurface(id)).toBe('cast_iron');
+    for (const id of ['prop.lightpost', 'prop.lightpost_double']) expect(propSurface(id)).toBe('concrete');
+    expect(SURFACE_TYPES.cast_iron.impact).toEqual(SURFACE_TYPES.armor.impact);
+    expect(SURFACE_TYPES.cast_iron.footstep).toBe('metal');
+    // The slim lantern is no post of iron to a round: it keeps its own class.
+    expect(propSurface('kit.lamp.lantern_post')).not.toBe('cast_iron');
   });
 });

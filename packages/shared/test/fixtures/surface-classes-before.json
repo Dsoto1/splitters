@@ -162,7 +162,10 @@
     "core.jade_band": {"ballistic":"stone","effect":"stone"},
     "core.lapis_fan": {"ballistic":"stone","effect":"stone"},
     "core.pbr_plaster_on_stone": {"ballistic":"stone","effect":"stone"},
-    "core.worn_red_boards": {"ballistic":"thin_wood","effect":"wood"}
+    "core.worn_red_boards": {"ballistic":"thin_wood","effect":"wood"},
+    "core.collegiate_trim": {"ballistic":"stone","effect":"stone"},
+    "core.mown_lawn": {"ballistic":"soil","effect":"dirt"},
+    "core.worn_flagstones": {"ballistic":"stone","effect":"stone"}
   },
   "props": {
     "prop.barrel": {"ballistic":"thin_metal","effect":"metal"},
