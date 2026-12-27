@@ -315,7 +315,8 @@ describe('who plays, the match one press away, what is said once', () => {
       }
     });
     const art = { src: 'field-medic.webp', name: 'Field Medic', face: 60, beside: true, other: { src: 'balam-again.webp', name: 'Balam Nightclaw', face: 72 } };
-    const stands = () => [String($('.h-art img').src), words($('.h-star b')), $('.h-art').style['--h-face'], $('.h-art').classList.contains('h-beside')];
+    const src = (e: El) => (e as unknown as HTMLImageElement).src;
+    const stands = () => [src($('.h-art img')), words($('.h-star b')), $('.h-art').style['--h-face'], $('.h-art').classList.contains('h-beside')];
     open({ art });
     expect(stands()).toEqual(['field-medic.webp', 'Field Medic', '60', true]);
     $('.h-art img').dispatch('error');
@@ -323,7 +324,7 @@ describe('who plays, the match one press away, what is said once', () => {
     // Home drawn again: Balam's at once, and theirs asked for beside it; once it is there, the next Home has it.
     open({ art });
     expect(stands()).toEqual(['balam-again.webp', 'Balam Nightclaw', '72', false]);
-    expect(asked.map((i) => String(i.src))).toEqual(['field-medic.webp']);
+    expect(asked.map(src)).toEqual(['field-medic.webp']);
     asked[0]!.dispatch('load');
     open({ art });
     expect(stands()).toEqual(['field-medic.webp', 'Field Medic', '60', true]);
