@@ -1192,13 +1192,24 @@ async function mapmakerRecoveryFlow(browser) {
   // Quit to the menu: the map that was open goes (EditorApp.leave), and MapMaker opens on a blank one again. A big map
   // left like this stayed in memory behind every later match.
   const big = JSON.parse(readFileSync(new URL('../maps/sandgate.json', import.meta.url), 'utf8'));
-  await page.setInputFiles('#ed-import-file', { name: 'big.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...big, metadata: { ...big.metadata, id: 'map_e2e_big', name: 'Big import' } })) });
-  await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Big import', null, { timeout: T(20000) });
+  const openBig = async () => {
+    await page.setInputFiles('#ed-import-file', { name: 'big.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...big, metadata: { ...big.metadata, id: 'map_e2e_big', name: 'Big import' } })) });
+    await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Big import', null, { timeout: T(20000) });
+  };
+  await openBig();
+  // (Its models in: their pictures are what fills a phone.)
+  await page.waitForFunction(() => window.__editor.view.models.containers.size > 5 && window.__editor.view.scene.textures.length > 40, null, { timeout: T(30000) });
+  // What is drawn with a material or a picture that is gone: none, now or on the way back in.
+  const stale = () => page.evaluate(() => {
+    const { scene } = window.__editor.view, mats = new Set([...scene.materials, ...scene.multiMaterials]), pictures = new Set(scene.textures);
+    return scene.meshes.filter((m) => m.isEnabled() && m.material && (!mats.has(m.material) || m.material.getActiveTextures().some((x) => x.getScene() === scene && !pictures.has(x)))).map((m) => m.name);
+  });
   const shown = await page.evaluate(() => {
     const ed = window.__editor;
     window.__leftMap = new WeakRef(ed.doc);
-    return ed.view.scene.meshes.length;
+    return { meshes: ed.view.scene.meshes.length, textures: ed.view.scene.textures.length, models: ed.view.models.containers.size };
   });
+  const staleBefore = await stale();
   await page.click('#ed-home');
   await page.click('#ed-quit-discard', { timeout: T(3000) }).catch(() => {});
   await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(20000) });
@@ -1207,14 +1218,20 @@ async function mapmakerRecoveryFlow(browser) {
   for (let k = 0; k < 20 && left?.map !== false; k++) {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     await cdp.send('HeapProfiler.collectGarbage');
-    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
+    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, textures: window.__editor.view.scene.textures.length, models: window.__editor.view.models.containers.size, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
   }
-  check(!left.map && left.meshes < shown / 4 && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory (${shown} meshes shown, now ${JSON.stringify(left)})`);
+  check(!left.map && left.meshes < shown.meshes / 4 && left.textures < shown.textures / 2 && !left.models && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory, its models and pictures too (${JSON.stringify(shown)}, now ${JSON.stringify(left)})`);
   check(await page.evaluate(() => !sessionStorage.getItem('tiletrigger.editorResume')), 'and a reload from the menu opens the menu, not MapMaker');
   await page.evaluate(() => window.__front.hooks.openEditor());
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(20000) });
   const back = await doc();
   check(back.metadata.name === 'Untitled Map' && back.entities.length < 10, `MapMaker opens on a blank map again (${back.metadata.name}, ${back.entities.length} things)`);
+  // The same map once more: every model and picture comes in again.
+  await openBig();
+  await page.waitForFunction((was) => { const v = window.__editor.view; return v.models.containers.size >= was.models && v.scene.textures.length >= was.textures && v.scene.meshes.length >= was.meshes; }, shown, { timeout: T(30000) }).catch(() => {});
+  const again = await page.evaluate(() => { const v = window.__editor.view; return { meshes: v.scene.meshes.length, textures: v.scene.textures.length, models: v.models.containers.size }; });
+  const staleAfter = await stale();
+  check(again.meshes >= shown.meshes && again.textures >= shown.textures && again.models >= shown.models && !staleBefore.length && !staleAfter.length, `the same map opened again shows all of it (${JSON.stringify(again)}; drawn with something that is gone: ${staleBefore.length} before, ${staleAfter.length} now ${staleAfter.slice(0, 3)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }

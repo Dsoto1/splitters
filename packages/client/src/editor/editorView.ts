@@ -1358,14 +1358,15 @@ export class EditorView {
     this.retiredCount = 0;
   }
 
-  /** The map is gone (EditorApp.leave): the previews of what was to be placed go too, and with them every model loaded here. */
-  dropModels(): void {
+  /** The map is gone (EditorApp.leave): the previews of what was to be placed go too, and with them every model loaded here and the surfaces' pictures. */
+  dropLoaded(): void {
     this.disposePieceGhost();
     for (const n of this.entityGhost?.nodes ?? []) disposePropNode(n);
     this.entityGhost = null;
     if (this.propGhost) disposePropNode(this.propGhost.node);
     this.propGhost = null;
     this.models.clear();
+    this.styler.dropUnused();
   }
 
   /**

@@ -281,7 +281,7 @@ export class ModelLibrary {
   }
 
   /**
-   * Every model let go, with what it holds on the GPU (MapMaker left for the menu: EditorView.dropModels). Its copies must
+   * Every model let go, with what it holds on the GPU (MapMaker left for the menu: EditorView.dropLoaded). Its copies must
    * be disposed first. One still coming in goes when it is there; asked for again, a model loads again.
    */
   clear(): void {

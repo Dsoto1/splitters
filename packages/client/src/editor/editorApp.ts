@@ -763,9 +763,9 @@ export class EditorApp {
     this.mapHeld = false;
     this.checks.leave();
     if (this.saving.autosaveTimer !== undefined) this.saving.flushDraft();
-    // (Nothing at all, not the starter map: that draws grass, and `dropModels` wants every copy of a model gone.)
+    // (Nothing at all, not the starter map: that draws grass, and `dropLoaded` wants every copy of a model gone.)
     this.saving.replaceDocument(starterMap(null, undefined, 'empty'));
-    this.view.dropModels();
+    this.view.dropLoaded();
   }
 
   // ---------------------------------------------------------------- frame
