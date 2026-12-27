@@ -9,6 +9,7 @@ import { el } from '../setupControls.ts';
 import { weaponIcon } from '../weaponIcons.ts';
 import { aboutSheet } from './aboutSheet.ts';
 import { heading, note, sign, signButton } from './parts.ts';
+import { atRest } from './pickList.ts';
 import { shortName } from './shortNames.ts';
 import { kitOf, startWeapon, type MatchNow } from './startKit.ts';
 
@@ -37,6 +38,8 @@ export interface CharacterCardOptions {
   match: MatchNow;
   /** Another variant is to be shown. */
   look(look: string): void;
+  /** Another variant may be next (the pointer or the focus rests on it): its files ahead. */
+  soon(look: string): void;
   /** Play as them (or say why not). */
   equip(look: string): void;
   /** The Armory, on this weapon. */
@@ -93,6 +96,7 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
     b.addEventListener('click', () => o.armory(w.id));
     return [b];
   };
+  const soon = atRest((chip: HTMLElement) => chip.isConnected && chip.dataset.look !== at && o.soon(chip.dataset.look!));
   const chips = (look: string): HTMLElement[] =>
     lookVariants(CORE_LOOKS, look).map((v, i) => {
       const open = o.open(v.id);
@@ -100,6 +104,8 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
       b.dataset.look = v.id;
       b.setAttribute('aria-pressed', String(v.id === look));
       b.addEventListener('click', () => v.id !== at && o.look(v.id));
+      for (const on of ['pointerenter', 'focus']) b.addEventListener(on, () => soon.on(b));
+      b.addEventListener('pointerleave', () => soon.off());
       return b;
     });
 
