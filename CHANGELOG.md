@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen on High graphics runs lighter: the shadows of things that stand still are kept for every player, not only the first, and the trees around a map now shade the ground the same in every view.
 - A player or bot in a creature's skin (Cyclops, Oculus, Zombie and others) no longer leaves its gun standing in the air over the body when it dies.
 - A fast lift no longer kills whoever jumps in it on the way down or stands beside it as it goes by (Express Lobby's cabs, Iron Maw's platforms), and a jump in a moving lift or tram is a jump as on the ground.
 - Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
