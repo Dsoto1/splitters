@@ -2708,6 +2708,18 @@ async function editorSelectionSyncChecks(browser) {
   check(fields.every((v) => v !== null), `a thing's inspector has X, Height, Z and Facing fields (${fields.join(', ')})`);
   await page.evaluate(() => document.getElementById('ed-insp-x')?.scrollIntoView({ block: 'center' }));
   await shot('numeric-fields');
+  // One Facing whatever the thing: these had a second one lower down, which turned them without the ground, and behind Name
+  // each stood as number 0. (One of each from the coverage map.)
+  const each = JSON.parse(readFileSync(new URL('../maps/test_coverage.json', import.meta.url), 'utf8')).entities;
+  const turned = ['ladder', 'flag', 'light', 'hostage', 'pad', 'portal', 'mount', 'encounter'].map((kind) => each.find((e) => e.kind === kind && (kind !== 'encounter' || (e.entrance ?? 'none') !== 'none'))).filter(Boolean).map((e) => ({ ...e, id: `e2e_${e.kind}`, position: [6, 0, 6], name: 'Mine' }));
+  await page.evaluate((entities) => window.__editor.run('One of each', { kind: 'addEntities', entities }), turned);
+  const rowsOf = [];
+  for (const e of turned) {
+    await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), e.id);
+    await frames(page, 2);
+    rowsOf.push(await page.evaluate(() => ({ facing: [...document.querySelectorAll('#ed-inspector .row')].filter((r) => /^Facing/.test(r.textContent)).length, behind: [...document.querySelectorAll('#ed-inspector .row')].find((r) => r.textContent.startsWith('Name'))?.querySelector('input')?.placeholder ?? null })));
+  }
+  check(turned.length === 8 && rowsOf.every((r) => r.facing === 1 && / 1$/.test(r.behind ?? '')), `a ladder, a flag, a light and five more have one Facing field, and their own number behind Name (${turned.map((e, i) => `${e.kind} ${rowsOf[i].facing} ${rowsOf[i].behind}`).join(', ')})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
