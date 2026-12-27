@@ -2,14 +2,15 @@
 
 27 December 2026, St. Jasper's helper session (lane A), for lane A's lead. The round is `wip/draw-round10-20261227` 35922038e, on c3e89e444: LIGHT-SQUARES and TRIM-THROUGH. Software drawing on a machine with four cores: pictures, draws and triangles count, times don't.
 
-**In short:** both parts hold where I measured them. No board ends in the open on any map, and on Cradle of Idols on High no view is over 650 draws any more; at its three dearest places not one pixel changes. The part left out, and why, is section 5. Two players and the browser flows are still open (sections 3 and 4); lane A's lead takes them from here.
+**In short:** both parts hold where I measured them. No board ends in the open on any map, and on Cradle of Idols on High no view is over 650 draws any more; at its three dearest places not one pixel changes. The part left out, and why, is section 5. With two players on one screen a third fewer draws and no difference either (section 3). The browser flows are still open (section 4).
 
 ## Which state each part was taken on
 
 | Part | State |
 |---|---|
 | Boards along a wall (section 1), Cradle of Idols (section 2), the part left out (section 5) | `wip/draw-round10-20261226` 36e40d640 with main 3eb890453 merged in, on a copy that was not pushed: content check, typecheck and client build exit 0 |
-| Two players on one screen (section 3), the browser flows (section 4) | open, to be taken on 35922038e |
+| Two players on one screen (section 3) | e73a67a9a9: the round with main ff095365e merged in |
+| The browser flows (section 4) | open |
 
 ## 1. The boards along a wall end inside the next one (TRIM-THROUGH)
 
@@ -45,9 +46,19 @@ Cradle of Idols (`jungle_steps`) on High, nobody but you, eight starts, six ways
 
 ## 3. Two players on one screen
 
-Not taken yet. It is worth one look, because the second view takes the drawn trees again now that section 5's part is out. The script is ready: [two.mjs.txt](two.mjs.txt). It holds each player on a place of their own, freezes the world, switches light squares on and off in the same page and compares draws and pixels. It needs a client build that isn't minified (`npx vite build --minify false --outDir dist-plain` in packages/client), because it hooks into named lines, and it reads Playwright from `/home/user/wt-reh`: change that path. Tried so far only for its syntax.
+Cradle on High, each player held at one of the dearest starts, the world frozen, one page with light squares switched off, on, off, on. A build of the round with main ff095365e merged in (e73a67a9a9).
 
-`CHROMIUM=<browser> node two.mjs dist-plain jungle_steps "-41,-0.15,19,120|41,-0.15,-17,300" <folder for the pictures>`
+| The two places | Draws for the whole picture, off | on |
+|---|---|---|
+| −41, 19 and 41, −17 | 1,351 | **919** |
+| −40, 18.5 and 40, −18.5 | 1,367 | **942** |
+
+- **The two pictures with it on are the same to the pixel.** The first picture of each place, taken with it off, differs from the next one in one patch at the right-hand edge of the second view (2,677 and 2,117 of 576,000 pixels, at most 32 and 37 of 255). It differs from the second picture *with it off* in the same patch, by the same number and the same amount: so that is the first picture taken after the move, not the light squares. What it is, I didn't look up.
+- Looked at: walls, creepers, bushes, banners and shade stand the same in both halves.
+
+![Two players, light squares off above, on below](sheet-two.jpg)
+
+`CHROMIUM=<browser> node two.mjs dist-plain jungle_steps "-41,-0.15,19,120|41,-0.15,-17,300;-40,-0.15,18.5,120|40,-0.15,-18.5,300" <folder for the pictures>` ([two.mjs.txt](two.mjs.txt); a client build with its names kept).
 
 ## 4. The browser flows
 
