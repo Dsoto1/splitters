@@ -30199,6 +30199,43 @@ async function splitscreen11Flow(browser) {
     played.looks = played.slots.map((s) => lookBy[s] ?? null);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-portraits.png` });
     check(played.looks.length === 4 && new Set(played.looks).size === 4 && played.portraits.every((p, i) => !!p && !!played.looks[i] && p === `${played.looks[i]}.webp`), `Start match: the four play their own characters, each portrait in their own view's HUD (${JSON.stringify(played)})`);
+    // Their scopes are the first player's (docs/GUNPLAY_SPEC.md section 15): each drifts, and L3 held steadies it on a breath
+    // of their own, standing still too.
+    await holdBots(page);
+    await splitPlay(page);
+    await sim(page, (m, me, slots) => { for (const s of slots) m.holdOnSpawn(m.slots[s], 'core.sniper'); }, played.slots.slice(1));
+    const pads = (button, on, which = [0, 1, 2]) => page.evaluate(([button, on, which]) => { for (const p of which) window.__pads[p].buttons[button] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [button, on, which]);
+    const scopes = () => page.evaluate(() => window.__couch.seats.map(({ seat }, i) => {
+      const el = document.querySelectorAll('#hud')[i + 1].querySelector('#scope');
+      return { up: !el.hidden, yaw: seat.input.yaw, breath: parseInt(el.style.getPropertyValue('--breath') || '100'), says: el.querySelector('#scope-breath .hold').textContent };
+    }));
+    await pads(6, true);
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].slice(1).every((h) => !h.querySelector('#scope').hidden), null, { timeout: T(20000) }).catch(() => {});
+    const [aimed, drifted] = [await scopes(), await page.waitForFunction((was) => { const now = window.__couch.seats.map(({ seat }) => seat.input.yaw); return now.every((y, i) => Math.abs(y - was[i]) > 0.0005) && now; }, (await scopes()).map((s) => s.yaw), { timeout: T(20000) }).then(() => true, () => false)];
+    // (The third player's controller alone keeps its breath.)
+    await pads(10, true, [0, 2]);
+    await page.waitForFunction(() => [1, 3].every((i) => parseInt(document.querySelectorAll('#hud')[i].querySelector('#scope').style.getPropertyValue('--breath') || '100') < 80), null, { timeout: T(20000) }).catch(() => {});
+    const steady = await scopes();
+    await pads(10, false);
+    await pads(6, false);
+    check(aimed.every((s) => s.up && s.says === 'L3: hold breath') && drifted && steady[0].breath < 80 && steady[2].breath < 80 && steady[1].breath === 100, `three players with controllers aim Sniper Rifles: each scope drifts and names their own button, and L3 held spends the breath of the two who hold it (${JSON.stringify({ aimed, drifted, steady })})`);
+    // And their optics: the Battle Rifle's own scope, a 2x optic picked for the Assault Rifle, and a third with its irons.
+    // The world at the optic's zoom, its glass inside their own view, and no aim dot over the optic's mark.
+    await page.evaluate(() => window.__cs.transport.sendOptics({ 'core.rifle': 'x2' }, window.__couch.seats[1].seat.index));
+    await sim(page, (m, me, [a, b, c]) => { m.holdOnSpawn(m.slots[a], 'core.battle_rifle'); m.holdOnSpawn(m.slots[b], 'core.rifle'); m.holdOnSpawn(m.slots[c], 'core.rifle'); }, played.slots.slice(1));
+    await page.waitForFunction(() => ['core.battle_rifle', 'core.rifle', 'core.rifle'].every((id, i) => { const l = window.__couch.seats[i].seat.local; return l.weapon?.id === id && l.raiseTicks === 0; }) && !!window.__cs.view.seats[2].viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});
+    await pads(6, true);
+    const glasses = () => page.evaluate(() => window.__couch.seats.map((_, i) => {
+      const hud = document.querySelectorAll('#hud')[i + 1];
+      const el = hud.querySelector('#optic');
+      const lens = el.querySelector('.lens').getBoundingClientRect();
+      return { up: !el.hidden, mark: el.dataset.reticle ?? null, says: el.querySelector('#optic-breath .hold').textContent, share: el.hidden ? 0 : +(lens.height / hud.getBoundingClientRect().height).toFixed(2), dot: +(hud.querySelector('#reddot')?.style.opacity || 0), zoom: +(Math.tan(1.35 / 2) / Math.tan(window.__cs.view.seats[i + 1].camera.fov / 2)).toFixed(2) };
+    }));
+    await page.waitForFunction(() => { const v = window.__cs.view.seats; return v[1].opticBlend === 1 && v[2].opticBlend === 1 && Math.abs(v[3].camera.fov - 1.35 * 0.72) < 0.003; }, null, { timeout: T(20000) }).catch(() => {});
+    const seen = await glasses();
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-optics.png` });
+    await pads(6, false);
+    check(seen[0].up && seen[0].zoom > 1.9 && seen[1].up && seen[1].mark === 'chevron' && Math.abs(seen[1].zoom - 2) < 0.05 && seen.slice(0, 2).every((g) => Math.abs(g.share - 0.62) < 0.02 && g.dot === 0 && g.says === 'L3: hold breath') && !seen[2].up && seen[2].dot === 0 && seen[2].zoom < 1.6, `each of them looks through the optic of their own gun, sized to their own view (${JSON.stringify(seen)})`);
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
@@ -30696,13 +30733,19 @@ async function couchHuds(browser, n, looks) {
         const ground = over(everyone.filter(([k]) => !/crosshair/.test(k)).concat(everyone.filter(([k]) => /crosshair/.test(k)))).filter((x) => /map line|powerups|#message on \d crosshair/.test(x) && !/powerups on \d powerups/.test(x))
           // (A quarter of a small window: for its few seconds a message stands in front of them: style.css.)
           .filter((x) => !(innerHeight <= 600 && huds.length > 2 && /#message on \d powerups/.test(x)));
-        done({ timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
+        // A mode's longest message, two rows of a small quarter: clear of each one's health and rounds.
+        seats.forEach((s) => s.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 5));
+        const long = over(huds.flatMap((h, i) => ['#message', '#vitals', '#ammo', '#minimap'].map((q) => [`${i + 1} ${q}`, rect(h.querySelector(q))]))).filter((x) => /#message/.test(x));
+        // (A name it does lie on stands behind it, never over its words.)
+        huds.forEach((h, i) => { const [m, t] = [h.querySelector('#message'), h.querySelector('.seat-tag')]; const z = (e) => Number(getComputedStyle(e).zIndex) || 0; if (t && hit(rect(m), rect(t)) && z(t) >= z(m)) long.push(`${i + 1} .seat-tag over #message`); });
+        done({ long, timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
       };
       requestAnimationFrame(look);
     }), { w, line: LINE });
     if (pics) await page.screenshot({ path: `${pics}/couchhuds-${n}-${w}${layout === 'side' ? '-side' : ''}.png` });
     check(r.timer === 1 && r.goal === 1 && r.whole && r.shared && r.small.length === 0, `${name}: the map's countdown and its line stand once, for everyone, and can be read whole (${JSON.stringify({ countdowns: r.timer, lines: r.goal, whole: r.whole, shared: r.shared, small: r.small })})`);
     check(r.ground.length === 0 && r.inView, `${name}: the countdown, the line and each one's own seconds lie on nothing (${r.ground.join('; ')})`);
+    check(r.long.length === 0, `${name}: a mode's longest message covers nobody's health, rounds or map (${r.long.join('; ')})`);
     // Out until the next round, whom they watch, and the box about their death: put up as the game puts them, read at once.
     const down = await page.evaluate(() => {
       const box = document.createElement('div');
