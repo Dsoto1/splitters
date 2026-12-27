@@ -82,6 +82,32 @@ const deadEndIndoors = (): MapDocument => {
   return map;
 };
 
+/** A shelf 3 m up between two walls, open at its ends, a beam 1.4 m over it at the east one, where the ground is nearer: a line gets through under it, a head doesn't. */
+const lintel = (): MapDocument => {
+  const map = yard();
+  map.entities.push(
+    block('shelf', [7.1, 0, 8], [3, 3, 1.2]),
+    block('wall_n', [7.1, 0, 8.8], [3, 5, 0.4]),
+    block('wall_s', [7.1, 0, 7.2], [3, 5, 0.4]),
+    block('beam', [10.4, 4.4, 8], [3.4, 0.3, 6]),
+  );
+  return map;
+};
+
+/** A ditch 1.4 m wide and 1.5 m deep beside a deck, too narrow for the bots' map, shut at both ends; the wall on the deck's edge has one gap, 1.4 m wide. */
+const ditch = (): MapDocument => {
+  const map = yard();
+  map.entities.push(
+    block('deck', [4, 0, 8], [8, 1.5, 12]),
+    block('parapet_s', [7.8, 1.5, 5.75], [0.4, 3, 7.5]),
+    block('parapet_n', [7.8, 1.5, 12.45], [0.4, 3, 3.1]),
+    block('wall', [9.7, 0, 8], [0.6, 5, 12.8]),
+    block('end_s', [8.7, 0, 1.8], [2, 5, 0.4]),
+    block('end_n', [8.7, 0, 14.2], [2, 5, 0.4]),
+  );
+  return map;
+};
+
 /** A roof 3.5 m up over open ground, a curb 0.4 m high all round: too high to walk over, a hop for a body. */
 const curbed = (): MapDocument => {
   const map = yard();
@@ -118,6 +144,20 @@ const walledDeck = (): MapDocument => {
 const lift = (): MapDocument => {
   const map = yard();
   map.entities.push(block('deck', [5, 0, 8], [6, 6.3, 6]), block('cage', [9.3, 0, 8], [2.4, 0.3, 2.4]), { id: 'mover_1', kind: 'mover', position: [9.3, 0, 8], yaw: 0, blocks: ['cage'], points: [[0, 0, 0], [0, 6, 0]], mode: 'pingpong', speed: 1, turnSpeed: 45, wait: 2, startActive: true } as unknown as MapDocument['entities'][number], { id: 'gun_1', kind: 'pickup', position: [4, 6.3, 8], item: 'core.weapon_shotgun', respawnSeconds: null } as unknown as MapDocument['entities'][number]);
+  return map;
+};
+
+/** A deck 6 m up with the ground going on under it, and a lift 3 m wide beside it: its landing lies 2.6 m from the platform's middle (Neon Spire's three). */
+const landingLift = (): MapDocument => {
+  const map = yard();
+  map.entities.push(block('deck', [5, 6, 8], [6, 0.3, 6]), block('cage', [9.8, 0, 8], [3, 0.3, 3]), { id: 'mover_1', kind: 'mover', position: [9.8, 0, 8], yaw: 0, blocks: ['cage'], points: [[0, 0, 0], [0, 6, 0]], mode: 'pingpong', speed: 2.5, turnSpeed: 45, wait: 2.5, startActive: true });
+  return map;
+};
+
+/** A deck 6 m up whose one way down is a ladder, a balustrade 0.9 m high between it and the deck (Express Lobby's twelve). */
+const railed = (): MapDocument => {
+  const map = yard();
+  map.entities.push(block('deck', [5, 0, 8], [6, 6, 6]), block('rail', [7.9, 6, 8], [0.2, 0.9, 6]), { id: 'ladder_1', kind: 'ladder', position: [8.05, 0, 8], yaw: Math.PI / 2, height: 6.1, width: 1 });
   return map;
 };
 
@@ -234,6 +274,18 @@ describe('a bot off its map', () => {
   it('finds it under a ceiling too, where the ground cannot be felt for from 4 m up', () => {
     expect(getsOff(deadEndIndoors(), { x: 9.5, y: 0, z: 10 }, 15)).toBeLessThan(8);
   }, 60000);
+
+  it('steps clear of a corner its edge stands on, the ground it wants down to right under its middle', () => {
+    expect(getsOff(landing(), { x: 10.7, y: 4, z: 9.3 }, 12)).toBeLessThan(3);
+  }, 60000);
+
+  it('leaves a shelf where its head gets through too, not only a line', () => {
+    expect(getsOff(lintel(), { x: 8.2, y: 3, z: 8 }, 12)).toBeLessThan(4);
+  }, 60000);
+
+  it('climbs out of a ditch by the gap in the wall over it', () => {
+    expect(getsOff(ditch(), { x: 8.7, y: 0, z: 4 }, 12)).toBeLessThan(5);
+  }, 60000);
 });
 
 describe('a roof no route leads off', () => {
@@ -341,6 +393,74 @@ describe('a bot on a lift on its way', () => {
     }
     expect(least).toBeGreaterThan(3);
     expect(c.move.pos.y).toBeCloseTo(6.3, 1);
+    m.destroy();
+  }, 60000);
+});
+
+describe('a lift whose landing lies off its platform', () => {
+  /** A match with one bot at `at`, its goal always `goal.pos`. */
+  const one = (map: MapDocument, at: Vec3, goal: { pos: Vec3 }) => {
+    const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: goal.pos, radius: 1.2 });
+    c.move.pos = { ...at };
+    c.move.velY = 0;
+    return { m, c };
+  };
+
+  it('is ridden up, not walked over to stand under the landing', () => {
+    const { m, c } = one(landingLift(), { x: 14, y: 0, z: 12 }, { pos: { x: 4, y: 6.3, z: 8 } });
+    let up = -1;
+    for (let i = 0; i < 60 * 30 && up < 0; i++) {
+      m.step();
+      if (c.move.grounded && c.move.pos.y > 6.2 && c.move.pos.x < 7.8) up = i;
+    }
+    expect(up).toBeGreaterThan(0);
+    m.destroy();
+  }, 60000);
+
+  it('is not left between its ends when the goal moves on', () => {
+    const goal = { pos: { x: 4, y: 6.3, z: 8 } };
+    const { m, c } = one(landingLift(), { x: 14, y: 0, z: 12 }, goal);
+    const top = () => m.scenario.liftViews()[0]!.top.y;
+    const aboard = () => Math.abs(c.move.pos.y - top()) < 0.4 && Math.hypot(c.move.pos.x - 9.8, c.move.pos.z - 8) < 2.2;
+    for (let i = 0; i < 60 * 30 && !(aboard() && top() > 2.5); i++) m.step();
+    expect(aboard()).toBe(true);
+    goal.pos = { x: 20, y: 0, z: 20 };
+    while (top() < 5.6) {
+      m.step();
+      expect(aboard()).toBe(true);
+    }
+    m.destroy();
+  }, 60000);
+});
+
+describe('a ladder behind a balustrade', () => {
+  it('is gone down on its rungs: over the balustrade at once, and caught by them, not past them', () => {
+    const map = railed();
+    map.physics = { gravity: 1, fallDamage: true };
+    const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: { x: 20, y: 0, z: 14 }, radius: 1.2 });
+    c.move.pos = { x: 4, y: 6, z: 8 };
+    c.move.velY = 0;
+    let at = -1;
+    let over = -1;
+    let down = -1;
+    let rungs = 0;
+    for (let i = 0; i < 60 * 15 && down < 0; i++) {
+      m.step();
+      if (at < 0 && c.move.pos.x > 7.2) at = i;
+      if (over < 0 && c.move.pos.x > 7.9) over = i;
+      if (c.move.climb) rungs++;
+      if (c.move.grounded && c.move.pos.y < 0.3) down = i;
+    }
+    expect(at).toBeGreaterThan(0);
+    expect(over - at).toBeLessThan(45);
+    // (6 m at 3.2 m a second.)
+    expect(rungs).toBeGreaterThan(80);
+    expect(down).toBeGreaterThan(0);
+    expect(c.health).toBe(100);
     m.destroy();
   }, 60000);
 });

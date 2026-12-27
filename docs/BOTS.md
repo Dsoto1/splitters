@@ -169,6 +169,18 @@ Lobby; none now). The forward or back key is pressed just enough to climb with (
 (`rungKeys`): a key pressed fully while it looks aside slid it out of their width, and it fell the rest. With no route planned yet it goes by its goal's height.
 `botLadderHang.test.ts`.
 
+**On a lift (2026-12-26).** A ride's ends lie beside the shaft, as far off the platform's middle as the lift's link reaches (`LIFT_ENDS`). Neon Spire's three
+landings lie 2.60 m off, a hair past what `liftWait` looked for, so its bots stepped on, walked off the other side and stood under the landing: 3 rides up in two
+three-minute King of the Hill matches, 61 since. Between its two ends a bot keeps the route it has (`midRide`) when its goal moves on: planned from there, a new
+one began at the landing over or under it, and it stepped off in mid-air. `botPerches.test.ts`, "a lift whose landing lies off its platform".
+
+**A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
+the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
+nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key
+just under what makes a jump a mantle: a mantle's push over the rail carried it 3 m out, past them. Before, it ran against the rail until it counted as stuck, and
+the hop that followed ended on the rungs 50 times in 135 (one three-minute match on Express Lobby); now 37 in 38. `botPerches.test.ts`, "a ladder behind a
+balustrade".
+
 **High ground (December 2026; docs/bots/2026-12-11-review.md, "Fix 6").** Region picks value reachable upper floors
 and roofs (a region's height over the ground round about, `height.ts`: 3 m and up) by the bot's taste for it
 (`highTaste`): lone wolves, snipers and campers between posts most, tactical bots and natural marksmen and campers
@@ -278,6 +290,17 @@ to the spot gives up at once; each give-up on the same mount leaves it alone twi
 (`climbAssist`) and settle back to their height after, so a bot pilot no longer wedges one. `bot-report` prints
 "boarding: tries, failed, given up on, back to one given up on" per match; `test/vehicleWedge.test.ts`.
 
+**Round a place too narrow for the vehicle** (2026-12-26). The way a driver gets is the navmesh's shortest, a person's; where
+its vehicle doesn't fit (`FitCheck`), it stayed out of it, or got out short of the place, with a road round it open: at St.
+Jasper's, across the school, before a gap 3 m wide between an oak and the obstacle course. Now the check says where there was no
+room (`FitCheck.shut`), and the driver, boarding or just in, asks for the way that keeps off that place (`roundNarrow`:
+`NavWorld.findPathClear`), up to three times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
+(`DRIVE_DETOUR`). At the wheel its route is looked for anew without the slow search between closed places; none found, it keeps
+to the one it has. The ways of that slow search are pulled tight from both ends now (`wayBetween`): over wide open ground their
+corners were the middles of far edges, 140 m where 104 do. On that drive the Troop Buggy arrives after 9.4 s and the Speeder after
+7 s (both got out after 1 s); the Hauler, 3.2 m wide, still finds its three tries used up among the orchard's trees.
+`test/vehicleRound.test.ts`.
+
 **Tactical squads with a leader stood about or went back and forth.** Found
 by measuring (both teams: first contact, progress from the side's base to
 the enemy's, share of time standing still out of a fight, share of time
@@ -376,7 +399,10 @@ placed in MapMaker stay as placed. `BOT_OFF=postView` plays without it. Counts: 
   25–45, arena 10–18), fights from it, doesn't chase anyone who slips away
   unless they're within 10 m, and leaves when the time is up or when
   flushed (hurt there, or shot at by someone it can't see). On the way there
-  it doesn't chase noises or enemies that slipped away (beyond 10 m). Then
+  it doesn't chase noises or enemies that slipped away (beyond 10 m), and it
+  takes a vehicle only to a spot 55 m away or more, never from the spot it
+  holds or to the goal it had before (it drove off to that, got out and
+  walked back; a sniper 25 m from its roof took 26 s instead of 9). Then
   it roams
   for 45–75 s (tactical 35–65, arena 60–90) before camping again: campers
   are a minority and never camp all match.
@@ -882,7 +908,13 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   ledges, on wall tops and in gaps beside decks for good. The hops off a cut-off patch and the audit asked the same: on
   our maps 741 of their 1,791 ways led through a floor or a wall. Places are tried by level, a dozen or two of each, so
   that a hall full of posts below doesn't use up the tries for the strip behind a sill. In the air no route starts from
-  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard.
+  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard. Since 26 December 2026
+  the way is asked for with room for the whole body (`bodyCrosses`: shoulders and head all along it, and down), beside
+  the ground right under a body that stands on an edge also a step or two to each side of it, and up onto a ledge of the
+  main area that the mantle reaches (2 m), where nothing level or below will do; a ledge it hasn't got up in 8 s is left
+  alone for 30. Only where the body gets through nowhere does a clear line decide, as before. (Three bots stood for the
+  rest of their matches: on a plate's corner over open ground on Riot Junction, on The Spillway's shelf with a slab at
+  its forehead, and in the strip under Verdant Ziggurat's outer wall, 1.5 m below its gaps.)
 - **Detour's partial route**: a search that runs out of nodes on a very long way gives back the corridor as far as it
   got; the bot walks it and asks again. With doors shut to it and no button to open them, as near the goal as it gets
   this side of them (it waits there, keeping watch, for the door or a button to be ready).
@@ -1935,6 +1967,16 @@ back), but nobody starts on it: no squadmate beside one standing there, nobody o
 not when that goal lies in the water itself. As it gets in it drops a route it had along dry ground (`outOfDepth`: off a jetty it swam on the spot under the next corner, over
 its head). On its way up a steep bank it finishes the climb before it plans again (`onBankLeg`, as on a ladder: a route planned halfway up began at the bank's foot, and it went
 down and up again). `botAshore.test.ts`.
+
+**The water's edge** (2026-12-26). Where the only way between two sides is a river (Pharaoh's Reach: 24 m wide, 2 m deep), that
+rule by itself made it worse: a step of the bank lies exactly at a bot's depth (1 m), so a bot fighting someone on the far bank
+was out of its depth and not, tick by tick, and turned between "out of the water" and "closer to them" for as long as the fight
+went on; both teams stood there. Now it makes for a place with next to no water (`ASHORE_DRY`) and counts as out only once it stands
+in half a metre or less (`ASHORE_DEPTH`). A foe over the water that its gun reaches (`OVER_WATER` of the gun's good range) it
+fights from the bank: it doesn't close in through deep water, and no strafe or step back takes it in (`deepAhead`,
+`offLiquid`). With a gun too short for that (a shotgun, a blade) it swims over to them, all the way. On its way to an order's goal
+none of this holds. Six matches of 180 s of Team Deathmatch there, before the out-of-the-water rule / with it / now: stuck
+188 / 434 / 184 times, kills 399 / 321 / 421.
 
 ## Routes along a group's corridor, and the search budget (Bot AI Phase C item 4)
 The team brain's groups take different corridors to the objective (Phase B). A bot took its corridor by its via and

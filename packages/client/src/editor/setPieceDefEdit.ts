@@ -6,6 +6,7 @@
  * - Tick parts to work on some of them (none ticked: the whole piece).
  * - Materials of its own: each literal material the parts wear, a role and "Use style role" (its parts then take that
  *   role from the copy's style; paint on one part of one copy still wins).
+ * - Props in it: each kind of prop it is made of, what to put in its place, and "Replace" (the rules of Replace all).
  * - Option from ticked parts: a name and "Make option" (the parts go under it, on by default; each copy's Options row
  *   switches them off).
  */
@@ -14,14 +15,18 @@ import {
   coreMaterials,
   definitionEditRefusal,
   definitionMaterials,
+  definitionProps,
+  getProp,
   makeOptionCommand,
+  replacePiecePropsCommand,
   useStyleRoleCommand,
   type SetPieceDefinition,
   type SetPieceMaterialRole,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { button, small } from './editorDom.ts';
+import { button, plural, row, small } from './editorDom.ts';
 import { ROLE_LABELS } from './editorParts.ts';
+import { replaceRows } from './replaceRows.ts';
 
 /** The rows, appended to `el`; nothing for a piece these edits don't apply to. */
 export function definitionEditRows(app: EditorApp, el: HTMLElement, def: SetPieceDefinition, partLabel: (part: SetPieceDefinition['parts'][number]) => string): void {
@@ -72,6 +77,35 @@ export function definitionEditRows(app: EditorApp, el: HTMLElement, def: SetPiec
     line.append(chip, name, role, use);
     el.append(line);
   });
+
+  // Replace a prop of the piece (every part of that kind, or the ticked ones) with another.
+  const props = definitionProps(def);
+  if (props.length) {
+    const nameOf = (model: string) => getProp(model)?.displayName ?? model;
+    const propHead = document.createElement('h4');
+    propHead.className = 'ed-sp-defsub';
+    propHead.textContent = 'Props in it';
+    const which = document.createElement('select');
+    which.id = 'ed-sp-prop-which';
+    for (const p of props) which.append(new Option(`${nameOf(p.model)} · ${plural(p.parts.length, 'part')}`, p.model));
+    const how = document.createElement('div');
+    let chosen = replaceRows(how, which.value, 'ed-sp-prop');
+    which.addEventListener('change', () => {
+      how.replaceChildren();
+      chosen = replaceRows(how, which.value, 'ed-sp-prop');
+    });
+    const go = button('Replace in every copy', () => {
+      const from = which.value;
+      const only = picked();
+      const n = props.find((p) => p.model === from)!.parts.filter((i) => !only.length || only.includes(i)).length;
+      const by = chosen.name();
+      if (app.run(`Replace ${nameOf(from)} in ${def.displayName}`, replacePiecePropsCommand(app.doc, def.id, from, chosen.to(), chosen.size(), chosen.turn(), only.length ? only : undefined)))
+        app.toast(`Replaced ${n} ${nameOf(from)} in ${def.displayName} with ${by}: every copy follows`);
+    });
+    go.id = 'ed-sp-prop-go';
+    go.title = 'Every one of this prop in the piece (or the ticked ones), in one undo step';
+    el.append(propHead, row('Replace', which), how, go);
+  }
 
   // Make option from parts (AS-E2): ticked parts go under a new option, on by default.
   const optHead = document.createElement('h4');
