@@ -49,7 +49,8 @@ puts something into the HUD or takes it out (`setPowerups`, `setStatus`, `setTea
 | shader programs made in MapMaker | 0 | 50 | |
 | page nodes held by script | 5,731 | 36,591 | |
 | listeners | 509 | 7,486 | 28 on window |
-| workers | 1 | 2 | the second not looked into |
+| workers | 1 | 2 | the second is MapMaker's navigation check, idle; its own memory isn't counted here |
+| GL textures, by where they were made (own estimate, too high for packed formats) | menu 33, match 1,395 MB | menu 33, MapMaker 192, match 1,307 MB | |
 
 - **The two scenes:** MapMaker's own (6,889 meshes, 466 materials, 4,053 geometries), held by `App.editor` → `EditorApp.view`; and the little pictures' (6 meshes, 27 materials, 30
   textures), held by MapMaker's `ModelThumbnails` (`frontend/modelThumbs.ts`). Neither draws during the match.
@@ -61,4 +62,7 @@ puts something into the HUD or takes it out (`setPowerups`, `setStatus`, `setTea
 - **Letting go:** MapMaker emptied of its map keeps 174 of 498 MB of script memory and 190 of 6,889 meshes; the textures stay (its materials keep them). It takes 0.3 s.
   Opening St. Jasper's again holds the page 3 to 4 s and settles after 7 to 11 s.
 
-Scripts: `page`, `left`, `still`, `openmap` (`.mjs.txt`), `why.py.txt`.
+- **Left while the navigation check still runs** (`EDWAIT=busy`): the check goes on through the loading screen and ends by itself, 9.0 s from its start; the match began to play about 40 s later here. During play its worker
+  does nothing: one worker is busy (the match's), on a fresh page too. Memory, scenes and textures as in the table (934 MB, 6). On a computer that loads faster than the check it could reach into the first seconds.
+
+Scripts: `page`, `left`, `still`, `openmap` (`.mjs.txt`), `workers.py.txt`, `why.py.txt`.
