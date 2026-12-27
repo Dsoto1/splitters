@@ -54,7 +54,7 @@ No single view rises by more than 18 draws (Medium, `spawn_2933`), and the deare
 | Checked with both lists | Result |
 |---|---|
 | All 41 starts, three body sizes | all free |
-| Bots' ways between starts and flags (1,888) | all there; 0.15 m longer on average |
+| Bots' ways from every start and flag to the flags, hills, pickups and mounted guns (1,888) | all there; 0.15 m longer on average |
 | Ways to the flags | at most 2.6 m longer |
 | Longest single change | 12.3 m longer, 16.7 m shorter |
 | Places a body can't leave | none |
