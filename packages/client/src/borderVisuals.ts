@@ -513,32 +513,36 @@ export class BorderVisuals {
     const [top, foot] = [Color3.White(), Color3.FromHexString('#8d8a84')];
     const under = ctx.floorY - 3;
     const all = new Geo();
+    const t = ctx.doc.terrain;
     for (const e of edges) {
       const [prev, next] = ctx.neighbours(e);
       const f = frame(e);
-      const axis = f.dir[0] ? 0 : 1;
-      const t = ctx.doc.terrain;
-      // As far along as the far rows go, and wherever the ground bends at the line: between two points it is straight.
+      // How far along a way the map's ground bends (it can run on past the line): between two bends it is straight.
+      const bends = (way: [number, number], from: number, to: number) => {
+        const axis = way[0] ? 0 : 1;
+        const at = t ? Array.from({ length: axis ? t.rows : t.cols }, (_, k) => (t.origin[axis] + k * t.spacing - e.a[axis]) * way[axis]!) : [];
+        return [from, ...at.filter((d) => d > from && d < to), 0, to].sort((a, b) => a - b).filter((d, k, all) => !k || d > all[k - 1]! + 0.01);
+      };
+      // As far along and as far out as the last row goes, then down.
       const [u0, u1] = [prev === 'forest' ? -80 : -50, e.length + (next === 'forest' ? 80 : 50)];
-      const bends = t ? Array.from({ length: axis ? t.rows : t.cols }, (_, k) => (t.origin[axis] + k * t.spacing - e.a[axis]) * f.dir[axis]!) : [];
-      const inner = [0, ...bends.filter((u) => u > 0.01 && u < e.length - 0.01).sort((a, b) => a - b), e.length];
-      const high = (u: number) => ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0)) - 0.02;
-      const fall = (u: number) => (high(u) - under) * 1.2;
-      const us = [u0 - fall(0), u0, ...inner, u1, u1 + fall(e.length)];
+      const us = [...bends(f.dir, u0, e.length), ...bends(f.dir, e.length, u1).filter((u) => u > e.length)];
+      const vs = bends(f.out, 0, 80);
+      const fall = (u: number) => (ctx.ground(...f.at(u, 0)) - under) * 1.2;
+      const cols = [us[0]! - fall(us[0]!), ...us, us.at(-1)! + fall(us.at(-1)!)];
       const g = new Geo();
-      us.forEach((u, i) => {
-        const end = i === 0 || i === us.length - 1;
-        // (The first row, down again on the map's own side, only past the corners.)
-        [-fall(u), 0, 80, 80 + fall(u)].forEach((v, r) => {
-          const down = end || r === 0 || r === 3;
+      cols.forEach((u, i) => {
+        // (The first row, down again on the map's own side, is drawn past the corners only.)
+        [-fall(u), ...vs, 80 + fall(u)].forEach((v, r) => {
+          const down = i === 0 || i === cols.length - 1 || r === 0 || r > vs.length;
           const [x, z] = f.at(u, v);
-          g.vert(x, down ? under : high(u), z, down ? foot : top, x / scale, z / scale);
+          g.vert(x, down ? under : ctx.ground(x, z) - 0.02, z, down ? foot : top, x / scale, z / scale);
         });
       });
-      for (let i = 0; i < us.length - 1; i++) {
-        const past = us[i + 1]! <= 0 || us[i]! >= e.length;
-        for (let r = past ? 0 : 1; r < 3; r++) {
-          const [a, b] = [i * 4 + r, (i + 1) * 4 + r];
+      const rows = vs.length + 2;
+      for (let i = 0; i < cols.length - 1; i++) {
+        const past = cols[i + 1]! <= 0.01 || cols[i]! >= e.length - 0.01;
+        for (let r = past ? 0 : 1; r < rows - 1; r++) {
+          const [a, b] = [i * rows + r, (i + 1) * rows + r];
           g.i.push(a, b, a + 1, a + 1, b, b + 1);
         }
       }

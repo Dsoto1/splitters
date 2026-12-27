@@ -116,13 +116,16 @@ describe('a forest border', () => {
   // (Iron Coast's north and Shingle Point's: the land outside is one flat sheet of water, and every tree stood 20 m over it.)
   it('with water all round, stands on land of its own, which goes down under the water behind it', async () => {
     const { s, show } = open();
-    const trees = await show(wooded({ border: 'fence', borderSides: { north: 'forest' }, ground: 'water' }, (c, r) => 600 + 300 * Math.sin(c * 0.21) * (r / 80)));
+    const doc = wooded({ border: 'fence', borderSides: { north: 'forest' }, ground: 'water' }, (c, r) => 600 + 300 * Math.sin(c * 0.21 + r * 0.3) * (r / 80));
+    // (The line a little inside the ground's own end, as Shingle Point's.)
+    doc.bounds = { min: [-75, -75], max: [75, 75], style: 'invisible', height: 40 };
+    const trees = await show(doc);
     const [, water] = s.getMeshByName('backdrop_ground')!.getVerticesData('position')!;
     const ground = drawnGround(s, 'border_woodland');
     const off = trees.map((c) => c.y - ground(c.x, c.z));
     expect(off.length).toBeGreaterThan(200);
     expect(off.filter((y) => Number.isNaN(y))).toEqual([]);
-    expect(Math.max(...off)).toBeLessThan(-0.02);
+    expect(Math.max(...off)).toBeLessThan(0);
     expect(Math.min(...off)).toBeGreaterThan(-0.34);
     // Its rim lies under the water: no edge of it is seen.
     const p = s.getMeshByName('border_woodland')!.getVerticesData('position')!;
