@@ -69,7 +69,7 @@ export function cannonMesh(seed, size, g, look, level) {
     // The cheeks, stepped down towards the rear, and the iron over the trunnions.
     const { line: side, from, to } = g.cheek;
     const cut = level === 0 ? side : g.cheek.far;
-    along(m, [0, 0, 1], () => slab(m, cut, s * from, s * to, g.cheek.middle, oak, level === 0));
+    along(m, [0, 0, 1], () => slab(m, cut, s * from, s * to, g.cheek.middle, oak, true));
     const [pz, pr, out] = g.pin;
     if (level < 2) cyl(m, 0, ...pinAt(g.axis, pz), s * 0.36, s * out, pr, [6, 5][level], (p) => metal(p, 0.95), { caps: '1' });
     if (level === 0) {
