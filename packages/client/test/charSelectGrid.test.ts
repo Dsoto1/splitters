@@ -102,9 +102,13 @@ describe('Characters, in the design of December 2026 (design/collection.css)', (
     return (size[0] - Math.min(size[0], 1600 * unit)) / 2 + 55 * unit + said(wide, '--c-list', size);
   };
 
-  it('has none of the five painted faces under the ten, Rio’s beak the nearest', () => {
-    // Where each face begins, in parts of its painting's width (read off the paintings: a snout, the goggles, a cheek, the beak, the skull).
-    const faces: Record<string, number> = { 'core.aztecjaguar': 0.523, 'core.crewpilot': 0.56, 'core.crystalalien': 0.525, 'core.flamingo': 0.534, 'core.t350': 0.565 };
+  it('has no painted face under the ten, Pilot Ziggy’s goggles the nearest', () => {
+    // Where each face begins, in parts of its painting's width (read off the paintings: a snout, the goggles, a cheek, the beak, the skull; the ear in Ziggy's variants, his goggles as a pilot: that ear reaches 5 px further).
+    const faces: Record<string, number> = {
+      'core.aztecjaguar': 0.523, 'core.crewpilot': 0.56, 'core.crystalalien': 0.525, 'core.flamingo': 0.534, 'core.t350': 0.565,
+      'core.chimp': 0.537, 'core.chimpanzee': 0.559, 'core.chimp_aztec': 0.55, 'core.chimp_cowboy': 0.567, 'core.chimp_cyber': 0.562, 'core.chimp_disco': 0.559,
+      'core.chimp_egyptian': 0.59, 'core.chimp_ninja': 0.455, 'core.chimp_roman': 0.581, 'core.chimp_scrapper': 0.587, 'core.chimp_vietnam': 0.592,
+    };
     const { looks } = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/character-art.json', import.meta.url)), 'utf8')) as { looks: Record<string, { backdrop: [x: number, y: number, width: number] }> };
     expect(Object.keys(looks).sort()).toEqual(Object.keys(faces).sort());
     const share = Number(/\.c-art \{[^}]*width: min\(100%, (\d+)vw\)/.exec(wide)![1]) / 100;

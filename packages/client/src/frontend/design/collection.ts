@@ -81,6 +81,12 @@ export function collection(o: CollectionOptions): CollectionPage {
     else frame.bar.none();
   };
 
+  /** They may be next: their figure's files and their painting ahead. */
+  const soon = (look: string, near: string[] = []) => {
+    scene.prefetch(look, near);
+    stage.warm(look);
+  };
+
   const stage = new Stage({ scene, place: o.place, closeUp: (look, wanted) => o.portraits.still(look, wanted) });
   const list = characterList({
     sections: o.sections,
@@ -93,10 +99,7 @@ export function collection(o: CollectionOptions): CollectionPage {
       if (again && picked === look) o.equip(look);
       else show(look);
     },
-    soon(look, near) {
-      scene.prefetch(look, near);
-      stage.warm(look);
-    },
+    soon,
     finding: (on) => frame.finding(on),
     host: () => frame.root,
     painted: () => stage.painted,
@@ -110,6 +113,7 @@ export function collection(o: CollectionOptions): CollectionPage {
     open: o.open,
     match: o.match,
     look: show,
+    soon,
     equip: o.equip,
     armory: o.armory,
     host: () => frame.root,

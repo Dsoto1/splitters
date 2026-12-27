@@ -1788,16 +1788,18 @@ count what it stores (a placement is one entry, at most 1024).
 
 ### Painted characters (the Characters page)
 
-Five characters have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"): Balam, Juno, Rio,
-T-350 and Quartzanox. Astra (GPT) made them for the owner with OpenAI image generation; the owner chose them on
-2026-12-23. The paintings themselves never ship and lie in no folder here, only in the repository's history
-(the branch `wip/gpt-engine-audit`, commit 266e854186).
+Sixteen looks have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
+manifest, with its licence text in `assets-src/<pack>/`): Balam, Juno, Rio, T-350 and Quartzanox (`astra-character-art`; the owner chose them on 2026-12-23),
+and Ziggy with his ten variants (`astra-ziggy`; approved on 2026-12-27). Astra (GPT) made them for the owner with OpenAI image generation. The paintings
+themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186 and d959f46593; a hand-off's branch is never merged).
+Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
-- `content/character-art.json`: each painting's sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
+- `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
   background: position x and y, and width, in %.
-- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most
-  150 kB) and a square tile (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and
-  `content/character-art.lock.json`. Its header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
+- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide) and a square tile (256 px, at most
+  20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. A backdrop gets the best quality that stays within 150 kB, but
+  never less than 55: one full of detail (a jungle, foliage) may come to 250 kB. A look whose painting isn't in the folder keeps the pictures it has, so a
+  new hand-off brings its own only. Its header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
 - `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from

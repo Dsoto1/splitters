@@ -666,8 +666,8 @@ const artManifest = JSON.parse(readFileSync(join(ROOT, 'content/character-art.js
 const artCount = checkLocked(
   'content/character-art.lock.json',
   'art/characters',
-  () => artManifest.pack,
-  { maxBytes: artManifest.pictures.backdrop.maxBytes, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
+  (f) => artManifest.packs[f.source],
+  { maxBytes: artManifest.pictures.backdrop.mostBytes, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
   (f) => [...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
   "node tools/content/character-art.mjs <the paintings' folder>",
 );
