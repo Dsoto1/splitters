@@ -17001,7 +17001,7 @@ async function teamKillCheck(page) {
       feed: line,
       bursts: seen.fx.filter((f) => f === 'streak').length,
       inARow: seen.msgs.some((t) => /in a row|kill streak/i.test(t)),
-      marker: seen.marker || document.getElementById('hitmarker').classList.contains('kill'),
+      marker: seen.marker || document.getElementById('killmarker').classList.contains('on'),
       lifeKills: window.__cs.lifeKills.get(window.__cs.slot) ?? 0,
     };
   }, shot.slot);
@@ -18910,20 +18910,34 @@ async function arsenalFlow(browser) {
   const foamGone = await page.waitForFunction(`(${foamCells})() === 0`, null, { timeout: T(8000) }).then(() => true, () => false);
   check(foamStands && foamDrawn && foamGone, `the Barrier Foam Cannon's wall is drawn as foam where it lands and gone once shot to pieces (${foamStands}, ${foamDrawn}, ${foamGone})`);
   // The EMP: the trigger held, its ring shuts at the muzzle; let go full, its orb is drawn flying and its burst where it ends.
-  const emp0 = await page.evaluate(() => {
+  // (Its whole flight, three seconds, has to lie open: rock 2.9 m on or a bot right in front ended it in 0.13 s or less,
+  // all of it between two frames of a slow page, and the orb was never drawn: 0 of 8 from either start, 2026-12-27.)
+  await page.evaluate(() => {
     window.__orbSeen = false;
     window.__cs.view.scene.onBeforeRenderObservable.add(() => (window.__orbSeen ||= [...window.__cs.view.projectiles.values()].some((p) => p.node.getChildMeshes().some((x) => /^pulseCore/.test(x.name)))));
     window.__give('core.emp');
-    // (Up into the sky: it flies its three seconds. At the ground its whole flight fell between two frames of a slow page.)
-    window.__cs.input.pitch = 0.5;
+  });
+  // (In hand on the page too before the trigger: pressed sooner, the gun before it fires there, and nothing charges.)
+  await page.waitForFunction(() => window.__cs.local.weapon?.id === 'core.emp', null, { timeout: T(12000) }).catch(() => {});
+  const sky = await sim(page, (m, me) => {
+    for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
+      const yaw = me.yaw + (i * Math.PI) / 8;
+      const flat = Math.cos(pitch);
+      if (!m.physics.raycastHit(m.eyeOf(me), { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+    }
+    return null;
+  });
+  const emp0 = await page.evaluate((sky) => {
+    Object.assign(window.__cs.input, sky);
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
-  });
+  }, sky ?? {});
   const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
+  const empRoom = await simWait(page, (m, me) => !m.combatants().some((c) => c.alive && m.canHurt(me, c) && Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) < 4), null, T(20000));
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   const empBurst = await page.waitForFunction((n) => window.__cs.view.empFx.counts.bursts > n, emp0, { timeout: T(12000) }).then(() => true, () => false);
   const empOrb = await page.evaluate(() => window.__orbSeen);
-  check(empFull && empOrb && empBurst, `the EMP charges, its orb is drawn flying and its burst where it ends (${empFull}, ${empOrb}, ${empBurst})`);
+  check(empFull && empOrb && empBurst, `the EMP charges, its orb is drawn flying and its burst where it ends (${empFull}, ${empOrb}, ${empBurst}; open sky ${JSON.stringify(sky)}, nobody close ${empRoom})`);
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
@@ -22594,12 +22608,13 @@ function stillDiff(a, b, rects, tol = 10) {
 
 const flashingFlow = (part) => async (browser) => {
   const only = askedMoments(part, process.env.E2E_FLASH_MOMENTS);
-  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch, cover } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight, couch, cover, marks } = FLASHING_PARTS[part];
   if (splitNight) await flashingScene(browser, null, splitNight, { only, seats: 2 });
   if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { only, seats: 2 });
   if (quadNight) await flashingScene(browser, null, quadNight, { only, seats: 4 });
   if (couch) await couchFlickerScene(browser, couch, { only });
   if (cover) await loadingFadeScene(browser, cover, { only });
+  if (marks) await hitMarksScene(browser, marks, { only });
   if (night) await flashingScene(browser, null, night, { only });
   if (day) await flashingScene(browser, FLASHING_DAY, day, { only });
   if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { only, noUbo: true });
@@ -22689,7 +22704,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam', 'mountseen'], day: ['dusk'], marks: ['hitmarks'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -22722,7 +22737,8 @@ const FLASHING_PARTS = {
   // (A flow of its own: with it either of the 290 s ones went past 400 s.)
   flashingSplit5: { splitNight: ['nailsplit', 'mountsplit', 'rewindsplit'] },
   // (A flow of its own: flashingSplit5 has three already.)
-  flashingSplit7: { splitNight: ['empsplit'] },
+  // (`marks`: hit markers in rapid fire, one player's and two players', the whole page as seen: hitMarksScene.)
+  flashingSplit7: { splitNight: ['empsplit'], marks: ['hitsplit'] },
   // (The second player sitting down in a running match, and leaving: a real map on High, couchFlickerScene.)
   flashingSplit6: { couch: ['couchjoin', 'couchleave', 'couchjoin2'] },
 };
@@ -25182,6 +25198,105 @@ async function couchFlickerScene(browser, names, { only = null } = {}) {
   }
   check(thrown.length === 0 && errors.length === 0, `sitting down and leaving on High: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
+}
+
+/**
+ * Hit markers in rapid fire (HIT-FEEDBACK, 2026-12-27; docs/GUNPLAY_SPEC.md §21): 15 hits a second for two seconds, every
+ * kind in turn, four kills a second and the next hit over its fading X, on each player's crosshair
+ * (`hitsplit`: two players). They lie on the page, not in the drawn picture the other moments record, so the whole page is
+ * kept as seen, its clock and its animations stepped a frame at a time. Told by the match's own events (Hud.hitEvent).
+ */
+async function hitMarksScene(browser, names, { only = null } = {}) {
+  const { PNG } = await import('pngjs');
+  const FPS = 30;
+  const [W, H, K] = [160, 90, 3];
+  for (const name of names.filter((n) => !only || only.includes(n))) {
+    const seats = name === 'hitsplit' ? 2 : 1;
+    const ctx = await browser.newContext({ viewport: { width: W * K, height: H * K }, deviceScaleFactor: 1 });
+    await ctx.addInitScript(installFrameClock);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=mercy_ward&bots=0${seats > 1 ? `&seats=${seats}` : ''}`);
+    const playing = await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && (window.__couch?.seats?.length ?? 0) >= n - 1, seats, { timeout: T(120000) }).then(() => true, () => false);
+    check(playing, `${name}: the match is in play, ${seats} on the screen`);
+    if (!playing) {
+      await ctx.close();
+      continue;
+    }
+    await playWithoutMouse(page);
+    await page.evaluate(() => window.__frameClock.freeze());
+    const thrown = [];
+    /** One frame of the page's time, `f` of the recording (null: none), its animations with it. */
+    const step = (f) =>
+      page.evaluate(([f, ms]) => {
+        const huds = [window.__cs.hud, ...(window.__couch?.seats ?? []).map((s) => s.seat.hud)];
+        const M = (window.__marks ??= { born: new WeakMap(), now: 0, seen: huds.map(() => ({ kinds: [], over: 0 })) });
+        // (Two frames apart: 15 hits a second. A kill's own shot is told by the kill alone.)
+        if (f !== null && f % 2 === 0) {
+          const kind = ['body', 'kill', 'head', 'armor', 'kill', 'break', 'shield'][(f / 2) % 7];
+          huds.forEach((h, i) => {
+            const me = 40 + i;
+            const shot = { e: 'shot', s: me, w: 'core.pistol', from: [0, 0, 0], to: [[0, 0, 1]], hit: [60], q: f, z: [kind === 'head' ? 1 : kind === 'shield' ? 4 : 0], ...(kind === 'armor' || kind === 'break' ? { ar: 1 } : {}) };
+            if (kind === 'break') h.hitEvent({ e: 'hurt', a: 'armor', s: 60, p: [0, 0, 1] }, me, () => false);
+            h.hitEvent(shot, me, () => false);
+            if (kind === 'kill') h.hitEvent({ e: 'kill', killer: me, victim: 60, weapon: 'core.pistol' }, me, () => false);
+            h.settleHits(M.now);
+          });
+        }
+        const bad = window.__frameClock.step(ms);
+        M.now += ms;
+        for (const a of document.getAnimations()) {
+          if (!M.born.has(a)) M.born.set(a, M.now - ms);
+          a.pause();
+          a.currentTime = Math.min(M.now - M.born.get(a), a.effect.getComputedTiming().endTime);
+        }
+        huds.forEach((h, i) => {
+          const up = (id) => { const el = h.part(id); return el.classList.contains('on') && Number(getComputedStyle(el).opacity) > 0.02 ? el : null; };
+          const [hit, kill, broke] = [up('hitmarker'), up('killmarker'), up('armor-break')];
+          const s = M.seen[i];
+          for (const k of [hit && (['head', 'armor', 'shield'].find((c) => hit.classList.contains(c)) ?? 'body'), kill && 'kill', broke && 'break']) if (k && !s.kinds.includes(k)) s.kinds.push(k);
+          if (hit && kill) s.over++;
+        });
+        return bad;
+      }, [f, 1000 / FPS]);
+    for (let i = 0; i < 20; i++) thrown.push(...(await step(null)));
+    for (const on of [true, false]) {
+      await page.evaluate((on) => {
+        localStorage.setItem('tiletrigger.reduceFlashing', on ? '1' : '0');
+        document.documentElement.classList.toggle('calm', on);
+        delete window.__marks;
+      }, on);
+      for (let i = 0; i < 20; i++) thrown.push(...(await step(null)));
+      const frames = [];
+      for (let f = 0; f < 60; f++) {
+        thrown.push(...(await step(f)));
+        const png = PNG.sync.read(await page.screenshot({ timeout: T(60000) }));
+        const px = Buffer.alloc(W * H * 4);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) {
+          let sum = 0;
+          for (let b = 0; b < K; b++) for (let a = 0; a < K; a++) sum += png.data[((y * K + b) * png.width + x * K + a) * 4 + c];
+          px[(y * W + x) * 4 + c] = Math.round(sum / K / K);
+        }
+        frames.push({ px, w: W, h: H });
+      }
+      const seen = await page.evaluate(() => window.__marks.seen);
+      const label = `${name}, Reduce flashing ${on ? 'on' : 'off'}`;
+      check(seen.length === seats && seen.every((s) => ['armor', 'body', 'break', 'head', 'kill', 'shield'].every((k) => s.kinds.includes(k)) && s.over >= 5), `${label}: every kind of mark showed on every crosshair, hits over a kill still fading too (${JSON.stringify(seen)})`);
+      const stats = frames.map((f) => frameStats(f.px, f.w, f.h));
+      const r = analyseFrames(stats, FPS);
+      const byView = oneChangeByView(stats, FPS, seats > 1 ? [[0, 0, W, H / 2], [0, H / 2, W, H / 2]] : []);
+      const strip = await frameStrip(frames, 1, 10);
+      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${name}-${on ? 'on' : 'off'}.png`, strip);
+      console.log(whiteLine(name, seats, on, oneChange(stats, FPS), byView));
+      // (Small and in the middle of each view: held to the limits with the setting off too.)
+      check(r.pass, `${label}: ${flickerSummary(r)}${r.reasons.length ? ` (FAILS: ${r.reasons.join('; ')})` : ''}`);
+      const faults = whiteFaults(name, byView);
+      check(faults.length === 0, `${label}: no single white-out or wide fade in a player's view${faults.length ? ` (FAILS: ${faults.join('; ')})` : ''}`);
+    }
+    check(thrown.length === 0 && errors.length === 0, `${name}: no page errors (${[...thrown, ...errors].slice(0, 4).join(' | ')})`);
+    await ctx.close();
+  }
 }
 
 /**

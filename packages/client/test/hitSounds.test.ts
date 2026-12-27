@@ -73,8 +73,6 @@ function rig(poses: RemotePose[] = [pose(ME, { x: 0, z: 0 }), pose(3), pose(4), 
   const played: Played[] = [];
   const audio = { play: (id: string, o: PlayOptions = {}) => void played.push({ id, ...o }), speak: () => {}, duration: () => null } as unknown as AudioSystem;
   const sfx = new SessionAudio(audio, () => ME);
-  const marker = vi.fn();
-  sfx.onArmorBreak = marker;
   let sim = 0;
   const say = (now: number, ...evs: GameEvent[]): Played[] => {
     played.length = 0;
@@ -83,7 +81,7 @@ function rig(poses: RemotePose[] = [pose(ME, { x: 0, z: 0 }), pose(3), pose(4), 
     sfx.settle(now);
     return [...played];
   };
-  return { sfx, say, marker };
+  return { sfx, say };
 }
 const own = (p: Played[]) => p.filter((x) => x.id.startsWith('ui.hit') || x.id === 'glass.crack');
 const ids = (p: Played[]) => p.map((x) => x.id);
@@ -183,12 +181,10 @@ describe('the shot that kills is told by the kill', () => {
 
 describe('an armour break', () => {
   it('has its own sound and marker over the hit\'s clank; the shot that breaks it and kills has the kill\'s alone', () => {
-    const { say, marker } = rig();
+    const { say } = rig();
     const p = own(say(0, shot(ME, [3], { ar: 1 }), broke(3)));
     expect(ids(p).sort()).toEqual(['glass.crack', 'ui.hit.armor', 'ui.hit.armor']);
-    expect(marker).toHaveBeenCalledTimes(1);
     expect(own(say(1000, shot(ME, [4], { ar: 1 }), broke(4), kill(4)))).toEqual([]);
-    expect(marker).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -104,7 +104,7 @@ export interface SeatHost {
   muted(slot: number): boolean;
   health(slot: number): number | undefined;
   /** A hit of this seat's own shot, on their HUD (the first player's rule: head, armor, a shield's ring; the target's name and health). */
-  hitFeedback(hud: Hud, hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void;
+  hitFeedback(hud: Hud, hits: readonly (number | null)[]): void;
   /** A player's size as the match plays it (their character's, Roulette's tiny roll): their eye and body follow it. */
   sizeOf(slot: number): number;
   /** Their own Sound captions, in their view's HUD, measured from them (soundCaptions.ts). */
@@ -633,8 +633,8 @@ export class SeatPlayer {
       const hits = ev.hit;
       const def = CORE_WEAPONS[ev.w];
       if (ev.s === me) {
-        // Their hit, on their crosshair (the first player's rule: session.ts hitFeedback).
-        this.host.hitFeedback(hud, hits, ev.z, !!ev.ar);
+        // Whom they hit (the marker on their crosshair: hud.hitEvent, told by the session).
+        this.host.hitFeedback(hud, hits);
         // Their grapple launcher shows its claw gone until it can fire again (view.spent), as the first player's.
         if (def?.grapple && def.view.spent) this.onView((view) => view.spendViewmodel(def, (def.fireIntervalTicks / TICK_RATE) * 1000));
       } else if (hits.includes(me)) {
@@ -646,7 +646,7 @@ export class SeatPlayer {
     } else if (ev.e === 'impact') {
       // A round that was still flying landed: their hit (before, only a hit within the round's first moment showed
       // on their crosshair: past about 15 m there was no marker), or the round that hit them.
-      if (ev.s === me) this.host.hitFeedback(hud, [ev.hit], [ev.z ?? 0], !!ev.ar);
+      if (ev.s === me) this.host.hitFeedback(hud, [ev.hit]);
       else if (ev.hit === me) {
         this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
         this.kickMe(CORE_WEAPONS[ev.w], this.hurtFrom);
