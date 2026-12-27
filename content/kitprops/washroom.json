@@ -123,7 +123,7 @@
       "variants": [
         { "index": 0, "name": "white", "seed": 64141, "look": { "door": "#e3e0d6", "top": "#4a4d50", "steel": "#aeb4b8", "metal": "#b9bec3" } },
         { "index": 1, "name": "green", "seed": 64142, "look": { "door": "#7f9a83", "top": "#d9d2c0", "steel": "#aeb4b8", "metal": "#b39a5c" } },
-        { "index": 2, "name": "dark_green", "seed": 64143, "look": { "door": "#404a44", "top": "#aba8a4", "steel": "#a4a8aa", "metal": "#b9bec3" } }
+        { "index": 2, "name": "dark_green", "seed": 64143, "look": { "door": "#5b675f", "top": "#81807f", "steel": "#9b9e9f", "metal": "#b9bec3" } }
       ]
     },
     {
