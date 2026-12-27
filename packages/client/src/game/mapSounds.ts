@@ -22,6 +22,8 @@ export const CLOCK = {
   every: 150,
   /** Between two notes (s). */
   beat: 0.95,
+  /** Nearer than this (m) it gets no louder: under the tower a chime must not cover steps (docs/AUDIO.md). */
+  near: 40,
   sound: 'place.clock',
 } as const;
 /** The four quarters' changes on four bells (the Westminster quarters, 1793), as rates of the one recording: E above, D, C, G below. */
@@ -136,7 +138,7 @@ export class MapSounds {
    */
   update(tick: number | null, ears: Vec3 | readonly Vec3[], w: MapWeather | null | undefined, night: boolean, indoor: number | readonly number[], now: number): void {
     const open = 1 - sharedIndoor(indoor) * (1 - INDOORS_LEFT);
-    this.chime(tick, open);
+    this.chime(tick, ears, open);
     this.fly(ears, w, open, now);
     if (this.trees.length) this.sing(ears, w, night, open, now);
   }
@@ -154,7 +156,7 @@ export class MapSounds {
     this.bird = null;
   }
 
-  private chime(tick: number | null, open: number): void {
+  private chime(tick: number | null, ears: Vec3 | readonly Vec3[], open: number): void {
     if (tick === null || !this.clocks.length) return;
     const n = Math.floor(tick / (CLOCK.every * TICK_RATE));
     const was = this.chimed;
@@ -163,7 +165,10 @@ export class MapSounds {
     if (was === null || n !== was + 1) return;
     this.counts.chimes++;
     const change = QUARTERS[(n - 1) % QUARTERS.length]!;
-    for (const at of this.clocks) change.forEach((bell, k) => this.audio.play(CLOCK.sound, { at, rate: BELLS[bell]!, delay: k * CLOCK.beat, gain: open, ...(open < 0.7 ? { muffle: true } : {}) }));
+    for (const at of this.clocks) {
+      const gain = open * Math.min(1, earReach(at, ears) / CLOCK.near);
+      change.forEach((bell, k) => this.audio.play(CLOCK.sound, { at, rate: BELLS[bell]!, delay: k * CLOCK.beat, gain, ...(open < 0.7 ? { muffle: true } : {}) }));
+    }
   }
 
   private fly(ears: Vec3 | readonly Vec3[], w: MapWeather | null | undefined, open: number, now: number): void {

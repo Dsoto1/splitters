@@ -3463,7 +3463,7 @@
     },
     "loop.flag": {
       "label": "Flag flapping (loop)",
-      "gain": 0.5,
+      "gain": 0.8,
       "range": "near",
       "lazy": true,
       "variants": [
@@ -3674,7 +3674,7 @@
     "place.clock": {
       "label": "Tower clock (one bell)",
       "synth": "bell",
-      "gain": 0.5,
+      "gain": 0.25,
       "range": "far",
       "jitter": 0,
       "lazy": true,
@@ -3682,7 +3682,7 @@
     },
     "place.bird.cardinal": {
       "label": "Bird: northern cardinal",
-      "gain": 0.4,
+      "gain": 0.11,
       "range": "mid",
       "jitter": 0.03,
       "lazy": true,
@@ -3700,7 +3700,7 @@
     },
     "place.bird.chickadee": {
       "label": "Bird: black-capped chickadee",
-      "gain": 0.4,
+      "gain": 0.18,
       "range": "mid",
       "jitter": 0.03,
       "lazy": true,
@@ -3718,7 +3718,7 @@
     },
     "place.bird.titmouse": {
       "label": "Bird: tufted titmouse",
-      "gain": 0.4,
+      "gain": 0.1,
       "range": "mid",
       "jitter": 0.03,
       "lazy": true,
@@ -3736,7 +3736,7 @@
     },
     "place.bird.sparrow": {
       "label": "Bird: white-crowned sparrow",
-      "gain": 0.4,
+      "gain": 0.11,
       "range": "mid",
       "jitter": 0.03,
       "lazy": true,

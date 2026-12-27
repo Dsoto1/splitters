@@ -59,6 +59,19 @@ describe('a tower clock', () => {
     expect(a.played.filter((x) => x.id === CLOCK.sound)).toEqual([]);
   });
 
+  it('is no louder under the tower than from across the green', () => {
+    // (The far range halves with each doubling from 6 m on: audio/ears.ts.)
+    const heard = (metres: number) => {
+      const a = player();
+      const m = new MapSounds(a, campus([prop('kit.sign.clock_face', metres, 1.6, 0)]));
+      m.update(CLOCK.every * TICK_RATE - 1, EAR, FAIR, false, 0, 0);
+      m.update(CLOCK.every * TICK_RATE, EAR, FAIR, false, 0, 16);
+      return a.played[0]!.opts.gain! * Math.min(1, 6 / metres);
+    };
+    for (const near of [8, 15, 30]) expect(heard(near)).toBeCloseTo(heard(CLOCK.near), 6);
+    expect(heard(100)).toBeLessThan(heard(CLOCK.near));
+  });
+
   it('is fainter and dull indoors', () => {
     const a = player();
     const m = new MapSounds(a, campus(tower));
