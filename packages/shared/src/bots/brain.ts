@@ -6265,7 +6265,8 @@ export class BotBrain {
    */
   private roundNarrow(view: BotWorldView, m: MountView, goal: Vec3, at: Vec3 | undefined, most = NARROW_TRIES): Vec3[] | null {
     if (!at || (this.narrow?.index === m.index && this.narrow.tries >= most)) return null;
-    this.keepOff(m, at).tries++;
+    // (Afloat it was looked for at the water's height: the ways run on the bed.)
+    this.keepOff(m, m.afloat ? { ...at, y: view.nav.groundAt(at) ?? at.y } : at).tries++;
     view.nav.spendLongSearch();
     const way = this.driveWay(view, m, goal, true);
     return way && way.length > 1 && pathLength(way) <= horizontalDistance(m.pos, goal) * DRIVE_DETOUR ? way : null;
@@ -6385,7 +6386,7 @@ export class BotBrain {
     // of its own it keeps that, unless the place is close to its goal or it is off that way (a corner, a wall between):
     // the check is a careful one, and it gets through more often than not (looking for another at every no, it turned
     // back at full speed on Iron Maw's ramps).
-    const off = !f.entry && !!this.path[this.pathIndex] && !view.nav.walkable(m.pos, this.path[this.pathIndex]!);
+    const off = !f.entry && !!this.path[this.pathIndex] && !this.openTo(view, m, this.path[this.pathIndex]!);
     const round = f.entry || part || off ? this.roundNarrow(view, m, f.goal, f.check.shut.at, f.entry ? NARROW_TRIES : NARROW_TRIES_ON) : null;
     if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS, short };
     else if (short) {
@@ -6501,7 +6502,7 @@ export class BotBrain {
       }
       if (this.mountedFit) this.carryOnMountedFit(view, m, tick);
       // Look ahead along the route.
-      if (this.path.length > 1) this.pathIndex = nextPoint(this.path, this.pathIndex, m.pos, (to) => view.nav.walkable(m.pos, to));
+      if (this.path.length > 1) this.pathIndex = nextPoint(this.path, this.pathIndex, m, (to) => this.openTo(view, m, to));
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
       const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
       const aimPt = guided?.aim ?? this.roundOnWater(view, m, this.path[this.pathIndex] ?? goal, tick) ?? this.path[this.pathIndex] ?? goal;
@@ -6651,6 +6652,11 @@ export class BotBrain {
   private nextMountTick = 0;
   /** At the wheel on water: the back-outs answered so far, and the point steered for to get round what was in the way. */
   private waterRound: { tries: number; to: Vec3 | null; until: number } = { tries: 0, to: null, until: 0 };
+
+  /** Is the way open from where `m` is straight to `to`: over ground it can cross; on water, with nothing standing in it? */
+  private openTo(view: BotWorldView, m: MountView, to: Vec3): boolean {
+    return m.afloat ? openWay(view.physics, m, to) : view.nav.walkable(m.pos, to);
+  }
 
   /**
    * On water there is no road round a dock on the way: straight for the goal, back out, and straight into it again, then

@@ -540,8 +540,10 @@ export class FitCheck {
   readonly shut: Shut = {};
   private readonly steps: Generator<void, boolean, void>;
 
-  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half' | 'body'>, path: readonly Vec3[], upTo = Infinity) {
+  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half' | 'body'> & Partial<Pick<MountView, 'pos' | 'afloat'>>, path: readonly Vec3[], upTo = Infinity) {
     const world = withoutOwn(physics, m);
+    // (Afloat, the water is its ground: along the bed, metres under its hull, every bank and wreck was a narrow place.)
+    const level = m.afloat && m.pos ? m.pos.y : -Infinity;
     const counted: FitPhysics = {
       boxClear: (center, half, skip, levelOnly, yaw) => {
         this.calls++;
@@ -549,10 +551,12 @@ export class FitCheck {
       },
       raycastHit: (origin, dir, max) => {
         this.calls++;
-        return world.raycastHit(origin, dir, max);
+        const hit = world.raycastHit(origin, dir, max);
+        const water = dir.y < -0.99 ? Math.max(0, origin.y - level) : Infinity;
+        return water <= max && water < (hit?.dist ?? Infinity) ? { dist: water } : hit;
       },
     };
-    this.steps = vehicleRouteFitsSteps(counted, m, path, upTo, this.shut);
+    this.steps = vehicleRouteFitsSteps(counted, m, path.map((p) => (p.y < level ? { ...p, y: level } : p)), upTo, this.shut);
   }
 
   /** On until `allowance` more physics calls are spent (finishing the sample it is on): the answer, or undefined. */
@@ -694,11 +698,12 @@ const PASS_AHEAD = 40;
 const PASS_LEVEL = 2;
 
 /**
- * The point of `way` a driver at `pos` steers for, `at` being the one it did: past each it has come near, and past those
- * it has overshot, on to the leg it is nearest to by now, where nothing stands between (`open`: from `pos` to there). (A
+ * The point of `way` the driver of `m` steers for, `at` being the one it did: past each it has come near, and past those
+ * it has overshot, on to the leg it is nearest to by now, where nothing stands between (`open`: from here to there). (A
  * Speeder that went by a corner at 24 m/s turned back for it, and circled it, 40 m on.)
  */
-export function nextPoint(way: readonly Vec3[], at: number, pos: Vec3, open: (to: Vec3) => boolean): number {
+export function nextPoint(way: readonly Vec3[], at: number, m: Pick<MountView, 'pos' | 'afloat'>, open: (to: Vec3) => boolean): number {
+  const { pos } = m;
   const last = way.length - 1;
   let i = at;
   while (i < last && horizontalDistance(pos, way[i]!) < POINT_NEAR) i++;
@@ -711,7 +716,8 @@ export function nextPoint(way: readonly Vec3[], at: number, pos: Vec3, open: (to
     const t = len > 1e-6 ? clamp(((pos.x - a.x) * (b.x - a.x) + (pos.z - a.z) * (b.z - a.z)) / (len * len), 0, 1) : 0;
     const foot = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
     const off = horizontalDistance(pos, foot);
-    if (off < best.off && Math.abs(foot.y - pos.y) < PASS_LEVEL) best = { leg, off, foot };
+    // (On water a leg along the bed is on its level.)
+    if (off < best.off && Math.abs((m.afloat ? Math.max(foot.y, pos.y) : foot.y) - pos.y) < PASS_LEVEL) best = { leg, off, foot };
     along += len;
   }
   return best.foot && open(best.foot) ? best.leg : i;

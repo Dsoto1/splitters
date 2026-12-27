@@ -931,7 +931,8 @@ export class NavWorld {
     const s = this.query.findNearestPoly(a, { halfExtents: ext }).nearestRef;
     const e = this.query.findNearestPoly(b, { halfExtents: ext }).nearestRef;
     const was: [number, number][] = [];
-    for (const d of discs) {
+    const flat = discs.map((d) => ({ ...d, pos: this.onPoly(d.pos) }));
+    for (const d of flat) {
       for (const ref of this.polysNear(d.pos, d.r)) {
         if (ref === s || ref === e) continue;
         const f = this.navMesh.getPolyFlags(ref).flags;
@@ -950,18 +951,40 @@ export class NavWorld {
     }
     const way = p && outside(p, discs, this.groundAt) ? p : null;
     if (!between || (way && between !== 'shorter')) return way;
-    const fine = this.wayBetween(a, b, discs, shut, open, agile, tall);
+    const fine = this.wayBetween(a, b, discs, flat, shut, open, agile, tall);
     return way && (!fine || pathLength(way) <= pathLength(fine)) ? way : fine;
   }
 
-  /** How high the navmesh is at `p`: the level nearest its height. */
-  private readonly groundAt = (p: Vec3): number | undefined => {
+  /** How high the navmesh is at `p`: the level nearest its height (under water, the bed). */
+  readonly groundAt = (p: Vec3): number | undefined => {
     const on = this.query.findNearestPoly(p, { halfExtents: { x: 0.3, y: 5, z: 0.3 } });
     return on.success && on.nearestRef ? on.nearestPoint.y : undefined;
   };
 
-  /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
-  private wayBetween(a: Vec3, b: Vec3, discs: readonly Disc[], shut: number, open: number, agile: boolean, tall: boolean): Vec3[] | null {
+  /**
+   * `p` at the height the navmesh's polygon under it has there, level from corner to corner however the ground in it dips
+   * (a place at the bottom of a ditch, in one polygon from bank to bank, lay on another level than its own). As it is
+   * where it lies on none.
+   */
+  private onPoly(p: Vec3): Vec3 {
+    const g = this.graph();
+    const on = this.query.findNearestPoly(p, { halfExtents: { x: 0.3, y: 1.55, z: 0.3 } });
+    const i = on.success && on.nearestRef ? on.nearestRef - g.base : -1;
+    if (i < 0 || i >= g.count || g.type[i] !== 0) return p;
+    const at = (k: number): Vec3 => ({ x: g.vxyz[k * 3]!, y: g.vxyz[k * 3 + 1]!, z: g.vxyz[k * 3 + 2]! });
+    const a = at(g.vstart[i]!);
+    for (let k = g.vstart[i]! + 1; k + 1 < g.vstart[i + 1]!; k++) {
+      const [b, c] = [at(k), at(k + 1)];
+      const area = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+      const u = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / area;
+      const v = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / area;
+      if (Math.min(u, v, 1 - u - v) > -0.01) return { ...p, y: a.y * u + b.y * v + c.y * (1 - u - v) };
+    }
+    return p;
+  }
+
+  /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts; `flat`: at the polygons' heights, onPoly), its corners cut where the ground allows. */
+  private wayBetween(a: Vec3, b: Vec3, discs: readonly Disc[], flat: readonly Disc[], shut: number, open: number, agile: boolean, tall: boolean): Vec3[] | null {
     const g = this.graph();
     const ext = { x: 2, y: 3, z: 2 };
     const s = this.query.findNearestPoly(a, { halfExtents: ext });
@@ -969,8 +992,9 @@ export class NavWorld {
     if (!s.success || !e.success || !s.nearestRef || !e.nearestRef || !this.routable(s.nearestRef - g.base, e.nearestRef - g.base)) return null;
     // (Gone ground: as findPathNow.)
     if (this.goneOn && !((g.flags[s.nearestRef - g.base]! | g.flags[e.nearestRef - g.base]!) & this.goneFlag)) shut |= this.goneFlag;
-    const way = clearWay(g, s.nearestRef - g.base, { ...s.nearestPoint }, e.nearestRef - g.base, { ...e.nearestPoint }, discs, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
+    const way = clearWay(g, s.nearestRef - g.base, this.onPoly(s.nearestPoint), e.nearestRef - g.base, this.onPoly(e.nearestPoint), flat, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
     if (!way) return null;
+    [way[0], way[way.length - 1]] = [{ ...s.nearestPoint }, { ...e.nearestPoint }];
     const filter = this.filterFor(shut, open, agile, tall);
     const straight = (from: Vec3, to: Vec3): boolean => {
       if (Math.abs(to.y - from.y) >= 6 || !outside([from, to], discs, this.groundAt)) return false;
