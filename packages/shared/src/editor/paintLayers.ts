@@ -13,9 +13,10 @@
  * layer 3), then the theme changed, one command (one undo step). Plain data.
  */
 import { blockDoorwayPieces } from '../map/blockDoorways.ts';
+import { groundPastBorder } from '../map/backdrop.ts';
 import { visibleFaces, type RenderFace } from '../map/faces.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
-import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, coreThemes, dressingOf, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { MAX_HELD_ADDRESSES, SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
@@ -112,13 +113,14 @@ export function tileSlots(map: MapDocument, tile: TilePlacement): SurfaceSlot[] 
 }
 
 /** The look one slot of a drawn piece shows (a tile's surface, or a block's own material, else the theme's for that face). */
-function lookOf(map: Themed, piece: TilePlacement | Block, slot: SurfaceSlot): ResolvedStyle {
+export function lookOf(map: Themed, piece: TilePlacement | Block, slot: SurfaceSlot): ResolvedStyle {
   if ('tile' in piece) return resolveSurface(map as MapDocument, piece, slot);
   const own = piece.material ? coreMaterials.get(piece.material) : undefined;
   return own ? { material: own, tint: piece.tint ?? null } : resolveSurface(map as MapDocument, undefined, slot);
 }
 
-const pieceIndex = (map: MapDocument): Map<string, TilePlacement | Block> => {
+/** The tiles and blocks of a map that take paint (glass doesn't), by id. */
+export const pieceIndex = (map: MapDocument): Map<string, TilePlacement | Block> => {
   const m = new Map<string, TilePlacement | Block>();
   for (const t of map.classicStructure.tiles) m.set(t.id, t);
   for (const e of map.entities) if (e.kind === 'block' && !e.glass) m.set(e.id, e);
@@ -158,7 +160,8 @@ export interface ThemeChangeImpact {
   skyFollows: boolean;
   /**
    * The frames of openings in built walls will change, also with "Keep current look" and whatever the wall is painted:
-   * they are always in the theme's trim (map/geometry.ts blockDoorwayTrim), and no block or copy can hold another.
+   * they are in the theme's trim unless the wall's finish has a dressing of its own (map/geometry.ts blockDoorwayTrim),
+   * and no block or copy can hold another.
    */
   framesFollow: boolean;
   /** The ids of what will change: the map's tiles and blocks, and set pieces (any of whose surfaces change). */
@@ -186,7 +189,7 @@ function compare(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?:
     return !a || !b || styleKey(lookOf(before.map, a, slot)) !== styleKey(lookOf(after.map, b, slot));
   };
   const trimOf = (map: Themed) => styleKey(resolveSurface(map as MapDocument, undefined, 'trim'));
-  impact.framesFollow = trimOf(before.map) !== trimOf(after.map) && before.map.entities.some((e) => e.kind === 'block' && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface));
+  impact.framesFollow = trimOf(before.map) !== trimOf(after.map) && before.map.entities.some((e) => e.kind === 'block' && !dressingOf(e.material) && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface));
   // The map's own tiles and blocks: a surface each slot they draw.
   for (const t of doc.classicStructure.tiles) {
     let changed = false;
@@ -262,7 +265,7 @@ export const impactChanges = (i: ThemeChangeImpact): number => i.surfacesChange 
 // ---------------------------------------------------------------- Keep current look
 
 /** What a role is for a placement under a look (undefined: the theme's, or the part's default). */
-const roleUnder = (k: keyof SetPieceRoleValues, p: SetPiecePlacement, def: SetPieceDefinition, pack: ReturnType<typeof placementPack>) => p.overrides?.roles?.[k] ?? def.building?.roles?.[k] ?? pack?.roles[k] ?? def.roles?.[k];
+export const roleUnder = (k: keyof SetPieceRoleValues, p: SetPiecePlacement, def: SetPieceDefinition, pack: ReturnType<typeof placementPack>) => p.overrides?.roles?.[k] ?? def.building?.roles?.[k] ?? pack?.roles[k] ?? def.roles?.[k];
 
 /** A role's value where no layer gives one, as a value that can be pinned (no facade, a sliding door, no glass). */
 const ROLE_DEFAULTS: Partial<Record<keyof SetPieceRoleValues, string>> = { facade: 'none', door: 'sliding', glass: 'none' };
@@ -522,7 +525,7 @@ export interface GroundThemeImpact {
   followsM2: number;
   /** Square metres you painted: they stay. */
   paintedM2: number;
-  /** Whether the ground past the border follows (the map has no backdrop of its own). */
+  /** Whether the ground past the border follows (a backdrop of the map's own keeps its kind of ground: a meadow mown to a lawn, not to sand). */
   borderFollows: boolean;
 }
 
@@ -533,7 +536,9 @@ export function groundThemeImpact(doc: Pick<MapDocument, 'terrain' | 'backdrop'>
   let follows = 0;
   for (let i = 0; i < t.materials.length; i++) if (!cellPainted(t, i)) follows++;
   const from = terrainGroundTheme(t).id;
-  return { from, to, baseFrom: groundBase(t), baseTo: groundThemeDef(to).base, followsM2: follows * cell, paintedM2: (t.materials.length - follows) * cell, borderFollows: !doc.backdrop };
+  const past = (x: TerrainData) => doc.backdrop && groundPastBorder(doc.backdrop.ground, x);
+  const after = past({ ...t, groundTheme: to });
+  return { from, to, baseFrom: groundBase(t), baseTo: groundThemeDef(to).base, followsM2: follows * cell, paintedM2: (t.materials.length - follows) * cell, borderFollows: !doc.backdrop || (after === groundThemeDef(to).base && after !== past(t)) };
 }
 
 /** Whether the change would look different (the bases differ and some ground follows the theme). */

@@ -9,6 +9,7 @@ import {
   edgeGlassAt,
   emptyPaint,
   faceSlot,
+  finishName,
   GROUND_REFUSAL,
   groundLayerAt,
   GLASS_EDGES,
@@ -16,6 +17,7 @@ import {
   copyPaintCommand,
   materialRefusal,
   needsAll,
+  paintCommand,
   pieceAsItStands,
   piecesFor,
   resolveSurface,
@@ -25,7 +27,9 @@ import {
   resetWords,
   structurePaintCommand,
   structurePaintTarget,
+  SURFACE_SLOT_LABELS,
   surfaceLayer,
+  swapFinishCommand,
   targetName,
   groundThemeDef,
   type EdgeStyle,
@@ -39,11 +43,12 @@ import {
   type ResolvedStyle,
   type StructureTarget,
   type SurfaceLayers,
+  type SurfaceSlot,
   type SurfaceStyle,
   type TilePlacement,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { escapeHtml } from './editorDom.ts';
+import { $, escapeHtml } from './editorDom.ts';
 
 /** The Paint and Walls tools: painting surfaces and the ground, building a cell side as a wall, door or window with its glass, and picking a style up (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class PaintTools {
@@ -58,6 +63,14 @@ export class PaintTools {
 
   /** On a set piece: paint the material across the piece (the owner's answer 5a, the default) or this part only. */
   pieceScope: PieceScope = 'piece';
+
+  /** "Apply to", one choice for the Paint panel and a tile's card. "On a set piece" has no say in "Every surface with this finish". */
+  setScope(scope: PaintScope): void {
+    this.paintScope = scope;
+    $<HTMLSelectElement>('ed-scope').value = scope;
+    $<HTMLSelectElement>('ed-piece-scope').disabled = scope === 'finish';
+    this.app.hover.updateHover();
+  }
 
   /**
    * What Structure paint (B) would paint under the pointer: a tile's surface, a free block, a set-piece part, or why
@@ -103,6 +116,7 @@ export class PaintTools {
     const brush = coreMaterials.get(this.paintStyle.material)?.displayName ?? this.paintStyle.material;
     const refusal = materialRefusal(t, this.paintStyle.material);
     if (refusal) return { name, layers, click: refusal, bad: true };
+    if (this.paintScope === 'finish') return { name, layers, click: `Click paints ${brush} on every surface of the map with this finish: ${finishName(asStyle(this.currentLook(t)))}. Alt+click picks it up.`, bad: false };
     const where = t.kind === 'part' ? (this.pieceScope === 'part' ? 'on this surface only' : `across this ${t.def.displayName}`) : t.kind === 'block' ? (this.paintScope === 'surface' ? 'on this block' : 'on these blocks') : SCOPE_WORDS[this.paintScope];
     const shown = layerStyle(layers);
     const copies = t.kind === 'part' ? this.app.copyScope.copies(t.placement.id) : 0;
@@ -160,6 +174,11 @@ export class PaintTools {
       if (first) this.app.toast(refusal, true);
       return;
     }
+    if (this.paintScope === 'finish') {
+      // One press, one change: a stroke would change the finish of all it passes.
+      if (first) this.changeFinish(this.currentLook(target), clear ? null : this.paintStyle);
+      return;
+    }
     // (A linked copy of a building: all its copies, or this one.)
     if (target.kind === 'part' && this.app.copyScope.copies(target.placement.id)) return this.paintCopy(target, clear, first);
     const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.paintStyle, this.paintScope, this.pieceScope);
@@ -203,6 +222,22 @@ export class PaintTools {
     }
     if ((!to || again) && !first) return this.app.toast(`${t.def.displayName} is linked too: click this copy by itself to say whether all of them change`);
     copyScope.change(id, { label: paintLabel(t, clear, this.paintScope, this.pieceScope), all: (d) => (d === doc && a ? a : all(d)), one: (d) => (d === doc && o ? o : one(d)) });
+  }
+
+  /** "Every surface with this finish": what shows `from` anywhere on the map shows `to`, one undo step (shared finishSwap.ts). */
+  changeFinish(from: ResolvedStyle, to: SurfaceStyle | null): void {
+    if (!to) return this.app.toast('Reset takes paint off one surface, a piece type, a level or the whole map: choose one in Apply to');
+    const r = swapFinishCommand(this.app.doc, this.app.setPieceLib, asStyle(from), to);
+    if ('error' in r) return this.app.toast(r.error, true);
+    const [was, now] = [finishName(asStyle(from)), finishName(to)];
+    if (!r.changed || !this.app.run(`Change ${was} to ${now}`, r.command)) return;
+    this.app.toast(`${was} is now ${now}: ${r.changed} surface${r.changed === 1 ? '' : 's'} changed${r.left ? `; ${r.left} on blocks that show two of the theme's materials stay` : ''}`);
+  }
+
+  /** A tile's card, Surfaces: one surface given a style (null: the theme's), as far as Apply to says. */
+  paintTile(t: TilePlacement, slot: SurfaceSlot, style: SurfaceStyle | null): void {
+    if (this.paintScope === 'finish') return this.changeFinish(resolveSurface(this.app.doc, t, slot), style);
+    this.app.run(`Paint ${SURFACE_SLOT_LABELS[slot].toLowerCase()}`, paintCommand(this.app.doc, t.id, slot, style, this.paintScope));
   }
 
   /** Glass the wall tool puts in windows, twin windows and firing slits (none, breakable or reinforced). */
@@ -253,6 +288,8 @@ export class PaintTools {
   }
 }
 
+const asStyle = (s: ResolvedStyle): SurfaceStyle => ({ material: s.material.id, tint: s.tint });
+
 /** The shown layer's material name. */
 const layerStyle = (l: SurfaceLayers): string => {
   const s = l[l.winner].style;
@@ -281,4 +318,4 @@ export function groundWords(g: GroundLayer): string {
 /** A click on a surface that has the look already does nothing and says nothing. */
 const SAME_PAINT = 'It is painted that way already';
 
-const SCOPE_WORDS: Record<PaintScope, string> = { surface: 'on this surface', sameType: 'on every piece of this type', level: 'on this level', all: 'on the whole map' };
+const SCOPE_WORDS: Record<PaintScope, string> = { surface: 'on this surface', sameType: 'on every piece of this type', level: 'on this level', all: 'on the whole map', finish: 'on every surface with this finish' };

@@ -221,7 +221,7 @@ function blocksInScope(doc: MapDocument, origin: Block, scope: PaintScope): Bloc
   const level = (b: Block) => Math.floor((b.position[1] + 0.01) / doc.classicStructure.levelHeight);
   return doc.entities.filter((e): e is Block => {
     if (e.kind !== 'block' || e.glass) return false;
-    if (scope === 'surface') return e.id === origin.id;
+    if (scope === 'surface' || scope === 'finish') return e.id === origin.id;
     if (scope === 'sameType') return e.material === origin.material && (e.tint ?? null) === (origin.tint ?? null);
     if (scope === 'level') return level(e) === level(origin);
     return true;
@@ -303,7 +303,7 @@ export function paintLabel(t: StructureTarget, clear: boolean, scope: PaintScope
   const verb = clear ? 'Reset' : 'Paint';
   if (t.kind === 'block') return `${verb} block${scope === 'surface' ? '' : 's'}`;
   if (t.kind === 'tile') {
-    const scopeLabel: Record<PaintScope, string> = { surface: '', sameType: ' (all of this piece)', level: ' (whole level)', all: ' (whole map)' };
+    const scopeLabel: Record<PaintScope, string> = { surface: '', sameType: ' (all of this piece)', level: ' (whole level)', all: ' (whole map)', finish: '' };
     return `${verb} ${SURFACE_SLOT_LABELS[t.slot].toLowerCase()}${scopeLabel[scope]}`;
   }
   const what = t.slot ? SURFACE_SLOT_LABELS[t.slot].toLowerCase() : 'block';

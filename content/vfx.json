@@ -168,6 +168,7 @@
       "fabric": { "dust": "#b8ad93", "dustSize": 0.8, "accent": null },
       "plastic": { "dust": "#c4c4c0", "dustSize": 0.6, "chips": 2, "chip": "#d0d0cc", "accent": null },
       "armor": { "sparks": 10, "dust": "#8e8a84", "dustSize": 0.4, "accent": { "pack": "hit_fx", "effect": "vfx_strike_01", "scale": 0.1 } },
+      "cast_iron": { "sparks": 10, "dust": "#8e8a84", "dustSize": 0.4, "accent": { "pack": "hit_fx", "effect": "vfx_strike_01", "scale": 0.1 } },
       "energy": { "sparks": 4, "accent": null }
     },
     "weaponImpacts": {

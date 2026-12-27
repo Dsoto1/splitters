@@ -392,6 +392,12 @@ export interface ArcadeMap {
 /** Play → match setup's settings (saved as `cs.arcade`; older saves load too). */
 export type ArcadeSetup = MatchSetup;
 
+/** The 3D scene behind the menu and what draws portraits: files of their own (main.ts). */
+export interface Scenery {
+  scene: MenuScene;
+  portraits: PortraitRenderer;
+}
+
 export interface FrontEndHooks {
   openEditor(): void;
   /** `host`: online from the start (Match setup's Host online, the Host tab's Host online without its restart): listed in the game browser when there's a hub, and a join code. */
@@ -613,8 +619,9 @@ export class FrontEnd {
     private readonly root: HTMLElement,
     private readonly maps: readonly ArcadeMap[],
     private readonly hooks: FrontEndHooks,
-    private readonly scene: MenuScene,
-    private readonly portraits: PortraitRenderer,
+    /** The 3D scene behind the menu and what draws portraits; null: their files are still on their way (main.ts waits a while for them, not for ever), and `scenery` brings them. */
+    private live: Scenery | null,
+    private readonly scenery: Promise<Scenery>,
     private readonly audio: AudioSystem,
     params: URLSearchParams,
   ) {
@@ -662,6 +669,7 @@ export class FrontEnd {
     onPadPress((b, pad) => this.onPad(b, pad));
     onPadScroll((px, pad) => menuPadOk(pad, this.menuPadOwner()) && this.padScroll(px));
     this.go('home');
+    if (!live) void scenery.then((s) => ((this.live = s), root.hidden || this.dress()), () => undefined);
     (window as unknown as { __front: FrontEnd }).__front = this;
     void loadProfile().then((p) => {
       this.applyProfile(p?.username ?? null);
@@ -671,6 +679,26 @@ export class FrontEnd {
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
     setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmArmory).then(warmControls).then(warmStory).catch(() => undefined), 500);
+  }
+
+  private get scene(): MenuScene | undefined {
+    return this.live?.scene;
+  }
+
+  private get portraits(): PortraitRenderer | undefined {
+    return this.live?.portraits;
+  }
+
+  /** A character's portrait: as soon as what draws them is there. */
+  private portrait(id: string): Promise<string> {
+    return this.portraits?.get(id) ?? this.scenery.then((s) => s.portraits.get(id));
+  }
+
+  /** The 3D scene as this page wants it: whose figure, where they stand, and whether a page covers them. */
+  private dress(): void {
+    this.scene?.setLook(this.previewed ?? this.look);
+    this.scene?.setShot(this.screen === 'home' ? 'home' : 'side');
+    this.scene?.cover(this.screen === 'home' || this.screen === 'play' || this.screen === 'story');
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -683,7 +711,7 @@ export class FrontEnd {
     const ids = this.portraitLooks();
     for (const id of ids) {
       while (this.root.hidden) await new Promise((r) => setTimeout(r, 2000));
-      await this.portraits.get(id).catch(() => undefined);
+      await this.portrait(id).catch(() => undefined);
     }
   }
 
@@ -699,7 +727,7 @@ export class FrontEnd {
     this.setStatus(status || this.notice || '');
     this.notice = null;
     this.previewed = null;
-    this.scene.setLook(this.look);
+    this.scene?.setLook(this.look);
     if (story) return this.openStory(story);
     const before = placeBefore() as MenuPlace | null;
     if (before && before.screen in SCREEN_NAMES && before.from in SCREEN_NAMES) return this.comeBack(before);
@@ -739,7 +767,7 @@ export class FrontEnd {
   private useLook(look: string): void {
     this.look = validLookId(playerLookId(look));
     storage('cs.look', this.look);
-    this.scene.setLook(this.look);
+    this.scene?.setLook(this.look);
   }
 
   /** The weapon the Armory opens on next (back from a range: the one you held last there); taken by the page. */
@@ -755,7 +783,7 @@ export class FrontEnd {
   private armoryGunsmith = false;
   private go(screen: ScreenId): void {
     clearInterval(this.browserTimer);
-    if (this.screen === 'characters' && screen !== 'characters') this.scene.resetSpin();
+    if (this.screen === 'characters' && screen !== 'characters') this.scene?.resetSpin();
     // The character shown stays while you switch Character Select's tabs; leaving (or coming back) shows your own.
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
     // Back (and Choose) in the Collection return to the screen that opened it; Character Select's search starts empty.
@@ -774,12 +802,10 @@ export class FrontEnd {
     if (couchSeats() > 1 && !this.quickOpen && seatsAfterMenuMove(couchSeats(), this.screen, screen) === 1) setCouchSeats(1);
     this.screen = screen;
     this.footer.dataset.screen = screen;
-    this.scene.setLook(this.previewed ?? this.look);
-    this.scene.setShot(screen === 'home' ? 'home' : 'side');
-    this.scene.cover(screen === 'home' || screen === 'play' || screen === 'story');
+    this.dress();
     this.collection?.leave();
     this.collection = this.homePage = null;
-    this.scene.setLoadBar(null);
+    this.scene?.setLoadBar(null);
     // The listeners the old screen put on the page (document, window) go with it (M01b).
     this.screenGone.abort();
     this.screenGone = new AbortController();
@@ -1324,7 +1350,7 @@ export class FrontEnd {
       progress: myStoryProgress(),
       kept: this.storyKept,
       map: (key) => this.missionMap(key),
-      someone: (id) => ({ name: this.lookName(id), picture: this.portraits.get(id) }),
+      someone: (id) => ({ name: this.lookName(id), picture: this.portrait(id) }),
       most: deviceMaxPlayers(),
       skill: { now: quickSkill(quick), why: quickSkillNote(quick) },
       launch: (owner, map, skill) => this.launchStory(owner, map, skill),
@@ -1465,7 +1491,7 @@ export class FrontEnd {
       look: this.look,
       looks,
       lookName: (id) => this.lookName(id),
-      portrait: (id) => this.portraits.get(id),
+      portrait: (id) => this.portrait(id),
       p1Pad: this.couchP1Pad,
       account: currentAccount()?.sub ?? null,
       // (Every class: none is locked.)
@@ -1963,7 +1989,7 @@ export class FrontEnd {
 
   /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
   private player(): PlayerOptions {
-    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, picture: this.portraits.get(this.look), open: () => this.go('profile') };
+    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, picture: this.portrait(this.look), open: () => this.go('profile') };
   }
 
   /**
@@ -1983,7 +2009,7 @@ export class FrontEnd {
       home: () => this.go('home'),
       back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
       player: this.player(),
-      character: { name: this.lookName(this.look), picture: this.portraits.get(this.look), open: () => this.go('characters') },
+      character: { name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
@@ -3323,12 +3349,12 @@ export class FrontEnd {
    */
   private characters(): HTMLElement {
     const frame = this.collectionHead();
-    if (!collectionMod || !weaponTableNow()) return this.pageWaits('Collection', 'Characters', 'characters', frame, () => Promise.all([warmCollection(), loadWeaponTable()]));
+    const live = this.live;
+    if (!collectionMod || !weaponTableNow() || !live) return this.pageWaits('Collection', 'Characters', 'characters', frame, () => Promise.all([warmCollection(), loadWeaponTable(), this.scenery]));
     const story = myStoryProgress();
     this.collection = collectionMod.collection({
       ...frame,
-      scene: this.scene,
-      portraits: this.portraits,
+      ...live,
       place: (host) => this.hooks.placeCanvas?.(host),
       // A place kept for a character the story unlocks (the Chrono Crew's 14th): an Unknown until then.
       sections: this.charSections().map((s) => ({ ...s, unknown: vacantCollectionPlaces(s.id, story.characters).length })),
@@ -3358,14 +3384,15 @@ export class FrontEnd {
    */
   private weaponry(): HTMLElement {
     const frame = this.collectionHead();
-    if (!armoryMod || !weaponTableNow()) return this.pageWaits('Collection', 'Armory', 'armory', frame, () => Promise.all([warmArmory(), loadWeaponTable()]));
+    const scene = this.scene;
+    if (!armoryMod || !weaponTableNow() || !scene) return this.pageWaits('Collection', 'Armory', 'armory', frame, () => Promise.all([warmArmory(), loadWeaponTable(), this.scenery]));
     const shown = this.armoryShow;
     const gunsmith = this.armoryGunsmith;
     this.armoryShow = null;
     this.armoryGunsmith = false;
     this.collection = armoryMod.armoryPage({
       ...frame,
-      scene: this.scene,
+      scene,
       audio: this.audio,
       place: (host) => this.hooks.placeCanvas?.(host),
       yours: this.look,
@@ -3424,7 +3451,7 @@ export class FrontEnd {
     const name = el('input', { id: 'name', value: this.name, maxLength: 24, autocomplete: 'off', disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
     const server = el('input', { id: 'server', value: this.server, autocomplete: 'off' });
     const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    void this.portrait(this.look).then((src) => (img.src = src), () => undefined);
     const change = el('button', { textContent: 'Change' });
     change.addEventListener('click', () => this.go('characters'));
     const join = el('button', { class: 'primary', id: 'join-online', type: 'submit', textContent: 'Join server' });
@@ -3663,7 +3690,7 @@ export class FrontEnd {
   private nameCard(into?: HTMLElement): HTMLElement {
     const card = into ?? el('div', { class: 'prof-namecard', id: 'profile-namecard' });
     const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    void this.portrait(this.look).then((src) => (img.src = src), () => undefined);
     const tag = this.verified ? el('span', { class: 'acct verified', textContent: '✓' }) : el('span', { class: 'acct guest', textContent: 'Guest' });
     card.replaceChildren(img, el('div', { class: 'nc-text' }, el('div', { class: 'nc-name' }, el('b', { textContent: this.displayName }), tag), el('small', { textContent: this.lookName(this.look) })));
     return card;
@@ -3682,7 +3709,7 @@ export class FrontEnd {
 
     // Your character.
     const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
+    void this.portrait(this.look).then((src) => (img.src = src), () => undefined);
     const change = el('button', { type: 'button', class: 'primary', id: 'profile-change-character', title: 'Open Character Select (C, controller Y)', textContent: 'Change character' });
     change.addEventListener('click', () => this.go('characters'));
     const group = lookGroup(this.look);

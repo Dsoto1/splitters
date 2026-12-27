@@ -293,7 +293,9 @@ describe('remembered firing spots', () => {
       let seq = 0;
       let remembered = false;
       let side = 0;
-      for (let t = 0; t < 12 * TICK_RATE; t++) {
+      let early = 0;
+      // (Sixteen seconds: it comes out of its wait after some eleven, and is well round by then.)
+      for (let t = 0; t < 16 * TICK_RATE; t++) {
         // Fires over the street for a second and a half from the roof's corner, then is out of sight (inside the house).
         const firing = t < 1.5 * TICK_RATE;
         me.move.pos = firing ? { x: 11, y: 7, z: 5.6 } : { x: 15, y: 3, z: 3 };
@@ -301,6 +303,8 @@ describe('remembered firing spots', () => {
         match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI, pitch: 0.3, buttons: firing && t % 12 === 0 ? BUTTON_FIRE : 0 }]);
         me.health = bot.health = 100;
         match.step();
+        // Nobody goes round to a player who stands in plain view: they aren't lost yet.
+        if (firing) early = Math.max(early, brain.flanks);
         if (brain.enemies.spots.some((e) => e.slot === me.slot && e.source === 'fired')) remembered = true;
         // How far off the straight line from its start to the spot it went.
         const ax = 34;
@@ -310,8 +314,9 @@ describe('remembered firing spots', () => {
         const len = Math.hypot(ux, uz);
         side = Math.max(side, Math.abs(((bot.move.pos.x - ax) * uz - (bot.move.pos.z - az) * ux) / len));
       }
-      results.push(`seed ${seed}: remembered ${remembered}, flanks ${brain.flanks}, off the line ${side.toFixed(1)} m`);
+      results.push(`seed ${seed}: remembered ${remembered}, flanks ${brain.flanks} (${early} with them in view), off the line ${side.toFixed(1)} m`);
       if (remembered && brain.flanks > 0 && side > 4) flanked++;
+      expect(early).toBe(0);
       match.destroy();
     }
     console.log(`firing spots: ${results.join('; ')}`);

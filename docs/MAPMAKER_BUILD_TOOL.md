@@ -495,7 +495,8 @@ the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ra
 `repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `lake` (`at`: its
 point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `river` (`points`: [x, z] from
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
-`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
+`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
+id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
 `wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
@@ -510,7 +511,8 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   counts), `surface` (`floor`, `walls`, `solids`, `underside`, `trim`, `roof`, `metal`; a block part needs none),
   `material` (null takes the paint off), `tint` (`#rrggbb`, optional) and `scope`: `"part"` (This surface only) or
   `"piece"` (its role across the piece), which must be said. On a tile or a free block `scope` is MapMaker's Apply to
-  (`surface`, the default, `sameType`, `level`, `all`). Instead of a target it takes a click: `from` (the eye) and `at`
+  (`surface`, the default, `sameType`, `level`, `all`). On any of them `"finish"` changes the finish that surface shows
+  for the new one wherever the map shows it (Every surface with this finish). Instead of a target it takes a click: `from` (the eye) and `at`
   (the point on the surface); the step stops when something else stands on that line. `probe` with the same `from` and
   `at` paints nothing and answers what the click meets, written as a target a list can use
   (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.
@@ -527,7 +529,9 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   clicks draw it: the first two make the path, each one after adds a point at its end, on the ground as shown by then. The
   answer gives its id, its length and which paths its ends are joined to (`open`: none). `kind` is the pane's "New path is a":
   `road` (if not said), `race` (the track, one a map), `route` (a guide line for bots at the wheel and NPCs, never drawn) or
-  `river`; with a kind `style` may be left out (its own). Refused: a point within a metre of
+  `river`; with a kind `style` may be left out (its own). `lay: false` unticks the pane's "Lay into the ground": it is drawn
+  on the ground as that is, nothing levelled under it or beside it (a trodden way that ends at a thing standing there).
+  Refused: a point within a metre of
   an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
