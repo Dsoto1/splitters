@@ -28,10 +28,10 @@ every edit makes: moving a set piece, a Build tool room, a breakable wall.
   by a test (section 4, "Hidden lamps shine on"); put right by `9f1a60780` (section 10).
 - Memory: what the view holds is about what it was (237 MB against 241), and no difference was established in the whole
   browser while the map opens, or in what is left after an edit or after a Test and return.
-- **Worse too: the browser's memory peak while Saves are pressed in the designer**, 173 to 508 MB higher in all
-  four pairs of visits (3,704 to 3,835 MB against 3,324 to 3,651). A forced collection leaves no difference to see. The
-  cause is not known; section 6 says what reading ruled out and which one measurement would settle it. The first Test of
-  a session peaked higher too, 5,618 MB against 5,029, but that is one Test each.
+- **The browser's memory peak while Saves are pressed in the designer** was 173 to 508 MB higher in all four pairs of
+  visits (3,704 to 3,835 MB against 3,324 to 3,651). Measured again on 27 December, on a machine left alone: it was
+  garbage the browser had not collected yet; both mains peak alike, and nothing is to be repaired (section 6, "The cause,
+  measured"). The first Test of a session peaked higher too, 5,618 MB against 5,029, but that is one Test each.
 - All times are the page's own script, with software drawing. What a graphics card still has to show is at the end of
   section 3.
 
@@ -438,7 +438,8 @@ processes, ten times a second, as the gate reads it; "collected": after a forced
 | Peak over a Test and back: the first of the session | 5,029 | 5,618 | +589 | one each |
 | The same, the four after it: the middle (least to most) | 5,214 (5,167 to 5,385) | 5,237 (5,195 to 5,314) | +23 | yes |
 
-**The peak while Saves are pressed is higher with the change, in all four pairs of visits. The cause is not known.**
+**The peak while Saves are pressed was higher with the change, in all four pairs of visits.** (The cause: garbage;
+measured on 27 December, below.)
 - All of it is in the page's own process: 2,572 and 2,563 MB against 2,369 and 2,055 with one copy, 2,411 and 2,422
   against 2,239 and 2,202 with ten. The graphics process and the rest read the same.
 - A collection leaves no difference to see in the whole browser, and the page's script heap and arrays together are 10
@@ -457,7 +458,7 @@ processes, ten times a second, as the gate reads it; "collected": after a forced
 - It is not a session's highest point on either main: a Test took the browser to 5.0 to 5.4 GB before, 5.2 to 5.6 with
   the change.
 
-**The one measurement that would settle the cause** (not done; about ten minutes on a machine left alone):
+**The one measurement that settles the cause** (done on 27 December, below):
 
 1. **Builds:** `ab42c360f` (before) and `e15482852` (with the change), each in a checkout of its own: `git checkout
    8733a9bea -- maps/st_johns.json` (today's St. Jasper's, `bff8777e5`, the same file in both), then `pnpm install` and
@@ -497,8 +498,28 @@ ed.designer.save(() => ed.designer.close(), 'Perf house'); // reading B from her
 | the same | the same, while Saves 1 to 3 still differ | garbage: it lies longer before the browser collects it, and nothing more is held |
 | the same | higher | drawing the map again takes more at once. First to look at: `faceVertexData` and `buildLevelMeshes`, which write straight into arrays now |
 
-(The calls are the ones the rounds made, twenty Saves on each main with no fault. New, and so not yet tried, are the
-collection with the designer open and the reading every 50 ms.)
+(The calls are the ones the rounds made, twenty Saves on each main with no fault.)
+
+**The cause, measured (27 December).** As laid down above, on a machine with nothing else on it, the order before, with,
+with, before; no page error. The page's process, in MB, the two visits of each main one after the other:
+
+| | Before (`ab42c360f`) | With the change (`e15482852`) |
+|---|---|---|
+| Highest in Saves 1 to 3, as they come | 1,645, 1,839, 2,213; 1,738, 1,835, 1,956 | 1,705, 1,801, 1,921; 1,814, 1,784, 2,139 |
+| A: collected, the designer open | 979, 1,007, 984; 976, 1,003, 1,008 | 1,022, 1,037, 1,004; 1,019, 1,043, 1,006 |
+| of it the script heap | 183 to 189 | 199 to 205 |
+| the arrays outside it | 101 | 102 |
+| **B: highest in Saves 4 to 6** | **1,467, 1,426, 1,494; 1,461, 1,417, 1,504** | **1,479, 1,424, 1,548; 1,485, 1,409, 1,459** |
+
+- **It was garbage.** With it collected just before Save, both peak alike: 1,462 MB before and 1,467 with the change, on
+  average. Nothing in the drawing takes more at once, and nothing is to be repaired.
+- **The change holds 16 MB more while the designer is open:** the 1,024 hidden things for the way back, against 512.
+- Saves 1 to 3, as they come, don't differ either this time. Why the browser collected later on 22 December can't be told
+  any more.
+- **Today's main** (`87d6aafb5`, with its own St. Jasper's, 1,844 things): the map's view waits whole while the designer is
+  open, so more is held then (script heap 484 to 487), and the map is back 2.4 s after Save where both old mains took 4.9.
+  Highest over six Saves: 2,257 and 2,271 MB, against 1,956 to 2,213 for the two old ones. A Test takes the page to 3.1 GB
+  and more (docs/perf/2026-12-27-mapmaker-memory.md).
 
 **The first Test's peak was higher too, and there it was mostly garbage.** One Test each: 5,618 MB with the change,
 5,029 before (a short trial just before the rounds, with the change, read 5,637). Just after that return the page's
