@@ -3697,6 +3697,8 @@ async function editorTypedAcrossChecks(page, { doc, settle }) {
   check(await open(), 'a list pressed right after typing opens and stays open');
   await page.keyboard.press('Escape');
   // (Let go before the panel is built again, it shut with the old panel; a slow page did the same to the longer press.)
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['spawn_type_4'] }));
+  await settle();
   await type('#ed-insp-x', '6');
   await page.locator('#ed-inspector select').first().click();
   const tapped = [await open()];
