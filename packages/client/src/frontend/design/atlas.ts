@@ -121,7 +121,7 @@ export function atlas(o: AtlasOptions): AtlasPage {
   const skill = (): Skill => kept.skill ?? o.skill.now;
   /** A mission's map is on its way: one press starts it once. */
   let going = false;
-  const unlocks: UnlocksAt = kept.unlocks ?? (new URLSearchParams(location.search).get('unlocks') === 'end' ? 'end' : 'cards');
+  const unlocks: UnlocksAt = kept.unlocks ?? (new URLSearchParams(globalThis.location?.search).get('unlocks') === 'end' ? 'end' : 'cards');
 
   const bar = lowBar('story-bar');
   const root = el('div', { class: 'screen story tt-design' });
