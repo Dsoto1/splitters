@@ -1065,14 +1065,19 @@ export class MapActions {
         const width = s.width === undefined ? undefined : Number(s.width);
         if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
         if (s.lay !== undefined && typeof s.lay !== 'boolean') throw new Error(`a path's lay is true or false, not ${String(s.lay)}`);
+        if (s.closed !== undefined && typeof s.closed !== 'boolean') throw new Error(`a path's closed is true or false, not ${String(s.closed)}`);
+        if (s.closed && (need(s.points, 'points') as unknown[]).length < 3) throw new Error('a loop needs 3 points or more');
         const drawn = this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind);
         // `lay: false`: the pane's "Lay into the ground" unticked, so that a trodden way leaves the ground beside a thing as it is.
         if (s.lay === false && this.path(drawn).lay) this.setPath('Lay path on top', drawn, { ...this.path(drawn), lay: false });
+        // `closed: true`: the pane's "Join ends", so that a list can lay a round of soil under a tree.
+        if (s.closed && !this.path(drawn).closed) this.setPath('Join path ends', drawn, { ...this.path(drawn), closed: true });
         const p = this.path(drawn);
         const end = (i: number): string => {
           const to = pathEndJoin(this.doc.paths!, p, i);
           return to ? `joined to ${to.on.id}` : 'open';
         };
+        if (s.closed) return `${p.id}: ${kind === 'road' ? p.style : kind}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m round, its ends joined`;
         return `${p.id}: ${kind === 'road' ? p.style : kind}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m long, its start ${end(0)}, its end ${end(p.points.length - 1)}`;
       }
       case 'pathstyle': {

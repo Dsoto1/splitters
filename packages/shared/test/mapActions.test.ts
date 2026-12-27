@@ -620,6 +620,22 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.doc.paths!.at(-1)).toMatchObject({ width: 3, style: 'dirt', points: [[-50, 0, 0], [-50, 0, 9]] });
     });
 
+    it("`closed: true` joins a new path's ends as the pane's Join ends does: a round of soil under a tree", () => {
+      const m = withPath();
+      const ring = [[10, 60], [11.3, 60.9], [10.8, 62.5], [9.2, 62.5], [8.7, 60.9]] as [number, number][];
+      const said = m.step({ op: 'path', style: 'dirt', width: 2.4, lay: false, closed: true, points: ring });
+      const p = m.doc.paths!.at(-1)!;
+      expect(p).toMatchObject({ closed: true, style: 'dirt', width: 2.4, lay: false });
+      expect(p.points.map(([x, , z]) => [x, z])).toEqual(ring);
+      expect(pathGeometry(p).length).toBeGreaterThan(8); // (once round, not four fifths of it)
+      expect(said).toBe(`${p.id}: dirt, 2.4 m wide, ${Math.round(pathGeometry(p).length * 100) / 100} m round, its ends joined`);
+      expect(m.history.at(-1)).toBe('Join path ends');
+      const doc = m.doc;
+      expect(() => m.step({ op: 'path', style: 'dirt', closed: true, points: [[0, 80], [9, 80]] })).toThrow('a loop needs 3 points or more');
+      expect(() => m.step({ op: 'path', style: 'dirt', closed: 'yes', points: ring })).toThrow("a path's closed is true or false, not yes");
+      expect(m.doc).toBe(doc);
+    });
+
     it("draws each kind the Paths pane offers (`kind`): a route is the vehicles' guide line, not drawn and not laid; without one it is a road", () => {
       const m = withPath();
       const said = m.step({ op: 'path', kind: 'route', points: [[-30, 10], [-20, 14], [-5, 10]] });
