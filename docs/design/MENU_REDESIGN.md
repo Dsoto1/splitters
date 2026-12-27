@@ -877,7 +877,7 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | The page, Quick Match's choices, a first visit's note | 40 sizes from 320 × 640 to 3840 × 2160, phones on their side, tablets both ways | Everything in reach, nothing cut, nothing over anything else. |
 | The painting's name between the list and the match: all 234 characters' names | nine low windows, 680 × 360 to 1300 × 520 | At least 12 px between it and what stands beside it. |
 | The match's map: all 88 maps' names | 15 sizes, 360 × 640 to 2560 × 1080 | Each whole on one line, its letters 15 px high or more. |
-| Every word over each of the five paintings | desktop, phone both ways, tablets both ways, 690 × 570, 700 × 700, 1000 × 700 | At least 4.5 : 1. |
+| Every word over each of the sixteen paintings | desktop, a phone held upright, tablets both ways, 1000 × 700; over the first five also a phone on its side, 690 × 570 and 700 × 700 | At least 4.5 : 1. |
 | A fresh page on a touch screen | 390 × 844, 844 × 390 | Nothing is ringed as in focus until an arrow key, Tab or a controller button is pressed. |
 
 ### Characters, the page
