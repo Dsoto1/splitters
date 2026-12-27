@@ -223,6 +223,9 @@ const RULES = [
   [/^packages\/client\/public\/(music|voice)\//, ['offline'], ['client']],
   // The Armory's pictures of its weapons.
   [/^packages\/client\/public\/weapon-pictures\//, ['armory', 'armorypage', 'unlocks'], ['client']],
+  // The maps' pictures, taken again by one command a map (tools/content/capture-map-shots.mjs; `pnpm content:check`, always
+  // run, wants every one): the cards and the setup panel's (offline, setupscreens), a win's card, Story's behind its missions.
+  [/^packages\/client\/public\/maps\/(cards|shots|story)\//, ['offline', 'story', 'setupscreens', 'unlocks'], ['client', 'content']],
   [/^packages\/client\/(public|index\.html|vite\.config\.ts|package\.json|tsconfig\.json)/, FULL, ['client']],
   [/^packages\/client\/src\/(main|engine|assetUrl|renamedStorage|style)\./, FULL, ['client']],
   [/^packages\/client\/src\/game\/(session|hud|localTransport|matchHost|simWorker|input|keyBindings|prediction|interpolation|snapshotMerge|characterAnimator|freshWorld|atmosphere|framePacer|cameraPose|transport)\.ts$/, FULL, ['client']],

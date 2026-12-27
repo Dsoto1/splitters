@@ -3452,8 +3452,8 @@ export class GameView {
     }
   }
 
-  /** Ray test against the level's static shapes (null before the map is built). */
-  raycastLevel(from: Vec3, dir: Vec3, maxDist: number): { dist: number; normal: Vec3 } | null {
+  /** Ray test against the level's static shapes (null before the map is built): `box`, a level box; `surface`, a tree or a rock; neither, the ground. */
+  raycastLevel(from: Vec3, dir: Vec3, maxDist: number): { dist: number; normal: Vec3; box?: unknown; surface?: unknown } | null {
     return this.physics?.raycast(from, dir, maxDist) ?? null;
   }
 

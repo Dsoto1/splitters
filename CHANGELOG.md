@@ -21,6 +21,12 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
 - St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.
 - MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.
+- Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
+- A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
+- Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
+- Rounds that only just miss you crack past your head (rifles, snipers, machine guns) or whizz by (pistols, SMGs, shotguns), louder the closer they come, and one that lands beside you snaps, thuds or sings off. Sound captions call all of them "Shots nearby".
+- MapMaker: a tile whose own floor lies under its paving, lawn, ice or steps no longer offers paint for that floor (39 kinds of tile): the paint showed nowhere.
+- MapMaker: Make unique on a linked copy's card gives that copy a structure of its own, with its own style and paint, so a change to it leaves the other copies alone.
 - Step Temple is a new map in the old one's place, with open courts, covered halls and jungle all round. It plays the same modes, and your Story win, its characters and your favourites stay with it.
 - Vinefall Sanctum is a new map in the old one's place, with hills, water and plants. It plays the same modes, and your Story win, its character and your favourites stay with it.
 - Cradle of Idols is a new map, built from the ground up, with water and more ways round. It now also plays Capture the Flag and Fort Wars. Your Story win, its character and your favourites stay with it.
@@ -78,12 +84,17 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Brennock has classrooms for science, history and maps, field lessons, study and music, and windows on both ends.
 - St. Jasper's Military Academy: DeVarne's offices are furnished, each for its own work (records, duty, registrar, meetings, the commandant), and its north door is a broad stone porch with one double door.
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
+- Ziggy has a painting of his own on the Characters page, and so has each of his ten variants, from the Aztec warrior to the SWAT officer; the picture behind him changes with the variant you look at.
+- Ziggy's Swat Team look is called that on its button too; it still said Chester there, a name it no longer has.
 - The Armory has the same new look: larger, brighter pictures of every weapon, the one you pick floating in a ring over its plinth beside them, and one press goes into the range with it, to the Gunsmith, or plays its shot. Sights, attachments and stats are in reach in every window, 1024 x 768 and phones too, and a weapon whose model doesn't load says so instead of showing the one before it.
 - Gunsmith: an attachment you take off comes off the gun and out of its stats at once; before, it stayed until the next pick.
 - With Reduce flashing on, the dimming behind the pause menu comes and goes over half a second, so pausing in a bright room no longer darkens or lights the whole screen in one flash; the menu, and the fight after it, are there at once.
 - After a match against bots the results page also comes on a computer that runs far behind (before, the next round could begin without it), and what a Story mission itself unlocked comes first on it, no longer under "+N more".
 - Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
 - A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
+- Parts of Match Setup that didn't load say so and can be asked for again: the Bots window, Story's sectors, the combat rules; so do a couch player's list of sights and the search on your network. Before, they stayed empty or loaded for ever.
+- Story has a new look, the Rift Atlas: a sector's missions stand along a path over the open one's own map, and beside it what the mission is, when in the day it begins, whom a win unlocks and how good the bots are, which you pick there. LIST VIEW has every sector, the Recovery log what you have won; a mission still sealed no longer gives its name away.
+- Story says the size a mission is really played at on your device; before, it named the campaign's own numbers and waves that nobody plays.
 - The kill feed's small pictures show every weapon whole (17 were cut off at the top and bottom), and shields from their front.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.

@@ -24,6 +24,7 @@ import { CLIP_SETS_LOCK, buildSpec, isQueued, looksProblems, readClipSets, readM
 import { checkFxMap } from './vfx-map.mjs';
 import { lockProblems, readLock } from './lockfile.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
+import { storyPictureProblems } from './story-maps.mjs';
 import { loadSurfaces } from './surfaces.mjs';
 import { makerProblems, readLegacyPacks } from './legacy-packs.mjs';
 import { ownerAudioEntries } from './owner-audio.mjs';
@@ -666,7 +667,7 @@ const artManifest = JSON.parse(readFileSync(join(ROOT, 'content/character-art.js
 const artCount = checkLocked(
   'content/character-art.lock.json',
   'art/characters',
-  () => artManifest.pack,
+  (f) => artManifest.packs[f.source],
   { maxBytes: artManifest.pictures.backdrop.maxBytes, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
   (f) => [...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
   "node tools/content/character-art.mjs <the paintings' folder>",
@@ -725,6 +726,9 @@ for (const name of shotNames) {
 }
 for (const f of existsSync(SHOTS_DIR) ? readdirSync(SHOTS_DIR) : []) if (!shotNames.has(f)) problems.push(`maps/shots/${f}: not a shipped map's picture`);
 console.log(`checked ${shotNames.size} map pictures (${(shotBytes / 1024).toFixed(0)} KB)`);
+const story = await storyPictureProblems(ROOT);
+problems.push(...story.problems);
+console.log(`checked ${story.count} Story pictures (${(story.bytes / 1024).toFixed(0)} KB)`);
 
 // MapMaker palette pictures (tools/content/build-palette-atlas.mjs): every shipped tile, prop and
 // vehicle/turret has a cell in an atlas (one per Style Pack's tiles, per content pack's props, and

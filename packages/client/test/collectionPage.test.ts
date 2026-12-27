@@ -18,9 +18,11 @@ const QUARTZ = 'core.crystalalien';
 const RIO = 'core.flamingo';
 const ZIGGY = 'core.chimp';
 const NINJA = 'core.chimp_ninja';
+/** Nobody painted them. */
+const ELDER = 'core.elder';
 /** Four sections, the last one with a place kept for somebody unknown. */
 const SECTIONS = [
-  { id: 'historical', label: 'Historical', looks: [BALAM, 'core.gladiator', 'core.elder'], unknown: 0 },
+  { id: 'historical', label: 'Historical', looks: [BALAM, 'core.gladiator', ELDER], unknown: 0 },
   { id: 'animals', label: 'Animals', looks: [RIO, ZIGGY], unknown: 0 },
   { id: 'space', label: 'Space', looks: [QUARTZ], unknown: 0 },
   { id: 'chrono', label: 'Chrono Crew', looks: [JUNO], unknown: 1 },
@@ -34,7 +36,9 @@ let make: typeof import('../src/frontend/design/collection.ts').collection;
 let ui: CollectionPage | null = null;
 let gone: AbortController | null = null;
 /** The paintings asked for, each there once its test says so. */
-let paintings: { src: string; there: () => void }[] = [];
+let paintings: { src: string; there: () => void; missing: () => void }[] = [];
+/** Every picture asked for, the ones fetched ahead too. */
+let pictures: { src: string }[] = [];
 
 pageDom();
 vi.stubGlobal('innerWidth', 1600);
@@ -42,8 +46,11 @@ const kept = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
 vi.stubGlobal('Image', class {
   src = '';
+  constructor() {
+    pictures.push(this);
+  }
   decode(): Promise<void> {
-    return new Promise((r) => paintings.push({ src: this.src, there: r }));
+    return new Promise((there, missing) => paintings.push({ src: this.src, there, missing }));
   }
 });
 /** Who asked whether an element is in view, to be told by a test. */
@@ -81,6 +88,7 @@ const open = (more: Partial<CollectionOptions> = {}): CollectionPage => {
   body.replaceChildren();
   page.activeElement = null;
   paintings = [];
+  pictures = [];
   sights = [];
   sizes = [];
   const o = {
@@ -195,7 +203,7 @@ describe('showing someone and playing as them', () => {
     expect(one('#char-choose').disabled).toBe(false);
     expect(all('#char-choose-again')).toEqual([]);
     // (No painting on their tile: a dark shape, cut from the portrait.)
-    expect(all('.art').map((p) => p.parentElement!.dataset.look)).toEqual([BALAM, RIO, QUARTZ]);
+    expect(all('.art').map((p) => p.parentElement!.dataset.look)).toEqual([BALAM, RIO, ZIGGY, QUARTZ]);
     // Once open, the slim bar has the button too.
     press(tile(RIO));
     expect(says('#char-choose-again')).toBe('Equip Rio');
@@ -213,14 +221,18 @@ describe('who is shown', () => {
     expect(asked.armory).toHaveBeenLastCalledWith();
   });
 
-  it('you, in the header: painted, whoever is; everyone else as they always were', async () => {
+  it('you, in the header: painted, whoever is; everyone else as they always were, and so is somebody painted whose file does not come', async () => {
     const header = async (yours: string) => {
       open({ yours, player: { name: 'Player', level: 1, picture: Promise.resolve('the portrait'), open: none } });
       await settled();
-      return (one('.d-who img') as unknown as { src: string }).src;
+      return one('.d-who img') as El & { src: string };
     };
-    expect(await header(BALAM)).toContain(CHARACTER_ART[BALAM]!.tile);
-    expect(await header('core.elder')).toBe('the portrait');
+    expect((await header(ELDER)).src).toBe('the portrait');
+    const img = await header(BALAM);
+    expect(img.src).toContain(CHARACTER_ART[BALAM]!.tile);
+    img.dispatch('error');
+    await settled();
+    expect(img.src).toBe('the portrait');
   });
 
   it('a variant: its own name and words, the tile of its base lit, and the focus still on what was pressed', () => {
@@ -410,9 +422,9 @@ describe('who is shown', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
     try {
       const behind = () => String(one('.c-paint').style.backgroundImage ?? '');
-      for (const look of [JUNO, QUARTZ, ZIGGY, RIO]) press(tile(look));
+      for (const look of [JUNO, QUARTZ, ELDER, RIO]) press(tile(look));
       expect(behind()).toBe('');
-      expect(paintings).toHaveLength(4); // (Balam's too, from the page's opening; Ziggy has none.)
+      expect(paintings).toHaveLength(4); // (Balam's too, from the page's opening; the elder has none.)
       for (const p of paintings.reverse()) {
         p.there();
         // (Time enough for the rest between two paintings to be over.)
@@ -422,8 +434,78 @@ describe('who is shown', () => {
         }
       }
       // On to somebody without one: nothing of Rio stays behind them, not for a moment.
-      press(tile(ZIGGY));
+      press(tile(ELDER));
       expect(behind()).toBe('');
+      expect(one('.c-stage').classList.contains('painted')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('every variant has a painting of its own behind it, at a place of its own; its base stands lit in the list and lends it no picture', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      press(tile(ZIGGY));
+      const family = all('.char-variant').map((v) => v.dataset.look!);
+      expect(family).toHaveLength(11);
+      expect(family[0]).toBe(ZIGGY);
+      const paint = one('.c-paint').style as unknown as Record<string, string>;
+      const seen: string[] = [];
+      for (const look of family) {
+        if (look !== ZIGGY) press(all('.char-variant').find((v) => v.dataset.look === look)!);
+        expect(paint.backgroundImage).toBe('');
+        paintings.at(-1)!.there();
+        await vi.advanceTimersByTimeAsync(1000);
+        const art = CHARACTER_ART[look]!;
+        expect([paint.backgroundImage, paint['--c-at'], paint['--c-phone']], look).toEqual([`url("/art/characters/${art.backdrop}")`, art.at, art.phone]);
+        expect(lit()).toEqual([ZIGGY]);
+        seen.push(art.backdrop, `${art.at} ${art.phone}`);
+      }
+      expect(new Set(seen).size).toBe(22);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('a variant the pointer or the focus rests on is fetched ahead, painting and figure; going over them fetches nothing', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      press(tile(ZIGGY));
+      const chip = (look: string) => all('.char-variant').find((v) => v.dataset.look === look)!;
+      const ahead = () => pictures.filter((p) => !paintings.some((q) => q.src === p.src)).map((p) => p.src);
+      scene.prefetch.mockClear();
+      for (const look of ['core.chimp_disco', 'core.chimp_roman', NINJA]) chip(look).dispatch('pointerenter');
+      expect(ahead()).toEqual([]);
+      vi.advanceTimersByTime(200);
+      expect(ahead()).toEqual([`/art/characters/${CHARACTER_ART[NINJA]!.backdrop}`]);
+      expect(scene.prefetch.mock.calls).toEqual([[NINJA, []]]);
+      // The one that is shown has its files; one that was left again needs none.
+      chip(ZIGGY).dispatch('focus');
+      vi.advanceTimersByTime(200);
+      chip('core.chimp_roman').dispatch('pointerenter');
+      chip('core.chimp_roman').dispatch('pointerleave');
+      vi.advanceTimersByTime(200);
+      expect(scene.prefetch).toHaveBeenCalledTimes(1);
+      chip('core.chimp_disco').dispatch('focus');
+      vi.advanceTimersByTime(200);
+      expect(ahead().at(-1)).toContain(CHARACTER_ART['core.chimp_disco']!.backdrop);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('a painting that does not come leaves the close-up that somebody without one has, for whoever is shown by then', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      const still = vi.fn(() => Promise.resolve(null));
+      open({ portraits: { get: (look: string) => Promise.resolve(`portrait:${look}`), still, rest: none } as never });
+      press(tile(RIO));
+      press(tile(ZIGGY));
+      const [rio, ziggy] = paintings.slice(-2);
+      rio!.missing();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(still).not.toHaveBeenCalled();
+      expect(one('.c-stage').classList.contains('painted')).toBe(true);
+      ziggy!.missing();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(still.mock.calls.map((c) => (c as unknown[])[0])).toEqual([ZIGGY]);
       expect(one('.c-stage').classList.contains('painted')).toBe(false);
     } finally {
       vi.useRealTimers();

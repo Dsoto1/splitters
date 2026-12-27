@@ -43,7 +43,7 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
     resolveId: (id) => (id === ID ? RESOLVED : id === RELEASES ? RELEASES_RESOLVED : undefined),
     async load(id) {
       if (id !== RESOLVED && id !== RELEASES_RESOLVED) return undefined;
-      const { loadMap, playableModes, mapPlayerCaps, builtInRecord, isRetiredMap } = await loadShared();
+      const { loadMap, playableModes, mapPlayerCaps, builtInRecord, isRetiredMap, cycleStartHours, resolveBackdrop } = await loadShared();
       const entries = [];
       for (const file of readdirSync(mapsDir).filter((f) => f.endsWith('.json')).sort()) {
         const path = join(mapsDir, file);
@@ -54,12 +54,15 @@ export function mapIndexPlugin(mapsDir: string): Plugin {
         if (!r.ok || r.map.metadata.testOnly) continue;
         const md = r.map.metadata;
         const modes = playableModes(r.map);
+        const hour = cycleStartHours(r.map, resolveBackdrop(r.map).sky);
         entries.push({
           key: file.slice(0, -'.json'.length),
           // A retired map's description is left out (the menu's first download is on a budget, tools/ci/bundle-budget.mjs):
           // no card, template or list shows one (RETIRED_MAPS); the map's own file still carries it.
           metadata: { id: md.id, name: md.name, description: isRetiredMap(md.id) ? '' : md.description, author: md.author, recommendedPlayers: md.recommendedPlayers, ...(md.thumbnail ? { thumbnail: md.thumbnail } : {}), ...(md.tier === 'experimental' ? { tier: md.tier } : {}), // Its category (one, v51); none for retired maps, which no list shows.
-          ...(md.category && !isRetiredMap(md.id) ? { category: md.category } : {}) },
+          ...(md.category && !isRetiredMap(md.id) ? { category: md.category } : {}),
+          // The hour a match on it begins at, for Story's page; left out where that is by day (null: among the stars).
+          ...(hour !== null && hour >= 8 && hour < 17 ? {} : { hour }) },
           modes,
           // The most players each mode takes (the next-map vote leaves out maps too small for the people in a match).
           caps: modes.map((mode) => mapPlayerCaps(r.map, mode).max),
