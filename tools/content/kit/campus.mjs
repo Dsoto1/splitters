@@ -17,6 +17,7 @@ import { woodTone } from './crate.mjs';
 import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 import { clockFaceMesh } from './school.mjs';
+import { castPlate, classPhoto, letters, rollOfNames } from './keepsakes.mjs';
 import { face, stencil, stencilWidth } from './wear.mjs';
 
 const TAU = Math.PI * 2;
@@ -1166,6 +1167,12 @@ export function crestMesh(seed, size, g, look, level) {
   const metal = hex(look.metal ?? '#c9a23a');
   const silver = hex(look.silver ?? '#dcdcd4');
   const floor = g.form === 'floor';
+  if (g.form === 'plate') {
+    // A cast plate with raised letters (a hall's name, a dedication), as large as its lines need, its middle where a crest's is.
+    const [pw, ph] = g.plate ?? [1.1, 0.42];
+    castPlate(m, -pw / 2, pw / 2, h / 2 - ph / 2, h / 2 + ph / 2, -d / 2, d / 2 - 0.012, g.lines, look, level);
+    return plainCanvas(m, [0, m.P.length / 3]);
+  }
   // A drawing plane: (u, v) to 3D and the facing.
   let P;
   let want;
@@ -1352,7 +1359,7 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   const Z = d / 2;
   const baseH = g.base ?? 0.8;
   box(m, [-X, 0, -Z], [X, baseH, Z], tone, ['ny']);
-  box(m, [-X, h - 0.12, -Z], [X, h, Z], scale3(wood, 1.1), ['ny']);
+  box(m, [-X, h - 0.12, -Z], [X, h, Z], scale3(wood, 1.1), level >= 2 ? ['ny'] : []); // (its underside too: from below, the wall behind showed through it)
   if (level >= 2) {
     box(m, [-X, baseH, -Z], [X, h - 0.12, Z - 0.05], lining, ['ny']);
     return m;
@@ -1379,7 +1386,9 @@ export function trophyCaseMesh(seed, size, g, look, level) {
         box(m, [x - 0.08, y + 0.06, -Z + 0.09], [x + 0.08, y + 0.24, -Z + 0.095], col, []);
         continue;
       }
+      if (g.season && level === 0 && si === 1 && k < 2) continue;
       const s = 0.7 + r.next() * 0.6;
+      if (g.season && level === 0) box(m, [x - 0.05, y, -Z + 0.31], [x + 0.05, y + 0.035, -Z + 0.318], hex('#a9863f'), ['ny', 'nz']);
       const c = new Mesh();
       lathe(c, [[0.07 * s, 0], [0.06 * s, 0.04 * s], [0.02 * s, 0.06 * s], [0.018 * s, 0.14 * s], [0.06 * s, 0.17 * s], [0.09 * s, 0.26 * s], [0.085 * s, 0.27 * s]], level === 0 ? 8 : 5, () => col);
       for (let i = 0; i < c.P.length; i += 3) {
@@ -1389,6 +1398,23 @@ export function trophyCaseMesh(seed, size, g, look, level) {
       }
       append(m, c);
     }
+  }
+  if (g.season) {
+    // A season's shelf: the team's photograph in the middle, the pennant they won behind the cups over it, and what the case holds on a plate on its top.
+    const y = shelves[1];
+    const px = -0.48;
+    box(m, [px - 0.24, y, -Z + 0.1], [px + 0.24, y + 0.34, -Z + 0.115], hex('#3a2417'), ['nz']);
+    const from = m.P.length / 3;
+    classPhoto(m, px - 0.225, px + 0.225, y + 0.012, y + 0.328, -Z + 0.117, 11, look.year ?? '1953', level);
+    const [py0, py1, z] = [shelves[2] + 0.17, shelves[2] + 0.35, -Z + 0.045];
+    triN(m, [0.1, py0, z], [0.9, (py0 + py1) / 2, z], [0.1, py1, z], [0, 0, 1], hex(look.pennant ?? '#7a2730'));
+    quadN(m, [0.1, py0, z + 0.001], [0.15, py0 + 0.005, z + 0.001], [0.15, py1 - 0.005, z + 0.001], [0.1, py1, z + 0.001], [0, 0, 1], hex('#e6dcc2'));
+    // (Under the top rail, behind the front's own depth.)
+    const [ny, nz] = [h - 0.195, Z - 0.045];
+    quadN(m, [px - 0.32, ny, nz], [px + 0.32, ny, nz], [px + 0.32, ny + 0.075, nz], [px - 0.32, ny + 0.075, nz], [0, 0, 1], hex('#a9863f'));
+    if (level === 0) letters(m, 'ACADEMY TROPHIES', px, ny + 0.018, nz + 0.002, 0.04, hex('#2b1d12'), { centre: true });
+    // (No grain of the case's wood on paper, felt and brass.)
+    plainCanvas(m, [from, m.P.length / 3]);
   }
   return m;
 }
@@ -1451,14 +1477,23 @@ export function honoursMesh(seed, size, g, look, level) {
   const plate = (z, c) => quadN(m, [-pw / 2 + f, py + f, z], [pw / 2 - f, py + f, z], [pw / 2 - f, py + ph - f, z], [-pw / 2 + f, py + ph - f, z], [0, 0, 1], c);
   const plain = look.sitter === undefined;
   // The portrait: frame, canvas, the figure (shoulders and a head as plain shapes) or a painted officer.
-  const canvas = plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
-  if (!canvas) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
+  let paper = null;
+  if (g.roll) {
+    // A board of names in place of the portrait: a wooden frame, the names in gilt.
+    const wood = hex(look.wood ?? '#4a2c1a');
+    box(m, [-pw / 2, py, back], [pw / 2, py + ph, front - 0.02], wood, ['nz']);
+    if (level < 2) for (const [p, q] of [[[-pw / 2, py], [pw / 2, py + 0.05]], [[-pw / 2, py + ph - 0.05], [pw / 2, py + ph]], [[-pw / 2, py + 0.05], [-pw / 2 + 0.05, py + ph - 0.05]], [[pw / 2 - 0.05, py + 0.05], [pw / 2, py + ph - 0.05]]]) box(m, [p[0], p[1], front - 0.02], [q[0], q[1], front], scale3(wood, 1.2), ['nz']);
+    paper = m.P.length / 3;
+    rollOfNames(m, -pw / 2 + 0.05, pw / 2 - 0.05, py + 0.05, py + ph - 0.05, front - 0.018, look, level);
+  }
+  const canvas = g.roll || plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
+  if (!canvas && !g.roll) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
   if (level >= 2) {
-    if (!plain) plate(front + 0.002, dark);
+    if (!plain && !g.roll) plate(front + 0.002, dark);
     for (const s of [-1, 1]) box(m, [s * (w / 2) - (s > 0 ? 0.5 : 0), py + 0.15, back], [s * (w / 2) + (s < 0 ? 0.5 : 0), py + ph - 0.15, front - 0.02], bronze, ['nz']);
     return m;
   }
-  if (plain) {
+  if (plain && !g.roll) {
     plate(front + 0.002, dark);
     const zf = front + 0.004;
     const cx = 0;
@@ -1487,6 +1522,8 @@ export function honoursMesh(seed, size, g, look, level) {
       }
     }
   }
+  // (No wood grain on the names and the cast plaques.)
+  if (paper !== null) return plainCanvas(m, [paper, m.P.length / 3]);
   return canvas ? plainCanvas(m, canvas) : m;
 }
 
@@ -3130,6 +3167,15 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     ROW.forEach(([cx, w, h], i) => {
       const [x0, x1] = [cx - w / 2, cx + w / 2];
       solids.push([x0, 0, z0, x1, h, z0 + 0.05]);
+      if (g.pictures === 'classes') {
+        // A class photograph in a dark wooden frame, proud of the plain one it lies on.
+        const wood = hex(look.frame ?? '#3a2417');
+        box(m, [x0, 0, z0], [x1, h, z0 + 0.05], wood, ['nz']);
+        const f = 0.028;
+        if (level < 2) for (const [p, q] of [[[x0, 0], [x1, f]], [[x0, h - f], [x1, h]], [[x0, f], [x0 + f, h - f]], [[x1 - f, f], [x1, h - f]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.064], scale3(wood, 1.25), ['nz']);
+        classPhoto(m, x0 + f, x1 - f, f, h - f, z0 + 0.053, (g.first ?? 0) + i, (look.years ?? ['1949', '1962', '1931'])[i], level);
+        return;
+      }
       box(m, [x0, 0, z0], [x1, h, z0 + 0.05], hex('#cbbf9f'), ['nz', 'pz']);
       if (level < 2) for (const [p, q] of [[[x0, 0], [x1, 0.012]], [[x0, h - 0.012], [x1, h]], [[x0, 0.012], [x0 + 0.012, h - 0.012]], [[x1 - 0.012, 0.012], [x1, h - 0.012]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.068], gilt, ['nz']);
       // The canvas is painted at the single portrait's size and brought to this one's.

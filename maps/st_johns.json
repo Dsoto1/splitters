@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_7ql5bjlugtk5ws7g",
-      "revision": 175,
-      "contentHash": "sha256:1a8847e05b419b10ec8df6c4a62feffee47c2ae7ca2d4ad7a9c1fa5d1581d85a",
+      "versionId": "v_54gdjebyuzvhygzs",
+      "revision": 176,
+      "contentHash": "sha256:75a0ef2706a7c74fbda8afcd53c277952dbe2cfd6bcd21f329c5725b629c514e",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T20:54:52.034Z"
+      "releasedAt": "2026-12-27T21:07:08.941Z"
     },
     "category": "modern"
   },
@@ -13014,7 +13014,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_x35wjscuo8",
@@ -13043,7 +13044,7 @@
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "variant": 1,
+      "variant": 4,
       "tint": null
     },
     {
@@ -13087,7 +13088,8 @@
       "yaw": -1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 2
     },
     {
       "id": "prop_mdvdhgtjvl",
@@ -13130,7 +13132,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 3
     },
     {
       "id": "prop_fixt4jq7wy",
@@ -26365,7 +26368,8 @@
       "yaw": 3.142,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 2
     },
     {
       "id": "prop_rx8erecbd7",
@@ -32287,6 +32291,81 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "prop_vjtkxr0pnb",
+      "kind": "prop",
+      "position": [
+        -16,
+        3.01,
+        -67.813
+      ],
+      "model": "kit.sign.crest_wall",
+      "yaw": 0,
+      "scale": 1.5,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_uquzdevpx8",
+      "kind": "prop",
+      "position": [
+        32.262,
+        1,
+        -44.1
+      ],
+      "model": "kit.sign.crest_wall",
+      "yaw": -1.571,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_q5sqgdqrfy",
+      "kind": "prop",
+      "position": [
+        -105.03,
+        1.23,
+        -59.838
+      ],
+      "model": "kit.sign.crest_wall",
+      "yaw": 0,
+      "scale": 0.65,
+      "solid": true,
+      "tint": null,
+      "variant": 4
+    },
+    {
+      "id": "prop_l1z96keluy",
+      "kind": "prop",
+      "position": [
+        43.813,
+        3.22,
+        16
+      ],
+      "model": "kit.sign.crest_wall",
+      "yaw": -1.571,
+      "scale": 1.5,
+      "solid": true,
+      "tint": null,
+      "variant": 5
+    },
+    {
+      "id": "prop_cy1g7rrt8m",
+      "kind": "prop",
+      "position": [
+        15.5,
+        1,
+        -72.062
+      ],
+      "model": "kit.sign.crest_wall",
+      "yaw": 0,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null,
+      "variant": 6
     }
   ],
   "factions": [],
@@ -36814,7 +36893,7 @@
           "offices": "shut",
           "walls": "solid",
           "south": "meeting",
-          "pictures": "scenes"
+          "pictures": "classes"
         }
       }
     },
@@ -36848,7 +36927,7 @@
           "hall": "plain",
           "offices": "shut",
           "south": "registrar",
-          "pictures": "scenes"
+          "pictures": "classes_later"
         }
       }
     },
@@ -36865,7 +36944,7 @@
           "hall": "plain",
           "offices": "shut",
           "south": "records",
-          "pictures": "officers"
+          "pictures": "classes"
         }
       }
     },

@@ -290,6 +290,40 @@
             "item": "picture_row",
             "pictures": "scenes"
           }
+        },
+        {
+          "index": 2,
+          "name": "classes",
+          "seed": 44033,
+          "look": {
+            "years": [
+              "1949",
+              "1962",
+              "1931"
+            ]
+          },
+          "set": {
+            "item": "picture_row",
+            "pictures": "classes",
+            "first": 0
+          }
+        },
+        {
+          "index": 3,
+          "name": "classes_later",
+          "seed": 44034,
+          "look": {
+            "years": [
+              "1971",
+              "1958",
+              "1926"
+            ]
+          },
+          "set": {
+            "item": "picture_row",
+            "pictures": "classes",
+            "first": 5
+          }
         }
       ]
     },

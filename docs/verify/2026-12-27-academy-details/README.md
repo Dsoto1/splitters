@@ -9,9 +9,13 @@
 - **Almost no new prop either.** Everything takes the place of what hung or stood there; only the five name plates are added.
 - **Every name is made up:** ten names on the roll, the halls' own invented ones on the plates. None of a school, a person or a bot.
 
-**Nothing is on the map yet.** Pictures and numbers come from a copy. The pieces wait as [a patch](../../map-briefs/st_johns/patches/academy-details.patch), because the cadets' rooms and DeVarne's display halls would take them at once; the rest is the step list.
+**On the map since step 102** (27 December). The pictures and draws below come from a copy; the pieces and the list are the same.
 
 ![The details in place](sheet-details.jpg)
+
+![The other three name plates](sheet-plates.jpg)
+
+All five plates hang on plain wall: none over a window, a lamp or an arch. The nearest thing is the sill above Aldergrove's, 9 cm away.
 
 ## What there is
 
@@ -27,11 +31,11 @@ The painted officers, the lake, the ship and the lighthouse stay in the other co
 
 ## What it costs
 
-| | The placed map (step 98) | With the details | Limit |
+| | Before (step 101) | With the details | Limit |
 |---|---|---|---|
-| Props | 1,487 | 1,492 | 1,500 |
+| Props | 1,486 | 1,491 | 1,500 |
 | Kinds of prop | 120 | 120 | 120 |
-| Blocks, lights, paths | 2,980, 225, 63 | the same | 3,000, 256, 64 |
+| Blocks, lights, paths | 2,983, 225, 61 | the same | 3,000, 256, 64 |
 
 Draws, nobody else on the map, eight ways round from each of six places (48 views): today's build and map beside the build with the new pieces and the map with them, in turn. High was counted twice each:
 
@@ -59,4 +63,4 @@ To load: 14 files, 1.1 MB together; at the edges of a far view none of it is dra
 
 - `tools/content/kit/keepsakes.mjs`: the shared artwork. New looks of `kit.school.pictures`, `kit.sign.honours`, `kit.cabinet.trophy`, `kit.sign.crest_wall`, `kit.bed.bunk_chest`; the cadet room takes the last one.
 - Admin Bay: two more choices under "Corridor pictures"; its display hall and the entrance bay show the roll and the season's case.
-- [draft-academy-details.json](../../map-briefs/st_johns/draft-academy-details.json), SEED=259, 14 steps.
+- [steps-102-academy-details.json](../../map-briefs/st_johns/steps-102-academy-details.json), SEED=259, 14 steps.
