@@ -45,9 +45,9 @@ Draws and triangles with steps 94 to 96, nobody else on the map, the same build 
 |---|---|---|---|---|---|---|
 | Low | 176.9 | 178.0 | 322 | 323 | 954,000 | 958,000 |
 | Medium | 254.1 | 255.7 | 427 | 425 | 1,188,000 | 1,190,000 |
-| High | 332.6 | 337.4 | 539 | 536 | 1,583,000 | 1,593,000 |
+| High, counted twice each | 329.4 | 331.2 | 547 | 549 | 1,569,000 | 1,574,000 |
 
-No single view rises by more than 29 draws (High, `spawn_2925`). Two counts of the same map already differ by that much here and there.
+High stands here from four counts in turn with nothing else running (before 329.4 and 329.4, placed 331.6 and 330.8). A first count beside other work had given 332.6 and 337.4; that gap was the counting, not the map. What stays, 1.8 draws, is mostly at the chapel's own start (`spawn_2906`, 6.7 more), which looks at the new walk, its benches, shrubs and oak. Single views of the same map differ by up to 37 draws between two counts, so single views say little.
 
 ## Starts and routes
 
