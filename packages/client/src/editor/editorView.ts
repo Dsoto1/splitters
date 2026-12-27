@@ -35,6 +35,7 @@ import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
 import { BorderVisuals } from '../borderVisuals.ts';
 import { FoliageVisuals } from '../foliage.ts';
 import { ModelLibrary } from '../content/models.ts';
+import { nightSky, setLampPanes } from '../content/lampPanes.ts';
 import { PICKUP_HOVER, createPickupVisual } from '../game/pickupVisuals.ts';
 import { createPropNode, disposePropNode, orientProp } from '../game/propVisuals.ts';
 import { CityVisuals } from '../game/cityVisuals.ts';
@@ -492,8 +493,14 @@ export class EditorView {
    */
   previewSky(doc: MapDocument, hours: number | null | undefined, weather?: MapWeather): void {
     if (hours !== undefined) this.backdrop.previewTime(doc, hours);
+    this.lightLamps();
     this.showWeather(weather ? { ...doc, weather } : doc, true);
     this.weatherKey = '';
+  }
+
+  /** The street lamps' glass as in play: lit under a night or dusk sky (content/lampPanes.ts). */
+  private lightLamps(): void {
+    setLampPanes(this.scene, nightSky(this.backdrop.sky) ? 1 : 0);
   }
 
   /**
@@ -637,6 +644,7 @@ export class EditorView {
     if (doc.paths !== this.drawnPaths || bedded) this.drawPaths(doc, shown, bedded, regionTest(relaid));
     // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
     this.backdrop.build(shown, boxes);
+    this.lightLamps();
     this.breakMarks.update(boxes);
     this.showWeather(doc);
     this.border.update(shown, boxes, this.backdrop);

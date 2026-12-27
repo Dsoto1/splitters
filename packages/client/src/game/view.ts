@@ -219,6 +219,7 @@ import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline,
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { setCreatureGlow } from '../content/creatureGlow.ts';
+import { nightSky, setLampPanes } from '../content/lampPanes.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
 import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
@@ -2495,11 +2496,14 @@ export class GameView {
         border?.setNightGlow(k);
         this.scenario.setDayLamps(k);
         this.glowLights.setNight(k);
+        setLampPanes(this.scene, k);
       },
       calm: () => reduceFlashing(),
     };
     this.cycleDoc = doc;
+    // (A sky that stands still: the street lamps' glass is lit under a night or dusk one, as the backdrop's windows are.)
     if (cycle) this.dayCycle = new DayCycleView(this.cycleParts, cycle.start, cycle.minutes, doc);
+    else setLampPanes(this.scene, nightSky(this.weatherSky) ? 1 : 0);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
     // The match's own guns (its spawn guns, the weapon set's, what its pickups hold and may roll) load with it
     // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
