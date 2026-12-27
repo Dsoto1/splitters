@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import '@babylonjs/core/Engines/AbstractEngine/abstractEngine.renderPass';
 import { Scene } from '@babylonjs/core/scene';
-import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import { newMapDocument } from '@tiletrigger/shared';
 
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : k === 'measureText' ? () => ({ width: 100 }) : noop2d()), set: () => true });
@@ -31,14 +30,19 @@ afterEach(() => {
   for (const e of engines.splice(0)) e.dispose();
 });
 
-type Lists = SubMesh & { _drawWrappers: ({ dispose(now?: boolean): void } | undefined)[]; _currentMaterials: unknown[] };
+/** What this test looks at of the engine's SubMesh (private there). */
+interface Lists {
+  _drawWrappers: unknown[];
+  _currentMaterials: unknown[];
+  _getDrawWrapper(passId: number, create?: boolean): { dispose(now?: boolean): void };
+}
 /** MapMaker's view of a small map, and the sub-meshes it draws. */
 function maker() {
   const engine = new NullEngine();
   engines.push(engine);
   const view = new EditorView(engine);
   view.setMap(newMapDocument('Passes'), 0, true);
-  const parts = view.scene.meshes.flatMap((m) => (m.subMeshes ?? []) as Lists[]);
+  const parts = view.scene.meshes.flatMap((m) => (m.subMeshes ?? []) as unknown as Lists[]);
   expect(parts.length).toBeGreaterThan(5);
   return { engine, view, parts };
 }
@@ -61,7 +65,7 @@ describe('MapMaker’s meshes beside a Test', () => {
     const { engine, parts } = maker();
     const id = engine.createRenderPassId('its own shadows');
     const own = parts[0]!;
-    const drawn = own._getDrawWrapper(id, true) as unknown as { dispose(now?: boolean): void };
+    const drawn = own._getDrawWrapper(id, true);
     own._currentMaterials[id] = {};
     const gone = vi.spyOn(drawn, 'dispose');
     engine.releaseRenderPassId(id);
