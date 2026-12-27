@@ -325,6 +325,12 @@ export class Splats {
     const now = performance.now();
     this.budget.frame((now - this.lastFrame) / 1000, governor.level);
     this.lastFrame = now;
+    // An index past its time is made again for the next mark anyway: let go of it now, with the meshes made since (a
+    // player who came and went on this screen stayed in memory until somebody was hit).
+    if (this.receiverIndex && now - this.receiversAt >= RECEIVERS_MS) {
+      this.receiverIndex = null;
+      this.added.length = 0;
+    }
     // What earlier frames put off: at least one a frame, then while the frame's splat time lasts.
     for (let n = 0; this.waiting.length && (n === 0 || this.budget.room()); n++) {
       const w = this.waiting.shift()!;
