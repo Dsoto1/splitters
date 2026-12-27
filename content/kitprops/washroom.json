@@ -1,0 +1,181 @@
+{
+  "$comment": "Washroom pieces (tools/content/kit/washroom.mjs): two toilets, a wash basin on the wall, a shower for a corner, a kitchen sink in its cabinet, and two bathtubs. China, enamel and steel, plain (detail `glazed`: no picture on it; owner, 2026-11-24: no wood grain on the white body). Each has the size, the boxes and the cover of an old piece it can stand in for.",
+  "type": "washroom",
+  "props": [
+    {
+      "id": "kit.washroom.toilet",
+      "displayName": "Toilet",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): a toilet with its cistern, the lid down, a chrome lever; in white, in ivory with an oak-coloured seat, and in plain steel for a cell block. The size and the three boxes of the old Toilet (`prop.hm_toilet`); it stops a round as that one does (class concrete)." },
+      "size": [0.504, 0.8, 0.712],
+      "surface": "concrete",
+      "detail": "glazed",
+      "generator": {
+        "kind": "toilet",
+        "bowl": [[0, 0.128, 0.226, 0.03, 3], [0.03, 0.122, 0.22, 0.03, 2.8], [0.13, 0.106, 0.196, 0.034, 2.4], [0.22, 0.142, 0.222, 0.058, 2.2], [0.31, 0.194, 0.262, 0.08, 2.1], [0.385, 0.222, 0.282, 0.07, 2.1], [0.4, 0.222, 0.282, 0.07, 2.1]],
+        "deck": [0.172, 0.33, 0.41, -0.345, -0.1],
+        "trap": [0.092, 0.11],
+        "tank": [0.212, 0.234, 0.405, 0.742, -0.352, -0.146],
+        "cover": [0.252, 0.8, -0.356, -0.134],
+        "seat": [0.4, 0.446, 0.228, 0.264, 0.092],
+        "boxes": [[-0.2, 0, -0.3, 0.2, 0.5, 0.356], [-0.234, 0.3, -0.347, 0.234, 0.5, 0.356], [-0.252, 0.5, -0.356, 0.252, 0.8, -0.134]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64101, "look": { "china": "#e9e7e0", "seat": "#efede7", "metal": "#b9bec3" } },
+        { "index": 1, "name": "ivory", "seed": 64102, "look": { "china": "#e2d8bd", "seat": "#6f4526", "metal": "#b39a5c" } },
+        { "index": 2, "name": "steel", "seed": 64103, "look": { "china": "#a9afb3", "seat": "#8f969b", "metal": "#c3c8cc" } }
+      ]
+    },
+    {
+      "id": "kit.washroom.toilet_long",
+      "displayName": "Toilet, Long Bowl",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): the same toilet with a longer bowl on a broad stepped foot and a slim cistern, white with a black seat, ivory, steel. The size, the two boxes and the health of the old Toilet of the furniture pack (`prop.toilet`)." },
+      "size": [0.554, 0.8, 0.846],
+      "surface": "concrete",
+      "detail": "glazed",
+      "breakable": { "health": 40, "debris": "#c8c8d0" },
+      "generator": {
+        "kind": "toilet",
+        "bowl": [[0, 0.206, 0.318, 0.082, 3.4], [0.06, 0.206, 0.318, 0.082, 3.4], [0.085, 0.162, 0.266, 0.086, 2.8], [0.19, 0.156, 0.254, 0.09, 2.5], [0.28, 0.2, 0.29, 0.094, 2.3], [0.36, 0.262, 0.326, 0.094, 2.2], [0.385, 0.265, 0.328, 0.094, 2.2]],
+        "deck": [0.18, 0.31, 0.39, -0.4, -0.14],
+        "trap": [0.11, 0.09],
+        "tank": [0.222, 0.25, 0.385, 0.744, -0.412, -0.284],
+        "cover": [0.277, 0.8, -0.423, -0.268],
+        "seat": [0.385, 0.436, 0.268, 0.316, 0.107],
+        "boxes": [[-0.277, 0, -0.25, 0.277, 0.439, 0.423], [-0.269, 0.341, -0.423, 0.269, 0.8, -0.25]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64111, "look": { "china": "#e9e7e0", "seat": "#2b2c2e", "metal": "#b9bec3" } },
+        { "index": 1, "name": "ivory", "seed": 64112, "look": { "china": "#e2d8bd", "seat": "#e6ddc4", "metal": "#b39a5c" } },
+        { "index": 2, "name": "steel", "seed": 64113, "look": { "china": "#a9afb3", "seat": "#8f969b", "metal": "#c3c8cc" } }
+      ]
+    },
+    {
+      "id": "kit.washroom.basin",
+      "displayName": "Wash Basin",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): a broad basin hung on the wall, two taps with cross handles, a spout, a trap below; white, ivory with brass, steel. The size and the three boxes of the old Bathroom Sink (`prop.hm_bathroom_sink`), its rim at the same height." },
+      "size": [0.912, 0.95, 0.535],
+      "surface": "concrete",
+      "detail": "glazed",
+      "generator": {
+        "kind": "basin",
+        "body": [[0.475, 0.2, 0.06], [0.52, 0.288, 0.146], [0.6, 0.362, 0.202], [0.69, 0.412, 0.238], [0.775, 0.446, 0.262], [0.79, 0.456, 0.2675], [0.812, 0.456, 0.2675]],
+        "back": -0.2675,
+        "rim": 0.042,
+        "deck": -0.13,
+        "deep": [0.66, 0.2, 0.11],
+        "spout": [0.95, -0.185, -0.045],
+        "taps": 0.17,
+        "trap": [[0.49, 0.012], [0.15, 0.012], [0.068, -0.018], [0.033, -0.078], [0.068, -0.138], [0.15, -0.166], [0.268, -0.17], [0.31, -0.2], [0.318, -0.266]],
+        "pipe": 0.033,
+        "boxes": [[-0.1, 0, -0.268, 0.1, 0.95, 0.1], [-0.4, 0.4, -0.229, 0.4, 0.9, 0.268], [-0.456, 0.6, -0.229, 0.456, 0.9, 0]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64121, "look": { "china": "#e9e7e0", "metal": "#b9bec3" } },
+        { "index": 1, "name": "ivory", "seed": 64122, "look": { "china": "#e2d8bd", "metal": "#b39a5c" } },
+        { "index": 2, "name": "steel", "seed": 64123, "look": { "china": "#a9afb3", "metal": "#c3c8cc" } }
+      ]
+    },
+    {
+      "id": "kit.washroom.shower",
+      "displayName": "Shower",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): a shower for a corner, a tray with a kerb, an enamelled sheet in a slim frame on one side, a rail round the two open sides with its curtain drawn back, a head on its pipe at the wall; white, green with brass, steel. The size and the four boxes of the old Shower (`prop.hm_shower`); sheet and curtain hang where that one's curtain hung and stop every round as it did (class concrete). Its tray is as high as its box, where the old one's was drawn flat on the floor and a body stood 9 cm above it." },
+      "size": [1.176, 2.2, 1.174],
+      "surface": "concrete",
+      "detail": "glazed",
+      "generator": {
+        "kind": "showerstall",
+        "tray": [-0.39, 0.584, -0.583, 0.516, 0.1, 0.055],
+        "screen": [0.546, 0.588, -0.587, -0.055, 2.13, 0.026],
+        "rail": [2.186, 0.562, 0.562, 0.014],
+        "curtain": [-0.061, 0.08, 4, 0.13],
+        "pipe": [0.1, -0.57, 1.02, 2.06, 0.3],
+        "boxes": [[-0.39, 0, -0.505, 0.588, 0.1, 0.516], [0.538, 0.1, -0.587, 0.588, 2.2, 0.2], [0.5, 2.15, 0.2, 0.582, 2.2, 0.587], [-0.588, 2.15, 0.537, 0.5, 2.2, 0.587]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64131, "look": { "tray": "#e6e4dd", "screen": "#dfe1dd", "curtain": "#c9d6da", "metal": "#b9bec3" } },
+        { "index": 1, "name": "green", "seed": 64132, "look": { "tray": "#e2d8bd", "screen": "#7f9a83", "curtain": "#ece8da", "metal": "#b39a5c" } },
+        { "index": 2, "name": "steel", "seed": 64133, "look": { "tray": "#a9afb3", "screen": "#8f969b", "curtain": "#6f7c86", "metal": "#c3c8cc" } }
+      ]
+    },
+    {
+      "id": "kit.washroom.kitchen_sink",
+      "displayName": "Kitchen Sink",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): a steel sink let into the worktop of a narrow cabinet, a door and a drawer's front, a tap; white with a dark worktop, green with a pale one, walnut-coloured with a steel one. The size of the old Kitchen Sink (`prop.hm_kitchen_sink`), colliding as its box; its worktop is 6 cm higher, nearer to the counters it stands between." },
+      "size": [0.499, 0.95, 0.553],
+      "surface": "concrete",
+      "detail": "glazed",
+      "generator": { "kind": "sinkunit", "top": [0.86, 0.034, 0.018], "kick": [0.09, 0.05], "bowl": [0.178, -0.135, 0.19, 0.15], "tap": [0.95, -0.2, -0.07] },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 38 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64141, "look": { "door": "#e3e0d6", "top": "#4a4d50", "steel": "#aeb4b8", "metal": "#b9bec3" } },
+        { "index": 1, "name": "green", "seed": 64142, "look": { "door": "#7f9a83", "top": "#d9d2c0", "steel": "#aeb4b8", "metal": "#b39a5c" } },
+        { "index": 2, "name": "walnut", "seed": 64143, "look": { "door": "#6d4a2e", "top": "#9aa0a4", "steel": "#aeb4b8", "metal": "#b9bec3" } }
+      ]
+    },
+    {
+      "id": "kit.washroom.bathtub",
+      "displayName": "Bathtub",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): a bathtub built in behind panels, a broad rim, an oval hollow, two taps and a spout at one end; white, ivory with green panels, white with dark panels. The size of the old Bathtub of the furniture pack (`prop.bathtub`), colliding as its box." },
+      "size": [1.7, 0.6, 0.8],
+      "surface": "concrete",
+      "detail": "glazed",
+      "generator": {
+        "kind": "bathtub", "run": "x", "corner": 4, "panel": 0.5,
+        "outside": [[0, 0.035, 0.05], [0.05, 0.035, 0.05], [0.055, 0.018, 0.05], [0.5, 0.018, 0.05], [0.506, 0, 0.06], [0.548, 0, 0.06], [0.557, 0.008, 0.06]],
+        "keep": [[0, 3, 4, 6], [0, 3, 6]],
+        "creases": [[1, 2, 3, 4], [1], [1]],
+        "rim": 0.075,
+        "inside": [[0.53, 0.012, 0.26], [0.3, 0.05, 0.24], [0.17, 0.1, 0.2], [0.14, 0.16, 0.16]],
+        "tap": [-0.8, 0.6, 0.14], "drain": -0.52
+      },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 42 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64151, "look": { "enamel": "#ebe9e2", "panel": "#dcdad2", "metal": "#b9bec3" } },
+        { "index": 1, "name": "ivory", "seed": 64152, "look": { "enamel": "#e5dcc4", "panel": "#7f9a83", "metal": "#b39a5c" } },
+        { "index": 2, "name": "dark", "seed": 64153, "look": { "enamel": "#ebe9e2", "panel": "#3c4348", "metal": "#b9bec3" } }
+      ]
+    },
+    {
+      "id": "kit.washroom.bathtub_long",
+      "displayName": "Roll-Top Bathtub",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": { "1": "First version (27 December 2026): a long bathtub that stands free on its plinth, its rim rolled outward, taps at the far end; white, black outside, a deep green outside. The size of the old long Bathtub (`prop.hm_bathtub`), colliding as its box." },
+      "size": [0.957, 0.75, 2.321],
+      "surface": "concrete",
+      "detail": "glazed",
+      "generator": {
+        "kind": "bathtub", "run": "z", "corner": 5, "panel": 0.59,
+        "foot": [[0, 0.012, 0.24], [0.05, 0.012, 0.24], [0.057, 0.06, 0.21]],
+        "outside": [[0.03, 0.034, 0.24], [0.2, 0.028, 0.25], [0.59, 0.014, 0.26], [0.612, 0.001, 0.27], [0.64, 0, 0.27], [0.654, 0.012, 0.26]],
+        "keep": [[0, 2, 3, 5], [0, 2, 5]],
+        "creases": [[3], [], []],
+        "rim": 0.045,
+        "inside": [[0.62, 0.012, 0.25], [0.34, 0.03, 0.25], [0.16, 0.07, 0.24], [0.12, 0.13, 0.2]],
+        "tap": [-1.12, 0.75, 0.16], "drain": -0.8
+      },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 42 }],
+      "variants": [
+        { "index": 0, "name": "white", "seed": 64161, "look": { "enamel": "#ebe9e2", "panel": "#e2e0d8", "metal": "#b9bec3" } },
+        { "index": 1, "name": "black", "seed": 64162, "look": { "enamel": "#ebe9e2", "panel": "#26282a", "metal": "#b39a5c" } },
+        { "index": 2, "name": "green", "seed": 64163, "look": { "enamel": "#ebe9e2", "panel": "#2f4a3e", "metal": "#b39a5c" } }
+      ]
+    }
+  ]
+}
