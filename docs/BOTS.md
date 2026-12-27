@@ -294,12 +294,60 @@ to the spot gives up at once; each give-up on the same mount leaves it alone twi
 its vehicle doesn't fit (`FitCheck`), it stayed out of it, or got out short of the place, with a road round it open: at St.
 Jasper's, across the school, before a gap 3 m wide between an oak and the obstacle course. Now the check says where there was no
 room (`FitCheck.shut`), and the driver, boarding or just in, asks for the way that keeps off that place (`roundNarrow`:
-`NavWorld.findPathClear`), up to three times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
+`NavWorld.findPathClear`), up to five times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
 (`DRIVE_DETOUR`). At the wheel its route is looked for anew without the slow search between closed places; none found, it keeps
 to the one it has. The ways of that slow search are pulled tight from both ends now (`wayBetween`): over wide open ground their
 corners were the middles of far edges, 140 m where 104 do. On that drive the Troop Buggy arrives after 9.4 s and the Speeder after
-7 s (both got out after 1 s); the Hauler, 3.2 m wide, still finds its three tries used up among the orchard's trees.
-`test/vehicleRound.test.ts`.
+7 s (both got out after 1 s). `test/vehicleRound.test.ts`.
+
+**What still stopped a driver** (2026-12-27; `test/driverWays.test.ts`, each case red before). Every kind of vehicle on every map, sent
+from its stand to places 55 m away and more: 179 of 454 drives arrived. In the others the bot got out before a post, a flower
+bed or a house and walked, or went in circles. The causes, and what holds now:
+- **The thing in the way, not the place it was noticed from.** The check named the middle of the footprint that had no room, up
+  to a hull's length short of the post, and the way round kept off that. Now the box is halved till the thing itself is found
+  (`blockedAt`); ways keep off it by the vehicle's half width and a metre, and by more each time it is the same thing again
+  (`keepOff`). A driver remembers the last twelve (`NARROW_KEPT`), and at a look on its way tries two ways round (`NARROW_TRIES_ON`).
+- **Its own hull** isn't in its way (`withoutOwn`): the check runs over some ticks, while the vehicle drives on into the first
+  metres it looks at.
+- **The shorter of two searches** (`findPathClear`, `'shorter'`). Closing whole polygons of the navmesh shuts half a lawn for one
+  post: 79 m where 32 do. And a closed place counts at the height its polygon has there (`onPoly`): one at the bottom of a ditch
+  lay on "another level" than the polygon that spans it.
+- **The line its hull was checked on** (`drivenLine`). The check lets a hull pass up to 1.2 m beside the route, a person's, 0.8 m
+  from each corner; the driver kept to the route and hung on the post.
+- **What stopped it** (`bumpedInto`, `markBump`). A kerb or a flower bed is under the check's boxes (they begin 0.45 m over the
+  ground). A driver that has to back out marks the thing before its nose, looks for a way from where it is then, and holds still
+  till that one is checked; it went for its route's end as the crow flies, into the next thing.
+- **One way, till there is one 4 m shorter** (`KEEP_WAY`). With two ways round a post, as long as each other, it changed over at
+  every look, at 17 m/s, and hit the post between them.
+- **A corner it missed is behind it** (`nextPoint`): on along the leg it is beside by now, on its own level, with nothing in
+  between. It turned back at 24 m/s for the corner and circled it.
+- **What is parked in its way** (`FitCheck`'s `others`, `circlesRound`). Two checks leaned on each other: one lets a way pass that
+  has room up to 2.5 m beside it, and tells nobody; the other looks for the ground from 2.5 m up, and found a parked car's roof.
+  So ways led straight through whatever stood parked, and a hover bike blew up on a rover at 24 m/s. The ground under a parked
+  vehicle is now what it stands on, and ways go round the whole of it.
+- **It keeps to its way** (`aimAlong`, `roomTo`). It steered for the next corner from wherever it was, and went on from each 6 m
+  before it: across what the way goes round. Now it steers for a place on its way 0.7 s ahead (6 to 18 m), nearer where its hull
+  has no room straight to there, and a corner is cut only where there is room for that.
+- **It brakes for a bend it can't see round** (`keep`): as fast as it has room to look ahead, never under 8.6 m/s. At 31 m/s a
+  hover bike turns in 13 m.
+- **A road that led it into something is left** for 10 s (`offRoad`). A driver follows a road that runs its way, and a road's line
+  knows nothing of what stands on it: one of Iron Maw's goes into a hall, beside its door.
+- **A goal it can't drive to** (in a building) is driven up to, as far as it fits, if at most 30 m are left on foot
+  (`driveShort`, `WALK_ON`); it got out where it had got in.
+- **On water the water is its ground** (`MountView.afloat`). A craft was checked along the lake's bed, metres under its hull,
+  where every bank and wreck was a narrow place. And a hovercraft ashore takes the straight line to its goal only where nothing
+  stands in it (`openWay`); it took it wherever the way round was half as long again, into the houses.
+
+The same 454 drives now: 237 arrive (179 before), the whole trips with the rest on foot take 8,639 s (9,825; all on foot: 12,632),
+and a driver backs out 55 times (79). On the two maps with craft on water 16 of 36 arrive (7). Whole matches come out
+alike (played before the rule about roads was last changed): 24 on twelve maps with vehicles (tdm, 180 s) with 0.68 → 0.65 stuck times a bot and minute and 21.0 → 20.7 kills a minute,
+12 more on Iron Tide and Iron Maw with 14.6 → 15.0.
+
+Tried and left out: a person's way with its corners pushed out by a metre, and the coarse search's way wherever it is less than a
+tenth longer (fewer arrivals both); looking for room along a road before following it, and finer steps in looking ahead (no gain).
+Left: 124 of the 454 still end where a hull wouldn't fit, most of them within a second of the start, as before (a navmesh of their
+own for wide vehicles would be the answer); a Hauler between two posts side by side; at Coldwater Gulch's start by the parked gun
+jeep, and up Iron Maw's ramps, single drives go worse than before.
 
 **Tactical squads with a leader stood about or went back and forth.** Found
 by measuring (both teams: first contact, progress from the side's base to

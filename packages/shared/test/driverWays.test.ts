@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, TICK_RATE, horizontalDistance, initPhysics, newTerrain, pathLength, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import type { NavWorld } from '../src/nav/index.ts';
-import { FitCheck, bumpedInto, nextPoint, openWay, type FitPhysics, type MountView } from '../src/bots/vehicles.ts';
+import { FitCheck, aimAlong, bumpedInto, freshDrive, nextPoint, openWay, roomTo, steer, type FitPhysics, type MountView } from '../src/bots/vehicles.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -24,19 +24,24 @@ function yard(model: string, things: MapEntity[], floats = false): MapDocument {
   return { ...map, entities: [...map.entities, ...things, mount] };
 }
 
-type Mount = { pos: Vec3; index: number };
+type Mount = { pos: Vec3; index: number; health: number; def: { health: number } };
 
-/** A bot put at the wheel and sent to `goal`: when its vehicle came within 16 m of it (or -1), when it got out (or -1) and where, how near the vehicle came, when the bot itself stood there. */
+/** A vehicle parked at (x, z). */
+const parked = (model: string, x: number, z: number, yaw = 0) => ({ id: `parked_${x}_${z}`, kind: 'mount', position: [x, 0, z], model, yaw, faction: null, respawnSeconds: null }) as unknown as MapEntity;
+
+/** A bot put at the wheel and sent to `goal`: when its vehicle came within 16 m of it (or -1), when it got out (or -1), how near the vehicle came, when the bot itself stood there, and the worst share of health lost by a vehicle on the way. */
 function drive(map: MapDocument, seconds: number, goal = GOAL) {
   const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, respawnDelayTicks: 100_000 }, 2);
   const bot = match.addBot('bot', { ...CORE_BOT_PROFILES[3]!, exploration: 0, itemGreed: 0, tags: [] }, BOT_DIFFICULTIES.normal)! as Combatant;
   match.step();
-  const m = (match as unknown as { mounts: Mount[] }).mounts[0]!;
+  const { mounts } = match as unknown as { mounts: Mount[] };
+  // (The one at the start: the map's others are numbered before it.)
+  const m = mounts.find((x) => horizontalDistance(x.pos, START) < 1)!;
   bot.move = { pos: { x: m.pos.x + 2, y: 0, z: m.pos.z }, velY: 0, grounded: true };
   bot.bot!.onSpawn(0);
   expect((match as unknown as { enterMount(c: Combatant): boolean }).enterMount(bot)).toBe(true);
   const brain = bot.bot as unknown as { roamGoal: Vec3 | null };
-  const r = { there: -1, outAt: -1, near: Infinity, onFoot: -1 };
+  const r = { there: -1, outAt: -1, near: Infinity, onFoot: -1, hurt: 0 };
   for (let t = 0; t < TICK_RATE * seconds && r.onFoot < 0; t++) {
     brain.roamGoal = { ...goal };
     match.step();
@@ -44,6 +49,7 @@ function drive(map: MapDocument, seconds: number, goal = GOAL) {
     r.near = Math.min(r.near, horizontalDistance(m.pos, goal));
     if (r.there < 0 && r.near < 16) r.there = t / TICK_RATE;
     if (horizontalDistance(bot.move.pos, goal) < 3) r.onFoot = t / TICK_RATE;
+    for (const x of mounts) r.hurt = Math.max(r.hurt, 1 - x.health / x.def.health);
   }
   match.destroy();
   return r;
@@ -66,6 +72,36 @@ describe('a bot at the wheel with something in its way', () => {
     const r = drive(yard(model, Array.from({ length: 5 }, (_, i) => post(20 + (i - 2) * gap, 40, 0.6))), 25);
     expect(r.there).toBeGreaterThan(0);
     expect(r.there).toBeLessThan(11);
+  });
+
+  it.each([
+    ['hover_bike', 'a rover parked across its way', [parked('armored_rover', 20, 34)]],
+    ['gun_jeep', 'a tank parked across its way', [parked('tank', 20, 34, Math.PI / 2)]],
+    ['troop_buggy', 'a sled lower than its own bonnet', [parked('snow_sled', 20, 34)]],
+    ['hauler', 'three parked one behind the other', [parked('armored_rover', 20, 30), parked('tank', 20, 47), parked('gun_jeep', 20, 64)]],
+  ])('the driver of a %s goes round %s, and into none', (model, _what, things) => {
+    // (A ray from above took a car's roof for the ground: the way ran straight through it, and a hover bike blew up on a rover at 24 m/s.)
+    const r = drive(yard(model, things), 25);
+    expect(r.there).toBeGreaterThan(0);
+    expect(r.there).toBeLessThan(12);
+    expect(r.hurt).toBe(0);
+  });
+
+  it('the driver of a speeder brakes for a bend it cannot see round, with a tank parked beyond it', () => {
+    // (North along a wall, east at its end. Flat out it turns in 18 m, and went into the tank 9 m on.)
+    const r = drive(yard('speeder', [block('wall', 26, 30, 0.6, 4, 60), parked('tank', 24, 72)]), 25, { x: 90, y: 0, z: 62 });
+    expect(r.there).toBeGreaterThan(0);
+    expect(r.there).toBeLessThan(12);
+    expect(r.hurt).toBe(0);
+  });
+
+  it.each(['gun_jeep', 'hauler'])('the driver of a %s leaves a road that led it into a house', (model) => {
+    // (It backs out once, then goes its own way: there after 15 s at most. It drove into the house again and again.)
+    const map = yard(model, [block('house', 23, 50, 12, 6, 8)]);
+    const road = { id: 'road_1', name: 'Road', uses: ['road'], points: [[22, 0, 0], [22, 0, 50], [22, 0, 104]], closed: false, width: 10, style: 'dirt', lay: false } as unknown as NonNullable<MapDocument['paths']>[number];
+    const r = drive({ ...map, paths: [road] }, 25);
+    expect(r.there).toBeGreaterThan(0);
+    expect(r.there).toBeLessThan(17);
   });
 
   it.each(['troop_buggy', 'hauler'])('sent into a hut, the driver of a %s drives up to it and walks in', (model) => {
@@ -93,13 +129,13 @@ function inMatch(map: MapDocument, use: (w: { physics: FitPhysics; nav: NavWorld
   match.destroy();
 }
 
-describe("a driver's look at its way", () => {
-  /** The yard without a vehicle in it, and the numbers of a buggy (footprint 2.34 m by 4.56 m) at its start. */
-  const look = (things: MapEntity[], use: (w: { physics: FitPhysics }, m: Pick<MountView, 'pos' | 'yaw' | 'half' | 'routeHalfWidth'>) => void): void => {
-    const map = yard('troop_buggy', things);
-    inMatch({ ...map, entities: map.entities.filter((e) => e.kind !== 'mount') }, (w) => use(w, { pos: START, yaw: 0, half: [1.17, 0.8, 2.28], routeHalfWidth: 1.11 }));
-  };
+/** The yard without a vehicle in it, and the numbers of a buggy (footprint 2.34 m by 4.56 m) at its start. */
+function look(things: MapEntity[], use: (w: { physics: FitPhysics }, m: Pick<MountView, 'pos' | 'yaw' | 'half' | 'routeHalfWidth'>) => void): void {
+  const map = yard('troop_buggy', things);
+  inMatch({ ...map, entities: map.entities.filter((e) => e.kind !== 'mount') }, (w) => use(w, { pos: START, yaw: 0, half: [1.17, 0.8, 2.28], routeHalfWidth: 1.11 }));
+}
 
+describe("a driver's look at its way", () => {
   it('names the thing that stands in it, not the middle of where it would have stood', () => {
     look([block('wall', 23, 40, 6.4, 4, 0.4), block('west', 14, 40, 8, 4, 0.4)], ({ physics }, m) => {
       // (A gap 1.8 m wide between two walls: from 18 to 19.8.)
@@ -151,16 +187,49 @@ describe('a driver that missed a corner', () => {
 
   it('goes on along the way it is beside by now, not back to the corner', () => {
     // (12 m past the corner at (0, 40): the next leg is 6 m to its side.)
-    expect(nextPoint(corner, 1, at(10, 46), () => true)).toBe(2);
+    expect(nextPoint(corner, 1, at(10, 46), () => true, () => true)).toBe(2);
     // On the way to it still: the corner.
-    expect(nextPoint(corner, 1, at(0, 20), () => true)).toBe(1);
+    expect(nextPoint(corner, 1, at(0, 20), () => true, () => true)).toBe(1);
   });
 
   it('but not through a wall, nor to a leg on another level', () => {
-    expect(nextPoint(corner, 1, at(10, 46), () => false)).toBe(1);
-    expect(nextPoint(corner.map((p, i) => (i === 2 ? { ...p, y: 0 } : p)), 1, at(10, 46, 6), () => true)).toBe(1);
+    expect(nextPoint(corner, 1, at(10, 46), () => false, () => true)).toBe(1);
+    expect(nextPoint(corner.map((p, i) => (i === 2 ? { ...p, y: 0 } : p)), 1, at(10, 46, 6), () => true, () => true)).toBe(1);
     // (Afloat, over a way on the bed, that is its level.)
-    expect(nextPoint(corner.map((p) => ({ ...p, y: -4 })), 1, { ...at(10, 46), afloat: true }, () => true)).toBe(2);
+    expect(nextPoint(corner.map((p) => ({ ...p, y: -4 })), 1, { ...at(10, 46), afloat: true }, () => true, () => true)).toBe(2);
+  });
+});
+
+describe('a driver at a bend', () => {
+  const way = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 40 }, { x: 40, y: 0, z: 40 }];
+  const at = (x: number, z: number, speed = 20) => ({ pos: { x, y: 0, z }, speed }) as MountView;
+
+  it('cuts it where its hull has room, and else goes up to the corner', () => {
+    expect(nextPoint(way, 1, at(0, 35), () => true, () => true)).toBe(2);
+    expect(nextPoint(way, 1, at(0, 35), () => true, () => false)).toBe(1);
+    expect(nextPoint(way, 1, at(0, 38.5), () => true, () => false)).toBe(2);
+  });
+
+  it('steers for a place ahead on its way, from beside it too, and goes as fast as it sees', () => {
+    // (0.7 s ahead: 14 m at 20 m/s.)
+    expect(aimAlong(way, 1, at(3, 10), () => true)).toEqual({ to: { x: 0, y: 0, z: 24 }, keep: Infinity });
+    expect(aimAlong(way, 1, at(0, 36), () => true).to).toEqual({ x: 10, y: 0, z: 40 });
+    const blind = aimAlong(way, 1, at(0, 30), (to) => to.x === 0);
+    expect(blind.to).toEqual({ x: 0, y: 0, z: 37 });
+    expect(blind.keep).toBeCloseTo(10);
+  });
+
+  it('brakes when it goes faster than that', () => {
+    const go = (speed: number) => steer(freshDrive(), 0, { ...at(0, 30, speed), yaw: 0 }, { x: 0, y: 0, z: 37 }, 100, 10).forward;
+    expect([go(20), go(11), go(9)]).toEqual([-1, 0, 1]);
+  });
+
+  it('has room for its hull, not only for its middle', () => {
+    look([post(21, 20, 0.8)], ({ physics }, m) => {
+      expect(roomTo(physics, m, { x: 20, y: 0, z: 18 })).toBe(true);
+      expect(roomTo(physics, m, { x: 20, y: 0, z: 24 })).toBe(false);
+      expect(roomTo(physics, m, { x: 12, y: 0, z: 24 })).toBe(true);
+    });
   });
 });
 
