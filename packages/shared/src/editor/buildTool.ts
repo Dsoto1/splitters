@@ -199,7 +199,7 @@ export const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set i
  * move to it. `held`: its copies as the edit leaves them, in the map's order (default: as they are). `roofs`: those of
  * buildings merged into it (roofsKept).
  */
-function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[], roofs: readonly DressedRoofs[] = []): Result {
+export function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[], roofs: readonly DressedRoofs[] = []): Result {
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
@@ -667,10 +667,10 @@ function chain(doc: MapDocument, first: Result, next: (after: MapDocument) => Re
   return { command: { kind: 'batch', commands: [first.command, r.command] }, placement: r.placement };
 }
 
-const cloneBuilding = (b: BuildingData): BuildingData => structuredClone(b);
+export const cloneBuilding = (b: BuildingData): BuildingData => structuredClone(b);
 
 /** The building's storey at frame level z, made if it has none. */
-function storeyFor(b: BuildingData, z: number): BuildingStorey {
+export function storeyFor(b: BuildingData, z: number): BuildingStorey {
   let st = b.storeys.find((s) => s.z === z);
   if (!st) {
     st = { z, bays: [] };
@@ -1447,7 +1447,7 @@ export function ownEdge(doc: MapDocument, e: MapEdge, level: number, library: Se
 const edgeBays = ({ bay: [x, y], side }: MapEdge): [number, number][] => [[x, y], [x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]]];
 
 /** The building an edge is on (one of its two bays is the building's on that level), and the edge in its frame. */
-function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
+export function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
   const [dx, dy] = SIDE_DIRS[e.side];
   for (const [x, y, s] of [
     [e.bay[0], e.bay[1], e.side],

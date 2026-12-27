@@ -305,6 +305,7 @@ describe('change-based selection', () => {
       quadNight: ['blast', 'muzzle'],
       couch: ['couchjoin', 'couchjoin2', 'couchleave'],
       cover: ['loadfade', 'pausefade'],
+      marks: ['hitmarks', 'hitsplit'],
     };
     const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
     const at = runner.indexOf('const FLASHING_PARTS = {');

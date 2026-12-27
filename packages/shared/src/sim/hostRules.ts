@@ -5,10 +5,23 @@ import { limitsScale, mapPlayerCaps, suggestedLimits } from './matchSetup.ts';
 import { fireteamMode } from './fireteams.ts';
 import { MODE_LABELS, isTeamMode, isTwoTeamMode, mapCanRun, rulesForMap, rulesForMode, type GameMode, type MatchRules } from './rules.ts';
 
-/** Rules that aren't about the map or the mode: they stay as the host set them when the map changes. */
-const KEPT = ['teamAssign', 'hostTeam', 'bodySizes', 'characterStats', 'randomCharacters', 'emotes', 'aimAssist', 'botStyle', 'botCast', 'themedNames', 'killstreaks', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'squadSpawn', 'friendlyFire', 'weapons', 'classes', 'classLimit', 'vehicleDamage', 'gravity', 'fallDamage', 'lunar', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale'] as const;
+/**
+ * Rules that aren't about the map or the mode: they stay as the host set them when the map changes. The teams' names,
+ * colours and emblems are the host's for the match (absent: the map's own), so they stay too, through a free-for-all as well.
+ */
+const KEPT = ['teamAssign', 'hostTeam', 'bodySizes', 'characterStats', 'randomCharacters', 'emotes', 'aimAssist', 'botStyle', 'botCast', 'themedNames', 'killstreaks', 'powerupsOff', 'mixPickups', 'dropWeapons', 'akimbo', 'weaponSet', 'weather', 'dayCycle', 'squadSpawn', 'friendlyFire', 'weapons', 'classes', 'classLimit', 'vehicleDamage', 'gravity', 'fallDamage', 'lunar', 'headshots', 'ammo', 'reloads', 'wallPenetration', 'damageScale', 'healthScale', 'lethality', 'ballistics', 'teamNames', 'teamColors', 'teamEmblems'] as const;
 /** Kept too when the mode stays the same (they mean different things in different modes). */
-const SAME_MODE = ['scoreLimit', 'timeLimitSeconds', 'respawnDelayTicks', 'fortBuildSeconds', 'fortCombatSeconds', 'fortCycles', 'fortBudget', 'breakthroughPool', 'breakthroughSectorSeconds', 'breakthroughSwap', 'roulette', 'rouletteSignature', 'rouletteJackpots', 'rouletteStreakPick', 'rouletteRerolls', 'rouletteSwapOnKill', 'rouletteVariety', 'teamOutlines'] as const;
+const SAME_MODE = ['scoreLimit', 'timeLimitSeconds', 'respawnDelayTicks', 'flagReturnSeconds', 'hillSeconds', 'fortBuildSeconds', 'fortCombatSeconds', 'fortCycles', 'fortBudget', 'breakthroughPool', 'breakthroughSectorSeconds', 'breakthroughSwap', 'roulette', 'rouletteSignature', 'rouletteJackpots', 'rouletteStreakPick', 'rouletteRerolls', 'rouletteSwapOnKill', 'rouletteVariety', 'teamOutlines'] as const;
+/**
+ * Not simply carried over: the mode and the teams' sizes are worked out for the new map, leaders and fireteams stay where
+ * the mode has them, and what everyone spawns with, the pause between matches and the spawn protection are the mode's (no
+ * host sets them). A Story mission's own ending stays with its map.
+ */
+const OWN = ['mode', 'teamSizes', 'leaders', 'fireteams', 'startingWeapons', 'startingGrenades', 'intermissionTicks', 'spawnProtection', 'missionEnds'] as const;
+/** Every rule is in one of the three lists: a new one in none of them doesn't compile here (test/travelRules.test.ts says so too). */
+type AllSorted<Missing extends never> = Missing;
+export type UnsortedRules = AllSorted<Exclude<keyof MatchRules, (typeof KEPT)[number] | (typeof SAME_MODE)[number] | (typeof OWN)[number]>>;
+export const TRAVEL_RULES = { kept: KEPT, sameMode: SAME_MODE, own: OWN } as const;
 
 /** Teams in a mode's rules: two-team modes always two; others the sizes listed (two when none are). */
 export const teamCount = (rules: MatchRules): number => (!isTeamMode(rules.mode) ? 0 : isTwoTeamMode(rules.mode) ? 2 : Math.max(2, rules.teamSizes?.length ?? 2));
@@ -81,6 +94,16 @@ export function withPending(rules: MatchRules, pending: HostRulesPatch | null | 
   if (weaponSet) out.weaponSet = weaponSet;
   else if (weaponSet === null) delete out.weaponSet;
   return out;
+}
+
+/**
+ * Play again: the same match once more, on the same map in the same mode: `live`, the rules it plays by, with the host's
+ * changes saved for the next match (`pending`), and `fill`, its number of players. Never through rulesForTravel, which
+ * takes the map's own for all it doesn't carry over: a Story mission of 10 against 12 came back as 12 against 12, one of
+ * 14 against 14 as 6 against 6 (the map's usual most), a match you set up without its team names, colours or lethality.
+ */
+export function rulesForAgain(live: MatchRules, pending: HostRulesPatch | null | undefined, fill: number): { rules: MatchRules; fill: number } {
+  return { rules: { ...withPending(live, pending) }, fill: Math.max(0, fill) };
 }
 
 /** Classes don't mix with spears or discs only. */
