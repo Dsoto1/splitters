@@ -18,10 +18,13 @@ export class ArmorBreakWatch {
   private readonly hit = new Set<number>();
   /** Players already told for (one break, one sound: a shotgun's pellets are one hit). */
   private readonly told = new Set<number>();
+  /** Whose armour the last `event` that said true was about. */
+  readonly just: number[] = [];
 
   /** One event of a message at `simMs` (the same for every event of it); `me`: your slot. True: your round broke armour. */
   event(ev: GameEvent, me: number, simMs: number): boolean {
     if (ev.e !== 'hurt' && ev.e !== 'shot' && ev.e !== 'impact') return false;
+    this.just.length = 0;
     if (simMs !== this.at) {
       this.at = simMs;
       this.broke.clear();
@@ -46,6 +49,7 @@ export class ArmorBreakWatch {
   private pair(slot: number): boolean {
     if (!this.broke.has(slot) || !this.hit.has(slot) || this.told.has(slot)) return false;
     this.told.add(slot);
+    this.just.push(slot);
     return true;
   }
 }

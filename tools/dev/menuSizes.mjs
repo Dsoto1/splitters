@@ -16,7 +16,7 @@
 //   over        two labels, two controls, or a label and somebody else's control, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
-//   start       whether the main button (Start Match; on Change Mode, MATCH SETUP; on Characters, EQUIP) is in view without scrolling
+//   start       whether the main button (Start Match; on Change Mode, MATCH SETUP; on Characters, EQUIP; in Story, START MISSION) is in view without scrolling
 // (What isn't drawn doesn't count: a line below its box's edge, the letters that the dots at a line's end stand for, a − or +
 // that a drawn sign stands for. A bar that keeps its place at the window's edge lies over what scrolls under it, as it should.)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -128,7 +128,7 @@ async function look(isTouch) {
     if (c.contains(a.p) || a.in !== box || a.over !== over || (c.id && a.p.closest('label')?.htmlFor === c.id) || a.p.closest('label')?.contains(c)) continue;
     if (Math.min(a.r, r.right) - Math.max(a.l, r.left) > 0.5 && Math.min(a.b, r.bottom) - Math.max(a.t, r.top) > 2 && !c.closest('button')?.contains(a.p)) out.over.push(`${name(a.p)} on ${name(c)}`);
   }
-  const start = ['mode-take', 'arcade-start', 'char-choose'].map((id) => document.getElementById(id)).find(Boolean) ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
+  const start = ['mode-take', 'arcade-start', 'char-choose'].map((id) => document.getElementById(id)).find(Boolean) ?? [...document.querySelectorAll('.t-start')].reverse().find(shown) ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
   const s = start?.getBoundingClientRect();
   out.start = !s ? 'none here' : s.top >= 0 && s.bottom <= innerHeight + 1 ? 'in view' : `below (${Math.round(s.top)} of ${innerHeight})`;
   out.scrolls = [...document.querySelectorAll('#menu, #menu *')].filter((e) => shown(e) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`} ${e.clientHeight} of ${e.scrollHeight}`);

@@ -1574,9 +1574,30 @@ Kill
 Players should recognize these largely by **sound and shape**, not by reading text.
 
 As built (2026-11-17): **shield hit** is a hit on a player under spawn protection (its shield takes the round, no
-damage): a pale gold ring, round where every other marker is angular, and a high thin ping (the armour clank pitched
-up and softer). The client knows from the snapshot's `FX_PROTECTED` bit; no new event. **Critical / weak point**: the
-game has no weak points yet (no shielded enemies or vehicles with a weak spot), so there is no marker for it.
+damage) or on the face of a raised shield ("Shields that block"): a pale gold ring, round where every other marker is
+angular, and a ping. The client knows spawn protection from the snapshot's `FX_PROTECTED` bit; no new event.
+**Critical / weak point**: the game has no weak points yet (no shielded enemies or vehicles with a weak spot), so there
+is no marker for it.
+
+As built (owner, 2026-12-27): **one rule for the marker and the sound** (`game/hitKind.ts`): a shot was a shield's when
+a shield took every pellet that hit; else what got past it says what it was, a head before armour before the body.
+
+| What was hit | Its sound (all already in the game, synthesised in-house) |
+|---|---|
+| Body, a blow, a disc | a crisp tick (`ui.hit`) |
+| Head | a higher, metallic chime (`ui.hit.head`) |
+| Armour | a muted clank (`ui.hit.armor`) |
+| Armour break | the clank an octave down and a dry crack over it (below) |
+| Shield | a hollow ping: the clank lighter (×1.35) and the head's chime far down (×0.42, 1.76 kHz), ringing 0.2 s |
+| Kill | the crunch (section 22), climbing with kills in a row |
+
+**Nothing is said twice** (`game/hitCues.ts`; `SessionAudio.settle`, called when a message of the match is read to its
+end, so nothing waits): the hits in one message are one sound, for the most that was hit; pellets of a shot that land
+in a later message are heard only if they struck more than was said; **the shot that kills is told by the kill**, with
+no tick, clank or armour break under it (a head still chimes). A hit on somebody else is heard at once, however soon
+after a kill. In automatic fire the takes of a sound go up and down one by one, never the same twice (`PlayOptions.run`;
+the shield's ring keeps its one note: three notes over each other buzz); a hit by itself is always the first take. Each
+player on a shared screen hears their own. Tests: `packages/client/test/hitSounds.test.ts`.
 
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
 and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
@@ -3089,9 +3110,10 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 | Zulu Shield | 65 % | 120° | 0.55 × 1.45 (was 0.43 × 1.23, first 0.37 × 1.05) | hide; the least; a real isihlangu (owner, 2026-12-04) |
 
 - **Bots** raise a worn shield when a foe is within 25 m (`SHIELD_RAISE_REACH`, bots/brain.ts) and keep swinging.
-- **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood;
-  the shooter's hit marker is the shield marker; a melee blow on a shield likewise (`bl` on the melee event). Calm
-  under Reduce flashing as every impact is.
+- **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood
+  (`shieldWear.ts shieldStrikeSound`; until 2026-12-27 it sparked so but sounded as flesh); the shooter's hit marker is
+  the shield marker and their sound its ping (section 21); a melee blow on a shield likewise (`bl` on the melee event).
+  Calm under Reduce flashing as every impact is.
 - **Tests:** packages/shared/test/shieldBlock.test.ts (front blocked, side and behind not, splash not, riot above
   wooden, pellets, melee, the raised shape and speed, bots raise it). Pictures: docs/pictures/shields-fp.png,
   shields-bash.png, shields-fp-blades.png, shields-tp.png.

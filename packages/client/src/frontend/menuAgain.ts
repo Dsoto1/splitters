@@ -3,7 +3,8 @@ import { el } from './setupControls.ts';
 
 /**
  * A part of the menu that is a file of its own and did not come (docs/LOADING.md, "When a page of the menu doesn't load"): Characters, the Armory,
- * Story, Change Mode, Options' list of keys, and Profile's weapon table. In its place stand a sentence and one button, the same for all.
+ * Story, Change Mode, the Bots window, Match Setup's sectors and combat rules, Options' list of keys, and Profile's weapon table. In its place stand a
+ * sentence and one button, the same for all.
  * A press asks for the file again. A browser that keeps a failed import for as long as the page lives (Chromium 141 does, 159 doesn't) can't have it
  * that way: there the game is loaded anew and the menu opens the same page again, with what stood only in memory. Never by itself, and never while
  * the site doesn't answer: offline a reload would lose the page.
@@ -48,11 +49,12 @@ export function placeBefore(): object | null {
 
 /**
  * The sentence and its button. `what` did not load; `load` asks for it again, `open` shows it once it is there; `place`: where the menu is, for the
- * game loaded anew.
+ * game loaded anew; null over a match (the pause menu), which that would leave: there it is only asked for again. `id`: the button's, where another
+ * part may be missing on the same page.
  */
-export function didNotLoad(o: { what: string; load(): Promise<unknown>; open(): void; place(): object }): { line: HTMLElement; button: HTMLButtonElement } {
+export function didNotLoad(o: { what: string; load(): Promise<unknown>; open(): void; place: (() => object) | null; id?: string }): { line: HTMLElement; button: HTMLButtonElement } {
   const say = el('p', { class: 'hint d-note', role: 'alert', textContent: `${o.what} did not load: check your connection and try again.` });
-  const button = el('button', { type: 'button', class: 'primary d-chip on', id: 'load-again', textContent: 'Try again', title: 'If your browser can’t ask for it again, the game loads anew and comes back here' });
+  const button = el('button', { type: 'button', class: 'primary d-chip on', id: o.id ?? 'load-again', textContent: 'Try again', title: 'If your browser can’t ask for it again, the game loads anew and comes back here' });
   let asking = false;
   const ask = async () => {
     asking = true;
@@ -61,10 +63,10 @@ export function didNotLoad(o: { what: string; load(): Promise<unknown>; open(): 
     if (came) return o.open();
     // (Gone from the page meanwhile: the player is somewhere else, and stays there.)
     const wanted = () => button.isConnected;
-    if (!wanted() || (await loadAnew(o.place(), wanted))) return;
+    if (!wanted() || (o.place && (await loadAnew(o.place(), wanted)))) return;
     asking = false;
     button.textContent = 'Try again';
-    say.textContent = 'Still no connection. Nothing is lost here: check it and try again.';
+    say.textContent = o.place ? 'Still no connection. Nothing is lost here: check it and try again.' : 'Still not there. The match goes on without it.';
   };
   button.addEventListener('click', () => !asking && void ask());
   // (Enter held down since the press that opened the page is no answer to it.)

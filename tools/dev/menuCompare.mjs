@@ -52,11 +52,14 @@ export const SCREENS = {
   't-350': painted('core.t350', { desktop: 'selector-t-350.jpg' }),
   quartzanox: painted('core.crystalalien', { desktop: 'selector-quartzanox.jpg' }),
   armory: { ...ARMORY, desktop: 'armory.jpg' },
+  // (The first sector, nothing won; its mission's own map behind it, where the picture has a painting.)
+  story: { desktop: 'story.jpg', phone: 'story-mobile.jpg', open: ['#nav-story'], ready: '.t-panel', there: () => !!document.querySelector('.t-scene img')?.complete },
 };
 /** What the reference shows: the same match, the same player. */
 const STATE = {
   'cs.arcade': { map: 'sandgate', mode: 'core.tdm', bots: 15, skill: 'normal', scoreLimit: 120, minutes: 15, teams: [8, 8], scoreAuto: true, timeAuto: true },
   'tiletrigger.charFavs': ['core.crewpilot'],
+  'tiletrigger.quickPlay': { plays: 3 },
   'tiletrigger.career': { matches: 0, wins: 0, kills: 120, deaths: 0, shots: 0, hits: 0, headshots: 0, bestStreak: 0, seconds: 0, weaponKills: {}, points: 1700, modes: {}, weaponRounds: {}, history: [] },
 };
 const QUERY = '?test=1&look=core.aztecjaguar&name=Player%201';
