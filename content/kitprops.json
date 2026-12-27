@@ -59,7 +59,7 @@
       "stainedglass": 280000,
       "tenniscourt": 320000,
       "flatwagon": 170000,
-      "locomotive": 320000
+      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000
     },
     "triangles": {
       "crate": [
@@ -521,7 +521,7 @@
         5200,
         1120,
         400
-      ],
+      ], "passenger": [3900, 760, 180], "hopperwagon": [3000, 820, 190], "railtrack": [1240, 180, 64],
       "flatwagon": [
         2700,
         600,

@@ -1,5 +1,5 @@
 {
-  "$comment": "The railway (tools/content/kit/train.mjs; STEAM-TRAIN, 2026-12-28): a small steam locomotive and the flat wagon it pulls, in the place of the train kit's (docs/coordination/2026-12-23-old-packs-out-of-building.md): the same sizes, wheels and front the same way (-z), so that they fit where the old ones stand. MapMaker's Steam Train card runs on them. Our own shapes and colours; no marks, no text.",
+  "$comment": "The railway (tools/content/kit/train.mjs; STEAM-TRAIN, 2026-12-28): a small steam locomotive, the flat wagon it pulls, a passenger car, hopper wagons and the track (tools/content/kit/wagons.mjs), in the place of the train kit's (docs/coordination/2026-12-23-old-packs-out-of-building.md): the same sizes, wheels and front the same way (-z), so that they fit where the old ones stand. MapMaker's Steam Train card runs on them. Our own shapes and colours; no marks, no text.",
   "type": "train",
   "props": [
     {
@@ -49,6 +49,183 @@
         { "index": 0, "name": "red", "seed": 73021, "look": { "sill": "#6e2a22", "iron": "#2f3033", "steel": "#7f8184", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.35 } },
         { "index": 1, "name": "weathered", "seed": 73022, "look": { "sill": "#6d6152", "iron": "#3a3431", "steel": "#746c66", "wood": "#988d7b", "dark": "#5f564a", "rust": 0.8 } },
         { "index": 2, "name": "green", "seed": 73023, "look": { "sill": "#2b4a38", "iron": "#2f3033", "steel": "#7f8184", "wood": "#8f6c46", "dark": "#4e3724", "rust": 0.35 } }
+      ]
+    },
+    {
+      "id": "kit.train.passenger_car",
+      "displayName": "Passenger Car",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a boarded body with five windows a side and doors in both ends, an open platform at each end with its railing and steps, a clerestory along the roof; the flat wagon's trucks and couplers, wheels on y = 0. One can stand on the platforms and on the roof. It collides as 12 boxes."
+      },
+      "size": [3.113, 4.3, 6.779],
+      "surface": "wood",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "passenger",
+        "deck": 1.1,
+        "eave": 3.24,
+        "body": 2.36,
+        "boxes": [[-1.34, 0.72, -3.13, 1.34, 1.1, 3.13], [-1.16, 0, -3.03, 1.16, 0.8, -1.2], [-1.16, 0, 1.2, 1.16, 0.8, 3.03], [-0.12, 0.68, -3.3895, 0.12, 1.0, -3.209], [-0.12, 0.68, 3.209, 0.12, 1.0, 3.3895], [-1.36, 0.78, -2.38, 1.36, 3.24, 2.38], [-1.5565, 3.23, -3.23, 1.5565, 3.6, 3.23], [-0.8, 3.5, -2.6, 0.8, 4.3, 2.6], [-1.28, 1.1, -3.1, -0.34, 2.06, -3.0], [0.34, 1.1, -3.1, 1.28, 2.06, -3.0], [-1.28, 1.1, 3.0, -0.34, 2.06, 3.1], [0.34, 1.1, 3.0, 1.28, 2.06, 3.1]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 36 }, { "distance": 92 }],
+      "variants": [
+        { "index": 0, "name": "red", "seed": 73031, "look": { "paint": "#6e2a24", "trim": "#c9b58a", "sill": "#6e2a24", "iron": "#2b2c2f", "steel": "#85878a", "brass": "#b8862f", "wood": "#9a7850", "dark": "#5a4129", "roof": "#3a3633", "glass": "#24353d", "rust": 0.15 } },
+        { "index": 1, "name": "green", "seed": 73032, "look": { "paint": "#2d4a38", "trim": "#c2a45e", "sill": "#2d4a38", "iron": "#2b2c2f", "steel": "#85878a", "brass": "#b8862f", "wood": "#9a7850", "dark": "#5a4129", "roof": "#34383a", "glass": "#24353d", "rust": 0.15 } },
+        { "index": 2, "name": "yellow", "seed": 73033, "look": { "paint": "#b3853a", "trim": "#6e3a26", "sill": "#b3853a", "iron": "#2b2c2f", "steel": "#85878a", "brass": "#b8862f", "wood": "#9a7850", "dark": "#5a4129", "roof": "#4a3d33", "glass": "#24353d", "rust": 0.3 } }
+      ]
+    },
+    {
+      "id": "kit.train.hopper_wagon",
+      "displayName": "Hopper Wagon",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a tub of planks that opens upward, iron straps round it and an iron rail on its rim, on the flat wagon's frame and trucks, wheels on y = 0. Empty: one can stand in it, the rim is chest-high from inside to 2.1 m. It collides as 14 boxes."
+      },
+      "size": [3.116, 3.37, 7.012],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "hopperwagon",
+        "deck": 1.16,
+        "rim": 3.34,
+        "load": "none",
+        "boxes": [[-1.3, 0.75, -3.27, 1.3, 1.15, 3.27], [-1.16, 0, -3.06, 1.16, 0.8, -1.24], [-1.16, 0, 1.24, 1.16, 0.8, 3.06], [-0.12, 0.68, -3.506, 0.12, 1.0, -3.326], [-0.12, 0.68, 3.326, 0.12, 1.0, 3.506], [-1.13, 1.1, -2.72, 1.13, 1.23, 2.72], [-1.32, 1.15, -2.95, -1.08, 2.25, 2.95], [1.08, 1.15, -2.95, 1.32, 2.25, 2.95], [-1.558, 2.2, -3.226, -1.27, 3.37, 3.226], [1.27, 2.2, -3.226, 1.558, 3.37, 3.226], [-1.2, 1.15, -2.95, 1.2, 2.25, -2.68], [-1.2, 1.15, 2.68, 1.2, 2.25, 2.95], [-1.4, 2.2, -3.226, 1.4, 3.37, -2.88], [-1.4, 2.2, 2.88, 1.4, 3.37, 3.226]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 32 }, { "distance": 90 }],
+      "variants": [
+        { "index": 0, "name": "red", "seed": 73041, "look": { "sill": "#5e2a24", "iron": "#2f3033", "steel": "#7f8184", "wood": "#8c4a38", "dark": "#4b2620", "rust": 0.45 } },
+        { "index": 1, "name": "weathered", "seed": 73042, "look": { "sill": "#5f564b", "iron": "#3a3431", "steel": "#746c66", "wood": "#988d7b", "dark": "#5f564a", "rust": 0.85 } },
+        { "index": 2, "name": "green", "seed": 73043, "look": { "sill": "#2b4a38", "iron": "#2f3033", "steel": "#7f8184", "wood": "#4b6350", "dark": "#2c3d32", "rust": 0.45 } }
+      ]
+    },
+    {
+      "id": "kit.train.ore_wagon",
+      "displayName": "Ore Wagon",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a tub of planks that opens upward, iron straps round it and an iron rail on its rim, on the flat wagon's frame and trucks, wheels on y = 0. Heaped with ore, coal or broken stone. It collides as 8 boxes."
+      },
+      "size": [3.121, 4.28, 7.022],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "hopperwagon",
+        "deck": 1.16,
+        "rim": 3.34,
+        "load": "ore",
+        "boxes": [[-1.3, 0.75, -3.27, 1.3, 1.15, 3.27], [-1.16, 0, -3.06, 1.16, 0.8, -1.24], [-1.16, 0, 1.24, 1.16, 0.8, 3.06], [-0.12, 0.68, -3.506, 0.12, 1.0, -3.326], [-0.12, 0.68, 3.326, 0.12, 1.0, 3.506], [-1.3, 1.15, -2.92, 1.3, 2.25, 2.92], [-1.558, 2.2, -3.226, 1.558, 3.37, 3.226], [-1.2, 3.3, -2.6, 1.2, 3.9, 2.6]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 32 }, { "distance": 90 }],
+      "variants": [
+        { "index": 0, "name": "ore", "seed": 73051, "look": { "sill": "#5e2a24", "iron": "#2f3033", "steel": "#7f8184", "wood": "#8c4a38", "dark": "#4b2620", "rust": 0.45, "load": "#594232" } },
+        { "index": 1, "name": "coal", "seed": 73052, "look": { "sill": "#5f564b", "iron": "#3a3431", "steel": "#746c66", "wood": "#988d7b", "dark": "#5f564a", "rust": 0.85, "load": "#1d1c1e" } },
+        { "index": 2, "name": "stone", "seed": 73053, "look": { "sill": "#2b4a38", "iron": "#2f3033", "steel": "#7f8184", "wood": "#4b6350", "dark": "#2c3d32", "rust": 0.45, "load": "#8b857a" } }
+      ]
+    },
+    {
+      "id": "kit.train.timber_wagon",
+      "displayName": "Timber Wagon",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a tub of planks that opens upward, iron straps round it and an iron rail on its rim, on the flat wagon's frame and trucks, wheels on y = 0. Loaded with logs under two chains. It collides as 9 boxes."
+      },
+      "size": [3.124, 4.1, 7.029],
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "hopperwagon",
+        "deck": 1.16,
+        "rim": 3.34,
+        "load": "logs",
+        "boxes": [[-1.3, 0.75, -3.27, 1.3, 1.15, 3.27], [-1.16, 0, -3.06, 1.16, 0.8, -1.24], [-1.16, 0, 1.24, 1.16, 0.8, 3.06], [-0.12, 0.68, -3.506, 0.12, 1.0, -3.326], [-0.12, 0.68, 3.326, 0.12, 1.0, 3.506], [-1.3, 1.15, -2.92, 1.3, 2.25, 2.92], [-1.558, 2.2, -3.226, 1.558, 3.37, 3.226], [-1.35, 3.3, -3.0, 1.35, 3.5, 3.0], [-0.7, 3.4, -3.0, 0.7, 4.1, 3.0]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 32 }, { "distance": 90 }],
+      "variants": [
+        { "index": 0, "name": "red", "seed": 73061, "look": { "sill": "#5e2a24", "iron": "#2f3033", "steel": "#7f8184", "wood": "#8c4a38", "dark": "#4b2620", "rust": 0.45, "bark": "#4b382a", "cut": "#b08a5a" } },
+        { "index": 1, "name": "weathered", "seed": 73062, "look": { "sill": "#5f564b", "iron": "#3a3431", "steel": "#746c66", "wood": "#988d7b", "dark": "#5f564a", "rust": 0.85, "bark": "#4b382a", "cut": "#b08a5a" } },
+        { "index": 2, "name": "green", "seed": 73063, "look": { "sill": "#2b4a38", "iron": "#2f3033", "steel": "#7f8184", "wood": "#4b6350", "dark": "#2c3d32", "rust": 0.45, "bark": "#4b382a", "cut": "#b08a5a" } }
+      ]
+    },
+    {
+      "id": "kit.train.track",
+      "displayName": "Railway Track",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a straight piece of 10.4 m, two rails on sixteen sleepers with their plates and spikes; it joins its like end to end without a gap in the sleepers. The wheels of the kit's train stand on its rails. Nothing to stumble over: no collision."
+      },
+      "size": [2.6, 0.26, 10.4],
+      "surface": "metal",
+      "detail": "wood",
+      "collide": "none",
+      "generator": {
+        "kind": "railtrack",
+        "gauge": 0.85,
+        "ties": 16,
+        "tie": 0.24,
+        "rail": 0.13,
+        "head": 0.075
+      },
+      "lods": [{ "distance": 0 }, { "distance": 30 }, { "distance": 80 }],
+      "variants": [
+        { "index": 0, "name": "worn", "seed": 73071, "look": { "iron": "#4a3b33", "steel": "#8d8b88", "wood": "#7a6650", "dark": "#43372b", "rust": 0.8 } },
+        { "index": 1, "name": "tarred", "seed": 73072, "look": { "iron": "#40332d", "steel": "#8d8b88", "wood": "#4a4038", "dark": "#262120", "rust": 0.9 } }
+      ]
+    },
+    {
+      "id": "kit.train.track_narrow",
+      "displayName": "Narrow Track",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a short straight piece of narrow track, three sleepers; it joins its like end to end. No collision."
+      },
+      "size": [1.667, 0.25, 1.667],
+      "surface": "metal",
+      "detail": "wood",
+      "collide": "none",
+      "generator": {
+        "kind": "railtrack",
+        "gauge": 0.5,
+        "ties": 3,
+        "tie": 0.2,
+        "rail": 0.13,
+        "head": 0.07
+      },
+      "lods": [{ "distance": 0 }, { "distance": 24 }, { "distance": 60 }],
+      "variants": [
+        { "index": 0, "name": "worn", "seed": 73081, "look": { "iron": "#4a3b33", "steel": "#8d8b88", "wood": "#7a6650", "dark": "#43372b", "rust": 0.8 } },
+        { "index": 1, "name": "tarred", "seed": 73082, "look": { "iron": "#40332d", "steel": "#8d8b88", "wood": "#4a4038", "dark": "#262120", "rust": 0.9 } }
+      ]
+    },
+    {
+      "id": "kit.train.rails",
+      "displayName": "Bare Rails",
+      "category": "Trains & Rail",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: two bare rails for a mine cart, 6 m, to lie on a floor of its own. No collision."
+      },
+      "size": [1.05, 0.15, 6],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "collide": "none",
+      "generator": {
+        "kind": "railtrack",
+        "gauge": 0.47,
+        "ties": 0,
+        "tie": 0,
+        "rail": 0.15,
+        "head": 0.075
+      },
+      "lods": [{ "distance": 0 }, { "distance": 24 }, { "distance": 60 }],
+      "variants": [
+        { "index": 0, "name": "worn", "seed": 73091, "look": { "iron": "#4a3b33", "steel": "#8d8b88", "wood": "#7a6650", "dark": "#43372b", "rust": 0.8 } }
       ]
     }
   ]
