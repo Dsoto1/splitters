@@ -1213,9 +1213,10 @@ export class FrontEnd {
   ];
 
   /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
-  homeArt(): { src: string; name: string } {
+  homeArt(): { src: string; name: string; face: number; beside?: boolean } {
     const face = CHARACTER_ART[this.look] ? this.look : HOME_LOOK;
-    return { src: `${import.meta.env.BASE_URL}art/characters/${CHARACTER_ART[face]!.backdrop}`, name: this.lookName(face) };
+    const art = CHARACTER_ART[face]!;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${art.backdrop}`, name: this.lookName(face), face: art.face, beside: art.beside };
   }
 
   private home(): HTMLElement {

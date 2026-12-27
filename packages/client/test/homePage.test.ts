@@ -22,7 +22,7 @@ const open = (o: Partial<HomeOptions> = {}, picking = false): HomePage => {
   shown = module.home({
     entries: ENTRIES,
     kept,
-    art: { src: 'balam.webp', name: 'Balam Nightclaw' },
+    art: { src: 'balam.webp', name: 'Balam Nightclaw', face: 72 },
     player: () => ({ name, level: 4, picture: Promise.resolve('me.webp'), open: acts.profile }),
     account: () => account,
     options: acts.options,
@@ -249,6 +249,10 @@ describe('who plays, the match one press away, what is said once', () => {
     expect(words($('.h-start'))).toBe('Start Team Deathmatch8v8 · vs bots');
     // (How many letters the map's name has: a long one is set smaller, home.css.)
     expect($('.h-map').style['--h-letters']).toBe('8');
+    // (Where the face ends in the painting; and one that a phone's title would lie over is moved beside it.)
+    expect([$('.h-art').className, $('.h-art').style['--h-face']]).toEqual(['h-art', '72']);
+    open({ art: { src: 'badger.webp', name: 'Badge Burrows', face: 78, beside: true } });
+    expect([$('.h-art').className, $('.h-art').style['--h-face']]).toEqual(['h-art h-beside', '78']);
   });
 
   it('who plays is drawn again as the profile arrives, and nothing else is; what the account wants stands in the level’s place', () => {

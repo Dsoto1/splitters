@@ -1,5 +1,5 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `mirror`: the painting has its figure at the left, and every picture made of it is the other way round, because Home's list stands there (nothing may be written on it); its crops are those of the turned picture. `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `beside`: on an upright phone Home's title would lie over the face: Home shows the painting further left there, so that the face stands beside the title. `mirror`: the painting has its figure at the left, and every picture made of it is the other way round, because Home's list stands there (nothing may be written on it); its crops are those of the turned picture. `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
   "packs": {
     "astra-character-art": {
       "id": "astra-character-art",
@@ -167,7 +167,8 @@
       "mirror": true,
       "grid": [64.59, 43.31, 205],
       "backdrop": [98.77, 100.0, 152],
-      "phone": [100.0, 100.0, 156]
+      "phone": [100.0, 100.0, 156],
+      "beside": true
     },
     "core.cheetah": {
       "pack": "astra-paintings",
@@ -181,7 +182,8 @@
       "sha256": "677f2401b3898b32008dd023b8139b8654418675700ef75f9aed4aa2969f6d45",
       "grid": [71.73, 46.61, 334],
       "backdrop": [86.39, 64.69, 237],
-      "phone": [91.5, 59.95, 228]
+      "phone": [91.5, 59.95, 228],
+      "beside": true
     },
     "core.darkastronaut": {
       "pack": "astra-paintings",
@@ -203,7 +205,8 @@
       "sha256": "b21595c27f03d0c7b263373d71a89f3f5bfed80bf8a56b2fd0f78845c26ea475",
       "grid": [58.63, 42.72, 281],
       "backdrop": [82, 92, 168],
-      "phone": [87.92, 65.84, 178]
+      "phone": [87.92, 65.84, 178],
+      "beside": true
     },
     "core.karen": {
       "pack": "astra-paintings",
