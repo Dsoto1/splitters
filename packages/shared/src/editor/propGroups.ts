@@ -4,6 +4,7 @@
  * the family `groups`, in the same library, and shipped in content/setpieces/groups.json; never placed as a set piece.
  * Its frame: its middle on the origin, its floor at 0, facing +Z, its back at −d/2.
  */
+import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { envHalfSize, yawXZ, type WorldBox } from '../map/geometry.ts';
@@ -32,6 +33,12 @@ const LARGEST = 32;
 const HOLDS: ReadonlySet<MapEntity['kind']> = new Set(['prop', 'block', 'door', 'ladder', 'light']);
 const HELD = 'props, blocks, doors, ladders and lights';
 const QUARTER = Math.PI / 2;
+
+/** Why things of the two old asset packs go into no group, and none is put down with them (content/legacy-packs.json; null: none among them). */
+function oldPackIn(things: readonly MapEntity[]): string | null {
+  const old = [...new Set(things.flatMap((e) => (e.kind === 'prop' && LEGACY_PACK_PROPS.includes(e.model) ? [getProp(e.model)?.displayName ?? e.model] : [])))];
+  return old.length ? `${old.join(', ')}: from an old asset pack we no longer build with. Take a piece of ours` : null;
+}
 
 const round4 = (v: number) => Math.round(v * 10000) / 10000 + 0;
 const round3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
@@ -126,6 +133,8 @@ export function placePropGroupCommand(
   if ((doc.groups?.length ?? 0) >= MAX_MAP_GROUPS) return { error: FULL };
   const { things, stood } = made(def, doc, library, catalog);
   if (things.length < 2) return { error: `${def.displayName} holds fewer than two things` };
+  const old = oldPackIn(things);
+  if (old) return { error: old };
   let there = propGroupAt(doc, def, at, library, catalog);
   if (doc.terrain && opts.settle !== false) there = putPastedDown(expandSetPieces(doc, library, catalog).map, things, there, stood, at.position[1], new Map(), catalog);
   const { entities } = freshCopies({ tiles: [], entities: there, setPieces: [] });
@@ -206,6 +215,8 @@ export function propGroupFromSelection(
   if (others.length) return { error: `a prop group holds ${HELD}: leave out the ${others.join(', ')}` };
   const things = heldIn(doc, sel);
   if (things.length < 2) return { error: 'select two things or more to save them as a prop group' };
+  const old = oldPackIn(things);
+  if (old) return { error: old };
 
   const facing = opts.facing ?? propGroupBack(doc, sel, library, catalog);
   const { x0, x1, z0, z1 } = extent(things, facing);

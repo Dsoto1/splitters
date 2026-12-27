@@ -22,6 +22,9 @@ export function checkSetPiecePlacement(doc: MapDocument, placements: readonly Se
   return checkLayout(doc, { setPieces: placements }, ignoreIds, catalog, library);
 }
 
+/** A prop group (propGroups.ts) is no set piece, though it is kept as one is. */
+const asThings = (def: Pick<SetPieceDefinition, 'displayName'>) => `${def.displayName} is a prop group: its things go on the map themselves, not as a set piece`;
+
 /** Place a set piece as one: anchored at cell (x, y) on level z, turned, mirrored, themed by a role pack (or the map's theme). */
 export function placeSetPieceCommand(
   doc: MapDocument,
@@ -32,6 +35,8 @@ export function placeSetPieceCommand(
   rotation: Rotation = 0,
   opts: { mirror?: boolean; pack?: string; overrides?: SetPiecePlacement['overrides']; catalog?: TileCatalog; library?: SetPieceLibrary } = {},
 ): { command: EditCommand; placement: SetPiecePlacement } | { error: string } {
+  const def = piecesFor(doc, opts.library ?? builtInSetPieces()).get(piece);
+  if (def?.family === 'groups') return { error: asThings(def) };
   const placement: SetPiecePlacement = { id: newId('setpiece'), piece, x, y, z, rotation, mirror: !!opts.mirror, ...(opts.pack ? { pack: opts.pack } : {}), ...(opts.overrides ? { overrides: opts.overrides } : {}) };
   const check = checkSetPiecePlacement(doc, [placement], [], opts.catalog, opts.library);
   if (!check.ok) return { error: check.reason };
@@ -159,7 +164,7 @@ export function replaceTilesWithSetPieceCommand(doc: MapDocument, tile: string, 
 /** Put a set piece of the map's own (one saved from a selection) into the map, so placements of it play anywhere. */
 export function addSetPieceDefCommand(doc: MapDocument, def: SetPieceDefinition): EditCommand | { error: string } {
   if (!def.id.startsWith('local.')) return { error: `a map's own set piece is named local.<name> (not ${def.id})` };
-  if (def.family === 'groups') return { error: `${def.displayName} is a prop group: its things go on the map themselves, not as a set piece` };
+  if (def.family === 'groups') return { error: asThings(def) };
   const before = doc.setPieceDefs ?? null;
   const rest = (before ?? []).filter((d) => d.id !== def.id);
   return { kind: 'setSetPieceDefs', before, after: [...rest, def] };
