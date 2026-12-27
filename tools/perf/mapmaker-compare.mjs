@@ -11,11 +11,10 @@
 //   KINDS=wall,move,build,save,save1   which: breakable walls on a set piece, the last set piece moved a cell and back,
 //                an opening on a one-bay building with the Build tool, the Structure Designer's Save of a one-bay house
 //                (a basement and an upper room added) with 10 linked copies, undone and done again on the map, and the
-//                same Save with one copy (a diagnostic: what a Save costs whatever the copies). And three for what one
+//                same Save with one copy (a diagnostic: what a Save costs whatever the copies). And two for what one
 //                linked copy has otherwise (Only this copy, map format 80; docs/MAPMAKER_BLOCKS.md 9), not in the default:
-//                one (a wall of one of the ten copies, undone and done again), save5 (the Save with five of the ten
-//                different), apart (one of 100 copies that all differ, or as many as the map has room for) and
-//                save100 (the Save with those)
+//                one (a wall of one of the ten copies, undone and done again) and save5 (the Save with five of the ten
+//                different)
 //   MAP="…"      the map as the Open dialog lists it (default St. Jasper's)
 //   OUT=<file>   every sample as JSON;  PROFILE=<prefix>  a CPU profile of each edit of the first pass
 //   SHOTS=<prefix>  a picture of the view after each kind (the first pass)
@@ -257,7 +256,7 @@ async function pass(label, url, n) {
         },
         even,
       );
-    if (['build', 'save', 'save1', 'one', 'save5', 'apart', 'save100'].some((k) => KINDS.includes(k))) {
+    if (['build', 'save', 'save1', 'one', 'save5'].some((k) => KINDS.includes(k))) {
       const spot = await page.evaluate(openGround);
       if (!spot) throw new Error('no open ground found for a room');
       await page.evaluate(([x, z]) => {
@@ -288,7 +287,6 @@ async function pass(label, url, n) {
         ['save1', 1, 0],
         ['save', 10, 0, 'one'],
         ['save5', 10, 5],
-        ['save100', 100, 100, 'apart'],
       ]) {
         if (!KINDS.includes(kind) && !(alone && KINDS.includes(alone))) continue;
         const has = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.seat && p.ground === 'fit').length || 1);
@@ -344,7 +342,7 @@ for (let n = 0; n < PASSES; n++) {
 console.log(`\n${MAP} · ${PASSES} passes of ${ROUNDS} · throttle ${THROTTLE || 'none'} · refresh, ms: median (10th to 90th percentile, all samples) · of which setMap · each pass's median`);
 for (const kind of KINDS) {
   // (A Save's undo puts the simpler house back and its redo the bigger one: apart, and together as the gate takes them.)
-  const parts = kind.startsWith('save') || kind === 'one' || kind === 'apart' ? [['undo', 0], ['redo', 1], ['both', null]] : [['', null]];
+  const parts = kind.startsWith('save') || kind === 'one' ? [['undo', 0], ['redo', 1], ['both', null]] : [['', null]];
   for (const [name, odd] of parts)
     for (const [label] of builds) {
       const runs = (all[label][kind] ?? []).map((rows) => rows.filter((_, i) => odd === null || i % 2 === odd));
