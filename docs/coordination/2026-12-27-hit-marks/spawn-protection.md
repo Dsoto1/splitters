@@ -59,7 +59,9 @@ One gap, as the marks have it: in a big match a player far off is held back from
 is drawn as an ordinary hit.
 
 Seen in a real match (offline, Mercy Ward): `protected-hit.jpg`, one row each for a pistol round, a nail and a blade; left to
-right without and with protection 2 frames after it lands, then the same 6 frames after. (Drops on the floor beside a protected
-player are from the hit before.) With two players on the screen, the second shooting the first: ring and no blood under
+right without and with protection 2 frames after it lands, then the same 6 frames after. The pistol fires in the match; the nail's
+landing and the blade's blow are handed to it as messages. A nail puts no mark on the crosshair in either case: a projectile's
+landing never has, on main neither. (Drops on the floor beside a protected player are from hits before; the green crosses are the
+healing look, from the test setting their health back.) With two players on the screen, the second shooting the first: ring and no blood under
 protection, ticks and blood without. `four-views.jpg`: the marks in one of four views of a 1280 × 720 screen, 640 × 360, at its real
 size: body, head; armour, its break; shield, kill. The aiming point stays clear in each.
