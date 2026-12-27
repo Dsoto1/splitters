@@ -6,8 +6,8 @@
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm, sub } from '../env/mesh.mjs';
-import { Mesh, bar, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
-import { fan, fill, ringAt, skin, tube } from './vessel.mjs';
+import { Mesh, bar, bare, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { along, fan, fill, ringAt, skin, tube } from './vessel.mjs';
 
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -475,6 +475,9 @@ function patch(m, points, n, colour) {
 
 /** A sawn face: `rim` its outline round `mid`, bark at the edge, then the paler sapwood and the darker heart in two rings. */
 function sawn(m, rim, mid, n, look, { rings = [0.93, 0.45], tone = 1 } = {}) {
+  bare(m, () => sawnFace(m, rim, mid, n, look, rings, tone)); // (no plank's grain runs over it)
+}
+function sawnFace(m, rim, mid, n, look, rings, tone) {
   const [pale, heart, crack] = [hex(look.cut), hex(look.heart), hex(look.crack)];
   const at = (k) => rim.map((p) => [0, 1, 2].map((j) => mid[j] + (p[j] - mid[j]) * k));
   const loops = [rim, ...rings.map(at)];
@@ -513,7 +516,7 @@ export function stumpMesh(seed, size, g, look, level) {
     const rad = R * (k * ridge + 0.2 * spread * toe(a));
     return [Math.cos(a) * rad, y + (q === prof.length - 1 && level === 0 ? slant(a) : 0), Math.sin(a) * rad];
   }));
-  skin(m, P, (p, n, b, c) => col(p, n, c), { wrap: true });
+  skin(m, P, (p, n, b, c) => col(p, n, c), { wrap: true, lay: (row, c) => [prof[row][1], (c / sides) * 2 * Math.PI * R * 0.75] });
   if (look.scars && level === 0) scars(m, P.slice(1), 18, r, hex(look.crack));
   const top = P[P.length - 1];
   const mid = [0, g.cut + 0.004, 0];
@@ -530,7 +533,7 @@ export function stumpMesh(seed, size, g, look, level) {
     const base = (u, v) => [c * (rad + v) - s * u, g.cut - 0.012, s * (rad + v) + c * u];
     const tip = [c * (rad + 0.004), tall, s * (rad + 0.004)];
     const B = [base(-half, -0.018), base(half, -0.018), base(half * 0.8, 0.026), base(-half * 0.8, 0.026)];
-    for (let e = 0; e < 4; e++) { const [p, q] = [B[e], B[(e + 1) % 4]]; const o = [(p[0] + q[0]) / 2 - c * (rad + 0.004), 0.05, (p[2] + q[2]) / 2 - s * (rad + 0.004)]; triN(m, p, q, tip, o, (v) => (e === 2 ? col(v, null, 1) : mix3(heart, pale, clamp01(0.35 + (v[1] - g.cut) * 4)))); }
+    for (let e = 0; e < 4; e++) along(m, [0, 1, 0], () => { const [p, q] = [B[e], B[(e + 1) % 4]]; const o = [(p[0] + q[0]) / 2 - c * (rad + 0.004), 0.05, (p[2] + q[2]) / 2 - s * (rad + 0.004)]; triN(m, p, q, tip, o, (v) => (e === 2 ? col(v, null, 1) : mix3(heart, pale, clamp01(0.35 + (v[1] - g.cut) * 4)))); });
   }
   return fill(m, size);
 }
@@ -557,7 +560,7 @@ export function logMesh(seed, size, g, look, level) {
     const k = swell[q] * (level === 0 ? (i % 2 ? 0.955 : 1.01) * wob[i] : 1);
     return [Math.cos(a) * rx * k, Math.max(0, ry + Math.sin(a) * ry * k * (Math.sin(a) < -0.7 ? 1.02 : 1)), z * d];
   }));
-  skin(m, P, (p, n, b, c) => col(p, n, c), { wrap: true });
+  skin(m, P, (p, n, b, c) => col(p, n, c), { wrap: true, lay: (row, c) => [zs[row] * d, (c / sides) * 2 * Math.PI * ry] });
   if (look.scars && level === 0) scars(m, P, 34, r, hex(look.crack));
   for (const [q, s] of [[0, -1], [zs.length - 1, 1]]) sawn(m, P[q], [r.jitter(0.02), ry * 1.03, zs[q] * d], [0, 0, s], look, { rings: level === 0 ? [0.92, 0.46] : level === 1 ? [0.92] : [] });
   for (const [z, tilt, long, rad] of level === 2 ? g.stubs.slice(0, 1) : g.stubs) {
@@ -693,7 +696,7 @@ export function handCartMesh(seed, size, g, look, level) {
     const run = [[-D, 0.66, 0.026], [-D + 0.34, 0.665, 0.042], [-1.42, 0.69, 0.084], [1.95, 0.595, 0.088]];
     if (near) tube(m, run.map(([z, y]) => [s * sx, y, z]), run.map(([, , k]) => k * Math.SQRT2), 4, timber(0.45), { caps: true, phase: Math.PI / 4, flat: true });
     else bar(m, [s * sx, 0.67, -D], [s * sx, 0.6, level === 1 ? 1.95 : -0.9], 0.16, timber(0.45), { ends: level === 1 });
-    if (level < 2) box(m, [s * 0.74 - 0.055, 0, -1.475], [s * 0.74 + 0.055, 0.7, -1.365], timber(0.55), level ? ['ny', 'py'] : ['py']);
+    if (level < 2) along(m, [0, 1, 0], () => box(m, [s * 0.74 - 0.055, 0, -1.475], [s * 0.74 + 0.055, 0.7, -1.365], timber(0.55), level ? ['ny', 'py'] : ['py']));
     else quadN(m, [s * 0.74 - 0.055, 0, -1.42], [s * 0.74 + 0.055, 0, -1.42], [s * 0.74 + 0.055, 0.7, -1.42], [s * 0.74 - 0.055, 0.7, -1.42], [0, 0, -1], timber(0.55));
   }
   if (level < 2) box(m, [-0.79, 0.655, -1.46], [0.79, 0.745, -1.38], timber(0.4), near ? [] : ['ny']);
@@ -715,22 +718,22 @@ export function handCartMesh(seed, size, g, look, level) {
   }
   if (near) for (const z of [-0.8, 0.96, 1.85]) box(m, [-X + 0.03, 0.8, z - 0.045], [X - 0.03, 0.92, z + 0.045], timber(0.6), ['py']);
   const planks = near ? 7 : 1;
-  for (let i = 0; i < planks; i++) {
+  for (let i = 0; i < planks; i++) along(m, [0, 0, 1], () => {
     const [a, b] = [i, i + 1].map((k) => -X + (2 * X * k) / planks);
     const gap = near ? 0.005 : 0.012;
     const [e0, e1] = near ? [r.range(0.012, 0.028), r.range(0.012, 0.026)] : [0.012, 0.012]; // (their ends a little behind the side boards', and those behind the stakes': no two faces in one plane)
     box(m, [a + gap, 0.92, zb + e0], [b - gap, 0.96, zf - e1], timber(r.range(0.05, 0.6)), near ? ['ny', 'nx', 'px'] : []);
-  }
+  });
   if (near) quadN(m, [-X, 0.915, zb + 0.02], [X, 0.915, zb + 0.02], [X, 0.915, zf - 0.02], [-X, 0.915, zf - 0.02], [0, -1, 0], timber(0.6, 0.6));
   if (near) quadN(m, [-X + 0.02, 0.923, zb + 0.03], [X - 0.02, 0.923, zb + 0.03], [X - 0.02, 0.923, zf - 0.03], [-X + 0.02, 0.923, zf - 0.03], [0, 1, 0], scale3(dark, 0.25)); // (the dark between two planks)
   const t = 0.034;
-  for (const s of [-1, 1]) box(m, [Math.min(s * X, s * (X - t)), 0.69, zb], [Math.max(s * X, s * (X - t)), 1.0, zf - 0.006], sided(0.3), near ? [] : ['ny']);
+  for (const s of [-1, 1]) along(m, [0, 0, 1], () => box(m, [Math.min(s * X, s * (X - t)), 0.69, zb], [Math.max(s * X, s * (X - t)), 1.0, zf - 0.006], sided(0.3), near ? [] : ['ny']));
   box(m, [-X + t, 0.69, zb], [X - t, 1.0, zb + t], sided(0.45), near ? ['nx', 'px'] : ['ny', 'nx', 'px']);
   if (near) box(m, [-X + t, 0.69, zf - 0.07], [X - t, 0.92, zf - 0.034], sided(0.5), ['nx', 'px', 'py']);
   // Stakes and rails.
   const [slat, rung] = [0.048, 0.034];
-  const rail = (a, b, y, high, thick, tone) => { const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]; const along = x1 - x0 > 0.1; box(m, [x0 - (along ? 0 : thick / 2), y - high / 2, a[1] - (along ? thick / 2 : 0)], [x1 + (along ? 0 : thick / 2), y + high / 2, b[1] + (along ? thick / 2 : 0)], timber(tone), along ? ['nx', 'px'] : ['nz', 'pz']); };
-  const post = (x, z, k, top) => box(m, [x - k, 0.72, z - k], [x + k, top, z + k], timber(0.35), ['ny']);
+  const rail = (a, b, y, high, thick, tone) => { const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]; const cross0 = x1 - x0 > 0.1; along(m, cross0 ? [1, 0, 0] : [0, 0, 1], () => box(m, [x0 - (cross0 ? 0 : thick / 2), y - high / 2, a[1] - (cross0 ? thick / 2 : 0)], [x1 + (cross0 ? 0 : thick / 2), y + high / 2, b[1] + (cross0 ? thick / 2 : 0)], timber(tone), cross0 ? ['nx', 'px'] : ['nz', 'pz'])); };
+  const post = (x, z, k, top) => along(m, [0, 1, 0], () => box(m, [x - k, 0.72, z - k], [x + k, top, z + k], timber(0.35), ['ny']));
   for (const s of [-1, 1]) {
     for (const z of [zb + 0.052, zf - 0.058]) post(s * (X - 0.05), z, 0.058, h - 0.004);
     if (near) post(s * (X - 0.02), 0.5, 0.03, 1.42);
@@ -800,6 +803,8 @@ export function rowboatMesh(seed, size, g, look, level) {
   const corners = [0, last, last + 1]; // the bow's stem and the stern's two edges
   const seam = (c) => corners.includes(c);
   // The hull's outline at a share of its height: full above, drawn in towards the bottom.
+  // How far along the ring each of its columns lies: the planks' grain runs round the boat.
+  const way = (() => { const P = ring(([z, top], i, s) => [s * top, 0, z]); const far = [0]; for (let c = 1; c <= P.length; c++) far.push(far[c - 1] + len(sub(P[c % P.length], P[c - 1]))); return (step) => (row, c) => [far[c], row * step]; })();
   const side = (t, out = 0) => ring(([z, top, low, y0, y1], i, s) => { const k = Math.sin(t * Math.PI * 0.5) ** 0.8; const x = low + (top - low) * k; return [s * (x > 0.002 ? x + out : 0.004), y0 + (y1 - y0) * t, z + (i === last ? out : i === 0 ? -out : 0)]; });
   const edges = near ? [0, 0.25, 0.5, 0.75, 1] : level === 2 ? [0, 1] : look.paint ? [0, 0.75, 1] : [0, 0.25, 1];
   const strakes = edges.length - 1;
@@ -810,7 +815,7 @@ export function rowboatMesh(seed, size, g, look, level) {
     const colour = t0 === 0.75 && look.paint ? worn(look.paint, tones[b]) : t1 === 0.25 && look.tar ? worn(look.tar, tones[b], 0.9) : timber(tones[b]);
     // Each strake stands out at its lower edge over the one below, which runs on behind it.
     const rows = near ? [side(t0, -0.008), side(t0, lap), b === strakes - 1 ? side(1) : side(t1 + 0.07, -0.009)] : [side(t0), side(t1)];
-    skin(m, rows, (p, n, q) => (near && q === 0 ? scale3(colour(p), 0.45) : colour(p)), { wrap: true, hard: [1], seam });
+    skin(m, rows, (p, n, q) => (near && q === 0 ? scale3(colour(p), 0.45) : colour(p)), { wrap: true, hard: [1], seam, lay: way(0.13) });
   }
   fan(m, side(0, -0.004), [0, -1, 0], timber(0.7, 0.5));
   // Inside: the planking down to the floor boards (it runs on under them), then the boards.
@@ -818,7 +823,7 @@ export function rowboatMesh(seed, size, g, look, level) {
   const inside = (y, k) => ring(([z, top, low, y0, y1], i, s) => { const t = clamp01((y - y0) / (y1 - y0)); const x = low + (top - low) * Math.sin(t * Math.PI * 0.5) ** 0.8 - k; return [s * Math.max(0.004, x - (i === last - 1 ? 0.03 : 0)), y, i === last ? z - 0.15 : i === 0 ? z + k : z]; });
   const rim = (k, up = 0) => ring(([z, top, , , y1], i, s) => [s * Math.max(0.004, top - k), y1 + up, i === last ? z - k * 2.4 : i === 0 ? z + k : z]);
   const under = inside(g.floor - 0.03, wall);
-  skin(m, level === 2 ? [rim(wall), under] : [rim(wall), inside(g.floor + 0.12, wall), under], (p) => timber(0.55, 0.72)(p), { wrap: true, seam });
+  skin(m, level === 2 ? [rim(wall), under] : [rim(wall), inside(g.floor + 0.12, wall), under], (p) => timber(0.55, 0.72)(p), { wrap: true, seam, lay: way(0.16) });
   const deck = inside(g.floor, wall - 0.012);
   if (near) {
     // Floor boards, lengthwise, a dark line between any two.
@@ -829,12 +834,12 @@ export function rowboatMesh(seed, size, g, look, level) {
       // As long as the hull lets it be.
       const fits = S.filter(([, top]) => top - 0.12 > Math.abs(x0) + wide / 2).map(([z]) => z);
       const [z0, z1] = [Math.min(...fits) + 0.05, Math.max(...fits) - (k ? 0.02 : 0)];
-      quadN(m, [x0 - wide / 2 + 0.004, g.floor, z0], [x0 + wide / 2 - 0.004, g.floor, z0], [x0 + wide / 2 - 0.004, g.floor, z1], [x0 - wide / 2 + 0.004, g.floor, z1], [0, 1, 0], timber(r.range(0.15, 0.6), 0.9));
+      along(m, [0, 0, 1], () => quadN(m, [x0 - wide / 2 + 0.004, g.floor, z0], [x0 + wide / 2 - 0.004, g.floor, z0], [x0 + wide / 2 - 0.004, g.floor, z1], [x0 - wide / 2 + 0.004, g.floor, z1], [0, 1, 0], timber(r.range(0.15, 0.6), 0.9)));
     }
   } else fan(m, deck, [0, 1, 0], timber(0.45, 0.8), [0, g.floor, -0.1]);
   // The rail, over the edge of the planking on both sides.
   const cap = near ? [rim(-0.022, -0.045), rim(-0.024, -0.001), rim(wall + 0.012, -0.001), rim(wall + 0.012, -0.035)] : [rim(0), rim(wall)];
-  skin(m, cap, (p, n, b) => timber(0.3, b === 1 || !near ? 1.12 : 0.85)(p), { wrap: true, hard: cap.map((_, i) => i), seam });
+  skin(m, cap, (p, n, b) => timber(0.3, b === 1 || !near ? 1.12 : 0.85)(p), { wrap: true, hard: cap.map((_, i) => i), seam, lay: way(0.07) });
   const widthAt = (z) => { let i = 0; while (i + 2 < g.stations.length && g.stations[i + 1][0] < z) i++; const [a, b] = [g.stations[i], g.stations[i + 1]]; const t = clamp01((z - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * t; };
   if (level < 2) for (const [z, y] of g.thwarts) { const x = widthAt(z + (z > 0 ? 0.1 : 0)) - 0.045; box(m, [-x, y - 0.03, z - 0.1], [x, y, z + 0.1], timber(0.25, 1), near ? ['nx', 'px'] : ['nx', 'px', 'ny']); }
   if (near) for (const z of [-0.58, 0.08]) for (const s of [-1, 1]) { const x = widthAt(z); bar(m, [s * (x - 0.05), g.floor + 0.01, z], [s * (x - 0.036), 0.44, z], 0.028, timber(0.5, 0.85)); }
@@ -847,14 +852,14 @@ export function rowboatMesh(seed, size, g, look, level) {
     const blade = long * 0.42;
     if (near) tube(m, [at(0), at(0.1), at(0.12), at(long - blade + 0.03)], [0.02, 0.02, 0.03, 0.026], 6, timber(0.15, 1.08), { caps: true });
     else tube(m, [at(0), at(long - blade)], 0.028, 3, timber(0.15, 1.08));
-    // The blade: flat, wider at its end, a little spoon in it.
+    // The blade: flat, and wider at its end.
     const up = [-along[1] * s, along[0] * s, 0];
     // (Lying on its edge by half, as an oar does that was put down in a hurry.)
     const [ca, sa] = [Math.cos(0.85), Math.sin(0.85)];
     const q = (v, z, h) => { const p = at(v); const [u, k] = [z * sa + h * ca, z * ca - h * sa]; return [p[0] + up[0] * u, p[1] + up[1] * u, oz + k]; };
     const [v0, v1, v2] = [long - blade, long - blade * 0.55, long];
     if (!near) { for (const f of [1, -1]) { const w = [q(v0, 0, 0), q(v1, -0.105, 0), q(v2, -0.118, 0), q(v2, 0.118, 0), q(v1, 0.105, 0)].map((c) => [c[0] + up[0] * f * 0.006, c[1] + up[1] * f * 0.006, c[2]]); patch(m, w, scale3(up, f), look.paint ? worn(look.paint, 0.2, 1.05) : timber(0.2, 1.08)); } continue; }
-    const P = [[v0, 0.022], [v1, 0.105], [v2, 0.118]].map(([v, k]) => [q(v, -k, 0.006), q(v, 0, -0.004), q(v, k, 0.006)]);
+    const P = [[v0, 0.022], [v1, 0.105], [v2, 0.118]].map(([v, k]) => [q(v, -k, 0.006), q(v, 0, 0.006), q(v, k, 0.006)]);
     const face = look.paint ? worn(look.paint, 0.2, 1.05) : timber(0.2, 1.08);
     for (const [f, h] of [[1, 0.005], [-1, -0.005]]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const w = [P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j]].map((p) => [p[0] + up[0] * h, p[1] + up[1] * h, p[2]]); quadN(m, ...w, scale3(up, f), i === 1 ? face : timber(0.2, 1.08)); }
     // (Its edge, all round.)

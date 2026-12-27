@@ -6,7 +6,7 @@ import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm } from '../env/mesh.mjs';
 import { Mesh, board, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
-import { fan, fill, ringAt, skin, tube } from './vessel.mjs';
+import { along, fan, fill, ringAt, skin, tube } from './vessel.mjs';
 
 const turn = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 
@@ -263,13 +263,16 @@ export function coffinMesh(seed, size, g, look, level) {
   const panel = bevelled(outline, bevel, ry);
   const lip = level === 0 ? [ring(0.024, 0.372), ring(0, 0.38), ring(0, 0.448), ring(0.014, 0.468)] : level === 1 ? [ring(0.024, 0.372), ring(0, 0.38), ring(0.004, 0.462)] : [ring(0.026, 0.372), ring(0.002, 0.4), ring(0.004, 0.462)];
   const lid = [...lip, panel];
-  skin(m, lid, (p, n, b, c) => timber(p, board1(b === lid.length - 2 ? 11 : 9, c) * 0.8, b === 0 ? 0.4 : 1.06), { wrap: true, seam: () => true, hard: all(lid) });
-  fan(m, panel, [0, 1, 0], (p) => timber(p, 0.3, 1.04), [0, ry, 0]);
+  // (The grain runs round the lid's edge, and along its boards.)
+  const round = [0];
+  for (let c = 1; c <= N; c++) round.push(round[c - 1] + Math.hypot(outline[c % N][0] - outline[c - 1][0], outline[c % N][1] - outline[c - 1][1]));
+  skin(m, lid, (p, n, b, c) => timber(p, board1(b === lid.length - 2 ? 11 : 9, c) * 0.8, b === 0 ? 0.4 : 1.06), { wrap: true, seam: () => true, hard: all(lid), lay: (row, c) => [round[c], row * 0.06] });
+  along(m, [0, 0, 1], () => fan(m, panel, [0, 1, 0], (p) => timber(p, 0.3, 1.04), [0, ry, 0]));
   // How far the lid's boards reach at a height along it.
   const reach = (z) => { let best = 0; for (let i = 0; i < N; i++) { const [a, b] = [panel[i], panel[(i + 1) % N]]; if ((a[2] - z) * (b[2] - z) <= 0 && a[2] !== b[2]) best = Math.max(best, a[0] + ((b[0] - a[0]) * (z - a[2])) / (b[2] - a[2])); } return best; };
   if (level < 2) {
     const ends = [Math.min(...panel.map((p) => p[2])), Math.max(...panel.map((p) => p[2]))];
-    if (level === 0) box(m, [-g.board, ry - 0.004, ends[0] + 0.002], [g.board, ry + 0.007, ends[1] - 0.002], (p) => timber(p, 0.5, 1.02), ['ny']);
+    if (level === 0) along(m, [0, 0, 1], () => box(m, [-g.board, ry - 0.004, ends[0] + 0.002], [g.board, ry + 0.007, ends[1] - 0.002], (p) => timber(p, 0.5, 1.02), ['ny']));
     for (const z of g.battens) {
       const x = Math.min(reach(z - 0.04), reach(z + 0.04)) - 0.012;
       box(m, [-x, ry, z - 0.04], [x, h - (level ? 0 : 0.004), z + 0.04], (p) => timber(p, 0.8, 0.95), ['ny']);

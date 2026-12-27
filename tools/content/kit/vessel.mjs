@@ -5,7 +5,7 @@
 //
 // The helpers every piece of this kit is made with stand first (camp.mjs and tomb.mjs take them from here): `skin` draws
 // a surface over a grid of points (a pot, a sheet of canvas, a hull), `tube` a round thing along a path (a pole, a rope, a
-// handle), `fill` draws a finished piece out to its box to the millimetre.
+// handle), `along` turns the wood's grain the way a board runs, `fill` draws a finished piece out to its box to the millimetre.
 //
 // Shadows (atmosphere.ts, `normalBias`): the sun's shadow map draws every face pulled in along its normal, up to 14 mm. Where
 // two faces with normals of their own meet in an inside corner they come apart, and the sun shines through the piece as a
@@ -30,8 +30,9 @@ const flat = (a, b, c) => { const n = cross(sub(b, a), sub(c, a)); return Math.h
  * other as a row of teeth, two columns to a tooth. `back`: the other side is drawn too, `back(row)` metres behind it (canvas), in `lining`'s
  * colour if there is one. In a piece that collides mind what 0 does: a round finds no way out of a sheet without a
  * thickness and stops, while one of a few millimetres lets it through as cloth does. Where a row lies on the one below it (a wall that is broken off there) nothing is drawn.
+ * `lay(row, column)`: where that corner reads the family's detail picture, [along the grain, across it] in metres (without it, flat on the axis its face looks along).
  */
-export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back = null, lining = null, teeth = null } = {}) {
+export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back = null, lining = null, teeth = null, lay = null } = {}) {
   const rows = P.length;
   const cols = P[0].length;
   const spans = wrap ? cols : cols - 1;
@@ -57,7 +58,11 @@ export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back 
     }
     return norm(n);
   };
-  const out = (p, n, band, c, flip, row) => (flip ? m.vertex([p[0] - n[0] * back(row), p[1] - n[1] * back(row), p[2] - n[2] * back(row)], [-n[0], -n[1], -n[2]], [0, 0], (lining ?? colour)(p, n, band, c)) : m.vertex(p, n, [0, 0], colour(p, n, band, c)));
+  const out = (p, n, band, c, flip, row, column) => {
+    const id = flip ? m.vertex([p[0] - n[0] * back(row), p[1] - n[1] * back(row), p[2] - n[2] * back(row)], [-n[0], -n[1], -n[2]], [0, 0], (lining ?? colour)(p, n, band, c)) : m.vertex(p, n, [0, 0], colour(p, n, band, c));
+    if (lay) (m.laid ??= new Map()).set(id, lay(row, column));
+    return id;
+  };
   for (let r = 0; r + 1 < rows; r++) {
     const pair = teeth?.(r);
     if (pair) {
@@ -76,8 +81,8 @@ export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back 
         const right = [];
         for (let c = 0; c <= spans; c++) {
           const own = seam?.(wrap ? c % cols : c);
-          if (c < spans || !own) left.push(out(at(q, c), normalAt(r, q, c, c), r, c, flip, q));
-          if (c > 0) right.push(own ? out(at(q, c), normalAt(r, q, c, c - 1), r, c - 1, flip, q) : left[c]);
+          if (c < spans || !own) left.push(out(at(q, c), normalAt(r, q, c, c), r, c, flip, q, c));
+          if (c > 0) right.push(own ? out(at(q, c), normalAt(r, q, c, c - 1), r, c - 1, flip, q, c) : left[c]);
         }
         return [left, right];
       };
@@ -121,7 +126,11 @@ export function tube(m, path, radius, sides, colour, { closed = false, caps = fa
     });
   });
   if (closed) rings.push(rings[0]);
-  skin(m, rings, colour, { wrap: true, seam: flat ? () => true : null });
+  // (The grain runs along it.)
+  const far = [0];
+  for (let i = 1; i < rings.length; i++) far.push(far[i - 1] + Math.hypot(...sub(path[i % n], path[i - 1])));
+  const girth = 2 * Math.PI * Math.max(...[radius].flat(2));
+  skin(m, rings, colour, { wrap: true, seam: flat ? () => true : null, lay: (row, c) => [far[row], (c / sides) * girth] });
   if (caps) {
     for (const [i, s] of [[0, -1], [n - 1, 1]]) {
       const d = scale3(dirAt(i), s);
@@ -137,12 +146,34 @@ export function tube(m, path, radius, sides, colour, { closed = false, caps = fa
   return m;
 }
 
+/** What `draw` puts on `m` are boards that run along `dir`: the wood's grain runs that way on every face of them (but for their ends). */
+export function along(m, dir, draw) {
+  const from = m.vertexCount;
+  draw();
+  for (let v = from; v < m.vertexCount; v++) {
+    const [p, n] = [m.P, m.N].map((q) => [q[v * 3], q[v * 3 + 1], q[v * 3 + 2]]);
+    const k = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2];
+    const t = norm([dir[0] - n[0] * k, dir[1] - n[1] * k, dir[2] - n[2] * k]);
+    if (Math.abs(k) > 0.9 || m.laid?.has(v)) continue;
+    const w = cross(n, t);
+    (m.laid ??= new Map()).set(v, [p[0] * t[0] + p[1] * t[1] + p[2] * t[2], p[0] * w[0] + p[1] * w[1] + p[2] * w[2]]);
+  }
+}
+
 /** Draws a finished piece out to its box, [-w/2, w/2] × [0, h] × [-d/2, d/2] (a turned ring out of true, a stone's corner: a few millimetres). */
 export function fill(m, size) {
   const [lo, hi] = m.bounds();
   const want = [[-size[0] / 2, size[0] / 2], [0, size[1]], [-size[2] / 2, size[2] / 2]];
   const k = want.map(([a, b], i) => (b - a) / (hi[i] - lo[i] || 1));
   for (let i = 0; i < m.P.length; i += 3) for (let j = 0; j < 3; j++) m.P[i + j] = want[j][0] + (m.P[i + j] - lo[j]) * k[j];
+  if (m.laid) {
+    // Some of its corners say where they read the detail picture; the others read it as every kit piece does.
+    m.detail = [];
+    for (let v = 0; v < m.vertexCount; v++) {
+      const [p, n] = [m.P, m.N].map((q) => [q[v * 3], q[v * 3 + 1], q[v * 3 + 2]]);
+      m.detail.push(...(m.laid.get(v) ?? detailCoords(...p, n)));
+    }
+  }
   return m;
 }
 
@@ -426,17 +457,19 @@ export function barrelMesh(seed, size, g, look, level) {
   const ys = [0, 0.24, 0.5, 0.76, 1].map((y) => y * h);
   const tones = Array.from({ length: N }, () => r.range(0, 0.55) ** 1.2);
   // Staves meet where the box's sides touch the barrel: their corners stand on the axes, so it reaches its size.
-  for (let k = 0; k < N; k++) {
-    const [a0, a1] = [k * step, (k + 1) * step];
-    const [b0, b1] = [a0 + step * half, a1 - step * half];
-    const face = (p) => age(p, tones[k]);
-    const seam = (p) => scale3(age(p, tones[k]), 0.32);
-    for (let i = 0; i + 1 < ys.length; i++) {
-      const [y0, y1] = [ys[i], ys[i + 1]];
-      quad(m, corner(b0, y0), corner(b0, y1), corner(b1, y1), corner(b1, y0), face);
-      quad(m, corner(b1, y0), corner(b1, y1), corner(a1 + step * half, y1), corner(a1 + step * half, y0), seam);
+  along(m, [0, 1, 0], () => {
+    for (let k = 0; k < N; k++) {
+      const [a0, a1] = [k * step, (k + 1) * step];
+      const [b0, b1] = [a0 + step * half, a1 - step * half];
+      const face = (p) => age(p, tones[k]);
+      const seam = (p) => scale3(age(p, tones[k]), 0.32);
+      for (let i = 0; i + 1 < ys.length; i++) {
+        const [y0, y1] = [ys[i], ys[i + 1]];
+        quad(m, corner(b0, y0), corner(b0, y1), corner(b1, y1), corner(b1, y0), face);
+        quad(m, corner(b1, y0), corner(b1, y1), corner(a1 + step * half, y1), corner(a1 + step * half, y0), seam);
+      }
     }
-  }
+  });
   // Hoops: a flat iron band round the staves, its upper edge seen from above, a rivet where its ends lap.
   const thick = 0.006;
   for (const [at, wide] of g.hoops) {
