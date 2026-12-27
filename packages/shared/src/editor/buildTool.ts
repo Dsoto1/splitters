@@ -486,19 +486,26 @@ export function mapThingsRaised(doc: MapDocument, risen: readonly { b: PlacedBui
 const withThings = <R extends { command: EditCommand }>(r: R | { error: string }, things: EditCommand | null): R | { error: string } => ('error' in r || !things ? r : { ...r, command: { kind: 'batch', commands: [r.command, things] } });
 
 /**
- * Whether a building's ground storey is a room in the earth: a house drawn from Level −1 up, whose basement is its first
- * storey. Not one on a pad of its own (Fit, Cut), nor one with a bay in the open, on lower ground or half in a slope.
+ * Whether a storey of a building is a room in the earth: the ground as made stands over half its height at every bay.
+ * Not in one on a pad of its own (Fit, Cut), nor with a bay in the open, on lower ground or half in a slope.
+ */
+export function inTheEarth(doc: MapDocument, b: PlacedBuilding, st: BuildingStorey): boolean {
+  const { placement: p, def } = b;
+  if (!doc.terrain || !st.bays.length || p.ground === 'fit' || p.ground === 'cut') return false;
+  const floor = structureDatum(p) - (def.building.plinth ?? 0) + st.z * STOREY;
+  return st.bays.every((k) => {
+    const [X, Y] = bayOnMap(b, ...parseBay(k));
+    return (terrainHeightAt(doc.terrain!, X * BAY - BAY / 2, Y * BAY - BAY / 2) ?? floor) > floor + STOREY / 2;
+  });
+}
+
+/**
+ * Whether a building's ground storey is a cellar: a house drawn from Level −1 up, whose basement is its first storey.
  * (The Structure Designer counts from its Ground, and refuses it itself: structureDesign.ts designRefusal.)
  */
 function drawnFromBelow(doc: MapDocument, b: PlacedBuilding): boolean {
-  const { placement: p, def } = b;
-  const bays = def.building.storeys.find((s) => s.z === 0)?.bays;
-  if (!doc.terrain || !bays?.length || p.ground === 'fit' || p.ground === 'cut' || doc.metadata.id === DESIGN_MAP) return false;
-  const ground = structureDatum(p) - (def.building.plinth ?? 0);
-  return bays.every((k) => {
-    const [X, Y] = bayOnMap(b, ...parseBay(k));
-    return (terrainHeightAt(doc.terrain!, X * BAY - BAY / 2, Y * BAY - BAY / 2) ?? ground) > ground + STOREY / 2;
-  });
+  const st = b.def.building.storeys.find((s) => s.z === 0);
+  return !!st && doc.metadata.id !== DESIGN_MAP && inTheEarth(doc, b, st);
 }
 
 /**

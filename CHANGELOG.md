@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house.
 - MapMaker: a map with many lamps goes to another level quicker (St. Jasper's, one level up for the first time: 2.7 seconds instead of 4.5 on the machine it was measured on).
 - MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
 - MapMaker: where a part can't be built, the card at the pointer gives the reason and no longer says "Release to build" or "Click to build" above it.

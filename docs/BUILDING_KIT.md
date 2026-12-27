@@ -1842,9 +1842,10 @@ small and exact.
   **Fit ground** changes the ground as made (the stored heights) and leaves the build where it is: under its footprint
   and one terrain cell round it the ground goes to the build's base (its lowest bottom; only the parts within a metre
   of that count, so a roof or an upper floor brings nothing up; a building's cellar is in the ground, not on it, so with
-  one it goes by its ground floor all the same), and from there it is eased back into the ground about
-  over **Blend** metres (6 by default, 0 to 40; where the ground is far above or below, the bank runs further, two
-  metres out for every metre of height, so it can be walked). It raises and lowers. A thin floor slab (1 m or less)
+  one it goes by its ground floor all the same, whichever of the two was drawn first; a house drawn on a hill, on an
+  upper level, goes by the floor that stands on the hill, not by the posts that run down inside it), and from there it
+  is eased back into the ground about over **Blend** metres (6 by default, 0 to 40; where the ground is far above or
+  below, the bank runs further, two metres out for every metre of height, so it can be walked). It raises and lowers. A thin floor slab (1 m or less)
   is the one exception (owner, 2026-11-13): a **foundation** slab, with a wall, block, tile or set piece part standing
   on its top (its bottom between the slab's bottom and 0.15 m over its top, rising at least 0.25 m over it, its middle
   over the slab; selected or not; props do not count), has the ground brought flush with its top; a **lone platform**,
