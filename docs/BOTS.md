@@ -339,7 +339,8 @@ bed or a house and walked, or went in circles. The causes, and what holds now:
   stands in it (`openWay`); it took it wherever the way round was half as long again, into the houses.
 
 The same 454 drives now: 237 arrive (179 before), the whole trips with the rest on foot take 8,639 s (9,825; all on foot: 12,632),
-and a driver backs out 55 times (79). On the two maps with craft on water 16 of 36 arrive (7). Whole matches come out
+and a driver backs out 55 times (79). On the two maps with craft on water 16 of 36 arrive (7). At
+St. Jasper's, from where its five vehicles stand: 39 of 70 (22); round its gate and its junction 53 of 54 (49). Whole matches come out
 alike (played before the rule about roads was last changed): 24 on twelve maps with vehicles (tdm, 180 s) with 0.68 → 0.65 stuck times a bot and minute and 21.0 → 20.7 kills a minute,
 12 more on Iron Tide and Iron Maw with 14.6 → 15.0.
 
