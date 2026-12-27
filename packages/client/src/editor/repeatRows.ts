@@ -32,7 +32,7 @@ export function openingRepeatRow(app: EditorApp, edge: MapEdge, level: number, s
   const ways = openingRepeats(app.doc, edge, level, app.placeLib);
   const name = EDGE_STYLE_LABELS[style as EdgeStyle] ?? style;
   const box = document.createElement('div');
-  box.className = 'buttons';
+  box.className = 'ed-repeat-ways';
   box.id = 'ed-wall-repeat';
   for (const how of OPENING_REPEATS) {
     const n = ways[how];
@@ -58,7 +58,7 @@ let times = 3;
 /** The selection's Repeat: a number and four directions. The first ones and their copies are selected after, so the row can go again another way. */
 export function thingsRepeatRow(app: EditorApp): HTMLElement {
   const box = document.createElement('div');
-  box.className = 'ed-repeat';
+  box.className = 'row stack';
   const n = document.createElement('input');
   n.type = 'number';
   n.id = 'ed-repeat-times';
@@ -74,10 +74,10 @@ export function thingsRepeatRow(app: EditorApp): HTMLElement {
   };
   n.addEventListener('change', read);
   const ways = document.createElement('div');
-  ways.className = 'seg';
+  ways.className = 'ed-repeat-ways four';
   const NAMES: Record<Side, string> = { N: 'north', E: 'east', S: 'south', W: 'west' };
   for (const side of ['N', 'E', 'S', 'W'] as const) {
-    const b = button(side, () => {
+    const b = button(`${NAMES[side][0]!.toUpperCase()}${NAMES[side].slice(1)}`, () => {
       const r = repeatThingsCommand(app.doc, app.selection, side, read(), app.placeLib, coreCatalog);
       if ('error' in r) return void app.run('Repeat', r);
       if (!app.run(`Repeat ${plural(r.made, 'time')} to the ${NAMES[side]}`, r.command)) return;
@@ -85,9 +85,11 @@ export function thingsRepeatRow(app: EditorApp): HTMLElement {
       app.toast(`${plural(r.made, 'copy', 'copies')} to the ${NAMES[side]}${r.stopped ? ` · no room for more: ${r.stopped}` : ''}`);
     });
     b.id = `ed-repeat-${side}`;
-    b.title = `So many copies to the ${NAMES[side]}, each touching the one before it (linked copies stay linked)`;
+    b.title = `Copies to the ${NAMES[side]}, side by side: each touches the one before it. Linked copies stay linked`;
     ways.append(b);
   }
-  box.append(n, ways);
-  return row('Repeat', box);
+  const line = document.createElement('span');
+  line.append('Repeat ', n, ' times to the');
+  box.append(line, ways);
+  return box;
 }

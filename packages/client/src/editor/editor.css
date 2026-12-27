@@ -723,10 +723,11 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-ring-angle { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; padding: 2px 8px; background: rgba(11, 15, 26, 0.9); border: 1px solid #ffd34d; border-radius: 4px; font: 700 15px var(--font-display); color: #ffd34d; }
 #ed-ring-angle[hidden] { display: none; }
 :is(#ed-inspector, #ed-ms-body) .ed-quick-facings .seg { grid-template-columns: repeat(4, 1fr); margin-bottom: 0; }
-/* Repeat beside Duplicate (repeatRows.ts): how many, and which way. */
-.ed-repeat { display: flex; align-items: center; gap: 6px; }
-#ed-inspector .ed-repeat input[type='number'] { width: 56px; }
-.ed-repeat .seg { grid-template-columns: repeat(4, 34px); margin-bottom: 0; }
+/* Repeat (repeatRows.ts), on a wall's card and beside Duplicate: every way it goes, each name whole, in one or two short lines. */
+.ed-repeat-ways { display: flex; flex-wrap: wrap; gap: 4px; }
+.ed-repeat-ways button { flex: 1 1 auto; padding: 6px 4px; font-size: 12px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.ed-repeat-ways.four button { flex-basis: 0; }
+#ed-inspector #ed-repeat-times { width: 52px; margin: 0 4px; }
 
 /* MapMaker Phase 3 part B. Note pins (noteTool.ts): drawn over the view, editor-only, never in play. */
 #editor > .ed-notes { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }

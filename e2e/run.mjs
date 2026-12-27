@@ -8192,6 +8192,61 @@ async function editorwallsFlow(browser) {
   check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
   await shot('after-tile-side');
 
+  // ---- Repeat (docs/MAPMAKER_BLOCKS.md 1.4): a hall of ten bays by two on two storeys (x 0-40 m, z 20-28 m) gets one
+  // window; the wall's card puts it along the wall, across and up; the row beside Duplicate copies the hall.
+  const hall = await page.evaluate(() => {
+    const ed = window.__editor;
+    const had = new Set(ed.doc.setPieces.map((p) => p.id));
+    for (const level of [0, 1]) {
+      ed.setLevel(level, true);
+      ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+      for (const [p, press] of [[[2, 22], true], [[38, 26], false]]) {
+        ed.hoverPoint = { x: p[0], y: level * 4, z: p[1] };
+        ed.build.update();
+        if (press) ed.build.pointerDown(false);
+        else ed.build.pointerUp();
+      }
+    }
+    ed.hoverPoint = null;
+    ed.setLevel(0, true);
+    return ed.doc.setPieces.filter((p) => !had.has(p.id)).map((p) => p.id);
+  });
+  check(hall.length === 1, `a hall of two storeys (${hall.length} building)`);
+  await look([20, 13, 56], [20, 1, 28]);
+  const hallPick = await clickWall([34, 2, 28]);
+  check(hallPick?.kind === 'building' && !(await page.$('#ed-wall-repeat')), `a plain wall has nothing to repeat (${JSON.stringify(hallPick)})`);
+  await page.click('#ed-wall-quick [data-opening="window"]');
+  await settle();
+  const windows = () => page.evaluate(() => window.__editor.doc.setPieceDefs.flatMap((d) => d.building?.storeys ?? []).flatMap((s) => Object.values(s.edges ?? {})).filter((e) => (e?.style ?? e) === 'window').length);
+  const ways = () => page.evaluate(() => [...document.querySelectorAll('#ed-wall-repeat button')].map((b) => b.textContent).join(', '));
+  check((await windows()) === 1 && (await ways()) === 'Every bay (9), Every second bay (4), Opposite side (1), Storeys above (1)', `the window's card offers every way it can go, with how many (${await ways()})`);
+  await shot('repeat-one');
+  await page.click('#ed-wall-repeat-every');
+  await settle();
+  const said = await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  check((await windows()) === 10 && (await ways()) === 'Opposite side (10), Storeys above (10)', `Every bay: ten windows from one, and no button left for this wall (${await windows()}; ${await ways()}; "${said}")`);
+  await page.click('#ed-wall-repeat-opposite');
+  await settle();
+  await page.click('#ed-wall-repeat-above');
+  await settle();
+  check((await windows()) === 30 && !(await page.$('#ed-wall-repeat')), `across and up: thirty, and the row is gone (${await windows()})`);
+  await shot('repeat-thirty');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), hall[0]);
+  await settle();
+  await page.fill('#ed-repeat-times', '2');
+  await page.click('#ed-repeat-N');
+  await settle();
+  const row = await page.evaluate(() => {
+    const ed = window.__editor;
+    return { pieces: ed.doc.setPieces.length, picked: ed.selection.setPieces.length, defs: ed.doc.setPieceDefs.length, zs: ed.selection.setPieces.map((id) => ed.doc.setPieces.find((p) => p.id === id).y) };
+  });
+  check(row.pieces === 4 && row.picked === 3 && row.defs === 2 && row.zs[1] - row.zs[0] === 1 && row.zs[2] - row.zs[1] === 1, `two more halls to the north, side by side, linked and picked with the first (${JSON.stringify(row)})`);
+  await look([-24, 26, 2], [20, 2, 32]);
+  await shot('repeat-halls');
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await page.evaluate(() => window.__editor.doc.setPieces.length)) === 2, 'one undo takes both away');
+
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
