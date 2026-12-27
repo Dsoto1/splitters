@@ -57,6 +57,7 @@ import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintC
 import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
+import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
 import { isLegacyTile } from './tileVariants.ts';
@@ -262,6 +263,15 @@ export class MapActions {
     if (this.doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
     if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
     return { tiles: [], entities: [id] };
+  }
+
+  /** Several things picked together: tiles, set pieces and things by their ids. Refuses an id the map hasn't got. */
+  private selOf(ids: readonly string[], what: string): Selection {
+    const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
+    const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
+    const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
+    if (missing.length) throw new Error(`nothing to ${what}: ${missing.join(', ')}`);
+    return { tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) };
   }
 
   /** The Set pieces tab's piece, clicked on cell (x, y) of the level being edited (turned by R, the tool's look). */
@@ -943,11 +953,7 @@ export class MapActions {
       }
       case 'delete': {
         const ids = targets();
-        const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
-        const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
-        const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
-        if (missing.length) throw new Error(`nothing to delete: ${missing.join(', ')}`);
-        this.delete({ tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) });
+        this.delete(this.selOf(ids, 'delete'));
         return `deleted ${ids.length}`;
       }
       case 'set': {
@@ -1203,6 +1209,24 @@ export class MapActions {
         if ('error' in r) throw new Error(refusalWords('Make unique', r.error));
         this.run('Make unique', r.command);
         return `${id}: ${r.def.displayName} (${r.def.id})`;
+      }
+      case 'repeat': {
+        // A wall's opening made again (`edge`, `how`: every, second, opposite, above), or things copied one way (`side`, `times`).
+        if (s.edge !== undefined) {
+          const [x, y, side] = s.edge as [number, number, MapEdge['side']];
+          const how = need(s.how, 'how') as OpeningRepeat;
+          if (!OPENING_REPEATS.includes(how)) throw new Error(`repeat has no "${String(how)}" (${OPENING_REPEATS.join(', ')})`);
+          const r = repeatOpeningCommand(this.doc, { bay: [x, y], side }, Number(s.level ?? this.level), how, this.placeLib);
+          this.run('Repeat', r);
+          const { made, kept } = r as RepeatCount;
+          return `${made} more${kept ? `, ${kept} kept` : ''}`;
+        }
+        const side = need(s.side, 'side') as MapEdge['side'];
+        if (!['N', 'E', 'S', 'W'].includes(side)) throw new Error(`repeat goes N, E, S or W, not "${String(side)}"`);
+        const r = repeatThingsCommand(this.doc, this.selOf(targets(), 'repeat'), side, Number(need(s.times, 'times')), this.placeLib, this.catalog);
+        this.run('Repeat', r);
+        const { made, stopped } = r as RepeatedThings;
+        return `${made} more to the ${{ N: 'north', E: 'east', S: 'south', W: 'west' }[side]}${stopped ? `, then no room: ${stopped}` : ''}`;
       }
       default:
         throw new Error(`unknown step op "${s.op}"`);

@@ -11,16 +11,18 @@ import { getProp } from '../content/props.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
 import { SIDE_DIRS, coreCatalog, type Side, type TileCatalog } from '../map/catalog.ts';
 import { blockBox, envHalfSize, worldBoxBounds } from '../map/geometry.ts';
-import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, MapDocument, MapEntity, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
+import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, MapDocument, MapEntity, MapGroup, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { piecesFor, setPieceDoorId, setPieceFootprint, type SetPieceLibrary } from '../map/setPieces.ts';
-import { reseated } from '../map/structureGround.ts';
+import { expandSetPieces, piecesFor, SET_PIECE_PLAYED_MAX, setPieceDoorId, setPieceFootprint, type SetPieceLibrary } from '../map/setPieces.ts';
+import { bedsOn } from '../map/settle.ts';
+import { reseated, structureDatum } from '../map/structureGround.ts';
 import { BAY, bayKey, canonicalEdgeKey, edgeAt, edgeChoice, edgeDoorOf, gridEdgeBays, gridEdgeKey, gridEdgeOf, insideOf, isOutline, nextAlong, openingRefusal, passable, prevAlong, sortRecord, type GridEdge } from './building.ts';
 import { anchorBays, atAnchor, bayOnMap, cloneBuilding, edgeOn, mirroredAt, mirroredWords, storeyFor, wallAt, writeBuilding, type BuildingWall, type MapEdge, type PlacedBuilding, type Result } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
 import { addGroupsCommand, copiedGroups } from './groups.ts';
-import { checkLayout, placementCells, type Selection } from './operations.ts';
+import { checkLayout, moveEntitiesCommand, placementCells, type Carriers, type Selection } from './operations.ts';
+import { moveCarriers } from './transform.ts';
 import { doorButton, openerLogicCommand } from './wallCard.ts';
 
 /** Where an opening goes again. */
@@ -326,6 +328,41 @@ function stepOf(doc: MapDocument, items: MapItems, defs: Defs, side: Side, catal
   return n * BAY;
 }
 
+/** What a map file holds at most (map/schema.ts): one copy more and it wouldn't open again. */
+const MOST_HELD = { tiles: [SET_PIECE_PLAYED_MAX.tiles, 'tiles'], entities: [SET_PIECE_PLAYED_MAX.entities, 'things'], setPieces: [1024, 'set pieces'], groups: [256, 'groups'] } as const;
+
+/**
+ * The heights the copied things stand at, as moving them there would put them down (transform.ts): a prop near the ground
+ * is bedded where it lands, one on a floor or a table keeps its height over it. What is in a building that snapped to the
+ * ground there goes up or down with it.
+ */
+function putDown(doc: MapDocument, sel: Selection, items: MapItems, copies: readonly { by: readonly [number, number]; items: MapItems }[], defs: Defs, library: SetPieceLibrary, catalog: TileCatalog): void {
+  if (!doc.terrain) return;
+  const bayOf = ([x, , z]: readonly number[]): string => bayKey(Math.floor(x! / BAY) + 1, Math.floor(z! / BAY) + 1);
+  /** Which building selected (its number) stands over each bay. */
+  const over = new Map<string, number>();
+  items.setPieces.forEach((placement, i) => {
+    const def = defs.get(placement.piece);
+    for (const s of def?.building?.storeys ?? []) for (const q of s.bays) over.set(bayKey(...bayOnMap({ placement, def: def as PlacedBuilding['def'] }, ...(q.split(',').map(Number) as [number, number]))), i);
+  });
+  let carriers: Carriers | null = null;
+  const all = copies.flatMap((c) => c.items.setPieces);
+  const around = (): Carriers =>
+    (carriers ??= {
+      ...moveCarriers(doc, sel, catalog, library),
+      ...(all.length ? { landing: bedsOn(expandSetPieces(applyCommand(doc, { kind: 'addSetPieces', setPieces: all }), library, catalog).map, catalog) } : {}),
+    });
+  for (const { by, items: copy } of copies) {
+    const moved = moveEntitiesCommand(doc, items.entities.map((e) => e.id), by[0], 0, by[1], around);
+    if (moved.kind !== 'updateEntities') continue;
+    copy.entities.forEach((e, i) => {
+      const house = over.get(bayOf(items.entities[i]!.position));
+      const y = house === undefined ? moved.after[i]!.position[1] : items.entities[i]!.position[1] + structureDatum(copy.setPieces[house]!) - structureDatum(items.setPieces[house]!);
+      e.position = [e.position[0], Math.round(y * 1000) / 1000, e.position[2]];
+    });
+  }
+}
+
 /**
  * What is selected, copied `times` times to one side, each copy touching the one before it: linked copies stay linked, a
  * group's copies are groups, a mover carries its own copies. As many as there is room for; what is in the way is said. One
@@ -339,24 +376,31 @@ export function repeatThingsCommand(doc: MapDocument, sel: Selection, side: Side
   const defs = piecesFor(doc, library);
   const step = stepOf(doc, items, defs, side, catalog);
   const [sx, sz] = SIDE_DIRS[side];
-  const add: MapItems = { tiles: [], entities: [], setPieces: [] };
-  const groups = [];
+  const copies: { by: readonly [number, number]; items: MapItems }[] = [];
+  const groups: MapGroup[] = [];
+  let around = doc;
   let stopped: string | undefined;
-  let made = 0;
-  for (; made < times; made++) {
-    const far = (made + 1) * step;
-    const { idMap, ...copy } = freshCopies(movedItems(doc, items, defs, [sx * far, sz * far]));
-    const there = checkLayout({ ...doc, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...add.tiles] }, setPieces: [...(doc.setPieces ?? []), ...add.setPieces] }, { tiles: copy.tiles, setPieces: copy.setPieces }, [], catalog, library);
-    if (!there.ok) {
-      stopped = there.reason;
+  while (copies.length < times) {
+    const far = (copies.length + 1) * step;
+    const by = [sx * far, sz * far] as const;
+    const { idMap, ...copy } = freshCopies(movedItems(doc, items, defs, by));
+    const grouped = copiedGroups(doc.groups, idMap);
+    const add = { ...copy, groups: grouped };
+    const had = { tiles: around.classicStructure.tiles, entities: around.entities, setPieces: around.setPieces ?? [], groups: [...(doc.groups ?? []), ...groups] };
+    const full = (Object.keys(MOST_HELD) as (keyof typeof MOST_HELD)[]).find((k) => add[k].length && had[k].length + add[k].length > MOST_HELD[k][0]);
+    const there = checkLayout(around, copy, [], catalog, library);
+    if (full || !there.ok) {
+      stopped = full ? `a map holds at most ${MOST_HELD[full][0].toLocaleString('en-GB')} ${MOST_HELD[full][1]}` : there.ok ? undefined : there.reason;
       break;
     }
-    add.tiles.push(...copy.tiles);
-    add.entities.push(...copy.entities);
-    add.setPieces.push(...copy.setPieces);
-    groups.push(...copiedGroups(doc.groups, idMap));
+    copies.push({ by, items: copy });
+    groups.push(...grouped);
+    around = { ...around, classicStructure: { ...around.classicStructure, tiles: [...had.tiles, ...copy.tiles] }, entities: [...had.entities, ...copy.entities], ...(copy.setPieces.length ? { setPieces: [...had.setPieces, ...copy.setPieces] } : {}) };
   }
-  if (!made) return { error: `there is no room for one more: ${stopped}` };
+  if (!copies.length) return { error: `there is no room for one more: ${stopped}` };
+  putDown(doc, sel, items, copies, defs, library, catalog);
+  const made = <K extends keyof MapItems>(key: K): MapItems[K] => copies.flatMap((c) => c.items[key] as { id: string }[]) as MapItems[K];
+  const add: MapItems = { tiles: made('tiles'), entities: made('entities'), setPieces: made('setPieces') };
   const commands: EditCommand[] = [];
   if (add.tiles.length) commands.push({ kind: 'addTiles', tiles: add.tiles });
   if (add.entities.length) commands.push({ kind: 'addEntities', entities: add.entities });
@@ -367,7 +411,7 @@ export function repeatThingsCommand(doc: MapDocument, sel: Selection, side: Side
   return {
     command: { kind: 'batch', commands },
     selection: { tiles: ids('tiles'), entities: ids('entities'), ...(items.setPieces.length ? { setPieces: ids('setPieces') } : {}) },
-    made,
+    made: copies.length,
     ...(stopped ? { stopped } : {}),
   };
 }

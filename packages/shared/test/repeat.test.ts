@@ -28,6 +28,7 @@ import {
   roomCommand,
   seatCommand,
   serializeMap,
+  settledPropY,
   structureDatum,
   wallAt,
   wallCommand,
@@ -55,6 +56,11 @@ const blank = (): MapDocument => {
   return { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, terrain: null };
 };
 const edge = (x: number, y: number, side: Side): MapEdge => ({ bay: [x, y], side });
+/** Ground rising 1 m every 8 m to the east. */
+const hill = (): MapDocument['terrain'] => {
+  const t = newTerrain(96, 2);
+  return { ...t, heights: t.heights.map((_, i) => Math.round((100 * (t.origin[0] + (i % t.cols) * t.spacing)) / 8 - t.baseY * 100)) };
+};
 /** A house of 10 × 4 bays, map bays (1..10, 1..4), on `storeys` levels from 0 up. */
 const house = (storeys = 1): MapDocument => {
   let doc = blank();
@@ -302,15 +308,40 @@ describe('things repeated so many times, one way', () => {
     expect(repeatThingsCommand(doc, only('copyA'), 'E', 0)).toEqual({ error: 'how many times? 1 to 24' });
   });
 
-  it('snapped to the ground, each stands on its own', () => {
-    // Ground rising 1 m every 8 m to the east.
-    const t = newTerrain(96, 2);
-    const terrain = { ...t, heights: t.heights.map((_, i) => Math.round((100 * (t.origin[0] + (i % t.cols) * t.spacing)) / 8 - t.baseY * 100)) };
-    let doc: MapDocument = { ...with_(FOUR), terrain };
+  it('snapped to the ground, each stands on its own, with what is in it', () => {
+    let doc: MapDocument = { ...with_(FOUR), terrain: hill() };
     doc = run(doc, { command: ok(seatCommand(doc, 'copyA', { mode: 'snap', at: 'average' })) as EditCommand });
-    const after = applyCommand(doc, again(doc, only('copyA'), 'E', 2).command);
+    const at = structureDatum(doc.setPieces![0]!);
+    // Inside it, 1.2 m over its floor: a bale and a lamp.
+    const [bx, by] = anchorBays(doc.setPieces![0]!);
+    const inside = (e: MapEntity): MapEntity => ({ ...e, position: [(bx + 0.5) * 4, at + 1.2, (by + 0.5) * 4] }) as MapEntity;
+    const lamp = { ...newScenarioEntities('light:area', [0, 0, 0], 0)[0]!, id: 'lamp' } as MapEntity;
+    doc = { ...doc, entities: [inside(prop('bale', 'prop.straw_bale', 0, 0)), inside(lamp)] };
+    const after = applyCommand(doc, again(doc, { ...only('copyA'), entities: ['bale', 'lamp'] }, 'E', 2).command);
     const heights = after.setPieces!.map((p) => structureDatum(p));
     expect([heights[1]! - heights[0]!, heights[2]! - heights[1]!].map((v) => Math.round(v * 10) / 10)).toEqual([2, 2]);
+    after.entities.forEach((e, i) => expect(e.position[1] - heights[Math.floor(i / 2)]!).toBeCloseTo(1.2, 2));
+  });
+
+  it('a row of props follows the ground, as a drag puts them down; one hung in the air stays at its height', () => {
+    const doc: MapDocument = { ...blank(), terrain: hill() };
+    const bed = settledPropY(doc.terrain!, { model: 'prop.mv_wattle_fence', position: [2, 0, 3], yaw: 0, scale: 1 })!;
+    const fence = { ...prop('fence', 'prop.mv_wattle_fence', 2, 3), position: [2, bed, 3] } as MapEntity;
+    const sign = { ...prop('sign', 'prop.mv_shop_sign', 2, 5), position: [2, bed + 3, 5] } as MapEntity;
+    const row = applyCommand({ ...doc, entities: [fence] }, again({ ...doc, entities: [fence] }, { tiles: [], entities: ['fence'] }, 'E', 6).command).entities as Extract<MapEntity, { kind: 'prop' }>[];
+    expect(row).toHaveLength(7);
+    row.forEach((e) => expect(e.position[1]).toBeCloseTo(settledPropY(doc.terrain!, e)!, 3));
+    expect(row[6]!.position[1] - row[0]!.position[1]).toBeCloseTo((6 * sizeOf('prop.mv_wattle_fence')[0]) / 8, 1);
+    const high = applyCommand({ ...doc, entities: [sign] }, again({ ...doc, entities: [sign] }, { tiles: [], entities: ['sign'] }, 'E', 3).command).entities;
+    expect(high.map((e) => e.position[1])).toEqual([1, 1, 1, 1].map(() => sign.position[1]));
+  });
+
+  it('stops at what a map holds', () => {
+    const many = Array.from({ length: 8188 }, (_, i) => prop(`bale_${i}`, 'prop.straw_bale', i, 90));
+    const doc: MapDocument = { ...blank(), entities: many };
+    const r = again(doc, { tiles: [], entities: ['bale_0', 'bale_1'] }, 'S', 5);
+    expect([r.made, r.stopped]).toEqual([2, 'a map holds at most 8,192 things']);
+    expect(repeatThingsCommand(applyCommand(doc, r.command), { tiles: [], entities: ['bale_0'] }, 'N', 1)).toEqual({ error: 'there is no room for one more: a map holds at most 8,192 things' });
   });
 
   it('a kit piece and tiles go by whole cells, props by their own size; a group’s copies are groups', () => {
