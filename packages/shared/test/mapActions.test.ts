@@ -342,6 +342,23 @@ describe('MapActions', () => {
       expect(height()).toBe(own);
     });
 
+    it('`unique` cuts one linked copy loose: the steps after it change that one alone; the only copy has nothing to be cut from', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      const only = JSON.stringify(m.doc);
+      expect(() => m.step({ op: 'unique', find })).toThrow(/^Can't make unique: it is the only copy of /);
+      expect(JSON.stringify(m.doc)).toBe(only);
+      const p = m.doc.setPieces!.find((q) => q.piece === find.piece)!;
+      const two = new MapActions({ ...m.doc, setPieces: [...m.doc.setPieces!, { ...p, id: 'secondcopy', x: p.x + 6 }] });
+      const name = two.doc.setPieceDefs!.find((d) => d.id === find.piece)!.displayName;
+      expect(two.step({ op: 'unique', id: 'secondcopy' })).toBe(`secondcopy: ${name} 2 (${two.doc.setPieces!.find((q) => q.id === 'secondcopy')!.piece})`);
+      const was = two.doc.setPieceDefs!.find((d) => d.id === find.piece);
+      two.step({ op: 'dress', id: 'secondcopy', dress: { style: 'gothic' } });
+      expect(two.doc.setPieceDefs!.find((d) => d.id === find.piece)).toBe(was);
+      expect(two.doc.setPieceDefs!.find((d) => d.displayName === `${name} 2`)!.building!.style).toBe('gothic');
+      expect(() => two.step({ op: 'unique', find: { model: 'prop.none', near: [0, 0] } })).toThrow();
+    });
+
     it('`seat` gives a piece without a tile a height too, and says why it can\'t snap one or lift one with rooms', () => {
       const m = onGround();
       const put = (piece: string, x: number) => {

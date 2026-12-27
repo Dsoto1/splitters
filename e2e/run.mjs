@@ -3693,8 +3693,22 @@ async function editorTypedAcrossChecks(page, { doc, settle }) {
   check((await count()) === before + 1 && (await thing('spawn_type_4'))?.[0] === 3, `Duplicate, held a tenth of a second right after typing, makes one copy (${before} → ${await count()})`);
   await type('#ed-insp-x', '5');
   await page.locator('#ed-inspector select').first().click({ delay: 100 });
-  check(await page.waitForFunction(() => document.activeElement?.matches('#ed-inspector select:open'), null, { timeout: T(3000) }).then(() => true, () => false), 'a list pressed right after typing opens and stays open');
+  const open = () => page.waitForFunction(() => document.activeElement?.matches('#ed-inspector select:open'), null, { timeout: T(3000) }).then(() => true, () => false);
+  check(await open(), 'a list pressed right after typing opens and stays open');
   await page.keyboard.press('Escape');
+  // (Let go before the panel is built again, it shut with the old panel; a slow page did the same to the longer press.)
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['spawn_type_4'] }));
+  await settle();
+  await type('#ed-insp-x', '6');
+  await page.locator('#ed-inspector select').first().click();
+  const tapped = [await open()];
+  await settle();
+  tapped.push(await open());
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await settle();
+  const picked = (await doc()).entities.find((e) => e.id === 'spawn_type_4');
+  check(tapped.join() === 'true,true' && picked?.position[0] === 6 && !!picked.faction, `a list only tapped right after typing stays open too, and what is picked in it is saved beside the value (${tapped}; ${picked?.position[0]}, ${picked?.faction})`);
 
   // The panels built by code of their own: two fields each, one after the other.
   await clickTool(page, '[data-tool="envbrush"]');
@@ -5511,7 +5525,7 @@ async function editordressFlow(browser) {
  */
 async function editorstructureFlow(browser) {
   const shots = process.env.E2E_SHOTS;
-  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
   const page = await context.newPage();
   livePages.add(page);
   const errors = [];
@@ -6165,6 +6179,61 @@ async function editorstructureFlow(browser) {
     return ed.outliner.rows.filter((r) => r.type === 'level' && r.label.startsWith('⛓')).map((r) => `${r.label} (${r.count})`);
   });
   check(groupRows.includes('⛓ Gatehouse (3)'), `the outliner groups the copies under the structure (${groupRows.join(', ')})`);
+
+  // ---- Make unique: the first copy gets a structure of its own, and nothing looks different; a window put into it is on
+  // it alone; each is one undo step.
+  await page.evaluate(() => window.__editor.outliner.setOpen(false));
+  await select(first);
+  cs = await copies();
+  const shared = cs[1].piece;
+  const sharedDef = JSON.stringify(await def(shared));
+  const boxesNow = () => page.evaluate(() => window.__editor.mapBoxes().map((b) => JSON.stringify([b.kind, b.min, b.max, b.surface ?? null])).sort().join());
+  const boxes0 = await boxesNow();
+  await look([0, 6, -12], [6, cs[0].datum + 1, 0]);
+  await page.$eval('#ed-struct-unique', (b) => b.scrollIntoView({ block: 'center' }));
+  await shot('unique-before');
+  await press('#ed-struct-unique', 'Make unique on a copy\'s card');
+  cs = await copies();
+  const own = cs[0].piece;
+  const loose = await page.evaluate(() => ({ said: document.getElementById('ed-toast')?.textContent ?? '', linked: document.getElementById('ed-struct-linked')?.textContent ?? '', again: !!document.getElementById('ed-struct-unique'), line: [...document.querySelectorAll('#ed-inspector small')].some((x) => /The only copy: a change to it changes nothing else/.test(x.textContent)) }));
+  check(
+    cs[0].id === first && own !== shared && cs[1].piece === shared && cs[2].piece === shared && /^This copy is .+ now; 2 copies of .+ are as before$/.test(loose.said) && /1 copy/.test(loose.linked) && !loose.again && loose.line,
+    `Make unique: that copy has a structure of its own, the other two stay linked (${JSON.stringify({ pieces: cs.map((c) => c.piece), ...loose })})`,
+  );
+  check((await boxesNow()) === boxes0, 'by itself it changes nothing on the map');
+  await shot('unique-after');
+  // The middle of a plain wall on its south side (4 m bays; it stands unturned).
+  const plain = await page.evaluate((id) => {
+    const ed = window.__editor;
+    const p = ed.doc.setPieces.find((q) => q.id === id);
+    const st = ed.pieceDef(p.piece).building.storeys.find((q) => q.z === 0);
+    const bay = st.bays.map((k) => k.split(',').map(Number)).filter(([x, y]) => !st.bays.includes(`${x},${y - 1}`) && !st.edges?.[`${x},${y}:S`])[0];
+    return bay && p.rotation === 0 ? { x: 4 * (p.x * 2 + (p.bay?.[0] ?? 0) + bay[0]) - 2, z: 4 * (p.y * 2 + (p.bay?.[1] ?? 0) + bay[1]) - 4 } : null;
+  }, first);
+  check(!!plain, `it has a plain wall on the south (${JSON.stringify(plain)})`);
+  await page.click('#ed-struct-inplace');
+  await tool('opening', { style: 'window' });
+  await look([plain.x, cs[0].datum + 6, plain.z - 14], [plain.x, cs[0].datum + 1, plain.z]);
+  await settle();
+  const spot = await at(plain.x, cs[0].datum, plain.z + 0.4);
+  await page.mouse.move(spot.x, spot.y);
+  await settle();
+  const r9 = await rev();
+  await page.mouse.click(spot.x, spot.y);
+  const put = await changed(r9);
+  await settle();
+  const windows = (q) => (JSON.stringify(q?.building?.storeys ?? []).match(/window/g) ?? []).length;
+  const [had, has] = [windows(JSON.parse(sharedDef)), windows(await def(own))];
+  check(put && has === had + 1 && JSON.stringify(await def(shared)) === sharedDef, `a window put into it is on it alone (${had} → ${has} windows; the others' structure as it was: ${JSON.stringify(await def(shared)) === sharedDef})`);
+  await shot('unique-window');
+  await page.keyboard.press('Escape');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('unique-all');
+  await page.keyboard.press('Control+KeyZ');
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  cs = await copies();
+  check(cs.every((c, i) => i > 2 || c.piece === shared) && !(await def(own)) && (await boxesNow()) === boxes0, `undone twice, all three are linked again (${JSON.stringify(cs.map((c) => c.piece))})`);
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -11655,18 +11724,13 @@ async function offlineFlow(browser) {
   await page.selectOption('#opt-camera-shake', 'full');
   check(combatDefault.aim === 'hold' && combatDefault.crouch === 'toggle' && combatDefault.shake === 'full' && combatSaved.aim === 'toggle' && combatSaved.crouch === 'hold' && combatSaved.shake === 'reduced' && vibration.row === vibration.can, `Accessibility: Aim (hold), Crouch (toggle) and Camera shake (full) save; Controller vibration shows only where the browser can rumble (${JSON.stringify({ combatDefault, combatSaved, vibration })})`);
   await page.keyboard.press('Escape');
-  // The main menu in three groups (owner, 2026-12-01: "Play make collect"): Play (Play, Story, Quick Play, Local,
-  // Online), Make (MapMaker), Collect (Characters, Armory: Character Select, and Back returns here). Options and Profile
-  // are icon buttons in the top corner (Profile names your account's state); sign-in lives there, not in the bottom bar.
+  // The main menu (docs/design/MENU_REDESIGN.md, "Home"): one list, first the ways to play (Quick Match, Custom Match, Split Screen, Online), then Story, Collection (Characters, and the
+  // Armory as its other tab) and MapMaker. Options and Profile are in the top corner (Profile says your name and your account's state); sign-in is there too, not in the footer.
   const navIds = await page.$$eval('#menu .nav button', (bs) => bs.map((b) => b.id));
-  const navGroups = await page.$$eval('#menu .nav .nav-group', (gs) => gs.map((g) => `${g.querySelector('.nav-head')?.textContent}:${[...g.querySelectorAll('button')].map((b) => b.id.replace('nav-', '')).join('+')}`));
-  const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.getAttribute('aria-label') ?? '', corner: [...document.querySelectorAll('.profile-entry button')].map((b) => b.id).join(), footer: !!document.querySelector('.menu-footer #sign-in, .menu-footer #profile-link, .menu-footer .menu-links') }));
-  // (P1, 2026-12-10: Play opens the picker, Quick Play merged into it, Local renamed Custom match; a line under each
-  // play entry; the badge shows your name and Guest / Signed in.)
-  const lines = await page.$$eval('#menu .nav-play button', (bs) => bs.map((b) => `${b.querySelector('.nav-label')?.textContent}=${b.querySelector('.nav-line')?.textContent ?? ''}`));
-  const shown = await page.evaluate(() => document.querySelector('#profile-badge .badge-who')?.textContent ?? '');
-  check(navIds.join() === 'nav-go,nav-story,nav-play,nav-split,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+play+split+online,Make:mapmaker,Collect:characters+armory' && /^Play=.+,Story=.+,Custom match=.+,Split screen=.+,Online=.+$/.test(lines.join()) && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && /Guest/.test(shown) && shown.length > 5 && !badge.footer, `the main menu is Play (Play, Story, Custom match, Split screen, Online, a line under each), Make (MapMaker), Collect (Characters, Armory), with Profile (your name, Guest) and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; ${lines.join(' | ')}; corner ${badge.corner}; "${badge.text}"; "${shown}")`);
-  // The keyboard: Down walks every entry across the groups; E / Q jump to the next / previous group's first entry; O opens Options.
+  const labels = await page.$$eval('#menu .nav button', (bs) => bs.map((b) => b.querySelector('b')?.textContent));
+  const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.getAttribute('aria-label') ?? '', who: document.querySelector('#profile-badge b')?.textContent ?? '', corner: [...document.querySelectorAll('.home .d-head button')].map((b) => b.id).join(), footer: !!document.querySelector('.home .d-footer :is(#sign-in, #profile-badge, #nav-options)') }));
+  check(navIds.join() === 'nav-go,nav-play,nav-split,nav-online,nav-story,nav-characters,nav-mapmaker' && labels.join() === 'Quick Match,Custom Match,Split Screen,Online,Story,Collection,MapMaker' && /nav-options,profile-badge$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && badge.who.length > 1 && !badge.footer, `the main menu is one list: Quick Match, Custom Match, Split Screen, Online, then Story, Collection, MapMaker, with Options and Profile (your name, Guest) in the top corner, and sign-in not in the footer (${labels.join(' | ')}; corner ${badge.corner}; "${badge.text}")`);
+  // The keyboard: Down walks every entry, round at the end; E / Q go from the ways to play to the rest and back; O opens Options.
   const onNow = () => page.evaluate(() => document.querySelector('#menu .nav button.on')?.id);
   const walked = [await onNow()];
   for (let i = 0; i < navIds.length; i++) {
@@ -11674,30 +11738,29 @@ async function offlineFlow(browser) {
     walked.push(await onNow());
   }
   const jumps = [];
-  for (const k of ['e', 'e', 'e', 'q']) {
+  for (const k of ['e', 'e', 'q', 'q', 'q']) {
     await page.keyboard.press(k);
     jumps.push(await onNow());
   }
-  check(walked.join() === [...navIds, navIds[0]].join() && jumps.join() === 'nav-mapmaker,nav-characters,nav-go,nav-characters', `the keyboard walks the menu across its groups and E / Q jump between Play, Make and Collect (${walked.join(', ')}; ${jumps.join(', ')})`);
+  check(walked.join() === [...navIds, navIds[0]].join() && jumps.join() === 'nav-story,nav-go,nav-story,nav-go,nav-story', `the keyboard walks the menu's list, round at its end, and E / Q go from the ways to play to the rest and back (${walked.join(', ')}; ${jumps.join(', ')})`);
   await page.keyboard.press('o');
   const optionsByKey = await page.waitForSelector('.opt-nav', { timeout: T(5000) }).then(() => true, () => false);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#nav-go', { timeout: T(10000) });
   const backOn = await onNow();
-  check(optionsByKey && backOn === 'nav-characters', `O opens Options from the main menu and Esc comes back to the entry it left (${optionsByKey}, ${backOn})`);
-  // Hovering any entry keeps every entry readable (fix batch 2026-12-01: the lower group's quiet background outranked
-  // the highlight's, so MapMaker, Characters, Armory and Options went dark text on dark under the mouse), and on a short
-  // window Options stays above the bottom bar.
+  check(optionsByKey && backOn === 'nav-story', `O opens Options from the main menu and Esc comes back to the entry it left (${optionsByKey}, ${backOn})`);
+  // Hovering any entry keeps every entry readable (fix batch 2026-12-01: some went dark text on dark under the mouse), and on a short window every one stays
+  // above the footer. (Quick Match's words are dark, on its own cyan ground.)
   const navLook = () =>
     page.evaluate(() => {
       const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
-      const footer = document.querySelector('.menu-footer')?.getBoundingClientRect().top ?? innerHeight;
+      const footer = document.querySelector('.home .d-footer')?.getBoundingClientRect().top || innerHeight;
       return [...document.querySelectorAll('#menu .nav button')].map((b) => {
         const cs = getComputedStyle(b);
         const r = b.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
         const darkText = lum(cs.color) < 0.3;
-        return { id: b.id, readable: !darkText || cs.backgroundImage.includes('gradient'), onTop: !!top && b.contains(top), above: r.bottom <= footer };
+        return { id: b.id, readable: !darkText || (b.matches('.h-go') && lum(getComputedStyle(b, '::before').backgroundColor) > 0.4), onTop: !!top && b.contains(top), above: r.bottom <= footer + 1 };
       });
     });
   const navBad = [];
@@ -11708,22 +11771,22 @@ async function offlineFlow(browser) {
   const fullSize = page.viewportSize();
   for (const size of [{ width: 1024, height: 600 }, { width: 1280, height: 540 }, { width: 1280, height: 720 }, { width: 2560, height: 1080 }]) {
     await page.setViewportSize(size);
-    await page.hover('#nav-armory');
+    await page.hover('#nav-characters');
     for (const n of await navLook()) if (!n.readable || !n.onTop || !n.above) navBad.push(`${size.width}x${size.height} ${n.id}: ${JSON.stringify(n)}`);
     // Options and Profile, in the corner, in view on every window size.
     const corner = await page.evaluate(() => ['#nav-options', '#profile-badge'].filter((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return !r || !(r.width > 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight); }));
     if (corner.length) navBad.push(`${size.width}x${size.height} out of view: ${corner.join(', ')}`);
   }
   await page.setViewportSize(fullSize);
-  check(navBad.length === 0, `hovering each main menu entry keeps every entry readable, on top and above the bottom bar, short windows too, with Options and Profile in view (${navBad.join('; ') || 'all fine'})`);
+  check(navBad.length === 0, `hovering each main menu entry keeps every entry readable, on top and above the footer, short windows too, with Options and Profile in view (${navBad.join('; ') || 'all fine'})`);
   await page.click('#nav-characters');
   await page.waitForSelector('.char-grid', { timeout: T(10000) }).catch(() => {});
   const charsOpen = await page.isVisible('.char-grid');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#nav-characters', { timeout: T(10000) }).catch(() => {});
   check(charsOpen && (await page.isVisible('#nav-characters')), `Characters opens Character Select and Back returns to the main menu (open ${charsOpen})`);
-  const groups = await page.$$eval('.menu-footer .hint-group', (gs) => gs.map((g) => g.className.replace('hint-group ', '')));
-  check(groups.join() === 'moves,acts,util', `the bottom bar's hints come in groups: getting about, actions, fullscreen (${groups.join(', ')})`);
+  const foot = await page.evaluate(() => ({ keys: document.querySelector('.home .d-keys')?.textContent ?? '', old: !!document.querySelector('.menu-footer')?.checkVisibility(), links: [...document.querySelectorAll('.home .d-footer :is(button, a)')].map((b) => b.textContent).join() }));
+  check(/Browse/.test(foot.keys) && /Choose/.test(foot.keys) && /Collection/.test(foot.keys) && !foot.old && foot.links === 'News,Privacy', `the footer says the keys (Browse, Choose, Collection) and leads to the news and the page on your data, one footer and no second (${JSON.stringify(foot)})`);
   /** Main menu or Profile → Profile → Change character. */
   const openChars = async () => {
     if (await page.isVisible('#profile-badge')) await page.click('#profile-badge');
@@ -11933,15 +11996,21 @@ async function offlineFlow(browser) {
   await openChars();
   await page.dblclick(tileOf(mine));
   check((await front()).look === mine, 'a double-click on a portrait chooses them');
-  // Keys: Esc from Profile goes home; P opens Profile there, C opens Character Select from Profile.
+  // Keys: Esc from the characters goes home; P opens them there again (Collection, as Home's footer says); the player's card
+  // opens Profile, C there opens Character Select.
   await page.keyboard.press('Escape');
   await page.keyboard.press('p');
   const viaP = (await front()).screen;
+  await page.keyboard.press('Escape');
+  await page.click('#profile-badge');
+  const viaCard = (await front()).screen;
   await page.keyboard.press('c');
   const viaC = (await front()).screen;
   await page.keyboard.press('Escape');
+  const backTo = (await front()).screen;
   await page.keyboard.press('Escape');
-  check(viaP === 'profile' && viaC === 'characters' && (await front()).screen === 'home', `P opens Profile, C there opens Character Select, Esc steps back (${viaP} / ${viaC})`);
+  const home = (await front()).screen;
+  check(viaP === 'characters' && viaCard === 'profile' && viaC === 'characters' && backTo === 'profile' && home === 'home', `P opens the characters from Home, the player's card Profile, C there Character Select, Esc steps back (${[viaP, viaCard, viaC, backTo, home].join(' / ')})`);
   await page.click('#nav-play');
   await page.waitForSelector('.map-card');
   const cards = () =>
@@ -13025,10 +13094,10 @@ async function iphoneFlow(browser) {
   check(/viewport-fit=cover/.test(head.viewport ?? '') && /maximum-scale=1/.test(head.viewport ?? ''), `the viewport covers the notch and doesn't scale (${head.viewport})`);
   check(head.display === 'fullscreen' && head.override?.includes('standalone') && head.orientation === 'landscape' && head.name === 'Tile Trigger' && head.icons.length === 4 && head.icons.every((i) => i === 'ok'), `the web app manifest is served: full screen, landscape, its icons (${JSON.stringify(head)})`);
   check(head.capable === 'yes' && head.bar === 'black-translucent' && !!head.theme, `Apple's Home Screen tags (${JSON.stringify({ capable: head.capable, bar: head.bar, theme: head.theme })})`);
-  // Safe areas: the menu's screens keep clear of the notch.
+  // Safe areas: the menu runs from edge to edge, but nothing on it to read or press lies under the notch (whichever way the phone is held: both sides) or the home bar; Home's painting may.
   check(inset === true, `the browser takes safe-area insets (${inset})`);
-  const menuInset = await page.evaluate(() => getComputedStyle(document.querySelector('#menu .screens > .screen')).left);
-  check(menuInset === '47px', `the menu keeps clear of the notch (its screens start ${menuInset} in)`);
+  const home = await page.evaluate(() => [...document.querySelectorAll('#menu .h-page > :not(.h-art) *')].filter((e) => e.matches('button, a, img, svg') || [...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim())).map((e) => [e.id || e.textContent.trim() || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width).map(([what, r]) => ({ at: `${what.slice(0, 30)} ${[r.left, r.right, r.bottom].map(Math.round)}`, clear: r.left > 46 && r.right < innerWidth - 46 && r.bottom < innerHeight - 20 })));
+  check(home.length > 20 && home.every((e) => e.clear), `nothing to read or press on the menu lies under the notch or the home bar (${home.length} things; under: ${home.filter((e) => !e.clear).map((e) => e.at).join(' | ') || 'none'})`);
   // The Add to Home Screen line: shown on an iPhone in Safari, dismissed, and not again.
   const tip = await page.waitForSelector('#home-tip', { timeout: T(5000) }).then(() => page.evaluate(() => document.getElementById('home-tip').textContent), () => null);
   check(/Add to Home Screen/.test(tip ?? ''), `an iPhone in Safari gets the Add to Home Screen line (${tip})`);
@@ -13246,7 +13315,7 @@ async function mobileMenus(browser) {
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-      // Every main menu button can be tapped (none under the news bar or the featured map). (Split screen is hidden on a
+      // Every main menu button can be tapped (none under the footer or the match one press away). (Split screen is hidden on a
       // phone without a controller.)
       const covered = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).filter((b) => {
         const r = b.getBoundingClientRect();
@@ -21573,10 +21642,11 @@ async function fireteamsFlow(browser) {
 
 
 /**
- * Story (docs/CAMPAIGN.md): the main menu's Story opens the Operations Database (a card per sector, its status in
- * words, an Unknown tile beside each and no convergence named); a sector's maps open one at a time; Launch starts a
- * normal bot match on its first map with the map's own mode and size; the match lost changes nothing, won at its own
- * end it completes the map once and opens the next, to the third, which repairs the sector; with the map locks on
+ * Story (docs/CAMPAIGN.md; frontend/design/atlas.ts): the main menu's Story opens the Rift Atlas on the first sector, its
+ * first mission open, the others sealed with nothing of what they are; LIST VIEW has every sector, its status in words, an
+ * Unknown tile beside each and no convergence named; START MISSION plays a bot match on the mission's map with its own mode
+ * and size; the match lost changes nothing, won at its own end it completes the mission once and opens the next, to the
+ * third, which repairs the sector; by keys alone, and on phones both ways round; with the map locks on
  * (&maplocks=1; tests have them off), Match Setup won't host a map not yet won and Quick Play never picks one. The same
  * with versions the owner published in the three places, and with those taken down again.
  */
@@ -21594,24 +21664,34 @@ async function storyFlow(browser) {
   await page.evaluate(() => localStorage.removeItem('tiletrigger.campaign'));
   await menu();
   await page.click('#nav-story');
-  await page.waitForSelector('.story-rows');
+  await page.waitForSelector('#story-detail-jade_empire');
+  const stations = () => page.$$eval('.t-stop', (bs) => bs.map((b) => `${b.id.replace('story-mission-', '')}:${['next', 'done', 'locked'].find((c) => b.classList.contains(c))}`).join());
+  const launches = () => page.$$eval('.t-panel .t-start', (bs) => bs.map((b) => b.id).join());
+  const first = { stations: await stations(), launches: await launches(), says: await page.textContent('.screen.story') };
+  const sealed = await page.evaluate(() => ['vinefall_sanctum', 'step_temple'].map((id) => window.__front.maps.find((m) => m.key === id)?.metadata.name));
+  const told = await page.evaluate(([html, names]) => names.filter((n) => html.includes(n) || document.querySelector('.screen.story').outerHTML.includes(n)), [first.says, [...sealed, 'vinefall_sanctum', 'step_temple', 'Cold Cells']]);
+  check(first.stations === '1:next,2:locked,3:locked' && first.launches === 'story-launch-jungle_steps' && !told.length && /Win mission 1 first/.test(first.says), `Story opens the Rift Atlas on the first sector: its first mission open, the others sealed with the word how they open and nothing of what they are (${JSON.stringify({ ...first, says: undefined, told })})`);
+  const promised = (await page.textContent('.t-prize b'))?.trim();
+  const behind = await page.waitForFunction(() => { const i = document.querySelector('.t-scene img'); return i?.naturalWidth > 0 && `${i.src.split('/').slice(-3).join('/')} ${i.naturalWidth} x ${i.naturalHeight}`; }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+  check(behind === 'maps/story/jungle_steps.webp 1280 x 720', `behind the open mission stands its map's own picture (${behind})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-atlas.png`, timeout: T(60000) }).catch(() => {});
+  await page.click('#story-back');
+  await page.waitForSelector('.t-card');
   const db = await page.evaluate(() => ({
-    cards: [...document.querySelectorAll('.story-card')].map((c) => c.id),
-    status: [...document.querySelectorAll('.story-card .story-status')].map((s) => s.textContent),
+    cards: [...document.querySelectorAll('.t-card')].map((c) => c.id),
+    status: [...document.querySelectorAll('.t-card .story-status')].map((s) => s.textContent),
     unknown: document.querySelectorAll('.story-tile.unknown').length,
     known: document.querySelectorAll('.story-tile.known').length,
-    leaks: /Cold Cells/i.test(document.querySelector('.story-db').textContent),
+    leaks: /Cold Cells/i.test(document.querySelector('.screen.story').textContent),
   }));
-  check(db.cards.length === 3 && db.status.every((s) => /Available/.test(s)) && db.unknown === 3 && db.known === 0 && !db.leaks, `Story opens the Operations Database: 3 sectors, Available in words, an Unknown tile each, no convergence named (${JSON.stringify(db)})`);
+  check(db.cards.length === 3 && db.status.every((s) => /Available/.test(s)) && db.unknown === 3 && db.known === 0 && !db.leaks, `LIST VIEW has the three sectors, Available in words, an Unknown tile each, no convergence named (${JSON.stringify(db)})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-list.png`, timeout: T(60000) }).catch(() => {});
   await page.click('#story-sector-jade_empire');
   await page.waitForSelector('#story-detail-jade_empire');
-  const states = await page.$$eval('#story-detail-jade_empire .story-maps button', (bs) => bs.map((b) => `${b.id}:${b.disabled ? 'off' : 'on'}`));
-  check(states.join() === 'story-launch-jungle_steps:on,story-launch-vinefall_sanctum:off,story-launch-step_temple:off', `a sector's maps open one at a time (${states.join(', ')})`);
-  const promised = await page.$eval('#story-launch-jungle_steps', (b) => (/unlocks ([^·]+)/.exec(b.closest('li')?.querySelector('.story-unlock')?.textContent ?? '')?.[1] ?? '').trim());
   await page.click('#story-launch-jungle_steps');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
   const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode, plays: JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? 'null')?.plays ?? null })) : null;
-  check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
+  check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `START MISSION plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
   // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
   check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
   // The match's own end decides it, played three times on the page to its final score (the host's End match): lost, it
@@ -21655,7 +21735,7 @@ async function storyFlow(browser) {
   check(!!card && !card.vote && card.next === 'Back to Story' && !card.ordinary && /^Mission lost.* 3.* 9$/.test(card.says) && card.focus === 'am-again' && waits > 60, `a Story match ends on its card, which says it was lost, with the score, and waits for you: Play again in focus, Back to Story beside it, no vote on other maps and no Next map (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
-  // The card of the win shows what the Story list promised, name and picture. (This one is a look of a character, which
+  // The card of the win shows what the mission's panel promised, name and picture. (This one is a look of a character, which
   // unlocks the character: the card showed that one's own name and picture, STORY-REWARD-NAME.)
   const onCard = await page.waitForFunction(() => {
     const el = document.getElementById('match-progress');
@@ -21663,7 +21743,7 @@ async function storyFlow(browser) {
     return cards.length ? cards.map((c) => ({ name: c.querySelector('b')?.textContent, pic: c.querySelector('img')?.getAttribute('src')?.split('/').pop() ?? '', first: c === el.querySelector('.mp-unlock') })) : null;
   }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => []);
   const promisedCard = onCard.find((c) => c.name === promised && c.pic.startsWith(`${saved?.characters?.[0]}.`));
-  check(!!promised && !!promisedCard?.first, `the card of the win begins with the look the Story list promised (${JSON.stringify({ promised, onCard })})`);
+  check(!!promised && !!promisedCard?.first, `the card of the win begins with the look the mission's panel promised (${JSON.stringify({ promised, onCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-won-card.png`, timeout: T(60000) }).catch(() => {});
   const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
@@ -21680,13 +21760,13 @@ async function storyFlow(browser) {
   check(watched === 'jungle_steps', `a Story match you only watch ends without a vote too, and the stage plays again (then: ${watched})`);
   await menu();
   await page.click('#nav-story');
-  await page.click('#story-sector-jade_empire');
   await page.waitForSelector('#story-detail-jade_empire');
-  const after = await page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent, next: !document.querySelector('#story-launch-vinefall_sanctum').disabled, won: document.querySelector('#story-launch-jungle_steps').textContent }));
-  check(/In Progress/.test(after.status) && after.next && after.won === 'Replay', `the next map opens and the sector reads In Progress (${JSON.stringify(after)})`);
+  const after = { status: await page.textContent('#story-detail-jade_empire .story-status'), stations: await stations(), next: await launches() };
+  await page.click('#story-mission-1');
+  after.won = await page.textContent('#story-launch-jungle_steps');
+  check(after.status === '1 / 3 repaired' && after.stations === '1:done,2:next,3:locked' && after.next === 'story-launch-vinefall_sanctum' && after.won === 'Replay mission', `the next mission opens and is the one shown, the first can be played again (${JSON.stringify(after)})`);
   // Match Setup: the sector's second map is open in Story, but not won, so it can't be hosted yet; the first can.
   // (By the names the maps have: the flow asks for the sector's maps, not for what is on them.)
-  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.click('#nav-play');
   await page.waitForSelector('#map-cards');
@@ -21737,13 +21817,16 @@ async function storyFlow(browser) {
   await menu();
   const toSector = async () => {
     await page.click('#nav-story');
+    await page.click('#story-back');
     await page.click('#story-sector-jade_empire');
+    await page.waitForSelector('#story-detail-jade_empire');
   };
   const isBack = () =>
     page
       .waitForFunction(() => !document.getElementById('menu').hidden && document.querySelector('#story-detail-jade_empire') && /^story-/.test(document.activeElement?.id ?? '') && { focus: document.activeElement.id, home: !!document.querySelector('#menu .screen.home') }, null, { timeout: T(30000) })
       .then((h) => h.jsonValue(), () => null);
   await toSector();
+  await page.click('#story-mission-1');
   await page.click('#story-launch-jungle_steps');
   const onAgain = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
   const wonAgain = onAgain && (await playOut(9, 3, 4));
@@ -21754,18 +21837,21 @@ async function storyFlow(browser) {
   const fromCard = await isBack();
   check(!!wonAgain && /^Mission won.* 9.* 3$/.test(says) && main.focus === 'am-story' && main.first === 'am-story' && fromCard?.focus === 'story-launch-vinefall_sanctum' && !fromCard.home, `the card says how the mission ended; once won, Back to Story is first and in focus, and Enter opens its sector with the next mission in focus (${JSON.stringify({ says, main, fromCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-back.png`, timeout: T(60000) }).catch(() => {});
-  await page.evaluate(() => document.getElementById('story-launch-jungle_steps')?.click());
+  await page.click('#story-mission-1');
+  await page.click('#story-launch-jungle_steps');
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0, null, { timeout: T(120000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('exitmatch').click());
   const fromPause = await isBack();
   check(fromPause?.focus === 'story-launch-vinefall_sanctum' && !fromPause.home, `leaving a Story match from the pause menu does the same (${JSON.stringify(fromPause)})`);
   // The second and the third mission, played on from there: each with its own sides, against whatever bots (a win on any
   // difficulty counts), each win opening the next on the card's way back; after the third the sector is repaired.
-  const mission = async (map, nth, plays) => {
-    if (plays !== undefined) await page.evaluate((n) => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ ...JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? '{}'), plays: n })), plays);
+  const mission = async (map, nth, skill) => {
+    if (skill) await page.click(`#story-skill-${skill}`);
     const open = await page.evaluate((id) => {
       const b = document.getElementById(`story-launch-${id}`);
-      const was = b && !b.disabled ? b.textContent : null;
+      // (All of the button in the panel, however many names stand over it.)
+      const r = b?.getBoundingClientRect();
+      const was = { says: b?.textContent ?? null, whole: !!r && b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)), names: document.querySelector('.t-prize b')?.textContent.split(',').length ?? 0 };
       b?.click();
       return was;
     }, map);
@@ -21779,19 +21865,20 @@ async function storyFlow(browser) {
     await page.keyboard.press('Enter');
     return { open, run, version, end, back: (await isBack())?.focus ?? null };
   };
-  const line = (m) => `${m.open} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
-  const second = await mission('vinefall_sanctum', 5, 3);
+  const line = (m) => `${m.open.says} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
+  const second = await mission('vinefall_sanctum', 5, 'normal');
   check(
-    line(second) === 'Launch vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
+    line(second) === 'Start mission vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
     `the second mission plays with its own sides against Normal bots; its win unlocks its character and leads on to the third (${JSON.stringify(second)})`,
   );
   const JADE = ['core.aztecjaguar', 'core.basaltguardian', 'core.chimp_aztec', 'core.eagleclan', 'core.snakeshaman', 'core.sunpriest'];
-  const third = await mission('step_temple', 6, 0);
+  const third = await mission('step_temple', 6, 'easy');
   const whole = await kept();
   check(
-    line(third) === 'Launch step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
+    line(third) === 'Start mission step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
     `the third mission likewise; its win repairs the sector, unlocks its last characters and leads to the other sectors (${JSON.stringify({ ...third, sectors: whole.story?.sectors })})`,
   );
+  check(second.open.whole && third.open.whole && third.open.names > 2, `START MISSION is whole in its panel, with the one name a win unlocks over it and with all of a sector's end (${JSON.stringify([second.open, third.open])})`);
   // All of it after a reload, in Story and for hosting.
   const jadeRow = async () => {
     await page.click('#nav-play');
@@ -21803,16 +21890,26 @@ async function storyFlow(browser) {
     return page.evaluate(() => ({ maps: [...document.querySelectorAll('#setup-sector-jade_empire .map-card')].map((c) => `${c.dataset.map}:${c.classList.contains('locked') ? 'locked' : 'open'}`).join(), status: document.querySelector('#setup-sector-jade_empire .sector-status')?.textContent ?? '' }));
   };
   const jadePage = async () => {
-    await toSector();
+    await page.click('#nav-story');
+    await page.click('#story-back');
+    const status = await page.textContent('#story-sector-jade_empire .story-status');
+    await page.click('#story-sector-jade_empire');
     await page.waitForSelector('#story-detail-jade_empire');
-    return page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent ?? '', maps: [...document.querySelectorAll('#story-detail-jade_empire .story-maps li')].map((l) => ({ name: l.querySelector('.story-map-text > b')?.textContent, button: l.querySelector('button')?.textContent, off: !!l.querySelector('button')?.disabled })) }));
+    const maps = [];
+    for (const n of [1, 2, 3]) {
+      await page.click(`#story-mission-${n}`);
+      maps.push(await page.evaluate(() => ({ name: document.querySelector('.t-name')?.textContent, button: document.querySelector('.t-panel .t-start')?.textContent })));
+    }
+    // (And the first one not won in view again, where there is one.)
+    await page.evaluate(() => document.querySelector('.t-stop.next')?.click());
+    return { status, maps };
   };
   await menu();
   const doneRow = await jadeRow();
   await menu();
   const donePage = await jadePage();
   check(
-    doneRow.maps === 'jungle_steps:open,vinefall_sanctum:open,step_temple:open' && /Repaired/.test(doneRow.status) && /Repaired/.test(donePage.status) && donePage.maps.every((m) => m.button === 'Replay' && !m.off),
+    doneRow.maps === 'jungle_steps:open,vinefall_sanctum:open,step_temple:open' && /Repaired/.test(doneRow.status) && /Repaired/.test(donePage.status) && donePage.maps.every((m) => m.button === 'Replay mission'),
     `after a reload the sector is Repaired, its three maps can be replayed and hosted (${JSON.stringify({ doneRow, donePage })})`,
   );
   // The owner's versions published in the three places (a hub that lists a next revision of each, marked Experimental),
@@ -21848,15 +21945,74 @@ async function storyFlow(browser) {
   const onNew = await mission('step_temple', 7);
   const newSave = (await kept()).story;
   check(
-    newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay,New Place 2: Replay,New Place 3: Launch' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Launch step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),
+    newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay mission,New Place 2: Replay mission,New Place 3: Start mission' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Start mission step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),
     `versions published in the three places, marked Experimental, take over the same missions: an older save's two wins stand, and the third won on the new map repairs the sector (${JSON.stringify({ newPage, onNew, newSave })})`,
   );
   published = false;
   await live(donePage.maps.map((m) => m.name));
   const oldPage = await jadePage();
   check(JSON.stringify(oldPage) === JSON.stringify(donePage), `taken down, the built-in maps are back and every win is kept (${JSON.stringify(oldPage)})`);
-  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  {
+    // The keys alone: Enter held since the main menu starts nothing, the arrows set the difficulty and the mission, Q / E the sector.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const keys = await context.newPage();
+    livePages.add(keys);
+    keys.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await keys.addInitScript(() => localStorage.setItem('tiletrigger.campaign', JSON.stringify({ maps: ['jade_empire/jungle_steps'] })));
+    await keys.goto(`${CLIENT}/?test=1&name=Tester&unlocks=1`);
+    await keys.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    for (let i = 0; i < 12 && (await keys.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-story'; i++) await keys.keyboard.press('ArrowDown');
+    for (let i = 0; i < 6; i++) {
+      await keys.keyboard.down('Enter');
+      await frames(keys, 4);
+    }
+    await keys.keyboard.up('Enter');
+    await keys.waitForSelector('.t-panel .t-start', { timeout: T(30000) });
+    const held = await keys.evaluate(() => ({ screen: window.__front.screen, match: !!window.__cs?.map }));
+    const at = () => keys.evaluate(() => ({ mission: document.querySelector('.t-stop.on')?.id, skill: document.querySelector('.t-skill.on')?.id, sector: document.querySelector('[id^="story-detail-"]')?.id, focus: document.activeElement?.id }));
+    const steps = [await at()];
+    for (const key of ['ArrowRight', 'ArrowUp', 'KeyE', 'KeyQ', 'ArrowDown']) {
+      await keys.keyboard.press(key);
+      steps.push(await at());
+    }
+    check(
+      held.screen === 'story' && !held.match && steps[0].mission === 'story-mission-2' && steps[0].skill === 'story-skill-easy' && steps[1].skill === 'story-skill-normal' && steps[2].mission === 'story-mission-1' && steps[3].sector !== steps[0].sector && steps[4].sector === steps[0].sector && steps[5].mission === 'story-mission-2',
+      `by keys: Enter held since the main menu opens Story and starts nothing; the arrows set difficulty and mission, E and Q the sector (${JSON.stringify({ held, steps })})`,
+    );
+    await context.close();
+  }
+  for (const [width, height] of [[390, 844], [844, 390], [320, 568]]) {
+    // A phone, both ways round: every station and what the mission is in reach, START MISSION in view without scrolling, nothing sideways.
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const phone = await context.newPage();
+    livePages.add(phone);
+    phone.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await phone.goto(`${CLIENT}/?test=1&name=Tester&unlocks=1`);
+    await phone.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await phone.tap('#nav-story');
+    await phone.waitForSelector('.t-panel .t-start', { timeout: T(30000) });
+    await frames(phone, 10);
+    if (process.env.E2E_SHOTS) await phone.screenshot({ path: `${process.env.E2E_SHOTS}/story-${width}x${height}.png`, timeout: T(60000) }).catch(() => {});
+    const seen = await phone.evaluate(() => {
+      const hit = (e) => { const r = e?.getBoundingClientRect(); return !!r?.width && r.bottom <= innerHeight + 1 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+      const start = [...document.querySelectorAll('.t-start')].some(hit);
+      const missed = [];
+      for (const e of document.querySelectorAll('.t-stop, .t-name, .t-facts, .t-say, .t-skill, .t-prize, #story-log, #story-back')) {
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        if (r.left < 0 || r.right > innerWidth + 1 || !hit(e)) missed.push(e.id || e.className);
+      }
+      return { start, missed, sideways: document.documentElement.scrollWidth > innerWidth };
+    });
+    await phone.tap('#story-back');
+    const list = await phone.waitForSelector('.t-card', { timeout: T(10000) }).then(() => true, () => false);
+    await phone.tap('#story-sector-lockdown');
+    const other = await phone.waitForSelector('#story-detail-lockdown', { timeout: T(10000) }).then(() => true, () => false);
+    check(seen.start && !seen.missed.length && !seen.sideways && list && other, `Story at ${width} x ${height}: START MISSION in view, every station and word in reach, LIST VIEW leads to another sector (${JSON.stringify({ ...seen, list, other })})`);
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
 /**
@@ -21931,7 +22087,7 @@ async function newplayerFlow(browser) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-  // (P1, 2026-12-10: the offer is on the first-launch line under the menu: Tutorial · 2 min and Not now.)
+  // (P1, 2026-12-10: the offer stands in the first launch's line, over the painting's foot: Tutorial · 2 min and Not now.)
   const first = await page.evaluate(() => ({ offer: !!document.querySelector('#setup-note #first-run'), start: document.getElementById('first-run-start')?.textContent, not: document.getElementById('first-run-dismiss')?.textContent, on: [...document.querySelectorAll('#menu .nav button.on')].map((b) => b.id).join(), stored: localStorage.getItem('tiletrigger.tutorial') }));
   check(first.offer && first.start === 'Tutorial · 2 min' && first.not === 'Not now' && first.on === 'nav-go' && first.stored === 'offered', `a first visit: Play is the menu's one highlighted way in and the first-launch line offers Tutorial · 2 min and Not now, once (${JSON.stringify(first)})`);
 
@@ -30903,8 +31059,8 @@ async function padsetupFlow(browser) {
   const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };
   const focus = () => page.evaluate(() => { const f = document.activeElement; return { id: f?.id ?? '', map: f?.closest('.map-card')?.dataset.map ?? null, cls: f?.className ?? '' }; });
   const navAt = () => page.evaluate(() => document.querySelector('.nav .on')?.id);
-  // The main menu's groups with the pad: RB / LB jump to the next / previous group's first entry (Play, Make, Collect),
-  // Menu opens Options from the corner and B comes back.
+  // The main menu's groups with the pad: RB / LB go to the first of the other group (the ways to play; Story, Collection, MapMaker), Menu opens Options from
+  // the corner and B comes back.
   const padJumps = [];
   for (const b of [B.rb, B.rb, B.lb, B.lb]) {
     await press(b);
@@ -30914,7 +31070,7 @@ async function padsetupFlow(browser) {
   const padOptions = await page.waitForSelector('.opt-nav', { timeout: T(5000) }).then(() => true, () => false);
   await press(B.b);
   const padBack = await page.waitForSelector('#nav-go', { timeout: T(5000) }).then(() => true, () => false);
-  check(padJumps.join() === 'nav-mapmaker,nav-characters,nav-mapmaker,nav-go' && padOptions && padBack, `the pad's RB / LB jump between the main menu's groups, Menu opens Options and B comes back (${padJumps.join(', ')}; ${padOptions}, ${padBack})`);
+  check(padJumps.join() === 'nav-story,nav-go,nav-story,nav-go' && padOptions && padBack, `the pad's RB / LB jump between the main menu's groups, Menu opens Options and B comes back (${padJumps.join(', ')}; ${padOptions}, ${padBack})`);
   // Main menu → Play, with the pad alone.
   for (let i = 0; i < 6 && (await navAt()) !== 'nav-play'; i++) await press(B.down);
   await press(B.a);
@@ -31084,8 +31240,8 @@ async function againCustomPart(browser) {
   await page.waitForSelector('#nav-go', { timeout: T(60000) });
   await page.click('#nav-go');
   await page.waitForSelector('#qp-again', { timeout: T(20000) });
-  const tiles = await page.evaluate(() => ({ again: document.querySelector('#qp-again small')?.textContent ?? '', modes: [...document.querySelectorAll('#quick-play .qp-mode[data-mode] .qp-size')].map((e) => e.textContent) }));
-  check(/3v3 · 6 players$/.test(tiles.again) && tiles.modes.length === 3 && tiles.modes.every((t) => /^(\d+v\d+ · )?\d+ players$/.test(t)), `the picker says each match's size: Again's as it was played, each mode's as Play sets it up (${JSON.stringify(tiles)})`);
+  const tiles = await page.evaluate(() => ({ again: document.querySelector('#qp-again small')?.textContent ?? '', modes: [...document.querySelectorAll('#quick-play .qp-mode[data-mode] small')].map((e) => e.textContent) }));
+  check(/ · 3v3$/.test(tiles.again) && tiles.modes.length === 3 && tiles.modes.every((t) => / · (\d+v\d+|\d+ players)$/.test(t)), `the picker says each match's size: Again's as it was played, each mode's as Play sets it up (${JSON.stringify(tiles)})`);
   await page.click('#qp-again');
   const quick = await page.waitForFunction(() => window.__quickPlay ?? null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   check(quick?.again && quick.custom && JSON.stringify(quick.teams) === '[3,3]' && quick.setup?.skill === 'easy', `Again replays the Custom setup: 3v3 with its own bots' skill, not the map's own size (${JSON.stringify(quick && { again: quick.again, custom: quick.custom, teams: quick.teams, skill: quick.setup?.skill })})`);
@@ -31300,7 +31456,7 @@ async function captionsFlow(browser) {
       const cs = getComputedStyle(rows[0]);
       return { rows: rows.length, text: rows.map((r) => r.textContent), inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, backing: cs.backgroundColor };
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
-    check(!!drawn && drawn.rows >= 1 && drawn.rows <= 4 && drawn.inside && /rgba\(6, 9, 16, 0\.7/.test(drawn.backing) && drawn.text.some((t) => /Gunfire|Explosion|Grenade|Near miss|Footsteps/.test(t)), `${label}: the captions show (1-4 lines on a dark backing, inside the screen: ${JSON.stringify(drawn)})`);
+    check(!!drawn && drawn.rows >= 1 && drawn.rows <= 4 && drawn.inside && /rgba\(6, 9, 16, 0\.7/.test(drawn.backing) && drawn.text.some((t) => /Gunfire|Explosion|Grenade|Shots nearby|Footsteps/.test(t)), `${label}: the captions show (1-4 lines on a dark backing, inside the screen: ${JSON.stringify(drawn)})`);
     check(d.stats.renders <= Math.max(10, d.stats.kept), `${label}: drawn only when something changes, a few times a second (${JSON.stringify(d.stats)})`);
     if (shots) {
       // A picture takes seconds at deviceScaleFactor 2, longer than a caption lasts: a few of the real kinds of sound
@@ -31646,8 +31802,7 @@ async function armoryFlow(browser) {
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
     await page.goto(`${CLIENT}/?test=1&name=Tester&look=core.aztecjaguar`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
-    await page.click('#nav-armory');
-    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    await toArmory(page);
     // (Balam Nightclaw starts with his Spear: the one shown, the one with the tick.)
     const first = await armoryShows(page, 'core.spear');
     // (The heroes hide with the next frame drawn: a body still loading as the page opened hides as it arrives.)
@@ -31763,9 +31918,8 @@ async function armoryFlow(browser) {
     await snap(page, 'armory-phone-home');
     // (Split screen is hidden on a phone without a controller: frontEnd.ts splitScreenHere.)
     const navFits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].filter((b) => !b.hidden).every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight; }));
-    check(navFits, 'phone sideways: the main menu, Armory added, still fits every entry on screen');
-    await page.tap('#nav-armory');
-    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    check(navFits, 'phone sideways: the main menu fits every entry on screen');
+    await toArmory(page, true);
     await page.waitForSelector('.screen.armory[data-shown]', { state: 'attached', timeout: T(60000) }).catch(() => {});
     await snap(page, 'armory-phone');
     await page.locator('.char-tile[data-weapon="core.shotgun"]').scrollIntoViewIfNeeded();
@@ -31790,7 +31944,7 @@ async function armoryFlow(browser) {
     const up = () => page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     /** The Armory from the main menu: the weapon with the tick, on the stage; then the rifle, its star, and in its Gunsmith what is on it. */
     const chosen = async (pick) => {
-      await press('#nav-armory');
+      await toArmory(page, !!more.hasTouch);
       await page.waitForSelector('#armory-grid .char-tile.on', { timeout: T(30000) });
       const mine = await page.evaluate(() => [...document.querySelectorAll('#armory-grid .char-tile.on')].map((t) => t.dataset.weapon).join());
       const shown = await armoryShows(page, mine);
@@ -31808,7 +31962,7 @@ async function armoryFlow(browser) {
       const unlike = await armoryFitted(page);
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
-      await page.waitForSelector('#nav-armory', { timeout: T(10000) });
+      await page.waitForSelector('#nav-characters', { timeout: T(10000) });
       return { mine, shown, stars, on: on.join(), unlike };
     };
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
@@ -31818,7 +31972,7 @@ async function armoryFlow(browser) {
     await page.waitForSelector('.char-tile[data-look="core.aztecjaguar"]', { timeout: T(30000) });
     await press('.char-tile[data-look="core.aztecjaguar"]');
     await press('#char-choose');
-    await page.waitForSelector('#nav-armory', { timeout: T(10000) });
+    await page.waitForSelector('#nav-characters', { timeout: T(10000) });
     const before = await chosen(true);
     await page.reload();
     await up();
@@ -31922,14 +32076,22 @@ async function armorypageFlow(browser) {
     await press('#gunsmith-back');
     return bad;
   };
-  /** The main menu's mark on Armory, by the arrow keys: what Enter opens. */
-  const markArmory = async (page) => {
-    for (let i = 0; i < 12 && (await page.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-armory'; i++) await page.keyboard.press('ArrowDown');
+  /** The main menu's mark on Collection, by the arrow keys: what Enter opens. */
+  const markCollection = async (page) => {
+    for (let i = 0; i < 12 && (await page.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-characters'; i++) await page.keyboard.press('ArrowDown');
   };
   {
     const page = await open({ width: 1280, height: 720 });
-    // Enter held down since the main menu: into the Armory, never on into the range.
-    await markArmory(page);
+    // Enter held down since the main menu: into the Collection, never on to what has the focus there; held on its Armory tab: into the Armory, never on into the range.
+    await markCollection(page);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.down('Enter');
+      await frames(page, 4);
+    }
+    await page.waitForSelector('#char-tab-armory', { timeout: T(30000) });
+    await page.keyboard.up('Enter');
+    const inCollection = await page.evaluate(() => window.__front.screen);
+    await page.focus('#char-tab-armory');
     for (let i = 0; i < 6; i++) {
       await page.keyboard.down('Enter');
       await frames(page, 4);
@@ -31941,7 +32103,7 @@ async function armorypageFlow(browser) {
     }
     await page.keyboard.up('Enter');
     const held = await page.evaluate(() => ({ screen: window.__front.screen, menu: !document.getElementById('menu').hidden, match: !!window.__cs?.map }));
-    check(held.screen === 'armory' && held.menu && !held.match, `Enter held down on the main menu's Armory opens the Armory and nothing after it (${JSON.stringify(held)})`);
+    check(inCollection === 'characters' && held.screen === 'armory' && held.menu && !held.match, `Enter held down on the main menu's Collection opens Characters and nothing after it, held on its Armory tab the Armory and nothing after it (${inCollection}, ${JSON.stringify(held)})`);
     await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.rifle"]').click());
     await armoryShows(page, 'core.rifle');
     const bad = [];
@@ -31970,8 +32132,7 @@ async function armorypageFlow(browser) {
   }
   {
     const page = await open({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
-    await page.tap('#nav-armory');
-    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    await toArmory(page, true);
     await page.evaluate(() => document.querySelector('.char-tile[data-weapon="core.rifle"]').click());
     await armoryShows(page, 'core.rifle');
     const bad = [];
@@ -31986,8 +32147,7 @@ async function armorypageFlow(browser) {
     const file = JSON.parse(readFileSync(new URL('../content/weapons/shotgun.json', import.meta.url), 'utf8')).view.model.replace(/\.glb$/, '');
     let blocked = 0;
     const page = await open({ width: 1280, height: 720 });
-    await page.click('#nav-armory');
-    await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
+    await toArmory(page);
     await armoryShows(page, 'core.spear');
     const shut = (route) => (blocked++, route.abort());
     const url = (u) => u.pathname.includes(`${file}.`);
@@ -32041,7 +32201,9 @@ async function armorypageFlow(browser) {
   {
     // By keys, the connection gone at first: nothing is loaded anew while there is none.
     const { page, file } = await without(/\/armoryPage[^/]*\.(js|ts)$/, true);
-    await markArmory(page);
+    await markCollection(page);
+    await page.keyboard.press('Enter');
+    await page.focus('#char-tab-armory', { timeout: T(30000) });
     await page.keyboard.press('Enter');
     const said = await says(page, 'did not load');
     await page.context().setOffline(true);
@@ -32051,14 +32213,15 @@ async function armorypageFlow(browser) {
     await page.keyboard.press('Enter');
     const there = await page.waitForSelector('#armory-grid .char-tile', { timeout: T(60000) }).then(() => true, () => false);
     await page.keyboard.press('Escape');
-    const home = await page.waitForSelector('#nav-armory', { timeout: T(10000) }).then(() => true, () => false);
+    const home = await page.waitForSelector('#nav-characters', { timeout: T(10000) }).then(() => true, () => false);
     check(said && stays && there && file.loads === 1 && home, `the Armory's own file missing, in a browser that keeps it so: a sentence and a button in focus (${said}); without a connection it stays (${stays}); with one the game loads anew (${file.loads}) into the Armory (${there}), and Esc leads home (${home})`);
     await page.context().close();
   }
   {
     // Its file and its look, there when asked for again.
     const { page, file } = await without(/\/armoryPage[^/]*\.(js|ts|css)$/, false);
-    await page.click('#nav-armory');
+    await page.click('#nav-characters');
+    await page.click('#char-tab-armory', { timeout: T(30000) });
     const said = await says(page, 'did not load');
     file.shut = false;
     await page.click('#load-again').catch(() => {});
@@ -32097,6 +32260,15 @@ async function armorypageFlow(browser) {
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/** From the main menu into the Armory: Collection, then its other tab (Home has one entry for both). */
+async function toArmory(page, tap = false) {
+  const press = (q) => (tap ? page.tap(q) : page.click(q));
+  await press('#nav-characters');
+  await page.waitForSelector('#char-tab-armory', { timeout: T(30000) });
+  await press('#char-tab-armory');
+  await page.waitForSelector('#armory-grid .char-tile', { timeout: T(30000) });
 }
 
 /**
@@ -32873,7 +33045,7 @@ async function unlocksFlow(browser) {
     return card;
   };
   const armoryTile = async () => {
-    await page.click('#nav-armory');
+    await toArmory(page);
     await page.waitForSelector('#armory-grid .char-tile[data-weapon="core.bubble_blaster"]', { timeout: T(30000) });
     await page.click('#armory-grid .char-tile[data-weapon="core.bubble_blaster"]');
     return page.evaluate(() => {
@@ -33198,29 +33370,45 @@ async function firstlaunchFlow(browser) {
     await context.close();
   }
   // A first visit (P1, 2026-12-10): the same line offers Tutorial · 2 min and Not now, once, clear of the menu's
-  // entries and the featured card, at 1280 x 720, 1024 x 600 and on a phone upright; Not now closes the line.
-  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [390, 844, true]]) {
+  // entries and the match one press away, its buttons inside it, at 1280 x 720, 1024 x 600, in a small square window and on a
+  // phone upright and on its side (there a finger high, and nothing ringed as in focus before an arrow key is pressed); Not now
+  // closes the line.
+  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [700, 700, false], [390, 844, true], [844, 390, true]]) {
     const label = `${w}x${h}`;
     const context = await browser.newContext({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
     await fresh(context);
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    const edge = w === 844 ? { left: 47, right: 47, bottom: 21 } : { left: 0, right: 0, bottom: 0 }; // (a phone on its side: with its notch and its home bar)
+    if (edge.left) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: edge });
     await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1&newplayer=1`);
     await menu(page);
-    const offer = await page.evaluate(() => {
+    const offer = await page.evaluate((edge) => {
       const n = document.getElementById('setup-note');
       const r = n?.getBoundingClientRect();
       const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const others = [...document.querySelectorAll('#menu .nav button, #menu .featured, #menu .menu-footer')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+      const others = [...document.querySelectorAll('#menu .nav button, #menu .h-card, #menu .d-footer')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
       const btns = ['first-run-start', 'first-run-dismiss'].map((id) => {
         const b = document.getElementById(id)?.getBoundingClientRect();
         const top = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-        return !!b && !!top && document.getElementById(id).contains(top);
+        return !!b && !!top && document.getElementById(id).contains(top) && b.left >= r.left && b.right <= r.right + 1;
       });
-      return { text: n?.textContent ?? '', inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), stored: localStorage.getItem('tiletrigger.tutorial') };
-    });
-    check(/Set up for this/.test(offer.text) && /Tutorial · 2 min/.test(offer.text) && /Not now/.test(offer.text) && offer.inside && offer.clear && offer.tappable && offer.stored === 'offered', `${label}: a first visit's line names the setup and offers Tutorial · 2 min and Not now, clear of the menu (${JSON.stringify(offer)})`);
+      // (As high as a finger: what a press 21.5 px over and under a button's middle meets.)
+      const finger = ['first-run-start', 'first-run-dismiss'].map((id) => {
+        const b = document.getElementById(id).getBoundingClientRect();
+        return [-21.5, 21.5].every((dy) => document.getElementById(id).contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy)));
+      });
+      const at = document.activeElement;
+      const ring = at.id && getComputedStyle(at).outlineStyle !== 'none' && !/, 0\)$|transparent/.test(getComputedStyle(at).outlineColor);
+      return { text: n?.textContent ?? '', inside: !!r && r.left >= edge.left && r.right <= innerWidth - edge.right + 1 && r.top >= 0 && r.bottom <= innerHeight - edge.bottom + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), finger: finger.every(Boolean), focus: at.id, ring: !!ring, stored: localStorage.getItem('tiletrigger.tutorial') };
+    }, edge);
+    check(/Set up for this/.test(offer.text) && /Tutorial · 2 min/.test(offer.text) && /Not now/.test(offer.text) && offer.inside && offer.clear && offer.tappable && (offer.finger || !touch) && offer.stored === 'offered', `${label}: a first visit's line names the setup and offers Tutorial · 2 min and Not now, clear of the menu (${JSON.stringify(offer)})`);
+    if (touch) {
+      await page.keyboard.press('ArrowDown');
+      const lit = await page.evaluate(() => ({ focus: document.activeElement.id, outline: getComputedStyle(document.activeElement).outlineColor }));
+      check(offer.focus === 'nav-go' && !offer.ring && lit.focus && lit.focus !== 'nav-go' && lit.outline === 'rgb(0, 209, 255)', `${label}: a touch screen rings nothing as in focus until an arrow key is pressed (${JSON.stringify([offer.focus, offer.ring, lit])})`);
+    }
     if (pics) await page.screenshot({ path: `${pics}/firstlaunch-offer-${label}.png` });
     await (touch ? page.tap('#first-run-dismiss') : page.click('#first-run-dismiss'));
     const gone = await page.evaluate(() => !document.getElementById('setup-note'));
@@ -33228,19 +33416,20 @@ async function firstlaunchFlow(browser) {
     await menu(page);
     const next = await page.evaluate(() => ({ note: !!document.getElementById('setup-note'), offer: !!document.getElementById('first-run') }));
     check(gone && !next.note && !next.offer, `${label}: Not now closes the line, and the next launch shows neither (${gone}, ${JSON.stringify(next)})`);
-    // The featured map's buttons stand inside its card in a narrow window too (Edit a copy ran out of it).
+    // The words of the match one press away stand inside its card in a narrow window too (a button once ran out of it).
     if (w === 1280) {
       const out = [];
       for (const [nw, nh] of [[600, 900], [700, 900], [1280, 720]]) {
         await page.setViewportSize({ width: nw, height: nh });
         await page.waitForFunction((x) => innerWidth === x, nw, { timeout: T(20000) }).catch(() => {});
         out.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
-          const card = document.querySelector('#menu .featured').getBoundingClientRect();
-          const all = [...document.querySelectorAll('#menu .featured-acts button')].map((b) => [b.textContent, b.getBoundingClientRect()]);
-          done(all.length === 3 ? all.filter(([, b]) => !b.width || b.left < card.left || b.right > card.right || b.bottom > card.bottom).map(([t, b]) => [innerWidth, t, Math.round(b.right), Math.round(card.right)]) : [[innerWidth, all.length]]);
+          const card = document.querySelector('#menu .h-card').getBoundingClientRect();
+          const all = [...document.querySelectorAll('#menu .h-card :is(.h-tag, .h-map, .h-start)')].map((b) => [b.textContent, b.getBoundingClientRect()]);
+          const cut = [...document.querySelectorAll('#menu .h-card :is(.h-map, .h-start b)')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => [innerWidth, b.textContent, 'cut']);
+          done(all.length === 3 ? cut.concat(all.filter(([, b]) => !b.width || b.left < card.left || b.right > card.right || b.bottom > card.bottom).map(([t, b]) => [innerWidth, t, Math.round(b.right), Math.round(card.right)])) : [[innerWidth, all.length]]);
         })))));
       }
-      check(out.length === 0, `the featured map's three buttons stand inside its card at 600, 700 and 1280 px wide (${JSON.stringify(out)})`);
+      check(out.length === 0, `the match one press away says what it is inside its card at 600, 700 and 1280 px wide (${JSON.stringify(out)})`);
     }
     await context.close();
   }
@@ -34069,8 +34258,8 @@ async function oneplayFlow(browser) {
     if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-desktop.png` });
     await page.click('#nav-go');
     await page.waitForSelector('#qp-tdm');
-    const card = await page.evaluate(() => ({ map: document.getElementById('qp-tdm').dataset.map, line: document.querySelector('#qp-tdm .qp-map')?.textContent ?? '', again: !!document.getElementById('qp-again') }));
-    check(card.map === pre?.map && /^on /.test(card.line) && !card.again, `Play's picker names the preloaded match on its Team Deathmatch card (no Again before a first match) (${JSON.stringify(card)})`);
+    const card = await page.evaluate(() => ({ map: document.getElementById('qp-tdm').dataset.map, name: window.__front.maps.find((m) => m.key === document.getElementById('qp-tdm').dataset.map)?.metadata.name, line: document.querySelector('#qp-tdm small')?.textContent ?? '', again: !!document.getElementById('qp-again') }));
+    check(card.map === pre?.map && !!card.name && card.line.startsWith(card.name) && !card.again, `Play's picker names the preloaded match on its Team Deathmatch card (no Again before a first match) (${JSON.stringify(card)})`);
     const t0 = Date.now();
     await page.click('#qp-tdm');
     const inPlay = await page.waitForFunction((k) => window.__cs?.map === k && window.__cs.phase?.() === 'playing' && window.__cs.local?.alive, pre?.map, { timeout: T(180000) }).then(() => true, () => false);

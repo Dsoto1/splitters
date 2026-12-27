@@ -37,6 +37,8 @@
 #menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: none; }
 #menu .tt-design :is(button, input, select, summary, [tabindex]):focus-visible,
 :root[data-input='pad'] #menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: 2px solid var(--d-cyan); outline-offset: 2px; }
+/* (On a touch screen no ring before the first arrow key, Tab or controller button: a page puts the focus on its first button as it opens, and a finger has no use for it. inputMode.ts.) */
+html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, select, summary, [tabindex]):focus-visible { outline-color: transparent; }
 #menu .tt-design :is(h2, h3, h4, p) { margin: 0; font: inherit; letter-spacing: inherit; }
 #menu .tt-design svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 #menu .tt-design .d-sign { overflow: visible; }
@@ -174,6 +176,7 @@
 /* Between the cards: whose maps come next; none left. */
 #menu .tt-design .d-group { grid-column: 1 / -1; border: 0; padding: calc(var(--u) * 10) 0 calc(var(--u) * 2); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.108em; text-transform: uppercase; color: var(--d-quiet); }
 #menu .tt-design .d-none { grid-column: 1 / -1; padding: calc(var(--u) * 26) 0; }
+#menu .tt-design .late { grid-column: 1 / -1; }
 
 /* ---- the panel */
 #menu .tt-design .d-panel { --d-cut: calc(var(--u) * 14); min-width: 0; min-height: 0; margin: calc(var(--u) * 37) 0; display: flex; flex-direction: column; position: relative; background: linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px rgb(44 53 68 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
@@ -266,6 +269,7 @@
 #menu .tt-design .d-keys { margin: calc(var(--u) * 3.94) 0 0 auto; display: flex; gap: calc(var(--u) * 29.44); font: 700 calc(var(--u) * 17.9) / 1 var(--d-cond); letter-spacing: 0.095em; text-transform: uppercase; color: #c7d2e1; }
 #menu .tt-design .d-keys > * { display: flex; align-items: center; gap: calc(var(--u) * 10.4); }
 #menu .tt-design .d-keys > :last-child { margin-right: calc(var(--u) * 1.6 - 0.095em); }
+#menu .tt-design .d-keys kbd.g-kbm { min-width: calc(var(--u) * 32.4 + var(--d-hair) * 2); justify-content: center; }
 #menu .tt-design .d-keys kbd { position: relative; top: calc(var(--d-low) * 0.55 - var(--u) * 1.97); box-sizing: border-box; min-width: 0; height: calc(var(--u) * 29 + var(--d-hair) * 2); margin: calc(var(--d-hair) * -1); padding: 0 calc(var(--u) * 8.06 - 1px + var(--d-hair)) calc(var(--d-low) * 0.23); display: inline-flex; align-items: center; border: 1px solid rgb(100 112 127 / var(--d-line)); border-bottom: 2px solid rgb(124 134 150 / var(--d-line)); border-radius: calc(var(--u) * 4); background: #172433; color: var(--d-text); font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1 var(--d-mono); letter-spacing: 0; }
 :root:not([data-input='pad']) #menu .tt-design kbd.g-pad, :root[data-input='pad'] #menu .tt-design kbd.g-kbm { display: none; }
 

@@ -1,0 +1,286 @@
+/*
+ * Home's own places (home.ts): a character's painting from edge to edge, one list of where to go at its left, a match one press away at its right.
+ * Drawn after the approved home.jpg and home-mobile.jpg (docs/audits/gpt/menu-reference at commit 4de52f857); the shared parts (units, header, footer, links, windows) are menuDesign.css.
+ */
+
+/* ---- the painting, and the shade that carries the words: from the left, from the top, from the foot (`--x`: where the page's own left edge is) */
+#menu .tt-design .h-page { --x: max(0px, 50% - var(--u) * 800); background: var(--d-navy); }
+#menu .tt-design .h-page::before { content: none; }
+#menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64); overflow: hidden; }
+#menu .tt-design .h-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 7.6%; }
+#menu .tt-design .h-art::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgb(3 13 24 / var(--h-top, 0.55)) calc(var(--u) * var(--h-to, 40)), rgb(3 13 24 / 0.1) calc(var(--u) * 125), transparent calc(var(--u) * 200)),
+    linear-gradient(0deg, rgb(3 13 24 / 0.85) 0, rgb(3 13 24 / 0.8) calc(var(--u) * 42), rgb(3 13 24 / 0.47) calc(var(--u) * 126), rgb(3 13 24 / 0.2) calc(var(--u) * 206), transparent calc(var(--u) * 330)),
+    linear-gradient(90deg, rgb(3 17 30 / 0.97) calc(var(--x) + var(--u) * 50), rgb(3 17 30 / 0.95) calc(var(--x) + var(--u) * 150), rgb(3 17 30 / 0.9) calc(var(--x) + var(--u) * 250), rgb(3 17 30 / 0.8) calc(var(--x) + var(--u) * 350), rgb(3 17 30 / 0.66) calc(var(--x) + var(--u) * 450), rgb(3 17 30 / 0.42) calc(var(--x) + var(--u) * 550), rgb(3 17 30 / 0.2) calc(var(--x) + var(--u) * 650), rgb(3 17 30 / 0.05) calc(var(--x) + var(--u) * 750), transparent calc(var(--x) + var(--u) * 850));
+}
+#menu .tt-design .h-head { background: none; border-bottom-color: transparent; }
+#menu .tt-design .h-corner { margin-left: auto; display: flex; align-items: center; gap: calc(var(--u) * 24); min-width: 0; }
+#menu .tt-design .h-corner .d-icon { margin: 0; color: var(--d-text); }
+#menu .tt-design .h-corner .d-icon svg { width: calc(var(--u) * 27); height: calc(var(--u) * 27); }
+#menu .tt-design .h-corner .d-who { margin-left: 0; }
+/* (A painting may be bright behind who plays: a soft shade under their picture, name and level.) */
+#menu .tt-design .h-corner .d-who { position: relative; isolation: isolate; }
+#menu .tt-design .h-corner .d-who::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -22) calc(var(--u) * -26); border-radius: calc(var(--u) * 30); background: rgb(3 13 24 / 0.6); filter: blur(calc(var(--u) * 16)); pointer-events: none; }
+#menu .tt-design .h-corner .h-wants { color: var(--d-amber); }
+
+/* ---- the name, the motto, the list */
+#menu .tt-design .h-main { min-height: 0; min-width: 0; }
+#menu .tt-design .h-in { position: relative; box-sizing: border-box; height: 100%; padding: calc(var(--u) * 50) 0 0 calc(var(--u) * 68.5); }
+#menu .tt-design .h-logo { width: calc(var(--u) * 401.1); margin: 0 0 0 calc(var(--u) * 6.4); filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 5) rgb(2 8 18 / 0.75)); }
+#menu .tt-design .h-logo svg { width: 100%; height: auto; overflow: visible; }
+#menu .tt-design .h-motto { margin: calc(var(--u) * 22) 0 0 calc(var(--u) * 2.3); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-mono); letter-spacing: 0.198em; text-transform: uppercase; white-space: nowrap; color: var(--d-amber); }
+#menu .tt-design .h-nav { display: flex; flex-direction: column; align-items: flex-start; width: calc(var(--u) * 419); margin: calc(var(--u) * 28.6) 0 0; }
+#menu .tt-design .h-go { position: relative; isolation: isolate; display: flex; align-items: center; box-sizing: border-box; width: calc(var(--u) * 356.1); height: max(var(--d-hit), calc(var(--u) * 90.6)); margin-bottom: calc(var(--u) * 12.5); padding: 0 calc(var(--u) * 35.5) 0 calc(var(--u) * 28.5); text-align: left; color: var(--d-navy); }
+/* (Its ground is a part of its own: cut on the button, the ring of the focus would be cut with it.) */
+#menu .tt-design .h-go::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, calc(100% - var(--h-lean, var(--u) * 13)) 100%, 0 100%); }
+#menu .tt-design .h-go > span { flex: 1; min-width: 0; margin: calc(var(--u) * -4.2) 0 0 calc(var(--u) * 21.4); }
+#menu .tt-design .h-go b { display: block; font: italic 900 calc(var(--u) * 35.2) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .h-go small { display: block; font: 600 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-body); white-space: nowrap; }
+#menu .tt-design .h-go > svg { flex: none; width: calc(var(--u) * 28.6); height: calc(var(--u) * 24.4); stroke-width: 1.9; }
+#menu .tt-design .h-go > svg:first-child { width: calc(var(--u) * 26.6); height: calc(var(--u) * 30.3); fill: currentColor; stroke: none; }
+/* (Its last sign: the arrows, and a cross while its choices are open.) */
+#menu .tt-design .h-go > svg:last-child { display: none; width: calc(var(--u) * 22); }
+#menu .tt-design.picking .h-go > svg:last-child { display: block; }
+#menu .tt-design.picking .h-go > svg:nth-last-child(2) { display: none; }
+#menu .tt-design .h-entry { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 100%; height: max(var(--d-hit), calc(var(--u) * 62.8)); padding: calc(var(--u) * 2) calc(var(--u) * 17) 0; gap: calc(var(--u) * 18.8); border-bottom: 1px solid rgb(140 160 185 / calc(var(--d-line) * 0.3)); text-align: left; text-transform: uppercase; }
+#menu .tt-design .h-entry b { font: 700 calc(var(--u) * 27.4) / 1 var(--d-cond); letter-spacing: 0.0595em; white-space: nowrap; }
+/* (Their signs are drawn in boxes of their own sizes: the line is as thick in all of them.) */
+#menu .tt-design .h-entry svg { flex: none; width: calc(var(--u) * 26.3); height: calc(var(--u) * 26.3); stroke-width: calc(var(--u) * 2.1); color: var(--d-quiet); }
+#menu .tt-design .h-entry path { vector-effect: non-scaling-stroke; }
+#menu .tt-design :is(#nav-play, #nav-mapmaker) svg { width: calc(var(--u) * 24.2); height: calc(var(--u) * 24.2); margin: 0 calc(var(--u) * 1.05); }
+#menu .tt-design .h-entry.more { height: max(var(--d-hit), calc(var(--u) * 59.6)); border-bottom-color: transparent; }
+#menu .tt-design .h-entry.more svg { color: var(--d-cyan); }
+#menu .tt-design .h-entry.play + .more { margin-top: calc(var(--u) * 15.5); }
+/* The one lit: a line at its left, a soft light from there. */
+#menu .tt-design .h-entry.on { color: var(--d-cyan); background: linear-gradient(90deg, rgb(0 209 255 / 0.2), transparent 80%); box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-cyan); }
+#menu .tt-design .h-entry.on svg { color: inherit; }
+#menu .tt-design :is(.h-entry, .h-choice, .h-card)[hidden] { display: none; }
+
+/* ---- Quick Match's choices, in the list's place */
+#menu .tt-design.picking .h-entry { display: none; }
+#menu .tt-design .h-quick { width: calc(var(--u) * 470); margin-top: 0; }
+#menu .tt-design .h-choice { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: max(var(--d-hit), calc(var(--u) * 65)); padding: calc(var(--u) * 6) calc(var(--u) * 17); gap: calc(var(--u) * 20); border-bottom: 1px solid rgb(140 160 185 / calc(var(--d-line) * 0.3)); text-align: left; }
+#menu .tt-design .h-choice > svg { flex: none; width: calc(var(--u) * 28); height: calc(var(--u) * 28); color: var(--d-cyan); }
+#menu .tt-design .h-choice > span { min-width: 0; }
+#menu .tt-design .h-choice b { display: block; font: 700 calc(var(--u) * 24) / 1 var(--d-cond); letter-spacing: 0.052em; text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .h-choice small { display: block; margin-top: calc(var(--u) * 3.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.25 var(--d-body); color: var(--d-quiet); }
+#menu .tt-design .h-choice:is(:hover, :focus-visible), :root[data-input='pad'] #menu .tt-design .h-choice:focus { color: var(--d-cyan); background: linear-gradient(90deg, rgb(0 209 255 / 0.2), transparent 80%); }
+#menu .tt-design .h-choice:disabled { color: #6a7384; background: none; cursor: default; }
+#menu .tt-design .h-more { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 4) calc(var(--u) * 28); padding: calc(var(--u) * 12) calc(var(--u) * 17) 0; }
+#menu .tt-design .h-quick > .d-note { padding: calc(var(--u) * 4) calc(var(--u) * 17) 0; font-size: max(var(--d-min), calc(var(--u) * 17.6)); }
+
+/* ---- whose painting it is */
+#menu .tt-design .h-star { position: absolute; left: calc(var(--u) * 730); bottom: calc(var(--u) * 40.3); box-sizing: border-box; height: calc(var(--u) * 58); padding: calc(var(--u) * 6.7) 0 0 calc(var(--u) * 18); box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-cyan); }
+/* (Its words stand on whichever painting it is: a soft shade of their own under them.) */
+#menu .tt-design .h-star { isolation: isolate; }
+#menu .tt-design .h-star::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -30) calc(var(--u) * -70) calc(var(--u) * -30) calc(var(--u) * -50); background: radial-gradient(closest-side, rgb(3 13 24 / 0.5), rgb(3 13 24 / 0.34) 55%, transparent); }
+#menu .tt-design .h-star small { display: block; font: 600 max(var(--d-min), calc(var(--u) * 15.5)) / 1 var(--d-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-amber); }
+#menu .tt-design .h-star b { display: block; margin-top: calc(var(--u) * 3.7); font: italic 900 calc(var(--u) * 26.2) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgb(2 8 18 / 0.9); }
+
+/* ---- the match one press away */
+#menu .tt-design .h-card { --h-cut: calc(var(--u) * 12); position: absolute; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 40.7); width: calc(var(--u) * 368.7); height: calc(var(--u) * 230.45); isolation: isolate; text-align: left; }
+#menu .tt-design .h-card::before { content: ''; position: absolute; z-index: -2; inset: 0; background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2.3), rgb(31 40 57) calc(var(--u) * 2.3 + 1px)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--h-cut)), calc(100% - var(--h-cut)) 100%, 0 100%); }
+#menu .tt-design .h-card > .h-shot { position: absolute; z-index: -1; inset: calc(var(--u) * 2.3) 0 auto; width: 100%; height: calc(var(--u) * 149.4); min-height: 0; margin: 0; overflow: hidden; border: 0; border-radius: 0; background: #1a2436; }
+#menu .tt-design .h-card > .h-shot > :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; }
+#menu .tt-design .h-card > .h-shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(4 14 27 / 0) 20%, rgb(4 14 27 / 0.82)); }
+#menu .tt-design .h-tag { position: absolute; left: calc(var(--u) * 21.4); top: calc(var(--u) * 64.7); display: flex; align-items: center; height: max(calc(var(--u) * 23.6), var(--d-min) * 1.6); padding: 0 calc(var(--u) * 10) calc(var(--u) * 3.1) calc(var(--u) * 9); gap: calc(var(--u) * 7.8); background: #0b1526; font: 600 max(var(--d-min), calc(var(--u) * 16.2)) / 1 var(--d-mono); letter-spacing: 0.036em; text-transform: uppercase; white-space: nowrap; color: var(--d-cyan); }
+#menu .tt-design .h-tag svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
+/* (A long name is set smaller, on its one line: `--h-room` is how wide the line is, a letter at most 0.475 of its size; down to half the size, then it is cut.) */
+#menu .tt-design .h-map { --h-big: calc(var(--u) * 46.3); --h-room: calc(var(--u) * 331); position: absolute; left: calc(var(--u) * 21); right: calc(var(--u) * 16); top: calc(var(--u) * 97); overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: italic 900 clamp(var(--h-big) * 0.5, var(--h-room) / (var(--h-letters, 8) * 0.475), var(--h-big)) / var(--h-big) var(--d-cond); text-transform: uppercase; color: #fff; text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgb(2 8 18 / 0.9); }
+#menu .tt-design .h-start { position: absolute; left: calc(var(--u) * 21.2); right: calc(var(--u) * 23.3); top: calc(var(--u) * 162.3); }
+#menu .tt-design .h-start b { display: block; margin-right: calc(var(--u) * 34); overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: italic 900 calc(var(--u) * 20.4) / 1 var(--d-cond); letter-spacing: 0.0215em; text-transform: uppercase; color: #fff; }
+#menu .tt-design .h-start small { display: block; margin: calc(var(--u) * 7.9) calc(var(--u) * 34) 0 0; font: 600 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-body); white-space: nowrap; color: var(--d-quiet); }
+#menu .tt-design .h-start i { margin: 0 0.19em; font-style: normal; }
+#menu .tt-design .h-start svg { position: absolute; right: 0; top: calc(var(--u) * 13.4); width: calc(var(--u) * 19.5); height: calc(var(--u) * 22); fill: var(--d-cyan); stroke: none; }
+#menu .tt-design .h-card:is(:hover, :focus-visible) .h-start b, :root[data-input='pad'] #menu .tt-design .h-card:focus .h-start b { color: var(--d-cyan); }
+
+/* ---- what is said once: over the painting's foot, where its name stands otherwise */
+#menu .tt-design.first-visit .h-star { display: none; }
+#menu .tt-design .h-note { position: absolute; left: calc(var(--u) * 540); right: calc(var(--u) * 456); bottom: calc(var(--u) * 42.25); box-sizing: border-box; padding: calc(var(--u) * 18) calc(var(--u) * 22) calc(var(--u) * 18) calc(var(--u) * 26); background: rgb(13 22 37 / 0.95); box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-amber), inset 0 0 0 1px #2c3a4f; }
+#menu .tt-design .h-note > p { margin-right: calc(var(--u) * 30); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.35 var(--d-body); }
+#menu .tt-design .h-acts { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 8) calc(var(--u) * 24); margin-top: calc(var(--u) * 13); }
+#menu .tt-design .h-acts > span { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 8) calc(var(--u) * 24); }
+#menu .tt-design .h-acts .d-go { height: max(var(--d-hit), calc(var(--u) * 46)); font-size: calc(var(--u) * 23); }
+#menu .tt-design .h-note > .d-icon { position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 6); margin: 0; }
+
+/* The menu's own line (style.css, #menu-status) stands there too, not over the list. */
+@media (min-width: 680px) { #menu:has(> .screens > .home.tt-design) > #menu-status { left: 34vw; max-width: min(460px, 36vw); } }
+
+/* ---- the footer: where one plays, the version, the news, your data */
+#menu .tt-design .h-version { margin-left: calc(var(--u) * 18); font: inherit; text-transform: none; color: #8fa0b8; }
+#menu .tt-design .h-links { display: flex; align-items: center; gap: calc(var(--u) * 22); margin: calc(var(--d-low) * 1.2) 0 0 calc(var(--u) * 26); }
+#menu .tt-design .h-links .d-link { font-size: max(var(--d-min), calc(var(--u) * 17)); text-decoration: none; color: #a9b6cc; }
+#menu .tt-design .h-links .d-link:hover { color: var(--d-cyan); }
+/* (On a touch screen each is as wide as its own words and 9 px either side: they stand close, and no box lies on the other.) */
+html.touch #menu .tt-design .h-links { gap: max(18px, calc(var(--u) * 22)); }
+html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
+html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
+#menu .tt-design .h-news { width: min(max(calc(var(--u) * 620), 460px), calc(100vw - 28px)); }
+#menu .tt-design .h-news > .d-scroll { padding-right: calc(var(--u) * 28 + var(--d-hit)); } /* (On a touch screen its cross is a finger wide.) */
+
+/* ================================================================ a phone upright, a narrow window: one column, in plain pixels */
+@media (max-width: 679.98px) {
+  #menu .tt-design .h-page > .h-art { inset: 62px 0 auto; height: 285px; }
+  #menu .tt-design .h-art img { object-position: 67% 7.6%; }
+  #menu .tt-design .h-art::after {
+    background:
+      linear-gradient(0deg, var(--d-navy) 0, rgb(11 15 26 / 0.72) 60px, transparent 118px),
+      linear-gradient(90deg, rgb(3 17 30 / 0.97) 19px, rgb(3 17 30 / 0.93) 58px, rgb(3 17 30 / 0.83) 97px, rgb(3 17 30 / 0.6) 136px, rgb(3 17 30 / 0.3) 175px, rgb(3 17 30 / 0.2) 292px, transparent 331px);
+  }
+  #menu .tt-design .h-head { background: #07111d; border-bottom-color: #1e2a3a; }
+  #menu .tt-design .h-corner .d-who::before { content: none; }
+  #menu .tt-design .h-corner { gap: 12px; }
+  #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
+  #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
+  #menu .tt-design .h-in { height: auto; padding: 154px 15px 17px; }
+  #menu .tt-design .h-logo { width: 232.6px; margin-left: 3px; filter: drop-shadow(0 2px 4px rgb(2 8 18 / 0.8)); }
+  #menu .tt-design .h-motto { margin: 13px 0 0; font-size: 12.9px; letter-spacing: 0.061em; }
+  #menu .tt-design .h-motto { position: relative; isolation: isolate; }
+  #menu .tt-design .h-motto::before { content: ''; position: absolute; z-index: -1; inset: -15px -72px -15px 36px; background: radial-gradient(closest-side, rgb(4 10 22 / 0.48) 45%, transparent); }
+  #menu .tt-design .h-nav { width: 100%; margin-top: 19px; }
+  #menu .tt-design .h-go { --h-lean: 14px; width: 100%; height: 62px; margin-bottom: 10px; padding: 0 26px 0 19px; }
+  #menu .tt-design .h-go > span { margin: -3px 0 0 14px; }
+  #menu .tt-design .h-go b { font-size: 26px; }
+  #menu .tt-design .h-go small { margin-top: 1px; font-size: 13px; }
+  #menu .tt-design .h-go > svg { width: 19px; height: 16px; }
+  #menu .tt-design .h-go > svg:first-child { width: 16px; height: 19px; }
+  #menu .tt-design .h-entry, #menu .tt-design .h-entry.more { height: 44px; padding: 0 9px 0.6px 9.9px; gap: 12.5px; }
+  #menu .tt-design .h-entry b { font-size: 18.35px; letter-spacing: 0.052em; }
+  #menu .tt-design .h-entry svg { width: 16.6px; height: 16.6px; }
+  #menu .tt-design .h-entry.play + .more { margin-top: 9px; }
+  #menu .tt-design .h-entry.on { box-shadow: inset 3px 0 0 var(--d-cyan); }
+  #menu .tt-design .h-quick { width: 100%; }
+  #menu .tt-design .h-choice { min-height: 50px; padding: 5px 9px; gap: 13px; }
+  #menu .tt-design .h-choice > svg { width: 22px; height: 22px; }
+  #menu .tt-design .h-choice b { font-size: 18px; }
+  #menu .tt-design .h-choice small { margin-top: 1px; font-size: 13px; }
+  #menu .tt-design .h-more { padding: 6px 9px 0; gap: 0 24px; }
+  #menu .tt-design .h-quick > .d-note { padding: 4px 9px 0; font-size: 13px; }
+  #menu .tt-design .h-star { left: 14px; top: 35px; bottom: auto; height: 45px; padding: 7px 8px 0 11px; background: rgb(6 13 24 / 0.85); box-shadow: inset 2px 0 0 var(--d-cyan); }
+  #menu .tt-design .h-star::before { content: none; }
+  #menu .tt-design .h-star small { font-size: 12px; letter-spacing: 0.005em; }
+  #menu .tt-design .h-star b { margin-top: 4.5px; font-size: 16.25px; }
+  #menu .tt-design .h-card { --h-cut: 13px; display: block; position: relative; right: auto; bottom: auto; width: 100%; height: 141px; margin-top: 9px; }
+  #menu .tt-design .h-card::before { background: linear-gradient(180deg, var(--d-cyan) 3px, rgb(18 35 53) 3.5px); }
+  #menu .tt-design .h-card > .h-shot { inset: 3px 0 auto; height: 85px; }
+  #menu .tt-design .h-tag { left: 13px; top: 27px; height: 22px; padding: 0 9px; gap: 8.6px; font-size: 12px; letter-spacing: 0.013em; }
+  #menu .tt-design .h-tag svg { width: 11px; height: 11px; }
+  #menu .tt-design .h-map { --h-big: 28.4px; --h-room: calc(100vw - 54px); left: 13px; top: 51.4px; }
+  #menu .tt-design .h-start { left: 13px; right: 15px; top: 92.8px; }
+  #menu .tt-design .h-start b { font-size: 16.25px; letter-spacing: 0; }
+  #menu .tt-design .h-start small { margin-top: 5.4px; font-size: 13.5px; }
+  #menu .tt-design .h-start i { margin: 0 0.11em; }
+  #menu .tt-design .h-start svg { top: 7.2px; width: 19.3px; height: 22.6px; }
+  #menu .tt-design .h-note { position: relative; left: auto; right: auto; bottom: auto; margin-top: 12px; padding: 12px 14px 12px 16px; box-shadow: inset 3px 0 0 var(--d-amber), inset 0 0 0 1px #2c3a4f; }
+  #menu .tt-design .h-note > p { margin-right: 26px; font-size: 14px; }
+  #menu .tt-design .h-acts { margin-top: 8px; gap: 4px 18px; }
+  #menu .tt-design .h-acts > span { gap: 4px 18px; }
+  #menu .tt-design .h-acts .d-go { height: 44px; padding: 0 16px; font-size: 18px; }
+  #menu .tt-design .h-version { margin-left: 9px; }
+  #menu .tt-design .h-links { margin: 0 0 0 auto; gap: 18px; }
+  #menu .tt-design .h-links .d-link { font-size: 12px; }
+}
+
+/* (As narrow, but low: a small phone on its side. The painting is a strip there, so that the first entries stand in view.) */
+@media (max-width: 679.98px) and (max-height: 479.98px) {
+  #menu .tt-design .h-page > .h-art { height: 175px; }
+  #menu .tt-design .h-in { padding-top: 44px; }
+  #menu .tt-design .h-star { display: none; }
+}
+
+/* ================================================================ a phone on its side, a low window: the list in two columns, the match beside it */
+@media (min-width: 680px) and (max-height: 559.98px) {
+  #menu .tt-design .h-page > .h-art { inset: 45px 0 0; }
+  #menu .tt-design .h-art::after {
+    background:
+      linear-gradient(0deg, rgb(3 13 24 / 0.75), transparent 110px),
+      linear-gradient(90deg, rgb(3 17 30 / 0.96) 0, rgb(3 17 30 / 0.92) 250px, rgb(3 17 30 / 0.62) 370px, rgb(3 17 30 / 0.22) 480px, transparent 580px);
+  }
+  #menu .tt-design .h-head { background: #07111d; border-bottom-color: #1e2a3a; }
+  #menu .tt-design .h-corner .d-who::before { content: none; }
+  #menu .tt-design .h-corner { gap: 12px; }
+  #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
+  #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
+  #menu .tt-design .h-main { overflow: hidden auto; scrollbar-width: none; }
+  /* (Clear of a notch at either side and of the home bar.) */
+  #menu .home.tt-design { --h-left: max(14px, env(safe-area-inset-left)); --h-right: max(14px, env(safe-area-inset-right)); --h-foot: max(12px, env(safe-area-inset-bottom)); }
+  #menu .tt-design .h-in { min-height: 100%; height: auto; padding: 14px var(--h-right) max(8px, env(safe-area-inset-bottom)) var(--h-left); }
+  #menu .tt-design .h-logo { width: 192px; margin-left: 3px; }
+  #menu .tt-design .h-motto { margin: 7px 0 0 2px; font-size: max(var(--d-min), 11px); letter-spacing: 0.045em; }
+  #menu .tt-design .h-nav { flex-flow: row wrap; width: 356px; margin-top: 11px; }
+  #menu .tt-design .h-go { --h-lean: 9px; width: 300px; height: 46px; margin: 0 56px 4px 0; padding: 0 22px 0 14px; }
+  #menu .tt-design .h-go > span { margin: -2px 0 0 13px; }
+  #menu .tt-design .h-go b { font-size: 22px; }
+  #menu .tt-design .h-go small { margin-top: 0; font-size: 12px; }
+  #menu .tt-design .h-go > svg { width: 17px; height: 15px; }
+  #menu .tt-design .h-go > svg:first-child { width: 15px; height: 17px; }
+  #menu .tt-design .h-entry, #menu .tt-design .h-entry.more { width: 170px; height: 44px; margin: 0 8px 0 0; padding: 0 8px; gap: 11px; }
+  #menu .tt-design .h-entry.play + .more { margin-top: 0; }
+  #menu .tt-design .h-entry b { font-size: 17px; letter-spacing: 0.035em; }
+  #menu .tt-design .h-entry svg { width: 17px; height: 17px; }
+  #menu .tt-design .h-entry.on { box-shadow: inset 3px 0 0 var(--d-cyan); }
+  /* (The choices' second column reaches into the painting: the shade goes with it.) */
+  #menu .tt-design.picking .h-art::after {
+    background:
+      linear-gradient(0deg, rgb(3 13 24 / 0.75), transparent 110px),
+      linear-gradient(90deg, rgb(3 17 30 / 0.96) 0, rgb(3 17 30 / 0.92) 470px, rgb(3 17 30 / 0.6) 580px, transparent 760px);
+  }
+  #menu .tt-design .h-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; width: min(500px, 100% - 244px); } /* (over before the match) */
+  #menu .tt-design .h-choice { min-height: 44px; padding: 3px 6px 3px 8px; gap: 8px; }
+  #menu .tt-design .h-choice > svg { width: 20px; height: 20px; }
+  #menu .tt-design .h-choice b { font-size: 16px; letter-spacing: 0.035em; }
+  #menu .tt-design .h-choice small { margin-top: 0; font-size: 12px; }
+  #menu .tt-design .h-more { padding: 0 8px; gap: 0 16px; }
+  #menu .tt-design .h-quick > .d-note { grid-column: 1 / -1; padding: 3px 8px 0; font-size: 12px; }
+  /* (Beside the list; a long name begins further left, below the list's end, so that it is over before the match: a letter is 8.8 px at most.) */
+  #menu .tt-design .h-star { left: min(378px + var(--h-left), 100% - var(--h-right) - 256px - max(8, var(--h-letters, 1)) * 8.8px); bottom: var(--h-foot); height: 40px; padding: 4px 0 0 12px; box-shadow: inset 3px 0 0 var(--d-cyan); }
+  #menu .tt-design .h-star::before { bottom: calc(-1 * var(--h-foot)); } /* (to the window's edge: past it the list would scroll) */
+  #menu .tt-design .h-star small { font-size: max(var(--d-min), 11px); letter-spacing: 0.03em; }
+  #menu .tt-design .h-star b { margin-top: 3px; font-size: 18px; }
+  #menu .tt-design.picking :is(.h-star, .h-note) { display: none; }
+  #menu .tt-design .h-card { right: var(--h-right); bottom: var(--h-foot); width: 232px; height: 144px; }
+  #menu .tt-design .h-card > .h-shot { height: 90px; }
+  #menu .tt-design .h-tag { left: 12px; top: 33px; height: 20px; padding: 0 8px; gap: 7px; font-size: max(var(--d-min), 11px); }
+  #menu .tt-design .h-tag svg { width: 11px; height: 11px; }
+  #menu .tt-design .h-map { --h-big: 28px; --h-room: 209px; left: 12px; right: 10px; top: 56px; }
+  #menu .tt-design .h-start { left: 12px; right: 13px; top: 99px; }
+  #menu .tt-design .h-start b { margin-right: 24px; font-size: 15.5px; }
+  #menu .tt-design .h-start small { margin: 4px 24px 0 0; font-size: 12px; }
+  #menu .tt-design .h-start svg { top: 8px; width: 15px; height: 17px; }
+  /* What is said once is a line along the foot, the match over it: with a notch there is no room between the list and the match. */
+  #menu .tt-design.first-visit .h-card { bottom: calc(var(--h-foot) + 70px); }
+  /* (With Split Screen in it, for a controller, the list's last row reaches over that line: it begins below the list then.) */
+  #menu .tt-design.first-visit:has(#nav-split:not([hidden])) .h-in { padding-bottom: calc(var(--h-foot) + 70px); }
+  #menu .tt-design .h-note { left: auto; right: var(--h-right); bottom: var(--h-foot); display: flex; align-items: center; gap: 14px; width: min(560px, 100% - var(--h-left) - var(--h-right) - 186px); min-height: 62px; padding: 5px 14px 5px 16px; box-shadow: inset 3px 0 0 var(--d-amber), inset 0 0 0 1px #2c3a4f; }
+  #menu .tt-design .h-note > p { flex: 1; margin: 0; font-size: 12px; }
+  #menu .tt-design .h-note > .d-icon { position: static; margin: 0 -8px 0 -6px; }
+  #menu .tt-design :is(.h-acts, .h-acts > span) { flex: none; flex-wrap: nowrap; margin: 0; gap: 14px; }
+  #menu .tt-design .h-acts .d-go { height: max(var(--d-hit), 32px); padding: 0 12px; font-size: 16px; }
+  /* (An iPhone's line about its Home Screen (phone.ts), once: under the header, over the match and what is said, not on them.) */
+  body:has(#menu .home.tt-design) #home-tip { left: auto; right: max(14px, env(safe-area-inset-right)); top: 50px; bottom: auto; transform: none; }
+}
+
+/* ================================================================ a window narrower than the page is drawn: the painting's sun comes nearer to the words at both sides, so its shade is wider and deeper */
+@media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 560px) { #menu .tt-design .h-page { --x: calc(var(--u) * 50); --h-top: 0.8; --h-to: 70; } }
+/* Too narrow for the painting's name between the list and the match: over the match. */
+@media (min-width: 680px) and (max-width: 939.98px) and (min-height: 560px) {
+  #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
+  #menu .tt-design .h-star::before { content: none; }
+}
+/* (What is said once too, until there is room for it under the list: below.) */
+@media (min-width: 680px) and (max-width: 939.98px) and (min-height: 560px) and (max-height: 759.98px) {
+  #menu .tt-design .h-note { left: auto; bottom: calc(var(--u) * 285); right: calc(var(--u) * 54.7); width: calc(var(--u) * 368.7); }
+}
+/* A tablet upright: everything larger, the painting's figure in the middle. */
+@media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
+  #menu .tt-design :is(.h-main, .h-page > .h-art) { --u: max(0.64px, min(100vw / 1000, 100vh / 1300)); }
+  #menu .tt-design .h-page { --x: calc(var(--u) * 20); }
+  #menu .tt-design .h-page > .h-art { inset: 0; }
+  #menu .tt-design .h-art img { object-position: 55% 0; } /* (clear of the lines under the list) */
+  #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
+  #menu .tt-design .h-star::before { content: none; }
+  #menu .tt-design .h-note { left: calc(var(--u) * 67.6); }
+  #menu .tt-design .h-quick > .d-note { padding-right: calc(var(--u) * 70); }
+}

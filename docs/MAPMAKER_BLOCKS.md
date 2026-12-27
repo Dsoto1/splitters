@@ -11,7 +11,7 @@ Most of it exists already, so the plan is smaller than the old notes.
 
 | Part | Already there | Missing |
 |---|---|---|
-| Linked copies | A copy can store its own style, Materials, paint, left-out parts and options, and the game reads them | A wall or opening of its own, the buttons for a building, Make unique, repeat |
+| Linked copies | A copy can store its own style, Materials, paint, left-out parts and options, and the game reads them; Make unique (landing 2, built) | A wall or opening of its own, the buttons for a building, repeat |
 | Prop groups | Group, name, move, turn, copy, ungroup; a library with pictures, export and import | Placing one off the 8 m grid with its back to a wall; cards among the props |
 | Room fit-outs | Dress room: 25 room types, with doors, windows and lanes kept clear | Rooms other than tile rooms, exact places, walls, remembering what a room was furnished as |
 
@@ -32,7 +32,7 @@ Most of it exists already, so the plan is smaller than the old notes.
 | Copies share one definition. Every building edit is written by one function, for all copies | editor/buildTool.ts:130 |
 | A copy's entry can hold a style (`pack`), Materials, paint, left-out parts and options. The game reads them before the structure's | map/schema.ts:1731, 1746, map/setPieces.ts:362, 371, 434 |
 | MapMaker writes them for kit pieces only. A building's style, Materials and paint go to the structure, so to all copies | editor/changeStyle.ts:72, editor/buildTool.ts:218 |
-| **Make unique** and **Only this copy** are on the card, greyed out | client/setPieceTools.ts:975 |
+| **Only this copy** is on the card, greyed out; **Make unique** works (landing 2: docs/STRUCTURE_DESIGNER.md 6) | client/setPieceTools.ts `structureRows` |
 | "⛓ Linked · N copies", all copies outlined, "N on this map" on the palette card | client/setPieceTools.ts:915, 581, client/structureOutlines.ts:27 |
 | One click makes one opening; only walls can be dragged along | editor/buildTool.ts:1014, 944 |
 
@@ -97,7 +97,7 @@ Changes go to   [ All 4 copies | Only this copy ]            [ Make unique ]
 - The Structure Designer always edits the shared structure. A mirrored copy takes everything but walls and openings: the
   Build tool passes mirrored copies over (editor/buildTool.ts:94).
 - **Make unique** cuts a copy loose: its own structure (`local.hall_bay_2`) with its changes folded in, same place, turn
-  and ground, one undo step. Refused when the map already holds 64 pieces of its own (map/schema.ts:1890).
+  and ground, one undo step. Refused when the map already holds 64 pieces of its own (map/schema.ts `MAX_MAP_SET_PIECE_DEFS`).
 - **Repeat** is three commands. What they make are ordinary openings and copies, each free to change. On a wall's card:
   **Along this wall** (every bay, or every second), and **Same on the opposite side** or **on the storeys above**. On a
   copy, a kit piece or a group: **Repeat, N times, this way**, touching; copies stay linked. The chapel's five windows a
@@ -292,7 +292,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | # | Landing | Size | First failing test | Main files | Flow |
 |---|---|---|---|---|---|
 | 1 | A copy read as it stands, by the `paint` step too | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
-| 2 | Make unique | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
+| 2 | Make unique (built, 27 Dec 2026) | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
 | 3 | Only this copy: data, rules, steps (**v80**), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
 | 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: wallCardPanel, setPieceTools | editorwalls |

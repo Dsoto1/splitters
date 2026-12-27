@@ -1,12 +1,13 @@
 // The painted characters of the Characters page (../character-art.mjs): what ships of each painting, and that nothing else does.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_ART } from '../../../packages/client/src/frontend/design/characterArt.generated.ts';
-import { BOXES, artProblems, cropOf, fileOf, renderTable } from '../character-art.mjs';
+import { BOXES, QUALITY, artProblems, cropOf, fileOf, makePictures, renderTable } from '../character-art.mjs';
 import { readManifests } from '../character-manifests.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -19,7 +20,8 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
 
 describe('the painted characters', () => {
   it('are characters in play, each with a backdrop and a tile of the painting the owner chose', () => {
-    expect(looks).toHaveLength(5);
+    // (By hand-off: the first five, Ziggy and his ten variants.)
+    expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([5, 11]);
     expect(artProblems(manifest, lock, readManifests())).toEqual([]);
     expect(Object.keys(CHARACTER_ART).sort()).toEqual([...looks].sort());
     expect(readFileSync(join(ROOT, 'packages/client/src/frontend/design/characterArt.generated.ts'), 'utf8')).toBe(renderTable(manifest, lock));
@@ -45,7 +47,7 @@ describe('the painted characters', () => {
     // (No picture beside the page's code either: the bundle would take it along.)
     expect(under(join(ROOT, 'packages/client/src/frontend')).filter((f) => /\.(png|jpe?g|webp|avif)$/.test(f))).toEqual([]);
     const paintings = new Set(looks.map((l) => manifest.looks[l].sha256));
-    for (const f of [...under(join(ROOT, 'assets-src/astra-character-art')), ...under(join(ROOT, 'packages/client/dist/art'))]) expect(paintings.has(hash(readFileSync(f))), f).toBe(false);
+    for (const f of [...Object.keys(manifest.packs).flatMap((p) => under(join(ROOT, 'assets-src', p))), ...under(join(ROOT, 'packages/client/dist/art'))]) expect(paintings.has(hash(readFileSync(f))), f).toBe(false);
   });
 
   it('are on the provenance ledger: whose they are, from which painting', () => {
@@ -53,9 +55,14 @@ describe('the painted characters', () => {
     for (const look of looks)
       for (const kind of ['backdrop', 'tile']) {
         const a = ledger.get(fileOf(look, kind));
-        expect(a?.creator, look).toMatch(/^Astra \(GPT\), for the owner, with OpenAI image generation \(chosen by the owner, 2026-12-23\)$/);
-        expect([a.license, a.sourceSha256]).toEqual(['Owned', manifest.looks[look].sha256]);
-        expect(a.url).toContain('266e854186');
+        const { pack, sha256 } = manifest.looks[look];
+        const [said, commit] = { 'astra-character-art': ['chosen by the owner, 2026-12-23', '266e8541860514ef26d56ae08dc5eadcc38b3431'], 'astra-ziggy': ['approved by the owner, 2026-12-27', 'd959f46593ddbe86fdcd32f62c0c6b4079a045a3'] }[pack];
+        expect(a?.creator, look).toBe(`Astra (GPT), for the owner, with OpenAI image generation (${said})`);
+        expect([a.license, a.source, a.sourceSha256]).toEqual(['Owned', `${pack}/${look}.png`, sha256]);
+        expect(a.url).toContain(`/tree/${commit}/`);
+        // (How to get the painting again stands with its licence.)
+        const licence = readFileSync(join(ROOT, manifest.packs[pack].licenseFile), 'utf8');
+        expect(licence, pack).toContain(commit);
       }
   });
 });
@@ -83,5 +90,42 @@ describe('a crop', () => {
     expect(say({}, its, [])).toEqual([expect.stringMatching(/no character in play has this look/)]);
     expect(say({}, its, [{ ...who[0], status: 'queued' }])).toHaveLength(1);
     expect(say({}, lock).every((p) => /but not in content\/character-art\.json/.test(p))).toBe(true);
+    expect(say({ pack: 'nobody' })).toContainEqual(expect.stringMatching(/no such pack, "nobody"/));
+  });
+});
+
+describe('a hand-off', () => {
+  /** Two characters in two hand-offs, and a folder with the painting of the second only: noise, which packs badly. */
+  const handOff = async (sigma, pictures) => {
+    const folder = mkdtempSync(join(tmpdir(), 'art-'));
+    const painting = await sharp({ create: { width: 640, height: 360, channels: 3, background: '#888', noise: { type: 'gaussian', mean: 128, sigma } } }).png().toBuffer();
+    writeFileSync(join(folder, 'core.new.png'), painting);
+    const art = { grid: [50, 50, 300], backdrop: [50, 50, 200], phone: [50, 50, 200] };
+    const manifest = { packs: { one: {}, two: {} }, pictures, looks: { 'core.old': { pack: 'one', sha256: 'old', ...art }, 'core.new': { pack: 'two', sha256: hash(painting), ...art } } };
+    const lock = { files: ['backdrop', 'tile'].map((kind) => ({ file: fileOf('core.old', kind), source: 'one', bytes: 1 })) };
+    try {
+      return { lock, files: await makePictures(manifest, lock, folder, folder, (look) => look), there: readdirSync(join(folder, 'art/characters')).sort() };
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  };
+  const tile = { width: 64, maxBytes: 20000 };
+
+  it('brings its own paintings only: everyone else keeps the pictures they have', async () => {
+    const { lock, files, there } = await handOff(4, { backdrop: { width: 640, maxBytes: 90000 }, tile });
+    expect(files.slice(0, 2)).toEqual(lock.files);
+    expect(files.slice(2).map((f) => [f.file, f.source, f.src])).toEqual(['backdrop', 'tile'].map((kind) => [fileOf('core.new', kind), 'two', 'core.new.png']));
+    expect(there).toEqual(['core.new.tile.webp', 'core.new.webp']);
+  });
+
+  it('a painting too full of detail for its bytes the usual way is packed tightly, as well as fits; one that fits in neither is said', async () => {
+    const backdrop = async (maxBytes) => (await handOff(40, { backdrop: { width: 640, maxBytes }, tile })).files[2];
+    const usual = await backdrop(1000000);
+    expect(usual.quality).toBe(QUALITY.most);
+    const tight = await backdrop(88000);
+    expect(tight.bytes).toBeLessThanOrEqual(88000);
+    expect(tight.quality).toBeLessThan(QUALITY.least);
+    expect(tight.quality).toBeGreaterThan(QUALITY.tight);
+    await expect(backdrop(5000)).rejects.toThrow(/its backdrop doesn't fit 5000 bytes at quality 20/);
   });
 });

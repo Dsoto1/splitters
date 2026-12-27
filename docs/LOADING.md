@@ -27,7 +27,7 @@ Measured with a module-size dump of the 0.3.0 build (sizes before minifying):
   build time with the same `loadMap` / `playableModes` the menu used to run on
   every map at startup (`src/mapIndex.ts`). A card's plan draws once its map is
   in; the setup panel shows "Loading …" for the moment a map takes. The home
-  screen's featured map loads alongside the engine.
+  screen's featured map loads alongside the engine; its painting (`public/art/characters/`, about 150 kB) with its page.
 - **Map content** (`client/src/mapContent.ts`, through `mapContentLoader.ts`):
   the tile tables (`map/catalog.ts` and the Style Pack pieces in
   `packTiles*.ts`), the prop table (`content/props.generated.ts`) and what
@@ -160,7 +160,7 @@ carrying only its entry hook (about 0.4 kB gzip); to make room, Options → Cont
 place until it is there): with limbs and the Armory on main, 798.7 kB gzip / 2791.5 kB raw. The owner raised the budget
 to 810 / 2835 the same day.
 
-**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
+**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there; since December 2026 the chunk is the Rift Atlas, `design/atlas.ts` with its sheet), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
 
 **The weapon table** (2026-12-01, owner's pick to make room for new guns and unlocks): at 2833.0 of 2835 kB the
 weapon table (`content/weapons.generated.ts`, ~53 kB raw minified, and growing with every gun) rode in the menu's
@@ -540,6 +540,17 @@ again** (`client/src/frontend/menuAgain.ts`; Change Mode's in a small window ove
 nothing else has, so Enter and a controller's A press it; an Enter held down since the page was opened doesn't. Out of
 view (the list of keys stands under a page of sliders) it takes no focus. Every one of these places keeps its way back.
 
+Parts of a page are files of their own too, each asked for as it is wanted, and say it in the same words:
+- the Bots window (Name your bots…): a small window over Match Setup, as Change Mode's; in the pause menu a line under
+  the button, which asks again when pressed;
+- Story's sectors in Match Setup's map list: in the list, where a controller reaches the button too;
+- the combat rules: in their fold. That button takes no focus, since the setup is drawn anew with every change, which
+  asks for them again as well;
+- a couch player's list of sights: it asks again each time it is opened;
+- the search on your network: its line says so, Scan asks again.
+
+Over a match (the pause menu's Host tab) nothing loads the game anew: a press only asks for the file again.
+
 - A press asks for the file again. A newer browser fetches it anew (Chromium 159 does), and the page opens in place.
 - A browser that keeps a failed import for as long as the page lives (Chromium 141 does) can't have it that way: the
   game is loaded anew, and its menu opens the same page (`placeBefore`, read once by `FrontEnd.show`).
@@ -557,7 +568,7 @@ else from the address (an invite played before) goes from it.
 A page's stylesheet that failed is asked for again before the page's next load (`game/styleRetry.ts`, shared with the
 match's own files): Vite asks for each once, so a second try used to bring the page without its look.
 
-Tests: `packages/client/test/menuAgain.test.ts`, e2e `armorypage` (its last part).
+Tests: `packages/client/test/menuAgain.test.ts`, `menuLate.test.ts` (the parts), e2e `armorypage` (its last part).
 
 ## Starting a match
 
