@@ -487,7 +487,8 @@ the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ra
 `repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `lake` (`at`: its
 point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `river` (`points`: [x, z] from
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
-`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
+`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
+id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a

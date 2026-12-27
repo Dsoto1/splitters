@@ -200,6 +200,7 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
   // design: The dressed stone of St. Jasper's halls (the collegiate pack's trim; the Collegiate facades' plinths, courses, sills and hoods): Dressed Stone, lifted in shade as much as Collegiate Rubble, so that the two keep their difference there.
   { id: 'core.collegiate_trim', displayName: 'Collegiate Trim', category: 'Stone', pattern: 'noise', base: '#cfc8ba', accent: '#b9b2a4', scale: 2, shine: 0.05, surface: 'stone', shadeLift: 0.24 },
+  { id: 'core.mown_lawn', displayName: 'Mown Lawn', category: 'Ground', pattern: 'plain', base: '#617833', accent: '#617833', scale: 3, shine: 0.08, texture: 'Grass005', surface: 'grass' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
@@ -255,6 +256,7 @@ export const GROUND_THEMES: readonly GroundThemeDefinition[] = [
   { id: 'ground.urban', displayName: 'Urban', base: 'core.pbr_asphalt', grounds: ['core.pbr_asphalt', 'core.pbr_wet_asphalt', 'core.parking_bays', 'core.pbr_hex_paving', 'core.pbr_dusty_road', 'core.pbr_gravel', 'core.pbr_grass'], suits: ['core.lab', 'core.station', 'core.neon', 'core.city', 'core.orbital', 'core.neon_megacity'] },
   { id: 'ground.volcanic', displayName: 'Volcanic', base: 'core.pbr_wet_asphalt', grounds: ['core.pbr_wet_asphalt', 'core.pbr_lava', 'core.pbr_rock', 'core.shingle', 'core.pbr_gravel', 'core.packed_dirt'], suits: ['core.volcano'] },
   { id: 'ground.coastal', displayName: 'Coastal', base: 'core.shingle', grounds: ['core.shingle', 'core.pbr_sand', 'core.sea_bed', 'core.pbr_grass', 'core.pbr_gravel', 'core.pbr_rock'], suits: ['core.harbour', 'core.coastal'] },
+  { id: 'ground.lawn', displayName: 'Lawn', base: 'core.mown_lawn', grounds: ['core.mown_lawn', 'core.pbr_grass', 'core.pbr_moss', 'core.pbr_forest', 'core.packed_dirt', 'core.pbr_dusty_road', 'core.pbr_gravel'], suits: ['core.prototype', 'core.castle', 'core.garden', 'core.medieval', 'core.suburban'] },
 ];
 
 /** Curated tint swatches offered first in the UI; any #rrggbb is also allowed. */

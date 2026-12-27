@@ -13,6 +13,7 @@
  * layer 3), then the theme changed, one command (one undo step). Plain data.
  */
 import { blockDoorwayPieces } from '../map/blockDoorways.ts';
+import { groundPastBorder } from '../map/backdrop.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
@@ -483,7 +484,7 @@ export interface GroundThemeImpact {
   followsM2: number;
   /** Square metres you painted: they stay. */
   paintedM2: number;
-  /** Whether the ground past the border follows (the map has no backdrop of its own). */
+  /** Whether the ground past the border follows (a backdrop of the map's own keeps its kind of ground: a meadow mown to a lawn, not to sand). */
   borderFollows: boolean;
 }
 
@@ -494,7 +495,9 @@ export function groundThemeImpact(doc: Pick<MapDocument, 'terrain' | 'backdrop'>
   let follows = 0;
   for (let i = 0; i < t.materials.length; i++) if (!cellPainted(t, i)) follows++;
   const from = terrainGroundTheme(t).id;
-  return { from, to, baseFrom: groundBase(t), baseTo: groundThemeDef(to).base, followsM2: follows * cell, paintedM2: (t.materials.length - follows) * cell, borderFollows: !doc.backdrop };
+  const past = (x: TerrainData) => doc.backdrop && groundPastBorder(doc.backdrop.ground, x);
+  const after = past({ ...t, groundTheme: to });
+  return { from, to, baseFrom: groundBase(t), baseTo: groundThemeDef(to).base, followsM2: follows * cell, paintedM2: (t.materials.length - follows) * cell, borderFollows: !doc.backdrop || (after === groundThemeDef(to).base && after !== past(t)) };
 }
 
 /** Whether the change would look different (the bases differ and some ground follows the theme). */

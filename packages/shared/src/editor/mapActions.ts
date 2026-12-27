@@ -54,7 +54,7 @@ import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
 import { finishName, swapFinishCommand } from './finishSwap.ts';
-import { surfaceLayer } from './paintLayers.ts';
+import { setGroundThemeCommand, surfaceLayer } from './paintLayers.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
 import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
@@ -63,7 +63,7 @@ import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, place
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
 import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
-import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
@@ -1134,6 +1134,15 @@ export class MapActions {
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
         return `theme ${String(s.value)}`;
+      // The Ground theme (Map settings): what every unpainted cell shows; `keep` paints the ground as it shows now first.
+      case 'groundtheme': {
+        const to = need(s.value, 'value') as string;
+        if (!groundThemes.get(to)) throw new Error(`no Ground theme "${to}" (${groundThemes.all().map((g) => g.id).join(', ')})`);
+        const cmd = setGroundThemeCommand(this.doc, to, s.keep === true);
+        if (!cmd) throw new Error(this.doc.terrain ? 'keeping the look needs room for one more ground, and this terrain already uses all of them' : 'the map has no terrain');
+        this.run('Change Ground theme', cmd);
+        return `Ground theme ${to}`;
+      }
       case 'level': {
         const level = Number(need(s.value, 'value'));
         if (!Number.isInteger(level)) throw new Error(`no level ${String(s.value)}`);

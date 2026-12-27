@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
@@ -218,6 +218,23 @@ describe('MapActions', () => {
     expect(() => m.step({ op: 'plants', level: 9, points: [[0, 0]] })).toThrow('no plant cover 9');
     expect(() => m.step({ op: 'plants', points: [[0, 0]] })).toThrow('the step needs `level`');
     expect(() => m.step({ op: 'raise' })).toThrow('the step needs `points`');
+  });
+
+  it('changes the Ground theme as Map settings does: the unpainted ground follows, or keeps its look as paint', () => {
+    const m = onGround();
+    m.step({ op: 'groundpaint', ground: 'core.pbr_forest', points: [[0, 0]], radius: 4 });
+    const grounds = () => m.doc.terrain!.materials.map((_, i) => cellGround(m.doc.terrain!, i));
+    const before = grounds();
+    expect(m.step({ op: 'groundtheme', value: 'ground.lawn' })).toBe('Ground theme ground.lawn');
+    expect(grounds()).toEqual(before.map((g) => (g === 'core.pbr_grass' ? 'core.mown_lawn' : g)));
+    const lawn = grounds();
+    m.step({ op: 'groundtheme', value: 'ground.desert', keep: true });
+    expect([m.doc.terrain!.groundTheme, grounds()]).toEqual(['ground.desert', lawn]);
+    expect(m.history.slice(-2)).toEqual(['Change Ground theme', 'Change Ground theme']);
+    expect(() => m.step({ op: 'groundtheme', value: 'ground.golf' })).toThrow('no Ground theme "ground.golf" (ground.meadow, ');
+    const bare = new MapActions(blank());
+    bare.doc.terrain = null;
+    expect(() => bare.step({ op: 'groundtheme', value: 'ground.lawn' })).toThrow('the map has no terrain');
   });
 
   it('finds a set piece by its piece and anchor cell, a thing by its model near a point', () => {

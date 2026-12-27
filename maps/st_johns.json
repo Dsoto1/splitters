@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_einfodt3z7gkucgk",
-      "revision": 164,
-      "contentHash": "sha256:cbed0920ce40a5cac754e25c07d9d27915c67a073851ea75bed383485c8f70e6",
+      "versionId": "v_kqqci7uqoqtvav3a",
+      "revision": 165,
+      "contentHash": "sha256:a7e5e3791a753c74afca2e18f1d8beb23bef49646313e78cf636d0c66edebc68",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T05:28:19.536Z"
+      "releasedAt": "2026-12-27T05:53:15.396Z"
     },
     "category": "modern"
   },
@@ -31121,7 +31121,7 @@
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     ],
-    "groundTheme": "ground.meadow",
+    "groundTheme": "ground.lawn",
     "grounds": [
       "core.pbr_grass",
       "core.pbr_forest",
@@ -35367,9 +35367,6 @@
       "rotation": 1,
       "mirror": false,
       "overrides": {
-        "options": {
-          "sideDoor": "hooded"
-        },
         "paint": {
           "0": {
             "trim": {
@@ -35377,6 +35374,9 @@
               "tint": null
             }
           }
+        },
+        "options": {
+          "sideDoor": "hooded"
         }
       }
     },
@@ -47223,12 +47223,12 @@
       ],
       "parts": [
         {
-          "kind": "block",
           "position": [
             -6,
             -0.5,
             0
           ],
+          "kind": "block",
           "size": [
             28,
             0.5,
@@ -47246,12 +47246,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             -0.5,
             10
           ],
+          "kind": "block",
           "size": [
             12,
             0.5,
@@ -47269,12 +47269,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -16,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -47299,12 +47299,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -8,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -47329,12 +47329,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             0,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -47359,12 +47359,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47389,12 +47389,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -18,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47419,12 +47419,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -14,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47449,27 +47449,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             -14,
             0,
             3.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             -8,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -47494,12 +47494,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47517,12 +47517,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47547,12 +47547,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47570,12 +47570,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             0,
             0,
             15.75
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -47600,12 +47600,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             15.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -47630,12 +47630,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -19.75,
             0,
             0
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47660,12 +47660,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -4,
             0,
             -1.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47683,12 +47683,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             7.75,
             0,
             0.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47713,12 +47713,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -4,
             0,
             1.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47743,12 +47743,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47773,12 +47773,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             7.75,
             0,
             6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47803,27 +47803,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             7.75,
             0,
             6
           ],
+          "kind": "door",
           "yaw": 1.5707963267948966,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             10
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47848,27 +47848,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             -3.75,
             0,
             10
           ],
+          "kind": "door",
           "yaw": 1.5707963267948966,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             7.75,
             0,
             11.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47893,12 +47893,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             13.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -47923,12 +47923,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -6,
             3.5,
             0
           ],
+          "kind": "block",
           "size": [
             28,
             0.5,
@@ -47944,12 +47944,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             3.5,
             10
           ],
+          "kind": "block",
           "size": [
             12,
             0.5,
@@ -47965,12 +47965,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             4,
             0
           ],
+          "kind": "block",
           "size": [
             27.78,
             0.5,
@@ -47988,12 +47988,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             4.5,
             0
           ],
+          "kind": "block",
           "size": [
             27.78,
             0.5,
@@ -48011,12 +48011,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             5,
             0
           ],
+          "kind": "block",
           "size": [
             27.78,
             0.5,
@@ -48034,12 +48034,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             5.5,
             0
           ],
+          "kind": "block",
           "size": [
             27.78,
             0.5,
@@ -48057,12 +48057,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             6,
             0
           ],
+          "kind": "block",
           "size": [
             27.78,
             0.5,
@@ -48080,12 +48080,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             5.475,
             -1.923
           ],
+          "kind": "block",
           "size": [
             27.98,
             0.25,
@@ -48104,12 +48104,12 @@
           "pitch": 0.611
         },
         {
-          "kind": "block",
           "position": [
             -6,
             5.475,
             1.923
           ],
+          "kind": "block",
           "size": [
             27.98,
             0.25,
@@ -48128,12 +48128,12 @@
           "pitch": -0.611
         },
         {
-          "kind": "block",
           "position": [
             -19.89,
             5.333,
             -1.866
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48152,12 +48152,12 @@
           "pitch": 0.611
         },
         {
-          "kind": "block",
           "position": [
             -19.89,
             5.333,
             1.866
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48176,12 +48176,12 @@
           "pitch": -0.611
         },
         {
-          "kind": "block",
           "position": [
             7.89,
             5.333,
             -1.866
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48200,12 +48200,12 @@
           "pitch": 0.611
         },
         {
-          "kind": "block",
           "position": [
             7.89,
             5.333,
             1.866
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48224,12 +48224,12 @@
           "pitch": -0.611
         },
         {
-          "kind": "block",
           "position": [
             -6,
             7.019,
             0
           ],
+          "kind": "block",
           "size": [
             27.98,
             0.18,
@@ -48247,12 +48247,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             5.026,
             -1.787
           ],
+          "kind": "block",
           "size": [
             27.82,
             0.487,
@@ -48271,12 +48271,12 @@
           "pitch": 0.611
         },
         {
-          "kind": "block",
           "position": [
             -6,
             5.026,
             1.787
           ],
+          "kind": "block",
           "size": [
             27.82,
             0.487,
@@ -48295,12 +48295,12 @@
           "pitch": -0.611
         },
         {
-          "kind": "block",
           "position": [
             2,
             4,
             10
           ],
+          "kind": "block",
           "size": [
             11.78,
             0.5,
@@ -48318,12 +48318,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             4.5,
             10
           ],
+          "kind": "block",
           "size": [
             11.78,
             0.5,
@@ -48341,12 +48341,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             5,
             10
           ],
+          "kind": "block",
           "size": [
             11.78,
             0.5,
@@ -48364,12 +48364,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             5.5,
             10
           ],
+          "kind": "block",
           "size": [
             11.78,
             0.5,
@@ -48387,12 +48387,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             6,
             10
           ],
+          "kind": "block",
           "size": [
             11.78,
             0.5,
@@ -48410,12 +48410,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             6.5,
             10
           ],
+          "kind": "block",
           "size": [
             11.78,
             0.5,
@@ -48433,12 +48433,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             5.807,
             7.068
           ],
+          "kind": "block",
           "size": [
             11.98,
             0.25,
@@ -48457,12 +48457,12 @@
           "pitch": 0.529
         },
         {
-          "kind": "block",
           "position": [
             2,
             5.807,
             12.932
           ],
+          "kind": "block",
           "size": [
             11.98,
             0.25,
@@ -48481,12 +48481,12 @@
           "pitch": -0.529
         },
         {
-          "kind": "block",
           "position": [
             -3.89,
             5.66,
             7.119
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48505,12 +48505,12 @@
           "pitch": 0.529
         },
         {
-          "kind": "block",
           "position": [
             -3.89,
             5.66,
             12.881
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48529,12 +48529,12 @@
           "pitch": -0.529
         },
         {
-          "kind": "block",
           "position": [
             7.89,
             5.66,
             7.119
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48553,12 +48553,12 @@
           "pitch": 0.529
         },
         {
-          "kind": "block",
           "position": [
             7.89,
             5.66,
             12.881
           ],
+          "kind": "block",
           "size": [
             0.2,
             0.45,
@@ -48577,12 +48577,12 @@
           "pitch": -0.529
         },
         {
-          "kind": "block",
           "position": [
             2,
             7.71,
             10
           ],
+          "kind": "block",
           "size": [
             11.98,
             0.18,
@@ -48600,12 +48600,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             5.34,
             7.192
           ],
+          "kind": "block",
           "size": [
             11.82,
             0.502,
@@ -48624,12 +48624,12 @@
           "pitch": 0.529
         },
         {
-          "kind": "block",
           "position": [
             2,
             5.34,
             12.808
           ],
+          "kind": "block",
           "size": [
             11.82,
             0.502,
@@ -48982,12 +48982,12 @@
       ],
       "parts": [
         {
-          "kind": "block",
           "position": [
             0,
             -0.5,
             -2
           ],
+          "kind": "block",
           "size": [
             16,
             0.5,
@@ -49005,12 +49005,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             -0.5,
             14
           ],
+          "kind": "block",
           "size": [
             12,
             0.5,
@@ -49028,12 +49028,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             12,
             -0.5,
             20
           ],
+          "kind": "block",
           "size": [
             8,
             0.5,
@@ -49051,12 +49051,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49081,12 +49081,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49111,12 +49111,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49141,27 +49141,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             2,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49186,12 +49186,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -6,
             0,
             -0.25
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49209,12 +49209,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             12
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49232,12 +49232,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             12
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49255,12 +49255,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             5.676,
             0,
             12
           ],
+          "kind": "block",
           "size": [
             3.352,
             3.5,
@@ -49285,12 +49285,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             7.676,
             0,
             12
           ],
+          "kind": "block",
           "size": [
             0.648,
             3.5,
@@ -49308,12 +49308,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             12,
             0,
             12.25
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -49338,27 +49338,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             12,
             0,
             12.25
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             27.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49383,12 +49383,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             27.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49413,27 +49413,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             2,
             0,
             27.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             27.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -49458,12 +49458,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             12,
             0,
             27.75
           ],
+          "kind": "block",
           "size": [
             8,
             3.5,
@@ -49488,27 +49488,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             12,
             0,
             27.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             -7.75,
             0,
             -2
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49533,12 +49533,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -4,
             0,
             -2
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49563,12 +49563,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             7.75,
             0,
             0.25
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49593,12 +49593,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49623,12 +49623,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             7.75,
             0,
             6
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49646,12 +49646,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             12
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49676,27 +49676,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             -3.75,
             0,
             13.91
           ],
+          "kind": "door",
           "yaw": 1.5707963267948966,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             7.75,
             0,
             9.875
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49721,12 +49721,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             8,
             0,
             14.25
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49744,12 +49744,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.75,
             0,
             14.25
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49767,12 +49767,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             20
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49797,12 +49797,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             8,
             0,
             18
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49827,12 +49827,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             15.75,
             0,
             20
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49857,12 +49857,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             8,
             0,
             22
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49880,12 +49880,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             25.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49910,12 +49910,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             8,
             0,
             25.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49933,12 +49933,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.75,
             0,
             25.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -49963,12 +49963,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             2,
             3.5,
             12
           ],
+          "kind": "block",
           "size": [
             12,
             0.5,
@@ -49986,12 +49986,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             12,
             3.5,
             20
           ],
+          "kind": "block",
           "size": [
             8,
             0.5,
@@ -50009,12 +50009,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             4,
             -3.85
           ],
+          "kind": "block",
           "size": [
             12,
             1,
@@ -50032,12 +50032,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             5,
             -3.825
           ],
+          "kind": "block",
           "size": [
             12,
             0.1,
@@ -50055,12 +50055,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             12,
             4,
             12.15
           ],
+          "kind": "block",
           "size": [
             8,
             1,
@@ -50078,12 +50078,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             12,
             5,
             12.175
           ],
+          "kind": "block",
           "size": [
             8,
             0.1,
@@ -50101,12 +50101,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             4,
             27.85
           ],
+          "kind": "block",
           "size": [
             20,
             1,
@@ -50124,12 +50124,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             5,
             27.825
           ],
+          "kind": "block",
           "size": [
             20,
             0.1,
@@ -50147,12 +50147,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.85,
             4,
             13.85
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -50170,12 +50170,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.825,
             5,
             13.825
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -50193,12 +50193,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             7.85,
             4,
             4.15
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -50216,12 +50216,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             7.825,
             5,
             4.175
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -50239,12 +50239,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.85,
             4,
             20
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -50262,12 +50262,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.825,
             5,
             20
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -50285,12 +50285,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             3.5,
             -2
           ],
+          "kind": "block",
           "size": [
             4,
             0.5,
@@ -50309,12 +50309,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             4,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -50340,12 +50340,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -6,
             4,
             -0.25
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -50371,12 +50371,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -7.75,
             4,
             -2
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -50402,12 +50402,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             -4.25,
             4,
             -2
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -50426,12 +50426,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             7.5,
             -2
           ],
+          "kind": "block",
           "size": [
             4,
             0.5,
@@ -50449,12 +50449,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             8,
             -3.85
           ],
+          "kind": "block",
           "size": [
             4,
             1,
@@ -50473,12 +50473,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             9,
             -3.825
           ],
+          "kind": "block",
           "size": [
             4,
             0.1,
@@ -50497,12 +50497,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             8,
             -0.15
           ],
+          "kind": "block",
           "size": [
             4,
             1,
@@ -50521,12 +50521,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -6,
             9,
             -0.175
           ],
+          "kind": "block",
           "size": [
             4,
             0.1,
@@ -50545,12 +50545,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -7.85,
             8,
             -2
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -50569,12 +50569,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -7.825,
             9,
             -2
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -50593,12 +50593,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -4.15,
             8,
             -2
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -50617,12 +50617,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -4.175,
             9,
             -2
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -50831,12 +50831,12 @@
       ],
       "parts": [
         {
-          "kind": "block",
           "position": [
             0,
             -0.5,
             -6
           ],
+          "kind": "block",
           "size": [
             8,
             0.5,
@@ -50854,12 +50854,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             -0.5,
             8
           ],
+          "kind": "block",
           "size": [
             4,
             0.5,
@@ -50877,12 +50877,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             -15.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -50900,12 +50900,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             -15.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -50923,12 +50923,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             -4
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -50953,27 +50953,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             -1.84,
             0,
             -4
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             -4
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -50991,12 +50991,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -2,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -51014,12 +51014,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             0.335,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             0.67,
             3.5,
@@ -51037,12 +51037,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             2.66,
             3.5,
@@ -51067,12 +51067,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             3.665,
             0,
             4
           ],
+          "kind": "block",
           "size": [
             0.67,
             3.5,
@@ -51090,12 +51090,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             11.75
           ],
+          "kind": "block",
           "size": [
             4,
             4,
@@ -51111,12 +51111,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             -13.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51134,12 +51134,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             -13.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51157,12 +51157,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             -10
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51180,12 +51180,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             -10
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51203,12 +51203,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             -6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51226,12 +51226,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             -6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51249,12 +51249,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             -1.875
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51272,12 +51272,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             -1.875
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51295,12 +51295,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             1.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51318,12 +51318,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             1.875
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -51341,12 +51341,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             0.25,
             0,
             6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             4,
@@ -51364,12 +51364,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             4,
@@ -51387,12 +51387,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             0.25,
             0,
             9.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             4,
@@ -51410,12 +51410,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             0,
             9.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             4,
@@ -51433,12 +51433,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             4.734
           ],
+          "kind": "block",
           "size": [
             3,
             0.25,
@@ -51454,12 +51454,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             5.203
           ],
+          "kind": "block",
           "size": [
             3,
             0.5,
@@ -51475,12 +51475,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             5.672
           ],
+          "kind": "block",
           "size": [
             3,
             0.75,
@@ -51496,12 +51496,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             6.141
           ],
+          "kind": "block",
           "size": [
             3,
             1,
@@ -51517,12 +51517,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             6.609
           ],
+          "kind": "block",
           "size": [
             3,
             1.25,
@@ -51538,12 +51538,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             7.078
           ],
+          "kind": "block",
           "size": [
             3,
             1.5,
@@ -51559,12 +51559,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             7.547
           ],
+          "kind": "block",
           "size": [
             3,
             1.75,
@@ -51580,12 +51580,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             8.016
           ],
+          "kind": "block",
           "size": [
             3,
             2,
@@ -51601,12 +51601,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             8.484
           ],
+          "kind": "block",
           "size": [
             3,
             2.25,
@@ -51622,12 +51622,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             8.953
           ],
+          "kind": "block",
           "size": [
             3,
             2.5,
@@ -51643,12 +51643,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             9.422
           ],
+          "kind": "block",
           "size": [
             3,
             2.75,
@@ -51664,12 +51664,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             9.891
           ],
+          "kind": "block",
           "size": [
             3,
             3,
@@ -51685,12 +51685,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             10.359
           ],
+          "kind": "block",
           "size": [
             3,
             3.25,
@@ -51706,12 +51706,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             10.828
           ],
+          "kind": "block",
           "size": [
             3,
             3.5,
@@ -51727,12 +51727,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             11.297
           ],
+          "kind": "block",
           "size": [
             3,
             3.75,
@@ -51748,12 +51748,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             11.765
           ],
+          "kind": "block",
           "size": [
             3,
             4,
@@ -51769,12 +51769,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             0,
             3.5,
             -6
           ],
+          "kind": "block",
           "size": [
             8,
             0.5,
@@ -51793,12 +51793,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -2,
             3.5,
             6
           ],
+          "kind": "block",
           "size": [
             4,
             0.5,
@@ -51817,12 +51817,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -2,
             4,
             -15.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -51841,12 +51841,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             4,
             -15.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -51872,27 +51872,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             1.84,
             4,
             -15.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             -2,
             4,
             -8
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -51918,27 +51918,27 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             -2,
             4,
             -8
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": {
             "role": "door"
-          }
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             2,
             4,
             -8
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -51957,12 +51957,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             1.75,
             4,
             4
           ],
+          "kind": "block",
           "size": [
             3.5,
             3.5,
@@ -51988,12 +51988,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             4,
             -13.75
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -52019,12 +52019,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             4,
             -10.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -52050,12 +52050,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             4,
             -3.875
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -52081,25 +52081,25 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             3.75,
             4,
             -4
           ],
+          "kind": "door",
           "yaw": 1.5707963267948966,
+          "style": "arched",
           "startOpen": false,
           "locked": false,
-          "auto": true,
-          "style": "arched"
+          "auto": true
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             4,
             2
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -52125,12 +52125,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             0,
             4,
             6.125
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -52156,12 +52156,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             3.75,
             4,
             6
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -52187,12 +52187,12 @@
           ]
         },
         {
-          "kind": "block",
           "position": [
             0,
             7.5,
             -4
           ],
+          "kind": "block",
           "size": [
             8,
             0.5,
