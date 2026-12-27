@@ -24,7 +24,8 @@
 // Run against a built client being served (pnpm build, then vite preview):
 //   pnpm --filter @tiletrigger/client exec vite preview --port 4799
 //   node tools/content/capture-map-shots.mjs http://localhost:4799 [map ids…]
-// CHROMIUM=<path> launches that browser. SHOT_JOBS=2 captures maps in parallel; SHOT_MISSING=1 only the pictures that aren't there; SHOT_CANDIDATES=<dir> also saves every rendered candidate there.
+// CHROMIUM=<path> launches that browser. SHOT_JOBS=2 captures maps in parallel; SHOT_MISSING=1 only the pictures that aren't there; SHOT_CANDIDATES=<dir> also saves every rendered candidate there;
+// SHOT_PICK=2 keeps the one with that number (the log names them) instead of the best.
 // For pictures elsewhere (a review page; the shipped ones left alone): SHOT_OUT=<dir> (files <id><SHOT_SUFFIX>.jpg, Story's in <dir>/story),
 // SHOT_QUALITY=80, SHOT_TEST=1 (the deterministic ?test=1 match), SHOT_RENDERED=1 (render only the best ray-scored
 // view: faster on a busy machine). The frame stays the card's (16:9, MapMaker's card frame).
@@ -67,6 +68,8 @@ if (CANDS) mkdirSync(CANDS, { recursive: true });
 const FOV = 0.9;
 /** How many of the best ray-scored views are rendered and judged on the image. */
 const RENDERED = Math.max(1, Number(process.env.SHOT_RENDERED) || 3);
+/** The one of them to keep, by its number, or null: the best. */
+const PICK = process.env.SHOT_PICK ? Number(process.env.SHOT_PICK) : null;
 
 /**
  * Runs in the page: score candidate views through the match's physics world
@@ -328,7 +331,8 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 const results = [];
 async function captureOne(id) {
   const map = JSON.parse(readFileSync(join(ROOT, 'maps', `${id}.json`), 'utf8'));
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  // (A quarter of the picture until the match is there: a software renderer draws it all the while it loads.)
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem('tiletrigger.graphics', 'medium');
@@ -337,6 +341,10 @@ async function captureOne(id) {
     } catch {}
   });
   const page = await ctx.newPage();
+  const size = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.__cs.view.scene.getEngine().resize());
+  };
   const t0 = Date.now();
   try {
     await page.goto(`${base}/?offline=${id}${QUERY}`, { timeout: 600000 });
@@ -363,6 +371,7 @@ async function captureOne(id) {
       view.clearCorpses?.();
       window.__photo = view.photoCamera();
     });
+    await size(960, 540);
     // The map's card camera (MapMaker → Map properties → Card shot, metadata.cardCamera) first, then a fixed
     // thumbnail camera, then the automatic choice.
     const card = map.metadata.cardCamera;
@@ -415,7 +424,7 @@ async function captureOne(id) {
       const total = v.score + 1.6 * img.score;
       if (CANDS) await sharp(png).resize(480, 270).jpeg({ quality: 70 }).toFile(join(CANDS, `${id}-${i}.jpg`));
       const line = `  #${i} ${v.tag} ${JSON.stringify(camera(v))} rays ${v.score.toFixed(2)} image ${img.score.toFixed(2)} (edge ${img.parts.edge.toFixed(1)} std ${img.parts.std.toFixed(0)} flat ${img.parts.flat.toFixed(2)}) = ${total.toFixed(2)}`;
-      if (!best || total > best.total) best = { total, png, v, i, line };
+      if (!best || (PICK === null ? total > best.total : i === PICK)) best = { total, png, v, i, line };
       console.log(`${id}${line}`);
     }
     const v = best.v;
@@ -427,8 +436,7 @@ async function captureOne(id) {
     }
     if (STORY.has(id) && wanted(storyOf(id))) {
       // The same view again, drawn half as large again as it is kept (as the shot is), so its edges are smooth.
-      await page.setViewportSize({ width: STORY_PICTURE.width * 1.5, height: STORY_PICTURE.height * 1.5 });
-      await page.evaluate(() => window.__cs.view.scene.getEngine().resize());
+      await size(STORY_PICTURE.width * 1.5, STORY_PICTURE.height * 1.5);
       const { data, info } = await sharp(await take(v, 6)).resize(STORY_PICTURE.width, STORY_PICTURE.height).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       const { width, height, channels } = info;
       await sharp(exposed(data, info), { raw: { width, height, channels } }).webp({ quality: STORY_QUALITY, effort: 6 }).toFile(storyOf(id));
