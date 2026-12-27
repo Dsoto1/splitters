@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
+- St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
 - MapMaker: 23 new pieces of our own for camps, cellars and ruins, each in two to four looks: urns, a vase, a cask, a camp fire, tents and canvas shelters, a banner and an awning, a hand cart, a rowing boat, a chest, a coffin, candles, coins, a skull, logs and stumps, a lantern, a potted plant and a stone fountain.
 - MapMaker: Paint can change one finish for another wherever the map shows it (Apply to, Every surface with this finish), with one click and one undo.
 - St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
