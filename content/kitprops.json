@@ -57,7 +57,9 @@
       "container": 320000,
       "set": 200000,
       "stainedglass": 280000,
-      "tenniscourt": 320000
+      "tenniscourt": 320000,
+      "flatwagon": 170000,
+      "locomotive": 320000
     },
     "triangles": {
       "crate": [
@@ -514,6 +516,16 @@
         1620,
         440,
         330
+      ],
+      "locomotive": [
+        5200,
+        1120,
+        400
+      ],
+      "flatwagon": [
+        2700,
+        600,
+        130
       ],
       "candles": [
         660,

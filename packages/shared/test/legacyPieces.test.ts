@@ -2,8 +2,8 @@
  * A piece of the two old asset packs (Kenney and Quaternius, content/legacy-packs.json) that stands on a map is a piece
  * like any other. MapMaker offers none of them for a new placement (packages/client/test/retiredProps.test.ts), and a map
  * that has one opens, is edited, undone, saved, played and sent to a joining player as it always was: here with one of
- * each on it, props and tiles, and with a saved Steam Train, whose card left the palette with the three old models it is
- * made of.
+ * each on it, props and tiles, and with a Steam Train saved before its card put down our own locomotive and wagons
+ * (2026-12-28).
  *
  * Copy, paste, duplicate and a player's own set piece still put down another one of a piece that is there already. That is
  * meant, a known exception until each has a piece of ours in its place ("Explode to tiles" of the stock set pieces that
@@ -201,8 +201,17 @@ describe('a map with one of each tile drawn with a model of theirs', () => {
 describe('a saved Steam Train', () => {
   beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-  // As its card put it down: a locomotive and two flatbed wagons on four blocks, 60 m along the facing (here +X) and back.
-  const train = () => newScenarioEntities('mover:train', [-40, 0, 0], Math.PI / 2, makeMap([]));
+  // As its card put it down until then: the old pack's locomotive and two flatbed wagons on four blocks, 60 m along the
+  // facing (here +X) and back.
+  const train = (): MapEntity[] => {
+    const yaw = Math.PI / 2;
+    const block = (n: number, d: number, y: number, size: [number, number, number], material: string, tint: string | null): Extract<MapEntity, { kind: 'block' }> => ({ id: `block_t${n}`, kind: 'block', position: [-40 + d, y, 0], yaw, size, material, tint, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    const prop = (n: number, d: number, model: string, turn = 0): Prop => ({ id: `prop_t${n}`, kind: 'prop', model, position: [-40 + d, 0, 0], yaw: yaw + turn, scale: 1, solid: false, tint: null });
+    const blocks = [block(1, 1.5, 0.6, [2, 2, 3.6], 'core.pbr_steel', '#2e2c2a'), block(2, -1.8, 0.6, [2.9, 3.1, 2.8], 'core.pbr_steel', '#2e2c2a'), block(3, -7.4, 0.55, [2.7, 0.35, 6.6], 'core.pbr_weathered_planks', null), block(4, -14.9, 0.55, [2.7, 0.35, 6.6], 'core.pbr_weathered_planks', null)];
+    const drawn = [prop(1, 0, 'prop.locomotive_red', Math.PI), prop(2, -7.4, 'prop.flatbed_wagon'), prop(3, -14.9, 'prop.flatbed_wagon')];
+    const card = newScenarioEntities('mover:train', [-40, 0, 0], yaw, makeMap([])).find((e): e is MoverEntity => e.kind === 'mover')!;
+    return [...blocks, ...drawn, { ...card, id: 'mover_t1', blocks: blocks.map((b) => b.id), props: drawn.map((p) => p.id) }];
+  };
   const mover = (m: MapDocument) => m.entities.find((e): e is MoverEntity => e.kind === 'mover')!;
   const parts = (m: MapDocument) => moverGroupOf(m, mover(m).id)!;
   const models = (m: MapDocument) => props(m).map((e) => e.model);
