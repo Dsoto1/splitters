@@ -119,6 +119,9 @@ import {
   type CombatPlay,
   locomotionOf,
   FROZEN_HELD_BUTTONS,
+  liquidAt,
+  stanceOf,
+  stepBreath,
 } from '@tiletrigger/shared';
 import { cameraRoom } from './ownBody.ts';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
@@ -228,6 +231,13 @@ export class LocalPlayer {
   scale = 1;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
   jetFuel: number | null = null;
+  /**
+   * Ticks of air you have used with your head under water (sim/liquids.ts stepBreath), as the host counts them (its `br`),
+   * counted on for the inputs it hasn't seen. Null until a host says so: an older one never does, and nothing is shown.
+   */
+  breath: number | null = null;
+  /** Whether your eyes are under water, as the host asks it (Match.stepLiquid). */
+  under = false;
   /** Carrying a glider (canopies open as gliders, as on the server). */
   glider = false;
   /** Seated in a turret or vehicle: the server moves you, so movement isn't predicted. */
@@ -917,6 +927,8 @@ export class LocalPlayer {
       if (live) this.portalTurn += through.turn;
     }
     if (this.jetFuel !== null) this.jetFuel = stepJetFuel(this.jetFuel, !!next.jet);
+    this.under = this.liquids.length > 0 && !!liquidAt(this.liquids, eyePoint(next.pos, input.yaw, stanceOf(next), next.lean ?? 0, this.scale));
+    if (this.breath !== null) this.breath = stepBreath(this.breath, this.under);
     if (this.speedTicks > 0) this.speedTicks--;
     tickPowers(this.power);
     // The float counts on, as the host's (Match.step); a fresh object, so a replay from the snapshot starts clean.
@@ -1230,6 +1242,9 @@ export class LocalPlayer {
       this.power = powersFromWire(me.px);
       this.float = me.fl ? { t: me.fl[0], total: me.fl[1], height: me.fl[2] / 10 } : undefined;
       this.jetFuel = me.jp ?? null;
+      // (None used: it says nothing, as an older host never does.)
+      if (me.br !== undefined || this.breath !== null) this.breath = me.br ?? 0;
+      if (this.mounted) this.under = false;
       this.airJumps = me.cl ? (CLASS_DEFS[CLASS_IDS[me.cl[0]] ?? 'rocketeer'].airJumps ?? 0) : 0;
       this.glider = me.gl === 1;
       this.reloadTicks = Math.max(0, me.rl - this.pending.length);
