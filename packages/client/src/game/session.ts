@@ -208,7 +208,7 @@ import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
-import { protectedSlots } from './hitMarks.ts';
+import { blockedSlots, protectedSlots } from './hitMarks.ts';
 import { cuts, drawnZone } from './hitLook.ts';
 import { Seat } from './seat.ts';
 import { type PadChoice, defaultPads, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
@@ -707,9 +707,12 @@ export class GameSession {
     if (target === undefined) return;
     hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : hud.teamIndex(target));
   }
-  /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them show the shield marker. */
+  /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them ping and strike as on a shield. */
   private shieldedSlots = new Set<number>();
   private readonly guarded = (slot: number): boolean => this.shieldedSlots.has(slot);
+  /** Those and players in Overdrive: your hits on them show the ring. */
+  private blockedHits = new Set<number>();
+  private readonly blocked = (slot: number): boolean => this.blockedHits.has(slot);
   /** Held weapon, life and seat last frame: a change lets a toggled aim go. */
   private aimState = '';
   private outcome: 'victory' | 'defeat' | null = null;
@@ -3668,6 +3671,7 @@ export class GameSession {
         this.localStatus = msg.players.find((p) => p.s === this.slot)?.fx ?? 0;
         this.localShieldLeft = msg.players.find((p) => p.s === this.slot)?.sw;
         this.shieldedSlots = protectedSlots(msg.players);
+        this.blockedHits = blockedSlots(msg.players);
         if (this.classesOn) {
           // Players held back from this snapshot (far away in a big match) keep the class they had.
           const kept = msg.hold ? [...this.classOf].filter(([slot]) => msg.hold!.includes(slot)) : [];
@@ -3785,10 +3789,10 @@ export class GameSession {
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
-          this.hud.hitEvent(ev, this.slot, this.guarded);
+          this.hud.hitEvent(ev, this.slot, this.blocked);
           for (const o of this.others) {
             o.event(ev);
-            o.seat.hud.hitEvent(ev, o.slot, this.guarded);
+            o.seat.hud.hitEvent(ev, o.slot, this.blocked);
           }
           if (ev.e === 'hurt') this.hurtMoment(ev);
           if (ev.e === 'shot') {
