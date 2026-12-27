@@ -222,6 +222,34 @@ describe('hit by one', () => {
     }
     expect(s.bot.mount, 'a second is worth the wait').toBeDefined();
   });
+  it('a driver whose vehicle is off never starts backing it out as if stuck, and drives on after', () => {
+    const s = scene({ entities: [mount('gun_jeep', 6, 20, { yaw: Math.PI / 2 })], guns: ['core.rifle'] });
+    s.board(s.bot);
+    const drive = () => (s.bot.bot as Any).drive;
+    const jeep = s.i.mounts[0];
+    s.bot.bot!.think = ((think) => (view: Any, ...rest: Any[]) => {
+      (s.bot.bot as Any).roamGoal = v(52, 20);
+      return (think as Any).call(s.bot.bot, view, ...rest);
+    })(s.bot.bot!.think) as Any;
+    for (let t = 0; t < TICK_RATE * 5 && jeep.speed < 3; t++) s.run(1);
+    expect(jeep.speed, 'under way').toBeGreaterThan(3);
+    expect(drive().unstick).toBe(0);
+    // (Three hits, twelve seconds: four times what it gives a vehicle that gets nowhere.)
+    for (let hit = 0; hit < 3; hit++) {
+      jeep.offUntil = s.i.tick + 4 * TICK_RATE;
+      for (let t = 0; t < 4 * TICK_RATE; t++) {
+        s.run(1);
+        expect(drive().unstick, `hit ${hit}, tick ${t}`).toBe(0);
+        expect(drive().reverseUntil).toBeLessThanOrEqual(s.i.tick);
+        expect(jeep.wedged).toBeUndefined();
+        expect(s.bot.mount).toBeDefined();
+      }
+    }
+    const from = { ...jeep.pos };
+    s.run(TICK_RATE * 2);
+    expect(drive().unstick).toBe(0);
+    expect(jeep.pos.x - from.x).toBeGreaterThan(4);
+  });
   it('the crew of an open vehicle: out with an enemy on foot close by, else it waits; a tank waits', () => {
     const m = (over: Partial<MountView>): MountView => ({ index: 0, kind: 'vehicle', pos: v(0, 0), yaw: 0, alive: true, offFor: 200, seats: [], ...over }) as Any;
     const foe = (x: number): CombatantView => ({ slot: 3, pos: v(x, 0), alive: true }) as Any;
