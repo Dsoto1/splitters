@@ -68,3 +68,4 @@ size: body, head; armour, its break; shield, kill. The aiming point stays clear 
 
 `overdrive-hit.jpg` (wip/protected-rule): a pistol round, then a blade's blow, each without and with Overdrive on the one hit.
 The ring in place of the ticks; the blood stays, as decided. The ring is gold on a gold body: its dark edge keeps it readable.
+`overdrive-hit-two-views.jpg`: player 2 shoots player 1, without (above) and with Overdrive (below); only player 2's crosshair is marked.
