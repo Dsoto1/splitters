@@ -73,7 +73,12 @@ export class Stage extends Turntable {
         this.came = performance.now();
         this.paint.style.backgroundImage = `url("${url}")`;
       },
-      () => undefined,
+      () => {
+        // (It didn't come: as with a look nobody painted.)
+        if (this.look !== look) return;
+        this.box.classList.remove('painted');
+        void this.draw(look);
+      },
     );
     if (!first) return;
     this.painted = ready;

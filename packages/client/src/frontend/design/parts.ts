@@ -54,10 +54,12 @@ export function loadDesignFonts(): Promise<unknown> {
 
 // ------------------------------------------------------------------ the page's frame
 
-/** A character's picture, shown once it is there. */
-export function portrait(src: Promise<string>): HTMLImageElement {
+/** A character's picture, shown once it is there; `or`: another in its place when its file doesn't come. */
+export function portrait(src: Promise<string>, or?: Promise<string>): HTMLImageElement {
   const img = el('img', { alt: '' });
-  void src.then((s) => (img.src = s), () => undefined);
+  const show = (it: Promise<string>) => void it.then((s) => (img.src = s), () => undefined);
+  show(src);
+  if (or) img.addEventListener('error', () => show(or), { once: true });
   return img;
 }
 
@@ -66,10 +68,12 @@ export interface PlayerOptions {
   name: string;
   level: number;
   picture: Promise<string>;
+  /** Their picture when that one's file doesn't come. */
+  or?: Promise<string>;
   open(): void;
 }
-export function playerButton({ name, level, picture, open }: PlayerOptions, id = 'screen-player'): HTMLButtonElement {
-  const b = el('button', { type: 'button', class: 'd-who', id, title: `Profile: ${name}, level ${level}` }, el('span', { class: 'd-pic' }, portrait(picture)), el('span', {}, el('b', { textContent: name }), el('small', { textContent: `Level ${String(level).padStart(2, '0')}` })));
+export function playerButton({ name, level, picture, or, open }: PlayerOptions, id = 'screen-player'): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: 'd-who', id, title: `Profile: ${name}, level ${level}` }, el('span', { class: 'd-pic' }, portrait(picture, or)), el('span', {}, el('b', { textContent: name }), el('small', { textContent: `Level ${String(level).padStart(2, '0')}` })));
   b.addEventListener('click', () => open());
   return b;
 }

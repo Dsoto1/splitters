@@ -93,6 +93,18 @@ export interface PickList {
 
 /** The pointer or the focus rests on a tile this long (ms) before its files are fetched. */
 const REST_MS = 120;
+/** `then`, once the pointer or the focus has come to rest: going over many of them fetches nothing (tiles here, a character's variants on their card). */
+export function atRest<T>(then: (at: T) => void): { on(at: T): void; off(): void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const off = () => clearTimeout(timer);
+  return {
+    on(at) {
+      off();
+      timer = setTimeout(() => then(at), REST_MS);
+    },
+    off,
+  };
+}
 /** The search, left empty, closes this long (ms) after: whoever pressed something else has pressed it by then, before anything moves under their finger. */
 const SHUT_MS = 200;
 /** The pictures out of view wait this long (ms) at most for what stands beside the list. */
@@ -181,11 +193,11 @@ export function pickList(o: PickListOptions): PickList {
     });
     // (Both on the same tile: never on whichever the list has moved under the finger in between.)
     tile.addEventListener('dblclick', () => before === id && o.press(id, true));
-    tile.addEventListener('pointerenter', () => soon(tile));
-    tile.addEventListener('pointerleave', () => clearTimeout(resting));
+    tile.addEventListener('pointerenter', () => soon.on(tile));
+    tile.addEventListener('pointerleave', () => soon.off());
     tile.addEventListener('focus', () => {
       reach(tile);
-      soon(tile);
+      soon.on(tile);
     });
     star.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -459,15 +471,11 @@ export function pickList(o: PickListOptions): PickList {
   });
   sizes.observe(box);
 
-  let resting: ReturnType<typeof setTimeout> | undefined;
-  const soon = (tile: HTMLElement) => {
-    clearTimeout(resting);
-    resting = setTimeout(() => {
-      if (!tile.isConnected) return;
-      const near = [tile.previousElementSibling, tile.nextElementSibling].flatMap((t) => (t instanceof HTMLElement && t.dataset[o.data] && !t.hidden ? [t.dataset[o.data]!] : []));
-      o.soon(tile.dataset[o.data]!, near);
-    }, REST_MS);
-  };
+  const soon = atRest((tile: HTMLElement) => {
+    if (!tile.isConnected) return;
+    const near = [tile.previousElementSibling, tile.nextElementSibling].flatMap((t) => (t instanceof HTMLElement && t.dataset[o.data] && !t.hidden ? [t.dataset[o.data]!] : []));
+    o.soon(tile.dataset[o.data]!, near);
+  });
 
   // ---------------------------------------------------------------- the pictures
 
@@ -535,7 +543,7 @@ export function pickList(o: PickListOptions): PickList {
     star: () => flip([...tiles.values()].find((t) => t.box === document.activeElement)?.id ?? tileOf(shown)),
     leave() {
       gone = true;
-      clearTimeout(resting);
+      soon.off();
       stop();
       sizes.disconnect();
     },
