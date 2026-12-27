@@ -74,6 +74,9 @@ made only on a commit that passed CI on a check branch.
 - After a match against bots the results page also comes on a computer that runs far behind (before, the next round could begin without it), and what a Story mission itself unlocked comes first on it, no longer under "+N more".
 - Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
 - A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
+- Parts of Match Setup that didn't load say so and can be asked for again: the Bots window, Story's sectors, the combat rules; so do a couch player's list of sights and the search on your network. Before, they stayed empty or loaded for ever.
+- Story has a new look, the Rift Atlas: a sector's missions stand along a path over the open one's own map, and beside it what the mission is, when in the day it begins, whom a win unlocks and how good the bots are, which you pick there. LIST VIEW has every sector, the Recovery log what you have won; a mission still sealed no longer gives its name away.
+- Story says the size a mission is really played at on your device; before, it named the campaign's own numbers and waves that nobody plays.
 - The kill feed's small pictures show every weapon whole (17 were cut off at the top and bottom), and shields from their front.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.

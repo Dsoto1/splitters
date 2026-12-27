@@ -129,6 +129,14 @@ describe('change-based selection', () => {
       expect(selectForPaths([...art, 'content/provenance.json', 'packages/client/public/props/crate.glb'], mapIds).full).toBe(true);
       expect(sel('packages/client/public/art/title.webp').full).toBe(true);
     });
+    it('a map\'s pictures run the flows that show them; with its map, the flows that open it too', () => {
+      const flows = ['offline', 'story', 'setupscreens', 'unlocks'];
+      const pictures = ['cards/step_temple.webp', 'shots/step_temple.jpg', 'story/step_temple.webp'].map((f) => `packages/client/public/maps/${f}`);
+      for (const p of pictures) expect(sel(p), p).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'] });
+      const whole = selectForPaths([...pictures, 'maps/step_temple.json'], mapIds);
+      expect(whole.full).toBe(false);
+      expect(whole.flows).toEqual(expect.arrayContaining([...sel('maps/step_temple.json').flows, ...flows]));
+    });
     it('other files under the client\'s public folder keep running everything', () => {
       for (const p of ['packages/client/public/models/guns/rifle.glb', 'packages/client/public/props/crate.glb', 'packages/client/public/auth-config.js']) expect(sel(p).full, p).toBe(true);
     });
