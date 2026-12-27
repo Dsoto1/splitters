@@ -2103,9 +2103,12 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
     const edges = { ...(st.edges ?? {}) };
     const half = canonicalEdgeKey(set, at)!;
     if (half !== key && edges[half] !== 'wall') delete edges[half];
-    // An opening goes back to wall; a wall: inner taken out, outer left open.
-    if (now !== undefined && now !== 'wall' && now !== 'open') delete edges[key];
-    else if (isOutline(set, g)) {
+    // An opening goes back to wall (inside a building that is a stored choice: there is no wall by itself); a wall: inner
+    // taken out, outer left open.
+    if (now !== undefined && now !== 'wall' && now !== 'open') {
+      if (isOutline(set, g)) delete edges[key];
+      else edges[key] = 'wall';
+    } else if (isOutline(set, g)) {
       if (now === 'open') return { error: 'This side is open already' };
       edges[key] = 'open';
     } else if (now === 'wall') delete edges[key];

@@ -52,6 +52,8 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
    **One on a bay corner is one opening from either half** (27 Dec 2026, `openingEdge`): it is stored on one of its two bay
    sides, and Erase, Wall, No wall and another opening on the other showed nothing until then, but stayed stored under it.
+   **Erase on an opening puts the wall back, in a wall inside a building too** (27 Dec 2026; until then an inner wall went with
+   it, since a wall inside is a stored choice): a second Erase takes the wall.
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.
