@@ -111,7 +111,7 @@ import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type S
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, tippedOver, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
-import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
+import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, outOfAir, stepBreath, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
@@ -628,7 +628,7 @@ export interface Combatant {
   burnTicks: number;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
   jetFuel: number | null;
-  /** Ticks spent with your head under water (drowning starts after BREATH_SECONDS). */
+  /** Ticks of air used up under water, coming back out of it (liquids.ts stepBreath; drowning starts after BREATH_SECONDS). */
   breath: number;
   poisonTicks: number;
   slowTicks: number;
@@ -8798,10 +8798,11 @@ export class Match {
     const p = c.move.pos;
     const feet = liquidAt(this.liquids, { x: p.x, y: p.y + 0.1, z: p.z });
     if (feet && LIQUID_SPECS[feet.liquid].dps > 0) this.damage(c, LIQUID_SPECS[feet.liquid].dps / TICK_RATE, null, `core.${feet.liquid}`);
-    // (Its own eyes: at a standard body's, a large one drowned with its head out of the water, and a small one breathed under it.)
-    const head = liquidAt(this.liquids, { x: p.x, y: p.y + PLAYER.eyeHeight * eyeScaleOf(c.size, !!c.mount), z: p.z });
-    c.breath = head ? c.breath + 1 : 0;
-    if (c.alive && c.breath > BREATH_SECONDS * TICK_RATE) this.damage(c, 10 / TICK_RATE, null, 'core.drown');
+    // (Its own eyes, where it looks from: at a standard body's, a large one drowned with its head out of the water, and a
+    // small one breathed under it; at a standing one's, whoever crouched in a pool looked at its floor and never ran out.)
+    const under = !!liquidAt(this.liquids, this.eyeOf(c));
+    c.breath = stepBreath(c.breath, under);
+    if (c.alive && under && outOfAir(c.breath)) this.damage(c, 10 / TICK_RATE, null, 'core.drown');
   }
 
   /** Damage over time, slows wearing off, chill thawing. */
@@ -9980,6 +9981,7 @@ export class Match {
       ...(s.length ? { s } : {}),
       ...(c.throwable ? { g: [c.throwable.kind, c.throwable.count] as [string, number] } : {}),
       ...(c.jetFuel !== null ? { j: c.jetFuel } : {}),
+      ...(c.breath ? { br: c.breath } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
     };
   }
@@ -10141,6 +10143,7 @@ export class Match {
       const kind = THROWABLES.find((k) => k === kit.g?.[0]);
       c.throwable = kind ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
       c.jetFuel = kit.j === undefined ? null : Math.min(JET.max, kit.j);
+      c.breath = Math.max(0, Math.min(BREATH_SECONDS * TICK_RATE, kit.br ?? 0));
       c.glider = kit.gl ? true : undefined;
     }
   }
@@ -10851,6 +10854,7 @@ export class Match {
       ...(powersWire(c.power) ? { px: powersWire(c.power) } : {}),
       ...(c.float ? { fl: [c.float.t, c.float.total, Math.round(c.float.height * 10)] as [number, number, number] } : {}),
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
+      ...(c.alive && c.breath ? { br: c.breath } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
       ...(c.alive && this.tick < (c.emp ?? 0) ? { eu: c.emp } : {}),
@@ -10984,7 +10988,7 @@ export class Match {
  */
 /** (Every field present from the start, those fillView sets included: one shape for every view, as for the world view.) */
 function toView(c: Combatant, concealed = false, sheltered = false): CombatantView {
-  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
+  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, breath: c.breath, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
 }
 
 /** Refill a view made by toView for this tick. */
@@ -11015,6 +11019,7 @@ function fillView(v: CombatantView, c: Combatant, concealed: boolean, sheltered:
   v.stamina = c.move.stamina ?? 1;
   v.sprinting = !!c.move.sprint;
   v.frozen = c.ice !== undefined;
+  v.breath = c.breath;
 }
 
 /** A combatant's hit shapes, taken again when its look changed (players and bots; an NPC's are set at its spawn). */
