@@ -31,6 +31,10 @@ const PULLS = 0.35;
 /** A wall reaches down to the floor (this near) and at least so high over it. */
 const FOOT = 0.3;
 const HIGH = 1;
+/** And at least so wide: the end of a wall, a doorway's jamb, a post is none by itself. */
+const WIDE = 0.75;
+/** So far past its wall a building's corner post shows in the room (metres, with a little to spare). */
+const POST = 0.12;
 /** So far off a wall it stands (as the kit's own rooms have it): nothing flickers against the wall, and nothing is in it. */
 const CLEAR = 0.005;
 const QUARTER = Math.PI / 2;
@@ -83,7 +87,9 @@ export function standWhere(boxes: readonly WorldBox[], point: readonly [number, 
   for (const f of faces) {
     const [off, at] = [px * f.nx + pz * f.nz - f.out, px * f.nz - pz * f.nx];
     if (off < -0.02 || off >= near || at < f.from || at > f.to) continue;
-    [wall, near] = [f, off];
+    // (What shows of a post at a wall's end, in the room's corner: that wall.)
+    const of = f.to - f.from >= WIDE ? f : faces.find((g) => g.to - g.from >= WIDE && g.nx * f.nx + g.nz * f.nz > 0.999 && Math.abs(g.out - f.out) < PULLS && at > g.from - POST && at < g.to + POST);
+    if (of) [wall, near] = [of, off];
   }
   if (!wall) return { position: [round3(snap(px)), y, round3(snap(pz))], yaw: turned(opts.turn), against: [], tight: false };
 
@@ -113,7 +119,35 @@ export function standWhere(boxes: readonly WorldBox[], point: readonly [number, 
   let to = square ? alongIt(snap(px), snap(pz)) : here;
   if (tight) to = (right!.at + left!.at) / 2;
   else if (touches[0]) to = touches[0] === right ? right.at - along : left!.at + along;
-  return { position: [round3(out * nx + to * nz), y, round3(out * nz - to * nx)], yaw: turned(Math.atan2(nx, nz) + quarters * QUARTER), against: [sideOf(wall), ...touches.map((t) => t.side)], tight };
+  // (Off what stands out of the wall behind it: a building's corner post, a pilaster.)
+  const proud = Math.max(0, ...faces.flatMap((f) => (alongIt(f.nx, f.nz) ** 2 < 1e-4 && f.nx * nx + f.nz * nz > 0 && f.out - wall.out < PULLS && Math.min(f.to, to + along) - Math.max(f.from, to - along) > 2 * CLEAR ? [f.out - wall.out] : [])));
+  const off = out + proud;
+  return { position: [round3(off * nx + to * nz), y, round3(off * nz - to * nx)], yaw: turned(Math.atan2(nx, nz) + quarters * QUARTER), against: [sideOf(wall), ...touches.map((t) => t.side)], tight };
+}
+
+/** A wall is no thicker than this (metres): its top holds nothing one would furnish. */
+const THICK = 1;
+/** Its foot is asked for this far off its face. */
+const BESIDE = 0.15;
+
+/**
+ * A wall's top pointed at: the foot of that wall, on the side one looks into (from straight above, the side nearer the
+ * pointer), or null where it is no wall, or there is no floor a wall's height below.
+ */
+function footOf(hit: SurfaceHit, dir: Vec3, boxes: readonly WorldBox[], ground: TerrainData | null): { x: number; y: number; z: number } | null {
+  const b = hit.box;
+  if (hit.on !== 'top' || !b || b.kind === 'prop' || b.pitch || b.roll) return null;
+  const [w, d] = [b.max[0] - b.min[0], b.max[2] - b.min[2]];
+  if (Math.min(w, d) > THICK) return null;
+  const [nx, nz] = yawXZ(w < d ? 1 : 0, w < d ? 0 : 1, b.yaw ?? 0);
+  const off = (hit.point.x - (b.min[0] + b.max[0]) / 2) * nx + (hit.point.z - (b.min[2] + b.max[2]) / 2) * nz;
+  const into = dir.x * nx + dir.z * nz;
+  const side = (Math.abs(into) > 0.2 ? into : off) < 0 ? -1 : 1;
+  // (Clear of the wall itself, which settling lets things overhang a little.)
+  const out = Math.min(w, d) / 2 + BESIDE - off * side;
+  const [x, z] = [hit.point.x + nx * side * out, hit.point.z + nz * side * out];
+  const foot = restUnder(boxes, ground, x, z, hit.point.y);
+  return foot && hit.point.y - foot.y >= HIGH ? { x, y: foot.y, z } : null;
 }
 
 /** Where something dropped under the pointer's ray stands, and what on (`sourceId`: null, the ground). */
@@ -125,8 +159,8 @@ export interface StandDrop extends Stand {
 
 /**
  * Where a group (or a prop that stands against walls) goes under the pointer: on what is there, as a prop does
- * (surfaceSnap.ts propDrop), and against the wall it points at or stands near. Pointing at a wall means the floor at its
- * foot. `walls` off: they pull nothing (Ctrl). Null when the ray meets nothing.
+ * (surfaceSnap.ts propDrop), and against the wall it points at or stands near. Pointing at a wall, its top too, means the
+ * floor at its foot. `walls` off: they pull nothing (Ctrl). Null when the ray meets nothing.
  */
 export function standDrop(origin: Vec3, dir: Vec3, boxes: readonly WorldBox[], ground: TerrainData | null, frame: StandFrame, opts: { turn: number; snap?: (v: number) => number; walls?: boolean }): StandDrop | null {
   const hit = surfaceHit(origin, dir, boxes, ground);
@@ -134,11 +168,14 @@ export function standDrop(origin: Vec3, dir: Vec3, boxes: readonly WorldBox[], g
   let { x, z } = hit.point;
   let y = hit.point.y;
   let from = boxes;
-  if (hit.on === 'side') {
+  const built = boxes.filter((b) => b.kind !== 'prop');
+  const wall = opts.walls === false ? null : footOf(hit, dir, built, ground);
+  if (wall) [x, y, z, from] = [wall.x, wall.y, wall.z, built];
+  else if (hit.on === 'side') {
     const len = Math.hypot(hit.normal[0], hit.normal[2]) || 1;
-    [x, z] = [x + (hit.normal[0] / len) * 0.02, z + (hit.normal[2] / len) * 0.02];
+    [x, z] = [x + (hit.normal[0] / len) * BESIDE, z + (hit.normal[2] / len) * BESIDE];
     // (At a wall's foot: the floor, not the table that stands there.)
-    if (hit.box?.kind !== 'prop') from = boxes.filter((b) => b.kind !== 'prop');
+    if (hit.box?.kind !== 'prop') from = built;
     const foot = restUnder(from, ground, x, z, y);
     if (!foot) return null;
     y = foot.y;

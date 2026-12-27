@@ -18,7 +18,7 @@ import {
   type StandDrop,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { $, button, plural, small } from './editorDom.ts';
+import { $, button, plural } from './editorDom.ts';
 import { PIECE_PART_KINDS } from './editorParts.ts';
 import { deleteSetPiece, exportSetPiece, saveSetPiece, setPieceLibraryHasRoom, SET_PIECES_FULL } from './storage.ts';
 
@@ -36,7 +36,7 @@ const PLAN_FILL: Partial<Record<MapEntity['kind'], string>> = { prop: '#8a6a3f',
  * and Save as prop group….
  */
 export class PropGroupTools {
-  /** How far R has turned the group in hand (radians): by a wall, from its back to the wall, in quarters. */
+  /** How far R has turned the group in hand (radians, whole steps of 15°): by a wall, from its back to the wall, in quarters. */
   turn = 0;
 
   constructor(readonly app: EditorApp) {}
@@ -173,17 +173,14 @@ export class PropGroupTools {
 
   // ---------------------------------------------------------------- the cards
 
-  private grids: { mine: HTMLElement; shipped: HTMLElement; map: HTMLElement; info: HTMLElement } | null = null;
+  private grids: { mine: HTMLElement; map: HTMLElement } | null = null;
+  /** What one can do with the group in hand, always there (greyed), so that no card moves as one is picked. */
+  private acts: { export: HTMLButtonElement; delete: HTMLButtonElement; keep: HTMLButtonElement } | null = null;
   private drawn: { mine: string; map: string; keys: { mine: string[]; map: string[] } } = { mine: '', map: '', keys: { mine: [], map: [] } };
 
-  /** Dress → Props, first: the panel of the group in hand, the shipped groups, yours, and those on this map. */
+  /** Dress → Props, first: the shipped groups, yours, and those on this map. */
   buildPalette(pane: HTMLElement): void {
     const { palette } = this.app;
-    const info = document.createElement('div');
-    info.id = 'ed-pg-info';
-    info.className = 'ed-sp-info';
-    info.hidden = true;
-    pane.append(info);
     const shipped = palette.group(pane, 'propgroups:shipped', 'Prop groups', { open: false, note: 'A few props put down together, their back to the wall you point at. On the map they are ordinary props in a group: move them as one, Alt-click one of them, or Ungroup.' });
     shipped.id = 'ed-pg-shipped';
     for (const def of this.shipped()) this.card(shipped, def.id, def.displayName, def);
@@ -191,17 +188,41 @@ export class PropGroupTools {
     mine.id = 'ed-pg-mine';
     const map = palette.group(pane, 'propgroups:map', 'Prop groups on this map', { open: false, note: 'The groups on this map that have a name (select a group and type one). Pick a card to put the same down again.' });
     map.id = 'ed-pg-map';
-    const actions = document.createElement('div');
-    actions.className = 'ed-row ed-sp-actions';
-    const save = button('Save as prop group…', () => this.saveDialog());
-    save.id = 'ed-pg-save';
-    save.title = 'Keep the selected props, blocks, doors, ladders and lights as a group of yours';
-    const imp = button('Import…', () => $('ed-sp-import-file').click());
-    imp.id = 'ed-pg-import';
-    imp.title = 'Add prop groups from a file someone exported: checked before they go in';
-    actions.append(save, imp);
-    mine.after(actions);
-    this.grids = { mine, shipped, map, info };
+    const act = (id: string, label: string, title: string, run: () => void) => {
+      const b = button(label, run);
+      b.id = id;
+      b.title = title;
+      return b;
+    };
+    const row = (...of: HTMLElement[]) => {
+      const el = document.createElement('div');
+      el.className = 'ed-row ed-sp-actions';
+      el.append(...of);
+      return el;
+    };
+    this.acts = {
+      export: act('ed-pg-export', 'Export…', 'Download the group of yours in hand as a file (Import adds it in another browser)', () => {
+        const def = this.held();
+        if (def) exportSetPiece(def);
+      }),
+      delete: act('ed-pg-delete', 'Delete', 'Delete the group of yours in hand from this browser: what is on your maps stays as it is', () => this.deleteHeld()),
+      keep: act('ed-pg-keep', 'Keep in My prop groups', 'Keep the group in hand, to put it down on other maps too', () => {
+        const def = this.held();
+        const id = def && this.app.pieces.freeLocalId(`local.${def.displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'group'}`);
+        // (Its card is among yours now, and that is the one in hand.)
+        if (def && id && this.keep({ ...def, id })) this.app.setTool({ kind: 'propgroup', id });
+      }),
+    };
+    mine.after(
+      row(
+        act('ed-pg-save', 'Save as prop group…', 'Keep the selected props, blocks, doors, ladders and lights as a group of yours', () => this.saveDialog()),
+        act('ed-pg-import', 'Import…', 'Add prop groups from a file someone exported: checked before they go in', () => $('ed-sp-import-file').click()),
+        this.acts.export,
+        this.acts.delete,
+      ),
+    );
+    map.after(row(this.acts.keep));
+    this.grids = { mine, map };
     this.render(true);
   }
 
@@ -222,7 +243,7 @@ export class PropGroupTools {
     return key;
   }
 
-  /** Yours and this map's drawn again where they changed (your library, an edit), and the panel of the group in hand. */
+  /** Yours and this map's drawn again where they changed (your library, an edit), and the buttons for the group in hand. */
   render(force = false): void {
     const g = this.grids;
     if (!g) return;
@@ -242,50 +263,18 @@ export class PropGroupTools {
     for (const b of document.querySelectorAll<HTMLElement>('#ed-pg-mine [data-tool], #ed-pg-map [data-tool]')) b.classList.toggle('active', !!held && b.dataset.tool === `propgroup:${held}`);
     // (The group in hand is gone: deleted, or undone off the map.)
     if (held && !this.def(held)) return void this.app.setTool({ kind: 'select' });
-    this.renderInfo();
+    if (!this.acts) return;
+    this.acts.export.disabled = this.acts.delete.disabled = !held?.startsWith('local.');
+    this.acts.keep.disabled = !held?.startsWith('map.');
   }
 
-  private infoFor = '';
-  /** The panel of the group in hand: what it is, how R and Ctrl work, and what one can do with one's own. */
-  private renderInfo(): void {
-    const el = this.grids?.info;
-    if (!el) return;
-    const id = this.app.tool.kind === 'propgroup' ? this.app.tool.id : '';
+  private deleteHeld(): void {
     const def = this.held();
-    const key = def ? `${id}:${this.app.pieces.myPiecesRev}:${this.app.pieces.versionOf(def)}` : '';
-    if (key === this.infoFor) return;
-    this.infoFor = key;
-    el.hidden = !def;
-    el.replaceChildren();
-    if (!def) return;
-    const { w, d } = propGroupFrame(def, this.app.placeLib);
-    const head = document.createElement('div');
-    head.className = 'ed-sp-head';
-    head.innerHTML = '<b></b><small></small>';
-    head.querySelector('b')!.textContent = def.displayName;
-    head.querySelector('small')!.textContent = `${plural(def.parts.length, 'thing')} · ${w.toFixed(1)} × ${d.toFixed(1)} m`;
-    el.append(head, small('Point at a wall and it turns its back to it; in a corner it touches both walls. R turns it, Ctrl frees it.'));
-    const acts = document.createElement('div');
-    acts.className = 'buttons';
-    if (id.startsWith('local.')) {
-      const exp = button('Export…', () => exportSetPiece(def));
-      exp.id = 'ed-pg-export';
-      exp.title = 'Download it as a file (Import adds it in another browser)';
-      const del = button('Delete from my prop groups', () => {
-        if (!confirm(`Delete "${def.displayName}" from your prop groups in this browser? What is on your maps stays as it is.`)) return;
-        deleteSetPiece(def.id);
-        this.app.setTool({ kind: 'select' });
-        this.app.pieces.loadMyPieces();
-        this.app.toast(`Deleted "${def.displayName}" from your prop groups`);
-      });
-      del.id = 'ed-pg-delete';
-      acts.append(exp, del);
-    } else if (id.startsWith('map.')) {
-      const keep = button('Keep in my prop groups', () => this.keep({ ...def, id: this.app.pieces.freeLocalId(`local.${def.displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'group'}`) }));
-      keep.id = 'ed-pg-keep';
-      acts.append(keep);
-    }
-    if (acts.childElementCount) el.append(acts);
+    if (!def || !confirm(`Delete "${def.displayName}" from your prop groups in this browser? What is on your maps stays as it is.`)) return;
+    deleteSetPiece(def.id);
+    this.app.setTool({ kind: 'select' });
+    this.app.pieces.loadMyPieces();
+    this.app.toast(`Deleted "${def.displayName}" from your prop groups`);
   }
 
   /** Into your library, and its card in view. False (and said) when there is no room. */
@@ -332,6 +321,7 @@ export class PropGroupTools {
       const r = make();
       const bad = 'error' in r;
       $('ed-pg-save-why').textContent = bad ? `Can't save it: ${r.error}` : '';
+      $('ed-pg-save-why').hidden = !bad;
       $('ed-pg-save-plan').replaceChildren(...(bad ? [] : [this.plan(r.definition)]));
       $<HTMLButtonElement>('ed-pg-save-turn').disabled = bad;
       ok.disabled = bad;

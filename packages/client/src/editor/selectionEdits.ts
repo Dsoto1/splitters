@@ -92,8 +92,9 @@ export class SelectionEdits {
       this.app.toast(deg(this.app.spawnYaw));
     } else if (this.app.tool.kind === 'propgroup') {
       // By a wall it stands in quarters from it; in the open Shift turns it by the finer step.
-      this.app.propGroups.turn = normalizeYaw(this.app.propGroups.turn + yawStep('block', fine));
-      this.app.toast(`${this.app.toolName(this.app.tool)} turned ${Math.round((this.app.propGroups.turn * 180) / Math.PI)}°`);
+      const deg15 = (Math.round(((this.app.propGroups.turn + yawStep('block', fine)) * 12) / Math.PI) % 24) * 15;
+      this.app.propGroups.turn = (deg15 * Math.PI) / 180;
+      this.app.toast(`${this.app.toolName(this.app.tool)} turned ${deg15}°`);
       this.app.hover.updateHover();
     } else if (this.app.tool.kind === 'prop' || this.app.tool.kind === 'mount') {
       this.app.propYaw = normalizeYaw(this.app.propYaw + yawStep(this.app.tool.kind, fine));

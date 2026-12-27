@@ -7,6 +7,7 @@ import {
   groupOf,
   isPropGroup,
   loadMap,
+  MapActions,
   newMapDocument,
   newTerrain,
   placePropGroupCommand,
@@ -15,6 +16,7 @@ import {
   propGroupFrame,
   propGroupFromSelection,
   SetPieceDefinition,
+  standDrop,
   standWhere,
   supportBoxes,
   yawXZ,
@@ -22,6 +24,7 @@ import {
   type MapEntity,
   type Selection,
   type StandFrame,
+  type WorldBox,
 } from '../src/index.ts';
 
 /**
@@ -148,6 +151,66 @@ describe('standing against walls', () => {
     expect(s.tight).toBe(true);
     expect(s.position[0]).toBeCloseTo(0, 2);
     expect(standWhere(boxes, [0, 0, 3.3], frame, { turn: 0 }).tight).toBe(false);
+  });
+
+  it('pointed at a wall’s top, it stands at that wall, on the side one looks into; with Ctrl it goes up there', () => {
+    const from = { x: 0.5, y: 12, z: -9 };
+    const at = (x: number, y: number, z: number) => {
+      const l = Math.hypot(x - from.x, y - from.y, z - from.z);
+      return { x: (x - from.x) / l, y: (y - from.y) / l, z: (z - from.z) / l };
+    };
+    const top = Math.max(...boxes.filter((b) => b.kind === 'wall').map((b) => b.max[1]));
+    // (Over the south wall into the room, and straight down on the east wall's inner and outer half.)
+    const near = standDrop(from, at(0.5, top, -3.75), boxes, null, frame, { turn: 0 })!;
+    expect(near.hit.on).toBe('top');
+    expect(near).toMatchObject({ against: ['S'], on: 'top' });
+    expect(near.position[1]).toBeCloseTo(0, 2);
+    expect(near.position[2]).toBeCloseTo(-INNER + frame.d / 2, 1);
+    const down = { x: 0, y: -1, z: 0 };
+    expect(standDrop({ x: 3.6, y: 20, z: 1 }, down, boxes, null, frame, { turn: 0 })!.against).toEqual(['E']);
+    const outside = standDrop({ x: 3.95, y: 20, z: 1 }, down, boxes, newTerrain(40, 2), frame, { turn: 0 })!;
+    expect(outside.position[0]).toBeGreaterThan(4);
+    expect(outside.on).toBe('ground');
+    // (A hand's breadth under the top of the far wall's face: still its foot.)
+    expect(standDrop(from, at(0.5, top - 0.05, 3.5), boxes, null, frame, { turn: 0 })!).toMatchObject({ against: ['N'], position: [0.5, 0, expect.any(Number)] });
+    expect(standDrop(from, at(0.5, top, -3.75), boxes, null, frame, { turn: 0, walls: false })!.position[1]).toBeCloseTo(top, 2);
+    // A table is no wall: a small group stands on its top.
+    const table = { ...boxes[0]!, kind: 'prop' as const, sourceId: 'table1', min: [-0.4, 0, -0.4] as [number, number, number], max: [0.4, 1.1, 0.4] as [number, number, number], yaw: 0 };
+    expect(standDrop({ x: 0, y: 20, z: 0 }, down, [...boxes, table], null, { w: 0.3, d: 0.3 }, { turn: 0 })!.position).toEqual([0, 1.1, 0]);
+  });
+
+  describe('in a house of the Build tool’s: walls of blocks, posts at its corners, a doorway', () => {
+    const m = new MapActions({ ...newMapDocument('House', new Date(0)), entities: [] });
+    m.doc = { ...m.doc, classicStructure: { ...m.doc.classicStructure, tiles: [] } };
+    m.step({ op: 'room', rect: [0, 0, 1, 1] });
+    m.step({ op: 'opening', edge: [0, 0, 'S'], style: 'door' });
+    const house = supportBoxes(m.viewDoc()).filter((b) => b.max[1] < 3.6 || b.min[1] < 1);
+    const upright = house.filter((b) => b.min[1] < 0.1 && b.max[1] > 2 && b.max[1] - b.min[1] > 2);
+    const middle = [(Math.min(...upright.map((b) => b.min[0])) + Math.max(...upright.map((b) => b.max[0]))) / 2, (Math.min(...upright.map((b) => b.min[2])) + Math.max(...upright.map((b) => b.max[2]))) / 2] as const;
+    /** How far a standing group goes into what is built. */
+    const inside = (s: { position: readonly number[]; yaw: number }): number => {
+      const [w, d] = Math.abs(Math.sin(s.yaw)) > 0.5 ? [frame.d, frame.w] : [frame.w, frame.d];
+      const depthOf = (b: WorldBox, k: 0 | 2, half: number) => Math.min(b.max[k], s.position[k]! + half) - Math.max(b.min[k], s.position[k]! - half);
+      return Math.max(0, ...upright.map((b) => Math.min(depthOf(b, 0, w / 2), depthOf(b, 2, d / 2))));
+    };
+
+    it('in every corner, in all four turns, it touches the post there and goes into nothing', () => {
+      for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) for (const quarter of [0, 1, 2, 3]) {
+        const s = standWhere(house, [middle[0] + dx * 2.9, 0, middle[1] + dz * 2.9], frame, { turn: quarter * Q });
+        expect(s.against, `${dx}, ${dz}, turn ${quarter}`).toHaveLength(2);
+        expect(inside(s), `${dx}, ${dz}, turn ${quarter}`).toBeLessThan(0.001);
+      }
+    });
+
+    it('a doorway’s jamb is no wall', () => {
+      const door = upright.filter((b) => Math.abs((b.min[2] + b.max[2]) / 2 - (middle[1] - 3.75)) < 0.2);
+      expect(door.length).toBeGreaterThan(1);
+      const z = middle[1] - 3.75;
+      for (let x = middle[0] - 3.9; x < middle[0] + 0.2; x += 0.1) {
+        if (upright.some((b) => x > b.min[0] - 0.01 && x < b.max[0] + 0.01 && z > b.min[2] && z < b.max[2])) continue;
+        expect(standWhere(house, [x, 0, z], frame, { turn: 0 }).against, `x ${x.toFixed(1)}`).toEqual([]);
+      }
+    });
   });
 
   it('a prop on its own stands the same way (Stand against walls)', () => {
