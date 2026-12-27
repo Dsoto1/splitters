@@ -1,0 +1,76 @@
+From c050aa0e51adeac243ad9e9d9a8f12d0b6760b03 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 08:47:23 +0000
+Subject: [PATCH] jungle_steps: one bot exchanged, as the owner approved,
+ revision 11
+
+One bot of the second side has another look of the same kind and size, with
+that character's name. Same place in the list, same team; hit shapes and the
+teams' health are as they were. Nothing else in the map changes.
+
+Made with the tools a live publish goes through, on a hub of our own: MapMaker,
+Open, Map settings, Edit bots, Publish the new version, then
+tools/ci/publishedMaps.mjs. The slot check against revision 10 has nothing to
+say. A live publish after it is revision 12.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7ooxJX1RmuuVrzL7GS6
+---
+ docs/PUBLISH_TRILOGY.md |  4 ++--
+ maps/jungle_steps.json  | 12 ++++++------
+ 2 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/docs/PUBLISH_TRILOGY.md b/docs/PUBLISH_TRILOGY.md
+index 082995f10..39f414fd2 100644
+--- a/docs/PUBLISH_TRILOGY.md
++++ b/docs/PUBLISH_TRILOGY.md
+@@ -7,13 +7,13 @@ out at once, without waiting for a build. Your publish counts up from the map th
+ 
+ | | The file | Its place in the list | In the game | Before you publish the file yourself |
+ | --- | --- | --- | --- | --- |
+-| 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 10 | Name "Cradle of Idols", Category "Historic" |
++| 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 11 | Name "Cradle of Idols", Category "Historic" |
+ | 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | built in as revision 5 | Name "Vinefall Sanctum" |
+ | 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | built in as revision 7 | Name "Step Temple". Only from the older `StepTemple.json`: the three changes below first |
+ 
+ The maps in the game differ from your files in the props of the old packs (your rule of 22 December: nothing new from
+ them): 18 vessels on Vinefall and 2 on Cradle are in-house ones, in the same places and nowhere larger, and Cradle's 3
+-coin piles, for which there is no in-house piece, are gone.
++coin piles, for which there is no in-house piece, are gone. On Cradle one bot is exchanged, as you approved.
+ 
+ For the owner, with the site open. Only the owner can do this. One map at a time. Each takes the place of the official map
+ of today; Story, wins, unlocks and favourites stay with the place. The screen writes most buttons in capitals. The
+diff --git a/maps/jungle_steps.json b/maps/jungle_steps.json
+index ffb13f44c..af3ae98a7 100644
+--- a/maps/jungle_steps.json
++++ b/maps/jungle_steps.json
+@@ -43,11 +43,11 @@
+     },
+     "release": {
+       "mapId": "m_avupmkddw4sadpi2",
+-      "versionId": "v_kudny7zto6gqsd7v",
+-      "revision": 10,
+-      "contentHash": "sha256:c0ff17ca3f8925fcfc760d6c37ebfc3573ba16f7c09d777c9092f9a4b660b5e7",
++      "versionId": "v_5vhj73pe2tf7qkoa",
++      "revision": 11,
++      "contentHash": "sha256:21cb27ab81873ae9f4f7cbf467ddef03fec957246efdb1651ee5faa9ff22bf64",
+       "schemaVersion": 79,
+-      "releasedAt": "2026-12-27T00:21:56.086Z"
++      "releasedAt": "2026-12-27T08:28:59.688Z"
+     },
+     "category": "historic"
+   },
+@@ -6329,8 +6329,8 @@
+         "team": 0
+       },
+       {
+-        "name": "Rollo Splitworth",
+-        "look": "core.hyena",
++        "name": "Corvin Blackquill",
++        "look": "core.ravennoir",
+         "team": 1
+       },
+       {
+-- 
+2.43.0
+
