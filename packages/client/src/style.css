@@ -1015,7 +1015,7 @@ html.touch .char-fav { font-size: 16px; }
 #pause .pause-title { margin: 0; font: italic 700 28px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
 #pause .pause-context { margin: 0; color: var(--muted); font: 600 13px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
 #pause .pause-tabs { margin: 8px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-#pause .pause-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+#pause .pause-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 2px; }
 #pause .pause-sec { display: flex; flex-direction: column; gap: 10px; }
 #pause .pause-sec[hidden] { display: none; }
 #pause .pause-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1114,7 +1114,8 @@ html.touch .char-fav { font-size: 16px; }
 #pause .confirm .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 [hidden] { display: none !important; }
 
-#hud { position: fixed; inset: 0; pointer-events: none; }
+/* (--brackets: armour's four corners, the hit marker's and the ones that part as it breaks.) */
+#hud { position: fixed; inset: 0; pointer-events: none; --brackets: linear-gradient(#55baff, #55baff) left top / 9px 3px, linear-gradient(#55baff, #55baff) left top / 3px 9px, linear-gradient(#55baff, #55baff) right top / 9px 3px, linear-gradient(#55baff, #55baff) right top / 3px 9px, linear-gradient(#55baff, #55baff) left bottom / 9px 3px, linear-gradient(#55baff, #55baff) left bottom / 3px 9px, linear-gradient(#55baff, #55baff) right bottom / 9px 3px, linear-gradient(#55baff, #55baff) right bottom / 3px 9px; }
 /* The last picture over a change of views in a running match (heldPicture.ts): over the HUD, under the pause menu. */
 #held-picture { position: fixed; inset: 0; z-index: 3; width: 100vw; height: 100vh; object-fit: cover; pointer-events: none; }
 #crosshair { position: absolute; left: 50%; top: 50%; margin: -9px 0 0 -9px; }
@@ -1158,46 +1159,60 @@ html.touch .char-fav { font-size: 16px; }
 #spray-readout circle.first { fill: var(--cyan); }
 #spray-readout small { display: block; margin-top: 6px; line-height: 1.3; color: var(--muted); }
 #hitmarker.head { border-color: #ff2a2a; border-width: 3px; width: 38px; height: 38px; margin: -19px 0 0 -19px; }
-/* Infinite-Warfare-style hit marker: four diagonal ticks around an open centre that pop out; red for head hits. */
-#hitmarker[data-style='ticks'] { border: none; transform: none; width: 30px; height: 30px; margin: -15px 0 0 -15px; }
-#hitmarker[data-style='ticks']::before, #hitmarker[data-style='ticks']::after { content: ''; position: absolute; left: 14px; top: 0; width: 2px; height: 30px; background: linear-gradient(#fff 0 9px, transparent 9px 21px, #fff 21px); filter: drop-shadow(0 0 1px #000); transform: rotate(45deg); }
+#hitmarker > i { display: none; }
+/*
+ * The default marks (HIT-FEEDBACK, owner 2026-12-27; GUNPLAY_SPEC §21), told apart by shape, each with a dark edge for bright
+ * walls, none within 5 px of the aiming point. Body: four tight white ticks. Head: an amber chevron over them. Armour: blue
+ * corner brackets. A shield: a gold ring. They pop in; with Reduce flashing on they are simply there.
+ */
+#hitmarker[data-style='ticks'] { border: none; transform: none; width: 28px; height: 28px; margin: -14px 0 0 -14px; filter: drop-shadow(1px 0 0 rgba(0, 0, 0, 0.7)) drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.7)); }
+#hitmarker[data-style='ticks']::before, #hitmarker[data-style='ticks']::after { content: ''; position: absolute; left: 13px; top: 1px; width: 2px; height: 26px; background: linear-gradient(#fff 0 7px, transparent 7px 19px, #fff 19px); transform: rotate(45deg); }
 #hitmarker[data-style='ticks']::after { transform: rotate(-45deg); }
 #hitmarker[data-style='ticks'].on { animation: hit-pop 0.14s ease-out; }
-#hitmarker[data-style='ticks'].head::before, #hitmarker[data-style='ticks'].head::after { background: linear-gradient(#ff3030 0 10px, transparent 10px 20px, #ff3030 20px); }
+#hitmarker[data-style='ticks'].head > i { display: block; position: absolute; left: 9px; top: -7px; width: 10px; height: 10px; box-sizing: border-box; border: solid #ffb02e; border-width: 3px 0 0 3px; transform: rotate(45deg); }
 @keyframes hit-pop { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
-#hitmarker[data-style='off'] { display: none; }
+html.calm #hitmarker[data-style='ticks'].on { animation: none; }
+#hitmarker[data-style='off'], #killmarker[data-style='off'] { display: none; }
 /* Armor soaked the hit: a blue square instead of a diamond (shape, not just colour, tells it apart). */
 #hitmarker.armor { transform: none; border-color: #6fc8ff; border-style: dashed; }
-#hitmarker[data-style='ticks'].armor { transform: rotate(45deg); }
-#hitmarker[data-style='ticks'].armor::before, #hitmarker[data-style='ticks'].armor::after { background: linear-gradient(#6fc8ff 0 9px, transparent 9px 21px, #6fc8ff 21px); }
+#hitmarker[data-style='ticks'].armor { border: none; background: var(--brackets); background-repeat: no-repeat; }
+#hitmarker[data-style='ticks'].armor::before, #hitmarker[data-style='ticks'].armor::after { display: none; }
 /* A spawn-protected target's shield took it (no damage): a pale gold ring, round where every other marker is angular. */
-#hitmarker.shield, #hitmarker[data-style='ticks'].shield { transform: none; border: 2px solid #ffe08a; border-radius: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#hitmarker.shield, #hitmarker[data-style='ticks'].shield { transform: none; border: 2px solid #ffe08a; border-radius: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
 #hitmarker[data-style='ticks'].shield::before, #hitmarker[data-style='ticks'].shield::after { display: none; }
-/* Kill confirmation: a sharp, bigger X that punches in; kills in a row make it bigger and hotter. */
-#hitmarker.kill, #hitmarker[data-style='ticks'].kill { border: none; transform: none; width: 44px; height: 44px; margin: -22px 0 0 -22px; animation: kill-punch 0.3s ease-out; }
-#hitmarker.kill::before, #hitmarker.kill::after, #hitmarker[data-style='ticks'].kill::before, #hitmarker[data-style='ticks'].kill::after { content: ''; position: absolute; left: 20px; top: 0; width: 4px; height: 44px; background: linear-gradient(#ff2a2a 0 15px, transparent 15px 29px, #ff2a2a 29px); filter: drop-shadow(0 0 2px #000); transform: rotate(45deg); }
-#hitmarker.kill::after, #hitmarker[data-style='ticks'].kill::after { transform: rotate(-45deg); }
-#hitmarker.kill[data-multi='2'] { scale: 1.15; }
-#hitmarker.kill[data-multi='3'] { scale: 1.3; filter: drop-shadow(0 0 4px #ffb02e); }
-#hitmarker.kill[data-multi='4'] { scale: 1.45; filter: drop-shadow(0 0 6px #ffd23e); }
+/* Kill confirmation, an element of its own under the hit marker, so that the next hit shows while it fades: a bigger red X
+   that goes outward as it fades, its arms outside the ticks. Kills in a row make it bigger, hotter and last a little longer. */
+#killmarker { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; opacity: 0; }
+#killmarker::before, #killmarker::after { content: ''; position: absolute; left: 28px; top: 0; width: 4px; height: 60px; background: linear-gradient(#ff2a2a 0 15px, transparent 15px 45px, #ff2a2a 45px); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); transform: rotate(45deg); }
+#killmarker::after { transform: rotate(-45deg); }
+#killmarker.on { animation: kill-out 0.38s ease-out forwards; }
+#killmarker[data-multi='2'] { scale: 1.12; animation-duration: 0.44s; }
+#killmarker[data-multi='3'] { scale: 1.24; animation-duration: 0.5s; filter: drop-shadow(0 0 4px #ffb02e); }
+#killmarker[data-multi='4'] { scale: 1.36; animation-duration: 0.56s; filter: drop-shadow(0 0 6px #ffd23e); }
+@keyframes kill-out { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+html.calm #killmarker.on { animation-name: kill-out-calm; }
+@keyframes kill-out-calm { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+/* The Diamond's kill X, as it always was. */
+#killmarker[data-style='diamond'] { width: 44px; height: 44px; margin: -22px 0 0 -22px; transition: opacity 0.15s; }
+#killmarker[data-style='diamond'].on { opacity: 1; transition: none; animation: kill-punch 0.3s ease-out; }
+#killmarker[data-style='diamond']::before, #killmarker[data-style='diamond']::after { left: 20px; height: 44px; background: linear-gradient(#ff2a2a 0 15px, transparent 15px 29px, #ff2a2a 29px); filter: drop-shadow(0 0 2px #000); }
+#killmarker[data-style='diamond'][data-multi='2'] { scale: 1.15; }
+#killmarker[data-style='diamond'][data-multi='3'] { scale: 1.3; }
+#killmarker[data-style='diamond'][data-multi='4'] { scale: 1.45; }
 @keyframes kill-punch { 0% { transform: scale(1.9); opacity: 0.3; } 45% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1); } }
 /* A kill pulses the crosshair itself (owner, 2026-12-11; GUNPLAY_SPEC §22): a brief swell and brightening of the 18 px
    crosshair while the kill marker punches in, nothing else on screen. With Reduce flashing on (html.calm) it only
    swells a little, slower, no brightening. Not on a gunner's reticle; hit markers off (Options): none. */
-#hud:has(> #hitmarker.kill:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill 0.32s ease-out; }
+#hud:has(> #killmarker.on:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill 0.32s ease-out; }
 @keyframes xh-kill { 0% { transform: scale(1); filter: none; } 35% { transform: scale(1.4); filter: brightness(1.35); } 100% { transform: scale(1); filter: none; } }
-html.calm #hud:has(> #hitmarker.kill:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill-calm 0.5s ease-in-out; }
+html.calm #hud:has(> #killmarker.on:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill-calm 0.5s ease-in-out; }
 @keyframes xh-kill-calm { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
-/* Your round broke their armour (crosshair.ts showArmorBreak): four armour-blue corner pieces, the hit marker's armour
+/* Your round broke their armour (hud.ts armorBreak): four armour-blue corner pieces, the hit marker's armour
    square come apart, that move out from the crosshair and fade over 0.42 s. Small, no flash; calm: they stay put and
    ease in and out, dimmer. */
 #armor-break { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; pointer-events: none;
-  background:
-    linear-gradient(#8fd6ff, #8fd6ff) left top / 9px 2px, linear-gradient(#8fd6ff, #8fd6ff) left top / 2px 9px,
-    linear-gradient(#8fd6ff, #8fd6ff) right top / 9px 2px, linear-gradient(#8fd6ff, #8fd6ff) right top / 2px 9px,
-    linear-gradient(#8fd6ff, #8fd6ff) left bottom / 9px 2px, linear-gradient(#8fd6ff, #8fd6ff) left bottom / 2px 9px,
-    linear-gradient(#8fd6ff, #8fd6ff) right bottom / 9px 2px, linear-gradient(#8fd6ff, #8fd6ff) right bottom / 2px 9px;
-  background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000); }
+  background: var(--brackets);
+  background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
 #armor-break.on { animation: armor-break 0.42s ease-out; }
 @keyframes armor-break { 0% { opacity: 0.95; transform: scale(0.8); } 60% { opacity: 0.85; transform: scale(1.5); } 100% { opacity: 0; transform: scale(1.75) rotate(8deg); } }
 html.calm #armor-break.on { animation: armor-break-calm 0.42s ease-in-out; }
@@ -1490,7 +1505,7 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 /* An enemy's EMP (empOut.ts): hit markers and rounds go and return with this one class, in the frame that draws the still
    JAMMED tag in the rounds' place (the corner map's empty frame is minimap.ts's). Nothing blinks or fades, Reduce flashing or not. */
 .emp-tag { display: none; }
-#hud.emp :is(#hitmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt) { display: none; }
+#hud.emp :is(#hitmarker, #killmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt) { display: none; }
 #hud.emp .emp-tag { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 4px 7px; margin: 3px 0; color: #c6d4ea; font: 700 17px/1 var(--font-display); letter-spacing: 0.08em; }
 .emp-sign, .emp-sign svg { display: block; width: 18px; height: 18px; }
 .emp-left { min-width: 0.7em; text-align: right; }
@@ -1699,7 +1714,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 /* Options' tabs with scroll arrows (stripArrows.ts) where they run sideways (phones); a column elsewhere. */
 .opt-layout > .strip-arrows { display: contents; }
 .opt-layout > .strip-arrows > .strip-arrow { display: none; }
-.opt-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 24px; }
+.opt-body { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 18px 28px 24px; }
 .opt-title { margin: 0 0 4px; font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
 .opt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .opt-label span { display: block; font: 700 14px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
@@ -1897,7 +1912,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-head { flex: none; margin: 0 2px 8px; font: 600 13px var(--font-display); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-body { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--sb-cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: 10px 14px; overflow: hidden; }
 /* Free-for-all and co-op: the whole list scrolls as one (columns stay aligned). */
-.sb-ffa .sb-body, .sb-coop .sb-body { overflow-y: auto; overscroll-behavior: contain; align-items: start; gap: 0 14px; }
+.sb-ffa .sb-body, .sb-coop .sb-body { overflow-y: auto; overscroll-behavior-y: contain; align-items: start; gap: 0 14px; }
 .sb-group { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .sb-group:not(.sb-col) { border-top: 3px solid var(--team, var(--cyan)); background: rgba(11, 15, 26, 0.45); }
 .sb-ghead { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 8px 3px; }
@@ -1908,7 +1923,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-join.pending { background: color-mix(in srgb, var(--team) 26%, transparent); color: var(--text); }
 .sb-join[hidden] { display: none; }
 .sb-gscore.lead::before { content: '▲ '; font-size: 0.5em; vertical-align: middle; color: var(--warning); }
-.sb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.sb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
 .sb-ffa .sb-list, .sb-coop .sb-list, .sb-ffa .sb-group, .sb-coop .sb-group { overflow: visible; }
 .sb-row { display: grid; grid-template-columns: var(--sb-tpl); align-items: center; column-gap: 6px; height: var(--sb-row); padding: 0 8px; font-size: var(--sb-font); line-height: var(--sb-row); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .sb-row > span { overflow: hidden; text-overflow: ellipsis; }
@@ -2054,7 +2069,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .bot-manager button.link { background: none; border: 0; padding: 4px 6px; color: var(--muted); text-decoration: underline; text-transform: none; letter-spacing: 0; font: 500 13px var(--font-body); }
 .bot-manager button.link:hover { color: var(--text); }
 .bot-manager .bm-note { margin: -4px 0 0; color: var(--muted); font: 500 13px var(--font-body); }
-.bot-manager .bm-table { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 9, 18, 0.55); }
+.bot-manager .bm-table { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain; border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 9, 18, 0.55); }
 .bot-manager .bm-row { display: grid; grid-template-columns: 26px 150px minmax(110px, 1fr) 92px 96px 110px 128px; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .bot-manager .bm-row.teams { grid-template-columns: 26px 150px minmax(110px, 1fr) 92px 96px 112px 110px 128px; }
 .bot-manager .bm-row:focus-within { background: rgba(0, 209, 255, 0.06); }
@@ -2077,7 +2092,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .bot-manager .bm-pick-wrap { position: absolute; left: 16px; right: 16px; z-index: 2; display: flex; flex-direction: column; gap: 6px; max-height: 330px; padding: 10px; background: var(--slate); border: 1px solid rgba(0, 209, 255, 0.5); border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
 .bot-manager .bm-pick-head { display: flex; align-items: baseline; gap: 10px; }
 .bot-manager .bm-pick-head small { color: var(--muted); }
-.bot-manager .bm-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.bot-manager .bm-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior-y: contain; }
 .bot-manager .bm-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; text-transform: none; letter-spacing: 0; font: 500 11px var(--font-body); background: var(--surface-1); }
 .bot-manager .bm-tile .bm-face { width: 60px; height: 60px; }
 .bot-manager .bm-tile.on { border-color: var(--cyan); background: rgba(0, 209, 255, 0.14); }
@@ -2203,7 +2218,9 @@ html.touch { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 /* No double-tap zoom anywhere (touch-action isn't inherited, and Safari zooms where it's missing); every element's own
    touch-action wins over this (:where has no weight): the controls' none, the lists' scrolling. phone.ts does the rest. */
 :where(html.touch) :where(*) { touch-action: manipulation; }
-html.touch body { overscroll-behavior: none; }
+/* A finger pulled to the right is the browser's own way back, off the game. The page refuses it here, and no box inside may
+   have an overscroll-behavior of its own sideways: Chrome then asks neither and goes back (touchPull.test.ts). */
+html.touch, html.touch body { overscroll-behavior: none; }
 html.touch #view { touch-action: none; }
 html.touch button, html.touch select, html.touch .tab { min-height: 40px; }
 html.touch input[type='range'] { min-height: 32px; }
