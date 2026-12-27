@@ -121,7 +121,7 @@ export function collection(o: CollectionOptions): CollectionPage {
   });
   // (Someone painted is painted in the header too: the square the list shows them with; their portrait where that doesn't come, as there.)
   const painted = CHARACTER_ART[o.yours];
-  const you = painted ? { ...o.player, picture: Promise.resolve(artUrl(painted.tile)), or: o.player.picture, meanwhile: undefined } : o.player;
+  const you = painted ? { ...o.player, picture: Promise.resolve(artUrl(painted.tile)), or: o.player.picture } : o.player;
   const frame = collectionFrame({
     ...o,
     player: you,
