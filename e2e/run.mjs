@@ -13438,6 +13438,20 @@ async function mobileMenus(browser) {
       // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
       const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
       check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
+      // (By where a finger is taken: the name under the modes answers above its letters too, so the two share the room between them.)
+      const short = await page.evaluate(() => {
+        const takes = (e) => {
+          e.scrollIntoView({ block: 'center', inline: 'center' });
+          const r = e.getBoundingClientRect();
+          const mine = (d) => e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + d));
+          let [up, down] = [0, 0];
+          while (up < 40 && mine(-up - 1)) up++;
+          while (down < 40 && mine(down + 1)) down++;
+          return mine(0) ? up + down + 1 : 0;
+        };
+        return [...document.querySelectorAll('#setup-modes button, #setup-modes + .d-pair :is([role="note"], button)')].map((e) => [e.id || e.textContent, takes(e)]).filter(([, n]) => n < 40);
+      });
+      check(short.length === 0, `${label}: the modes, the names under them and their steppers each take 40 px of a finger's height (${JSON.stringify(short)})`);
       // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });

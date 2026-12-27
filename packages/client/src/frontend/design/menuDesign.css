@@ -830,6 +830,9 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-plays.d-chips .d-chip:not(.locked) svg { display: none; }
   #menu .tt-design .d-plays svg { width: 13px; height: 13px; }
   #menu .tt-design .d-plays + .d-pair { margin-top: 9px; }
+  /* (A mode, the name under it and that one's stepper are 40 px each to a finger: the name's place takes 4 of the mode's 44, 5 of the stepper's 45.) */
+  html.touch #menu .tt-design .d-plays + .d-pair [role='note'][data-tip] { z-index: 1; }
+  html.touch #menu .tt-design .d-plays + .d-pair [role='note'][data-tip]::after { top: -13px; bottom: -5px; }
 }
 
 /* ---- Low, a phone on its side: a team's colour, open, is the wheel, beside it the steppers two a row (their names in them) over the quick colours, under them Done and the warning; so it shows whole over Start Match. */
