@@ -51,6 +51,8 @@ describe('team colours on the HUD', () => {
         const ink = /;color:(#[0-9a-f]{6})/.exec(plate)?.[1] ?? HUD_INK;
         expect(contrast(ink, color), `${ink} on ${color}`).toBeGreaterThanOrEqual(ON_PLATE);
         readable(under, color);
+        // (Over the world with no panel: a lightened mark has a shadow, one in its own colour stands as it did.)
+        expect(under.includes('class="lit"'), color).toBe(groundShade(color) !== color);
       }
     }
   });

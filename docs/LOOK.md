@@ -1461,7 +1461,7 @@ left the score's digits near-black on it and the team's mark dark on dark. Two r
 colour (the score's plate, a minimap square) the ink is the HUD's dark one where it stands at 4.5 : 1, else white, else
 (the few middling colours neither reaches) black. In a team's colour (names, symbols, the flag, hill and round lines,
 markers, the strip for three and four, the scoreboard, the kill cam, the result) the HUD writes in that colour where it
-stands at 3 : 1 on the HUD's dark ground, else in a lighter shade of it, mixed with white to 4.5 : 1 (some marks stand over the world with no panel behind). `Hud.setTeams`
+stands at 3 : 1 on the HUD's dark ground, else in a lighter shade of it, mixed with white to 4.5 : 1 (some marks stand over the world with no panel behind; the one under the score's plate then has its name's shadow too). `Hud.setTeams`
 and `ModeHud` make the shades once, so a new line takes `team.color` and is right; `team.plate` is the colour picked, for
 plates and for what stands in the world (flags, outlines, bodies). A colour that could be read already is not touched:
 of the palette only Crimson's digits change (dark ink stood at 4.1 on it, white at 4.6). Held over every colour Match

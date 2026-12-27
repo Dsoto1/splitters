@@ -728,7 +728,7 @@ export class Hud {
     const box = (value: number, label: string, color: string, team = -1, suffix = '', plate = color) => {
       const tag = teamTag(team);
       const name = tag ? `<span class="sb-long">${escapeHtml(label)}</span><span class="sb-tag">${tag}</span>` : escapeHtml(label);
-      return `<b style="background:${plate};color:${plateInk(plate)}">${value}</b><small>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
+      return `<b style="background:${plate};color:${plateInk(plate)}">${value}</b><small${color === plate ? '' : ' class="lit"'}>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
     };
     if (this.teams) {
       // Your team on the left; on the right the strongest other team (with 3+ teams, the leader among them).
