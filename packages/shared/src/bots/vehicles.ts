@@ -105,6 +105,8 @@ export interface MountView {
   wedged?: boolean;
   /** A vehicle an EMP has stopped (sim/emp.ts), the right way up: it stands by order, so who sits in it waits. */
   stopped?: boolean;
+  /** Anything an EMP has stopped, a turret too: ticks until its power is back. */
+  offFor?: number;
   /** Its crew is shut in (MountArmour.sealed, the Tank): safe inside until it blows, and dead if still in when it does. */
   sealed?: boolean;
   /** Armoured (MountDef.armour taking under half of bullets' damage, the Tank): only what hurts vehicles wears it down. */
