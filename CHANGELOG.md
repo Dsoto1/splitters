@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Step Temple is a new map in the old one's place, with open courts, covered halls and jungle all round. It plays the same modes, and your Story win, its characters and your favourites stay with it.
+- Vinefall Sanctum is a new map in the old one's place, with hills, water and plants. It plays the same modes, and your Story win, its character and your favourites stay with it.
+- Cradle of Idols is a new map, built from the ground up, with water and more ways round. It now also plays Capture the Flag and Fort Wars. Your Story win, its character and your favourites stay with it.
 - The box that says who downed you goes away when you are back in play even if you went down and came back while the game was behind another tab or window (before, it could stay up for the whole next life).
 - A map marked Experimental keeps its one card in the map lists when the owner publishes a new version of it; before, a second card for the same map stood beside it.
 - MapMaker: a prop in a set piece of your own can be replaced in every copy at once (the piece's card, Props in it). There and in Replace all, the size Fit inside makes the new prop nowhere larger than the old one.

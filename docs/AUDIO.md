@@ -312,7 +312,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Cormorant Isle (`ironhold_prison`) | bunker (night/ocean) | coast | by theme, new rule |
 | Ironworks (`ironworks`) | industrial (-/-) | industrial | by theme |
 | Jade Sanctum (`jade_sanctum`) | temple (dusk/forest) | nature | by theme, new rule |
-| Cradle of Idols (`jungle_steps`) | ruins (-/-) | jungle | its own (MapMaker, this batch) |
+| Cradle of Idols (`jungle_steps`) | jungle_temple (sunrise/mountains) | jungle | its own (the owner's map, 2026-12-26) |
 | The Vault (`m3_vault`) | factory (-/-) | industrial | by theme |
 | Outpost Siege (`m4_outpost`) | lab (-/-) | industrial | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Maple Court (`maple_court`) | garden (sunset/hills) | nature | by theme |
@@ -346,7 +346,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Sky Islands (`sky_islands`) | garden (clear/peaks) | nature | by theme |
 | Skyward Yard (`skyward`) | station (-/-) | station | by theme |
 | St. Jasper's Military Academy (`st_johns`) | castle (clear/forest) | campus | its own (Campus, 11-30) |
-| Step Temple (`step_temple`) | ancient_temple (clear/forest) | nature | by theme, new rule |
+| Step Temple (`step_temple`) | ancient_temple (sunset/mountains) | jungle | its own (the owner's map, 2026-12-26) |
 | Sunken Kingdom (`sunken_kingdom`) | egypt (sunset/dunes) | desert | by theme |
 | Sunstone Crag (`sunstone_crag`) | tomb (sunset/dunes) | desert | its own (MapMaker, this batch) |
 | Sushi Belt Sumo (`sushi_belt_sumo`) | neon_megacity (night/city) | city | by theme |
@@ -358,7 +358,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Underdrain (`underdrain`) | city (night/city) | city | by theme |
 | Undergate Transit (`undergate_transit`) | lab (night/none) | station | by theme |
 | Verdant Ziggurat (`verdant_ziggurat`) | jungle_temple (misty/forest) | jungle | by theme |
-| Vinefall Sanctum (`vinefall_sanctum`) | ancient_temple (misty/forest) | jungle | its own (MapMaker, this batch) |
+| Vinefall Sanctum (`vinefall_sanctum`) | ancient_temple (misty/mountains) | jungle | its own (the owner's map, 2026-12-26) |
 | Void Yard (`void_yard`) | station (space/none) | station | by theme |
 | Whiteout Station (`whiteout_station`) | snow_outpost (snowy/peaks) | cold | by theme |
 
