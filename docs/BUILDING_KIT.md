@@ -516,13 +516,15 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
      walls draw the lawn along the house down by some 40 cm (settle.ts `terrainUnderFloors` takes their tops for floors;
      points every 2 m or more). There Fit ground can't help, so the button is **Put a step there**: a block 3 m wide and 1 m
      deep before each such door, its top 20 cm under the floor, which people and bots walk up (more than 60 cm down one step
-     is too few: it says to add steps, and offers no button). An opening with no door in it
-     is named for this too, only where the floors draw the ground down. Something tilted (a ramp) or a landing before the
-     door isn't judged. Tried on 378 shapes of ground before a door: it says of each what the game does.
+     is too few: it says to add steps, and offers no button). An opening with no door in it, and a door upstairs that opens
+     on to a hill (the walls of the storey below draw the hill down in the same way), are named for this too, only where the
+     floors draw the ground down. Something tilted (a ramp) or a landing before the door isn't judged. Tried on 378 shapes of
+     ground before a door: it says of each what the game does.
 
   Shipped maps, five doors: Iron Coast (a casemate's door over a bank, 1.04 m; the Cliff Casemate's and a cliff stair's three
-  buried 1 m) and The Spillway (the Power Core Hall's, 59 cm over the road). Nobody walks in at the two with a step up;
-  every other door that has ground before it is walked in at.
+  buried 1 m) and The Spillway (the Power Core Hall's, 59 cm over the road). Walked at in the simulation, every door of their
+  set pieces and buildings that has ground before it, 28: nobody gets in at the two with a step up, and at all the others one
+  does.
 - **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
   that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
   line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)

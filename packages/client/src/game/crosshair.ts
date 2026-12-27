@@ -30,15 +30,15 @@ export function saveCrosshair(setting: CrosshairSetting): void {
   applyCrosshair(setting);
 }
 
-/** Style the HUD crosshair element. */
+/** Style the crosshair of every player on the screen (docs/SPLIT_SCREEN.md, "Per seat": a guest's is the first player's until they have their own). */
 export function applyCrosshair(setting: CrosshairSetting = crosshairSetting()): void {
-  const el = document.getElementById('crosshair');
-  if (!el) return;
-  el.dataset.style = setting.style;
-  el.style.setProperty('--xh', setting.colour);
+  for (const el of document.querySelectorAll<HTMLElement>('#crosshair')) {
+    el.dataset.style = setting.style;
+    el.style.setProperty('--xh', setting.colour);
+  }
 }
 
-/** Hit-marker styles (Options): the classic diamond, Infinite-Warfare-style ticks that pop, or none. */
+/** Hit-marker styles (Options): ticks, brackets and a ring by what was hit, the classic diamond, or none. */
 export const HITMARKER_STYLES = ['ticks', 'diamond', 'off'] as const;
 export type HitmarkerStyle = (typeof HITMARKER_STYLES)[number];
 const HIT_KEY = 'cs.hitmarker';
@@ -61,40 +61,12 @@ export function saveHitmarker(style: HitmarkerStyle): void {
 }
 
 export function applyHitmarker(style: HitmarkerStyle = hitmarkerSetting()): void {
-  const el = document.getElementById('hitmarker');
-  if (el) el.dataset.style = style;
+  // (Every player's on a shared screen: each has a HUD of their own, a copy with the same ids.)
+  for (const el of document.querySelectorAll<HTMLElement>('#hitmarker, #killmarker')) el.dataset.style = style;
 }
 
 /** How long the armour-break marker stays up (ms): its CSS animation's length (style.css `#armor-break`), calm or not. */
 export const ARMOR_BREAK_MS = 420;
-let breakTimer: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * Your round broke someone's armour (GUNPLAY_SPEC §21): a marker of its own on the crosshair, four armour-blue corner
- * pieces that come apart from the hit marker's place and fade (style.css `#armor-break`), with the hit marker's own
- * armour square still under it. Small and on the crosshair only: nothing flashes, and with Reduce flashing on
- * (`html.calm`) the pieces don't move, they ease in and out dimmer. Its own element beside `#hitmarker` (made on first
- * use), so a hit or kill marker restarting doesn't cut it short; hit markers switched off (Options) hide it too.
- */
-export function showArmorBreak(): void {
-  if (typeof document === 'undefined') return;
-  let el = document.getElementById('armor-break');
-  if (!el) {
-    const mark = document.getElementById('hitmarker');
-    if (!mark) return;
-    el = document.createElement('div');
-    el.id = 'armor-break';
-    el.setAttribute('aria-hidden', 'true');
-    mark.after(el);
-  }
-  // Restart it on a second break while the first still shows.
-  el.classList.remove('on');
-  void el.offsetWidth;
-  el.classList.add('on');
-  clearTimeout(breakTimer);
-  const shown = el;
-  breakTimer = setTimeout(() => shown.classList.remove('on'), ARMOR_BREAK_MS);
-}
 
 /** Markers over players' heads (Options): allies in a chosen colour, enemies optionally in red. */
 export interface MarkerSetting {
