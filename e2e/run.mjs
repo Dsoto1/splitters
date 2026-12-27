@@ -30708,13 +30708,19 @@ async function couchHuds(browser, n, looks) {
         const ground = over(everyone.filter(([k]) => !/crosshair/.test(k)).concat(everyone.filter(([k]) => /crosshair/.test(k)))).filter((x) => /map line|powerups|#message on \d crosshair/.test(x) && !/powerups on \d powerups/.test(x))
           // (A quarter of a small window: for its few seconds a message stands in front of them: style.css.)
           .filter((x) => !(innerHeight <= 600 && huds.length > 2 && /#message on \d powerups/.test(x)));
-        done({ timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
+        // A mode's longest message, two rows of a small quarter: clear of each one's health and rounds.
+        seats.forEach((s) => s.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 5));
+        const long = over(huds.flatMap((h, i) => ['#message', '#vitals', '#ammo', '#minimap'].map((q) => [`${i + 1} ${q}`, rect(h.querySelector(q))]))).filter((x) => /#message/.test(x));
+        // (A name it does lie on stands behind it, never over its words.)
+        huds.forEach((h, i) => { const [m, t] = [h.querySelector('#message'), h.querySelector('.seat-tag')]; const z = (e) => Number(getComputedStyle(e).zIndex) || 0; if (t && hit(rect(m), rect(t)) && z(t) >= z(m)) long.push(`${i + 1} .seat-tag over #message`); });
+        done({ long, timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
       };
       requestAnimationFrame(look);
     }), { w, line: LINE });
     if (pics) await page.screenshot({ path: `${pics}/couchhuds-${n}-${w}${layout === 'side' ? '-side' : ''}.png` });
     check(r.timer === 1 && r.goal === 1 && r.whole && r.shared && r.small.length === 0, `${name}: the map's countdown and its line stand once, for everyone, and can be read whole (${JSON.stringify({ countdowns: r.timer, lines: r.goal, whole: r.whole, shared: r.shared, small: r.small })})`);
     check(r.ground.length === 0 && r.inView, `${name}: the countdown, the line and each one's own seconds lie on nothing (${r.ground.join('; ')})`);
+    check(r.long.length === 0, `${name}: a mode's longest message covers nobody's health, rounds or map (${r.long.join('; ')})`);
     // Out until the next round, whom they watch, and the box about their death: put up as the game puts them, read at once.
     const down = await page.evaluate(() => {
       const box = document.createElement('div');
