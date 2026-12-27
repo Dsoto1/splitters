@@ -3,7 +3,7 @@
 // command with (EditorApp.run) are MapMaker's own; round them stands just what they ask for: the pointer, the undo
 // history, and a view that keeps the ghost it is told to show.
 import { describe, expect, it, vi } from 'vitest';
-import { EditHistory, buildingsOn, builtInSetPieces, deriveBuilding, designerMap, expandSetPieces, mirrorSetPieceCommand, newMapDocument, serializeMap, type EditCommand, type MapDocument, type Vec3, type WorldBox } from '@tiletrigger/shared';
+import { EditHistory, buildingsOn, builtInSetPieces, deriveBuilding, designerMap, expandSetPieces, mirrorSetPieceCommand, newMapDocument, newTerrain, serializeMap, type EditCommand, type MapDocument, type Vec3, type WorldBox } from '@tiletrigger/shared';
 import { BuildTool } from '../src/editor/buildTool.ts';
 import type { EditorApp as App } from '../src/editor/editorApp.ts';
 import { withCopyScope } from './withCopyScope.ts';
@@ -192,6 +192,25 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     }
     expect([m.history.doc, m.history.canUndo]).toEqual([was, false]);
   });
+});
+
+it('a room on an upper level on a hill: the card says it stands on the ground there, and names supports only past the hill', () => {
+  const m = maker(false);
+  // A hill 15 cm under Level 1, to the west of x 12.
+  const t = newTerrain(64, 2);
+  const heights = t.heights.map((_, i) => (t.origin[0] + (i % t.cols) * t.spacing < 12 ? 385 : -15));
+  m.history.execute('Hill', { kind: 'setTerrain', before: null, after: { ...t, baseY: 0, heights } });
+  m.level(1);
+  m.over(1, 1);
+  expect(words(m)).toContain('Level 1 · on the hill: it stands on the ground here');
+  m.over(4, 1);
+  expect(words(m)).toContain('Level 1 · no building under it: it stands on the ground level, supports carry it down');
+  // Half over the edge it is carried too.
+  m.over(2, 1);
+  m.build.pointerDown(false);
+  m.over(4, 1);
+  expect(words(m)).toContain('Level 1 · no building under it: it stands on the ground level, supports carry it down');
+  m.build.cancel();
 });
 
 it.each(EDITORS)('a room on an upper level %s: the card says how it is carried, and so it is built', (_where, designer) => {

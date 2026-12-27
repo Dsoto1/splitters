@@ -29,6 +29,7 @@ import {
   ownEdgesLost,
   pieceAsItStands,
   piecesFor,
+  plinthCommand,
   repeatOpeningCommand,
   roomCommand,
   saveStructureCommand,
@@ -136,6 +137,34 @@ describe('one copy’s walls and openings', () => {
     expect(placed(cut, 'copyB').overrides).toBeUndefined();
     expect(shows(cut, 'copyB')).toEqual(shows(after, 'copyB'));
     expect(others(cut, 'copyB')).toEqual(others(doc, 'copyB'));
+  });
+
+  it('Erase inside the building, on that copy alone: an opening goes back to its wall, by either half of a wide one, again takes the wall', () => {
+    // (Upstairs a window in the inner wall; downstairs windows on the bay corner of an inner wall two bays long.)
+    const own = linked([{}, { x: 4 }, { x: 8, rotation: 1 }], { ...HALL, storeys: [
+      { ...HALL.storeys[0]!, edges: { ...HALL.storeys[0]!.edges, '0,0:E': { style: 'windows', anchor: 'corner' }, '0,1:E': 'wall' } },
+      { ...HALL.storeys[1]!, edges: { ...HALL.storeys[1]!.edges, '0,0:E': 'window' } },
+    ] });
+    const styles = (d: MapDocument, level: number) => [0, 1].map((y) => wallAt(d, B(0, y, 'E'), level, lib)?.style);
+    const erase = (d: MapDocument, edge: MapEdge, level: number) => run(d, onlyThisCopy(d, 'copyB', (m) => eraseCommand(m, { kind: 'edge', edge }, level, lib), lib, { edges: [edge], level }));
+    for (const [level, y, before, once, twice] of [
+      [1, 0, ['window', 'none'], ['wall', 'none'], ['none', 'none']],
+      [0, 0, ['windows', 'windows'], ['wall', 'wall'], ['none', 'wall']],
+      [0, 1, ['windows', 'windows'], ['wall', 'wall'], ['wall', 'none']],
+    ] as const) {
+      const at = B(0, y, 'E');
+      const one = erase(own, at, level);
+      const two = erase(one, at, level);
+      expect([own, one, two].map((d) => styles(d, level)), `storey ${level}, bay ${y}`).toEqual([before, once, twice]);
+      for (const d of [one, two]) expect([d.setPieceDefs, others(d, 'copyB')]).toEqual([own.setPieceDefs, others(own, 'copyB')]);
+    }
+    // For all copies, clicked on one that has a wide opening of its own there: it goes from that one, by its far half too.
+    const bare = linked([{}, { x: 4 }, { x: 8 }]);
+    const has = run(bare, onlyThisCopy(bare, 'copyB', (d) => openingCommand(d, B(0, 0, 'E'), 0, 'windows', true, lib), lib));
+    expect(styles(has, 0)).toEqual(['windows', 'windows']);
+    const gone = run(has, eraseCommand(has, { kind: 'edge', edge: B(0, 1, 'E') }, 0, lib));
+    expect(styles(gone, 0)).toEqual(['wall', 'wall']);
+    expect(placed(gone, 'copyB').overrides).toBeUndefined();
   });
 
   it('undone and done again, the map is as it was, and as it became', () => {
@@ -426,6 +455,23 @@ describe('the rest of MapMaker with a copy that has its own', () => {
     expect(joined.setPieces).toHaveLength(1);
     expect(joined.setPieces![0]!.overrides).toBeUndefined();
     expect(wallAt(joined, B(0, 0, 'W'), 0, lib)!.style).toBe('window');
+  });
+
+  it('the last copy left, on a hill: a plinth counts it from there, its own walls and paint with it', () => {
+    const flat = newMapDocument('Hill');
+    const terrain = newTerrain(96, 2, [0, 0], flat.terrain?.groundTheme);
+    const high = { ...terrain, heights: terrain.heights.map(() => 400) };
+    // (Drawn on Level 1, so its storeys count from Ground.)
+    const upstairs: BuildingData = { roof: 'flat', storeys: [{ ...HALL.storeys[0]!, z: 1 }] };
+    const two: MapDocument = { ...linked([{}, { x: 4 }], upstairs), terrain: high };
+    const arch = run(two, onlyThisCopy(two, 'copyB', (d) => openingCommand(d, B(1, 0, 'S'), 1, 'arch', false, lib), lib));
+    const own = run(arch, dressCopyCommand(arch, 'copyB', { paint: [{ at: ['1:wall:h0,2'], style: BRICK }] }, lib));
+    const alone = applyCommand(own, deleteSetPieceCommand(own, ['copyA']));
+    const up = run(alone, plinthCommand(alone, 'copyB', 0.5, lib));
+    const b = up.setPieceDefs!.find((d) => d.id === placed(up, 'copyB').piece)!.building!;
+    expect([b.plinth, b.storeys.map((s) => s.z), b.storeys[0]!.edges!['1,0:S'], b.paint]).toEqual([0.5, [0], 'arch', { '0:wall:h0,2': BRICK }]);
+    expect(placed(up, 'copyB').overrides).toBeUndefined();
+    expect(wallAt(up, B(1, 0, 'S'), 1, lib)?.style).toBe('arch');
   });
 
   it('exploded, a copy leaves no second wall: the neighbours stay as they were, a parapet and a plinth’s steps too', () => {

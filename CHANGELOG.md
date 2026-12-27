@@ -10,6 +10,11 @@ made only on a commit that passed CI on a check branch.
 - Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
+- Fixed: MapMaker: Erase on a door or window in a wall inside a building puts the wall back; it took the wall out with it. A second Erase takes the wall.
+- MapMaker: Erase, a wall, no wall or another opening put on the right half of a wide window or arch changes it, as on its left half; before, nothing happened, and a gap could come out there later.
+- MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
+- MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
+- MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.

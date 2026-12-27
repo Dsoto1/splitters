@@ -5440,6 +5440,14 @@ async function editordressFlow(browser) {
       return { says, asks: await page.evaluate(() => !!document.getElementById('ed-copies-ask')) };
     };
     const mats1 = JSON.stringify(await storeyMats(one));
+    // (A storey's own style is all copies' or nobody's: Only this copy is greyed, and Esc changes nothing.)
+    const upper = await dress(two, 'collegiate');
+    const greyed = await page.evaluate(() => ({ one: document.getElementById('ed-ask-one')?.disabled ?? null, why: document.getElementById('ed-ask-why')?.textContent ?? '' }));
+    await page.keyboard.press('Escape');
+    await settle();
+    check(upper.asks && greyed.one === true && /Make unique/.test(greyed.why) && (await packs()).join() === ',' && JSON.stringify(await storeyMats(one)) === mats1, `Change style on a linked copy's storey: all copies or Make unique (${JSON.stringify({ upper, greyed })})`);
+    await page.evaluate(() => window.__editor.showPane('paint'));
+    await page.selectOption('#ed-style-scope', 'copy');
     const first = await dress(two, 'collegiate');
     check(first.asks && /The click asks/.test(first.says) && (await packs()).join() === ',', `Change style on a linked copy asks whom it is for (${JSON.stringify(first)})`);
     await shot('one-copy-asked');
@@ -6117,8 +6125,9 @@ async function editorstructureFlow(browser) {
     });
   const before3 = await blocks();
   const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
-  // (This copy holds its east wall's paint by the part's number, as "Keep current look" leaves it: the designer takes it
-  // along, and after the Save every copy wears it on that wall. Until 2026-12-22 it ended on another part.)
+  // (This copy alone holds its east wall's paint, by the part's number as maps from before format 80 have it: that is its
+  // own (Only this copy), so the designer opens the structure without it, and after the Save this copy still wears it on the
+  // same wall, by the wall's address, and no other does. Until 2026-12-22 it ended on another part.)
   const KEPT = '#7a5c9e';
   await page.evaluate(
     ([id, tint]) => {
@@ -6136,7 +6145,7 @@ async function editorstructureFlow(browser) {
   const wearing = () => page.evaluate((tint) => window.__editor.viewDoc.entities.filter((e) => e.tint === tint && e.id.startsWith('sp_')).map((e) => e.id.replace(/^sp_|_\d+$/g, '')), KEPT);
   await tap('#ed-struct-designer');
   await settle();
-  check((await wearing()).length === 1, `the designer shows the look the copy holds by part number (${JSON.stringify(await wearing())})`);
+  check((await wearing()).length === 0, `the designer shows the structure, without what one copy alone is painted (${JSON.stringify(await wearing())})`);
   dz = await designing();
   sc = await scratch();
   check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
@@ -6193,10 +6202,10 @@ async function editorstructureFlow(browser) {
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
   check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
   const worn = await wearing();
-  const byNumber = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => p.id));
+  const held3 = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => [p.id, Object.keys(p.overrides.paint).join()]));
   check(
-    cs.slice(0, 3).every((c) => worn.filter((id) => id === c.id).length === 1) && !byNumber.length,
-    `after the Save each copy wears it on its own wall, held by the structure (${JSON.stringify({ worn, copies: cs.map((c) => c.id), byNumber })})`,
+    worn.join() === first && held3.length === 1 && held3[0][0] === first && /^0:wall:[^,]*,[^,]*$/.test(held3[0][1]),
+    `after the Save that copy alone wears it, on the same wall, by the wall's address (${JSON.stringify({ worn, copies: cs.map((c) => c.id), held3 })})`,
   );
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
@@ -6322,7 +6331,7 @@ async function editorstructureFlow(browser) {
   await settle();
   let one = await copyCard();
   check(
-    (await othersNow()) === others0 && JSON.stringify(await def(shared)) === sharedDef && one.on === 'Only this copy' && /This copy differs: 1 wall$/.test(one.differs) && /^South wall.*: Wall \(the others: Window\)$/.test(one.rows.join()),
+    (await othersNow()) === others0 && JSON.stringify(await def(shared)) === sharedDef && one.on === 'Only this copy' && /This copy differs: 1 wall, 1 part$/.test(one.differs) && one.rows.length === 2 && /^South wall.*: Wall \(the others: Window\)$/.test(one.rows[0]) && one.rows[1] === 'Parts: 1 painted',
     `Only this copy: its window is a wall, the others stay as they are, and its card says so (${JSON.stringify(one)})`,
   );
   await frames(page, 4);
@@ -6334,18 +6343,25 @@ async function editorstructureFlow(browser) {
   const second = await builtAs('arch');
   one = await copyCard();
   check(second && !(await asked()) && (await othersNow()) === others0 && /Archway/.test(one.rows.join()), `the next change doesn't ask (${JSON.stringify(one.rows)})`);
-  await page.selectOption('#ed-bld-roof', 'gable');
+  await page.selectOption('#ed-bld-roof', 'hip');
   await settle();
   question = await asked();
   check(question?.offers.join('|') === 'All 3 copies|Make unique' && /^This changes its shape/.test(question.why), `its roof is all copies' or nobody's: Only this copy is greyed, with the reason (${JSON.stringify(question)})`);
   await shot('only-shape');
   await page.keyboard.press('Escape');
   await settle();
-  check(!(await asked()) && (await page.inputValue('#ed-bld-roof')) !== 'gable' && JSON.stringify(await def(shared)) === sharedDef, 'Esc calls it off, and the list shows the roof it has');
+  check(!(await asked()) && (await page.inputValue('#ed-bld-roof')) === 'gable' && JSON.stringify(await def(shared)) === sharedDef, `Esc calls it off, and the list shows the roof it has (${await page.inputValue('#ed-bld-roof')})`);
   await page.click('#ed-copy-list li button');
   await settle();
   one = await copyCard();
-  check((await boxesNow()) === boxes0 && !one.differs && one.on === 'Only this copy', `Reset: the window is back, and nothing differs (${JSON.stringify(one)})`);
+  check((await boxesNow()) === boxes0 && /This copy differs: 1 part$/.test(one.differs) && one.on === 'Only this copy', `Reset on the wall's line: the window is back, its paint stays its own (${JSON.stringify(one)})`);
+  await page.click('#ed-copy-reset');
+  await settle();
+  one = await copyCard();
+  check(!one.differs && !(await wearing()).length, `Reset copy: nothing differs any more (${JSON.stringify(one)})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await boxesNow()) === boxes0, 'one undo gives it back what it had of its own');
 
   // ---- The Build tool on another copy: the click asks, and Esc builds nothing.
   await tool('opening', { style: 'arch' });

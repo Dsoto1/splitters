@@ -490,6 +490,16 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
   return null;
 }
 
+/**
+ * The edge whose opening one sees on this one: the edge before it along, where an opening on the bay corner between the two
+ * spans both (it is drawn over whatever is stored here); else the edge itself.
+ */
+export function openingEdge(storey: BuildingStorey, bays: ReadonlySet<string>, e: GridEdge): GridEdge {
+  const before = prevAlong(e);
+  const { style, corner } = edgeAt(storey, bays, before);
+  return corner && style !== 'none' && style !== 'wall' && !openingRefusal(storey, before, style, true) ? before : e;
+}
+
 /** Whether an edge style is a window: an opening with a sill (MapMaker 2b: none in a basement's outer walls). */
 export const isWindow = (style: BuildingEdgeStyle): boolean => style !== 'open' && (shapeOf(style)?.openings ?? []).some(([, , sill]) => sill > 0);
 /**
@@ -1270,6 +1280,43 @@ export function shiftAddress(at: string, dx: number, dy: number, dz = 0): string
     return `${Number(at.slice(0, i)) + dz}${at.slice(i)}`;
   }
   return `${Number(m[1]) + dz}:${m[2]}:${m[3]}${Number(m[4]) + dx},${Number(m[5]) + dy}${m[6] ?? ''}`;
+}
+
+/** A building's bays, edges and stairs moved by whole bays (dx, dy) and storeys by dz. */
+export function shiftBuilding(b: BuildingData, dx: number, dy: number, dz = 0): BuildingData {
+  const bay = (k: string) => {
+    const [x, y] = parseBay(k);
+    return bayKey(x + dx, y + dy);
+  };
+  const storeys = b.storeys.map((s): BuildingStorey => {
+    const edges: Record<string, BuildingEdge> = {};
+    for (const [k, v] of Object.entries(s.edges ?? {})) {
+      const [at, side] = k.split(':') as [string, string];
+      edges[`${bay(at)}:${side}`] = v;
+    }
+    return {
+      ...s,
+      z: s.z + dz,
+      bays: s.bays.map(bay),
+      ...(s.edges ? { edges } : {}),
+      ...(s.stairs ? { stairs: s.stairs.map((st) => ({ ...st, bay: bay(st.bay) })) } : {}),
+      // (v62, free building) the bays with no floor, a ceiling by hand, a ceiling taken out.
+      ...(s.noFloor ? { noFloor: s.noFloor.map(bay) } : {}),
+      ...(s.ceiling ? { ceiling: s.ceiling.map(bay) } : {}),
+      ...(s.noCeiling ? { noCeiling: s.noCeiling.map(bay) } : {}),
+      ...(s.noSupports ? { noSupports: s.noSupports.map(bay) } : {}),
+      // (v75) decks and steps.
+      ...(s.decks ? { decks: s.decks.map((d) => ({ ...d, bay: bay(d.bay) })) } : {}),
+      // (v76) floor holes.
+      ...(s.holes ? { holes: s.holes.map((h) => ({ ...h, bay: bay(h.bay) })) } : {}),
+      // (v63) posts by corner (a corner's key is the bay it is the south-west corner of).
+      ...(s.posts ? { posts: Object.fromEntries(Object.entries(s.posts).map(([k, v]) => [bay(k), v])) } : {}),
+    };
+  });
+  // (v69) Its paint and parts left out, by address: they move with their bays and storeys.
+  const paint = b.paint ? Object.fromEntries(Object.entries(b.paint).map(([k, v]) => [shiftAddress(k, dx, dy, dz), v])) : undefined;
+  const hide = b.hide?.map((k) => shiftAddress(k, dx, dy, dz));
+  return { ...b, storeys, ...(paint ? { paint } : {}), ...(hide ? { hide } : {}) };
 }
 
 /** (v69) What a building part's look comes from: its addresses, the paint on it (by hand), and the role under that paint. */

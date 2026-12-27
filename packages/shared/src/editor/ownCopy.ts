@@ -11,7 +11,7 @@ import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary } from '..
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MAX_HELD_ADDRESSES, MAX_OWN_EDGES, type BuildingData, type MapDocument, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole } from '../map/schema.ts';
 import { canonicalJson } from '../map/identity.ts';
-import { OPPOSITE, bayKey, canonicalEdgeKey, definitionWith, derivationOf, edgeAt, edgeChoice, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, nextAlong, parseEdgeKey, prevAlong, type GridEdge } from './building.ts';
+import { OPPOSITE, bayKey, canonicalEdgeKey, definitionWith, derivationOf, edgeAt, edgeChoice, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, nextAlong, openingEdge, parseEdgeKey, type GridEdge } from './building.ts';
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
 import { buildingAt, cloneBuilding, cornerToFrame, dressBuildingCommand, edgeBetween, edgeDrawn, eraseCommand, heldByAddress, mirroredWords, ownLookOff, sideToFrame, sideToMap, storeyFor, storeyHere, structureCopies, tidiedBuilding, toMap, writeBuilding, type BuildingDress, type EraseTarget, type MapEdge, type Result } from './buildTool.ts';
 import { SIDE_DIRS } from '../map/catalog.ts';
@@ -68,7 +68,7 @@ function takeSeen(doc: MapDocument, p: SetPiecePlacement, building: BuildingData
     const bays = new Set(theirs.bays);
     let g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
     if (edgeKind(theirs, g) !== 'opening') continue;
-    if (edgeAt(theirs, bays, g).style === 'wall') g = prevAlong(g);
+    g = openingEdge(theirs, bays, g);
     const { style, corner } = edgeAt(theirs, bays, g);
     if (style === 'none' || style === 'wall') continue;
     // (One on a bay corner is anchored on the side of the two that comes first, in `p`'s own frame.)
@@ -193,7 +193,7 @@ function setBeside(doc: MapDocument, e: MapEdge, level: number, to: 'wall' | 'op
   if (kind === 'none' || (to === 'wall' && kind === 'wall')) return null;
   // (The far half of an opening on a bay corner: that opening goes.)
   const bays = new Set(st.bays);
-  const anchor: GridEdge = kind === 'opening' && edgeAt(st, bays, g).style === 'wall' ? prevAlong(g) : g;
+  const anchor: GridEdge = kind === 'opening' ? openingEdge(st, bays, g) : g;
   const put = (building: BuildingData): BuildingData => {
     const s = storeyFor(building, st.z);
     const edges = { ...(s.edges ?? {}) };
