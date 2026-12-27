@@ -188,10 +188,10 @@ export class ScenarioState {
     this.bodies.commit();
   }
 
-  /** Where feet standing on a moving platform are carried from `tick - 1` to `tick` (null: not riding). */
-  carry(feet: Vec3, tick: number): Vec3 | null {
+  /** Where feet standing on a moving platform, or in the air inside a moving car, are carried from `tick - 1` to `tick` (null: not riding). */
+  carry(feet: Vec3, tick: number, airborne: boolean): Vec3 | null {
     if (!this.movers.defs.length) return null;
-    return this.movers.carry(feet, tick, this.present);
+    return this.movers.carry(feet, tick, this.present, airborne);
   }
 
   /** Seconds left on a visible timer, counted down locally between updates. */

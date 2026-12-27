@@ -65,3 +65,7 @@ landing never has, on main neither. (Drops on the floor beside a protected playe
 healing look, from the test setting their health back.) With two players on the screen, the second shooting the first: ring and no blood under
 protection, ticks and blood without. `four-views.jpg`: the marks in one of four views of a 1280 × 720 screen, 640 × 360, at its real
 size: body, head; armour, its break; shield, kill. The aiming point stays clear in each.
+
+`overdrive-hit.jpg` (wip/protected-rule): a pistol round, then a blade's blow, each without and with Overdrive on the one hit.
+The ring in place of the ticks; the blood stays, as decided. The ring is gold on a gold body: its dark edge keeps it readable.
+`overdrive-hit-two-views.jpg`: player 2 shoots player 1, without (above) and with Overdrive (below); only player 2's crosshair is marked.
