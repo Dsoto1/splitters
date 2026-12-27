@@ -25,12 +25,14 @@ function yard(model: string, things: MapEntity[], floats = false): MapDocument {
 }
 
 type Mount = { pos: Vec3; index: number; health: number; def: { health: number } };
+/** What of a driver's head the tests look into. */
+type Wheel = { roamGoal: Vec3 | null; path: Vec3[]; pathIndex: number };
 
 /** A vehicle parked at (x, z). */
 const parked = (model: string, x: number, z: number, yaw = 0) => ({ id: `parked_${x}_${z}`, kind: 'mount', position: [x, 0, z], model, yaw, faction: null, respawnSeconds: null }) as unknown as MapEntity;
 
 /** A bot put at the wheel and sent to `goal`: when its vehicle came within 16 m of it (or -1), when it got out (or -1), how near the vehicle came, when the bot itself stood there, and the worst share of health lost by a vehicle on the way. */
-function drive(map: MapDocument, seconds: number, goal = GOAL) {
+function drive(map: MapDocument, seconds: number, goal = GOAL, each?: (t: number, brain: Wheel, m: Mount) => void) {
   const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, respawnDelayTicks: 100_000 }, 2);
   const bot = match.addBot('bot', { ...CORE_BOT_PROFILES[3]!, exploration: 0, itemGreed: 0, tags: [] }, BOT_DIFFICULTIES.normal)! as Combatant;
   match.step();
@@ -40,10 +42,11 @@ function drive(map: MapDocument, seconds: number, goal = GOAL) {
   bot.move = { pos: { x: m.pos.x + 2, y: 0, z: m.pos.z }, velY: 0, grounded: true };
   bot.bot!.onSpawn(0);
   expect((match as unknown as { enterMount(c: Combatant): boolean }).enterMount(bot)).toBe(true);
-  const brain = bot.bot as unknown as { roamGoal: Vec3 | null };
+  const brain = bot.bot as unknown as Wheel;
   const r = { there: -1, outAt: -1, near: Infinity, onFoot: -1, hurt: 0 };
   for (let t = 0; t < TICK_RATE * seconds && r.onFoot < 0; t++) {
     brain.roamGoal = { ...goal };
+    each?.(t, brain, m);
     match.step();
     if (!bot.mount && r.outAt < 0) r.outAt = t / TICK_RATE;
     r.near = Math.min(r.near, horizontalDistance(m.pos, goal));
@@ -111,6 +114,19 @@ describe('a bot at the wheel with something in its way', () => {
     expect(r.outAt).toBeGreaterThan(2);
     expect(r.onFoot).toBeGreaterThan(0);
     expect(r.onFoot).toBeLessThan(11);
+  });
+
+  it('a driver whose own way has no room any more takes the one it has just found', () => {
+    // (Put on a way through the post after a second, a little shorter than the one round it: at its next look it kept to that and dropped the other.)
+    const [map, bend] = [yard('troop_buggy', [post(20, 62, 1)]), { x: 20, y: 0, z: 50 }];
+    let ways = 0;
+    const r = drive(map, 25, GOAL, (t, brain, m) => {
+      if (t === TICK_RATE) [brain.path, brain.pathIndex] = [[{ ...m.pos }, bend, { ...GOAL }], 1];
+      if (t > TICK_RATE && t < TICK_RATE * 3 && !brain.path.includes(bend)) ways++;
+    });
+    expect(ways).toBeGreaterThan(0);
+    expect(r.there).toBeGreaterThan(0);
+    expect(r.there).toBeLessThan(9);
   });
 
   it('a hovercraft on dry land goes round a wall it could only cross as the crow flies', () => {
