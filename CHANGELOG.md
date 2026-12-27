@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Juno, Rio, T-350 and Quartzanox have new paintings, each in a place of their own: a hangar, a neon street, a foundry and a crystal cave, in place of the same moon for all four.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
