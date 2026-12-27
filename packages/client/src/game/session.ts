@@ -93,7 +93,6 @@ import {
   type Vec3,
   type WeaponDefinition,
   sideShield,
-  SHIELD_ZONE,
   npcLookRole,
   type CreatureModel,
   OBJECTIVE_STATES,
@@ -239,6 +238,7 @@ import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawn
 import { uploadSpread } from './charWarmup.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
+import { blowKind, hitKind } from './hitKind.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
 import { NetTransport } from './netTransport.ts';
 import { HostPanel, type SetupView } from './hostPanel.ts';
@@ -320,6 +320,8 @@ import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
+import { grazeOf, lineClear } from '../audio/nearMiss.ts';
+import { Surroundings } from '../audio/surroundings.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
@@ -587,6 +589,8 @@ export class GameSession {
   /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
   roomEar: Vec3 | null = null;
   private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
+  /** What a gun outdoors echoes off, by place (audio/surroundings.ts). */
+  private readonly surroundings = new Surroundings((from, dir, max) => this.view.raycastLevel(from, dir, max));
   /** The day cycle's start hour (null: no cycle) and whether its bed is the night's now (null: no cycle). */
   private dayStart: number | null = null;
   private ambienceDark: boolean | null = null;
@@ -702,16 +706,15 @@ export class GameSession {
   /** (`hud`: whose shot it was. Split screen: a further player's own HUD, by the same rule.) */
   private hitFeedback(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, hud: Hud = this.hud): void {
     const target = hits.find((h): h is number => h !== null && h !== undefined);
-    if (target === undefined) return;
-    const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
-    // Under spawn protection (its shield takes the round, no damage): a ring, by shape and sound (GUNPLAY_SPEC §21).
-    // A round on a shield's face (zone 4: docs/GUNPLAY_SPEC.md "Shields that block") shows it too: it mostly didn't hurt.
-    const shield = hits.every((h, i) => h === null || h === undefined || this.shieldedSlots.has(h) || zones?.[i] === SHIELD_ZONE);
-    hud.hit(shield ? 'shield' : head ? 'head' : armor ? 'armor' : 'body');
+    // (One rule for the marker and the sound: hitKind.ts.)
+    const kind = hitKind(hits, zones, armor, this.guarded);
+    if (target === undefined || !kind) return;
+    hud.hit(kind);
     hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : hud.teamIndex(target));
   }
   /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them show the shield marker. */
   private shieldedSlots = new Set<number>();
+  private readonly guarded = (slot: number): boolean => this.shieldedSlots.has(slot);
   /** Held weapon, life and seat last frame: a change lets a toggled aim go. */
   private aimState = '';
   private outcome: 'victory' | 'defeat' | null = null;
@@ -1193,7 +1196,7 @@ export class GameSession {
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
     this.view.onRewindTick = (at, first) => this.sfx.rewindTick(at, first);
-    this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
+    this.sfx.shielded = this.guarded;
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
     this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
     if (testMode()) this.captions.log = [];
@@ -1685,6 +1688,11 @@ export class GameSession {
     // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
+    this.sfx.outsideAt = (at) => this.surroundings.at(at, performance.now());
+    // Near misses (audio/nearMiss.ts): whether the level lets a round come as far as somebody's head, and how flat one struck.
+    const level = (from: Vec3, dir: Vec3, max: number) => this.view.raycastLevel(from, dir, max);
+    this.sfx.clearLine = (from, to) => lineClear(level, from, to);
+    this.sfx.grazeAt = (from, to) => grazeOf(level, from, to);
     this.opts.audio.roomEcho = (_id, at) => {
       if (!at) return this.listenerRoom.size;
       // (Near the ear that hears it: on a shared screen, the nearest local player's.)
@@ -3375,6 +3383,7 @@ export class GameSession {
         this.ambienceDark = this.dayStart !== null ? cricketsAt(this.dayStart) : null;
         this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
         this.rooms.clear();
+        this.surroundings.clear(resolveBackdrop(loaded.map).scenery);
         this.listenerRoom.reset();
         for (const r of this.seatRooms) r.reset();
         if (typeof this.opts.audio.want === 'function') {
@@ -3910,8 +3919,8 @@ export class GameSession {
             const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b };
             this.eventFx.add(() => this.view.projectileLand(land), to, false);
           } else if (ev.e === 'melee') {
-            // (On a shield's face: the shield marker, as for a round.)
-            if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
+            // (On a shield's face, or on someone under spawn protection: the shield marker, as for a round.)
+            if (ev.s === this.slot && ev.hit !== null) this.hud.hit(blowKind(ev.hit, !!ev.bl, this.guarded));
             this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
@@ -4191,6 +4200,8 @@ export class GameSession {
             if (ev.s === this.slot) this.hud.showMessage('Your shield broke', 2);
           }
         }
+        // Your hits in this message, heard now that all of it is known (a kill says its own: hitCues.ts).
+        this.sfx.settle(performance.now());
         break;
       }
       case 'host':
