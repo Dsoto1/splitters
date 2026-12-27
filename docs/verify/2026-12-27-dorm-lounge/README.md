@@ -8,7 +8,11 @@
 - **A small fault next to it:** the end of a mulch bed outside sticks 4 cm through the wall into the recess's back corner, a brown crumb on the floor.
 - **The wider opening** shows the whole lounge from the corridor. It also opens it to fire: a third more lines of sight.
 
-**Nothing is changed on the map.** Both pictures at the right come from copies.
+**Placed on 27 December 2026 as step 96,** after the owner's yes (GPT's MASTER.md, "DORM-LOUNGE", 17:33 UTC): the recess is closed, the mulch bed 10 cm shorter, the 2 m doorway stays. One solid block more; starts, bots' ways and traps as before.
+
+![Before and as placed](sheet-placed.jpg)
+
+Below is the page as it stood before; its pictures at the right come from copies.
 
 ## 1. The recess behind the stair
 
@@ -35,7 +39,7 @@
 - one wall flush with the stair's side, 1.12 m wide, in the stair's own terrazzo: one solid block. The stair then simply reaches the wall, and no seam shows;
 - in the same step the bed outside 10 cm shorter at that end (`block_5ogyvj8jx5`).
 
-The step is ready: [draft-lounge-recess.json](../../map-briefs/st_johns/draft-lounge-recess.json), SEED=255. It takes the next free number when it is placed. Tried on a copy: these two things change, nothing else.
+The step: [steps-96-lounge-recess.json](../../map-briefs/st_johns/steps-96-lounge-recess.json), SEED=255. Tried on a copy: these two things change, nothing else.
 
 ## 2. The way into the lounge
 
