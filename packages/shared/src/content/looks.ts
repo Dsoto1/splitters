@@ -142,6 +142,11 @@ export interface GripTune {
   /** How far each hand closes, as a share of its measured curl (1 unless set; up to 1.6). */
   curlR?: number;
   curlL?: number;
+  /**
+   * First person, long gun: how much of the support hand's turn its forearm takes (0–1; 0.4 unless set). A bare forearm
+   * whose skin follows the hand far up its length opens lengthwise at 0.4 as the arm swings, the gun showing through.
+   */
+  forearmL?: number;
   /** The support hand's point on a pistol / on a long gun's handguard, moved by this much. */
   supportPistol?: [number, number, number];
   supportLong?: [number, number, number];
