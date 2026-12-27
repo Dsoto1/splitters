@@ -1,0 +1,132 @@
+diff --git a/content/kitprops/wall.json b/content/kitprops/wall.json
+index 793f48d97..d4aee47db 100644
+--- a/content/kitprops/wall.json
++++ b/content/kitprops/wall.json
+@@ -657,6 +657,20 @@
+           "look": {
+             "stone": "#c9b990"
+           }
++        },
++        {
++          "index": 2,
++          "name": "gateway",
++          "seed": 59902,
++          "look": {
++            "iron": "#1f2123",
++            "plate": "#2a2d30",
++            "gilt": "#d0a544"
++          },
++          "set": {
++            "shape": "gateway",
++            "words": "PARADE FIELD"
++          }
+         }
+       ]
+     },
+diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
+index 757e84c3e..f73021c28 100644
+--- a/tools/content/kit/campus.mjs
++++ b/tools/content/kit/campus.mjs
+@@ -1260,6 +1260,82 @@ export function crestMesh(seed, size, g, look, level) {
+   return m;
+ }
+ 
++// >>> field gateway sign (DRAFT, on a copy only)
++/** Capital letters of straight strokes and cut corners, in a cell 4 wide and 6 high: lists of [x0, y0, x1, y1]. */
++const IRON_LETTERS = {
++  P: [[0, 0, 0, 6], [0, 6, 2.6, 6], [2.6, 6, 3.6, 5.2], [3.6, 5.2, 3.6, 3.8], [3.6, 3.8, 2.6, 3], [2.6, 3, 0, 3]],
++  A: [[0, 0, 1.9, 6], [1.9, 6, 3.8, 0], [0.75, 2.1, 3.05, 2.1]],
++  R: [[0, 0, 0, 6], [0, 6, 2.6, 6], [2.6, 6, 3.6, 5.2], [3.6, 5.2, 3.6, 3.9], [3.6, 3.9, 2.6, 3.1], [2.6, 3.1, 0, 3.1], [1.9, 3.1, 3.7, 0]],
++  D: [[0, 0, 0, 6], [0, 6, 2.2, 6], [2.2, 6, 3.7, 4.6], [3.7, 4.6, 3.7, 1.4], [3.7, 1.4, 2.2, 0], [2.2, 0, 0, 0]],
++  E: [[0, 0, 0, 6], [0, 6, 3.4, 6], [0, 3.1, 2.7, 3.1], [0, 0, 3.4, 0]],
++  F: [[0, 0, 0, 6], [0, 6, 3.4, 6], [0, 3.1, 2.7, 3.1]],
++  I: [[1.8, 0, 1.8, 6]],
++  L: [[0, 0, 0, 6], [0, 0, 3.2, 0]],
++};
++
++/**
++ * An arched iron sign over a gateway (`shape: "gateway"`): two iron rails on one bow between the gateway's piers, a dark
++ * plate between them with gilt letters on both faces, our own crest on its middle. `half`: the bow's reach, `foot` the
++ * height of its lower ends, `rise` how much higher its middle is, `deep` the band between the rails. The words are the
++ * game's own name for the place. Nothing glows. Collides as nothing: the piers are the map's own.
++ */
++export function gatewaySignMesh(seed, size, g, look, level) {
++  const m = new Mesh();
++  const [half, foot, rise, deep] = [g.half ?? 2.1, g.foot ?? 2.35, g.rise ?? 0.43, g.deep ?? 0.38];
++  const iron = hex(look.iron ?? '#1f2123');
++  const plate = hex(look.plate ?? '#2a2d30');
++  const gilt = hex(look.gilt ?? '#d0a544');
++  const R = (half * half + rise * rise) / (2 * rise);
++  const cy = foot + rise - R;
++  const A = Math.asin(half / R);
++  const n = level === 0 ? 18 : level === 1 ? 8 : 3;
++  const at = (r, t) => [r * Math.sin(t), cy + r * Math.cos(t)];
++  const T = Array.from({ length: n + 1 }, (_, i) => -A + (2 * A * i) / n);
++  // (From far away only the plate and the crest are drawn: the rails are thinner than a point there.)
++  if (level < 2) for (const r of [R, R + deep]) for (let i = 0; i < n; i++) bar(m, [...at(r, T[i]), 0], [...at(r, T[i + 1]), 0], r === R ? 0.07 : 0.06, iron);
++  for (const dir of [1, -1]) for (let i = 0; i < n; i++) quadN(m, [...at(R, T[i]), dir * 0.012], [...at(R, T[i + 1]), dir * 0.012], [...at(R + deep, T[i + 1]), dir * 0.012], [...at(R + deep, T[i]), dir * 0.012], [0, 0, dir], plate);
++  if (level < 2) {
++    // The letters stand along the bow, each upright on it, the same way round on both faces.
++    const words = g.words ?? 'PARADE FIELD';
++    const pitch = ((R + deep / 2) * 2 * A * 0.9) / words.length;
++    const [w, h] = [pitch * 0.66, deep * 0.58];
++    const [sx, sy] = [w / 3.8, h / 6];
++    const t = 0.036;
++    for (const dir of [1, -1]) [...words].forEach((ch, k) => {
++      const mid = ((k - (words.length - 1) / 2) * pitch) / (R + deep / 2);
++      // (Seen from its own side the reading runs to the right: +x lies to the left of who faces the +z side.)
++      const a = -dir * mid;
++      const put = (x, y) => {
++        const u = -dir * (x * sx - w / 2);
++        const v = R + deep / 2 - h / 2 + y * sy;
++        return [v * Math.sin(a) + u * Math.cos(a), cy + v * Math.cos(a) - u * Math.sin(a), dir * 0.02];
++      };
++      for (const [x0, y0, x1, y1] of IRON_LETTERS[ch] ?? []) {
++        const [p, q] = [put(x0, y0), put(x1, y1)];
++        const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
++        const e = [((q[0] - p[0]) / L) * (t / 2), ((q[1] - p[1]) / L) * (t / 2)];
++        quadN(m, [p[0] - e[0] - e[1], p[1] - e[1] + e[0], p[2]], [q[0] + e[0] - e[1], q[1] + e[1] + e[0], q[2]], [q[0] + e[0] + e[1], q[1] + e[1] - e[0], q[2]], [p[0] - e[0] + e[1], p[1] - e[1] - e[0], p[2]], [0, 0, dir], gilt);
++      }
++    });
++  }
++  // Our crest on the bow's middle, on both faces of one iron plate.
++  if (level >= 2) {
++    // One dark board on the bow's middle.
++    const y = foot + rise + deep + 0.02;
++    box(m, [-0.23, y, -0.03], [0.23, y + 0.5, 0.03], () => iron, ['ny']);
++    return m;
++  }
++  const c = crestMesh(seed, [0.42, 0.5, 0.06], { form: 'wall' }, { board: look.iron ?? '#1f2123' }, level);
++  const top = foot + rise + deep + 0.02;
++  for (const dir of [1, -1]) {
++    const o = m.vertexCount;
++    for (let i = 0; i < c.P.length; i += 3) m.vertex([dir * c.P[i], c.P[i + 1] + top, dir * (c.P[i + 2] + 0.03)], [dir * c.N[i], c.N[i + 1], dir * c.N[i + 2]], [0, 0], [c.C[i], c.C[i + 1], c.C[i + 2]]);
++    for (let i = 0; i < c.I.length; i++) m.I.push(c.I[i] + o);
++  }
++  return m;
++}
++// <<< field gateway sign
++
+ // ---------------------------------------------------------------- the trophy case
+ 
+ /**
+diff --git a/tools/content/kit/library.mjs b/tools/content/kit/library.mjs
+index 5a3a78ab0..58dfa578b 100644
+--- a/tools/content/kit/library.mjs
++++ b/tools/content/kit/library.mjs
+@@ -14,6 +14,7 @@
+ 
+ import { rng } from '../env/rng.mjs';
+ import { Mesh, bar, box, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
++import { gatewaySignMesh } from './campus.mjs';
+ 
+ const TAU = Math.PI * 2;
+ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+@@ -868,6 +869,7 @@ export function leadedMesh(seed, size, g, look, level) {
+  * it stands in gives the piers (a wall stepped to stay inside the band).
+  */
+ export function parabolaArchMesh(seed, size, g, look, level) {
++  if (g.shape === 'gateway') return gatewaySignMesh(seed, size, g, look, level);
+   const [w, h, d] = size;
+   const m = new Mesh();
+   const stone = hex(look.stone ?? '#d6d0c0');

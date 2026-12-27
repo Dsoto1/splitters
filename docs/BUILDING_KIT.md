@@ -612,6 +612,11 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     take the role instead, so every copy wears its style's material for it, and a change of style restyles them. A
     tint is part of the material (the same material tinted is another line); a block that takes a role leaves its tint
     to the role. Paint on one part of one copy (Paint, "This surface only") still wins over the role on that copy.
+  - **Props in it** lists each kind of prop the piece is made of with its number. Choose what to put in its place, how
+    large and turned how, and **Replace in every copy**: each of them (or only the ticked ones) becomes the other prop
+    where it stands. **Replace all** on a prop's own card does the same for the props that stand on the map by
+    themselves; it doesn't reach into set pieces. Both have the size **Fit inside**: nowhere larger than the old prop,
+    so ways and cover stay as they were (`replacePiecePropsCommand`; the rules of both: `operations.ts` `propSwap`).
   - **Option from ticked parts**: name it (Ornament if left empty) and **Make option**: the ticked parts go under a new
     option of the piece, **On** by default, so every copy keeps its look and each copy's **Options** row can switch the
     group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file

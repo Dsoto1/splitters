@@ -12,7 +12,7 @@ import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/ziplin
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { topAt, type Aabb, type OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
-import { hypot } from '../math.ts';
+import { horizontalDistance, hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
 import { knownNavIssue } from './auditKnown.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
@@ -115,6 +115,8 @@ const MAX_NODES = 65535;
 /** Polygons a route may cross, and corners its straight path may have. */
 const MAX_PATH_POLYS = 8192;
 const MAX_CORNERS = 1024;
+/** Points this far apart (m) along the legs of a way between closed places, to pull it tight by (wayBetween). */
+const WAY_STEP = 4;
 /** How far round a cut-off bot to look for walkable places that do route to its goal (m). */
 const ESCAPE_REACH = 14;
 /**
@@ -135,6 +137,8 @@ export const ESCAPE_RISE = 1.4;
 const HOP_REACH = 3;
 /** What one tick gives a search for such a hop (stepHops), in about 10 microseconds. */
 const HOP_WORK = 50;
+/** Where to each side (m, x and z) of a body on a plate or a post, right over the ground it wants down to, a way off it is looked for (wayOnto). */
+const STEPS_OFF = [0.9, 1.5].flatMap((r) => [[0, r], [r, 0], [0, -r], [-r, 0], [r * Math.SQRT1_2, r * Math.SQRT1_2], [r * Math.SQRT1_2, -r * Math.SQRT1_2], [-r * Math.SQRT1_2, -r * Math.SQRT1_2], [-r * Math.SQRT1_2, r * Math.SQRT1_2]] as const);
 
 /**
  * The navmesh as a graph (NavWorld.graph): polygons by index (Detour's ref = base + index), ground ones (type 0) and
@@ -915,9 +919,10 @@ export class NavWorld {
   /**
    * findPath with the ground within each of `discs` closed for this one search (an enemy's mines): the shortest way that
    * keeps off every polygon that comes that near one; where that finds none, the way between the discs inside those
-   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it.
+   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it. `between` false: not
+   * that second search, up to 30 ms on a big map (null then means none found, not that there is none).
    */
-  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false): Vec3[] | null {
+  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false, between = true): Vec3[] | null {
     const ext = { x: 2, y: 3, z: 2 };
     const s = this.query.findNearestPoly(a, { halfExtents: ext }).nearestRef;
     const e = this.query.findNearestPoly(b, { halfExtents: ext }).nearestRef;
@@ -939,7 +944,8 @@ export class NavWorld {
       this.closedKey = '';
       for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
     }
-    return p && outside(p, discs) ? p : this.wayBetween(a, b, discs, shut, open, agile, tall);
+    if (p && outside(p, discs)) return p;
+    return between ? this.wayBetween(a, b, discs, shut, open, agile, tall) : null;
   }
 
   /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
@@ -954,20 +960,39 @@ export class NavWorld {
     const way = clearWay(g, s.nearestRef - g.base, { ...s.nearestPoint }, e.nearestRef - g.base, { ...e.nearestPoint }, discs, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
     if (!way) return null;
     const filter = this.filterFor(shut, open, agile, tall);
-    const out = [way[0]!];
-    for (let i = 0; i < way.length - 1; ) {
-      const from = way[i]!;
+    const straight = (from: Vec3, to: Vec3): boolean => {
+      if (Math.abs(to.y - from.y) >= 6 || !outside([from, to], discs)) return false;
       const ref = this.query.findNearestPoly(from, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
-      let j = i + 1;
-      while (ref.success && ref.nearestRef && j + 1 < way.length && Math.abs(way[j + 1]!.y - from.y) < 6 && outside([from, way[j + 1]!], discs)) {
-        const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, way[j + 1]!, { filter });
-        if (!hit.success || hit.t < 1) break;
-        j++;
+      if (!ref.success || !ref.nearestRef) return false;
+      const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, to, { filter });
+      return hit.success && hit.t >= 1;
+    };
+    const cut = (p: readonly Vec3[]): Vec3[] => {
+      const out = [p[0]!];
+      for (let i = 0; i < p.length - 1; ) {
+        let j = i + 1;
+        while (j + 1 < p.length && straight(p[i]!, p[j + 1]!)) j++;
+        out.push(p[j]!);
+        i = j;
       }
-      out.push(way[j]!);
-      i = j;
-    }
-    return out;
+      return out;
+    };
+    // (Over wide open ground a step from one polygon to the next is taken at the middle of their edge, tens of metres out
+    // of the way: so cut once more from each end, over points along the legs.)
+    const dotted = (p: readonly Vec3[]): Vec3[] =>
+      p.flatMap((from, i) => {
+        const to = p[i + 1];
+        const n = to ? Math.floor(horizontalDistance(from, to) / WAY_STEP) : 0;
+        if (!to || n < 2 || !straight(from, to)) return [from];
+        const on = Array.from({ length: n - 1 }, (_, k) => {
+          const f = (k + 1) / n;
+          const at = { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, z: from.z + (to.z - from.z) * f };
+          return this.query.findNearestPoly(at, { halfExtents: { x: 0.3, y: 3, z: 0.3 } });
+        });
+        return [from, ...on.filter((o) => o.success && o.nearestRef).map((o) => ({ ...o.nearestPoint }))];
+      });
+    const forth = cut(dotted(cut(way)));
+    return cut(dotted(forth).reverse()).reverse();
   }
 
   /** While findPathClear searches: what is closed, for the routes known not to exist. */
@@ -1783,20 +1808,26 @@ export class NavWorld {
 
   /**
    * Off the navmesh (pushed or fallen onto ground it doesn't cover, a narrow ledge, spawned badly): the nearest place
-   * on it to walk to, level or below (a body can step or drop down, not climb), within a few metres, one that leads to the
+   * on it to walk to, level or below (a body can step or drop down), within a few metres, one that leads to the
    * main area before one that doesn't (a pit, the bed of a sea); null when `p` is on the navmesh (stands), or nothing is near.
+   * With `body` (whether there is room for the whole of it all the way, crossable.ts bodyCrosses), also:
+   * - a step off what it stands on, where the nearest ground is right under that (the corner of a plate on Riot Junction's
+   *   walkway: its way was straight down through it);
+   * - up onto a ledge no higher than `climb` (the mantle's reach), where nothing lies level or close below: the strip
+   *   outside Verdant Ziggurat's wall, 1.5 m under the gaps in it.
    */
-  wayOnto(p: Vec3, clear?: (a: Vec3, b: Vec3) => boolean): Vec3 | null {
+  wayOnto(p: Vec3, clear?: (a: Vec3, b: Vec3) => boolean, body?: (a: Vec3, b: Vec3) => boolean, climb = 0): Vec3 | null {
     if (this.stands(p, clear)) return null;
     const toMain = this.toMainNow();
     const base = this.graph().base;
+    const free = clear && body ? (q: Vec3) => clear(p, q) && body(p, q) : clear && ((q: Vec3) => clear(p, q));
     // Close by first; then further and further down (a cliff face or a ledge high over the ground: off it, down).
     for (const [r, down] of [
       [6, 6],
       [12, 30],
       [24, 60],
     ] as const) {
-      if (!clear) {
+      if (!free) {
         const hit = this.query.findNearestPoly({ x: p.x, y: p.y - down / 2 + 0.3, z: p.z }, { halfExtents: { x: r, y: down / 2 + 0.3, z: r } });
         if (hit.success && hit.nearestRef && hit.nearestPoint.y < p.y + 0.6) return { ...hit.nearestPoint };
         continue;
@@ -1810,11 +1841,36 @@ export class NavWorld {
         const c = this.query.closestPointOnPoly(ref, p);
         if (!c.success || c.closestPoint.y >= p.y + 0.6) continue;
         const pt = { x: c.closestPoint.x, y: c.closestPoint.y, z: c.closestPoint.z };
-        (toMain[ref - base] ? home : other).push({ q: pt, d: hypot(pt.x - p.x, pt.z - p.z) + (p.y - pt.y) * 0.5 });
+        const to = toMain[ref - base] ? home : other;
+        to.push({ q: pt, d: hypot(pt.x - p.x, pt.z - p.z) + (p.y - pt.y) * 0.5 });
+        // Right under it, or nearly: also a step or two off to each side.
+        if (!body || p.y - pt.y < OWN_LEVEL || hypot(pt.x - p.x, pt.z - p.z) > 1) continue;
+        for (const [dx, dz] of STEPS_OFF) {
+          const s = this.query.closestPointOnPoly(ref, { x: p.x + dx, y: pt.y, z: p.z + dz });
+          const side = s.closestPoint;
+          if (!s.success || hypot(side.x - p.x - dx, side.z - p.z - dz) > 0.2 || side.y >= p.y + 0.6) continue;
+          to.push({ q: { x: side.x, y: side.y, z: side.z }, d: hypot(dx, dz) + (p.y - side.y) * 0.5 });
+        }
+      }
+      if (r < 12 && climb > 0.6) {
+        // (After what lies level or close below.)
+        const over = this.query.queryPolygons({ x: p.x, y: p.y + (0.6 + climb) / 2, z: p.z }, { x: r, y: (climb - 0.6) / 2, z: r }, { maxPolys: 256 });
+        const ledges: typeof home = [];
+        for (const ref of over.success ? over.polyRefs : []) {
+          const c = toMain[ref - base] ? this.query.closestPointOnPoly(ref, p) : null;
+          if (!c?.success || c.closestPoint.y < p.y + 0.6 || c.closestPoint.y > p.y + climb) continue;
+          const pt = { x: c.closestPoint.x, y: c.closestPoint.y, z: c.closestPoint.z };
+          ledges.push({ q: pt, d: hypot(pt.x - p.x, pt.z - p.z) });
+        }
+        other.sort((a, b) => a.d - b.d || a.q.x - b.q.x || a.q.z - b.q.z);
+        ledges.sort((a, b) => a.d - b.d || a.q.x - b.q.x || a.q.z - b.q.z);
+        home.sort((a, b) => a.d - b.d || a.q.x - b.q.x || a.q.z - b.q.z);
+        for (const { q: pt } of [...home.slice(0, 32), ...ledges.slice(0, 12), ...other.slice(0, 32)]) if (free(pt)) return pt;
+        continue;
       }
       for (const list of [home, other]) {
         list.sort((a, b) => a.d - b.d || a.q.x - b.q.x || a.q.z - b.q.z);
-        for (const { q: pt } of list.slice(0, 12)) if (clear(p, pt)) return pt;
+        for (const { q: pt } of list.slice(0, body ? 32 : 12)) if (free(pt)) return pt;
       }
     }
     return null;

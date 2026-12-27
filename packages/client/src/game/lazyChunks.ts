@@ -11,15 +11,14 @@
  *
  * Session code imports these instead of writing `import()` itself; types still come from `typeof import(...)`.
  */
-import { styleRetry, type StyleDocument } from './styleRetry.ts';
+import { pageStyles } from './styleRetry.ts';
 
-// (M01-css-retry) A stylesheet that failed once is asked for again before the next load: styleRetry.ts. One record for
-// the page, made when this module loads; none without a document (tests that import session code).
-const styles = typeof document === 'undefined' ? null : styleRetry(document as unknown as StyleDocument);
-
-/** A chunk's load, after the swap of its own stylesheet if that failed (at once when it hasn't); `chunk` is its name. */
+/**
+ * A chunk's load, after the swap of its own stylesheet if that failed (at once when it hasn't); `chunk` is its name.
+ * (M01-css-retry: a stylesheet that failed once is asked for again before the next load, styleRetry.ts.)
+ */
 const afterStyles = <T>(chunk: string, load: () => Promise<T>): Promise<T> => {
-  const ready = styles?.retry([chunk]);
+  const ready = pageStyles?.retry([chunk]);
   return ready ? ready.then(load) : load();
 };
 

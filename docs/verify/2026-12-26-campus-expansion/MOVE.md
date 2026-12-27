@@ -82,7 +82,7 @@ Checked again at 21:33 UTC with four seeds each; all four seeds gave the same. *
 | Stood still for more than 20 s at the tower | twice | never |
 
 - **Bots seldom come here on either map,** so the matches say little about the crossing. Those who came got through.
-- **Team matches had fewer kills after the move:** 121 a match instead of 140 (ten seeds, lower in nine). I can't tie it to the course: the missing ones are in the middle of the campus, 100 m and more from both places, where bots spent 9 % less time; near the new place 4 fell, 3 before. It may be chance (about one in fifteen); worth a look when the next matches are run.
+- **Team matches had fewer kills after the move:** 121 a match instead of 140 (ten seeds, lower in nine). I can't tie it to the course: the missing ones are in the middle of the campus, 100 m and more from both places, where bots spent 9 % less time; near the new place 4 fell, 3 before. It was chance: played again on newer bot code, the same ten seeds gave 128 a match before the move and 128 after it ([the three states side by side](README.md#team-matches-ten-seeds-three-states)).
 
 ## Looked at
 
