@@ -37168,6 +37168,9 @@ async function partyFlow(browser) {
     const theirs = await friend.evaluate(() => document.getElementById('pause-invite-link')?.value ?? '');
     check(theirs.includes(link.match(/join=[A-Z0-9]{6}/)[0]) && theirs.includes(link.match(/party=[A-Za-z0-9]+/)[0]), `the friend's pause menu offers the same invite (${theirs})`);
     // The match ends: both vote for the same map; the party travels there together.
+    // (Nobody has touched the friend's page since it came in. Where 90 s of play have gone by, as on a slow runner, the
+    // match has set them away, and the board marks "Friend (away)": 107 s and more in CI run 52029872134, first try.)
+    await hereAgain(friend, [host]);
     await sim(host, (m) => {
       m.endMatch();
       m.holdIntermission(m.tick + 60 * 300);
