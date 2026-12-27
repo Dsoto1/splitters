@@ -163,6 +163,12 @@ describe('never on its own', () => {
     expect(ownNearest(view({ mounts: [jeep(v(6, 0), 2)] }), chest)).toBeCloseTo(5, 1);
     expect(ownNearest(view({ mounts: [jeep(v(6, 0), 9)] }), chest)).toBeCloseTo(40);
     expect(ownNearest(view({ mines: [{ id: 1, pos: v(0, 3), reach: 1, armed: true, ours: true, shootable: true, lifts: false }] }), chest)).toBeLessThan(3.3);
+    // One of its own on its way there: counted where it will be when the orb is.
+    const coming = { ...jeep(v(0, -20), 2), speed: 15 };
+    expect(ownNearest(view({ mounts: [coming] }), chest)).toBeGreaterThan(15);
+    expect(ownNearest(view({ mounts: [coming] }), chest, 1.2)).toBeLessThan(4);
+    expect(ownNearest(view({ mounts: [coming] }), chest, 3), 'it drives past in that time').toBeLessThan(4);
+    expect(ownNearest(view({ mounts: [{ ...coming, reversing: true }] }), chest, 1.2)).toBeGreaterThan(15);
     expect(empCharge(EMP, 40)).toEqual({ ticks: 36, radius: 6 });
     expect(empCharge(EMP, 5.5)!.radius).toBeCloseTo(4.5, 1);
     expect(empCharge(EMP, 3.9)).toBeNull();

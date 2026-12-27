@@ -19,7 +19,7 @@ import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFir
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
-import { EmpUse, quitsDeadGun } from './empUse.ts';
+import { EmpUse, quitsDeadGun, vehicleAhead } from './empUse.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
 import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
 import type { SightCache } from './sight.ts';
@@ -6147,6 +6147,15 @@ export class BotBrain {
     const m = this.targetMount;
     if (!def || !m || m.kind !== 'vehicle' || t.slot !== this.targetSlot || !(antiVehicle(def) || def.projectile?.emp)) return t.pos;
     const h = this.hullAim;
+    if (def.projectile?.emp) {
+      // (The aim model leads by part of the flight itself: here the rest of it.)
+      const eye = this.eyeAt;
+      const p = vehicleAhead(m, eye, (distance(eye, m.pos) / def.projectile.speed) * (0.65 - 0.5 * this.difficulty.aim.prediction));
+      h.x = p.x;
+      h.y = p.y - STANCES[2].height * 0.6 * (t.size ?? 1);
+      h.z = p.z;
+      return h;
+    }
     h.x = m.pos.x;
     h.y = m.pos.y + (m.half?.[1] ?? 0.8) - STANCES[2].height * 0.6 * (t.size ?? 1);
     h.z = m.pos.z;

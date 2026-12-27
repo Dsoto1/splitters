@@ -53,7 +53,7 @@ const GROUP_MIN = 14;
 /** How far off it tries. */
 const RANGE = { vehicle: 45, turret: 60, group: 35 };
 /** A vehicle that is further than this along (m) when the orb gets there is out of reach. */
-const LEAD_MAX = 16;
+const LEAD_MAX = 12;
 /** Kept between a burst and whatever of its own must not be caught (m). */
 const SPARE = 1;
 /** Off for longer than this still (ticks): stopped already. */
@@ -74,8 +74,8 @@ const mountReach = (m: MountView, at: Vec3): number => {
   return distance(at, { x: m.pos.x, y: m.pos.y + h[1], z: m.pos.z }) - Math.min(h[0], h[2]);
 };
 
-/** How far (m) from `at` the nearest thing of the bot's own is that a burst there would hit: itself, its side's crewed or automatic mounts, its armed mines (and teammates, with friendly fire on). */
-export function ownNearest(view: EmpView, at: Vec3): number {
+/** How far (m) from `at` the nearest thing of the bot's own is that a burst there would hit: itself, its side's crewed or automatic mounts, its armed mines (and teammates, with friendly fire on). `flight`: the orb gets there in that many seconds, and its side's vehicles drive on meanwhile. */
+export function ownNearest(view: EmpView, at: Vec3, flight = 0): number {
   const me = view.self;
   const chest = (p: Vec3) => ({ x: p.x, y: p.y + 1.1, z: p.z });
   let near = distance(at, chest(me.pos));
@@ -84,7 +84,15 @@ export function ownNearest(view: EmpView, at: Vec3): number {
     if (!m.alive) continue;
     // (An automatic turret that isn't among its enemies is its own side's, or one it knows nothing of: spared too.)
     const own = m.kind === 'sentry' ? !view.others.some((o) => o.object && horizontalDistance(o.pos, m.pos) < 0.1) : m.seats.some((s) => s.by !== undefined && mine(s.by));
-    if (own) near = Math.min(near, mountReach(m, at));
+    if (!own) continue;
+    near = Math.min(near, mountReach(m, at));
+    // (Every 2 m of its way; it may turn, so the further it drives the less sure.)
+    const way = (m.speed ?? 0) * flight;
+    const back = m.reversing ? -1 : 1;
+    for (let d = Math.min(2, way); d > 0 && d <= way; d = d < way ? Math.min(way, d + 2) : Infinity) {
+      const there = { x: m.pos.x + Math.sin(m.yaw) * d * back, y: m.pos.y, z: m.pos.z + Math.cos(m.yaw) * d * back };
+      near = Math.min(near, mountReach({ ...m, pos: there }, at) - d * 0.15);
+    }
   }
   for (const m of view.mines ?? []) if (m.ours && m.armed) near = Math.min(near, distance(at, m.pos));
   if (view.friendlyFire) for (const a of view.allies ?? []) if (a.alive && a.slot !== me.slot) near = Math.min(near, distance(at, chest(a.pos)));
@@ -97,6 +105,15 @@ export function empCharge(def: WeaponDefinition, near: number): { ticks: number;
   const reach = (t: number) => chargedEmp(def, t).emp!.radius;
   for (let t = max; t >= 1; t--) if (reach(t) + SPARE <= near) return { ticks: t, radius: reach(t) };
   return null;
+}
+
+/**
+ * Where `m` will be in `flight` s as it drives now, at its wheels: aimed there, an orb that misses the hull bursts on the
+ * ground beside it, where its reach still catches it (at the hull's middle it flew on past). One well overhead: its middle.
+ */
+export function vehicleAhead(m: MountView, eye: Vec3, flight: number): Vec3 {
+  const on = (m.speed ?? 0) * (m.reversing ? -1 : 1) * flight;
+  return { x: m.pos.x + Math.sin(m.yaw) * on, y: m.pos.y + (m.pos.y > eye.y ? (m.half?.[1] ?? 0.8) : 0.1), z: m.pos.z + Math.cos(m.yaw) * on };
 }
 
 /** What is worth an EMP now, of the enemy it is fighting (`target`, in `mount` if it is in something) and the others it sees (`seen`). */
@@ -113,7 +130,7 @@ export function empWorth(view: EmpView, eye: Vec3, def: WeaponDefinition, target
     why = m.kind === 'vehicle' ? 'vehicle' : 'turret';
     if (dist > RANGE[why] || (dist / speed) * (m.speed ?? 0) > LEAD_MAX) return null;
     key = m.index;
-    at = { x: m.pos.x, y: m.pos.y + (m.half?.[1] ?? 0.8), z: m.pos.z };
+    at = why === 'vehicle' ? vehicleAhead(m, eye, dist / speed) : { x: m.pos.x, y: m.pos.y + (m.half?.[1] ?? 0.8), z: m.pos.z };
     wide = Math.max(0.5, Math.min(m.half?.[0] ?? 0.5, m.half?.[2] ?? 0.5));
   } else {
     if (pressed || dist < GROUP_MIN || dist > RANGE.group) return null;
@@ -125,7 +142,7 @@ export function empWorth(view: EmpView, eye: Vec3, def: WeaponDefinition, target
     at = { x: target.pos.x, y: target.pos.y + 1.1, z: target.pos.z };
     wide = 0.4;
   }
-  const c = empCharge(def, ownNearest(view, at));
+  const c = empCharge(def, ownNearest(view, at, dist / speed));
   return c && { why, key, at, wide, ...c };
 }
 
@@ -210,7 +227,7 @@ export class EmpUse {
     // (Held longer than it meant to: the burst is as wide as the charge by now.)
     const wide = chargedEmp(def, this.charged).emp!.radius;
     // (Short of it, behind a wall or a post, it does nothing; led ahead of something moving, the two are apart.)
-    return d - to < p.radius * 0.6 && ownNearest(view, at) >= wide + SPARE / 2;
+    return d - to < p.radius * 0.6 && ownNearest(view, at, to / def.projectile!.speed) >= wide + SPARE / 2;
   }
 }
 
