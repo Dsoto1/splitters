@@ -66,6 +66,16 @@ const ordered = (slots: Iterable<SurfaceSlot>): SurfaceSlot[] => {
   return SURFACE_SLOTS.filter((s) => set.has(s));
 };
 
+/**
+ * The surfaces of one of a map's tiles that anything shows, as it stands by itself (its walls, room options and upper
+ * floors as they are), in SURFACE_SLOTS order: what its card in MapMaker offers paint for. Paint on any other of its
+ * slots is on nothing: a platform has no walls, a room without pillars no "Pillar, cover or step".
+ */
+export function tileSlots(map: MapDocument, tile: TilePlacement): SurfaceSlot[] {
+  const alone: MapDocument = { ...map, classicStructure: { ...map.classicStructure, tiles: [tile] }, entities: [], setPieces: [], terrain: null };
+  return ordered(drawnSlots(alone).get(tile.id) ?? []);
+}
+
 /** The look one slot of a drawn piece shows (a tile's surface, or a block's own material, else the theme's for that face). */
 function lookOf(map: Themed, piece: TilePlacement | Block, slot: SurfaceSlot): ResolvedStyle {
   if ('tile' in piece) return resolveSurface(map as MapDocument, piece, slot);

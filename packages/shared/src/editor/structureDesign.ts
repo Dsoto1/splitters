@@ -9,7 +9,7 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, madeAnew, mergeCommand, onGroundOutside, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
+import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, madeAnew, mergeCommand, onGroundOutside, mapThingsRaised, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
@@ -414,6 +414,13 @@ const onPlinth = (p: SetPiecePlacement, was: SetPieceDefinition, now: Built): Se
   return rise ? seatAt(p, structureDatum(p) + rise) : p;
 };
 
+/** What stands in those copies on the map, up or down with their floors where the plinth is another (mapThingsRaised). */
+const onPlinthToo = (map: MapDocument, was: SetPieceDefinition, now: Built, before: readonly SetPiecePlacement[], after: readonly SetPiecePlacement[]): EditCommand[] => {
+  if (!isBuilding(was) || plinthOf(was) === plinthOf(now)) return [];
+  const things = mapThingsRaised(map, before.map((placement, i) => ({ b: { placement, def: was }, rise: structureDatum(after[i]!) - structureDatum(placement) })));
+  return things ? [things] : [];
+};
+
 /**
  * Save (section 3): the designed structure as definition `id` (its name, its rev one more than `prev`'s, the thumbnail
  * angle), put in the map's `setPieceDefs` in place of `prev` (whose copies, if its id was another, move to `id`), and
@@ -449,7 +456,7 @@ export function saveStructureCommand(
     const restyled = (building.style ?? null) !== (held.building.style ?? null);
     const roles = SET_PIECE_ROLES.filter((r) => JSON.stringify(building.roles?.[r] ?? null) !== JSON.stringify(held.building.roles?.[r] ?? null));
     const after = held.copies.map((p) => reseated(map.terrain, { ...onPlinth(copyInPlace(ownLookOff(p, restyled, roles), was, def, opts.moved), was, def), piece: def.id }, def));
-    commands.push({ kind: 'updateSetPieces', before: copies, after });
+    commands.push({ kind: 'updateSetPieces', before: copies, after }, ...onPlinthToo(map, was, def, copies, after));
   }
   const looks = mapLooksCommand(map, { setPieces: map.setPieces, setPieceDefs: defsAfter }, opts.looks);
   if (looks && 'error' in looks) throw new Error(looks.error);
@@ -478,7 +485,10 @@ export function updateStructureCommand(map: MapDocument, from: Built, looks: Ite
     held.building === from.building ? from : ({ ...from, ...buildingDefinition(from.id, from.displayName, madeAnew(from, held.building)), family: from.family, category: from.category, packs: from.packs, ...(from.roles ? { roles: from.roles } : {}) } as Built);
   const defsAfter = defsBefore!.map((d) => (d.id === from.id ? next : d));
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
-  if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: held.copies.map((p) => reseated(map.terrain, onPlinth(copyInPlace(p, was, next), was, next), next)) });
+  if (copies.length) {
+    const after = held.copies.map((p) => reseated(map.terrain, onPlinth(copyInPlace(p, was, next), was, next), next));
+    commands.push({ kind: 'updateSetPieces', before: copies, after }, ...onPlinthToo(map, was, next, copies, after));
+  }
   const brought = bringLooksCommand(map, from, looks);
   if (brought && 'error' in brought) return brought;
   if (brought) commands.push(brought);
