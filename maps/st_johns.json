@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ojnqlt32kshzt5ip",
-      "revision": 167,
-      "contentHash": "sha256:1f4711a08b3e2d6ca1c598588068e531bba0d4564ab523ca3b7ac40cd4618b6a",
+      "versionId": "v_d55bffyawn7ojeke",
+      "revision": 168,
+      "contentHash": "sha256:503dfd9048504c9f1d815e2d49d30f8d963189ad4ddda9a8ecebdee4007f7bd6",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T06:48:40.397Z"
+      "releasedAt": "2026-12-27T11:52:25.132Z"
     },
     "category": "modern"
   },
@@ -346,20 +346,6 @@
       "health": 120
     },
     {
-      "id": "prop_069",
-      "position": [
-        -130.951,
-        -0.74,
-        -8.542
-      ],
-      "kind": "prop",
-      "model": "prop.cannon",
-      "yaw": -1.55334,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "block_071",
       "position": [
         4.6,
@@ -380,20 +366,6 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
-    },
-    {
-      "id": "prop_072",
-      "position": [
-        4.6,
-        0.15,
-        29.6
-      ],
-      "kind": "prop",
-      "model": "prop.cannon",
-      "yaw": -1.55334,
-      "scale": 1.1,
-      "solid": true,
-      "tint": null
     },
     {
       "id": "block_2441",
@@ -30593,132 +30565,132 @@
     },
     {
       "id": "prop_0g4kq0kcvs",
-      "kind": "prop",
       "position": [
         -145.62,
         -1.74,
         -89.8
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_y3v1l2jc1y",
-      "kind": "prop",
       "position": [
         -94.895,
         -1.47,
         -100.713
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_9vnu9r9o5q",
-      "kind": "prop",
       "position": [
         -70.56,
         -0.92,
         -93.26
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_udbuv2cmke",
-      "kind": "prop",
       "position": [
         -31.329,
         0.13,
         -93.737
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_va7rfj0hn6",
-      "kind": "prop",
       "position": [
         3.85,
         -0.39,
         -93.37
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_ew26wwoi0c",
-      "kind": "prop",
       "position": [
         67.85,
         -1.06,
         -94.2
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_5qawqwgs7i",
-      "kind": "prop",
       "position": [
         118.565,
         1.83,
         -73.3
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_4xfkzs1mek",
-      "kind": "prop",
       "position": [
         155.458,
         -1.84,
         -73.3
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_zeakf88xu3",
-      "kind": "prop",
       "position": [
         183,
         -8.34,
         -136.3
       ],
+      "kind": "prop",
       "model": "kit.lamp.post",
       "yaw": 1.571,
       "scale": 1,
@@ -30727,12 +30699,12 @@
     },
     {
       "id": "prop_mq8oxdipck",
-      "kind": "prop",
       "position": [
         184.758,
         -8,
         -112.613
       ],
+      "kind": "prop",
       "model": "kit.lamp.post",
       "yaw": 1.571,
       "scale": 1,
@@ -30741,12 +30713,12 @@
     },
     {
       "id": "prop_14d7h3dwn3",
-      "kind": "prop",
       "position": [
         197.896,
         -7,
         -85.533
       ],
+      "kind": "prop",
       "model": "kit.lamp.post",
       "yaw": 1.553,
       "scale": 1,
@@ -30755,12 +30727,12 @@
     },
     {
       "id": "prop_gc2qk0tj5s",
-      "kind": "prop",
       "position": [
         198.5,
         -3.53,
         -37.515
       ],
+      "kind": "prop",
       "model": "kit.lamp.post",
       "yaw": 1.571,
       "scale": 1,
@@ -30769,12 +30741,12 @@
     },
     {
       "id": "prop_rloc1zsbkx",
-      "kind": "prop",
       "position": [
         186.3,
         -2.6,
         -20.6
       ],
+      "kind": "prop",
       "model": "kit.lamp.post",
       "yaw": 1.571,
       "scale": 1,
@@ -30783,12 +30755,12 @@
     },
     {
       "id": "prop_4ihe9gn6xv",
-      "kind": "prop",
       "position": [
         189.22,
         1.55,
         78.55
       ],
+      "kind": "prop",
       "model": "kit.lamp.post",
       "yaw": 1.571,
       "scale": 1,
@@ -30797,93 +30769,121 @@
     },
     {
       "id": "prop_w7x444wurf",
-      "kind": "prop",
       "position": [
         -110,
         -0.68,
         1.2
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_r1i72fqo67",
-      "kind": "prop",
       "position": [
         -86,
         0.68,
         1.6
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_7spa764hfe",
-      "kind": "prop",
       "position": [
         -134.3,
         -1.12,
         36
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_ndyhrcp93l",
-      "kind": "prop",
       "position": [
         -134,
         -1.12,
         -40
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_3utn86sfyv",
-      "kind": "prop",
       "position": [
         104.6,
         -0.01,
         -25
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_snj4zpapqv",
-      "kind": "prop",
       "position": [
         157.4,
         -0.43,
         -24
       ],
+      "kind": "prop",
       "model": "kit.lamp.lantern_post",
       "yaw": 0,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_j5t5fqbbay",
+      "kind": "prop",
+      "position": [
+        -130.951,
+        -0.74,
+        -8.542
+      ],
+      "model": "kit.monument.cannon",
+      "yaw": -1.553,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_k7p6az2gch",
+      "kind": "prop",
+      "position": [
+        4.6,
+        0.15,
+        29.6
+      ],
+      "model": "kit.monument.cannon",
+      "yaw": -1.553,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
