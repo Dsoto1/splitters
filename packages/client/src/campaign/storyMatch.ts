@@ -1,5 +1,5 @@
 import { DEFAULT_RULES, isGameMode, isTeamMode, mapPlayerCaps, stageSides, type GameMode, type MapDocument, type MatchSetup, type StageMatch } from '@tiletrigger/shared';
-import { quickSetup, quickSize, type QuickMode, type QuickSize, type QuickSkill } from '../frontend/quickPlay.ts';
+import { quickSetup, quickSize, type QuickMode, type QuickSize } from '../frontend/quickPlay.ts';
 
 /** The mode a Story map is played in: its own where the map plays it, else Team Deathmatch, else Deathmatch. */
 export function stageMode(stage: StageMatch, modes: readonly GameMode[]): GameMode {
@@ -35,7 +35,7 @@ export function stageSize(stage: StageMatch, crew: number, mode: GameMode, recom
  * campaign map's own mode and size where it gives them (owner, 2026-11-25), as `stageMode` and `stageSize` say.
  * Waves are kept in the data for the encounter step: nothing plays them yet.
  */
-export function storyStageSetup(stage: StageMatch, crew: number, map: MapDocument, key: string, modes: readonly GameMode[], deviceMax: number, skill?: QuickSkill | 'hard'): MatchSetup {
+export function storyStageSetup(stage: StageMatch, crew: number, map: MapDocument, key: string, modes: readonly GameMode[], deviceMax: number): MatchSetup {
   const mode = stageMode(stage, modes);
   const size = stageSize(stage, crew, mode, (m) => mapPlayerCaps(map, m).recommended, deviceMax);
   const base = quickSetup(sizedAs(mode), map, key, deviceMax);
