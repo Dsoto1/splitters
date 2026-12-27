@@ -21,6 +21,13 @@ export const hypot = (a: number, b: number, c = 0): number => Math.sqrt(a * a + 
 export const distance = (a: Vec3, b: Vec3): number => hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 export const horizontalDistance = (a: Vec3, b: Vec3): number => hypot(a.x - b.x, a.z - b.z);
 
+/** Length of a route over the ground (m). */
+export function pathLength(route: readonly Vec3[]): number {
+  let len = 0;
+  for (let i = 1; i < route.length; i++) len += horizontalDistance(route[i - 1]!, route[i]!);
+  return len;
+}
+
 export function normalize(a: Vec3): Vec3 {
   const len = length(a);
   return len > 1e-9 ? scale(a, 1 / len) : vec3();
